@@ -285,7 +285,61 @@ export function diff(old, cur, path, out = {}) {
   return out;
 }
 
-// 一次改动的路径太多时，直接整棵替换反而更快
-export function compact(patch, tree, max = 300) {
-  return Object.keys(patch).length > max ? { r: tree } : patch;
+// 一次改动的路径太多时（超过 max 处）：以前直接整棵替换，微信会把整页节点删掉重建、图片全部重新加载（从小游戏回来卡的就是这一下）。
+// 12-27 起只换改动扎堆的那几棵子树：
+//   · 把改动按路径归到各自的节点上，找「下面的改动超过 sub 处、而它的孩子里没有一个超过 sub」的节点（改动扎堆的最小那一块，比如彩带那一层），
+//     从改动最多的开始，一块一块换成「整块替换这个节点」一条路径，换到总数不超过 max 为止；别的路径照旧逐条发
+//   · 没有扎堆的地方（到处都在零零星星地变）、根节点自己变了、或者要换的子树加起来占了整页的八成以上：还是整棵发
+// 整块替换发出去的是 tree 里那个节点本身（diff 补的占位 n:'z' 已经在里面），和 web.js 留作下次比较的 this.prev 是同一份
+const nodeAt = (tree, segs) => { let n = tree; for (const i of segs) { n = n && n.k && n.k[i]; } return n; };
+const countNodes = (n) => { if (!n || n.n === 'z') return 0; let c = 1; if (Array.isArray(n.k)) for (const x of n.k) c += countNodes(x); return c; }; // 占位不算（什么都不画）
+export function compact(patch, tree, max = 300, sub = 40) {
+  const keys = Object.keys(patch);
+  if (keys.length <= max) return patch;
+  // 路径树：每个节点记「自己和下面一共有几条改动」
+  const root = { n: 0, kids: new Map(), up: null, segs: [], path: 'r', cut: false };
+  for (const key of keys) {
+    let t = root; t.n++;
+    const parts = key.split('.');
+    for (let i = 1; i < parts.length; i++) {
+      const m = /^k\[(\d+)\]$/.exec(parts[i]);
+      if (!m) break; // 最后一段是字段名（c、s、k……）：算在这个节点自己头上
+      const idx = Number(m[1]);
+      let c = t.kids.get(idx);
+      if (!c) { c = { n: 0, kids: new Map(), up: t, segs: [...t.segs, idx], path: `${t.path}.k[${idx}]`, cut: false }; t.kids.set(idx, c); }
+      c.n++; t = c;
+    }
+  }
+  let total = keys.length;
+  const cuts = [];
+  while (total > max) {
+    // 改动扎堆的最小那一块里，挑改动最多的
+    let best = null;
+    const walk = (t) => {
+      if (t.cut || t.n <= sub) return;
+      let deeper = false;
+      for (const c of t.kids.values()) if (!c.cut && c.n > sub) { deeper = true; walk(c); }
+      if (!deeper && t !== root && (!best || t.n > best.n)) best = t;
+    };
+    walk(root);
+    if (!best) return { r: tree }; // 没有扎堆的地方：到处都在变
+    const less = best.n - 1;
+    best.cut = true; best.n = 1; best.kids.clear();
+    for (let u = best.up; u; u = u.up) u.n -= less;
+    total -= less;
+    cuts.push(best);
+  }
+  // 要换的子树加起来快赶上整页了：不如整棵发
+  const all = countNodes(tree);
+  let moved = 0;
+  const live = cuts.filter((c) => { for (let u = c.up; u; u = u.up) if (u.cut) return false; return true; }); // 后来它的祖先也整块换了的不用再算
+  const out = {};
+  for (const c of live) { const n = nodeAt(tree, c.segs); if (!n) return { r: tree }; moved += countNodes(n); out[c.path] = n; }
+  if (moved > all * 0.8) return { r: tree };
+  // 整块替换的节点下面更深的路径都去掉
+  for (const key of keys) {
+    if (live.some((c) => key === c.path || key.startsWith(c.path + '.'))) continue;
+    out[key] = patch[key];
+  }
+  return out;
 }

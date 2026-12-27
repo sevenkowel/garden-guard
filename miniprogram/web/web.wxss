@@ -876,6 +876,7 @@ page { background: #377062; }
 .cloud,.butterfly,.firefly{ animation: none !important; }
  }
 .id-fx-layer.id-fx-layer.id-fx-layer.id-fx-layer{ position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 400; overflow: hidden; }
+.fx-batch{ position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .confetti{ position: absolute; top: -20px; width: 10px; height: 14px; border-radius: 2px; animation: confettiFall linear forwards; }
 .confetti.s1{ width: 8px; height: 8px; border-radius: 50%; }
 .confetti.s2{ width: 14px; height: 6px; }

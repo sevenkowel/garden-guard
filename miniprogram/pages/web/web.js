@@ -2,12 +2,14 @@
 import { document, globals, onDomChange, setScrollY, fireWindowEvent, setRects, setScrollIntoViewHook, nav, flushRaf, setRafPump } from '../../dom/bom.js';
 import { elementByUid, resetUidMap, makeEvent, Element } from '../../dom/dom.js';
 import { build, diff, compact, setRedraw, allImages, HSCROLL } from '../../dom/render.js';
-import { loadGameFonts, svgStat, remoteImage, apiBase, camHub, land } from '../../platform.js';
+import { loadGameFonts, svgStat, remoteImage, apiBase, camHub, land, idlePacks, packStat, spStat } from '../../platform.js';
 
 let started = false;
 // 性能记录（2026-12-03）：getApp().perf = { boot: 启动时加载网页代码花了几毫秒, flushes: 最近 60 次重画 [算树, 比较, 发给界面到画完, 改了几处] }
 // cvFix：对战画布自检发现位置不对、重新放画布的记录（最近 20 次）
-const perf = { boot: 0, flushes: [], svg: svgStat, cvFix: [] };
+// whole：整棵树重发了几次（12-27；刚打开那一次算 1，再多就是有哪一下改动太散、整页重建了，会卡）；sub：改动太多、只整块换了几棵子树的次数
+// packs：空闲时预先下好的分包；sp：手机上存的图片一共多大、这次打开清掉了几张（platform.js）
+const perf = { boot: 0, flushes: [], svg: svgStat, cvFix: [], whole: 0, sub: 0, packs: packStat, sp: spStat };
 try { getApp().perf = perf; } catch (e) { /* 还没有 App */ }
 
 Page({
@@ -48,7 +50,9 @@ Page({
     const t1 = Date.now();
     resetUidMap(map);
     this.uidMap = map;
-    let patch = compact(diff(this.prev, tree, 'r'), tree);
+    const raw = diff(this.prev, tree, 'r');
+    const patch = compact(raw, tree);
+    if ('r' in patch) perf.whole++; else if (patch !== raw) perf.sub++;
     this.prev = tree;
     for (const k in imgs) patch[`img.${k}`] = imgs[k];
     const hs = document.documentElement._style ? document.documentElement.style.cssText : '';
@@ -62,7 +66,7 @@ Page({
     const v = document.getElementById('view'); const lock = !!v && [...v.children].some((e) => /^(rm|hm-scene)( |$)/.test(e.getAttribute('class') || ''));
     if (lock !== this.data.lock) patch.lock = lock;
     const n = Object.keys(patch).length; const t2 = Date.now();
-    if (n) this.setData(patch, () => { perf.flushes.push([t1 - t0, t2 - t1, Date.now() - t2, n]); if (perf.flushes.length > 60) perf.flushes.shift(); this.afterRender(); });
+    if (n) this.setData(patch, () => { perf.flushes.push([t1 - t0, t2 - t1, Date.now() - t2, n]); if (perf.flushes.length > 60) perf.flushes.shift(); this.afterRender(); idlePacks(() => document.hidden); /* 首页画出来了：过 3 秒开始预先下其余分包（只会开始一次） */ });
   },
 
   // 渲染完：接上画布；量一下需要尺寸的元素（冒险地图、战斗场地等）

@@ -64,6 +64,8 @@ export async function persistStorage() { return true; }
 // 小程序里不能用摄像头识别动作（MediaPipe 跑不了），只给手动计数
 // 是不是在小程序里（画布是原生层：弹层打开时画布不显示，要拿截图垫在后面）
 export const isMini = true;
+// 撒彩带的片数（web/fx.js，12-27）：小程序里每片彩带都是一个真节点，一次几十上百片会卡 → 按三分之一撒，最多 24 片
+export const fxScale = 1 / 3; export const fxMax = 24;
 // 设置里显示是哪一版（开发版 / 体验版 / 正式版），方便看手机上跑的是不是最新的
 // 现在量一个元素在屏幕上的位置：量不到、0.3 秒还没回来就给 null
 export const rectNow = (el) => new Promise((ok) => {
@@ -122,6 +124,30 @@ export const camHub = {
 export const openMotionLab = ENV === 'develop' ? () => wx.navigateTo({ url: '/learn/motion/motion', fail: (e) => wx.showToast({ title: `打不开：${e.errMsg}`, icon: 'none' }) }) : null;
 // 青青世界（12-26）：真 3D 挖墙，单独一页、单独一个分包 dig；o 是 learn/dig-gate.js 给的进度、局数
 export const openDig = (o) => { getApp().dig = o; wx.navigateTo({ url: '/dig/game/game', fail: (e) => wx.showToast({ title: `打不开：${e.errMsg}`, icon: 'none' }) }); };
+
+// 空闲时把其余分包先下到手机上（12-27）：learn 由 app.json 的 preloadRule 管（微信自己在后台下）；
+// 别的包以前要等孩子第一次点进去才下，要等。现在首页画出来 3 秒以后，一个一个按顺序下（一次只下一个，不和页面上的图抢网速）。
+// 小程序切到后台时先停着，回来再接着下；哪个没下成就跳过（不重试、不报错，点进去时微信照旧会自己下）；老版本微信没有这个接口就不下。
+// 接口：小程序是 wx.preDownloadSubpackage（只下载、不运行），没有的话试 wx.loadSubpackage（小游戏的名字）
+const PACKS = ['play', 'cls', 'dig', 'tale', 'evo'];
+export const packStat = { api: '', done: [], fail: [] }; // 性能记录：哪些下好了、哪些没下成
+let packsOn = false;
+export function idlePacks(hidden = () => false) {
+  if (packsOn) return; packsOn = true;
+  const api = ['preDownloadSubpackage', 'loadSubpackage'].find((k) => k in wx && typeof wx[k] === 'function');
+  if (!api) return;
+  packStat.api = api;
+  const list = PACKS.slice();
+  const next = () => {
+    if (!list.length) return;
+    if (hidden()) { setTimeout(next, 3000); return; }
+    const name = list.shift();
+    let ended = false;
+    const end = (ok) => { if (ended) return; ended = true; (ok ? packStat.done : packStat.fail).push(name); setTimeout(next, 500); };
+    try { wx[api]({ name, success: () => end(true), fail: () => end(false) }); } catch (e) { end(false); }
+  };
+  setTimeout(next, 3000);
+}
 
 export function svgSrc(svg) {
   if (!/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
@@ -187,12 +213,118 @@ setTimeout(() => {
   try { fs.rmdirSync(`${wx.env.USER_DATA_PATH}/sp`, true); } catch (e) { /* 没有就算了 */ }
 }, 5000);
 // files：图片路径 → '版本号:指纹'（还没对过清单的只有版本号）；v：现在用的版本号；有效 = 记的版本号等于 v
+// m（12-27 起）：图片路径 → [文件多大（字节，0 = 还不知道）, 最近哪天用过（从 1970 年起第几天）]，清理时用；老版本存的清单没有 m，照样能读
 const spIndex = (() => { const x = storageGet(SP_KEY); return x && typeof x === 'object' && x.files ? x : { v: '', files: {} }; })();
+if (!spIndex.m || typeof spIndex.m !== 'object') spIndex.m = {};
 const spChoice = new Map(); // 这次打开里每张图定下来的地址
 let spSaveTimer = 0;
 const spSave = () => { clearTimeout(spSaveTimer); spSaveTimer = setTimeout(() => storageSet(SP_KEY, spIndex), 1500); };
 try { fs.mkdirSync(SP_DIR, true); } catch (e) { /* 已经有了 */ }
-const spFile = (rel) => `${SP_DIR}/${rel.replace(/[^\w.-]/g, '_')}`;
+const spName = (rel) => rel.replace(/[^\w.-]/g, '_');
+const spFile = (rel) => `${SP_DIR}/${spName(rel)}`;
+
+// ---------- 存了哪些、多大、哪天用过（12-27）----------
+// 微信给每个小程序的本地文件空间是 200MB，全部美术加起来比这多。存满以后新图再也存不下（每次都走网络），连图标文件、对战截图都写不进去。
+// 所以：记下每张图多大、最近哪天用过；存的超过 SP_MAX 就把最久没用的删到 SP_KEEP 以下。
+// 保守的地方：只在打开几秒以后清一次；这次打开用到过的（spUsed）一张不删；字体不删；一小批一小批地删，不卡界面；
+//   删错了也只是那张图下次重新走网络、再存一遍。SP_TRIM 改成 false 就完全不清（只记大小）
+const SP_TRIM = true;
+const SP_MAX = 150 * 1024 * 1024;
+const SP_KEEP = 120 * 1024 * 1024;
+const SP_GUESS = 30 * 1024; // 量不到大小的按 30KB 算（现在平均一张 32KB）
+const spToday = () => Math.floor(Date.now() / 864e5);
+const spUsed = new Set(); // 这次打开用到过的图（路径）
+// 启动时列一次文件夹：之后「这张图存过没有」查这张表，不用每张图同步问一次文件系统；表还没回来之前照旧一张一张问
+let spHave = null;
+const spGot = new Set(); // 这次打开新下好的（列文件夹那一下可能还没有它）
+try {
+  if (typeof fs.readdir === 'function') fs.readdir({ dirPath: SP_DIR, success: (r) => { if (r && Array.isArray(r.files)) spHave = new Set(r.files); } });
+} catch (e) { /* 列不出来就照旧一张一张问 */ }
+const spHas = (rel) => {
+  const name = spName(rel);
+  if (spGot.has(name)) return true;
+  if (spHave) return spHave.has(name);
+  try { fs.accessSync(spFile(rel)); return true; } catch (e) { return false; }
+};
+// 用了一次：记上今天（一天只记一次，不用每次都存清单）
+function spTouch(rel) {
+  spUsed.add(rel);
+  const m = spIndex.m[rel]; const d = spToday();
+  if (!m) { spIndex.m[rel] = [0, d]; spSave(); } else if (m[1] !== d) { m[1] = d; spSave(); }
+}
+// 刚下好：量一下多大（异步；量不到就先记 0，算总数时按 SP_GUESS）
+function spSized(rel) {
+  spIndex.m[rel] = [0, spToday()];
+  spGot.add(spName(rel));
+  const set = (n) => { const m = spIndex.m[rel]; if (m && n > 0) { m[0] = n; spSave(); } };
+  try {
+    if (typeof fs.stat === 'function') fs.stat({ path: spFile(rel), success: (r) => set(Number(r && r.stats && r.stats.size) || 0) });
+    else if (typeof fs.getFileInfo === 'function') fs.getFileInfo({ filePath: spFile(rel), success: (r) => set(Number(r && r.size) || 0) });
+  } catch (e) { /* 量不到就按估的算 */ }
+}
+const spSize = (rel) => { const m = spIndex.m[rel]; return m && m[0] > 0 ? m[0] : SP_GUESS; };
+export const spStat = { bytes: 0, files: 0, cut: 0, cutBytes: 0 }; // 性能记录：存了多少、这次打开清掉了几张
+// 清理：超过 SP_MAX 就把这次没用到的、最久没用的删到 SP_KEEP 以下。done(删了几张) 给自测用
+export function spTrim(done = () => {}, max = SP_MAX, keep = SP_KEEP) {
+  const fl = spIndex.files; const meta = spIndex.m; const today = spToday();
+  for (const rel of Object.keys(meta)) if (!fl[rel]) delete meta[rel]; // 换了图、已经扔掉的不用再记
+  // 老版本存下来的没记过哪天用的：从今天算起（不然一升级就被当成最久没用的）
+  let fresh = false;
+  for (const rel of Object.keys(fl)) if (!meta[rel]) { meta[rel] = [0, today]; fresh = true; }
+  if (fresh) spSave();
+  const go = () => {
+    let total = 0; const rels = Object.keys(fl);
+    for (const rel of rels) total += spSize(rel);
+    spStat.bytes = total; spStat.files = rels.length;
+    if (!SP_TRIM || !(total > max)) { done(0); return; }
+    const list = rels.filter((rel) => !spUsed.has(rel) && !rel.startsWith('fonts/')).sort((a, b) => meta[a][1] - meta[b][1]);
+    let n = 0;
+    const step = () => {
+      // 一次删 20 张，歇一下再删（同步删几百张会卡住界面）
+      for (let i = 0; i < 20 && list.length && total > keep; i++) {
+        const rel = list.shift();
+        if (spUsed.has(rel) || !fl[rel]) continue; // 等的这一会儿里刚好用上了：留着
+        const size = spSize(rel);
+        delete fl[rel]; delete meta[rel];
+        spGot.delete(spName(rel)); if (spHave) spHave.delete(spName(rel));
+        try { fs.unlinkSync(spFile(rel)); } catch (e) { /* 本来就没有 */ }
+        total -= size; n++; spStat.cut++; spStat.cutBytes += size;
+      }
+      spStat.bytes = total; spStat.files = Object.keys(fl).length;
+      if (list.length && total > keep) setTimeout(step, 120); else { if (n) spSave(); done(n); }
+    };
+    step();
+  };
+  // 还不知道多大的（老版本存的、上次没量到的）：整个文件夹量一次；量不了就按估的算
+  // （按估的算连上限的四分之一都不到，就不用量了：不会超）
+  const blank = Object.keys(fl).some((rel) => !(meta[rel][0] > 0));
+  let guess = 0; for (const rel of Object.keys(fl)) guess += spSize(rel);
+  let asked = false;
+  if (blank && guess > max / 4) {
+    try {
+      if (typeof fs.stat === 'function') {
+        asked = true;
+        let ended = false; const end = () => { if (!ended) { ended = true; go(); } };
+        fs.stat({
+          path: SP_DIR, recursive: true,
+          success: (r) => {
+            try {
+              const byName = new Map();
+              for (const x of (r && Array.isArray(r.stats) ? r.stats : [])) { const nm = String((x && x.path) || '').replace(/^\/+/, ''); const sz = Number(x && x.stats && x.stats.size); if (nm && sz > 0) byName.set(nm, sz); }
+              let hit = false;
+              for (const rel of Object.keys(fl)) { const sz = byName.get(spName(rel)); if (sz && meta[rel][0] !== sz) { meta[rel][0] = sz; hit = true; } }
+              if (hit) spSave();
+            } catch (e) { /* 格式不认识：按估的算 */ }
+            end();
+          },
+          fail: end,
+        });
+      }
+    } catch (e) { asked = false; }
+  }
+  if (!asked) go();
+}
+setTimeout(() => { try { spTrim(); } catch (e) { /* 清不了就不清 */ } }, 8000);
 const spOk = (rel) => { const x = spIndex.files[rel]; return !!x && (x.split(':')[0] === spIndex.v || !spIndex.v); };
 const spBare = () => Object.keys(spIndex.files).some((k) => !spIndex.files[k].includes(':'));
 // 对清单：指纹没变的改记成新版本号，变了的、删了的扔掉；没指纹的只有版本号和清单一样才留（就是这一版下的）
@@ -226,7 +358,7 @@ function spPump() {
     spBusy++;
     wx.downloadFile({
       url, filePath: file,
-      success: (r) => { if (r.statusCode === 200) { spIndex.files[rel] = spMan && ver === spMan.v && spMan.f[rel] ? `${ver}:${spMan.f[rel]}` : ver || '?'; spSave(); } },
+      success: (r) => { if (r.statusCode === 200) { spIndex.files[rel] = spMan && ver === spMan.v && spMan.f[rel] ? `${ver}:${spMan.f[rel]}` : ver || '?'; spSized(rel); spSave(); } },
       // 这一批下完了还有没指纹的：过一会儿拿清单补上（不然下次换版本时会被当成旧图扔掉）
       complete: () => { spBusy--; spPump(); if (!spBusy && !spQueue.length && spBare()) { clearTimeout(spManT); spManT = setTimeout(spFetchMan, 20000); } },
     });
@@ -240,8 +372,9 @@ function spriteSrc(url) {
   if (isTest && NEXT.has(rel)) { url = url.replace('/sprites/', '/sprites/_next/'); rel = `_next/${rel}`; } // 开发版：还没发布的同名新图放在旁边，不盖掉体验版正在用的
   const file = spFile(rel);
   let src = url;
+  spUsed.add(rel);
   if (spOk(rel)) {
-    try { fs.accessSync(file); src = file; } catch (e) { delete spIndex.files[rel]; }
+    if (spHas(rel)) { src = file; spTouch(rel); } else delete spIndex.files[rel];
   }
   if (src === url) {
     const v = spIndex.v;
@@ -262,6 +395,7 @@ export function loadGameFonts() {
     const url = `${BASE}/sprites/${rel}`;
     const file = spFile(rel);
     let source = '';
+    spUsed.add(rel);
     if (spOk(rel)) {
       try { source = `url("data:font/woff2;base64,${fs.readFileSync(file, 'base64')}")`; } catch (e) { delete spIndex.files[rel]; }
     }
