@@ -13,17 +13,17 @@ export const RY = (a) => { const c = Math.cos(a), s = Math.sin(a); return M4(c, 
 export const RZ = (a) => { const c = Math.cos(a), s = Math.sin(a); return M4(c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); };
 export const chain = (...m) => m.reduce(mul); export const I = T(0, 0, 0); export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v); export const lerp = (a, b, t) => a + (b - a) * t;
 export const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]; export const WHITE4 = [1, 1, 1, 1];
-// n = 一个竖着的平面（法线 xz、位置）：在小园丁身后、挡住镜头的东西抖动着化掉
+// n = 一个竖着的平面（法线 xz、位置）：只有在小园丁身后的东西才可能化掉。o = 屏幕上的一个圆洞（圆心、半径分之一、洞里化掉多少）：只化洞里的，洞外面还是实心的；快贴到镜头上的全化掉，免得糊住屏幕
 const VS = 'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m,v;uniform vec3 e;uniform vec4 n;varying vec2 vt;varying vec3 vc;varying float vd;varying vec2 vh;void main(){vec4 w=m*vec4(p,1.);gl_Position=v*w;vt=t;vc=c;vd=distance(w.xyz,e);vh=vec2(w.x*n.x+w.z*n.y-n.z,w.y-n.w)*2.6;}';
-const FS = 'precision mediump float;varying vec2 vt;varying vec3 vc;varying float vd;varying vec2 vh;uniform sampler2D s;uniform vec4 k;uniform vec3 g,q;uniform vec2 f;void main(){float h=min(vh.x,vh.y);if(h>0.&&h>fract(dot(mod(floor(gl_FragCoord.xy),64.),vec2(.7548,.5698))))discard;vec4 a=texture2D(s,vt);if(a.a<.02)discard;vec3 r=a.rgb*vc*k.rgb*q;float d=clamp((vd-f.x)/(f.y-f.x),0.,1.);gl_FragColor=vec4(mix(r,g,d),a.a*k.a);}';
+const FS = 'precision mediump float;varying vec2 vt;varying vec3 vc;varying float vd;varying vec2 vh;uniform sampler2D s;uniform vec4 k;uniform vec3 g,q;uniform vec2 f;uniform vec4 o;void main(){float h=min(min(vh.x*2.5,vh.y),max(clamp((1.-length((gl_FragCoord.xy-o.xy)*o.z))*3.,0.,1.)*o.w,3.4-vd));if(h>0.&&h>fract(dot(mod(floor(gl_FragCoord.xy),64.),vec2(.7548,.5698))))discard;vec4 a=texture2D(s,vt);if(a.a<.02)discard;vec3 r=a.rgb*vc*k.rgb*q;float d=clamp((vd-f.x)/(f.y-f.x),0.,1.);gl_FragColor=vec4(mix(r,g,d),a.a*k.a);}';
 export function initGL(ctx) {
   gl = ctx; prog = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(prog, h); }
-  gl.linkProgram(prog); gl.useProgram(prog); A = ['p', 't', 'c'].map((n) => gl.getAttribLocation(prog, n)); for (const n of ['m', 'v', 'e', 's', 'k', 'g', 'f', 'n', 'q']) U[n] = gl.getUniformLocation(prog, n); A.forEach((a) => gl.enableVertexAttribArray(a));
+  gl.linkProgram(prog); gl.useProgram(prog); A = ['p', 't', 'c'].map((n) => gl.getAttribLocation(prog, n)); for (const n of ['m', 'v', 'e', 's', 'k', 'g', 'f', 'n', 'q', 'o']) U[n] = gl.getUniformLocation(prog, n); A.forEach((a) => gl.enableVertexAttribArray(a));
   const ix = new Uint16Array(MAXQ * 6); for (let i = 0, j = 0, v = 0; i < MAXQ; i++, v += 4) { ix[j++] = v; ix[j++] = v + 1; ix[j++] = v + 2; ix[j++] = v; ix[j++] = v + 2; ix[j++] = v + 3; }
   IB = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, IB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); gl.uniform1i(U.s, 0); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
 }
-export const uni = { v: (m) => gl.uniformMatrix4fv(U.v, false, m), e: (p) => gl.uniform3fv(U.e, p), g: (c) => gl.uniform3fv(U.g, c), q: (c) => gl.uniform3fv(U.q, c), f: (a, b) => gl.uniform2f(U.f, a, b), n: (x, z, d, y = -99) => gl.uniform4f(U.n, x, z, d, y) }; // y：比这个高的才化掉（脚下踩着的地标不能没了）
+export const uni = { o: (x, y, r, a) => gl.uniform4f(U.o, x, y, 1 / r, a), v: (m) => gl.uniformMatrix4fv(U.v, false, m), e: (p) => gl.uniform3fv(U.e, p), g: (c) => gl.uniform3fv(U.g, c), q: (c) => gl.uniform3fv(U.q, c), f: (a, b) => gl.uniform2f(U.f, a, b), n: (x, z, d, y = -99) => gl.uniform4f(U.n, x, z, d, y) }; // y：比这个高的才化掉（脚下踩着的地标不能没了）
 export const noCut = () => gl.uniform4f(U.n, 0, 0, 1, 0);
 // ---- 一堆四边形 ----
 const BUF = new Float32Array(MAXQ * 32); let P = 0; const ALL = new Set(), TEXS = []; export const newMesh = () => { const m = { buf: gl.createBuffer(), n: 0 }; ALL.add(m); return m; }; export const drop = (m) => { if (gl && ALL.delete(m)) gl.deleteBuffer(m.buf); m.n = 0; };
