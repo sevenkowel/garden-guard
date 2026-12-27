@@ -5,9 +5,10 @@ import { G1 } from './g1.js';
 import { G2 } from './g2.js';
 import { G3 } from './g3.js';
 import { G5 } from './g5.js';
+import { CURIOS } from './curio.js';
 export { shuffled };
 // 一、二、三、五年级和后来加的好奇屋问题各一个文件（2026-12-28），这里只剩四年级
-const courses = { ...G1, ...G2, ...G3, ...G5 }; delete courses.extra;
+const courses = { ...G1, ...G2, ...G3, ...G5, ...CURIOS }; delete courses.extra;
 const number = (q, a, why) => ({ type: 'num', q, a, why });
 const pick = (q, a, b, c, why) => ({ type: 'choice', q, a, opts: [a, b, c], why });
 function lesson(id, opener, clues, rule, mistake, correction, distractor, practice) {

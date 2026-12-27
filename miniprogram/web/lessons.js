@@ -121,6 +121,15 @@ for (const [id, name, sub, art] of [
   ['fence', '围栏一样长，菜地一样大吗', '摆一摆十二段围栏', 'm_length'],
   ['mirror', '折过两次有几个洞', '猜猜展开后的纸', 'm_shape'],
   ['teams', '总有一个落单吗', '两两配对看奇偶', 'm_count'],
+  // 2026-12-28 加到 30 个，教案在 cls/curio.js
+  ['spoon', '勺子里的人为什么倒着', '找一把亮勺子照一照', 'm_shape'], ['phone', '纸杯怎么打电话', '声音沿着线跑', 'e_home'], ['egg', '鸡蛋怎样才会浮', '一勺一勺加盐', 'e_food'],
+  ['goose', '为什么起鸡皮疙瘩', '小肌肉在用力', 'e_body'], ['wrinkle', '手指为什么泡皱', '身体自己做的', 'e_body'], ['tongue', '舌尖才尝得出甜吗', '一个老说法', 'e_food'], ['bones', '谁的骨头多', '宝宝和爸爸比', 'e_family'],
+  ['spider', '蜘蛛是昆虫吗', '数一数腿', 'e_animal'], ['camel', '驼峰里装着什么', '不是水哦', 'e_animal'], ['whale', '鲸是鱼吗', '看它怎么呼吸', 'e_animal'], ['bat', '蝙蝠怎么在夜里飞', '听回声', 'e_animal'], ['octopus', '章鱼有几颗心', '血还是蓝色的', 'e_animal'],
+  ['sunfl', '向日葵天天转吗', '长大就不转了', 'e_nature'], ['banana', '香蕉的种子呢', '小黑点是什么', 'e_food'], ['ring', '怎么知道树几岁', '数一数圈', 'e_nature'],
+  ['thunder', '闪电离我多远', '数几秒就知道', 'e_weather'], ['rainbow', '去哪里找彩虹', '太阳在背后', 'e_weather'], ['snow', '雪花有几个角', '数一数', 'e_weather'],
+  ['moonlight', '月亮会发光吗', '光是借来的', 'e_time'], ['quiet', '太空里听得见吗', '声音要有路', 'e_place'], ['foot', '月亮上的脚印还在吗', '那里没有风', 'e_place'],
+  ['oilfire', '油锅着火能泼水吗', '记住一件大事', 'e_home'], ['treerain', '打雷能躲树下吗', '快进屋', 'e_weather'], ['quake', '地震了先做什么', '三个动作', 'e_school'],
+  ['wall', '月亮上看得见长城吗', '很长，可是不宽', 'e_place'], ['polar', '北极熊吃企鹅吗', '它们住得好远', 'e_animal'], ['clock2', '纽约现在几点', '地球在转', 'm_time'],
 ]) CURIO.push({ id, name, sub, art: 'study/cover/' + art, unit: 'curio', subj: 'curio', mins: 3 });
 export const lessonById = (id) => [...LESSONS, ...CURIO].find((x) => x.id === id);
 export const lessonsOf = (unit) => LESSONS.filter((x) => x.unit === unit);
