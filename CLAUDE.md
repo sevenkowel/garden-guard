@@ -332,6 +332,7 @@
     **画风 12-27 晚又换了一次：用户选了「真人少年英雄」**（脸是人，植物只在头盔和衣服上；用户嫌原来植物头的不好看），以后加角色照 `art-inbox/2026-12-27-evoA/`、`evoA2/` 的任务单出图。换了图先跑 `python3 scripts/evo-heads.py`（约 20 秒，照标准像量头和裙甲多大，存 `evo-heads.json`）再切；变异换色（`dye`）脸、嘴、手保持肤色
     小跟班（家人线，用户嫌飘来飘去）：四个真人小孩 `rig_pal0…3`，`python3 -W ignore scripts/ship-evopals.py`（约 5 秒，在 `ship-evoline.py` 之后单独跑），整图 `pl_*` 是 `rig-still.mjs pal0…3`。走位在 `core.js` 的 `pals`（有惯性、互相让开），动作在 `rig.js` 末尾的 `makePals`（按走了多少路迈步，摆好的格子存着，最多 180 张）。看动作 `mini-test/pal-look.mjs [动作]`（`GUN=1` 看弹弓小屋），真局截图加量帧 `pal-game.mjs`
     地面 `g_*`、摆件 `pr_*`、绝招 `ult_*`、打中 `ht_*`、九条线的头像 `hd_*`：`python3 -W ignore scripts/ship-evoworld.py [名字开头…]`（任务单 63；只换头像写 `heads`）。摆件和怪一起按前后顺序画，主角走到后面时它变淡
+    地面调淡（12-27，用户嫌太绿、太浓）：主战场是浅石板 `g_stone`，三个偏浓的副本用 `g_stable2` / `g_moon2` / `g_deep2`，都由 `python3 scripts/evo-ground.py` 从 `g_jade` 和不带 2 的原图调出来，换了原图要重跑。`g_grove` 和不带 2 的先别删，线上版本在用。以后改地面照样要淡、花纹要轻
     出发页海报、入口图标、翻牌卡框 `cd_*`、宝贝、传送门 `gate_<副本>`、两个按键：`python3 -W ignore scripts/ship-evoui2.py [名字开头…]`（任务单 64）。每局开头的小芽是 `ship-evoline.py seed` + `scripts/mini-test/rig-still.mjs seed1`（没配标准像，用零件摆一张）
     看动作：开着 8788，浏览器 `/_mock/万象进化动作/index.html`（能慢放）；`node scripts/mini-test/rig-look.mjs [动作,…]`（约 8 秒）把一个动作排成 10 格存到 `out/rig/`；`rig-big.mjs 线,线` 看站姿大图；真浏览器里量流不流畅 `evo-fps.mjs [线] [CPU 慢几倍]`（约 25 秒）
   · 大招（12-27，用户嫌「每个都是打子弹，换个颜色」）：豆豆、星星、刀剑的大招不打子弹（魔豆参天、银河漩涡、一刀两断），规则在 `evo/ults.js`、画面在 `evo/ultart.js`；再做新大招也别用换颜色的子弹
