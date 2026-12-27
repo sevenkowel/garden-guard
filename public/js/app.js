@@ -1,4 +1,4 @@
-import { GAME_PLANT, TROPHY, EXERCISES, ZOMBIES, BADGES, PLANTS, CATEGORIES, WEEKDAYS, PLAN_BONUS, PLAN_SIZE, exerciseTier, ZOMBIE_DAYS, BOSSES, XMAS, HABIT_SUN, WISH_MAX, FREQ_NAME, FOCUS_MULT, REWARD_CATS, SPORTS, SKIN_THEMES, FUSIONS, BATTLE, TITLES, FRAMES, LV_FRAMES, ACH_FRAMES, TIER_NAME, titleTier, LV_CHESTS, levelPack, LEVELS, REWARD_TIERS, rewardTier, ZTYPES, WORLDS, MOVES, BOSS_VARIANTS, ZOMBIE_RARITY, LAB, HIDDEN_PLANTS, RARITY_TAG, EXPEDITION, LESSON, BASE_Z, ADV2, ADV_READY, modeLevel, worldLook } from './data.js';
+import { GAME_PLANT, TROPHY, EXERCISES, ZOMBIES, BADGES, PLANTS, CATEGORIES, WEEKDAYS, PLAN_BONUS, PLAN_SIZE, exerciseTier, ZOMBIE_DAYS, TALK, BOSSES, XMAS, HABIT_SUN, WISH_MAX, FREQ_NAME, FOCUS_MULT, REWARD_CATS, SPORTS, SKIN_THEMES, FUSIONS, BATTLE, TITLES, FRAMES, LV_FRAMES, ACH_FRAMES, TIER_NAME, titleTier, LV_CHESTS, levelPack, LEVELS, REWARD_TIERS, rewardTier, ZTYPES, WORLDS, MOVES, BOSS_VARIANTS, ZOMBIE_RARITY, LAB, HIDDEN_PLANTS, RARITY_TAG, EXPEDITION, LESSON, BASE_Z, ADV2, ADV_READY, modeLevel, worldLook } from './data.js';
 import { deEmoji } from './emoji.js';
 import * as S from './store.js';
 import { plantSvg, zombieSvg, sunSvg, bossSvg, seedSvg, medalSvg, tierCoinSvg, skinPreview, canWear, SKIN_OWNER, rarityTag, ztypeSvg, registerSkins, timeOfDay, yardSkySvg, cloudSvg, butterflySvg, uiIcon, gameIcon, taskIcon, starImg, rewardImgUrl, badgeIcon, artIcon, wearIcons, SEG_TRACK, segOn, pill3 } from './art.js';
@@ -48,7 +48,8 @@ import { withLoad, loadBlock, pageLoad, warmLoad, waitImgs } from './loading.js'
 import { patchInto } from './patch.js';
 import { elementsOf } from './traits.js';
 import { NEWS, freshNews, newsHtml } from './changelog.js';
-import { raidState, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
+import { waitToday, playState, playedToday, nextStep, classOpen as classOpenNow } from './today.js';
+import { raidState, openReview, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
 import { dungeonHubHtml, onDungeonClick, heroImg } from './dungeon.js';
 import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF } from './monsters.js';
 import { THEMES } from './dgcore.js';
@@ -881,13 +882,8 @@ export function go(t, sec = '') { // 'tasks:study' 这种写法 = 直接进那�
 
 // ---------- 页面：花园 ----------
 
-function primaryAction(d) {
-  if (!d.gateOpen) return { go: 'tasks:today', ic: 'pencil', label: '📝 去写作业、打卡', sub: '写完解锁全部游戏时间' };
-  if (!d.todayPlan) return { act: 'plan', ic: 'target', label: '🎯 选今天的计划', sub: `自己挑 ${PLAN_SIZE} 件事，全做完再奖励 ${PLAN_BONUS} 阳光` };
-  if (!d.boss && bossChoices(d).some((c) => c.ok)) return { act: 'boss', ic: 'zombie', label: '选本周 Boss', sub: '打倒它，拿限定植物！' };
-  if (d.todayCount('jack') < EXERCISES.jack.max) return { ex: 'jack', ic: 'gamepad', label: '🦘 去打僵尸（开合跳）', sub: '动一动，赚阳光' };
-  return { go: 'tasks', ic: 'tasks', label: '📋 看看还能做什么', sub: '' };
-}
+// 首页大按钮带去哪：规则在 today.js 的 nextStep
+const primaryAction = (d) => nextStep(d, { planSize: PLAN_SIZE, jackMax: EXERCISES.jack.max, bossOpen: !d.boss && bossChoices(d).some((c) => c.ok) });
 
 // 今天的菜地（2026-12-04 第 13 轮）：画好的菜地图，植物按透视种在 5 垄土上（后面一垄小、前面一垄大），僵尸站在右边石板路
 const PLOT_ROWS = 5;
@@ -1133,7 +1129,7 @@ function homePageHtml(d) {
     [gameIcon('badge_first_plant', '🌱', 18), '今天种了', d.todayEarnings.length],
   ];
   const pendingHtml = d.pending.length ? `<div class="panel hp-pending"><div class="hp-sec">${uiIcon('timer', 22)}<b>等爸爸妈妈确认</b><span class="chip">${d.pending.length}</span></div>
-    <div class="hp-pend-list">${d.pending.map((x) => `<span>${esc(x.label)}</span>`).join('')}</div></div>` : '';
+    ${pendRows(d.pending)}</div>` : '';
   return `<div class="hp-page">
     ${lawnHtml(d)}
     <div class="hp-stats"><img class="hp-stats-bg" src="/sprites/garden/hp_stats.webp" alt="" draggable="false">
@@ -1143,7 +1139,7 @@ function homePageHtml(d) {
     ${zombiePanel(d)}${planCard(d)}${pendingHtml}
   </div>`;
 }
-function openHomePage() { openPage('今天的菜地', () => homePageHtml(S.derive())); }
+function openHomePage() { openPage('今天的菜地', () => homePageHtml(S.derive()), (b, redraw) => { if (!b.dataset.takeback) return false; takeBack(b.dataset.takeback); redraw(); return true; }); }
 
 // ---------- 花园月历（整屏页面）：切换年月、点日期看那天的记录 ----------
 
@@ -1296,11 +1292,10 @@ function homeTodayHtml(d) {
     if (!t) return '<i class="hm-cell empty">?</i>';
     return `<i class="hm-cell ${d.todayEarnings.some((e) => e.key === t.key) ? 'on' : ''}">${taskIcon(t, 28)}</i>`;
   }).join('');
-  const p = primaryAction(d);
-  const text = p.label.replace(/^[^一-龥A-Za-z0-9]+\s*/, '');
+  const p = primaryAction(d); const wait = waitToday(d).length;
   return `<div class="hm-today">
-    <button class="hm-plan" data-act="${d.todayPlan ? 'today' : 'plan'}"><b>今天要做</b><span class="hm-cells">${cells}</span><small>${left ? `还有 ${left} 件` : '都做完啦'} ›</small></button>
-    <button class="btn sun big block hm-go" ${p.go ? `data-go="${p.go}"` : ''} ${p.act ? `data-act="${p.act}"` : ''} ${p.ex ? `data-ex="${p.ex}"` : ''}>${uiIcon(p.ic || 'tasks', 26)}${esc(text)}</button>
+    <button class="hm-plan" data-act="${d.todayPlan ? 'today' : 'plan'}"><b>今天要做</b><span class="hm-cells">${cells}</span><small>${wait ? `等确认 ${wait} 件` : left ? `还有 ${left} 件` : '都做完啦'} ›</small></button>
+    <button class="btn sun big block hm-go" ${p.go ? `data-go="${p.go}"` : ''} ${p.act ? `data-act="${p.act}"` : ''} ${p.ex ? `data-ex="${p.ex}"` : ''}>${uiIcon(p.ic || 'tasks', 26)}${esc(p.label)}</button>
   </div>`;
 }
 
@@ -1411,6 +1406,15 @@ function taskRow(t, d) {
     </div>`;
 }
 
+// 等爸妈确认的几件，一行一件；点错了自己能撤回（2.30）
+const pendRows = (list) => `<div class="pend-rows">${list.map((p) => `<div class="pend-row"><b>${esc(p.label)}</b><button class="btn small ghost" data-takeback="${p.id}">撤回</button></div>`).join('')}</div>`;
+export function takeBack(id) {
+  try { S.takeBack(id); } catch (err) { toast(esc(err.message)); return; }
+  sfx.tap(); toast('撤回了，做完再来记');
+}
+// 「先记下」以后的提示：带一个撤回，点错了马上能改
+export const laterToast = (ev, more = '') => toast(`已记下，等爸爸妈妈确认${more}`, '', { action: '撤回', onAction: () => takeBack(ev.id), ms: 6000, key: 'later' });
+
 // 小圆环：做了几项 / 一共几项
 function ringSvg(done, total, size = 64) {
   const r = 26; const c = 2 * Math.PI * r;
@@ -1424,12 +1428,12 @@ function ringSvg(done, total, size = 64) {
 
 // 今日进度卡：今天的计划（圆环 + 三件事，可以直接点完成）；没选计划时是主按钮
 function taskHeroHtml(d, planTasks) {
-  const pendToday = d.pending.filter((p) => p.day === d.day).length;
+  const pendToday = waitToday(d).length;
   // 等确认的任务从列表里拿走了：这里点开能看到是哪几件，免得孩子以为没点上
-  const pendList = d.pending.filter((p) => p.day === d.day);
+  const pendList = waitToday(d);
   const stats = `<div class="tk-stats"><span>完成 <b>${d.todayEarnings.length}</b> 项</span><span>${sunSvg(16)} <b>${d.todayEarned}</b></span></div>
     ${pendToday ? `<details class="tk-pend"><summary>${uiIcon('timer', 20)}<span>等爸爸妈妈确认 <b>${pendToday}</b> 件</span></summary>
-      <div class="tk-pend-list">${pendList.map((p) => `<span>${esc(p.label)}</span>`).join('')}</div></details>` : ''}`;
+      ${pendRows(pendList)}</details>` : ''}`;
   if (!planTasks.length) {
     // 2026-12-04 第 14 轮：告示板上钉着 3 张空纸条，一眼知道要挑 3 件
     return `<div class="ui-card tk-cat tk-hero-plan">
@@ -1537,22 +1541,35 @@ let advWorld = null;
 const LB_CLS = { battle: 'lb-battle', adv: 'lb-adv', raid: 'lb-raid', dig: 'lb-dig', tale: 'lb-tale', evo: 'lb-evo', dg: 'lb-dg', chess: 'lb-chess' }; // 类名要写全，小程序转样式时才认得
 // 海报 /sprites/lobby/<名字>.webp，scripts/ship-lobby.py 切；商店大厅也用这种海报
 export const posterHtml = (cls, src, attrs, name, sub, tag = '', more = '') => `<button class="lb-c ${cls}" ${attrs}><img class="lb-bg" data-fill="cover" src="/sprites/${src}.webp" alt="" draggable="false">${more}<i class="lb-sh"></i><span class="lb-t"><b>${name}</b><small>${sub}</small></span>${tag ? `<em class="lb-tag">${tag}</em>` : ''}</button>`;
-const poster = (k, ...a) => posterHtml(LB_CLS[k], `lobby/${k}`, ...a);
+// 大厅里有哪些游戏：加新游戏就在这里加一行（名字 key、海报、打开它的属性、标题、一句话）；张数、谁大谁小都是现排的，别写死
+const LOBBY = [
+  ['battle', 'lobby/battle', 'data-act="battle"', '每日对战', '种下植物，守住花园'],
+  ['dig', 'lobby/dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子'],
+  ['adv', 'lobby/adv', 'data-sportsec="adv"', '冒险', '动起来，打僵尸'],
+  ['raid', 'lobby/raid', 'data-raid="1"', '花园行动', '搜物资，去撤离'],
+  ['dg', 'lobby/dg', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
+  ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
+  ['tale', 'tale/poster', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
+  ['evo', 'evo/poster', 'data-evo="1"', '小芽大进化', '打得越多，变得越厉害'],
+];
+// 排队：今天能玩、还没玩的 → 能玩的 → 还差一步的 → 今天玩完的（变淡）。最前面那张最大（2.33）
+export function lobbyOrder(d) {
+  const rank = (p, k) => (p.done ? 3 : !p.ok ? 2 : playedToday(k, d) ? 1 : 0);
+  return LOBBY.map((g, i) => { const p = playState(g[0], d); return { g, p, r: rank(p, g[0]), i }; }).sort((a, b) => a.r - b.r || a.i - b.i);
+}
+// 能玩：海报上一个小标签；还差一步：标签自己是个按钮，点了直接带去做那一步（点海报照样能进去看看）
+function lobbyCard({ g: [k, img, attrs, name, sub], p }, big) {
+  const card = posterHtml(LB_CLS[k], img, attrs, name, big ? sub : '', p.ok || p.done ? p.text : '');
+  const need = p.ok || p.done ? '' : `<button class="lb-do" data-go="${p.quick || p.go}"><span>${uiIcon(p.step, 20)}${p.wait ? '等爸妈确认' : p.text}</span></button>`;
+  return `<div class="gh-c${big ? ' big' : ''}${p.done ? ' off' : ''}">${card}${need}</div>`;
+}
 function lobbyHtml(d) {
-  const bs = S.battleStatus(d); const at = advNow(d); const keys = d.keysLeft;
-  const key = keys ? `${artIcon('ui_key_study', 'key', 18)}${keys} 把` : '';
-  const box = WEEK_TIERS.find(([w]) => d.chess.weekBest < w);
-  const theme = THEMES.find((t) => !d.dg.clears[t.key]);
-  return `<div class="lb lb7">
-    ${poster('battle', 'data-act="battle"', '每日对战', bs.left >= 99 ? '不限局数' : bs.left ? `还能打 ${bs.left} 局` : !d.todayEarnings.length ? '做完 1 个任务就能打' : !d.gateOpen ? '作业写完再开 1 局' : '今天打完了，明天再来')}
-    ${poster('dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子')}
-    ${poster('adv', 'data-sportsec="adv"', '冒险', '动起来，打僵尸', at ? `${esc(at.w.name)} 第 ${at.l.n} 关` : '全部过关')}
-    ${poster('raid', 'data-raid="1"', '花园行动', raidState(d))}
-    ${poster('dg', 'data-sportsec="dg"', '地下城', keys ? (theme ? esc(theme.name) : '五个都通关了') : '做学习任务拿钥匙', key)}
-    ${poster('chess', 'data-sportsec="chess"', '棋局', !keys ? '做学习任务拿钥匙' : box ? `赢 ${box[0]} 回开宝箱` : '本周宝箱全开了', key)}
-    ${posterHtml(LB_CLS.tale, 'tale/poster', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾')}
-    ${posterHtml(LB_CLS.evo, 'evo/poster', 'data-evo="1"', '小芽大进化', '打得越多，变得越厉害')}
-    <div class="lb-two">${expRowHtml(d)}<button class="exp-row v2 play" data-act="playhouse"><img class="exp-row-bg" data-fill="cover" src="/sprites/play/hall.webp" alt="" draggable="false"><span><b>小游戏屋</b><small>学一组，玩一局</small></span></button></div>
+  const list = lobbyOrder(d); const w = waitToday(d).length;
+  return `<div class="gh">
+    ${w && classOpenNow(d) ? `<button class="gh-tip" data-go="study">${uiIcon('book', 24)}<span><b>已记下 ${w} 件，等爸妈确认</b>去课堂学一组，马上就能玩</span><em>›</em></button>` : ''}
+    ${list.map((x, i) => lobbyCard(x, i === 0)).join('')}
+    <div class="gh-c">${posterHtml('lb-play', 'play/hall', 'data-act="playhouse"', '小游戏屋', '', '学一组，玩一局')}</div>
+    ${expRowHtml(d)}
   </div>`;
 }
 export const subTop = (title, right = '') => `<div class="sub-top sp-top">${TOP_BG}<button class="sub-back ic" data-subback aria-label="返回">${uiIcon('back', 40)}</button><b>${title}</b><span class="sp-r">${right}</span></div>`;
@@ -1599,11 +1616,12 @@ function todayLists(d) {
   const fk = S.focusTask(); const ft = fk && !d.graduated.has(fk) && !planKeys.includes(fk) && S.findTask(fk);
   if (ft) { const ok = d.periodCount(ft) >= ft.max; todo.push({ ic: uiIcon('target', 24), name: ft.label, val: ok ? '✓ 做完了' : '本周主攻 · 阳光翻倍', done: ok, attrs: 'data-go="tasks:today"' }); }
   if (S.mathOn()) todo.push({ ic: uiIcon('book', 24), name: '今日复习', val: d.math.reviewToday ? '✓ 做完了' : `${LESSON.reviewN} 题 · 拿灵感`, done: d.math.reviewToday, attrs: 'data-go="study"' });
-  const bs = S.battleStatus(d); const keys = d.keysLeft; const expLeft = Math.max(0, EXPEDITION.perDay - d.expToday); const boss = d.boss;
+  const expLeft = Math.max(0, EXPEDITION.perDay - d.expToday); const boss = d.boss;
+  const game = (k, ic, name, attrs) => { const p = playState(k, d); return { ic, name, val: p.text, done: !!p.done, attrs: p.ok || p.done ? attrs : `data-go="${p.quick || p.go}"` }; };
   const play = [
-    { ic: uiIcon('sword', 24), name: '每日对战', val: bs.left >= 99 ? '不限局数' : bs.left ? `还能打 ${bs.left} 局` : '今天打完了', done: !bs.left, attrs: 'data-act="battle"' },
-    { ic: artIcon('ui_key_study', 'key', 24), name: '地下城', val: keys ? `学习钥匙 ${keys} 把` : '做学习任务拿钥匙', done: !keys, attrs: keys ? 'data-sportsec="dg"' : 'data-go="tasks:study"' },
-    { ic: '<img class="ui-ic" src="/sprites/chess/rank_1.webp" width="24" height="24" alt="" draggable="false">', name: '棋局', val: keys ? `学习钥匙 ${keys} 把` : '做学习任务拿钥匙', done: !keys, attrs: keys ? 'data-sportsec="chess"' : 'data-go="tasks"' },
+    game('battle', uiIcon('sword', 24), '每日对战', 'data-act="battle"'),
+    game('dg', artIcon('ui_key_study', 'key', 24), '地下城', 'data-sportsec="dg"'),
+    game('chess', '<img class="ui-ic" src="/sprites/chess/rank_1.webp" width="24" height="24" alt="" draggable="false">', '棋局', 'data-sportsec="chess"'),
     { ic: uiIcon('map', 24), name: '冒险', val: '动起来就能玩', attrs: 'data-sportsec="adv"' },
     { ic: uiIcon('zombie', 24), name: '本周 Boss', val: !boss ? '去挑一个' : boss.defeated ? '打倒啦' : `还剩 ${Math.round(((boss.total - boss.done) / boss.total) * 100)}% 血`, done: boss?.defeated, attrs: boss ? 'data-bm="bossinfo"' : 'data-act="boss"' },
     { ic: uiIcon('compass', 24), name: '派遣打工', val: expLeft ? `还能派 ${expLeft} 次` : '今天派完了', done: !expLeft, attrs: 'data-act="expedition"' },
@@ -1611,7 +1629,7 @@ function todayLists(d) {
   ];
   return { todo, play };
 }
-function openToday() {
+export function openToday() {
   const row = (x) => `<button class="td-row ${x.done ? 'done' : ''}" ${x.attrs}><span class="td-ic">${x.ic}</span><b>${esc(x.name)}</b><small>${x.val}</small><em>›</em></button>`;
   let pg = null;
   pg = openPage('今日清单', () => {
@@ -2680,13 +2698,13 @@ function openSportStats() {
 function talkHtml(d) {
   const n = d.zombies.filter((z) => z.reply).length;
   const row = (act, src, name, sub) => `<button class="ui-card me-say" data-act="${act}"><img src="/sprites/${src}.webp" alt="" draggable="false"><span><b>${name}</b><small>${sub}</small></span><i>›</i></button>`;
-  return `<div class="me-says">${row('confess', 'ui/wh_envelope', '说出来', '自己说的，不扣阳光')}${row('whisper', 'ui/wh_mailbox', '看回复', n ? `爸爸妈妈回了 ${n} 次` : '爸爸妈妈的话在这里')}</div>${zombieRecordHtml(d)}`;
+  return `<div class="me-says">${row('confess', 'ui/wh_envelope', '说出来', '开心、难过、做错事都行')}${row('whisper', 'ui/wh_mailbox', '看回复', n ? `爸爸妈妈回了 ${n} 次` : '爸爸妈妈的话在这里')}</div>${zombieRecordHtml(d)}`;
 }
 // 档案页：坏习惯记录（僵尸来过几次、扣了多少、赶走了几只），让孩子看到自己的变化
 function zombieRecordHtml(d) {
-  const all = d.zombies.slice().reverse();
+  const all = d.zombies.filter((z) => !z.talk).reverse(); // 「只是想说说」不是坏习惯，不列在这里
   const weekStart = S.addDays(d.day, -6);
-  const week = d.zombies.filter((z) => z.day >= weekStart);
+  const week = all.filter((z) => z.day >= weekStart);
   const weekBad = week.filter((z) => !z.confessed).length;
   const weekLost = week.reduce((a, z) => a + (z.sun || 0), 0);
   const redeemed = d.zombies.filter((z) => z.redeemedBy).length;
@@ -3185,9 +3203,7 @@ async function onTask(key, btn) {
     sfx.sun();
     flySun(btn, sun + (hw?.sun || 0));
     toast(`${sunSvg(24)} +${sun}  种下了一株${PLANTS[CATEGORIES[t.cat].plant].name}！${surprise ? ' 🎁 惊喜双倍！' : ''}${hwLine}`, hw ? 'badge' : '');
-  } else {
-    toast(`⏳ 已记下，等爸爸妈妈确认${hwLine}`);
-  }
+  } else laterToast(ev, hwLine);
 }
 
 // 换游戏时间：选 10 / 20 / 30 / 60 分钟
@@ -3302,11 +3318,13 @@ function confessFormHtml(v) {
   return `<div class="panel wh-form v2">
     <div class="wh-head"><img class="wh-head-bg" src="${U}wh_say_head.webp" alt="" draggable="false">
       <div class="wh-head-txt"><b>悄悄告诉爸爸妈妈</b><span class="wh-brave"><img src="${U}wh_brave.webp" alt="" draggable="false"><span>自己说出来<br><b>不扣阳光</b></span></span></div></div>
-    <div class="wh-label n"><em>1</em>发生了什么？</div>
+    <div class="wh-label n"><em>1</em>想说什么？</div>
+    <button class="ui-card wh-talk ${v.key === TALK.key ? 'sel' : ''}" data-wk="${TALK.key}" aria-pressed="${v.key === TALK.key}">${uiIcon('heart', 34)}<span><b>${TALK.label}</b><small>难过了、受委屈了、有话想讲</small></span>${v.key === TALK.key ? `<img class="wh-seal" src="${U}wh_seal.webp" alt="" draggable="false">` : ''}</button>
+    <div class="wh-or">做错了事，也可以自己说出来</div>
     <div class="wh-picks v2">${ZOMBIES.map((z) => `<button class="wh-pick v2 ${v.key === z.key ? 'sel' : ''}" data-wk="${z.key}"><img class="wh-pick-bg" src="${U}wh_note.webp" data-fill alt="" draggable="false">${zombieSvg(z.key, 52)}<span>${esc(z.label)}</span>${v.key === z.key ? `<img class="wh-seal" src="${U}wh_seal.webp" alt="" draggable="false">` : ''}</button>`).join('')}</div>
-    <label class="wh-label n" for="wh-note"><em>2</em>想对爸爸妈妈说的话 <span class="muted">（可以不写）</span></label>
+    <label class="wh-label n" for="wh-note"><em>2</em>写给爸爸妈妈 <span class="muted">（可以不写）</span></label>
     <div class="wh-letter"><img class="wh-letter-bg" src="${U}wh_letter.webp" data-fill alt="" draggable="false">
-      <textarea id="wh-note" class="wh-note v2" maxlength="60" rows="4" placeholder="比如：今天数学作业没写完，我明天早上补">${esc(v.note)}</textarea></div>
+      <textarea id="wh-note" class="wh-note v2" maxlength="60" rows="4" placeholder="${v.key === TALK.key ? '比如：今天有点难过，想让你陪陪我' : '比如：今天数学作业没写完，我明天早上补'}">${esc(v.note)}</textarea></div>
     <button class="btn block wh-send ${v.key ? 'sun' : ''}" data-wsay ${v.key ? '' : 'disabled'}>${v.key ? `<img class="wh-send-env" src="${U}wh_envelope.webp" alt="" draggable="false">投进邮筒` : '先选上面一张便签'}</button>
   </div>`;
 }
@@ -3320,14 +3338,14 @@ function confessListHtml(d) {
       <div class="wh-guide-art"><img src="/sprites/ui/wh_mailbox.webp" alt=""></div>
       <b class="wh-guide-tt">还没有说过悄悄话</b>
       <div class="wh-guide-sub">做错了事、心里不开心，都可以悄悄告诉爸爸妈妈</div>
-      <div class="wh-steps">${st(1, uiIcon('zombie', 30), '选发生了什么', '点一只僵尸')}<i>›</i>${st(2, uiIcon('pencil', 30), '写一句话', '可以不写')}<i>›</i>${st(3, uiIcon('heart', 30), '等爸妈回信', '回了这里能看')}</div>
-      <div class="wh-guide-tip">${uiIcon('heart', 20)}<span>自己说出来的僵尸，<b>不扣阳光</b></span></div>
+      <div class="wh-steps">${st(1, uiIcon('mail', 30), '选一张便签', '只想说说也行')}<i>›</i>${st(2, uiIcon('pencil', 30), '写一句话', '可以不写')}<i>›</i>${st(3, uiIcon('heart', 30), '等爸妈回信', '回了这里能看')}</div>
+      <div class="wh-guide-tip">${uiIcon('heart', 20)}<span>自己说出来，<b>都不扣阳光</b></span></div>
       <button class="btn block wh-guide-go" data-wtab="say">${uiIcon('pencil', 20)} 去说一句</button>
     </div>`;
   }
   return list.map((z) => {
     const def = ZOMBIES.find((x) => x.key === z.key);
-    const [st, stText] = whisperStatus(z);
+    const [st, stText] = z.talk ? (z.reply ? ['done', '回信了'] : ['gone', '寄出了']) : whisperStatus(z);
     return `<div class="wh-item">
       <div class="wh-ihead"><span class="wh-date"><img class="wh-env ${z.reply ? 'open' : ''}" src="/sprites/ui/wh_envelope.webp" alt="" draggable="false">${dayCN(z.day)}</span><span class="wh-st st-${st}">${stText}</span></div>
       <div class="wh-what">${zombieSvg(z.key, 44)}<b>${esc(z.label)}</b></div>
@@ -3339,7 +3357,7 @@ function confessListHtml(d) {
   }).join('');
 }
 
-function openConfess(tab = 'say') {
+export function openConfess(tab = 'say') {
   const v = { tab, key: null, note: '' };
   const pg = openPage('悄悄话', () => {
     const d = S.derive();
@@ -3355,13 +3373,14 @@ function openConfess(tab = 'say') {
     if (b.dataset.wtab) { v.tab = b.dataset.wtab; sfx.tap(); redraw(); return true; }
     if (b.dataset.wk) { v.key = b.dataset.wk; sfx.tap(); redraw(); return true; }
     if (b.dataset.wsay != null) {
-      try { S.confess(v.key, v.note.trim()); } catch (err) { toast(`⚠️ ${esc(err.message)}`); return true; }
+      const talk = v.key === TALK.key;
+      try { if (talk) S.sayTalk(v.note); else S.confess(v.key, v.note.trim()); } catch (err) { toast(`⚠️ ${esc(err.message)}`); return true; }
       sfx.win();
       const fly = document.createElement('img');
       fly.className = 'wh-fly'; fly.src = '/sprites/ui/wh_envelope.webp'; fly.alt = '';
       document.body.appendChild(fly); setTimeout(() => fly.remove(), 1100);
       // 投完切到「我的悄悄话」：那里写着赶走它的办法
-      toast(`${uiIcon('heart', 18)} 你很勇敢！爸爸妈妈看到后会回复你`, 'badge');
+      toast(`${uiIcon('heart', 18)} ${talk ? '寄出去了' : '你很勇敢'}！爸爸妈妈看到后会回复你`, 'badge');
       Object.assign(v, { key: null, note: '', tab: 'list' });
       redraw();
       return true;
@@ -3750,6 +3769,7 @@ $('#view').addEventListener('click', async (e) => {
   if (b.dataset.act === 'news') { sfx.tap(); openNews(); return; }
   if (b.dataset.act === 'bag') { sfx.tap(); openBag(); return; }
   if (b.dataset.act === 'today') { sfx.tap(); openToday(); return; }
+  if (b.dataset.act === 'review') { sfx.tap(); openReview(render); return; }
   if (b.dataset.act === 'expedition') { sfx.tap(); openExpeditions(); return; }
   if (b.dataset.act === 'playhouse') { sfx.tap(); playHouse('openHouse'); return; }
   if (b.dataset.act === 'lvtip') { sfx.tap(); openLevelRoad(); return; }
@@ -3792,6 +3812,7 @@ $('#view').addEventListener('click', async (e) => {
   else if (b.dataset.wishidea) openWish(b.dataset.wishidea);
   else if (b.dataset.buywish) onBuyWish(b.dataset.buywish);
   else if (b.dataset.habit) onHabit(b.dataset.habit, b);
+  else if (b.dataset.takeback) takeBack(b.dataset.takeback);
   else if (b.dataset.pf) { plantFilter = b.dataset.pf; recipeLimit = 12; sfx.tap(); render(); }
   else if (b.dataset.pmode) { plantMode = b.dataset.pmode; LABM?.setLabSec(''); plantsEnter(); }
   else if (b.dataset.ffam || b.dataset.ffmore) famClick(b, cardSt, Object.keys(PLANTS), () => { cardLimit = 24; render(); });

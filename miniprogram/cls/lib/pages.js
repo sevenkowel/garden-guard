@@ -7,7 +7,7 @@ import { plantSvg, zombieSvg, sunSvg, seedSvg, uiIcon, gameIcon, taskIcon, artIc
 import { sfx } from '../../web/sound.js';
 import { confetti } from '../../web/fx.js';
 import {
-  esc, modal, toast, askPin, openPage, fmtAmount, emptySprout,
+  esc, modal, toast, askPin, openPage, fmtAmount, emptySprout, laterToast,
 } from '../../web/app.js';
 
 // 比什么：[key, 图标, 兜底 emoji, 短名字, 比大小的值, 台子上怎么写, 我和前一名怎么比, 一句话说明, [按钮字, 按钮属性]]
@@ -130,7 +130,7 @@ function calendarPageHtml(d, v) {
   // 选中那天的记录
   const st = d.dayStats.get(v.sel);
   const items = st?.items || [];
-  const zs = d.zombies.filter((z) => z.day === v.sel);
+  const zs = d.zombies.filter((z) => z.day === v.sel && !z.talk);
   const notes = (d.growth || []).filter((g) => g.day === v.sel);
   const wd = WEEK_CN[new Date(`${v.sel}T12:00:00`).getDay()];
   const empty = !items.length && !zs.length && !notes.length;
@@ -226,7 +226,7 @@ export function openSportLog(kind) {
       if (r === true) {
         sfx.sun();
         toast(`${gameIcon(`sport_${sp.key}`, sp.icon, 24)} ${fmtAmount(amount)} ${sp.unit}  ${sunSvg(18)}+${ev.sun}${amount > prevPB && prevPB ? '  🏆 破纪录！' : ''}`, amount > prevPB && prevPB ? 'badge' : '');
-      } else toast('⏳ 已记下，等爸爸妈妈确认');
+      } else laterToast(ev);
     }
   });
 }

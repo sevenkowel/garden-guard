@@ -35,6 +35,7 @@ run 木剑传说 node scripts/test-tale.mjs
 run 小芽大进化 node scripts/test-evo.mjs
 run 增量同步 node scripts/test-sync.mjs
 run 本机存储 node scripts/test-bigstore.mjs
+run 今天能做什么 node scripts/test-today.mjs
 has scripts/test-baddata.mjs && run 坏记录 node scripts/test-baddata.mjs
 has scripts/test-server.mjs && run 服务器登录 node scripts/test-server.mjs
 has scripts/test-spcache.mjs && run 图片缓存 node scripts/test-spcache.mjs

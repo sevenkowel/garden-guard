@@ -228,12 +228,27 @@ Object.assign(PAGES, LES_MORE);
 // 家长中心：只给 Wiki 的「家长怎么用」配图，点名才跑（--shots pctoday pccards pczombie pcweek pctasks pcsettings），平常不查
 const PC_PAGES = Object.fromEntries([['today', 'today'], ['act', 'cards'], ['act', 'zombie'], ['week', 'week'], ['tasks', 'tasks'], ['set', 'settings']].map(([sec, tab]) => [`pc${tab}`, `const Q=await import('/js/store.js');const {TASKS}=await import('/js/data.js');for(const k of ['hw_math',...TASKS.slice(0,3).map((x)=>x.key)]){try{Q.completeTask(k,{approved:false})}catch{}}(await import('/js/learn/parent.js')).openParent();await S(700);q('.pc-sheet [data-sec="${sec}"]');await S(400);document.querySelector('.pc-sheet [data-tab="${tab}"]')?.click();await S(500)`]));
 Object.assign(PAGES, PC_PAGES);
+// 孩子平常的一天（2.30～2.33）：按平常的局数算（&real），从什么都没做到先记下、玩完；一页接着一页，顺序别打乱
+const KZ = `const Z=await import('/js/store.js');`;
+const KID_PAGES = {
+  kidlobby: `${KZ}Z.setProfile({createdAt:Date.now()-5*864e5});tabTo('sport')`,
+  kidwait: `${KZ}for(const k of Z.activeTasks().filter(t=>t.key!=='hw_all').slice(0,2))Z.completeTask(k.key,{approved:false});tabTo('sport')`,
+  kidwaithome: `tabTo('home')`, kidwaittoday: `tabTo('home');await S(200);(await import('/js/app.js')).openToday()`,
+  kidwaittask: `tabTo('tasks');await S(300);q('[data-tasksec=today]');await S(300);document.querySelector('.tk-pend').open=true`,
+  kidwaitbattle: `tabTo('sport');await S(300);q('[data-act=battle]');await S(900)`,
+  kidtalk: `(await import('/js/app.js')).openConfess();await S(300);q('.wh-talk')`,
+  kidtalklist: `${KZ}Z.sayTalk('今天有点难过，想让你陪陪我');(await import('/js/app.js')).openConfess('list')`,
+  kidlobbydone: `${KZ}for(const p of Z.derive().pending)Z.approve(p.id);while(Z.battleStatus().left>0)Z.addEvent({type:'battle',waves:3,sun:0});tabTo('sport')`,
+};
+Object.assign(PAGES, KID_PAGES);
 const BASIC = ['les_4a7_4', 'les_c4a7_5', 'les_e4a6_2', 'les_field_6', 'les_4a7_end', 'studybars', 'studybarwide', 'studydoctor', 'home', 'tasks', 'study', 'studymath', 'studychn', 'studyrules', 'unit', 'lobby', 'adv', 'advhard', 'world', 'pick', 'dg', 'chess', 'battle', 'water', 'room', 'plants', 'lab', 'dex', 'shop', 'shopreward', 'bank', 'bankpig', 'bankplant', 'bankpot', 'bankhar', 'bankbook', 'money', 'moneygoal', 'moneyuse', 'me', 'mweek', 'grow', 'mtalk', 'rec', 'badges', 'cardinfo', 'cardup', 'exppick', 'expnone'];
 // 三种看法：全解锁的四年级、窄屏、刚建档的一年级（没解锁的样子）
 const VIEWS = [
-  { key: '全解锁', w: 390, h: 844, grade: '四年级', full: true, pages: Object.keys(PAGES).filter((k) => !OB_PAGES[k] && (!LES_MORE[k] || only.includes(k)) && (!PC_PAGES[k] || only.includes(k)) && k !== 'expnone'), split: 5 },
+  { key: '全解锁', w: 390, h: 844, grade: '四年级', full: true, pages: Object.keys(PAGES).filter((k) => !OB_PAGES[k] && (!LES_MORE[k] || only.includes(k)) && (!PC_PAGES[k] || only.includes(k)) && !KID_PAGES[k] && k !== 'expnone'), split: 5 },
   { key: '窄屏', w: 360, h: 640, grade: '四年级', full: true, pages: BASIC, split: 2, tap: 40 },
   { key: '新孩子', w: 390, h: 844, grade: '一年级', full: false, pages: BASIC, split: 2 },
+  { key: '平常', w: 390, h: 844, grade: '二年级', full: false, real: true, pages: Object.keys(KID_PAGES), split: 1 },
+  { key: '平常窄屏', w: 360, h: 640, grade: '四年级', full: false, real: true, pages: Object.keys(KID_PAGES), split: 1, tap: 40 },
   // nav：小程序顶上那条导航栏占掉的高度
   { key: '建档', w: 390, h: 844, nav: 91, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
   { key: '建档矮屏', w: 360, h: 640, nav: 64, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
@@ -423,7 +438,7 @@ async function run(v, pages) {
   await t.cmd('Page.addScriptToEvaluateOnNewDocument', { source: seed(v) });
   // 打开网页、关掉开头的弹框；记下这时 body 里有哪几块
   const open = async () => {
-    await t.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/?nosync` });
+    await t.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/?nosync${v.real ? '&real' : ''}` });
     for (let i = 0; i < 80 && !(await js(`!!document.querySelector('${v.fresh ? '#f-nick' : '.pk-card,#tabbar button'}')`)); i++) await sleep(100);
     await js(`document.querySelector('.pk-card')?.click()`); await sleep(900); await js(HELP); if (v.nav) await js(`document.documentElement.style.setProperty('--nav-h', '${v.nav}px')`); await js('closeAll()'); await sleep(500); await js('closeAll()');
     await js(`window.__base=new Set(document.body.children)`);

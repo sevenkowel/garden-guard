@@ -239,6 +239,9 @@ export const ZOMBIES = [
   { key: 'talk_back', label: '顶嘴发脾气', zombie: '吵闹僵尸', sun: 10, redeem: '平静下来后好好说一遍' },
 ];
 
+// 悄悄话里「只是想说说」（2.30）：不是僵尸、不扣阳光、没有赶走办法，记成 whisper 事件
+export const TALK = { key: 'talk', label: '只是想说说' };
+
 export const ZOMBIE_DAYS = 3; // 僵尸几天后自动离开（离开后拿不回阳光）
 
 // 商店奖励：cat 分类；off: true 默认不上架。家长可以在「家长中心 → 🛒 商店」开关、改价、加自定义奖励

@@ -6,7 +6,7 @@ import { window, document, screen } from '../dom/globals.js';
 
 import {
   TASKS, EXERCISES, ZOMBIES, REWARDS, BADGES, PLANTS, CATEGORIES,
-  DEFAULT_SETTINGS, ZOMBIE_DAYS, STARTER_GIFT, PLAN_BONUS, levelInfo, levelPack, LV_CHESTS, LV_RETRO, LV_FRAMES, ACH_FRAMES,
+  DEFAULT_SETTINGS, ZOMBIE_DAYS, TALK, STARTER_GIFT, PLAN_BONUS, levelInfo, levelPack, LV_CHESTS, LV_RETRO, LV_FRAMES, ACH_FRAMES,
   BOSSES, XMAS, GRAD_WINDOW, GRAD_DAYS, HABIT_SUN, WISH_MAX, FUSIONS, SEED_TYPES,
   SURPRISE_MULT, FOCUS_MULT, SPORTS, sportSun, SKINS, SKIN_V3, SKIN_V3_READY, SKIN_THEMES, SKIN_SERIES, SKIN_RARITY_PERK, SKIN_SKILLS, SOUL_POWER, BOSS_VARIANTS, LEVELS, WORLDS, ADV_MODES, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, RAID_HOUR, RAID_REWARD, TITLES, FRAMES,
   GIFT_DAILY, KID_FIELDS, BATTLE, TEAM_GOAL, LAB, BODY_SEED, KNOWN_FUSIONS, HIDDEN_PLANTS, HIDDEN, GAME_PLANTS, GP_SHARD,
@@ -519,6 +519,15 @@ export function reject(ref) {
   return addEvent({ type: 'reject', ref, label: ev?.label, ...refKid(ev) });
 }
 
+// 孩子撤回自己「先记下」的（2.30）：只能撤爸妈还没确认的。记成一条撤销，不算「这次不算」，也不影响诚实
+export function takeBack(ref) {
+  const d = derive(); const p = d.pending.find((e) => e.id === ref);
+  if (!p) fail('这件已经确认过了，撤不回来');
+  // 撤的是分科作业：靠它自动记上的「作业全部写完」一起撤
+  if (HW_SUBJECTS.includes(p.key)) { const all = d.pending.find((e) => e.key === 'hw_all' && e.auto && e.day === p.day); if (all) undo(all.id); }
+  return undo(ref);
+}
+
 export function finishExercise(mode, reps, sun, { pending = false } = {}) {
   const ex = EXERCISES[mode];
   return addEvent({ type: 'exercise', key: mode, label: ex.label, cat: 'sport', reps, sun, pending });
@@ -551,6 +560,11 @@ export function confess(key, note) {
   if (!z) fail('没有这种僵尸');
   if (sameZombieToday(key)) fail('这件事今天已经记过了');
   return addEvent({ type: 'zombie', key, label: z.label, zombie: z.zombie, sun: 0, note: String(note || '').slice(0, 60), confessed: true });
+}
+
+// 只是想说说（2.30）：难过、被欺负、有话想讲都行，不生成僵尸、不扣阳光；可以不写字，爸妈看到就知道 TA 想聊聊
+export function sayTalk(note) {
+  return addEvent({ type: 'whisper', key: TALK.key, label: TALK.label, sun: 0, note: String(note || '').trim().slice(0, 60) });
 }
 
 // 家长回复孩子的悄悄话（坦白）：以最后一次回复为准，孩子在「悄悄话」里看得到
@@ -1298,7 +1312,7 @@ export function weekStats(d, ws) {
       return { inGame, gameTime, real };
     })(),
     zombies: zs.filter((z) => !z.confessed).length,
-    confessed: zs.filter((z) => z.confessed).length,
+    confessed: zs.filter((z) => z.confessed && !z.talk).length,
     redeemed: d.zombies.filter((z) => z.redeemedBy && inW(z.redeemedBy)).length,
     skills: earn.filter((e) => e.cat === 'skill').map((e) => e.label),
     cards: d.cards.filter(inW).length,
@@ -1558,22 +1572,25 @@ export function openTeamChest(week, tier = null) {
 
 // 今天能打几局、还剩几局、为什么打不了
 export function battleStatus(d = derive()) {
-  const unlocked = (d.todayEarnings.length > 0 ? 1 : 0) + (d.gateOpen ? 1 : 0);
+  const gift = dayOf(profile(d.kid)?.createdAt || 0) === d.day ? 1 : 0; // 建档当天送一局（2.33）：头一天爸妈还没来得及确认，也能先玩上
+  const unlocked = gift + (d.todayEarnings.length > 0 ? 1 : 0) + (d.gateOpen ? 1 : 0);
   const used = d.battlesToday.filter((b) => !b.coop).length; // 兄弟合作局单独算，不占这 2 局
   // 体验模式、开发环境（测试模式、开发者工具、手机开发版）：对战不限局数
   const left = d.testAll || P.isDev ? 99 : Math.max(0, unlocked - used);
   let why = '';
   if (!left) {
-    if (!d.todayEarnings.length) why = '今天先完成 1 个任务，就能打第 1 局';
+    const w = d.pending.filter((p) => p.day === d.day); // 先记下、等确认的：照实说，别再说「没做」
+    if (w.length && (!d.todayEarnings.length || (!d.gateOpen && w.some((p) => p.key === 'hw_all')))) why = `已记下 ${w.length} 件，等爸妈确认就能打`;
+    else if (!d.todayEarnings.length) why = '今天先完成 1 个任务，就能打对战';
     else if (!d.gateOpen) why = '作业全部写完，再开 1 局';
-    else why = '今天的 2 局都打完了，明天再来';
+    else why = '今天的对战打完了，明天再来';
   }
   const night = new Date().getHours() >= RAID_HOUR;
   const cats = new Set(d.todayEarnings.map((e) => e.cat)).size;
   const bad = d.zombies.filter((z) => z.day === d.day && !z.confessed).length;
   const assist = battleAssist(d);
   return {
-    unlocked, used, left, why, night, map: mapKeyFor(),
+    unlocked, used, left, gift, why, night, map: mapKeyFor(),
     bonusPicks: Math.min(BATTLE.bonusPicksMax, cats) + (d.quizToday ? 1 : 0), cats, quizDone: !!d.quizToday,
     bad, assist, tier: battleTier(d), hard: (1 + BATTLE.zombieHard * Math.min(BATTLE.zombieHardMax, bad)) * assist * (1 + BATTLE.tierHp * battleTier(d)),
     // 草根日（每周一）：自己打只能带普通、稀有卡，阳光 ×2
@@ -2185,6 +2202,10 @@ function compute(kid, today, all, soft) {
       if (e.sun) ledger.push({ ...e, delta: -e.sun });
       const age = daysBetween(e.day, today);
       zombies.push({ ...e, redeemedBy: redeemed.get(e.id) || null, expired: age >= ZOMBIE_DAYS, daysLeft: ZOMBIE_DAYS - age });
+    } else if (e.type === 'whisper') {
+      // 「只是想说说」和坦白放在同一份列表里，家长中心的「悄悄话」照着 confessed 找就能看到、能回复；
+      // expired：它不是僵尸，不上草坪、不影响任何规则。数僵尸、数坦白的地方用 talk 挡掉
+      zombies.push({ ...e, zombie: TALK.label, sun: 0, confessed: true, talk: true, redeemedBy: null, expired: true, daysLeft: 0 });
     } else if (e.type === 'redeem') {
       if (redeemed.get(e.ref) !== e) continue;
       balance += e.sun;
@@ -2650,7 +2671,7 @@ function compute(kid, today, all, soft) {
   if (testAll) for (const k of SEED_TYPES) seeds[k] += 99;
   for (const k of SEED_TYPES) seeds[k] = Math.max(0, seeds[k]);
   const lv = levelInfo(totalEarned);
-  const confessions = zombies.filter((z) => z.confessed).length;
+  const confessions = zombies.filter((z) => z.confessed && !z.talk).length;
 
   const stats = {
     tasksDone: earnings.length, exchanges, plansDone, streak, bestStreak, jackTotal, squatTotal,
@@ -3103,7 +3124,7 @@ export function exportJson() {
 
 export function exportCsv() {
   const head = ['日期', '时间', '孩子', '类型', '项目', '阳光', '备注', '设备'];
-  const typeName = { task: '任务', exercise: '运动', reps: '运动(未通关)', zombie: '僵尸', redeem: '赶走僵尸', spend: '兑换', approve: '确认', reject: '这次不算', undo: '撤销', bonus: '奖励', card: '夸夸卡', restday: '休息日', plan: '今日计划', wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿暂不行', boss: '每周 Boss', graduate: '任务毕业', fusion: '植物融合', adventure: '冒险', upgrade: '植物升级', raid: '夜袭', battle: '每日对战', star: '升星', talent: '天赋', awaken: '觉醒', expedition: '派遣', exp_claim: '派遣回来', sport: '运动打卡', skin: '买皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录', confess_reply: '回复悄悄话', team_chest: '全家宝箱' };
+  const typeName = { task: '任务', exercise: '运动', reps: '运动(未通关)', zombie: '僵尸', whisper: '悄悄话', redeem: '赶走僵尸', spend: '兑换', approve: '确认', reject: '这次不算', undo: '撤销', bonus: '奖励', card: '夸夸卡', restday: '休息日', plan: '今日计划', wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿暂不行', boss: '每周 Boss', graduate: '任务毕业', fusion: '植物融合', adventure: '冒险', upgrade: '植物升级', raid: '夜袭', battle: '每日对战', star: '升星', talent: '天赋', awaken: '觉醒', expedition: '派遣', exp_claim: '派遣回来', sport: '运动打卡', skin: '买皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录', confess_reply: '回复悄悄话', team_chest: '全家宝箱' };
   const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const rows = state.events.filter((e) => e && typeof e === 'object').map((e) => {
     const t = new Date(e.ts);
