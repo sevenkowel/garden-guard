@@ -26,11 +26,15 @@ fs.mkdirSync(path.join(out, '__cls'), { recursive: true });
 const taleDir = path.join(jsDir, 'tale');
 if (fs.existsSync(taleDir)) for (const f of fs.readdirSync(taleDir)) jobs.push({ f, dir: taleDir, learn: false, tale: true });
 fs.mkdirSync(path.join(out, '__tale'), { recursive: true });
-// public/js/evo/ 是小芽大进化（2026-12-26）：自己一个分包 evo
+// public/js/evo/ 是万象进化（2026-12-26）：自己一个分包 evo
 const evoDir = path.join(jsDir, 'evo');
 if (fs.existsSync(evoDir)) for (const f of fs.readdirSync(evoDir)) jobs.push({ f, dir: evoDir, learn: false, evo: true });
 fs.mkdirSync(path.join(out, '__evo'), { recursive: true });
-for (const { f, dir, learn, play, cls, tale, evo } of jobs) {
+// public/js/dun/ 是新地下城（2026-12-27，试玩）：自己一个分包 dun
+const dunDir = path.join(jsDir, 'dun');
+if (fs.existsSync(dunDir)) for (const f of fs.readdirSync(dunDir)) jobs.push({ f, dir: dunDir, learn: false, dun: true });
+fs.mkdirSync(path.join(out, '__dun'), { recursive: true });
+for (const { f, dir, learn, play, cls, tale, evo, dun } of jobs) {
   if (!/\.(m?js)$/.test(f)) continue;
   let s = fs.readFileSync(path.join(dir, f), 'utf8');
   // 主包里按需加载课堂内容：import('./learn/xx.js') → require.async('../learn/lib/xx.js')
@@ -39,10 +43,11 @@ for (const { f, dir, learn, play, cls, tale, evo } of jobs) {
   s = s.replace(/import\('\.\/cls\/([\w-]+\.js)'\)/g, "require.async('../cls/lib/$1')");
   s = s.replace(/import\('\.\/tale\/([\w-]+\.js)'\)/g, "require.async('../tale/lib/$1')");
   s = s.replace(/import\('\.\/evo\/([\w-]+\.js)'\)/g, "require.async('../evo/lib/$1')");
+  s = s.replace(/import\('\.\/dun\/([\w-]+\.js)'\)/g, "require.async('../dun/lib/$1')");
   // 小游戏、小节课分包：自己的文件直接按需加载，课堂分包里的画布工具跨分包拿
-  if (play || cls || tale || evo) s = s.replace(/import\('\.\.\/learn\/([\w-]+\.js)'\)/g, "require.async('../../learn/lib/$1')").replace(/import\('(\.\/[\w-]+\.js)'\)/g, "require.async('$1')");
+  if (play || cls || tale || evo || dun) s = s.replace(/import\('\.\.\/learn\/([\w-]+\.js)'\)/g, "require.async('../../learn/lib/$1')").replace(/import\('(\.\/[\w-]+\.js)'\)/g, "require.async('$1')");
   // 分包里引用主包的模块：'../xx.js' → '../../web/xx.js'
-  if (learn || play || cls || tale || evo) s = s.replace(/\b(from|import) '\.\.\/([\w-]+\.js)'/g, "$1 '../../web/$2'");
+  if (learn || play || cls || tale || evo || dun) s = s.replace(/\b(from|import) '\.\.\/([\w-]+\.js)'/g, "$1 '../../web/$2'");
   const name = f.replace(/\.mjs$/, '.js');
   // 平台层用小程序自己的实现
   if (f === 'platform.js') s = "export * from '../platform.js';\n";
@@ -67,9 +72,9 @@ for (const { f, dir, learn, play, cls, tale, evo } of jobs) {
     const clash = used.filter((g) => new RegExp(`^(?:export\\s+)?(?:const|let|var|function|class)\\s+${g}\\b`, 'm').test(code));
     if (clash.length) console.warn(`⚠️ ${f} 自己声明了 ${clash.join(', ')}，这些不从 globals 导入`);
     const imp = used.filter((g) => !clash.includes(g));
-    if (imp.length) s = `import { ${imp.join(', ')} } from '${learn || play || cls || tale || evo ? '../../dom' : '../dom'}/globals.js';\n` + s;
+    if (imp.length) s = `import { ${imp.join(', ')} } from '${learn || play || cls || tale || evo || dun ? '../../dom' : '../dom'}/globals.js';\n` + s;
   }
-  fs.writeFileSync(path.join(learn ? path.join(out, '__learn') : play ? path.join(out, '__play') : cls ? path.join(out, '__cls') : tale ? path.join(out, '__tale') : evo ? path.join(out, '__evo') : out, name), HEAD + s);
+  fs.writeFileSync(path.join(learn ? path.join(out, '__learn') : play ? path.join(out, '__play') : cls ? path.join(out, '__cls') : tale ? path.join(out, '__tale') : evo ? path.join(out, '__evo') : dun ? path.join(out, '__dun') : out, name), HEAD + s);
 }
 // 样式
 const { execFileSync } = await import('node:child_process');

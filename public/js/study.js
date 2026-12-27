@@ -227,7 +227,9 @@ export async function openRaidGame(rd, from = null) {
 }
 // 青青世界（12-26）：局数、进度在 learn/dig-gate.js，玩的部分在 js/dig/
 export const openDigGame = (rd) => withLoad('dig', () => loadLearn().then(() => import('./learn/dig-gate.js'))).then((x) => x.openGate(rd)).catch((e) => { console.error(e); toast('没加载出来，等一下再试'); });
-// 小芽大进化（12-26）：局数在 evo/gate.js
+// 万象进化（12-26）：局数在 evo/gate.js
+// 新地下城（12-27 试玩，只在测试版看得到入口）
+export const openDunGame = (rd, more = {}) => withLoad('dun', () => import('./dun/gate.js').then((x) => x.openGate(rd, more))).catch((e) => { console.error(e); toast('没加载出来，等一下再试'); });
 export const openEvoGame = (rd) => withLoad('evo', () => loadLearn().then(() => import('./evo/gate.js')).then((x) => x.openGate(rd))).catch((e) => { console.error(e); toast('没加载出来，等一下再试'); });
 // 木剑传说（12-26）：局数、存档在 tale/gate.js
 export const openTaleGame = (rd) => withLoad('tale', () => loadLearn().then(() => Promise.all([import('./tale/gate.js'), import('./play/man.js').catch(() => null), import('./play/pup.js').catch(() => null)]))).then(([x, man, pup]) => x.openGate(rd, { man, pup })).catch((e) => { console.error(e); toast('没加载出来，等一下再试'); });

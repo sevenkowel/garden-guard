@@ -405,7 +405,7 @@ Element.prototype.getContext = function (type) {
         const args = Array.prototype.slice.call(arguments); args[0] = r; return orig.apply(ctx, args);
       };
     }
-    // 包在空壳外面，别直接包 ctx：手机上 ctx.canvas 是锁死的，直接包着换掉它，一读就报错（12-26 小芽大进化只剩草地）
+    // 包在空壳外面，别直接包 ctx：手机上 ctx.canvas 是锁死的，直接包着换掉它，一读就报错（12-26 万象进化只剩草地）
     this._ctx = new Proxy({}, {
       get(_, k) {
         if (k === 'canvas') return el;

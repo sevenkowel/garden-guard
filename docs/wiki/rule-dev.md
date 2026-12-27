@@ -14,7 +14,7 @@ sub: 代码放在哪，小程序为什么不能太大
 | `public/js/learn/` | 课堂、对战、冒险、地下城、花园行动 |
 | `public/js/play/` | 小游戏 |
 | `public/js/cls/` | 小节课 |
-| `public/js/tale/`、`dig/`、`evo/` | 木剑传说、青青世界、小芽大进化 |
+| `public/js/tale/`、`dig/`、`evo/` | 木剑传说、青青世界、万象进化 |
 | `public/sprites/`、`audio/` | 图和声音 |
 | `miniprogram/` | 小程序外壳，`web/` 和各个 `lib/` 是自动生成的，**不手改** |
 | `docs/design/` | 方案和出图任务单 |
