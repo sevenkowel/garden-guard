@@ -46,13 +46,15 @@ function root(p) { P.stack = [{ p, a: null }]; draw(true); }
 function back() { if (P.stack.length < 2) return false; P.stack.pop(); draw(true); return true; }
 Object.assign(H, { draw: () => { if (P.m) draw(); }, go, back, touch });
 
+const at = () => { for (let i = P.stack.length - 1; i > 0; i--) if (DOCK.some(([k]) => k === P.stack[i].p)) return P.stack[i].p; return P.stack[0].p; }; // 底下亮哪个：最后走进去的那一组
 function draw(fresh = false) {
+  const on = at();
   const { p, a } = top(); const pg = PAGE[p]; const deep = P.stack.length > 1; const y = S.getSyncStatus(); const old = P.m.el.querySelector('.pa-body'); const keep = !fresh && old ? old.scrollTop : 0; const k = scopeKid();
   const badge = { today: todoCount(), set: setBadge() }; const title = typeof pg.title === 'function' ? pg.title(a) : pg.title;
   P.m.el.innerHTML = `<div class="pa ${deep ? 'deep' : ''}"><div class="pc-top">${deep ? `<button class="pa-back" data-a="back"><i>‹</i><b>返回</b></button>` : `<button class="pa-back" data-a="close"><b>退出</b></button>`}<b class="pa-title">${title}</b>
       <span class="pa-right">${y.online || y.disabled ? '' : `<button class="pa-cloud" data-go="data" aria-label="没有同步">${uiIcon('cloud', 22)}<i>!</i></button>`}${many() ? `<button class="pc-kidbtn" data-a="pick-kid">${k ? kidAv(k, 26) : uiIcon('friends', 24)}<b>${k ? nameOf(k) : '全家'}</b></button>` : ''}</span></div>
     <div class="pa-body" data-page="${p}"><div class="pa-page">${pg.draw(a)}</div></div>
-    <nav class="pa-dock" aria-label="家长中心菜单">${DOCK.map(([key, icon, l]) => `<button class="${P.stack[0].p === key ? 'on' : ''}" data-dock="${key}">${uiIcon(icon, 24)}<span>${l}</span>${badge[key] ? `<em>${badge[key]}</em>` : ''}</button>`).join('')}</nav></div>`;
+    <nav class="pa-dock" aria-label="家长中心菜单">${DOCK.map(([key, icon, l]) => `<button class="${on === key ? 'on' : ''}" data-dock="${key}">${uiIcon(icon, 24)}<span>${l}</span>${badge[key] ? `<em>${badge[key]}</em>` : ''}</button>`).join('')}</nav></div>`;
   const b = P.m.el.querySelector('.pa-body'); if (b) b.scrollTop = keep;
 }
 
