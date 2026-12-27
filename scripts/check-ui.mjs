@@ -15,6 +15,7 @@
 //   没对齐   弹框的叉和标题那一行不在一条线上
 //   方按钮   直角的纯色块按钮，或者 .btn 的手绘图被盖掉了
 //   报错     页面脚本报错、图片打不开
+//   老图     已经重画过的角色，还有地方在拿老样子的图（public/js/redraw.js）
 // 画在画布里的（对战战场、花园行动）量不到，还是要看截图。
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -384,7 +385,7 @@ const root = await conn((await (await fetch(`http://127.0.0.1:${cport}/json/vers
 
 // 假存档：全解锁用「体验包」；新孩子什么都没有
 const now = Date.now(); const day = new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10); /* 和游戏一样按这台机器的时区算：GitHub 是伦敦时间，写死 +8 的话北京 0～8 点就对不上（12-27） */
-const { NEWS } = await import('../public/js/changelog.js');
+const { NEWS } = await import('../public/js/changelog.js'); const { ownArt } = await import('../public/js/redraw.js');
 function seed(v) {
   if (v.fresh) return 'if(!sessionStorage.s){sessionStorage.s=1;localStorage.clear()}';
   const values = { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, zombieBlockShop: true, familyNight: 5 };
@@ -416,6 +417,7 @@ async function run(v, pages) {
   const js = async (e) => { const r = await t.cmd('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); last = r.exceptionDetails?.exception?.description || ''; return r.result?.value; };
   t.on((d) => {
     if (d.method === 'Runtime.exceptionThrown') note(v.key, page, { kind: '报错', sel: (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).split('\n').slice(0, 2).join(' '), val: '', text: '' });
+    if (d.method === 'Network.requestWillBeSent') { const u = new URL(d.params.request.url).pathname; if (u.startsWith('/sprites/') && ownArt(u) !== u) note(v.key, page, { kind: '老图', sel: `还在用 ${u}`, val: '换成 redraw.js 的 ownArt(地址)', text: '' }); }
     if (d.method === 'Network.responseReceived' && d.params.response.status >= 400 && !/\/api\//.test(d.params.response.url)) note(v.key, page, { kind: '报错', sel: `打不开 ${decodeURI(new URL(d.params.response.url).pathname)}`, val: d.params.response.status, text: '' });
   });
   await Promise.all(['Page', 'Runtime', 'Network'].map((x) => t.cmd(`${x}.enable`)));
@@ -502,7 +504,7 @@ if (SELF) {
   for (const [k, n] of want) console.log(`${miss.some((m) => m[1] === n) ? '✗ 没抓到' : '✓ 抓到了'} ${k}（${n}）`);
   stop(); await sleep(300); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); process.exit(miss.length ? 1 : 0);
 }
-const KINDS = ['报错', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮'];
+const KINDS = ['报错', '老图', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮'];
 const why = (x) => ALLOW.find(([k, s]) => k === x.kind && x.sel.includes(s));
 let fail = 0; let kept = 0;
 for (const kind of KINDS) {

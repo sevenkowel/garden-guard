@@ -6,6 +6,7 @@ import { XMAS, PLANTS } from '../../web/data.js';
 import * as S from '../../web/store.js';
 import { plantSvg } from '../../web/art.js';
 import { isMini } from '../../web/platform.js';
+import { ownArt } from '../../web/redraw.js';
 
 const md = (x) => `${+x.slice(5, 7)}月${+x.slice(8)}日`;
 const C = '#c62828'; const BR = '#8a6a48';
@@ -47,14 +48,14 @@ function demoHtml() {
     <img src="${SP}bg2_meadow.webp" alt="" data-fill="cover" style="${ABS};left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%">
     <div data-xd="a" style="position:absolute;left:0;top:0;right:0;bottom:0">
       <img src="/sprites/plants/peace_apple.webp" alt="" ${FIT} style="${ABS};left:2%;bottom:6px;width:72px;height:72px">
-      ${ZS.map(([x], i) => `<img data-xd="z" data-ph="${i * 200}" src="${SP}${zImg[i]}.webp" alt="" ${FIT} style="${zst};left:${x}%">${star(`s${i}`, x)}`).join('')}
+      ${ZS.map(([x], i) => `<img data-xd="z" data-ph="${i * 200}" src="${ownArt(`${SP}${zImg[i]}.webp`)}" alt="" ${FIT} style="${zst};left:${x}%">${star(`s${i}`, x)}`).join('')}
       <img data-xd="ap" src="${SP}fx_peace_apple.webp" alt="" ${FIT} style="${ABS};width:34px;height:30px;left:14%;top:48%;opacity:0">
       <span data-xd="t0" style="${tx};left:56%;top:26px">嘻嘻~</span>
       ${cap('① 笑脸苹果弹：弹着砸 3 只')}</div>
     <div data-xd="b" style="position:absolute;left:0;top:0;right:0;bottom:0;opacity:0">
       <img src="/sprites/base/b_house.webp" alt="" ${FIT} style="${ABS};left:0;bottom:2px;width:92px;height:103px">
       <img data-xd="sh" src="${SP}fx_apple_shield.webp" alt="" ${FIT} style="${ABS};left:-6px;bottom:0;width:112px;height:110px;opacity:0">
-      <span data-xd="zw" style="position:absolute;left:84%;bottom:6px;width:74px;height:74px"><img data-xd="z" data-ph="0" src="${SP}zombie_normal.webp" alt="" ${FIT} style="${ABS};left:0;bottom:0;width:74px;height:74px;object-fit:contain"></span>
+      <span data-xd="zw" style="position:absolute;left:84%;bottom:6px;width:74px;height:74px"><img data-xd="z" data-ph="0" src="${ownArt(`${SP}zombie_normal.webp`)}" alt="" ${FIT} style="${ABS};left:0;bottom:0;width:74px;height:74px;object-fit:contain"></span>
       ${star('s3', 58)}
       <span data-xd="t1" style="${tx};left:30%;top:22px;font-size:18px;color:${C}">平安!</span>
       ${cap('② 平安护盾：到家门口的弹回去')}</div>

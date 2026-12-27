@@ -12,7 +12,7 @@ export const BOSSES = {
   moto: { every: 5, list: [{ n: '南瓜压路机', do: ['roll', 'toss', 'charge'], it: 3 }, { n: '蝙蝠飞车王', do: ['dive', 'wind', 'call'] }, { n: '沙虫摩托', do: ['dig', 'swing', 'roll'] }, { n: '雪怪雪橇', do: ['balls', 'ice', 'dive'], it: 3 }, { n: '机甲车队长', do: ['call', 'charge', 'lane'], it: 1 }] },
   race: { every: 5, list: [{ n: '萝卜车王' }, { n: '冰薯车王' }, { n: '仙人掌车王' }, { n: '雪球车王' }, { n: '南瓜车王' }] },
   hill: { every: 10, list: [{ n: '滚滚大石头' }, { n: '大蜗牛' }, { n: '大雪崩' }, { n: '滚木头' }, { n: '月亮怪' }] },
-  pac: { every: 10, list: [{ n: '大鬼王', c: 0, do: [] }, { n: '冲冲鬼王', c: 3, do: ['rush'] }, { n: '分身鬼王', c: 1, do: ['split'] }, { n: '隐身鬼王', c: 2, do: ['hide'] }, { n: '暗夜鬼王', c: 0, do: ['rush', 'hide'] }] },
+  pac: { every: 10, list: [{ n: '大虫王', c: 0, do: [] }, { n: '冲冲虫王', c: 3, do: ['rush'] }, { n: '分身虫王', c: 1, do: ['split'] }, { n: '隐身虫王', c: 2, do: ['hide'] }, { n: '暗夜虫王', c: 0, do: ['rush', 'hide'] }] },
 };
 export const bossAt = (g, lv) => { const b = BOSSES[g]; return b && lv % b.every === 0 ? { ...b.list[(lv / b.every - 1) % b.list.length], i: (lv / b.every - 1) % b.list.length, round: Math.floor((lv / b.every - 1) / b.list.length) } : null; };
 const Z = (n) => `/sprites/zombies/boss_${n}.webp`;

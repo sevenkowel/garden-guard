@@ -15,7 +15,7 @@ export const GAMES = [
   { key: 'run', name: '花园突击队', sub: '边跑边打，救伙伴', cat: 'act', need: 5, per: 1, levels: 50, boss: 5, zones: ['', '山坡', '后山', '夜袭', '火山口'] },
   { key: 'snow', name: '滚滚雪球', sub: '滚雪球撞飞小怪', cat: 'act', need: 5, per: 3, levels: 50, boss: 10, zones: ['', '', '飞鱼谷', '滚石坡', '火山口'] },
   { key: 'bomb', name: '樱桃砰砰', sub: '放炸弹，快躲开', cat: 'act', need: 3, per: 2, levels: 50, boss: 10, zones: ['', '', '开阔地', '石阵', '木箱山'] },
-  { key: 'pac', name: '豆园迷宫', sub: '吃光豆子躲小鬼', cat: 'act', need: 3, per: 2, levels: 50, boss: 10, zones: ['', '', '岔路多', '绕远路', '两颗大力豆'] },
+  { key: 'pac', name: '豆园迷宫', sub: '吃光豆子躲小虫', cat: 'act', need: 3, per: 2, levels: 50, boss: 10, zones: ['', '', '岔路多', '绕远路', '两颗大力豆'] },
   { key: 'mush', name: '蘑菇跑跑', sub: '踩怪顶砖，跑到旗子', cat: 'act', need: 5, per: 2, levels: 50, boss: 10, zones: ['', '', '风车村', '怪排队', '大冒险'] },
   { key: 'plane', name: '花园飞行队', sub: '造飞机，打大 Boss', cat: 'act', need: 3, per: 2, levels: 50, boss: 5, zones: ['麦田和泳池', '沙海和月光林', '恐龙谷和雷雨云', '荆棘园和深海', '冥殿和熔岩'] },
   // 第二辑（12-26）：wide 是平板横着拿时画面铺满
