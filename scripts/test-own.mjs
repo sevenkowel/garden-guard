@@ -12,8 +12,8 @@ export const NAMES = `奥特曼 奥特之 赛罗 迪迦 戴拿 盖亚奥 雷欧�
 坦克大战 炸弹人 吃豆豆 吃豆人 雪球兄弟 黄金矿工 冰火兄弟 冰火人 森林冰火 飞机大战 挖洞淘金 超级玛丽 马里奥 魂斗罗 水果忍者 愤怒的小鸟
 将臣 后卿 旱魃 赢勾`.split(/\s+/);
 const NAME = new RegExp(NAMES.join('|'));
-// 二、不查的：changelog.js 是老的更新记录（规矩：不许动），地下城和小芽大进化等 PR #8 合并后再改（现在显示时由 foes.js 的 ownName 换掉）
-const SKIP = /^public\/js\/(changelog\.js|dgcore\.js|dungeon\.js|evo\/|dun\/|learn\/dg)|^docs\/wiki\/(evo|dungeon|dun)\.md$/;
+// 二、不查的：changelog.js 是老的更新记录（规矩：不许动）
+const SKIP = /^public\/js\/changelog\.js/;
 // 三、「僵尸」：坏习惯那边先还叫这个（新名字等用户挑），只有这些文件里可以有
 const HABIT = new Set(('public/js/app.js public/js/data.js public/js/store.js public/js/battle.js public/js/foes.js public/js/cls/pages.js public/js/cls/bank-page.js public/js/learn/parent.js public/js/learn/onboard.js public/js/learn/mobdex.js public/js/learn/card.js public/js/learn/lines.js '
   + 'server.js README.md docs/wiki/parent.md docs/wiki/home.md docs/wiki/kid.md docs/wiki/me.md docs/wiki/numbers.md docs/wiki/shop.md docs/wiki/bank.md docs/wiki/device.md docs/wiki/dex.md docs/wiki/start.md docs/wiki/battle.md docs/wiki/rule-copy.md').split(' '));
