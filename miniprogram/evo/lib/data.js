@@ -5,14 +5,14 @@ export const MAIN = { str: '力量', agi: '敏捷', int: '智慧' };
 
 // ---------- 九条线：h 三个角色，main 认哪个主属性，mut 两种变异 [打法, 变异名, 说明, 终极名]，cost 解锁要几颗进化果 ----------
 export const LINES = {
-  pea: { n: '豆豆', main: 'agi', say: '朝最近的扫射', tag: '一直扫射', h: [['pea', '豆豆炮手'], ['triple_pea', '三胞豆'], ['cosmic_gatling', '宇宙连珠豆']], ult: '魔豆参天', mut: [['home', '追踪连珠豆', '子弹会拐弯，自己追怪', '星际猎手'], ['rage', '过热连珠豆', '不停地打，越打越快', '永动机炮']], full: ['go', 1] },
+  pea: { n: '豆豆', main: 'agi', say: '朝最近的扫射', tag: '一直扫射', h: [['pea', '豆豆炮手'], ['triple_pea', '三胞豆'], ['cosmic_gatling', '宇宙连珠豆']], ult: '豆子风暴', mut: [['home', '追踪连珠豆', '子弹会拐弯，自己追怪', '星际猎手'], ['rage', '过热连珠豆', '不停地打，越打越快', '永动机炮']], full: ['go', 1] },
   nut: { n: '坚果', main: 'str', say: '坚果围着转', tag: '最耐打', h: [['nut', '坚果卫士'], ['wall_nut', '松果城墙'], ['guardian', '守护者']], ult: '铁壁大转', mut: [['throw', '飞盾守护者', '坚果飞出去，再飞回来', '万盾之王'], ['quake', '反震守护者', '挨打的时候震开一大圈', '大地之心']], full: ['def', 0.05] },
   fire: { n: '火焰', main: 'str', say: '火球炸一片', tag: '一炸一片', h: [['fire_pea', '火焰豆'], ['meteor_nut', '流星番茄'], ['phoenix', '凤凰果']], ult: '火鸟过境', mut: [['ring', '双生凤凰', '两只火鸟一直绕着你飞', '百鸟之王'], ['trail', '熔岩凤凰', '走过的地方都着火', '熔岩之主']], full: ['area', 0.1] },
   mush: { n: '蘑菇', main: 'int', cost: 60, say: '闪电一只跳一只', tag: '闪电会跳', h: [['broom', '扫帚菇'], ['lantern', '灯笼菇'], ['archmage', '大法师菇']], ult: '满天雷', mut: [['cloud', '雷云法师', '打中的地方留下一朵雷云', '风暴君王'], ['over', '过载法师', '闪电跳到最后会炸开', '雷爆君王']], full: ['chase', 0.05] },
-  star: { n: '星星', main: 'agi', cost: 60, say: '星星甩出去，会飞回来', tag: '来回都打', h: [['star', '星光果'], ['wish_star', '许愿蓝莓'], ['wisdom_star', '智慧之星']], ult: '银河漩涡', mut: [['stay', '星环使者', '星星飞到头，停住转一会儿', '银河之主'], ['split', '碎星使者', '星星飞回来时裂成小星星', '流星之主']], full: ['num', 1] },
+  star: { n: '星星', main: 'agi', cost: 60, say: '星星甩出去，会飞回来', tag: '来回都打', h: [['star', '星光果'], ['wish_star', '许愿蓝莓'], ['wisdom_star', '智慧之星']], ult: '星星雨', mut: [['stay', '星环使者', '星星飞到头，停住转一会儿', '银河之主'], ['split', '碎星使者', '星星飞回来时裂成小星星', '流星之主']], full: ['num', 1] },
   sun: { n: '太阳', main: 'int', cost: 90, say: '光柱横扫，还能回血', tag: '边打边回血', h: [['sunflower', '阳光花'], ['solar_pea', '太阳炮'], ['sun_god', '太阳神花']], ult: '太阳升起', mut: [['tri', '三光太阳花', '多一道光柱，转得更快', '烈日战神'], ['flare', '日冕太阳花', '每 4 秒亮一次，烤一大圈', '日冕之主']], full: ['leech', 0.001] },
   ice: { n: '冰霜', main: 'agi', cost: 90, say: '冻住，再敲碎', tag: '冻住再敲碎', h: [['calm_nut', '冷静黄瓜'], ['moon_rabbit', '雪萝卜兔'], ['ice_dragon', '冰晶龙']], ult: '冰封全场', mut: [['field', '寒潮冰龙', '身边一直下雪，怪走不快', '极夜冰龙'], ['spike', '冰刺冰龙', '敲碎的冰会飞出冰刺', '万年冰王']], full: ['last', 0.15] },
-  blade: { n: '刀剑', main: 'str', cost: 120, say: '贴近了一刀砍一片', tag: '近身猛砍', h: [['spring', '弹簧草'], ['sakura', '樱花武士'], ['pumpkin_knight', '南瓜骑士']], ult: '一刀两断', mut: [['wave', '剑气骑士', '每一刀都飞出一道剑气', '斩月剑王'], ['whirl', '旋风骑士', '每砍三刀转一大圈', '无双剑王']], full: ['crit', 0.06] },
+  blade: { n: '刀剑', main: 'str', cost: 120, say: '贴近了一刀砍一片', tag: '近身猛砍', h: [['spring', '弹簧草'], ['sakura', '樱花武士'], ['pumpkin_knight', '南瓜骑士']], ult: '剑刃旋风', mut: [['wave', '剑气骑士', '每一刀都飞出一道剑气', '斩月剑王'], ['whirl', '旋风骑士', '每砍三刀转一大圈', '无双剑王']], full: ['crit', 0.06] },
   fam: { n: '家人', main: 'int', cost: 120, say: '小帮手替你打', tag: '一群小帮手', h: [['company', '陪伴花生'], ['family_sun', '全家福石榴'], ['happy_home', '草莓小屋']], ult: '全家总动员', mut: [['giant', '大力小屋', '小帮手变大，一拳一片', '巨人管家'], ['gun', '弹弓小屋', '小帮手站得远远的扔石子', '欢乐军团']], full: ['shield', 1] },
 };
 export const LINE_KEYS = Object.keys(LINES); export const FREE = ['pea', 'nut', 'fire'];
