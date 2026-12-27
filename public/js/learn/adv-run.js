@@ -3,6 +3,7 @@ import { watchImg } from '../loading.js';
 import { LEVELS, WORLDS, ZTYPES, MOVES, plantDamage, advChallenge, ADV_STAR_TEXT, modeLevel, advArt, worldLook } from '../data.js';
 import * as S from '../store.js';
 import { plantImage, plantImageB, ztypeImage, ztypeImgUrl, seedSvg, uiIcon, gameIcon, starImg, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, isV3, v3Ready, v3Fx, fxFrame } from '../art.js';
+import { enter } from '../playtime.js';
 import { sfx, startBgm, bgmFor, stopMusic } from '../sound.js';
 import { askPin, esc } from '../app.js';
 import { speak, countCueHtml } from './exercise.js';
@@ -409,7 +410,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       const a = e.target.closest('button')?.dataset.a;
       if (!a) return;
       cleanup();
-      if (a === 'again') runLevel(lv, { manual, mode });
+      if (a === 'again' && enter('adventure')) runLevel(lv, { manual, mode });
       if (a === 'next') openLevel(nextLv.id, mode);
     };
   }

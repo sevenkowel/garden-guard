@@ -126,7 +126,7 @@ function hallHtml() {
   const d = S.derive(); const m = d.math;
   const p = (k, cls, attrs, name, sub, tag) => posterHtml(cls, `study/hall_${k}`, attrs, name, sub, tag);
   const sj = (k, cls) => { const u = nowUnit(k); return p(k, cls, `data-studysec="${k}"`, SUBJ_NAME[k], u ? esc(u.zh || '') || uName(u) : '去看看'); };
-  const multi = S.kids().length > 1; const mb = S.mbossState();
+  const multi = S.rankKids().length > 1; const mb = S.mbossState();
   const mine = multi && d.lessons.find((l) => l.arena && l.week === S.arenaWeek(d.day));
   const bad = m.mistakes.length;
   const progress = progressOf(S.currentKid());
@@ -186,7 +186,7 @@ const boxImg = (box, open = false, cls = '') => `<img class="${cls}" src="/sprit
 const ARENA_BG = 'arena'; // 露天课堂
 function arenaHtml(week) {
   const me = S.currentKid(); const board = S.arenaBoard(week); const mine = board.find((r) => r.kid === me); const myBox = mine && arenaBox(mine.correct).box;
-  const kids = S.kids(); const of = (r) => kids.find((k) => k.id === r.kid); const same = (a, b) => a !== b && a.rate === b.rate && a.streak === b.streak;
+  const kids = S.rankKids(); const of = (r) => kids.find((k) => k.id === r.kid); const same = (a, b) => a !== b && a.rate === b.rate && a.streak === b.streak;
   const rows = [...board.filter(of).map((r) => ({ id: r.kid, name: of(r).nickname, avatar: of(r).avatar, n: r.correct + 1, show: `${r.correct} 题`, tie: board.some((x) => same(r, x)) })),
     ...kids.filter((k) => !board.some((r) => r.kid === k.id)).map((k) => ({ id: k.id, name: k.nickname, avatar: k.avatar, n: 0 }))];
   const boxes = ARENA.boxes.slice().reverse().map((b) => `<span class="pz-d ${myBox === b.box ? 'hot' : ''}">${boxImg(b.box, myBox === b.box)}<b>${b.name}</b><small>${myBox === b.box ? '你开的' : b.min ? `答对 ${b.min} 题` : '比完就有'}</small></span>`).join('');
