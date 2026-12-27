@@ -6,6 +6,12 @@ import esbuild from 'esbuild'; import { keepExports, isEsm } from '../mini-cjs.m
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)); const MINI = process.env.MINI_DIR ? path.resolve(process.env.MINI_DIR) : path.join(ROOT, 'miniprogram') /* MINI_DIR=打包目录/miniprogram：用压缩好的那份跑 */; const PUB = path.join(ROOT, 'public');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PAINT = ['drawImage', 'fillRect', 'strokeRect', 'clearRect', 'fill', 'stroke', 'fillText', 'strokeText', 'putImageData'];
+// 随机数固定下来（12-27）：游戏代码里的 Math.random 换成能重来的（mulberry32），同一个种子每次跑出来的怪、掉落、发牌都一样，红了好复现
+//   SEED=数字 换一个种子；SEED=0 用真的随机（想看一个自测稳不稳就多跑几遍这个）。只管游戏代码，自测自己用的随机、真实的时间不管
+export const SEED = process.env.SEED === undefined || process.env.SEED === '' ? 20261228 : Number(process.env.SEED) >>> 0;
+if (process.env.SEED !== undefined && process.env.SEED !== '' && !/^\d+$/.test(process.env.SEED)) { console.log(`✗ SEED 要写数字（现在是「${process.env.SEED}」）`); process.exit(1); }
+let told = false;
 
 // 一个四年级的测试账号
 export function testState() {
@@ -23,7 +29,8 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   const lost = new Set(); const mkImage = () => { const im = new NImage(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(im), 'src')?.set; let s = ''; Object.defineProperty(im, 'src', { get: () => s, set(v) { s = v; const f = local(v); if (!f) { lost.add(String(v)); setTimeout(() => im.onerror?.(new Error('没有这张图')), 0); return; } const b = fs.readFileSync(f); if (set) set.call(im, b); } }); return im; };
   const mkCanvas = (w, h) => { const c = createCanvas(w, h); c.createImage = mkImage; c.requestAnimationFrame = (fn) => setTimeout(() => fn(Date.now()), 16);
     // 手机上 ctx.canvas 是锁死的（不能改、不能换）：直接包一层再换掉它，一读就报错。12-26 小芽大进化因此只剩草地，电脑上看不出来
-    const get = c.getContext.bind(c); c.getContext = (...a) => { const x = get(...a); if (x && !Object.getOwnPropertyDescriptor(x, 'canvas')) Object.defineProperty(x, 'canvas', { value: c, writable: false, configurable: false }); return x; }; return c; };
+    // 只算不画（12-27，m.mute）：假人玩几千帧，九成时间花在真的往画布上涂。静音时这几个「涂」的方法直接返回，游戏自己画画的代码照样每帧都跑（写错了照样报错），量字宽、读像素、变形也照常
+    const get = c.getContext.bind(c); c.getContext = (...a) => { const x = get(...a); if (x && !Object.getOwnPropertyDescriptor(x, 'canvas')) { Object.defineProperty(x, 'canvas', { value: c, writable: false, configurable: false }); for (const k of PAINT) { const o = x[k]; if (typeof o === 'function') x[k] = function () { if (c._mute) return undefined; return o.apply(x, arguments); }; } } return x; }; return c; };
   const nodes = new Map(); let page = null; const audio = () => new Proxy({ currentTime: 0, state: 'running', destination: {}, sampleRate: 44100 }, { get: (t, k) => (k in t ? t[k] : k === 'then' ? undefined : (...a) => { const cb = a.find((x) => typeof x === 'function'); void cb; return audio(); }), set: () => true });
   const query = () => { const q = []; const api = new Proxy({}, { get: (_, k) => (k === 'exec' ? (cb) => setTimeout(() => cb?.(q.map((s) => { const m = /^#cv(\d+)$/.exec(s); if (!m) return s === '.mm' ? rects() : null; const i = Number(m[1]); if (!nodes.has(i)) nodes.set(i, mkCanvas(10, 10)); return { node: nodes.get(i), width, height }; })), 2) : (s) => { if (k === 'select' || k === 'selectAll') q.push(s); return api; }) }); return api; };
   // 只给画布量尺寸：整屏的是整屏，别的是导航栏下面那块
@@ -42,6 +49,8 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   for (const k of ['onAppShow', 'onAppHide', 'onNetworkStatusChange', 'pageScrollTo', 'vibrateShort', 'vibrateLong', 'showToast', 'showModal', 'setInnerAudioOption', 'loadFontFace', 'setClipboardData', 'reLaunch', 'offWindowResize']) wx[k] = noop;
   wx._resize = []; wx.onWindowResize = (f) => wx._resize.push(f); if (wxMore) Object.assign(wx, wxMore);
   const app = {}; const cache = new Map(); const ctx = vm.createContext({ wx: new Proxy(wx, { get: (t, k) => { if (!(k in t) && typeof k === 'string') errors.push(`假微信环境里没有 wx.${k}`); return t[k]; } }), App: (o) => { Object.assign(app, o); o.onLaunch?.call(app); }, getApp: () => app, Page: (o) => { page = o; }, console, setTimeout, clearTimeout, setInterval, clearInterval });
+  if (SEED) vm.runInContext(`(() => { let a = ${SEED}; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`, ctx);
+  if (!told) { told = true; console.log(SEED ? `· 随机数种子 SEED=${SEED}` : '· 随机数没固定（SEED=0）'); }
   const load = (file) => {
     if (!path.extname(file)) file += '.js'; if (cache.has(file)) { const c = cache.get(file); return c.done ? c.exports : c.first; } /* 和微信一样：还没跑完就被别人引用，给的是最早那个 exports */ if (!fs.existsSync(file)) throw new Error(`没有这个文件：${path.relative(ROOT, file)}`);
     const m = { exports: {} }; m.first = m.exports; cache.set(file, m); const js = fs.readFileSync(file, 'utf8'); let { code } = esbuild.transformSync(js, { format: 'cjs', target: 'es2022', sourcefile: file }); if (isEsm(js) && code.includes('module.exports =')) code = keepExports(code, file); const req = (p) => load(path.resolve(path.dirname(file), p)); req.async = async (p) => req(p);
@@ -61,6 +70,15 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
     // 每种节点都得有对应的模板
     tree() { walk(page.prev); return [...kinds].filter((k) => k !== 'z' && !types.has(k)); },
     shot(el, file, { turn = false } = {}) { const c = el._off; const flat = c.width > c.height; if (flat) turn = false; const o = turn ? createCanvas(c.height, c.width) : createCanvas(c.width, c.height); const g = o.getContext('2d'); if (turn) { g.translate(0, c.width); g.rotate(-Math.PI / 2); } g.drawImage(c, 0, 0); if (turn || (flat && land)) { g.fillStyle = 'rgba(120,120,120,.75)'; g.beginPath(); g.roundRect(cap.left * 2, cap.top * 2, cap.width * 2, cap.height * 2, 32); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; if (flat) g.fillRect(0, 0, 47 * 2, width * 2); else g.fillRect(0, 0, width * 2, 32 * 2); } /* 微信胶囊按钮、状态栏的位置 */ fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, o.toBuffer('image/jpeg')); },
+    // 只算不画：mute(画布元素, true) 以后这张画布不真画，mute(画布元素, false) 恢复。只管点名的这一张，游戏自己存小图用的离屏画布照常画
+    mute(el, on) { const c = el?._off || el; if (c) c._mute = !!on; },
+    // 假人玩小游戏用（bg-play、bg-playboss）：X = house.start() 给的那一局。pace(X).step(dt) 走一帧，默认每 12 帧真画一帧，出结果的那一帧也真画；
+    //   截图前、关掉前调 show()：上一帧没真画就原地补画一帧（游戏停住、时间不走）。DRAW=1 每一帧都真画，和以前一样慢，怀疑是「没画」惹的祸时用它对比
+    pace(X, every = 12) {
+      const all = !!process.env.DRAW; const me = this; let n = 0; let dirty = false; let was = false;
+      const one = (dt, real) => { me.mute(X.cv, !real); try { X.st.render(dt); } finally { me.mute(X.cv, false); } dirty = !real; };
+      return { step(dt) { one(dt, all || ++n % every === 0); if (!!X.over !== was) { was = !!X.over; this.show(); } }, show() { if (!dirty) return; const w = X.K.wait; X.K.wait = true; try { one(0, true); } finally { X.K.wait = w; } } };
+    },
     report(ok) {
       const miss = [...lost]; ok(!miss.length, `图片和声音都找得到${miss.length ? `，缺 ${miss.slice(0, 5).join('、')}` : ''}`);
       ok(!errors.length, `没有报错${errors.length ? `：\n${[...new Set(errors)].slice(0, 8).join('\n')}` : ''}`); this.end();

@@ -21,12 +21,12 @@
 3. 用户说可以提交了，再提交、推分支、`gh pr create`，写清改了什么、怎么测的。
 4. GitHub 自动检查要全过。没过就改，不能跳过检查，也不能删掉自测。
 5. 出开发二维码给用户在手机上试：`./scripts/mini-qr.sh`。
-6. **用户说「合并」才合并。**
+6. **用户说「合并」才合并**，用 `./scripts/merge.sh PR号 --yes`（检查全绿才合），不要直接 `gh pr merge`。
 7. **用户说「发布」才发布**：在 main 上跑 `./deploy/release.sh 版本号`（只检查），都过了再加 `--go`。发错了用 `./deploy/release.sh --back` 退回。
 8. **每次正式发布都要更新 Wiki**：文章在发布前改好，发布成功后重新生成、发到外网，步骤见 `docs/发布流程.md`。
 9. 用户自己在微信后台切体验版。
 
-不管哪个工具来做，都不能直接推 main，也不要单独用 `deploy/upload.sh`。新电脑先跑一次 `./scripts/install-hooks.sh`，装上推送拦截。
+不管哪个工具来做，都不能直接推 main，也不要单独用 `deploy/upload.sh`。新电脑先跑一次 `./scripts/install-hooks.sh`，装上推送拦截（推送前会自动跑 `check.sh`）。
 
 ## 必须先问用户的事
 

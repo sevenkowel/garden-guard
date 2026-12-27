@@ -1,4 +1,5 @@
 # 自动检查（12-26）：每次往 PR 里推代码、合并进 main 都会跑，有一项红的就不能合并、不能发布。流程见 docs/发布流程.md
+# 12-27：只改文档的 PR 只跑「快检查」；最后有一项「全部通过」汇总，以后开保护分支只要求它一个；红了会把截图传上来
 name: check
 run-name: 自动检查 · ${{ github.event.pull_request.title || github.event.head_commit.message }}
 on:
@@ -15,6 +16,43 @@ concurrency:
   group: check-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 jobs:
+  # 看这次改了什么：PR 只动了文档（docs/、*.md、小程序资料/、PR 模板）就不跑界面检查和试玩，省下三十多分钟机器时间。
+  # 合并进 main 的那一次永远全跑（deploy/release.sh 要看 main 上的检查结果）。拿不到改动名单时也全跑，宁可多跑不漏跑。
+  # 这里不能用整个工作流的 paths-ignore：那样 main 上会没有运行记录，发布会被卡住
+  changes:
+    name: 看改了什么
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: read
+    outputs:
+      heavy: ${{ steps.look.outputs.heavy }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          heavy=true
+          if [ "$EVENT" = pull_request ]; then
+            if files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" && [ -n "$files" ]; then
+              heavy=false
+              while IFS= read -r f; do
+                case "$f" in
+                  docs/*|小程序资料/*|*.md) ;;
+                  *) heavy=true; echo "要全跑：改了 $f"; break ;;
+                esac
+              done <<< "$files"
+              echo "这个 PR 改了 $(printf '%s\n' "$files" | wc -l) 个文件"
+            else
+              echo "没拿到改动名单，按全跑算"
+            fi
+          fi
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
+          if [ "$heavy" = true ]; then echo "全部检查都跑" >> "$GITHUB_STEP_SUMMARY"; else echo "只改了文档：只跑快检查，界面检查和试玩跳过" >> "$GITHUB_STEP_SUMMARY"; fi
+
   quick:
     name: 快检查
     runs-on: ubuntu-latest
@@ -25,28 +63,95 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: scripts/mini-test/package-lock.json }
       - run: npm ci --prefix scripts/mini-test
       - run: ./scripts/check.sh
+
   ui:
     name: 界面检查
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
+      # 这里的字体照旧每次用 apt 装：浏览器挑字体还要看 apt 带的配置，换成缓存的字体文件怕量出来的字宽不一样
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - run: CHROME="$(command -v google-chrome)" node scripts/check-ui.mjs
+      # 离线缓存的自测（要浏览器，约 20 秒）：文件在才跑
+      - name: 离线缓存
+        run: if [ -f scripts/test-sw.mjs ]; then CHROME="$(command -v google-chrome)" node scripts/test-sw.mjs; fi
+      - name: 红了就把截图传上来（留 5 天）
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with: { name: out-ui, path: scripts/mini-test/out/, retention-days: 5, if-no-files-found: ignore }
+
   play:
     name: 试玩 ${{ matrix.group }}
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
+        # 组名和 scripts/test-play.mjs 的 GROUPS 一样；加了组两边都要写
         group: [alone, play, boss, battle, adv, pages]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: scripts/mini-test/package-lock.json }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk ffmpeg
+      # 中文字体：试玩只认 /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc 这一个文件（bg-lib.mjs）。
+      # 存过就直接拷回去（约 2 秒），没存过照旧用 apt 装（约 30 秒）再存起来；两条路最后都要看到这个文件，没有就红
+      - name: 中文字体（先找存着的）
+        uses: actions/cache@v6
+        with: { path: ~/gg-fonts, key: font-noto-sans-cjk-regular-v1 }
+      - name: 中文字体
+        run: |
+          F=/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+          if [ -s ~/gg-fonts/NotoSansCJK-Regular.ttc ]; then
+            sudo mkdir -p "$(dirname "$F")" && sudo cp ~/gg-fonts/NotoSansCJK-Regular.ttc "$F"
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+            mkdir -p ~/gg-fonts && cp "$F" ~/gg-fonts/
+          fi
+          test -s "$F"
+      # ffmpeg 只有 bg-tune 用（量曲子多长）：它在哪一组，哪一组才装
+      - name: ffmpeg（只有用到的那一组装）
+        run: |
+          items="$(LIST=1 node scripts/test-play.mjs ${{ matrix.group }})"
+          if grep -q '^bg-tune' <<< "$items"; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; else echo "这一组用不到"; fi
       - run: npm ci --prefix scripts/mini-test
       - run: node scripts/test-play.mjs ${{ matrix.group }}
+      - name: 红了就把截图传上来（留 5 天）
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with: { name: 'out-play-${{ matrix.group }}', path: scripts/mini-test/out/, retention-days: 5, if-no-files-found: ignore }
+
+  # 汇总：以后开保护分支，只要求这一项。前面有红的、被取消的就红；因为只改文档而跳过的算过
+  all-green:
+    name: 全部通过
+    needs: [changes, quick, ui, play]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          R_CHANGES: ${{ needs.changes.result }}
+          R_QUICK: ${{ needs.quick.result }}
+          R_UI: ${{ needs.ui.result }}
+          R_PLAY: ${{ needs.play.result }}
+          HEAVY: ${{ needs.changes.outputs.heavy }}
+        run: |
+          echo "看改了什么 $R_CHANGES · 快检查 $R_QUICK · 界面检查 $R_UI · 试玩 $R_PLAY · 要不要全跑 ${HEAVY:-不知道}"
+          bad=0
+          # 这两项不许跳过
+          [ "$R_CHANGES" = success ] || { echo "✗ 「看改了什么」没成功，后面两项会被跳过，不能算过"; bad=1; }
+          [ "$R_QUICK" = success ] || { echo "✗ 快检查没过"; bad=1; }
+          # 界面检查、试玩：该跑的时候必须是成功；只改文档时应该是跳过
+          for r in "界面检查 $R_UI" "试玩 $R_PLAY"; do
+            set -- $r
+            if [ "$HEAVY" = true ]; then [ "$2" = success ] || { echo "✗ $1 没过（$2）"; bad=1; }
+            else [ "$2" = skipped ] || [ "$2" = success ] || { echo "✗ $1 没过（$2）"; bad=1; }; fi
+          done
+          [ "$bad" = 0 ] && echo "✓ 全部通过"
+          exit $bad

@@ -1,0 +1,10 @@
+# 生成的文件（./scripts/sync-core.sh 从 public/ 生成，不要手改）：GitHub 的 PR 里自动折叠起来
+miniprogram/web/** linguist-generated=true
+miniprogram/*/lib/** linguist-generated=true
+miniprogram/pages/web/tree.wxml linguist-generated=true
+# 图片、声音、字体当成二进制，不比较内容。这里故意不写 text=auto：它会改换行符，让一大批文件显示成改动
+*.webp binary
+*.png binary
+*.mp3 binary
+*.m4a binary
+*.woff2 binary
