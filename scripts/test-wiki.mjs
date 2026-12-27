@@ -23,6 +23,7 @@ const walk = async (width) => {
   const list = await p.js(`['index',...NAV.flatMap((x)=>x[1]).map((a)=>a[0])]`); keys = list;
   // 每种详情页也挑几个：植物、怪、卡片
   for (const k of ['plants', 'foes', 'cards']) { await p.js(`location.hash='#/${k}'`); await sleep(120); const d = await p.js(`[...document.querySelectorAll('#v a[href^="#/"]')].map((x)=>x.getAttribute('href').slice(2)).filter((x)=>x.includes('/')).filter((_,i)=>i%25===0).slice(0,8)`); list.push(...(d || [])); }
+  for (let g = 1; g <= 5; g++) for (const t of ['math', 'eng', 'chn']) list.push(`gs/${g}/${t}`);
   for (const k of new Set(list)) {
     const n = p.errs.length; await p.js(`location.hash='#/${k}'`); await sleep(60); const r = await p.js(PAGE); if (!r) { bad.add(`${k}：打不开`); continue; }
     seen.set(k, r.n); if (r.t.includes('没找到') || r.n < 20) bad.add(`${k}：空的或没找到`); if (p.errs.length > n) bad.add(`${k}：报错 ${p.errs.at(-1)}`);

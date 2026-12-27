@@ -2,7 +2,7 @@
 //   能查：代码报错、模块引用、点击和多指触摸、界面文字、画布画面（真的画出来，能存图）
 //   查不了：真实排版（样式、位置）、微信自己的限制、声音 —— 这些发布前还是要开一次开发者工具或真机
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
-import esbuild from 'esbuild'; import { keepExports, isEsm } from '../mini-cjs.mjs'; import { createCanvas, Image as NImage, GlobalFonts } from '@napi-rs/canvas';
+import esbuild from 'esbuild'; import { keepExports, isEsm } from '../mini-cjs.mjs'; import { createCanvas, Image as NImage, GlobalFonts } from '@napi-rs/canvas'; import { REC, mark, wrapStage } from './clip.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)); const MINI = process.env.MINI_DIR ? path.resolve(process.env.MINI_DIR) : path.join(ROOT, 'miniprogram') /* MINI_DIR=打包目录/miniprogram：用压缩好的那份跑 */; const PUB = path.join(ROOT, 'public');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -54,7 +54,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   const load = (file) => {
     if (!path.extname(file)) file += '.js'; if (cache.has(file)) { const c = cache.get(file); return c.done ? c.exports : c.first; } /* 和微信一样：还没跑完就被别人引用，给的是最早那个 exports */ if (!fs.existsSync(file)) throw new Error(`没有这个文件：${path.relative(ROOT, file)}`);
     const m = { exports: {} }; m.first = m.exports; cache.set(file, m); const js = fs.readFileSync(file, 'utf8'); let { code } = esbuild.transformSync(js, { format: 'cjs', target: 'es2022', sourcefile: file }); if (isEsm(js) && code.includes('module.exports =')) code = keepExports(code, file); const req = (p) => load(path.resolve(path.dirname(file), p)); req.async = async (p) => req(p);
-    vm.compileFunction(code, ['module', 'exports', 'require'], { filename: path.relative(ROOT, file), parsingContext: ctx })(m, m.exports, req); m.done = true; return m.exports;
+    vm.compileFunction(code, ['module', 'exports', 'require'], { filename: path.relative(ROOT, file), parsingContext: ctx })(m, m.exports, req); m.done = true; if (REC && file.endsWith('raid-ui.js')) m.exports = { ...m.exports, makeStage: wrapStage(m.exports.makeStage) }; return m.exports;
   };
   load(path.join(MINI, 'app.js')); load(path.join(MINI, 'pages/web/web.js')); page.data = page.data || {}; let renders = 0; const set = page.setData; void set;
   page.setData = function (p, cb) { Object.assign(this.data, p); if (p.ori) setTimeout(() => rotate(p.ori === 'landscape'), 60); renders++; onData?.(p, this); if (cb) setTimeout(cb, 0); }; page.onLoad({}); page.onShow?.(); await sleep(400);
@@ -69,7 +69,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
     touch(el, phase, pts) { page.mt({ type: `touch${phase}`, currentTarget: { dataset: { i: uid(el) } }, changedTouches: pts.map(([identifier, clientX, clientY]) => ({ identifier, clientX, clientY })) }); },
     // 每种节点都得有对应的模板
     tree() { walk(page.prev); return [...kinds].filter((k) => k !== 'z' && !types.has(k)); },
-    shot(el, file, { turn = false } = {}) { const c = el._off; const flat = c.width > c.height; if (flat) turn = false; const o = turn ? createCanvas(c.height, c.width) : createCanvas(c.width, c.height); const g = o.getContext('2d'); if (turn) { g.translate(0, c.width); g.rotate(-Math.PI / 2); } g.drawImage(c, 0, 0); if (turn || (flat && land)) { g.fillStyle = 'rgba(120,120,120,.75)'; g.beginPath(); g.roundRect(cap.left * 2, cap.top * 2, cap.width * 2, cap.height * 2, 32); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; if (flat) g.fillRect(0, 0, 47 * 2, width * 2); else g.fillRect(0, 0, width * 2, 32 * 2); } /* 微信胶囊按钮、状态栏的位置 */ fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, o.toBuffer('image/jpeg')); },
+    shot(el, file, { turn = false } = {}) { const c = el._off; if (REC) mark(c, file, turn); const flat = c.width > c.height; if (flat) turn = false; const o = turn ? createCanvas(c.height, c.width) : createCanvas(c.width, c.height); const g = o.getContext('2d'); if (turn) { g.translate(0, c.width); g.rotate(-Math.PI / 2); } g.drawImage(c, 0, 0); if (turn || (flat && land)) { g.fillStyle = 'rgba(120,120,120,.75)'; g.beginPath(); g.roundRect(cap.left * 2, cap.top * 2, cap.width * 2, cap.height * 2, 32); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; if (flat) g.fillRect(0, 0, 47 * 2, width * 2); else g.fillRect(0, 0, width * 2, 32 * 2); } /* 微信胶囊按钮、状态栏的位置 */ fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, o.toBuffer('image/jpeg')); },
     // 只算不画：mute(画布元素, true) 以后这张画布不真画，mute(画布元素, false) 恢复。只管点名的这一张，游戏自己存小图用的离屏画布照常画
     mute(el, on) { const c = el?._off || el; if (c) c._mute = !!on; },
     // 假人玩小游戏用（bg-play、bg-playboss）：X = house.start() 给的那一局。pace(X).step(dt) 走一帧，默认每 12 帧真画一帧，出结果的那一帧也真画；

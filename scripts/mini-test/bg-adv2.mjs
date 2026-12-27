@@ -10,7 +10,7 @@ const shut = (m) => { for (const x of m.$$('.modal-bg')) x.remove(); };
 
 async function play(spec) {
   const [id, mode] = spec.split(':'); const said = [];
-  const wxMore = { downloadFile: (o) => setTimeout(() => o.success?.({ statusCode: 200, tempFilePath: o.url }), 1), createInnerAudioContext: () => ({ set src(u) { const k = /voice\/(?:cam|line)\/(\w+)\.mp3/.exec(u); if (k) said.push(k[1]); }, play() {}, stop() {}, pause() {}, destroy() {}, onEnded() {}, onError() {}, onCanplay() {} }) };
+  const wxMore = (wx0, real = wx0.downloadFile) => ({ downloadFile: (o) => (process.env.REC && !/\.mp3/.test(o.url) ? real(o) : setTimeout(() => o.success?.({ statusCode: 200, tempFilePath: o.url }), 1)), /* 录动图（clip.mjs）时图要真的下 */ createInnerAudioContext: () => ({ set src(u) { const k = /voice\/(?:cam|line)\/(\w+)\.mp3/.exec(u); if (k) said.push(k[1]); }, play() {}, stop() {}, pause() {}, destroy() {}, onEnded() {}, onError() {}, onCanplay() {} }) });
   const m = await boot({ storage: testState(), wxMore }); shut(m);
   const D = m.load('web/data.js'); const A = m.load('web/adventure.js');
   const l0 = D.LEVELS.find((l) => l.id === id); const lv = D.modeLevel(l0, mode); const sc = A.levelScale(l0, mode);

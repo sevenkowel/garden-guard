@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boot, testState } from './mini-test/bg-lib.mjs';
 import { RULES, CLIPS, BATCH, PLAN } from './wiki-review.mjs';
-import { guide } from './wiki-docs.mjs'; import { dunData } from './wiki-dun-read.mjs';
+import { guide } from './wiki-docs.mjs'; import { dunData } from './wiki-dun-read.mjs'; import { lobbyData } from './wiki-games.mjs'; import { studyData } from './wiki-study.mjs';
 const GPD = Object.fromEntries((fs.readFileSync(new URL('../public/js/learn/mv-text.js', import.meta.url), 'utf8').split('for (const l of `')[1] || '').split('`')[0].split('\n').map((l) => { const [k, d] = l.split('|'); return [`gp_${k}`, d]; })); // 小游戏限定植物的一句介绍在分包里
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)); const SP = `${ROOT}public/sprites/`; const OUT = `${ROOT}public/_mock/wiki/`;
@@ -120,7 +120,8 @@ const drawn = [...ico.matchAll(/^ {2}(\w+): `/gm)].map((x) => x[1]).filter((k) =
 const left = walk(`${ROOT}public/`).filter((f) => !/\/sprites\/.*\.png$|\/_mock\/|\/js\/|\/vendor\/|\.DS_Store|\.(webp|mp3|m4a|ogg|woff2|css|html|md|txt|json|webmanifest)$|\/sw\.js$/.test(f) && !app.some((a) => f.endsWith(`/${a.p}`))).map((f) => f.slice(ROOT.length));
 
 const G = guide({ m, ROOT, OUT, has });
-const data = { docs: G.docs, games: G.games, kb: G.kb, at: new Date().toLocaleString('sv-SE').slice(0, 16), files, plants, foes, moves, worlds, medals, pages, adv, vars, batch: BATCH, plan: PLAN, clips: CLIPS, cards, lines, cam, en: read('en'), zh: read('zh'), audio, fonts, app, drawn, dun: dunData({ ROOT, OUT }) };
+const LB = await lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games: G.games, audio, songs, pages, kb: G.kb });
+const data = { study: await studyData({ ROOT, OUT }), lobby: LB.lobby, mini: LB.mini, docs: G.docs, games: G.games, kb: G.kb, at: new Date().toLocaleString('sv-SE').slice(0, 16), files, plants, foes, moves, worlds, medals, pages, adv, vars, batch: BATCH, plan: PLAN, clips: CLIPS, cards, lines, cam, en: read('en'), zh: read('zh'), audio, fonts, app, drawn, dun: { ...dunData({ ROOT, OUT }), shots: Object.fromEntries(fs.readdirSync(`${OUT}shots`).filter((f) => /^dun_\w+\.jpg$/.test(f)).map((f) => [f.slice(4, -4), f])) } };
 fs.writeFileSync(`${OUT}data.js`, `window.W = ${JSON.stringify(data)};\n`); fs.copyFileSync(new URL('./wiki-page.html', import.meta.url), `${OUT}index.html`);
 const n = (f) => files.filter(f).length;
 console.log(`${files.length} 张图（codex ${n((f) => f.m === 'codex')}，更早的 ${n((f) => f.m === 'old')}，后期拼的 ${n((f) => f.m === 'mix')}），植物 ${plants.length}，怪物 ${foes.length}，普攻动效 ${plants.filter((p) => p.atk).length}，大招动效 ${plants.filter((p) => p.ult?.clip).length}`);
