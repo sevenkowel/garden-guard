@@ -6,7 +6,7 @@ import {
   TASKS, EXERCISES, ZOMBIES, REWARDS, BADGES, PLANTS, CATEGORIES,
   DEFAULT_SETTINGS, ZOMBIE_DAYS, STARTER_GIFT, PLAN_BONUS, levelInfo, levelPack, LV_CHESTS, LV_RETRO, LV_FRAMES, ACH_FRAMES,
   BOSSES, XMAS, GRAD_WINDOW, GRAD_DAYS, HABIT_SUN, WISH_MAX, FUSIONS, SEED_TYPES,
-  SURPRISE_MULT, FOCUS_MULT, SPORTS, sportSun, SKINS, SKIN_V3, SKIN_V3_READY, SKIN_THEMES, SKIN_SERIES, SKIN_RARITY_PERK, SKIN_SKILLS, SOUL_POWER, BOSS_VARIANTS, LEVELS, WORLDS, ADV_MODES, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, RAID_HOUR, RAID_REWARD, TITLES, FRAMES,
+  SURPRISE_MULT, FOCUS_MULT, SPORTS, sportSun, SKINS, SKIN_V3, SKIN_V3_READY, SKIN_THEMES, SKIN_SERIES, SKIN_RARITY_PERK, SKIN_SKILLS, BOSS_VARIANTS, LEVELS, WORLDS, ADV_MODES, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, RAID_HOUR, RAID_REWARD, TITLES, FRAMES,
   GIFT_DAILY, KID_FIELDS, BATTLE, TEAM_GOAL, LAB, BODY_SEED, KNOWN_FUSIONS, HIDDEN_PLANTS, HIDDEN, GAME_PLANTS, GP_SHARD,
   MAX_STAR, STAR_COST, TALENT_LVS, TALENT_RESET, AWAKEN, EXPEDITION, TROPHY, EXP_SPOTS, EXP_RARITY, GRASS_DAY, LESSON, KEYS, SUBJ_SEED, subjOfUnit, MATH_UNITS_BY_GRADE, ARENA, arenaBox, MBOSS,
 } from './data.js';
@@ -1210,17 +1210,15 @@ export function skinPerk(plant, kid = currentKid()) {
 // 某个皮肤穿上后的战斗效果（不管现在穿没穿）：皮肤页预览、确认穿戴时用
 export function perkOfSkin(sk) {
   if (!sk) return { skin: null, crit: 0, raid: 0, skill: null };
-  if (sk.theme) return { skin: sk, crit: 0, raid: 0, rarityRaid: 0, soul: 0, skill: null, skillDef: null, theme: sk.theme, themeDef: sk.themeDef || SKIN_THEMES[sk.theme] || null }; // 12-26 新皮肤：不加数字，只有主题的本事
+  if (sk.theme) return { skin: sk, crit: 0, raid: 0, skill: null, skillDef: null, theme: sk.theme, themeDef: sk.themeDef || SKIN_THEMES[sk.theme] || null }; // 12-26 新皮肤：不加数字，只有主题的本事
   const r = SKIN_RARITY_PERK[sk.rarity] || SKIN_RARITY_PERK.普通;
   const skill = SKIN_SKILLS[sk.series] ? sk.series : null;
-  // 夜袭的系列加成：光环森林按光环算，藤架人家 +3
-  const soul = skill === 'soul' ? (SOUL_POWER[sk.key] || 2) : skill === 'gourd' ? 3 : 0;
-  return { skin: sk, crit: r.crit, raid: r.raid + soul, rarityRaid: r.raid, soul, skill, skillDef: skill ? SKIN_SKILLS[skill] : null };
+  return { skin: sk, crit: r.crit, raid: r.raid, skill, skillDef: skill ? SKIN_SKILLS[skill] : null };
 }
 // 这株穿着的皮肤（加成看这个）
 export function wornSkin(plant, kid = currentKid()) {
   const k = profile(kid)?.skins?.[plant];
-  return k && derive(kid).skinsOwned.has(k) ? k : null;
+  return k && derive(kid).skinsOwned.has(k) && findSkin(k) ? k : null; // 已经没有的皮肤（12-27 下架的 68 件、家长删掉的）：记录还在，读到就当没穿
 }
 // 这株现在露出来的皮肤（画图看这个）：觉醒了又穿着皮肤的，孩子自己选露哪一个，没选过就露皮肤；加成两样都算
 export function skinOf(plant, kid = currentKid()) {

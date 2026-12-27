@@ -324,79 +324,11 @@ export const SKINS = [
   { key: 'gold', name: '黄金战神', type: 'paint', price: 500, rarity: '传说', color: '#ffcc33' },
   { key: 'rainbow', name: '彩虹独角兽', type: 'paint', price: 600, rarity: '传说', color: '#ff7ab8', anim: true },
 
-  // 老皮肤（12-26 起下架，拿到过的照样穿）。2026-12-28 名字全部换成自己起的；key 是老记录里用的，不能改
-  { key: 'ring100', series: 'soul', name: '金环新芽', type: 'kid', kid: { hair: 'neat', hairC: '#263238', wear: 'douluo', top: '#1565c0', bottom: '#0d47a1', belt: '#37474f', shoes: '#37474f', parts: ['ring100'] }, price: 240, rarity: '稀有', desc: '两道金色光环绕着全身' },
-  { key: 'ring1000', series: 'soul', name: '双荚金紫环', type: 'kid', kid: { hair: 'neat', hairC: '#263238', wear: 'douluo', top: '#1565c0', bottom: '#0d47a1', belt: '#37474f', shoes: '#37474f', parts: ['ring1000'] }, price: 420, rarity: '史诗', desc: '金色加紫色，四道光环' },
-  { key: 'ring10000', series: 'soul', name: '夜环三兄弟', type: 'kid', kid: { hair: 'neat', hairC: '#263238', wear: 'douluo', top: '#1565c0', bottom: '#0d47a1', belt: '#37474f', shoes: '#37474f', parts: ['ring10000'], fierce: true }, price: 650, rarity: '传说', desc: '多了一道黑色光环' },
-  { key: 'ring100000', series: 'soul', name: '晚霞环舰长', type: 'kid', kid: { hair: 'neat', hairC: '#263238', wear: 'douluo', top: '#1565c0', bottom: '#0d47a1', belt: '#37474f', shoes: '#37474f', parts: ['ring100000'], fierce: true, aura: '#ff8a80' }, price: 900, rarity: '传说', desc: '最上面是一道红色光环' },
-  { key: 'lanyin', series: 'soul', name: '蓝藤壮士', type: 'kid', kid: { hair: 'neat', hairC: '#263238', wear: 'douluo', top: '#1565c0', bottom: '#0d47a1', belt: '#37474f', shoes: '#37474f', parts: ['vines'] }, price: 460, rarity: '史诗', desc: '身上缠着蓝色藤蔓，顶着木桶' },
-  { key: 'haotian', series: 'soul', name: '大锤车长', type: 'kid', kid: { hair: 'neat', hairC: '#263238', wear: 'douluo', top: '#263238', bottom: '#212121', belt: '#b71c1c', shoes: '#212121', parts: ['haotian'], fierce: true }, price: 880, rarity: '传说', desc: '开着小战车，举着大铁锤' },
-  { key: 'qibao', series: 'soul', name: '彩虹裙仙子', type: 'kid', kid: { hair: 'long', hairC: '#c8a165', wear: 'dress', top: '#f8bbd0', bottom: '#f48fb1', shoes: '#ec407a', ornament: '#ffd54f', parts: ['qibao_tower'] }, price: 820, rarity: '传说', desc: '七彩花瓣，一条粉色大裙子' },
-  { key: 'bazhu', series: 'soul', name: '紫刺游侠', type: 'kid', kid: { hair: 'neat', hairC: '#263238', wear: 'douluo', top: '#4a148c', bottom: '#311b92', belt: '#212121', shoes: '#212121', parts: ['spider_spears'], fierce: true }, price: 720, rarity: '传说', desc: '背后伸出八根紫色长刺' },
-  { key: 'landian', series: 'soul', name: '蓝焰小龙', type: 'kid', kid: { hair: 'goku', hairC: '#1e88e5', wear: 'douluo', top: '#0d47a1', bottom: '#0d47a1', belt: '#fdd835', shoes: '#212121', parts: ['dragon_horns', 'bolts'], fierce: true }, price: 760, rarity: '传说', desc: '蓝火苗头发，身边闪着电光' },
-  { key: 'rougu', series: 'soul', name: '长耳舞者', type: 'kid', kid: { hair: 'long', hairC: '#3e2723', braid: true, wear: 'dress', top: '#f48fb1', bottom: '#f06292', shoes: '#ec407a', parts: ['rabbit_ears'] }, price: 420, rarity: '史诗', desc: '粉衣服、长辫子、一对长耳朵' },
-  { key: 'baihu', series: 'soul', name: '虎纹拳师', type: 'kid', kid: { hair: 'gohan', hairC: '#fdd835', wear: 'douluo', top: '#eceff1', bottom: '#455a64', belt: '#212121', shoes: '#212121', parts: ['tiger_stripes'], fierce: true }, price: 560, rarity: '史诗', desc: '虎皮帽子、虎皮裙，拳头硬邦邦' },
-  { key: 'fenghuang', series: 'soul', name: '火羽飞侠', type: 'kid', kid: { hair: 'gohan', hairC: '#e64a19', top: '#ff7043', bottom: '#d84315', chubby: true, shoes: '#5d4037', parts: ['phoenix_wings'] }, price: 780, rarity: '传说', desc: '背后一对火焰翅膀' },
-  { key: 'sishen', series: 'soul', name: '夜巡法师', type: 'kid', kid: { hair: 'hood', hairC: '#311b92', top: '#212121', bottom: '#1a1a1a', shoes: '#1a1a1a', eyeC: '#7c4dff', parts: ['death_scythe'], fierce: true }, price: 640, rarity: '史诗', desc: '黑色兜帽，手里一根弯头长杖' },
-  { key: 'jiuxin', series: 'soul', name: '海棠花心', type: 'kid', kid: { hair: 'long', hairC: '#f8bbd0', wear: 'dress', top: '#fafafa', bottom: '#fce4ec', shoes: '#f48fb1', ornament: '#ff7aa8', parts: ['nine_heart'] }, price: 480, rarity: '史诗', desc: '爱心旁边围着九朵粉色海棠' },
-  { key: 'light_eyes', series: 'light', name: '亮眼星队员', type: 'hero', hero: { c: '#b8c3cd', c2: '#e53935', crest: 'fin', chest: 'stripe', eyes: 'big' }, price: 220, rarity: '稀有', desc: '银色头盔，一双特别亮的灯' },
-  { key: 'color_timer', series: 'light', name: '晨钟队员', type: 'hero', hero: { c: '#e53935', crest: 'fin', chest: 'shoulders', timer: 'big' }, price: 240, rarity: '稀有', desc: '胸前一颗蓝宝石，一闪一闪' },
-  { key: 'light_crest', series: 'light', name: '金杯队员', type: 'hero', hero: { c: '#f2b51d', crest: 'fin', chest: 'protector', gem: '#fff59d' }, price: 320, rarity: '史诗', desc: '金色羽冠，胸甲闪闪发光' },
-  { key: 'light_warrior', series: 'light', name: '朝阳炮长', type: 'hero', hero: { c: '#e53935', crest: 'fin', chest: 'stripe' }, price: 820, rarity: '传说', desc: '橙色护目镜，肩上架着小炮' },
-  { key: 'tiga_sky', series: 'light', name: '百合飞行员', type: 'hero', hero: { c: '#7b4bd6', crest: 'tiga', chest: 'protector', gem: '#bfefff' }, price: 860, rarity: '传说', desc: '白花瓣披着紫色飘带' },
-  { key: 'zero_slugger', series: 'light', name: '双月镖手', type: 'hero', hero: { c: '#e53935', c2: '#1e63d6', crest: 'zero', eyes: 'sharp', chest: 'stripe', hands: 'sluggers' }, price: 480, rarity: '史诗', desc: '头顶弯月，双手各拿一把月牙镖' },
-  { key: 'zero_full', series: 'light', name: '冰火搭档', type: 'hero', hero: { c: '#1e63d6', c2: '#e53935', helmet: '#1e63d6', crest: 'zero', eyes: 'sharp', chest: 'shoulders' }, price: 900, rarity: '传说', desc: '一半火红一半冰蓝，头戴银羽冠' },
-  { key: 'seven', series: 'light', name: '双焰护卫', type: 'hero', hero: { c: '#e53935', helmet: '#e53935', crest: 'seven', chest: 'shoulders', timer: 'none', gem: '#69f0ae' }, price: 820, rarity: '传说', desc: '两团火苗，各戴一顶银羽冠' },
-  { key: 'taro', series: 'light', name: '银角大力士', type: 'hero', hero: { c: '#e53935', helmet: '#e53935', crest: 'taro', chest: 'shoulders' }, price: 860, rarity: '传说', desc: '一对银色大弯角，拖着火尾巴' },
-  { key: 'tiga_multi', series: 'light', name: '极光舞者', type: 'hero', hero: { c: '#e53935', c2: '#7b4bd6', crest: 'tiga', chest: 'protector', gem: '#bfefff' }, price: 880, rarity: '传说', desc: '红紫舞衣，头发像极光' },
-  { key: 'tiga_power', series: 'light', name: '红盔炮手', type: 'hero', hero: { c: '#d32f2f', crest: 'tiga', chest: 'protector', gem: '#bfefff' }, price: 860, rarity: '传说', desc: '红色羽冠头盔，脚下装着轮子' },
-  { key: 'dyna', series: 'light', name: '蓝宝盾卫', type: 'hero', hero: { c: '#e53935', c2: '#1e63d6', crest: 'fin', chest: 'protector', gem: '#ffd54f' }, price: 820, rarity: '传说', desc: '银头盔嵌着蓝宝石，手拿五星盾' },
-  { key: 'gaia', series: 'light', name: '飞翼守卫', type: 'hero', hero: { c: '#d32f2f', c2: '#26222b', crest: 'gaia', chest: 'stripe', timer: 'diamond' }, price: 820, rarity: '传说', desc: '宽宽的银翅膀头盔' },
-  { key: 'ginga', series: 'light', name: '星环旅人', type: 'hero', hero: { c: '#e53935', crest: 'fin', chest: 'stripe', timer: 'crystal', gem: '#7fdcff' }, price: 860, rarity: '传说', desc: '头顶一颗带光环的星球' },
-  { key: 'orb', series: 'light', name: '星夜剑士', type: 'hero', hero: { c: '#d32f2f', c2: '#26222b', crest: 'fin', chest: 'stripe', timer: 'ring' }, price: 820, rarity: '传说', desc: '星空披风，手里一把长剑' },
-  { key: 'geed', series: 'light', name: '黑红爪手', type: 'hero', hero: { c: '#c62828', crest: 'fin', eyes: 'geed', chest: 'geed' }, price: 860, rarity: '传说', desc: '黑红铠甲，一对尖尖的爪子' },
-  { key: 'zeta', series: 'light', name: '蓝枪骑士', type: 'hero', hero: { c: '#1e63d6', c2: '#e53935', crest: 'z', chest: 'shoulders' }, price: 860, rarity: '传说', desc: '蓝色铠甲，举着星星长枪' },
-  { key: 'trigger', series: 'light', name: '紫晶法师', type: 'hero', hero: { c: '#e53935', c2: '#7b4bd6', crest: 'trigger', chest: 'protector' }, price: 880, rarity: '传说', desc: '红伞盖上长着一簇紫水晶' },
-  { key: 'mecha_helmet', series: 'mecha', name: '红灯小机师', type: 'mech', mech: { c: '#b0bec5', c2: '#78909c', c3: '#546e7a', head: 'visor', eyes: 'visor', eye: '#ff4d4d', chest: 'core' }, price: 380, rarity: '史诗', desc: '银色头盔，红色护目灯来回扫' },
-  { key: 'optimus', series: 'mecha', name: '蓝顶堡垒车', type: 'mech', mech: { c: '#d32f2f', c2: '#1e4fd8', c3: '#90a4ae', head: 'prime', eyes: 'bar', eye: '#40c4ff', chest: 'windows', arm: 'axe' }, price: 880, rarity: '传说', desc: '蓝车窗、红车灯，手拿大斧头' },
-  { key: 'bumblebee', series: 'mecha', name: '黄翅玉米号', type: 'mech', mech: { c: '#fdd835', c2: '#424242', c3: '#212121', head: 'bee', eyes: 'round', eye: '#40c4ff', chest: 'hood' }, price: 640, rarity: '史诗', desc: '黄黑相间，背后一对铁翅膀' },
-  { key: 'megatron', series: 'mecha', name: '西瓜重炮号', type: 'mech', mech: { c: '#9e9e9e', c2: '#616161', c3: '#424242', head: 'mega', eyes: 'slant', eye: '#ff1744', chest: 'mega', arm: 'cannon' }, price: 860, rarity: '传说', desc: '厚厚的灰铠甲，一门大圆炮' },
-  { key: 'gundam', series: 'mecha', name: '金角盾卫号', type: 'mech', mech: { c: '#fafafa', c2: '#1e4fd8', c3: '#e53935', head: 'gundam', eyes: 'slant', eye: '#69f0ae', chest: 'vents', arm: 'saber' }, price: 880, rarity: '传说', desc: '金色头角，一手拿盾，背上插着剑' },
-  { key: 'ironman', series: 'mecha', name: '红金飞行号', type: 'mech', mech: { c: '#c62828', c2: '#b71c1c', c3: '#fbc02d', head: 'iron', eyes: 'slit', eye: '#e1f5fe', chest: 'reactor' }, price: 820, rarity: '传说', desc: '红金飞行服，胸口一盏圆灯' },
-  { key: 'eva01', series: 'mecha', name: '紫甲独角号', type: 'mech', mech: { c: '#6a1b9a', c2: '#76ff03', c3: '#4a148c', head: 'eva', eyes: 'slit', eye: '#ffee58', chest: 'eva' }, price: 760, rarity: '传说', desc: '紫色铠甲，额头一根长角' },
-  { key: 'mecha_full', series: 'mecha', name: '胡萝卜重甲号', type: 'mech', mech: { c: '#607d8b', c2: '#37474f', c3: '#ffb300', head: 'visor', eyes: 'visor', eye: '#40c4ff', chest: 'core' }, price: 700, rarity: '传说', desc: '重型钢甲，蓝色护目镜' },
+  // 旧皮肤（12-26 起不卖，拿到过的照样穿）：日常装扮、江湖冒险、花园特战队。照有名角色画的 68 件 12-27 彻底下架（用户定），老记录里的代号读到就当没有
   { key: 'ninja', series: 'quest', name: '忍者头带', type: 'acc', price: 260, rarity: '稀有', desc: '飘着两根带子' },
   { key: 'dino', series: 'quest', name: '恐龙背刺', type: 'acc', price: 280, rarity: '稀有', desc: '头顶一排恐龙刺，还有小角' },
   { key: 'bamboo_hat', series: 'quest', name: '侠客斗笠', type: 'acc', price: 260, rarity: '稀有', desc: '行走江湖的竹斗笠' },
   { key: 'swordsman', series: 'quest', name: '剑客·全套', type: 'combo', parts: ['sword', 'bamboo_hat'], price: 520, rarity: '史诗', desc: '斗笠 + 背后一把长剑' },
-  { key: 'hulu1', series: 'gourd', name: '红果拳手', type: 'kid', kid: { hair: 'gourd', wear: 'gourd', top: '#e53935', bottom: '#e53935', shorts: true, gourd: '#e53935', extra: 'strong' }, price: 380, rarity: '稀有', desc: '头顶一颗小红果，拳头特别大' },
-  { key: 'hulu2', series: 'gourd', name: '大耳爆米花', type: 'kid', kid: { hair: 'gourd', wear: 'gourd', top: '#fb8c00', bottom: '#fb8c00', shorts: true, gourd: '#fb8c00', extra: 'ears' }, price: 380, rarity: '稀有', desc: '一对大耳朵，什么都听得见' },
-  { key: 'hulu3', series: 'gourd', name: '金刺壮士', type: 'kid', kid: { hair: 'gourd', wear: 'gourd', top: '#fdd835', bottom: '#fdd835', shorts: true, gourd: '#fdd835', extra: 'iron' }, price: 420, rarity: '史诗', desc: '全身金光闪闪，又硬又扎手' },
-  { key: 'hulu4', series: 'gourd', name: '绿角小火龙', type: 'kid', kid: { hair: 'gourd', wear: 'gourd', top: '#43a047', bottom: '#43a047', shorts: true, gourd: '#43a047', extra: 'fire', leaf: '#1b5e20' }, price: 460, rarity: '史诗', desc: '长着绿角，张嘴就是一团火' },
-  { key: 'hulu5', series: 'gourd', name: '荷塘胖胖', type: 'kid', kid: { hair: 'gourd', wear: 'gourd', top: '#00acc1', bottom: '#00acc1', shorts: true, gourd: '#00acc1', extra: 'water' }, price: 460, rarity: '史诗', desc: '坐在水花上，一肚子泡泡水' },
-  { key: 'hulu6', series: 'gourd', name: '蓝帽捉迷藏', type: 'kid', kid: { hair: 'gourd', wear: 'gourd', top: '#1e88e5', bottom: '#1e88e5', shorts: true, gourd: '#1e88e5', extra: 'invisible' }, price: 520, rarity: '史诗', desc: '半透明的身子，一闪一闪' },
-  { key: 'hulu7', series: 'gourd', name: '宝瓶猎手', type: 'kid', kid: { hair: 'gourd', wear: 'gourd', top: '#8e24aa', bottom: '#8e24aa', shorts: true, gourd: '#8e24aa', extra: 'calabash' }, price: 680, rarity: '传说', desc: '捧着一只会吸东西的大宝瓶' },
-  { key: 'hulu_king', series: 'gourd', name: '彩虹花王', type: 'kid', kid: { hair: 'gourd', wear: 'gourd', top: '#ffc107', bottom: '#ffa000', shorts: true, gourd: '#ffd54f', leaf: ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#00acc1', '#1e88e5', '#8e24aa'], aura: '#ffd54f', extra: 'iron' }, price: 980, rarity: '传说', desc: '头戴七彩叶子，全身金光闪闪' },
-  { key: 'grandpa', series: 'gourd', name: '种花爷爷', type: 'kid', kid: { hair: 'grandpa', wear: 'grandpa', top: '#78909c', bottom: '#546e7a', belt: '#8d6e63', shoes: '#5d4037' }, price: 300, rarity: '稀有', desc: '白胡子老花农，扛着锄头' },
-  { key: 'pangolin', series: 'gourd', name: '鳞甲挖土工', type: 'kid', kid: { skin: '#bcaaa4', hair: 'pangolin', hairC: '#8d6e63', wear: 'pangolin', top: '#a1887f', bottom: '#8d6e63', shorts: true }, price: 320, rarity: '稀有', desc: '浑身鳞甲，一双大爪子会打洞' },
-  { key: 'snake', series: 'gourd', name: '青蛇仙子', type: 'kid', kid: { skin: '#f8e1d0', hair: 'snake', hairC: '#1b1b1b', wear: 'snake', top: '#2e7d32', bottom: '#43a047', legs: 'tail', extra: 'ruyi', eyeC: '#1b5e20', fierce: true }, price: 880, rarity: '传说', desc: '绿裙子像蛇尾巴，头戴星空帽' },
-  { key: 'scorpion', series: 'gourd', name: '蝎尾卫士', type: 'kid', kid: { skin: '#c5b3a4', hair: 'scorpion', wear: 'scorpion', top: '#6d4c41', bottom: '#4e342e', fists: 'pincer', shoes: '#3e2723', eyeC: '#b71c1c', fierce: true }, price: 860, rarity: '传说', desc: '身后弯着蝎子尾，两只大钳子' },
-  { key: 'centipede', series: 'gourd', name: '百足跑将', type: 'kid', kid: { skin: '#ffcc80', hair: 'centipede', wear: 'centipede', top: '#d84315', bottom: '#bf360c', shoes: '#3e2723', eyeC: '#b71c1c', fierce: true }, price: 540, rarity: '史诗', desc: '两边好多条腿，一对长触须' },
-  { key: 'toad', series: 'gourd', name: '蛙帽喷喷菇', type: 'kid', kid: { skin: '#8bc34a', face: 'toad', wear: 'toad', top: '#7cb342', bottom: '#558b2f', chubby: true, shorts: true, extra: 'warts' }, price: 500, rarity: '史诗', desc: '帽子上鼓着两只大眼睛' },
-  { key: 'goku', series: 'dbz', name: '红椒武士', type: 'kid', kid: { hair: 'goku', wear: 'goku', top: '#ff8a1c', bottom: '#ff8a1c', belt: '#1e4fd8', bands: '#1e4fd8', shoes: '#1e4fd8' }, price: 560, rarity: '史诗', desc: '橙色练功服，头顶一撮黑叶子' },
-  { key: 'goku_ssj', series: 'dbz', name: '金椒武士', type: 'kid', kid: { hair: 'ssj', hairC: '#ffd600', wear: 'goku', top: '#ff8a1c', bottom: '#ff8a1c', belt: '#1e4fd8', bands: '#1e4fd8', shoes: '#1e4fd8', aura: '#ffe082', eyeC: '#00897b', fierce: true }, price: 960, rarity: '传说', desc: '金色火苗头发，全身冒金光' },
-  { key: 'vegeta', series: 'dbz', name: '王冠斗士', type: 'kid', kid: { hair: 'vegeta', wear: 'vegeta', top: '#1e3fa8', bottom: '#1e3fa8', gloves: '#fafafa', shoes: '#fafafa', fierce: true }, price: 600, rarity: '史诗', desc: '红花瓣领子，白手套' },
-  { key: 'gohan', series: 'dbz', name: '椰壳学徒', type: 'kid', kid: { hair: 'gohan', top: '#6a3fa0', bottom: '#6a3fa0', belt: '#d32f2f', bands: '#d32f2f', shoes: '#6d4c41' }, price: 420, rarity: '稀有', desc: '头顶半个椰壳，紫衣服红腰带' },
-  { key: 'piccolo', series: 'dbz', name: '西兰师傅', type: 'kid', kid: { skin: '#8bc96f', hair: 'piccolo', wear: 'piccolo', top: '#5e35b1', bottom: '#5e35b1', belt: '#1e88e5', shoes: '#6d4c41', fierce: true }, price: 620, rarity: '史诗', desc: '白头巾，大披风' },
-  { key: 'frieza', series: 'dbz', name: '紫帽雪团', type: 'kid', kid: { skin: '#f5f0ff', hair: 'frieza', wear: 'frieza', top: '#f5f0ff', bottom: '#f5f0ff', eyeC: '#b71c1c', fierce: true }, price: 820, rarity: '传说', desc: '雪白绒毛，紫色帽子，还有尾巴' },
-  { key: 'goku_blue', series: 'dbz', name: '冰花武士', type: 'kid', kid: { hair: 'ssj', hairC: '#29b6f6', wear: 'goku', top: '#ff8a1c', bottom: '#ff8a1c', belt: '#1e4fd8', bands: '#1e4fd8', shoes: '#1e4fd8', aura: '#81d4fa', eyeC: '#0277bd', fierce: true }, price: 1200, rarity: '传说', desc: '冰花头发，全身冒蓝光' },
-  { key: 'vegeta_ssj', series: 'dbz', name: '金焰侦探', type: 'kid', kid: { hair: 'vegeta', hairC: '#ffd600', wear: 'vegeta', top: '#1e3fa8', bottom: '#1e3fa8', gloves: '#fafafa', shoes: '#fafafa', aura: '#ffe082', eyeC: '#00897b', fierce: true }, price: 980, rarity: '传说', desc: '金色火苗头发，举着放大镜' },
-  { key: 'trunks', series: 'dbz', name: '流星剑客', type: 'kid', kid: { hair: 'trunks', hairC: '#b39ddb', wear: 'trunks', top: '#1e63d6', bottom: '#455a64', shoes: '#fdd835', sleeve: '#1e63d6' }, price: 640, rarity: '史诗', desc: '淡紫色头发，背后一把剑' },
-  { key: 'krillin', series: 'dbz', name: '花生双拳', type: 'kid', kid: { hair: 'bald', wear: 'turtle', top: '#ff8a1c', bottom: '#ff8a1c', belt: '#1e4fd8', bands: '#1e4fd8', shoes: '#1e4fd8' }, price: 380, rarity: '稀有', desc: '两颗花生，都系着蓝腰带' },
-  { key: 'roshi', series: 'dbz', name: '冬瓜爷爷', type: 'kid', kid: { hair: 'roshi', wear: 'roshi', top: '#ff7043', bottom: '#ffcc80', shorts: true }, price: 520, rarity: '史诗', desc: '墨镜、白胡子，背着大龟壳' },
-  { key: 'bulma', series: 'dbz', name: '星星发明家', type: 'kid', kid: { hair: 'bulma', hairC: '#26c6da', wear: 'bulma', top: '#f06292', bottom: '#f06292', shoes: '#e91e63' }, price: 420, rarity: '稀有', desc: '蓝绿头发，拿着探宝仪' },
-  { key: 'buu', series: 'dbz', name: '糖果斗篷客', type: 'kid', kid: { skin: '#ffb3d1', hair: 'buu', wear: 'buu', top: '#ffb3d1', bottom: '#fafafa', chubby: true, gloves: '#fafafa', shoes: '#fdd835' }, price: 760, rarity: '传说', desc: '粉红圆脑袋，头上弯着一根糖须' },
-  { key: 'cell', series: 'dbz', name: '绿甲猕猴桃', type: 'kid', kid: { skin: '#9ccc65', hair: 'cell', wear: 'cell', top: '#9ccc65', bottom: '#9ccc65', eyeC: '#ad1457', fierce: true, shoes: '#fafafa' }, price: 860, rarity: '传说', desc: '头上两只黑尖角，一身绿铠甲' },
   // 花园特战队（第 26 轮，2026-12-06）：原创的 Q 版特战小队，图在 sprites/skins/delta_*.webp
   { key: 'delta_rookie', series: 'delta', name: '新兵小队员', type: 'kid', kid: { hair: 'neat', hairC: '#3e2723', top: '#6b7f3a', bottom: '#55652e', belt: '#3e2723', shoes: '#3e2723' }, price: 240, rarity: '稀有', desc: '橄榄绿头盔、额头上的大护目镜，敬礼' },
   { key: 'delta_radio', series: 'delta', name: '通讯兵', type: 'kid', kid: { hair: 'neat', hairC: '#3e2723', top: '#c9b48a', bottom: '#a8946a', belt: '#3e2723', shoes: '#3e2723' }, price: 260, rarity: '稀有', desc: '背着大电台，手拿对讲机' },
@@ -469,15 +401,9 @@ export const SKIN_RARITY_PERK = {
 // 系列专属技能（每关最多触发一次）
 // short：卡上、招牌上那句短的效果；desc：点开看的完整说明
 export const SKIN_SKILLS = {
-  light: { icon: '⚡', name: '胸前宝石灯', short: '快输时回 1 颗心', desc: '冒险里快输时（只剩 1 颗心），自动回 1 颗心' },
-  soul: { icon: '🔮', name: '光环之力', short: '对战伤害 +20%', desc: '每日对战伤害额外 +20%；带光环的四件按光环算：两道 +10%、四道 +20%、有黑色的 +30%、有红色的 +40%' },
-  mecha: { icon: '🛡️', name: '能量护盾', short: '挡 1 次怪物咬', desc: '冒险里挡下第一次被怪物咬，不掉心' },
   quest: { icon: '🗡️', name: '剑气', short: '开局消灭 1 只', desc: '冒险开局一道剑气，直接消灭一只怪物' },
-  gourd: { icon: '🎃', name: '藤叶护体', short: '对战伤害 +30%', desc: '每日对战伤害额外 +30%' },
-  dbz: { icon: '🔥', name: '一口大风', short: '打倒冲到家的那只', desc: '冒险里第一只快冲到房子的怪物，被一口大风吹倒' },
   delta: { icon: '🪂', name: '呼叫空投', short: '空投炸掉 2 只', desc: '冒险里第一次同时有 3 只怪物在场时，空投一枚炸弹，炸掉离房子最近的 2 只（Boss 只掉血）' },
 };
-export const SOUL_POWER = { ring100: 1, ring1000: 2, ring10000: 3, ring100000: 4 };
 
 // 商店里皮肤按系列分组
 // 12-26 新皮肤的主题：同一个主题的皮肤共用一个看得见的本事，每日对战（learn/arena-skin.js）和冒险（learn/adv-run.js）都会放，强弱一样大
@@ -496,12 +422,7 @@ export const SKIN_V3_KIDS = new Set('trex nezha bullking trice stego mdrill mpol
 export const SKIN_V3_READY = new Set(SKIN_V3);
 export const SKIN_SERIES = [
   { key: 'basic', name: '🎀 日常装扮', desc: '' },
-  { key: 'soul', name: '🔮 光环森林', desc: '光环越多越强' },
-  { key: 'light', name: '⚡ 晨星小队', desc: '可以一件件买，也可以直接买全套' },
-  { key: 'mecha', name: '🤖 铁皮工厂', desc: '玉米、西瓜、胡萝卜，都穿上铁皮铠甲' },
   { key: 'quest', name: '🗡️ 江湖冒险', desc: '' },
-  { key: 'gourd', name: '🎃 藤架人家', desc: '藤架底下的一大家子，各有各的本领' },
-  { key: 'dbz', name: '🥋 菜园武馆', desc: '红椒、金椒、西兰花，一起扎马步' },
   { key: 'delta', name: '🪖 花园特战队', desc: '突击、医疗、侦察、工程……组一支自己的小队' },
 ];
 
@@ -1075,8 +996,8 @@ export const BADGES = [
   B('cskin1', '💥', '新炮台', '花阳光解锁第一种口算炮台皮肤', '铜', (s) => s.cskins, 1),
   B('cskin5', '🚀', '炮台收藏家', '解锁全部 5 种口算炮台皮肤', '金', (s) => s.cskins, 5),
   // 集齐一个旧皮肤系列（12-26 下架，拿到过的留着）
-  ...[['basic', '日常装扮'], ['soul', '光环森林'], ['light', '晨星小队'], ['mecha', '铁皮工厂'], ['quest', '江湖冒险'], ['gourd', '藤架人家'], ['dbz', '菜园武馆'], ['delta', '花园特战队']].map(([k, n]) => ({
-    key: `set_${k}`, icon: { basic: '👗', soul: '🔮', light: '⚡', mecha: '🤖', quest: '🗡️', gourd: '🎃', dbz: '🐉', delta: '🪖' }[k], name: { basic: '时尚达人', soul: '光环大师', light: '晨星队长', mecha: '铁皮厂长', quest: '江湖大侠', gourd: '藤架掌门', dbz: '武馆馆主', delta: '王牌特战' }[k],
+  ...[['basic', '日常装扮'], ['quest', '江湖冒险'], ['delta', '花园特战队']].map(([k, n]) => ({
+    key: `set_${k}`, icon: { basic: '👗', quest: '🗡️', delta: '🪖' }[k], name: { basic: '时尚达人', quest: '江湖大侠', delta: '王牌特战' }[k],
     desc: `集齐「${n}」系列的全部皮肤`, tier: '金', old: true,
     check: (s) => !!s.seriesProgress?.[k] && s.seriesProgress[k][1] > 0 && s.seriesProgress[k][0] >= s.seriesProgress[k][1],
     goal: (s) => s.seriesProgress?.[k] || [0, 1],
@@ -1446,7 +1367,7 @@ export const TITLES = [
     test: (s) => { const [n, all] = s.seriesProgress?.[`th_${t}`] || [0, 0]; return all > 0 && n >= all; },
   })),
   // 集齐旧皮肤系列的称号（12-26 下架，拿到过的留着）
-  ...[['basic', '时尚达人', '日常装扮'], ['soul', '光环大师', '光环森林'], ['light', '晨星队长', '晨星小队'], ['mecha', '铁皮厂长', '铁皮工厂'], ['quest', '江湖大侠', '江湖冒险'], ['gourd', '藤架掌门', '藤架人家'], ['dbz', '武馆馆主', '菜园武馆'], ['delta', '王牌特战', '花园特战队']].map(([k, name, n]) => ({
+  ...[['basic', '时尚达人', '日常装扮'], ['quest', '江湖大侠', '江湖冒险'], ['delta', '王牌特战', '花园特战队']].map(([k, name, n]) => ({
     key: `set_${k}`, name, desc: `集齐「${n}」全部皮肤`, old: true,
     test: (s) => !!s.seriesProgress?.[k] && s.seriesProgress[k][1] > 0 && s.seriesProgress[k][0] >= s.seriesProgress[k][1],
   })),

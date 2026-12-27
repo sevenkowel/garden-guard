@@ -45,9 +45,6 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const skill = plantSkill(mp, d0);
   let sureCrits = skill?.kind === 'atk' ? skill.n : 0;
   let leafShields = skill?.kind === 'sup' ? skill.n : 0;
-  let shieldUsed = false;
-  let timerUsed = false;
-  let kameUsed = false;
   let dropUsed = false;
   const world = WORLDS.find((w) => w.key === lv.world); const pic = worldLook(world, mode).pic;
   const queue = shuffleWaves(sc.waves);
@@ -511,31 +508,14 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
           if (st.landed && z.g.dust && !z.fly && !reducedMotion.matches) { fx.burst(...zp(z, c * 0.42), '#cdb89c', z.boss ? 6 : 3, z.boss ? 0.1 : 0.07); if (z.boss) fx.shake(z.huge ? 3 : 1.6, 140); }
         }
         if (z.backTo) { z.x += (z.backTo - z.x) * Math.min(1, dt / 90); if (z.backTo - z.x < c * 0.05) z.backTo = 0; } // 被吼回去：滑过去，不是一下闪过去
-        // 菜园武馆：第一只快冲到房子的普通怪物，被一发一口大风打倒
-        if (perk.skill === 'dbz' && !kameUsed && !z.boss && z.x <= houseLine() + c * 1.4) {
-          kameUsed = true; z.hp = 0; z.incoming = 0; z.dead = true; z.flash = 300;
-          fx.burst(...zp(z, -c * 0.3), '#4fc3f7', 18, 0.4); fx.smoke(...zp(z, -c * 0.2), 8);
-          sfx.fusion(); speak('一口大风！'); setCue('一口大风！', 'warn'); tipUntil = now + 1800;
-          { const [px, py] = zp(z, -c * 0.3); pops.push({ x: px, y: py, t: 0, text: '一口大风！' }); }
-          drawLeft();
-          if (!queue.length && zombies.every((q) => q.dead) && (!lv.boss || bossSpawned)) setTimeout(win, 700);
-          continue;
-        }
         if (z.x <= houseLine() && played - z.lastChomp > 2500) { // 按真正玩的时间算，暂停的不算
           z.lastChomp = played; act(z, 700); mobTalk(z, 'sk');
           if (z.lastChomp && z.chomped) {
             if (leafShields > 0) {
               leafShields--; sfx.confirm(); setCue(`守护叶挡住了！${leafShields ? `还剩 ${leafShields} 次` : ''}`, 'warn'); tipUntil = now + 1800;
-            } else if (perk.skill === 'mecha' && !shieldUsed) {
-              // 机甲：能量护盾挡下第一口
-              shieldUsed = true; sfx.confirm(); setCue('能量护盾挡住了！', 'warn'); tipUntil = now + 1800;
             } else {
               hearts--; drawHearts(); sfx.chomp();
               if (hearts <= 0) { lose(); break; }
-              // 晨星小队：只剩 1 颗心时，宝石灯闪起来，回 1 颗心
-              if (hearts === 1 && perk.skill === 'light' && !timerUsed) {
-                timerUsed = true; hearts++; drawHearts(); sfx.levelup(); speak('宝石灯！'); setCue('宝石灯！回复 1 颗心', 'warn'); tipUntil = now + 2200;
-              }
             }
           }
           z.chomped = true;

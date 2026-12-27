@@ -48,7 +48,7 @@ const FAM = `${RANK}{const D=864e5,n=Date.now(),id=(w)=>Z.kids().find(k=>k.nickn
 // 旧皮肤（12-26 下架）：造几件买过的，看「一件换一件」
 // 穿上新皮肤（12-26）：买几件、穿上，看卡面、名字、舞台有没有跟着换
 const WEARSK = `{const Z=await import('/js/store.js');const {SKIN_OWNER}=await import('/js/art.js');for(const k of ['trex','nezha','sscout','pcaptain','mthunder','icequeen']){const o=SKIN_OWNER[k];if(!Z.derive().skinsOwned.has(k))Z.addEvent({type:'skin',key:k,sun:0,label:'自测'});if(Z.derive().unlockedPlants.has(o)){if(!Z.derive().activated.has(o))Z.activateCard(o);Z.equipSkin(o,k);}}}`;
-const OLDSK = `{const Z=await import('/js/store.js');if(!Z.oldSkins().length)for(const k of ['goku','ironman','delta_scout','hat','piccolo'])Z.addEvent({type:'skin',key:k,sun:0,label:'自测'})}`;
+const OLDSK = `{const Z=await import('/js/store.js');if(!Z.oldSkins().length)for(const k of ['delta_ace','delta_medic','delta_scout','shades','ninja'])Z.addEvent({type:'skin',key:k,sun:0,label:'自测'})}`;
 // 档案（12-26）：给自己造一周的任务（不含今天，怪物也是 5 天前的，免得挡住后面的页面）、两只怪物（一只有回复）、夸夸卡、成长、花销，展示柜摆两枚
 // 阳光银行：小猪里 120、一盆熟了、一盆长到一半、攒了 7 元
 const BANKD = `{const Z=await import('/js/store.js');const D=864e5,n=Date.now();const at=(i,o)=>Z.addEvent({sun:0,label:'t',ts:n-i*D,day:Z.dayOf(n-i*D),...o});if(!Z.derive().piggy.total){at(9,{type:'bonus',key:'x',sun:3000});at(4,{type:'piggy',amount:120});at(8,{type:'bank',op:'plant',slot:0,n:100,t:7,r:15});at(5,{type:'bank',op:'plant',slot:1,n:120,t:14,r:40});Z.redeemMoney(4,true);Z.setMoneyGoal({label:'足球',yuan:30})}}document.querySelectorAll('.modal-bg').forEach((x)=>x.remove());`;

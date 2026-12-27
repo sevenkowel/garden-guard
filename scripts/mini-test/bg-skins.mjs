@@ -1,5 +1,5 @@
-// 小程序后台自测 · 皮肤：node scripts/mini-test/bg-skins.mjs（约半分钟）
-// 82 件系列皮肤都穿到主人身上，一次种 12 株打几下：查报错、缺图、没换成新图的；截图 out/skins/<第几组>_<平时 / 出手>.jpg
+// 小程序后台自测 · 皮肤：node scripts/mini-test/bg-skins.mjs（约 5 秒）
+// 旧系列皮肤（江湖冒险、花园特战队 14 件）都穿到主人身上，一次种 12 株打几下：查报错、缺图、没换成新图的；截图 out/skins/<第几组>_<平时 / 出手>.jpg
 import { boot, sleep, testState } from './bg-lib.mjs';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ const m = await boot({ storage });
 try {
   m.$$('.modal-bg').forEach((x) => x.remove()); m.load('dom/globals.js').location.search = '?nosync';
   const win = m.load('dom/globals.js').window; const S = m.load('web/store.js'); const A = m.load('web/art.js'); const { runBattle } = m.load('learn/lib/arena.js');
-  const no = own.filter(([s, p]) => S.skinOf(p) !== s); ok(!no.length, `82 件都穿上了${no.length ? `，没穿上 ${no.slice(0, 5).join(' ')}` : ''}`);
+  const no = own.filter(([s, p]) => S.skinOf(p) !== s); ok(!no.length, `${own.length} 件都穿上了${no.length ? `，没穿上 ${no.slice(0, 5).join(' ')}` : ''}`);
   const old = own.filter(([s, p]) => { const u = A.plantImgUrl(p, s) || ''; return !u.startsWith('/sprites/skins/') || !u.endsWith(`_${p}_idle.webp`) || !fs.existsSync(new URL(`../../public${u}`, import.meta.url)); }); ok(!old.length, `卡片和商店里都是新图${old.length ? `，不是的 ${old.slice(0, 5).join(' ')}` : ''}`);
   const N = 12; const pick = process.argv[2] ? [Number(process.argv[2])] : Array.from({ length: Math.ceil(own.length / N) }, (_, i) => i);
   for (const g of pick) {

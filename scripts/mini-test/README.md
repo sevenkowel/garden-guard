@@ -40,7 +40,8 @@ node scripts/mini-test/stats-chess.js # 棋局：长按卡、打的时候「数�
 - `node scripts/mini-test/bg-battle.mjs`：快进打一局对战
 - `node scripts/mini-test/bg-ults.mjs [植物…]`：觉醒大招各放一遍，看伤害和报错，截图 `out/ults/`（全部约 45 秒）
 - `node scripts/mini-test/bg-cam.mjs [adv|ex|side|manual|fold]`：假摄像头 + 假人体识别，真的玩一关冒险、一次日常运动（五段可以同时跑，最长约 45 秒）
-- `node scripts/mini-test/bg-skins.mjs`：82 件系列皮肤穿到主人身上打几下，截图 `out/skins/`（约 15 秒）
+- `node scripts/mini-test/bg-skins.mjs`：旧系列皮肤 14 件穿到主人身上打几下，截图 `out/skins/`（约 5 秒）
+- `node scripts/mini-test/bg-skingone.mjs`：存档里买过、还穿着已经下架的 68 件，打开各页、打一局都正常（约 15 秒）
 
 `bg-lib.mjs` 在 Node 里造一个假的 `wx`，直接跑 `miniprogram/` 的代码，图片从 `public/` 读，`/api` 当作没网。
 能查代码报错、引用、点击、多指触摸、缺图，画布会真的画出来（截图 `out/bg-*.jpg`）。
