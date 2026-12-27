@@ -493,7 +493,7 @@ input, select { font: inherit; user-select: text; }
 
 /* 分段选择 */
 .seg { display: inline-flex; background: var(--paper-2); border: 3px solid var(--wood); border-radius: 12px; overflow: hidden; }
-.seg button { border: 0; background: transparent; padding: 6px 12px; min-height: 40px; font-size: 16px; }
+.seg button { border: 0; background: transparent; padding: 6px 12px; min-height: 44px; font-size: 16px; }
 .seg button.on { background: var(--wood); color: #fff; }
 /* 分段按钮右上角的数字角标（新卡几张、能融合几个）：外框 overflow:hidden，所以贴在按钮里面的右上角 */
 .seg button.has-dot { position: relative; }
@@ -7699,7 +7699,7 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .ob-lb small { font-size: 12px; font-weight: 700; color: #74553a; }
 .ob-next.btn { margin-top: 12px; }
 /* 第 1 屏：名字框干干净净，字不会被压住 */
-.ob-page .ob-nick { display: block; width: 100%; height: 54px; margin: 10px 0 0; padding: 0 12px; border: 3px solid #c99a5b; border-radius: 18px; background: #fff; box-shadow: none; text-align: center; font-size: 20px; font-weight: 900; color: var(--wood-dark); box-sizing: border-box; }
+.ob-page .ob-nick { display: block; width: 100%; height: 48px; margin: 10px 0 0; padding: 0 12px; border: 3px solid var(--wood); border-radius: 12px; background: #fff; box-shadow: none; text-align: center; font-size: 16px; font-weight: 900; color: var(--wood-dark); box-sizing: border-box; }
 .ob-page .ob-nick::placeholder { color: #86705a; font-weight: 700; }
 /* 选中的伙伴站在石台上（台面大约在石台图高 40% 处；植物图土堆底在 84.6%） */
 .ob-show { position: relative; flex: none; width: 240px; height: 178px; }
@@ -7749,7 +7749,7 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .ob-dots i { width: 10px; height: 10px; border-radius: 50%; background: #e0c795; }
 .ob-dots i.on { background: #6b3a1e; }
 .ob-agree { display: flex; gap: 10px; margin-top: 12px; }
-.ob-agree .btn { flex: 1; min-height: 56px; }
+.ob-agree .btn { flex: 1; --bh: 56px; font-size: 20px; }
 .ob-agree .btn.ob-done:disabled { filter: none; opacity: .9; }
 /* 两边都按了：小卷轴，火漆盖下去 */
 .ob-sealed { width: 300px; }
@@ -9849,7 +9849,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
   border-width: calc(var(--fs) * 62px + var(--g)) calc(var(--fs) * 54px + var(--g)) calc(var(--fs) * 52px + var(--g)) calc(var(--fs) * 62px + var(--g)); }
 .lg-sum.v2 span { color: #7a5230; }
 .lg-filter.pills { margin: 2px 0 0; }
-.lg-filter.pills button { min-height: 40px; font-family: var(--game-font); font-weight: 400; font-size: 16px; }
+.lg-filter.pills button { min-height: 44px; font-family: var(--game-font); font-weight: 400; font-size: 16px; }
 .lg-dh { border-bottom: 2px dashed rgba(141, 106, 72, .35); }
 .lg-dh b { font-family: var(--game-font); font-weight: 400; font-size: 16px; color: #6d4320; }
 .lg-row { border-bottom: 1px dashed rgba(141, 106, 72, .25); }
@@ -10661,7 +10661,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .sp-ex3-ok { position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff; }
 .sp-ex3 > b { font-family: var(--game-font); font-weight: 400; font-size: 18px; color: var(--wood-dark); white-space: nowrap; }
 .sp-ex3-m { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 800; color: #74553a; white-space: nowrap; }
-.sp-ex3 > .sp-go { align-self: stretch; min-height: 44px; padding: 0 4px; font-size: 18px; }
+.sp-ex3 > .sp-go { align-self: stretch; padding: 0 4px; }
 .sp-ex3 > small { font-size: 12px; font-weight: 700; color: #74553a; white-space: nowrap; }
 .sp-ex3-bar { align-self: stretch; height: 6px; margin-top: 4px; border-radius: 99px; background: #eee3cb; overflow: hidden; } .sp-ex3-bar i { display: block; height: 100%; border-radius: 99px; background: #6cbf3a; }
 @media (min-width: 700px) { .sp-bn { height: 150px; } .sp-bn-t { left: 28px; } .sp-bn-t b { font-size: 38px; } .sp-ex3-p { --mh: 170px; height: 180px; } .sp-ex3 > b { font-size: 22px; } }
@@ -10683,7 +10683,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .exi-guide { position: relative; display: none; width: min(100%, 460px); margin-bottom: 14px; padding: 10px 8px 8px; box-sizing: border-box; border-radius: 20px; background: #fffdf6; box-shadow: 0 4px 0 rgba(60, 90, 20, .35); } .exi.gd .exi-guide { display: block; }
 .exi-guide img { display: block; width: 100%; } .exi-gt { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 4px; } .exi-gt span { font-size: 14px; font-weight: 800; color: #5c3514; text-align: center; white-space: nowrap; }
 .exi-no { position: relative; margin-bottom: 14px; padding: 10px 18px; border-radius: 16px; background: #fffdf6; color: #5c3514; font-size: 16px; font-weight: 800; }
-.exi-foot { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; } .exi-foot .exi-go { min-width: 150px; min-height: 60px; font-size: 26px; }
+.exi-foot { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; } .exi-foot .exi-go { min-width: 150px; }
 .exi-sun { display: inline-flex; align-items: center; gap: 3px; padding: 4px 12px; border-radius: 99px; background: #fffdf6; color: #5c3514; } .exi-sun b { font-family: var(--game-font); font-weight: 400; font-size: 24px; } .exi-sun small { font-size: 12px; font-weight: 700; line-height: 1.35; }
 .ex-clock { flex: none; width: 38px; }
 /* 操作台：木板、相框、计分牌 */
@@ -10810,7 +10810,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .ad-nm { display: grid; gap: 1px; }
 .ad-nm b { font-family: var(--game-font); font-weight: 400; font-size: 17px; color: #4a2a10; white-space: nowrap; }
 .ad-nm small { font-size: 13px; font-weight: 800; color: #5b3a1a; white-space: nowrap; }
-.btn.ad-go { position: relative; flex: 1; max-width: 360px; min-width: 0; --bh: 56px; font-size: 19px; }
+.btn.ad-go { position: relative; flex: 1; max-width: 360px; min-width: 0; --bh: 56px; font-size: 20px; }
 .ad-all { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--game-font); font-size: 18px; color: #4a2a10; }
 .wm:not(.land) { margin: -12px -12px -24px; border: 0; border-radius: 0; box-shadow: none; padding-bottom: 112px; }
 @media (min-width: 641px) { .wm:not(.land) { margin: -12px -16px -24px; } }
@@ -12011,7 +12011,7 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 .bk-har h2 { position: relative; margin: 0 0 4px; font-family: var(--game-font); font-weight: 400; font-size: 38px; color: #7a3a06; text-shadow: 0 2px 0 #fff3c4, 0 0 12px #fff3c4; }
 .bk-har > .bk-big { --pw: min(40vw, 19vh); height: calc(var(--pw) * 2.1); margin-bottom: 18px; } .bk-har .bk-f { animation: bkGrow .8s cubic-bezier(.2, 1.7, .4, 1); }
 .bk-har > .bk-rows { position: relative; box-sizing: border-box; width: 100%; max-width: 400px; padding: 10px 18px; background: #fffaf0; box-shadow: 0 0 0 1.5px #6b4020, 0 8px 16px rgba(90, 40, 0, .4); } .bk-har .bk-rows p { height: 40px; }
-.bk-hb { position: relative; display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; width: 100%; max-width: 400px; margin-top: 8px; } .bk-hb .btn { min-width: 0; padding-left: 0; padding-right: 0; font-size: 18px; white-space: nowrap; }
+.bk-hb { position: relative; display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; width: 100%; max-width: 400px; margin-top: 8px; } .bk-hb .btn { min-width: 0; padding-left: 0; padding-right: 0; white-space: nowrap; }
 .bk-fly { position: fixed; z-index: 210; width: 30px; height: 30px; pointer-events: none; transition: transform .62s cubic-bezier(.5, -.2, .6, 1), opacity .62s; } .bk-fly img, .bk-fly svg { width: 30px; height: 30px; }
 /* 换零花钱 */
 .bk-purse { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 18px; background: #fffaf0; box-shadow: 0 0 0 1.5px #6b4020, 0 5px 10px 1px rgba(5, 26, 22, .35); } .bk-cash { flex: none; width: 74px; height: 62px; } .bk-pm { flex: 1; min-width: 0; }
@@ -12112,3 +12112,16 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 .cw-fence .cw-cells span { flex-basis: 30px; }
 .cw-cells.alt span { background: #ffdf9c; border-color: #9f672c; }
 .cw-replay:disabled { background: #eee2cd; color: #745237; }
+
+/* ---------- 界面规矩 · 一套尺寸（12-28，全文 docs/wiki/rule-ui.md，check-ui.mjs 的「按钮不齐」「输入框不齐」会查） ----------
+   大按钮只有三种：.btn.small 36 高 14 号字、.btn 46 高 17 号字、.btn.big 56 高 20 号字；别再单独给某个按钮写高度、字号。
+   能打字的框只有一种：48 高、圆角 12、3px 木色边、16 号字（家长中心 44 高、1px 浅边）。
+   分段条：药丸 44 高，页面顶上的木头大分段条 54。
+   答题：答案框、数字键全站一个样（课堂、口算、教具、小节课共用）。 */
+.field input, .field select { min-height: 48px; height: 48px; }
+.ms-input, .tl-input, .nq-in { display: flex; align-items: center; justify-content: center; height: 56px; min-height: 0; margin: 8px 0 10px; padding: 0 14px; border: 2px solid #e3cfa6; border-radius: 14px; background: #fff; box-shadow: none; font-size: 28px; font-weight: 900; letter-spacing: 1px; color: #1f4f8a; }
+.ms-input i, .tl-input i, .nq-in i { font-style: normal; font-size: 16px; font-weight: 700; letter-spacing: 0; color: #74553a; }
+.ms-keys button, .ms-quiz .ms-keys button, .ms-low .ms-keys button, .tl-key, .nq-keys button { height: 54px; min-height: 0; padding: 0; border: 0; border-radius: 13px; background: #fff; box-shadow: 0 2px 0 #dcc595, inset 0 0 0 1.5px #ead9b4; font-size: 23px; font-weight: 800; color: #3d2817; }
+.ms-keys button:active, .tl-key:active, .nq-keys button:active { transform: translateY(2px); box-shadow: inset 0 0 0 1.5px #ead9b4; }
+.tl-key.del { background: #fdf1e6; font-size: 20px; }
+@media (max-height: 720px) { .ms-input, .tl-input, .nq-in { height: 50px; } .ms-keys button, .ms-quiz .ms-keys button, .ms-low .ms-keys button, .tl-key, .nq-keys button { height: 48px; } }

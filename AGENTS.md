@@ -17,7 +17,7 @@
 ## 开发和发布：只走这一条路
 
 1. 从最新的 main 开分支：`git switch main && git pull && git switch -c feat/名字`（修毛病用 `fix/名字`）。
-2. 改完跑 `./scripts/check.sh`；改了界面再跑 `node scripts/check-ui.mjs`；改了哪个功能就跑它在 `CLAUDE.md` 里写的自测。
+2. 改完跑 `./scripts/check.sh`；改了界面再跑 `node scripts/check-ui.mjs`（里面带设计评审：按钮、输入框、字号要守 `docs/wiki/rule-ui.md`，改完自己看一遍截图）；改了哪个功能就跑它在 `CLAUDE.md` 里写的自测。
 3. 用户说可以提交了，再提交、推分支、`gh pr create`，写清改了什么、怎么测的。
 4. GitHub 自动检查要全过。没过就改，不能跳过检查，也不能删掉自测。
 5. 出开发二维码给用户在手机上试：`./scripts/mini-qr.sh`。

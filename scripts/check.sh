@@ -41,6 +41,7 @@ has scripts/test-spcache.mjs && run 图片缓存 node scripts/test-spcache.mjs
 has scripts/pack-web.mjs && run 网页大小 node scripts/pack-web.mjs --check
 # 代码写法（12-27）：没定义的名字、重复的键这类真错，规则在 eslint.config.mjs；没装 eslint 就写「跳过」
 run 代码写法 bash -c 'E=scripts/mini-test/node_modules/.bin/eslint; [[ -x $E ]] || { echo "跳过：没装 eslint（npm ci --prefix scripts/mini-test）"; exit 0; }; $E . && echo "没有写错的地方"'
+run 样式规矩 node scripts/test-style.mjs
 run 小程序一致 ./scripts/sync-core.sh --check
 run 试玩分组 env LIST=1 node scripts/test-play.mjs
 run 小程序引用 node scripts/test-mini-paths.mjs
