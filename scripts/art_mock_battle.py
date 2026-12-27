@@ -64,7 +64,7 @@ def main():
              s["final"]["y"] * H + pit_d * 0.10, pit_d * 2.15)
         pi += 1
 
-    # 3) 僵尸沿小路推进（用正弦近似路径中线）
+    # 3) 怪物沿小路推进（用正弦近似路径中线）
     zs = ["zombie_normal", "zombie_cone", "zombie_bucket", "zombie_boss"]
     for i, z in enumerate(zs):
         t = 0.05 + i * 0.05

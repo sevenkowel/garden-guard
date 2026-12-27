@@ -1,5 +1,5 @@
 // 对战：小游戏限定植物的打法（12-26，方案见 docs/design/2026-12-26-小游戏限定植物方案.md）
-// 每株的本事都是它那个小游戏里的东西：坦克的砖墙、雪球兄弟的雪球、黄金矿工的钩子……图也直接用小游戏里的（/sprites/play/）
+// 每株的本事都是它那个小游戏里的东西：坦克的砖墙、滚滚雪球的雪球、钩钩挖宝的钩子……图也直接用小游戏里的（/sprites/play/）
 // 写法和 arena-moves.js 的 MV 一样：(p, st, 射程里的怪, 目标, 植物位置, 冻结)。要自己走路、自己画的用 gp({ act(m, ms), paint(m) })，act 里做完了写 m.done = true
 import { sfx } from '../sound.js';
 import { sprite } from '../battle.js';

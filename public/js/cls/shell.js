@@ -1,15 +1,21 @@
 // 小节课的外壳（2026-12-26）：整屏一页，一步一步走；上面能动手的画布，底下按钮、键盘或者讲解。样式是 styles.css 末尾的 .nq-*（答题页）和 .cl-*
 //   一节课是一串步骤 STEPS：每步是一个函数 (K) => {}，K 里有这一步能用的东西（见 openLesson）
 //   画布自己管（stage）：画面按 390 宽来画，屏幕多高就整张缩放；小程序的画布会盖住别的元素，所以按钮、讲解都排在画布下面，不叠在上面
+import { ownArt } from '../redraw.js';
+import { worth } from '../today.js';
+import { gainHtml } from './gains.js';
 import * as S from '../store.js';
 import { modal, esc } from '../app.js';
+import { watchImg } from '../loading.js';
 import { sfx } from '../sound.js';
-import { isMini, playVoice } from '../platform.js';
+import { isMini, playVoice, playVoiceSeq } from '../platform.js';
 import { sunSvg, seedSvg } from '../art.js';
 import { lessonById } from '../lessons.js';
 import { progressOf, saveStep } from '../class-progress.js';
 
-const LOAD = { field: () => import('./field.js'), angle: () => import('./angle.js'), window: () => import('./window.js'), river: () => import('./river.js'), melon: () => import('./melon.js') };
+const LOAD = { field: () => import('./field.js'), angle: () => import('./angle.js'), window: () => import('./window.js'), river: () => import('./river.js'), melon: () => import('./melon.js'),
+  // 一、二、三、五年级的动手课（2026-12-28）
+  ten: () => import('./ten.js'), pay: () => import('./pay.js'), ruler: () => import('./ruler.js'), times: () => import('./times.js'), walk: () => import('./walk.js'), cake: () => import('./cake.js'), hundred: () => import('./hundred.js'), cut: () => import('./cut.js') };
 
 const F = '"PingFang SC","Microsoft YaHei",sans-serif';
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -18,7 +24,7 @@ export const FRUIT = (a, i) => ({ src: `play/fruit_${a}`, sx: i % 4, sy: Math.fl
 // 画布：W 固定 390，H 由这一步定；scene.max 有的话，屏幕高就长高到 max（draw 里一律用 g.H）；draw(g) 里用 g 的小工具画
 function stage(cv, H, scene) {
   const c = cv.getContext('2d'); const IMG = new Map(); let raf = 0; let dead = false; let dirty = true; let k = 1; let ox = 0; let oy = 0; let dpr = 1; let hold = null; let framed = false; const run = [];
-  const img = (n) => { let i = IMG.get(n); if (!i) { i = new Image(); i.onload = () => { dirty = true; }; i.src = `/sprites/${n}.webp`; IMG.set(n, i); } return i; };
+  const img = (n) => { let i = IMG.get(n); if (!i) { i = watchImg(new Image()); i.onload = () => { dirty = true; }; i.src = ownArt(`/sprites/${n}.webp`); IMG.set(n, i); } return i; };
   const ok = (i) => i.complete !== false && i.width > 0;
   const g = { c, W: 390, H,
     rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); },
@@ -70,6 +76,7 @@ export async function openLesson(id, { onDone, step = null, hot = false, read, c
   const kid = S.currentKid();
   const { STEPS, L = info } = LOAD[id] ? await LOAD[id]() : (await import('./workshop.js')).lessonPlan(info); const N = STEPS.length; const me = S.profile()?.avatar || 'pea';
   if (kid !== S.currentKid()) return null;
+  const low = (L.subj === 'curio' ? S.gradeNum() || 4 : L.grade) <= 2; // 一、二年级（好奇屋看孩子的年级）：题目、选项、提示、讲解都自动读
   const saved = step == null ? progressOf(kid)[id] : null;
   let i = step ?? saved?.i ?? 0;
   if (!Number.isInteger(i) || i < 0 || i >= N) i = 0;
@@ -80,14 +87,19 @@ export async function openLesson(id, { onDone, step = null, hot = false, read, c
     if (!closed && !ended && step == null) saveStep(kid, id, i || miss || G.readMode ? { i, G, mistakes } : null);
   };
   let st = null; let click = null; let ended = false; let challenge = false; let hook = {}; // hook：这一步交出来的自测入口（solve 做对、wrong 做错一次、demo 摆到半路）
-  const m = modal('', { className: 'cp-page nq cl', onClose: () => { save(); closed = true; st?.stop(); st = null; onDone?.(ended ? { id, challenge } : null); } });
+  const m = modal('', { className: `cp-page nq cl ${low ? 'low' : ''}`, onClose: () => { save(); closed = true; clearTimeout(rd); if (low) playVoiceSeq([], true); st?.stop(); st = null; onDone?.(ended ? { id, challenge } : null); } });
   m.el.parentElement.classList.add('cp-bg'); m.el.insertAdjacentHTML('beforebegin', '<img class="cp-paper" src="/sprites/ui/page_paper.webp" alt="" data-fill draggable="false">');
   const q = (s) => m.el.querySelector(s); const live = () => !closed && !ended && kid === S.currentKid() && m.el.isConnected !== false;
+  // 自动读：等一下再读（题目和选项一起出来，只读一遍）；K.quiet 是这一步先放英语录音，不抢着读
+  let rd = null; const can = (t) => !!t && !!canRead?.(t);
+  const later = (ms = 350, t = null) => { if (!low || (K.quiet && !t)) return; clearTimeout(rd); const v = version; rd = setTimeout(() => { if (live() && v === version && can(t || K.text)) read?.(t || K.text); }, ms); };
   const K = {
+    low, later, readItem: (t) => later(250, t),
     L, G, me, sfx, esc, get st() { return st; }, img: (n) => `/sprites/${n}.webp`,
-    head(small, big) {
-      K.text = big;
-      const btn = !/[a-z]/i.test(big.replace(/<[^>]*>/g, '')) && canRead?.(big) ? '<button class="cw-read" data-read="1" aria-label="读题"><img src="/sprites/icons/ui_say.webp" alt=""></button>' : '';
+    // say：读出来的话和写着的不一样时用（低年级把伙伴说的话也读进去）
+    head(small, big, say = null) {
+      K.text = K.said = say || big; later();
+      const btn = (low || !/[a-z]/i.test(big.replace(/<[^>]*>/g, ''))) && can(K.text) ? '<button class="cw-read" data-read="1" aria-label="读题"><img src="/sprites/icons/ui_say.webp" alt=""></button>' : '';
       q('.cl-hd').innerHTML = `${btn}<small>${small}</small><b>${big}</b>`; },
     // 能动手的画布：H 是画面多高（宽固定 390），scene = { draw(g), hand(阶段, x, y) }
     canvas(H, scene, ground = false) { const h = q('.cl-st'); h.innerHTML = '<canvas class="cl-cv" data-touch="1"></canvas>'; h.classList.remove('off'); q('.cl-b').classList.toggle('gr', ground); st = stage(q('.cl-cv'), H, scene); return st; },
@@ -95,7 +107,7 @@ export async function openLesson(id, { onDone, step = null, hot = false, read, c
     foot(html) { q('.cl-foot').innerHTML = html; st?.fit(); },
     btn(label, key = 'ok') { K.foot(`<button class="btn big block sun" data-l="${key}">${label}</button>`); },
     onClick(fn) { click = fn; },
-    note(t) { sfx.wrong?.(); mistakes[i] = ++miss; save(); q('.cl-note').innerHTML = `<p class="nq-tip">${t}</p>`; st?.fit(); }, // 差一点：说清差在哪，可以接着试
+    note(t) { sfx.wrong?.(); mistakes[i] = ++miss; save(); q('.cl-note').innerHTML = `<p class="nq-tip">${t}</p>`; later(300, t); st?.fit(); }, // 差一点：说清差在哪，可以接着试
     tip(t) { q('.cl-note').innerHTML = t ? `<p class="nq-tip">${t}</p>` : ''; st?.fit(); },
     voice(text) { playVoice(`/sprites/voice/en/${text.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60)}.m4a`); },
     // 由孩子自己标记是否开口，不能据此推断发音或口语成绩。
@@ -116,12 +128,14 @@ export async function openLesson(id, { onDone, step = null, hot = false, read, c
     say(h, p, { b = '下一步', go = null, owl = 'happy', parts = null } = {}) {
       if (!live()) return;
       K.explain = p;
-      const listen = !/[a-z]/i.test(p.replace(/<[^>]*>/g, '')) && canRead?.(p) ? '<button class="cw-read" data-read="2">听讲解</button>' : '';
+      later(400, `${h}。${p}`);
+      const listen = (low || !/[a-z]/i.test(p.replace(/<[^>]*>/g, ''))) && can(p) ? '<button class="cw-read" data-read="2">听讲解</button>' : '';
       K.tip(''); q('.cl-foot').innerHTML = ''; sfx.coin?.(); q('.cl-dr').innerHTML = `<section class="nq-dr ms-fb ok"><img class="nq-owl" src="/sprites/study/owl_teacher_${owl}.webp" alt="" draggable="false"><h3>${h}</h3>${parts ? `<div class="nq-parts">${parts.map(([w, z, hi]) => `<span class="${hi ? 'hi' : ''}">${esc(w)}<small>${esc(z)}</small></span>`).join('')}</div>` : ''}<p>${p}</p>${listen}<button class="btn big block sun" data-l="dr">${b}</button></section>`;
       K.after = go || K.next; st?.fit(); const b2 = q('.cl-b'); b2.scrollTop = 9999;
     },
     // 选一选：list = [[字, 对不对, 选错时说的话], …]，选对了叫 fn
     pick(list, fn, two = false) {
+      K.list = list; if (low) { K.text = [K.said, ...list.map((x) => x[0])].join('。'); later(); }
       K.foot(`<div class="nq-ops ${two ? 'tf' : ''}">${list.map(([t], n) => `<button class="nq-op" data-lo="${n}">${t}</button>`).join('')}</div>`);
       K.opt = (n, b) => { const o = list[n]; if (o[1]) { b.classList.add('ok'); K.opt = null; sfx.coin?.(); K.delay(() => fn(n), 420); } else { b.classList.add('no'); b.disabled = true; K.note(o[2]); } };
     },
@@ -131,7 +145,7 @@ export async function openLesson(id, { onDone, step = null, hot = false, read, c
     get misses() { return miss; },
   };
   const show = () => {
-    st?.stop(); st = null; click = null; K.key = null; K.opt = null; K.after = null; miss = mistakes[i] || 0; version++; save();
+    st?.stop(); st = null; click = null; K.key = null; K.opt = null; K.after = null; K.quiet = false; K.list = null; clearTimeout(rd); miss = mistakes[i] || 0; version++; save();
     m.el.innerHTML = `<header class="cp-top nq-top"><img class="tp-bg" src="/sprites/ui/topwood.webp" alt="" data-fill draggable="false"><button class="cp-back ic" data-quit="1" aria-label="关闭"><img src="/sprites/icons/ui_close.webp" width="40" height="40" alt="" draggable="false"></button>${i ? '<button class="cl-restart" data-restart="1">从头学</button>' : ''}<div class="nq-prog"><i style="width:${Math.round((i / N) * 100)}%"></i></div><b class="nq-n">${i + 1} / ${N}</b></header>
       <div class="cl-b"><div class="cl-hd"></div><div class="cl-st off"></div><div class="cl-ex"></div></div><div class="cl-note"></div><footer class="nq-foot cl-foot"></footer><div class="cl-dr"></div>`;
     hook = STEPS[i](K) || {}; st?.fit();
@@ -144,14 +158,15 @@ export async function openLesson(id, { onDone, step = null, hot = false, read, c
     const total = 5; const correct = Math.max(3, total - Object.values(mistakes).filter(n => n > 1).length);
     const help = Object.keys(mistakes).map(Number);
     const independent = !mistakes[N - 2] && !mistakes[N - 1];
-    const ev = cur ? S.recordCurio({ id: L.id, name: L.name, correct, total }) : S.recordLesson({ unit: L.unit, name: L.name, subj: { math: '数学', eng: '英语', chn: '语文' }[L.subj], correct, total, extra: { cls: L.id, help, independent, ...(typeof G.spoke === 'boolean' ? { spoke: G.spoke } : {}), ...(G.readMode ? { readMode: true } : {}) }, hot });
+    const was = worth(); const ev = cur ? S.recordCurio({ id: L.id, name: L.name, correct, total }) : S.recordLesson({ unit: L.unit, name: L.name, subj: { math: '数学', eng: '英语', chn: '语文' }[L.subj], correct, total, extra: { cls: L.id, help, independent, ...(typeof G.spoke === 'boolean' ? { spoke: G.spoke } : {}), ...(G.readMode ? { readMode: true } : {}) }, hot });
+    clearTimeout(rd); if (low && can(L.ask)) setTimeout(() => { if (!closed) read?.(`回家考考爸爸妈妈。${L.ask}`); }, 900);
     const got = [ev.sun ? `<span>${sunSvg(24)}<b>+${ev.sun}</b></span>` : '', ev.insp ? `<span><img src="/sprites/lab/lab_spark.webp" width="24" height="24" alt="" draggable="false"><b>+${ev.insp}</b></span>` : '', ...Object.entries(ev.seeds || {}).map(([k, n]) => `<span>${seedSvg(k, 24)}<b>+${n}</b></span>`)].join('');
     if (ev.sun || ev.insp) sfx.win(); else sfx.coin?.();
-    m.el.innerHTML = `<div class="cl-end"><div class="cl-end1"><img class="cl-flower" src="/sprites/plants/${{ math: 'pea', eng: 'star', chn: 'sunflower' }[L.subj] || 'big_sun'}.webp" alt="" draggable="false"><h2>完成了「${L.name}」</h2>
+    m.el.innerHTML = `<div class="cl-end"><div class="cl-end1"><img class="cl-flower" src="${ownArt(`/sprites/plants/${{ math: 'pea', eng: 'star', chn: 'sunflower' }[L.subj] || 'big_sun'}.webp`)}" alt="" draggable="false"><h2>完成了「${L.name}」</h2>
       <p class="cw-summary">${independent ? '最后两步，你都独立完成了。' : '看过提示，你把最后的挑战做完了。'}${G.readMode ? '下次可以只听声音再试。' : ''}</p>
       <section class="cl-card"><b>今天弄明白了</b>${L.got.map(([a, z]) => `<p>${esc(a)}<small>${esc(z)}</small></p>`).join('')}</section>
       <section class="cl-card home"><b>回家考考爸爸妈妈</b><p>${esc(L.ask)}</p></section>
-      ${got ? `<div class="cl-got">${got}</div>` : `<p class="cl-none">${cur ? '今天的灵感已经拿过了' : '今天的奖励领完了，这节是多学的'}</p>`}</div></div><footer class="nq-foot cl-two"><button class="btn big block ${cur ? 'sun' : 'ghost'}" data-l="end">今天到这里</button>${cur ? '' : '<button class="btn big block sun" data-l="challenge">自己试一道</button>'}</footer>`;
+      ${got ? `<div class="cl-got">${got}</div>` : `<p class="cl-none">${cur ? '今天的灵感已经拿过了' : '今天的奖励领完了，这节是多学的'}</p>`}${gainHtml(was)}</div></div><footer class="nq-foot cl-two"><button class="btn big block ${cur ? 'sun' : 'ghost'}" data-l="end">今天到这里</button>${cur ? '' : '<button class="btn big block sun" data-l="challenge">自己试一道</button>'}</footer>`;
   };
   m.el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;

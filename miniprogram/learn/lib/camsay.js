@@ -3,6 +3,7 @@
 // 改了词要重录：node scripts/gen-voice-cam.mjs，再把 public/sprites/voice/cam/ 传上服务器
 import { playVoiceSeq, preloadVoice } from '../../web/platform.js';
 import { soundPrefs } from '../../web/sound.js';
+import { isOldVoice } from './voice-old.js';
 
 export const CAM_LINES = {
   back: '往后退，让全身都进画面', feet: '再退后一点，脚也要看得见', reach: '再远一点，手也要进画面', seen: '看到你了，站好别动',
@@ -10,7 +11,7 @@ export const CAM_LINES = {
   lost: '看不见你啦，退后一点', hands: '两只手都要在画面里', cut: '画面断了，等一等', slow: '手机有点慢，动作做慢一点', resume: '好，接着来！',
   jack: '换开合跳！', squat: '换深蹲！', arms: '换举手！', knee: '换高抬腿！', side: '换侧弓步！', cross: '换手碰膝！', rise: '换蹲起举手！', rest20: '真棒！休息二十秒，喝口水',
   left5: '还剩五个！', last: '最后一只啦！', nice: '好棒！', rest: '真棒！休息十秒', again: '继续！',
-  win: '太棒了，过关啦！', win3: '完美！三颗星！', lose: '僵尸冲进房子了，再来一次！', done: '太棒了！僵尸全被打跑了！',
+  win: '太棒了，过关啦！', win3: '完美！三颗星！', lose: '怪物冲进房子了，再来一次！', done: '太棒了！怪物全被打跑了！',
 };
 // 语音教练（12-24，camcoach.js 决定什么时候说哪句）：每种动作一套，报数 c1～c30（快动作）、f1～f30（慢动作）
 const CN = (n) => { const d = '零一二三四五六七八九'; return n < 10 ? d[n] : `${n < 20 ? '' : d[Math.floor(n / 10)]}十${n % 10 ? d[n % 10] : ''}`; };
@@ -28,14 +29,16 @@ for (let n = 1; n <= 30; n++) { COACH_LINES[`c${n}`] = `${CN(n)}！`; COACH_LINE
 const wordOf = (k) => CAM_LINES[k] || COACH_LINES[k];
 // 一句大约要说多久（毫秒）
 export const sayMs = (k) => 350 + (wordOf(k) || '').length * 190;
-const url = (k) => `/sprites/voice/cam/${k}.mp3`;
+const camUrl = (k) => `/sprites/voice/cam/${k}.mp3`;
+const SPARE = { done: 'over' }; // 这句还没重录时，先用意思差不多的顶着
+const url = (k) => camUrl(isOldVoice(camUrl(k)) && SPARE[k] ? SPARE[k] : k);
 const said = {}; let busy = 0;
 // 说一句。gap：同一句隔多久才能再说；now：马上说（倒数、过关），打断正在说的；平时上一句没说完就先不说，返回 false
 export function camSay(k, { gap = 4000, now = false } = {}) {
   const t = Date.now(); if (!wordOf(k) || !soundPrefs().sfx) return false;
   if (!now && (t < busy || t - (said[k] || 0) < gap)) return false;
   said[k] = t; busy = t + sayMs(k);
-  try { playVoiceSeq([url(k)], true); } catch (e) { /* 放不出来还有字和颜色 */ }
+  if (!isOldVoice(url(k))) try { playVoiceSeq([url(k)], true); } catch (e) { /* 放不出来还有字和颜色 */ }
   return true;
 }
 // 别人（怪的台词）要说几毫秒话，这段时间教练先不插嘴；camBusy：教练正在说
@@ -43,4 +46,4 @@ export const camHold = (ms) => { busy = Math.max(busy, Date.now() + ms); };
 export const camBusy = () => Date.now() < busy;
 // 开始运动前先下好，倒数才跟得上拍子
 // more：还要哪些教练的词（camcoach.js 的 coachKeys）
-export function camWarm(more = []) { for (const k in said) delete said[k]; busy = 0; try { preloadVoice([...Object.keys(CAM_LINES), ...more].map(url)); } catch (e) { /* 用到时再下 */ } }
+export function camWarm(more = []) { for (const k in said) delete said[k]; busy = 0; try { preloadVoice([...Object.keys(CAM_LINES), ...more].map(url).filter((u) => !isOldVoice(u))); } catch (e) { /* 用到时再下 */ } }

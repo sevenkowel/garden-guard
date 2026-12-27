@@ -8,7 +8,8 @@ import { MATHX } from './mathx.js';
 import { ENGLISH } from './english.js';
 import { CHINESE } from './chinese.js';
 import { TOOL_GENS } from './tools.js';
-const withTools = (units) => units.map((u) => (TOOL_GENS[u.id] ? { ...u, gens: [...u.gens, ...TOOL_GENS[u.id]] } : u));
+import { GUIDES } from './guides.js';
+const withTools = (units) => units.map((u) => (TOOL_GENS[u.id] ? { ...u, gens: [...u.gens, ...TOOL_GENS[u.id]] } : u)).map((u) => (GUIDES[u.id] ? { ...u, steps: { title: GUIDES[u.id][0], items: GUIDES[u.id][1] } } : u));
 
 export const SUBJECTS = [
   { key: 'math', name: '数学', units: withTools([...MATH1, ...MATH2, ...MATH3, ...MATH4, ...MATH5, ...MATHX]) },

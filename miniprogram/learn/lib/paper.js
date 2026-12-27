@@ -13,14 +13,14 @@ const MAX = 6; const LONG = 1900;
 const pts = (v) => (v == null ? '—' : String(Math.round(v * 10) / 10));
 export const paperScore = (p) => (p.score == null ? `补回 ${pts(p.got)} 分` : `${pts(p.score)} → ${pts(p.now)} 分`);
 
-// ---------- 周报里的卡片 ----------
-export function paperCard(kid) {
+// ---------- 周报「卷子」那一段 ----------
+// q：服务器说的 { on, left 今天还剩几次, max, month 这个月认了几张, yuan 这个月大约花了几块 }；还没问到是 null，没连上是 { off }
+export const paperQuota = (q) => (!q ? '正在看今天还剩几次' : q.off ? '没连上，看不到今天还剩几次' : !q.on ? '这个家还没开通识别卷子' : `今天还剩 ${q.left} 次，这个月认了 ${q.month || 0} 张，约 ${(q.yuan || 0).toFixed(1)} 元`);
+export function paperPage(kid, q) {
   const list = S.derive(kid).papers;
-  return `<div class="pc-h">${uiIcon('pencil', 22)}<span>试卷错题</span></div>
-    <div class="pc-card pp-card">
-      ${list.slice(0, 5).map((p) => `<button class="pp-row" data-a="paper-see" data-id="${p.id}"><span class="pp-row-t"><b>${esc(p.title)}</b><small>${esc(p.day.slice(5).replace('-', ' 月 '))} 日 · 错 ${p.items.length} 题，补上 ${p.items.filter((x) => x.back).length} 题</small></span><strong>${paperScore(p)}</strong><i class="pp-bar"><em style="width:${p.lost ? Math.round((p.got / p.lost) * 100) : 0}%"></em></i></button>`).join('') || '<div class="pp-empty">拍一张卷子，错题会变成花园行动里的专门练习</div>'}
-      <button class="btn block" data-a="paper-new">传一张数学卷子</button>
-    </div>`;
+  return `<div class="pa-card"><div class="pa-h"><b>传一张数学卷子</b></div><p class="pa-line">认出来的错题会变成花园行动里的专门练习，练对了补回扣的分</p>
+      <p class="pa-line"><b>约 0.5 元一张</b>，${paperQuota(q)}</p><button class="btn pa-wide" data-a="paper-new" ${q && !q.off && (!q.on || q.left <= 0) ? 'disabled' : ''}>${q && q.on && q.left <= 0 ? '今天的次数用完了' : '拍照或选图'}</button></div>
+    ${list.length ? `<div class="pa-card">${list.slice(0, 12).map((p) => `<button class="pa-row pa-tap" data-a="paper-see" data-id="${p.id}"><span class="pa-m"><b>${esc(p.title)}</b><small>${esc(p.day.slice(5).replace('-', ' 月 '))} 日，错 ${p.items.length} 题，补上 ${p.items.filter((x) => x.back).length} 题</small></span><span class="pa-v">${paperScore(p)}</span><i class="pa-go">›</i></button>`).join('')}</div>` : ''}`;
 }
 // ---------- 一张卷子的汇总 ----------
 export function openPaper(id, { kid, done } = {}) {
@@ -86,12 +86,12 @@ function hideName(pg) {
 
 // ---------- 传 → 认 → 核对 ----------
 // hold(true / false)：选照片时手机会切到相册，家长中心别自动锁；touch：有动静就别算「太久没操作」
-export function openPaperForm({ kid, grade, hold, touch, done }) {
+export function openPaperForm({ kid, grade, quota, hold, touch, done }) {
   const pages = []; let step = 'pick'; let res = null; let msg = ''; let closed = false; let slow = false; const units = SUBJECTS.find((s) => s.key === 'math').units.filter((u) => gradeOf(u) <= grade && u.gens?.length);
   const pm = modal('<div></div>', { wide: true, dismissible: false, className: 'pc-paper', onClose: () => { closed = true; hold(false); for (const p of pages) URL.revokeObjectURL(p.url); } });
   const pick = () => `<div class="bm-head"><h3>传一张数学卷子</h3></div>
     <div class="pp-pages">${pages.map((p, i) => `<span class="pp-pg"><img src="${p.url}" alt="" data-fill="cover" draggable="false"><small>${p.hide.length ? '盖好了' : '没盖'}</small><button class="pp-pg-x" data-p="del" data-i="${i}" aria-label="去掉这张">×</button></span>`).join('')}${pages.length < MAX ? `<label class="pp-add"><b>${pages.length ? '再加一页' : '拍照或选图'}</b><input type="file" accept="image/*" data-full="1" hidden></label>` : ''}</div>
-    <div class="pp-note">一页拍一张，拍正、拍清楚，老师的红笔要看得见。照片会发给火山方舟（豆包）识别，认完就丢，不存。</div>${msg ? `<div class="pp-err">${esc(msg)}</div>` : ''}
+    <div class="pp-note">一页拍一张，拍正、拍清楚，老师的红笔要看得见。照片会发给火山方舟（豆包）识别，认完就丢，不存。约 0.5 元一张，${paperQuota(quota)}</div>${msg ? `<div class="pp-err">${esc(msg)}</div>` : ''}
     <div class="row even-btns modal-foot"><button class="btn ghost" data-p="x">取消</button><button class="btn" data-p="go" ${pages.length ? '' : 'disabled'}>开始识别</button></div>`;
   const wait = (t) => `<div class="bm-head"><h3>正在看卷子</h3></div><div class="pp-wait"><i class="pp-spin"></i><b>${t}</b><small>${slow ? '识别服务有点忙，正在自动再试，不用重新点' : '一般一两分钟，可以先放着'}</small></div><div class="row modal-foot"><button class="btn ghost block" data-p="x">不等了</button></div>`;
   const qtxt = (q) => `${esc(q.q)}${q.type === 'choice' ? `<small>${q.opts.map(esc).join(' / ')}</small>` : ''}`;

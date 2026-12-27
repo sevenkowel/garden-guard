@@ -69,7 +69,7 @@ for (const k of ks.slice(0, 40)) console.log(' -', k, '\n    ', bad[k]);
 {
   const fs = await import('node:fs');
   const tl = await import(D + 'learn/tools.js'); const { QX } = await import(D + 'learn/qx.js'); const util = await import(D + 'learn/util.js');
-  const units = new Map(L.SUBJECTS.flatMap((s) => s.units).map((u) => [u.id, u]));
+  const { GUIDES } = await import('../public/js/learn/guides.js'); const units = new Map(L.SUBJECTS.flatMap((s) => s.units).map((u) => [u.id, GUIDES[u.id] ? { ...u, steps: { title: GUIDES[u.id][0], items: GUIDES[u.id][1] } } : u]));
   const tb = {}; let tn = 0; const tt = {};
   const tnote = (k, msg, q) => { const key = `${k}: ${msg}`; if (!tb[key]) tb[key] = JSON.stringify(q).slice(0, 260); };
   const btn = (ds) => ({ dataset: Object.fromEntries(Object.entries(ds).map(([k, v]) => [k, String(v)])) });
@@ -148,6 +148,15 @@ for (const k of ks.slice(0, 40)) console.log(' -', k, '\n    ', bad[k]);
       const h = tl.toolDemo(kind, p); if (/undefined|NaN|\[object|<button/.test(h)) tnote(id, `示意图 ${kind} 不对`, h);
     }
   }
+  // 难点讲解（12-28）：一到五年级，每个年级至少 6 个单元；提问跟着哪一步、选项有没有重复；一、二年级一句不超过 14 个字
+  const { SUBJECTS } = await import('../public/js/learn/units.js'); const ASK4 = (await import('../public/js/learn/math4.js')).GUIDE_ASK; const asksOf = (id) => (GUIDES[id] ? GUIDES[id][2].map(([at, q, opts]) => ({ at, q, opts })) : ASK4[id] || []); const cnt = {};
+  for (const u of SUBJECTS[0].units.filter((x) => x.steps)) {
+    cnt[u.id[0]] = (cnt[u.id[0]] || 0) + 1; const ask = asksOf(u.id); if (!ask.length) tnote(u.id, '难点讲解没有提问', {});
+    for (const a of ask) if (!(a.at < u.steps.items.length) || new Set(a.opts).size !== a.opts.length || a.opts.length < 2) tnote(u.id, '难点讲解的提问不对', a);
+    if (u.id[0] < 3) for (const t of [...u.steps.items, ...ask.map((a) => a.q)]) for (const w of t.split(/[。？]/)) if (w.replace(/[，：、\s]/g, '').length > 14) tnote(u.id, '这句超过 14 个字', w);
+  }
+  for (const g of [1, 2, 3, 4, 5]) if (!(cnt[g] >= 6)) tnote(`${g} 年级`, `难点讲解只有 ${cnt[g] || 0} 个，至少 6 个`, {}); for (const id of Object.keys(GUIDES)) if (!units.get(id)) tnote(id, '难点讲解的单元不存在', {});
+  console.log('难点讲解', Object.entries(cnt).map(([g, n]) => `${g} 年级 ${n} 个`).join('、'));
   console.log('教具', Object.keys(tl.TOOL_GENS).length, '个单元 · 题目', tn, JSON.stringify(tt));
   const tk = Object.keys(tb);
   console.log(tk.length ? `教具有问题 ${tk.length} 处：` : '教具全部通过');

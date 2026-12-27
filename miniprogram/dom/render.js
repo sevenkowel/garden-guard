@@ -1,5 +1,5 @@
 // 把迷你 DOM 树转成小程序模板能渲染的数据，并算出和上一次的差别（只 setData 变了的部分）
-import { svgFile, remoteImage, apiBase } from '../platform.js';
+import { svgFile, remoteImage, apiBase, cover } from '../platform.js';
 import { evalMedia, document } from './bom.js';
 import { liveMap, setLive } from './dom.js';
 import SVG_RULES from '../web/svg-css.js';
@@ -212,7 +212,8 @@ function make(el, imgs, ri, deep) {
   if (tag === 'img') {
     const raw = el.getAttribute('src');
     const u = raw ? resolve(raw) : ''; // 还没有地址的图（对战的 bt-snap）：不去下载（以前会白下一次网站首页）
-    const src = u.startsWith(apiBase) ? remoteImage(u, redraw) : u;
+    // 加载页盖着：先下到手机上，齐了一起显示（platform.js 的 cover）；加载页自己的图照旧马上显示
+    const src = u.startsWith(apiBase) ? (cover.on && u.includes('/sprites/') && !el.closest('.ld') ? cover.img(u, redraw) : remoteImage(u, redraw)) : u;
     // data-fill：拉伸铺满盒子（像 CSS 背景 100% 100%）；data-fill="cover"：按比例铺满、多的裁掉（像 object-fit: cover）；
     // data-fill="contain"：按比例整张放进盒子（像 object-fit: contain，盒子大小由样式定）。默认 widthFix 会按原图比例改高度
     const fill = el.getAttribute('data-fill');

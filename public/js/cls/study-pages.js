@@ -9,8 +9,11 @@ import { confetti } from '../fx.js';
 import { podiumHtml } from '../podium.js';
 import { withLoad } from '../loading.js';
 import { progressOf } from '../class-progress.js';
-import { LESSONS, CURIO, lessonsOf, lessonById } from '../lessons.js';
+import { LESSONS, CURIO, lessonsOf, lessonById, thumb, askArt } from '../lessons.js';
 import { playVoice } from '../platform.js';
+import { worth } from '../today.js';
+import { gainHtml } from './gains.js';
+import { openPapers } from './papers.js';
 
 import { fallbackQuiz, studyPos, learnedUnits, loadLearn, kidGrade, runQuiz, mixSet, canZh, zhSay, SAY_IMG, coverOf, coverHtml, owl } from '../study.js';
 
@@ -47,7 +50,7 @@ const gradeAsk = () => `<div class="ms-gwel">
     <div class="ms-gw-hero"><img class="ms-gw-bg" src="/sprites/study/learn_head_math.webp" alt="" data-fill="cover" draggable="false">${owl('explain', 'ms-gw-owl')}
       <span class="ms-gw-say"><b>欢迎来到课堂！</b><small>先告诉数数博士，你上几年级？</small></span></div>
     <div class="ms-gw-list">${GRADE_PICK.map(([c, d, t], i) => `<button class="ms-gw-btn" data-setgrade="${i + 1}" style="--gc:${c};--gd:${d}"><i>${i + 1}</i><span><b>${CN_GRADE[i]}年级</b><small>${t}</small></span><em>›</em></button>`).join('')}</div>
-    <small class="ms-gw-foot">数学、语文、英语都按这个年级出题。选错了没关系，档案里能改</small>
+    <small class="ms-gw-foot">数学、语文、英语都按这个年级出题。选错了没关系，请爸爸妈妈改</small>
   </div>`;
 // 课堂大厅（2026-12-25，和商店、游戏同一种海报）：三科、今日复习、口算、错题本、擂台各一张，点开各是一页；三科的单元列表在 subjPage
 let studySec = ''; // '' 大厅 | math | eng | chn
@@ -55,6 +58,7 @@ export function setStudySec(k) { studySec = SUBJ_NAME[k] ? k : ''; if (studySec)
 const nowUnit = (k) => { const p = studyPos(k); const l = LEARN.unitsOf(k, p.grade, p.book); return l.find((u) => u.n === p.n) || l[0] || null; };
 const uName = (u) => `${u.n && !/^Unit /.test(u.name) ? `${u.n}. ` : ''}${esc(u.name)}`;
 const lessonDone = id => S.derive().lessons.filter(l => l.cls === id || l.curio === id);
+const FIRST = { 1: 'ten', 2: 'times', 3: 'walk', 4: 'field', 5: 'hundred' };
 // 中断的课优先。随后照顾上次没独立完成的、当前进度和还没试过的课。
 function todayLesson(d, progress) {
   const all = LESSONS.filter(x => x.grade === S.gradeNum());
@@ -72,7 +76,8 @@ function todayLesson(d, progress) {
   const current = fresh.filter(l => nowUnit(l.subj)?.id === l.unit);
   const manual = current.find(l => studyPos(l.subj).set);
   if (manual) return manual;
-  if (!d.lessons.some(l => l.cls) && fresh.some(l => l.id === 'field')) return lessonById('field');
+  const first = fresh.find(l => l.id === FIRST[l.grade]); // 第一次来，先学一节能动手的
+  if (first && !d.lessons.some(l => l.cls)) return first;
   const list = current.length ? current : fresh;
   if (list.length) return list[Number(d.day.slice(-2)) % list.length];
   return available.sort((a, b) => d.math.units[a.unit].lessonDay.localeCompare(d.math.units[b.unit].lessonDay))[0];
@@ -95,10 +100,12 @@ export function openLessonPage(id, after, step = null) {
       after?.();
     } });
   };
-  return withLoad('study', () => import('./shell.js'), { title: l.name, imgs: () => [`/sprites/${l.art}.webp`] })
-    .then(x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }))
-    .catch(() => toast('没加载出来，看看网络再试一次'));
+  return withLoad('study', () => import('./shell.js'), { title: l.name, imgs: () => [`/sprites/${askArt(l)}.webp`],
+    open: x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }) })
+    .catch(() => null);
 }
+// 好奇屋分几类：从哪一个问题起，换成哪个小标题（顺序跟着 lessons.js 的 CURIO）
+const CURIO_SET = { melon: '动手试一试', goose: '我们的身体', spider: '动物', sunfl: '植物', thunder: '天气和太空', oilfire: '遇到危险怎么办', wall: '世界那么大' };
 function learningGarden(after) {
   const d = S.derive();
   const done = [...new Set(d.lessons.map(l => l.cls).filter(Boolean).reverse())].map(lessonById).filter(Boolean);
@@ -110,14 +117,14 @@ function learningGarden(after) {
       check ? '换题' + t[check] : '', recall ? '隔天' + t[recall] : '', u?.due ? '该复习了' : ''].filter(Boolean).join(' · ');
   };
   openPage('我的学习花园', () => `<div class="ms-book">学过 ${done.length} 节 · 点一下可以再学</div>
-    ${done.length ? done.map(l => `<button class="ms-guide ms-les" data-lesson="${l.id}"><img class="ms-les-pic" src="/sprites/${l.art}.webp" alt=""><span><b>${esc(l.name)}</b><small>${result(l)}</small></span></button>`).join('') : '<p class="cl-zh">学完一节互动课，这里就会记下你的进步。</p>'}
-    <div class="ms-book">好奇屋 · 选一个问题</div>${CURIO.map(lessonRow).join('')}`,
+    ${done.length ? done.map(l => `<button class="ms-guide ms-les" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="${thumb(l)}" alt=""><span><b>${esc(l.name)}</b><small>${result(l)}</small></span></button>`).join('') : '<p class="cl-zh">学完一节互动课，这里就会记下你的进步。</p>'}
+    ${CURIO.map(l => (CURIO_SET[l.id] ? `<div class="ms-book">好奇屋 · ${CURIO_SET[l.id]}</div>` : '') + lessonRow(l)).join('')}`,
     (b, rd) => { if (b.dataset.lesson) { openLessonPage(b.dataset.lesson, () => { rd(); after?.(); }); return true; } return false; });
 }
 const lessonRow = l => {
   const step = progressOf(S.currentKid())[l.id];
   const done = lessonDone(l.id).length;
-  return `<button class="ms-guide ms-les ${done ? 'done' : ''}" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="/sprites/${l.art}.webp" alt="" draggable="false">
+  return `<button class="ms-guide ms-les ${done ? 'done' : ''}" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="${thumb(l)}" alt="" draggable="false">
       <span><small>小节课 · 约 ${l.mins} 分钟${step ? ' · 继续第 ' + (step.i + 1) + ' 步' : done ? ' · 学过了' : ''}</small><b>${esc(l.name)}</b><em>${esc(l.sub)} ›</em></span></button>`;
 };
 function hallHtml() {
@@ -125,9 +132,9 @@ function hallHtml() {
   const d = S.derive(); const m = d.math;
   const p = (k, cls, attrs, name, sub, tag) => posterHtml(cls, `study/hall_${k}`, attrs, name, sub, tag);
   const sj = (k, cls) => { const u = nowUnit(k); return p(k, cls, `data-studysec="${k}"`, SUBJ_NAME[k], u ? esc(u.zh || '') || uName(u) : '去看看'); };
-  const multi = S.kids().length > 1; const mb = S.mbossState();
+  const multi = S.rankKids().length > 1; const mb = S.mbossState();
   const mine = multi && d.lessons.find((l) => l.arena && l.week === S.arenaWeek(d.day));
-  const bad = m.mistakes.length;
+  const bad = m.mistakes.length; const papers = d.papers.filter((x) => !x.done); // 家长传过卷子、还没补完的才有这张
   const progress = progressOf(S.currentKid());
   const tl = todayLesson(d, progress);
   const cu = CURIO.find(l => progress[l.id]) || CURIO[Math.floor(Date.parse(d.day) / 86400000) % CURIO.length];
@@ -135,7 +142,8 @@ function hallHtml() {
   const tag = tl && (stage ? `继续第 ${stage.i + 1} 步` : nowUnit(tl.subj)?.id === tl.unit ? '校内同步' : m.units[tl.unit]?.due ? '回顾难点' : '今天这一节');
   const learned = new Set(d.lessons.map(l => l.cls).filter(Boolean)).size;
   const current = nowUnit('math');
-  return `<div class="lb sh-hall cw-hall">
+  return `<div class="lb sh-hall cw-hall ${papers.length ? 'sh-pap' : ''}">
+    <button class="gh-tip" data-rules="1">${stIc('rules', 'gh-tip-ic')}<span>${m.leftToday ? `<b>今天还剩 ${m.leftToday} 组有奖</b>过关一组：阳光、种子，还有 1 把学习钥匙` : '<b>今天的奖励领完了</b>还想学照样能学，记得更牢'}</span><em>›</em></button>
     ${tl ? posterHtml('sh-wide sh-warm sh-today', tl.art, `data-lesson="${tl.id}"`, tl.name, `${tag} · 约 ${tl.mins} 分钟`, `${tl.sub} ›`)
       : current ? posterHtml('sh-wide sh-warm', 'study/hall_math', `data-unit="${current.id}"`, uName(current), '今天学数学', '打开课本 ›') : ''}
     ${p('review', 'sh-half sh-warm', 'data-review="1"', '今日复习', m.reviewToday ? '今天做完啦' : m.due.length ? `${m.due.length} 个单元到期` : `${LESSON.reviewN} 题，拿阳光`)}
@@ -143,9 +151,10 @@ function hallHtml() {
     <div class="cw-subjects">${sj('math', 'cw-sub') }${sj('eng', 'cw-sub')}${sj('chn', 'cw-sub sh-warm')}</div>
     ${p('sprint', 'sh-half', 'data-sprint="1"', '口算', m.sprintBest ? `最好 ${m.sprintBest} 题` : '60 秒能对几题')}
     ${p('wrong', 'sh-half', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
-    ${posterHtml(multi ? 'sh-half' : 'sh-wide sh-low', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
+    ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/hall_paper', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
+    ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
     ${multi ? p('arena', 'sh-half sh-w2', 'data-arena="1"', '知识擂台', mine ? `这周答对 ${mine.correct}/${mine.total}` : '这周还没比') : ''}
-    ${mb.open ? p('boss', 'sh-wide sh-low sh-boss', 'data-mboss="1"', '错题巨尸', mb.beaten ? '这周打倒啦' : `还剩 ${mb.left} 格血`) : ''}
+    ${mb.open ? p('boss', 'sh-wide sh-low sh-boss', 'data-mboss="1"', '错题大王', mb.beaten ? '这周打倒啦' : `还剩 ${mb.left} 格血`) : ''}
   </div>`;
 }
 // 一科一页：顶上一张「正在学」，下面是上册、下册、以前的年级
@@ -164,7 +173,7 @@ function subjPage(k) {
     ${older.length ? `<button class="btn ghost block ms-oldbtn" data-oldtoggle="1">${showOld ? '收起 ▴' : `以前的年级（${older.length} 册）▾`}</button>
       ${showOld ? older.map(([n, l]) => sec(n, l)).join('') : ''}` : ''}</div>`;
 }
-// ---------- 学习做进玩法（2026-12-08 第 4 步）：兄弟知识擂台、错题巨尸 ----------
+// ---------- 学习做进玩法（2026-12-08 第 4 步）：兄弟知识擂台、错题大王 ----------
 // 擂台题目：自己年级学过的三科，各出一些（教具、连线这种慢题不出）
 async function arenaQs(n) {
   await loadLearn();
@@ -185,7 +194,7 @@ const boxImg = (box, open = false, cls = '') => `<img class="${cls}" src="/sprit
 const ARENA_BG = 'arena'; // 露天课堂
 function arenaHtml(week) {
   const me = S.currentKid(); const board = S.arenaBoard(week); const mine = board.find((r) => r.kid === me); const myBox = mine && arenaBox(mine.correct).box;
-  const kids = S.kids(); const of = (r) => kids.find((k) => k.id === r.kid); const same = (a, b) => a !== b && a.rate === b.rate && a.streak === b.streak;
+  const kids = S.rankKids(); const of = (r) => kids.find((k) => k.id === r.kid); const same = (a, b) => a !== b && a.rate === b.rate && a.streak === b.streak;
   const rows = [...board.filter(of).map((r) => ({ id: r.kid, name: of(r).nickname, avatar: of(r).avatar, n: r.correct + 1, show: `${r.correct} 题`, tie: board.some((x) => same(r, x)) })),
     ...kids.filter((k) => !board.some((r) => r.kid === k.id)).map((k) => ({ id: k.id, name: k.nickname, avatar: k.avatar, n: 0 }))];
   const boxes = ARENA.boxes.slice().reverse().map((b) => `<span class="pz-d ${myBox === b.box ? 'hot' : ''}">${boxImg(b.box, myBox === b.box)}<b>${b.name}</b><small>${myBox === b.box ? '你开的' : b.min ? `答对 ${b.min} 题` : '比完就有'}</small></span>`).join('');
@@ -245,28 +254,28 @@ function arenaChest(correct, after) {
     </div>`;
   });
 }
-// 错题巨尸：拿错题本里的题（今天没改对过的优先），血剩几格出几题（最少 3 题）；答对一题打掉一格，也算错题改对一次
+// 错题大王：拿错题本里的题（今天没改对过的优先），血剩几格出几题（最少 3 题）；答对一题打掉一格，也算错题改对一次
 function openMBoss(after) {
   const st = S.mbossState();
-  if (st.beaten) { toast('这周的错题巨尸已经被你打倒了！'); return; }
+  if (st.beaten) { toast('这周的错题大王已经被你打倒了！'); return; }
   const all = S.derive().math.mistakes;
   const list = [...all.filter((w) => !w.fixedToday), ...all.filter((w) => w.fixedToday)].slice(0, Math.max(3, Math.min(st.left, 6)));
   const m = modal(`<div class="ms-mboss"><img class="ms-mb-img" src="/sprites/zombies/boss_giant.webp" alt="" draggable="false">
-      <b>错题巨尸</b><i class="ms-hp big"><em style="width:${Math.round((st.left / st.hp) * 100)}%"></em></i><small>血 ${st.left} / ${st.hp}：这周你做错的题变成了它的血</small>
+      <b>错题大王</b><i class="ms-hp big"><em style="width:${Math.round((st.left / st.hp) * 100)}%"></em></i><small>血 ${st.left} / ${st.hp}：这周你做错的题变成了它的血</small>
       <p>每答对一道错题，打掉它 1 格血。周六、周日都能打，打倒有万能碎片 ×${MBOSS.wild}。</p>
-      ${list.length ? `<button class="btn big block sun" data-a="go">开打（${list.length} 题）</button>` : '<p class="muted">错题都改完了！巨尸没血了</p>'}</div>`, { close: true, className: 'ms-mboss-modal' });
+      ${list.length ? `<button class="btn big block sun" data-a="go">开打（${list.length} 题）</button>` : '<p class="muted">错题都改完了！大王没血了</p>'}</div>`, { close: true, className: 'ms-mboss-modal' });
   m.el.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-a="go"]'); if (!b) return;
     m.close();
     runQuiz(list.map((w) => ({ ...w })), {
-      title: '打错题巨尸',
+      title: '打错题大王',
       onDone: (res) => {
         if (!res.answered.length) return;
         res.rightIds.forEach((id) => S.fixMistake(id));
         if (res.wrong.length) S.recordGameQuiz({ src: 'mboss', wrong: res.wrong });
         const win = S.hitMBoss(res.correct);
         const now = S.mbossState();
-        if (win) { sfx.win(); modal(`<div class="ms-result">${owl('happy', 'ms-result-owl')}<b>打倒错题巨尸！</b><div class="ms-got"><span class="hot">${uiIcon('puzzle', 22)}<b>+${MBOSS.wild}</b></span><span>${seedSvg(SUBJ_SEED.math, 22)}<b>+${MBOSS.seeds}</b></span></div><small>这周的错都变成你会的了</small></div>`, { close: true, className: 'ms-result-modal' }); } else toast(res.correct ? `打掉 ${res.correct} 格！巨尸还剩 ${now.left} 格血` : '没打中，看看解析再来');
+        if (win) { sfx.win(); modal(`<div class="ms-result">${owl('happy', 'ms-result-owl')}<b>打倒错题大王！</b><div class="ms-got"><span class="hot">${uiIcon('puzzle', 22)}<b>+${MBOSS.wild}</b></span><span>${seedSvg(SUBJ_SEED.math, 22)}<b>+${MBOSS.seeds}</b></span></div><small>这周的错都变成你会的了</small></div>`, { close: true, className: 'ms-result-modal' }); } else toast(res.correct ? `打掉 ${res.correct} 格！大王还剩 ${now.left} 格血` : '没打中，看看解析再来');
         after?.();
       },
     });
@@ -283,6 +292,7 @@ function openRules() {
     ${row(sunSvg(26), '阳光', `${LESSON.base} + 每题 ${LESSON.perRight}`)}
     ${row(sparkIc(26), '灵感', `答对 3 / 4 / 5 题：${LESSON.insp[3]} / ${LESSON.insp[4]} / ${LESSON.insp[5]} 点`)}
     ${row(seedSvg(seed, 26), `${PLANTS[seed].name}种子`, `过关 ${LESSON.seedPass} 颗 · 全对 ${LESSON.seedPerfect} 颗`)}
+    ${row(artIcon('ui_key_study', 'key', 26), '学习钥匙', '一组 1 把，地下城、棋局用')}
     ${row(uiIcon('puzzle', 26), '万能碎片', `单元第一次 3 星：${LESSON.starWild} 个`)}
     <p class="muted ms-rule-foot">灵感、种子拿去实验室；万能碎片给卡牌升级。今日复习每天一次，也给阳光和灵感。</p>
     <button class="btn ghost block sh-medals" data-a="medals">${uiIcon('medal', 20)} 课堂勋章 ${MATH_BADGES.filter((b) => d.badges.includes(b.key)).length}/${MATH_BADGES.length}</button>`, { close: true, className: 'ms-rules' });
@@ -306,6 +316,7 @@ function classClick(b, rd) {
   if (b.dataset.unit) { sfx.tap(); openUnit(b.dataset.unit, rd); return true; }
   if (b.dataset.lesson) { sfx.tap(); openLessonPage(b.dataset.lesson, rd); return true; }
   if (b.dataset.wrong) { sfx.tap(); openMistakes(rd); return true; }
+  if (b.dataset.papers) { sfx.tap(); openPapers((id) => LEARN?.unitById(id), resultModal, rd); return true; }
   if (b.dataset.review) { sfx.tap(); openReview(rd); return true; }
   if (b.dataset.sprint) { sfx.tap(); openSprintGame(rd); return true; }
   if (b.dataset.rules) { sfx.tap(); openRules(); return true; }
@@ -439,7 +450,8 @@ function openGuide(u, done) {
     if (shown >= items.length) { finished = true; mood = 'happy'; say('讲完啦！这道难点你已经会了，去练一练吧。', 'end'); return; }
     mood = 'explain';
     const tl = tools[shown] && LEARN.toolDemo ? `<div class="mg-tool">${LEARN.toolDemo(...tools[shown])}</div>` : '';
-    say(`<i>第 ${shown + 1} 步</i>${esc(items[shown])}${tl}`);
+    const at0 = shown; say(`<i>第 ${shown + 1} 步</i>${esc(items[shown])}${tl}`);
+    if (kidGrade() <= 2) setTimeout(() => zhSay(items[Math.min(at0, items.length - 1)]), 350); // 低年级：讲到哪一步读哪一步
     shown++;
   };
   say(`今天我们来学：<b>${esc(u.steps.title)}</b>`, 'title');
@@ -486,7 +498,7 @@ const basicQ = (w) => !!w.type;
 const CHEER = ['没关系，错的题就是要学的地方。', '每错一题，就离学会近一步！', '数数博士也是这样一点点学会的。', '再练一次，你会比刚才更厉害。'];
 // 练完一组：记下来，弹结果（星级 + 这次拿到的东西：阳光、灵感、种子、万能碎片）
 // 没过关：一句鼓励 +「再练一次」+「看讲解」（有难点讲解的单元）；过关了也能再练
-function resultModal(res, ev, { after, note = '', title = '', retry = null, guide = null } = {}) {
+function resultModal(res, ev, { after, note = '', title = '', retry = null, guide = null, was = null, say } = {}) {
   const st = starsOf(res.correct);
   const seeds = Object.entries(ev.seeds || {});
   const got = [
@@ -497,6 +509,7 @@ function resultModal(res, ev, { after, note = '', title = '', retry = null, guid
   ].filter(Boolean).join('');
   const fail = !title && res.correct < LESSON.pass;
   const lines = [
+    say || '',
     ev.wild ? '第一次 3 星！万能碎片到手' : '',
     ev.hot ? '正在学的单元，阳光 ×1.5' : '',
     ev.repeat ? '今天这个单元领过奖了，这次减半' : '',
@@ -510,6 +523,7 @@ function resultModal(res, ev, { after, note = '', title = '', retry = null, guid
       <b>${title || `答对 ${res.correct} / ${res.total}`}</b>
       ${fail ? `<p class="ms-cheer">${CHEER[Math.floor(Math.random() * CHEER.length)]}</p>` : ''}
       ${got ? `<div class="ms-got">${got}</div>` : `<p>${res.correct >= LESSON.pass ? note || '今天的奖励领完了，这组是多练的' : title ? '算对 9 题以上才有奖励' : `答对 ${LESSON.pass} 题就有奖励`}</p>`}
+      ${was ? gainHtml(was) : ''}
       ${lines.length ? `<small>${lines.join('<br>')}</small>` : ''}
       <div class="ms-rbtns">
         ${fail && retry ? '<button class="btn block sun" data-a="retry">再练一次</button>' : ''}
@@ -522,22 +536,16 @@ function resultModal(res, ev, { after, note = '', title = '', retry = null, guid
   const r = m.el.querySelector('[data-a="retry"]'); if (r) r.onclick = () => { m.close(); retry(); };
   const g = m.el.querySelector('[data-a="guide"]'); if (g) g.onclick = () => { m.close(); guide(); };
 }
-// 课堂过关给花园行动的门禁卡：开过行动的孩子，一天最多 2 张（一个单元算一张，数在 learn/raid-base.js 里推）
-function raidCard(u, res) {
-  const { events, day } = S.derive(); if (res.correct < LESSON.pass || !events.some((e) => e.key === 'eco:start')) return;
-  const l = events.filter((e) => e.type === 'lesson' && e.day === day && !e.raid && !e.review && !e.side && !e.sprint && e.correct >= LESSON.pass);
-  if (l.filter((e) => e.unit === u.id).length === 1 && new Set(l.map((e) => e.unit)).size <= 2) setTimeout(() => toast('得到 1 张门禁卡，花园行动里能开机房'), 900);
-}
 function finishLesson(u, res, after) {
   if (res.quit) return; // 中途关掉：不记
+  const was = worth();
   const ev = S.recordLesson({ unit: u.id, name: u.name, subj: u.subjName, correct: res.correct, total: res.total, wrong: res.wrong.filter(basicQ), hot: isHot(u) });
-  raidCard(u, res);
-  resultModal(res, ev, { after, retry: () => startPractice(u, after), guide: u.steps ? () => openGuide(u, after) : null });
+  resultModal(res, ev, { after, was, retry: () => startPractice(u, after), guide: u.steps ? () => openGuide(u, after) : null });
 }
 
 // 口算冲刺（learn/sprint.js）：60 秒限时口算，算完弹结果
 function openSprintGame(after) {
-  if (!LEARN) { toast('课本没加载出来，等一下再试'); return; }
+  if (!LEARN) return;
   LEARN.openSprint(kidGrade(), (r) => {
     if (!r) { after?.(); return; }
     resultModal({ correct: r.ev.correct, total: 5, wrong: [] }, r.ev, { after, title: `${r.record ? '新纪录！' : ''}60 秒算对 ${r.right} 题`, note: '今天的奖励领完了，这次是多练的' });
@@ -545,7 +553,7 @@ function openSprintGame(after) {
 }
 
 export async function openReview(after) {
-  try { await loadLearn(); } catch (e) { toast('课本没加载出来，等一下再试'); return; }
+  try { await withLoad('study', loadLearn, { quiet: true }); } catch { return; }
   const kid = S.currentKid();
   const courses = await import('./courses.js').catch(() => null);
   if (kid !== S.currentKid()) return;
@@ -563,8 +571,9 @@ export async function openReview(after) {
         if (!q.unit || q.unit === 'review') continue;
         const x = (ru[q.unit] ||= [0, 0]); x[1]++; if (ok) x[0]++;
       }
+      const was = worth();
       const ev = S.recordReview({ recall, correct: res.correct, total: res.total, wrong: res.wrong.filter(basicQ), ru }); // 本来就在错题本里的，store 记成「又错了」，不重复进本
-      resultModal(res, ev, { after, note: '今天复习过了，这次是多练的' });
+      resultModal(res, ev, { after, was, note: '今天复习过了，这次是多练的' });
     },
   });
 }

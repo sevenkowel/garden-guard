@@ -1,5 +1,5 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-// 飞机大战（12-25 做，12-26 按用户说的重做）：手指拖着飞机走，自己会开火。关卡在 plane-lv.js，装备在 plane-fit.js（规则 gear.js，机库页 hangar.js）
+// 花园飞行队（12-25 做，12-26 按用户说的重做）：手指拖着飞机走，自己会开火。关卡在 plane-lv.js，装备在 plane-fit.js（规则 gear.js，机库页 hangar.js）
 //   一关：几队飞机 → 两段机关 → 补给 → Boss。Boss 有好几层血、会开护盾、会蓄大招；打亮圈伤害翻倍，还能打断大招；护盾打破了会晕一阵，也是双倍
 import { W, FX } from './kit.js';
 import { PLANES, GUNS, ALL, BOT_LV, cellOf } from './plane-fit.js';

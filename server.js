@@ -243,7 +243,7 @@ function goodEvent(e) {
 }
 
 const TYPE_NAME = {
-  task: '任务', exercise: '运动', reps: '运动(未通关)', zombie: '僵尸', redeem: '赶走僵尸', spend: '兑换',
+  task: '任务', exercise: '运动', reps: '运动(未通关)', zombie: '捣蛋虫', redeem: '赶走捣蛋虫', spend: '兑换',
   approve: '确认', reject: '这次不算', undo: '撤销', bonus: '奖励', card: '夸夸卡', restday: '休息日', plan: '今日计划',
   wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿暂不行', boss: '每周 Boss', graduate: '任务毕业',
   fusion: '植物融合', adventure: '冒险', upgrade: '植物升级', raid: '夜袭', battle: '每日对战', sport: '运动打卡', skin: '买皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录',
@@ -266,7 +266,7 @@ function buildCsv(state) {
       `${p(d.getHours())}:${p(d.getMinutes())}`,
       kidName(e.kid || 'k1'),
       TYPE_NAME[e.type] || e.type,
-      e.label || e.key || '',
+      e.type === 'redeem' ? String(e.label || '').replace(/(匹诺曹)?僵尸/g, (_, a) => `${a ? '长鼻子' : ''}捣蛋虫`) : e.label || e.key || '', // 老记录里存着旧叫法
       e.sun || 0,
       e.note || (e.pending ? '待家长确认' : ''),
       e.device || '',
@@ -686,6 +686,7 @@ async function handle(req, res) {
   if (url.pathname.startsWith('/api/paper/')) {
     let out;
     try { out = await PAPER.handle(req.method, url.pathname.slice(11), { raw: (limit) => readBody(req, { raw: true, limit }), json: async () => JSON.parse(await readBody(req, { limit: 64 * 1024 })), query: url.searchParams }); } catch (err) { out = [400, { ok: false, error: err.message === '数据太大' ? '照片太大了' : '请求不对' }]; }
+    if (url.pathname === '/api/paper/state') out[1].locked = !!KEY_DIGEST; // 忘了家长密码时用：能走到这里又带着密钥，就是输对了；没设密钥的家没法这样验
     return send(res, ...out);
   }
 

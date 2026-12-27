@@ -4,6 +4,7 @@
 // （和 qx.js 的 order / match 一样；qx.js 把 TOOL_QX 并进 QX，study.js 的 runQuiz 就会用）
 // 小程序的迷你 DOM 只认点击：全部用 button + data-*，不拖动、不量尺寸；SVG 每次整块重画（小程序里会变成静态图）
 // TOOL_GENS：单元 id → 出题器（index.js 加载时并进单元的 gens）；toolDemo / GUIDE_TOOL：难点讲解里配的静态示意图
+import { GUIDES } from './guides.js';
 import { ri, pick, shuffle, sayBtn } from './util.js';
 import { readCN } from './math4.js';
 import { ENGLISH } from './english.js';
@@ -15,7 +16,7 @@ const r1 = (n) => Math.round(n * 10) / 10;
 export const TOOL_TYPES = ['angle', 'clock', 'abacus', 'vertical', 'grid', 'build', 'listen'];
 
 // ---------- 共用小零件 ----------
-const goBtn = (on, label = '交答案') => `<button class="btn block tl-go" data-tlgo="1" ${on ? '' : 'disabled'}>${label}</button>`;
+const goBtn = (on, label = '交答案') => `<button class="btn big block sun tl-go" data-tlgo="1" ${on ? '' : 'disabled'}>${label}</button>`;
 // 调数字：显示一个数，下面一排 −10 −1 +1 +10
 const stepper = (v, unit, steps) => `<div class="tl-stepper"><div class="tl-val">${v}<small>${unit}</small></div>
   <div class="tl-steps">${steps.map((s) => `<button class="tl-step" data-tladd="${s}">${s > 0 ? '+' : '−'}${Math.abs(s)}</button>`).join('')}</div></div>`;
@@ -511,3 +512,4 @@ export const GUIDE_TOOL = {
   '3a7': { 0: ['grid', { w: 8, h: 5, labels: true, cap: '每格边长 1 厘米：长 8 格、宽 5 格' }] },
   '4a5': { 2: ['grid', { fig: { kind: 'para', cols: 10, rows: 6, pts: [[1, 5], [6, 5], [8, 1], [3, 1]] }, cap: '上下两条边永远不相交：互相平行' }] },
 };
+for (const [id, g] of Object.entries(GUIDES)) if (g[3]) GUIDE_TOOL[id] = g[3]; // 一、二、三、五年级的写在 guides.js

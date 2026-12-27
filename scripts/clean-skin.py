@@ -2,13 +2,13 @@
 """皮肤和攻击特效出图 → webp（public/sprites/skins/）。需要 numpy、Pillow、scipy。
 
 用法（在仓库根目录）:
-  python3 scripts/clean-skin.py ../garden-guard/art-inbox/skins public/sprites/skins [只处理的名字，比如 dyna hulu1]
+  python3 scripts/clean-skin.py ../garden-guard/art-inbox/skins public/sprites/skins [只处理的名字，比如 cape delta_ace]
 重出了已有的图（文件名不变），记得把 public/sw.js 里的 SPRITES 版本号加一，平板才会重新下载。
 新增的装饰皮肤 / 角色皮肤还要在 art.js 的 ACC_SKINS / CHAR_SKINS 里登记。
 
 - 角色皮肤：和植物新图一样的构图——384 方图，内容高 ≤297、左右各 ≤178（以土堆中心为准），土堆底边 y=325
 - 装饰皮肤 / 攻击特效：裁到内容边界，长边 ≤360（特效 ≤256），记下宽高比
-- 清理：花环 / 剑客中间的灰白格子、披风中间的白圆、三张魂环光圈里的格子、盖亚两腿之间的格子；四边的小杂点
+- 清理：花环 / 剑客中间的灰白格子、披风中间的白圆；四边的小杂点
 """
 import sys, os, json
 import numpy as np
@@ -19,9 +19,7 @@ ACC = ['mini_crown', 'shades', 'bowtie', 'headphones', 'flower_crown', 'santa', 
        'cape', 'astronaut', 'swordsman', 'ice', 'shadow', 'gold', 'rainbow']
 CLEAN = {  # 名字: (种子方式, 可穿过的浅色下限, 允许的色差)
     'flower_crown': ('checker', 205, 22), 'swordsman': ('checker', 205, 22),
-    'ring100': ('checker', 212, 16, 6), 'ring1000': ('checker', 212, 16, 6), 'ring10000': ('checker', 212, 16, 6),
     'cape': ('center', 232, 14),
-    'gaia': ('checker', 205, 22),  # 第 10 批重出的盖亚：两腿之间一小块格子
 }
 
 

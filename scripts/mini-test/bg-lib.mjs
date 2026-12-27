@@ -16,7 +16,7 @@ let told = false;
 // 一个四年级的测试账号
 export function testState() {
   const now = Date.now(); const day = new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10); /* 和游戏一样按这台机器的时区算：GitHub 是伦敦时间，写死 +8 的话北京 0～8 点就对不上（12-27） */
-  const kid = { createdAt: now, nickname: '测试豆', avatar: 'pea', birthday: '', grade: '四年级', gender: 'boy', agreedRules: { values: { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, zombieBlockShop: true, familyNight: 5 }, at: now }, updatedAt: now, battleDeck: ['pea'] };
+  const kid = { createdAt: now, nickname: '测试豆', avatar: 'pea', birthday: '', grade: '四年级', gender: 'boy', agreedRules: { values: { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, familyNight: 5 }, at: now }, updatedAt: now, battleDeck: ['pea'] };
   const state = { version: 1, profile: null, kids: { k1: kid }, settings: { _at: { pinHash: 1 }, pinHash: '3daef02a', updatedAt: 1 }, events: [{ id: 'mbg1', ts: now, day, device: '自测', kid: 'k1', type: 'bonus', kind: 'gift', label: '新手礼包', sun: 20 }] };
   return { 'garden-guard-state-v1': JSON.stringify(state), 'garden-guard-guide-k1': '["tour20","tasks","shop"]', 'gg-bt-intro-k1': `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}` /* 和 arena.js 的 todayStr 一样：本机日期、不补 0，不然开战说明会弹出来挡住对战 */ };
 }
@@ -26,7 +26,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   console.error = (...a) => { errors.push(a.map((x) => x?.stack || String(x)).join(' ')); }; process.on('unhandledRejection', (e) => errors.push(`没接住：${e?.stack || e}`)); process.on('uncaughtException', (e) => errors.push(`报错：${e?.stack || e}`));
   for (const f of ['/System/Library/Fonts/PingFang.ttc', '/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc']) if (fs.existsSync(f)) { GlobalFonts.registerFromPath(f, 'PingFang SC'); break; }
   const local = (u) => { u = String(u).replace(/^https?:\/\/[^/]+/, '').split('?')[0]; if (u.startsWith(tmp)) return u; const f = path.join(PUB, decodeURIComponent(u)); if (fs.existsSync(f) && fs.statSync(f).isFile()) return f; const a = alias?.(u); return a && fs.existsSync(path.join(PUB, a)) ? path.join(PUB, a) : null; };
-  const lost = new Set(); const mkImage = () => { const im = new NImage(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(im), 'src')?.set; let s = ''; Object.defineProperty(im, 'src', { get: () => s, set(v) { s = v; const f = local(v); if (!f) { lost.add(String(v)); setTimeout(() => im.onerror?.(new Error('没有这张图')), 0); return; } const b = fs.readFileSync(f); if (set) set.call(im, b); } }); return im; };
+  const lost = new Set(); const mkImage = () => { const im = new NImage(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(im), 'src')?.set; let s = ''; Object.defineProperty(im, 'src', { get: () => s, set(v) { s = v; const f = local(v); if (!f || !fs.existsSync(f)) { if (fs.existsSync(tmp)) lost.add(String(v)); /* 自测已经收摊、临时文件夹删了：后面才到的图不算 */ setTimeout(() => im.onerror?.(new Error('没有这张图')), 0); return; } const b = fs.readFileSync(f); if (set) set.call(im, b); } }); return im; };
   const mkCanvas = (w, h) => { const c = createCanvas(w, h); c.createImage = mkImage; c.requestAnimationFrame = (fn) => setTimeout(() => fn(Date.now()), 16);
     // 手机上 ctx.canvas 是锁死的（不能改、不能换）：直接包一层再换掉它，一读就报错。12-26 万象进化因此只剩草地，电脑上看不出来
     // 只算不画（12-27，m.mute）：假人玩几千帧，九成时间花在真的往画布上涂。静音时这几个「涂」的方法直接返回，游戏自己画画的代码照样每帧都跑（写错了照样报错），量字宽、读像素、变形也照常
@@ -47,7 +47,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
     createWebAudioContext: audio, createInnerAudioContext: audio, arrayBufferToBase64: (b) => Buffer.from(b).toString('base64'), base64ToArrayBuffer: (s) => { const b = Buffer.from(s, 'base64'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }, getUpdateManager: () => ({ onUpdateReady: noop, applyUpdate: noop }),
   };
   for (const k of ['onAppShow', 'onAppHide', 'onNetworkStatusChange', 'pageScrollTo', 'vibrateShort', 'vibrateLong', 'showToast', 'showModal', 'setInnerAudioOption', 'loadFontFace', 'setClipboardData', 'reLaunch', 'offWindowResize']) wx[k] = noop;
-  wx._resize = []; wx.onWindowResize = (f) => wx._resize.push(f); if (wxMore) Object.assign(wx, wxMore);
+  wx._resize = []; wx.onWindowResize = (f) => wx._resize.push(f); if (wxMore) Object.assign(wx, typeof wxMore === 'function' ? wxMore(wx) : wxMore); /* 写成函数就能拿到原来的，包一层（bg-load 用） */
   const app = {}; const cache = new Map(); const ctx = vm.createContext({ wx: new Proxy(wx, { get: (t, k) => { if (!(k in t) && typeof k === 'string') errors.push(`假微信环境里没有 wx.${k}`); return t[k]; } }), App: (o) => { Object.assign(app, o); o.onLaunch?.call(app); }, getApp: () => app, Page: (o) => { page = o; }, console, setTimeout, clearTimeout, setInterval, clearInterval });
   if (SEED) vm.runInContext(`(() => { let a = ${SEED}; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`, ctx);
   if (!told) { told = true; console.log(SEED ? `· 随机数种子 SEED=${SEED}` : '· 随机数没固定（SEED=0）'); }

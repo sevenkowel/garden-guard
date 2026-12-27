@@ -1,5 +1,5 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-// 冰火兄弟的房间，由 scripts/gen-duo.mjs 出的，别手改（每间 12×10 连成一行，字母是什么意思见那个脚本的开头）
+// 辣椒和冰豆的房间，由 scripts/gen-duo.mjs 出的，别手改（每间 12×10 连成一行，字母是什么意思见那个脚本的开头）
 export const ROOMS = [
   ['                        ab    c     ##########                     c r #  #####WW###            #       r BA#######FF###', '                        ab          ##########                     c   #  ##########            #  c   r rBA##WW##FF####'],
   ['                                  ab  ##########            #  r   r    ###FF#####              AB  c c    #######WW####', '                        ab          ##########                     r   #  ##########            # cr   c  BA###FF##WW###'],

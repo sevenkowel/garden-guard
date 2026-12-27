@@ -2,13 +2,14 @@
 // 花园行动的走路（12-22）：有步态图就一帧一帧走，没有就用老图晃（old）。图由 scripts/raid-walk.py 切好，有哪些记在 raid-art.js
 //   一张图一行：干员 6 格（0 站、1～4 跑、5 翻滚，脸朝右），怪 4 格（脸朝左）；站着的身高 = 格子高的 FIG，地面线在格子高的 GROUND 处
 //   迈到第几格只看走了多远（ph，单位是「一整圈」），所以脚不打滑；往后退 ph 倒着走
+import { ownArt } from '../../web/redraw.js';
 import { HAVE } from './raid-art.js';
 const FIG = 0.84; const GROUND = 0.94; const D = '/sprites/raid/';
 export const have = (n) => HAVE.has(n);
 export const art = (n, old) => (HAVE.has(n) ? `${D}${n}.webp` : old); // 新图标：没到就用 old
 export const opSheet = (op, gun) => (HAVE.has(`walk_${op}_${gun}`) ? `${D}walk_${op}_${gun}.webp` : null);
 const base = (src) => /([^/]+)\.webp$/.exec(src)?.[1];
-export const foeSheet = (src) => { const n = `walk_${base(src)}`; return HAVE.has(n) ? `${D}${n}.webp` : null; };
+export const foeSheet = (src) => { const n = `walk_${base(ownArt(src))}`; return HAVE.has(n) ? `${D}${n}.webp` : null; }; // 换了新样子（redraw.js）还没有新走路图的，用新的站立图晃着走，别走出老样子
 export const CYCLE = { op: 1.22, foe: 1.36 }; // 走一整圈（左右脚各一步）是身高的几倍
 export const legs = (ph) => ((Math.floor(ph * 4) % 4) + 4) % 4;
 // 画一格：脚底中间放在 (0, 0)，身高 fh

@@ -8,6 +8,7 @@ const FOOT = 0.85;
 const legs = (h, cut, o = {}) => ({ g: 'legs', h, cut, k: 0.62, ...o });
 export const GAIT = {
   boss_castle: { g: 'robe', h: 0.5, k: 0.07 }, boss_mush: { g: 'robe', h: 0.56, k: 0.07 }, boss_cellar: legs(0.72, [0.469], { k: 0.5 }), boss_ice: legs(0.74, [0.487], { k: 0.5 }), boss_lava: legs(0.72, [0.458], { k: 0.5 }),
+  zombie_normal: legs(0.74, [0.55]), zombie_cone: legs(0.74, [0.48]), zombie_bucket: legs(0.72, [0.4]), zombie_pole: { g: 'hop' }, zombie_bat: { g: 'fly', l: 0.3, r: 0.56 }, // 花园怪的新样子（小芽进化里走路用）
   mob_beach_crab: legs(0.68, [0.434, 0.56, 0.706, 0.812], { fix: 1, k: 0.4 }), mob_beach_gull: { g: 'fly', r: 0.46 },
   mob_castle_drummer: legs(0.72, [0.5]), mob_castle_gargoyle: legs(0.76, [0.562]), mob_castle_hound: legs(0.66, [0.284, 0.525, 0.759], { run: 1 }), mob_castle_jester: legs(0.68, [0.528]), mob_castle_knight: legs(0.72, [0.284, 0.559], { fix: 1 }), mob_castle_mage: legs(0.72, [0.469], { k: 0.45 }),
   mob_cellar_crow: { g: 'fly', l: 0.2, r: 0.5 }, mob_cellar_potato: legs(0.7, [0.534]), mob_cellar_pumpkin: legs(0.74, [0.575]), mob_cellar_rat: legs(0.7, [0.456]), mob_cellar_scarecrow: legs(0.68, [0.55]), mob_cellar_worm: { g: 'worm' },

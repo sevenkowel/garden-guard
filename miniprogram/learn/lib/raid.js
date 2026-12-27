@@ -6,6 +6,7 @@ import { document } from '../../dom/globals.js';
 //   第二版（12-22）：特勤处 / 武器 / 行动榜（raid-hub.js，规则在 raid-base.js）、每局 3 张契约、两张图；每天前 3 局算数，之后是练习局
 //   12-22 总方案：行动币、三档难度、配装、部门任务、整理和理赔（页面在 raid-pages.js，规则在 raid-base.js，价钱在 raid-eco.js）；出发带走的装备记 rdup go，撤出来还一半在结算的 got 里
 //   没撤出来：背包里的丢掉（安全箱的留着），下一局出生点旁边有「上次丢的背包」，答对上次错的词就拿回来
+import { easyWord } from './raid-words.js';
 import * as S from '../../web/store.js';
 import { sfx, startBgm, stopMusic } from '../../web/sound.js';
 import { playVoice, storageGet, storageSet } from '../../web/platform.js';
@@ -22,6 +23,7 @@ import { unitById, unitsOf } from './index.js';
 import { voiceUrl } from './util.js';
 import { makeStage, G, LINE, GOLD, RED, DIM, clamp, money } from './raid-ui.js';
 import { runRaid, raidImages } from './raid-game.js';
+import { campMode } from './raid-camp.js';
 
 const OPS = [
   { key: 'assault', name: '突击手', perk: '弹匣多 6 发', mag: 6 },
@@ -39,7 +41,7 @@ export function openRaid({ packs, subj = 'eng', grade, zh, from = null, onClose,
   const kid = S.currentKid(); const ls = `garden-guard-raid-op-${kid || 'x'}`; const root = document.createElement('div'); root.className = 'arena rd-arena turning'; root.innerHTML = '<canvas class="rd-cv" data-touch="1"></canvas>';
   document.body.append(root); document.body.dataset.exercising = '1';
   const st = makeStage(root.querySelector('canvas')); const { ctx, tx, fitTx, box, cut, btn, hit, glyph, fit, cover, cell } = st;
-  const hub = makeHub({ st, bg: (d) => bg(d), closeX: (fn) => closeX(fn), back: () => lobby(), steps: (b) => B.deptOf(b, units).steps, shop: () => pages.shop(), works: () => away('workshop') }); const low = grade <= 2;
+  const hub = makeHub({ st, bg: (d) => bg(d), closeX: (fn) => closeX(fn), back: () => lobby(), steps: (b) => B.deptOf(b, units).steps, shop: () => pages.shop(), works: () => away('workshop') }); const low = grade <= 2; if (low) st.word = easyWord;
   // 部门任务的单元：本年级、按课本顺序（字母拼读那几组没有词，不算）
   const units = Object.fromEntries(SUBJ.map(([k]) => [k, unitsOf(k, grade).filter((u) => (k === 'eng' ? u.words?.length && !u.groups : u.gens?.length)).map((u, _, l) => ({ id: u.id, name: l.filter((x) => x.name === u.name).length > 1 && u.book ? `${u.name}（${u.book}册）` : u.name }))]));
   let op = OPS.find((o) => o.key === storageGet(ls)) || OPS[0]; let run = null; let shut = false;
@@ -92,7 +94,7 @@ export function openRaid({ packs, subj = 'eng', grade, zh, from = null, onClose,
       },
     };
   }
-  const start = () => { sfx.confirm(); const b = B.base(); if (b.left) pages.pick(); else if (b.tk.free) begin(); else lobby(); };
+  const start = () => { sfx.confirm(); const b = B.base(); if (b.left || b.tk.free) pages.modes(); else lobby(); };
   // 工坊没做完的作品还缺哪些材料：局里碰到了标出来
   const needOf = (b) => { const o = {}; for (const w of WK.WORKS) if (!b.wk.done.has(w.key)) for (const m of WK.lackOf(b.wk, w, b.have).mats) o[m.k] = Math.max(o[m.k] || 0, m.n); return o; };
   // ---------- 开打 ----------
@@ -101,15 +103,15 @@ export function openRaid({ packs, subj = 'eng', grade, zh, from = null, onClose,
     const go = B.setOff(sk, pack); const gear = pack.gear; const sup = gear.filter((k) => !/^(arm|ammo)/.test(k)); const cons = free ? [] : contracts(sk, { low, map }); const d = S.derive(); const last = sk.last || {}; const pp = sj === 'paper' ? paper() : null; const sb = pp ? pp.subj : sj;
     const dep = B.deptOf(sk, units); const foc = pp ? null : B.focusOf(dep, sb, kit.task[sb]); const focus = foc && (packs[sb] || []).some((x) => x.id === foc.id) ? foc.id : null; const fast = B.fastOf(); const pl = profLv(sk.prof[B.baseOf(kit.gun)] || 0);
     const spot = (k) => (packs[k]?.length ? makeAsker({ subj: k, units: packs[k], grade, zh, fast: (q) => !!fast[q]?.on }) : null);
-    run = runRaid(st, { grade, op, map, gun: kit.gun, mods: kit.mods, perk: sk.perk, sup, lv, arm: free ? 0 : kit.arm, ammo: free ? 0 : kit.ammo, thr: kit.thr, tune: tunesOn(kit.gun, pl, kit.tune), gold: pl >= 10, card: free ? 0 : sk.cards, fast, nameOf, cons, pity: free ? 0 : sk.pity, mate: free ? null : matePack(), easy: sk.ease[lv], lost: sk.lost, lostRef: sk.lostRef, first: !sk.runs,
+    run = runRaid(st, { grade, op, map, gun: kit.gun, mods: kit.mods, perk: sk.perk, sup, lv, arm: free ? 0 : kit.arm, ammo: free ? 0 : kit.ammo, thr: kit.thr, tune: tunesOn(kit.gun, pl, kit.tune), gold: pl >= 10, card: free ? 0 : sk.cards, fast, nameOf, cons, pity: free ? 0 : sk.pity, mate: free ? null : matePack(), easy: clamp(sk.ease[lv], 0.7, 1.15), /* 越守越难由第几夜定，这里只微调 */ mode: campMode({ save: sk.camps[map.key], best: sk.nights }), lost: sk.lost, lostRef: sk.lostRef, first: !sk.runs,
       asker: makeAsker({ subj: sb, paper: pp, units: packs[sb] || [], mistakes: d.math.mistakes, grade, lostWords: last.miss || [], lost: last.wrong || [], zh, focus, lv, fast: (k) => !!fast[k]?.on, skipped: last.skip || [] }),
       tower: sk.wk.done.has('tower'), need: free ? {} : needOf(sk), lure: sk.wk.target?.gun && !sk.have[sk.wk.target.key] ? [sk.wk.target.gun] : B.SGUNS.filter((g) => !sk.own.has(g.key) && !sk.have[`g_${g.key}`]).map((g) => g.key),
       scene: { eng: spot('eng'), math: spot('math') }, // 局里摆在地图上的题：学过这一科才有，跟选哪一科出发没关系
       onEnd: (r) => {
         run.stop(); run = null; if (free && r.bunny) { r.pay.splice(r.pay.indexOf(r.bunny), 1); r.bunny = null; } /* 练习局的东西不入库，小兔的谢礼也一样 */ const ok = r.why === 'ok'; const got = ok ? gear.filter((k) => /^arm/.test(k) || (k === 'nade' && r.left.nade) || (k === 'med' && r.left.med)) : []; const lossV = ok ? 0 : gearWorth(gear); const small = (x) => ({ type: x.type, q: x.q, a: x.a, unit: x.unit, why: x.why, ...(x.opts ? { opts: x.opts } : {}), ...(x.tokens ? { tokens: x.tokens, n: x.n, sep: x.sep } : {}) });
-        settle({ ...r, subj: sb, paper: pp?.id || null, cons, go: go?.id, gear, dep, more: { map: map.key, gun: kit.gun, ...(free ? { free: true } : {}), ...(lv ? { lv } : {}), ...(go?.id ? { go: go.id } : {}), ...(gear.length ? { gear } : {}), ...(got.length ? { got } : {}), ...(lossV ? { lossV } : {}), ...(lossV && pp && r.wrong.length ? { fix: r.wrong.slice(0, 5).map(small) } : {}),
+        settle({ ...r, subj: sb, paper: pp?.id || null, cons, go: go?.id, gear, dep, more: { map: map.key, gun: kit.gun, ...(r.camp ? { camp: r.camp, nights: r.nights } : {}), ...(free ? { free: true } : {}), ...(lv ? { lv } : {}), ...(go?.id ? { go: go.id } : {}), ...(gear.length ? { gear } : {}), ...(got.length ? { got } : {}), ...(lossV ? { lossV } : {}), ...(lossV && pp && r.wrong.length ? { fix: r.wrong.slice(0, 5).map(small) } : {}),
           ...(r.con.length ? { con: r.con, coin: Math.round(r.con.length * LEVELS[lv].con * (sk.lv.hq >= 3 ? 1.5 : 1)) } : {}), ...(r.card ? { card: 1 } : {}), ...(focus ? { focus } : {}), ...(Object.keys(r.qt).length ? { qt: r.qt } : {}), ...(r.skip.length ? { skip: r.skip.slice(0, 3).map(small) } : {}), ...(r.pay.length ? { pay: r.pay } : {}), ...(r.found.length ? { found: r.found } : {}), ...(r.help ? { help: r.help } : {}), ...(r.back ? { back: r.back } : {}), ...(r.red ? { red: true } : {}), ...(r.crack ? { crack: 1 } : {}), ...(r.bench ? { bench: r.bench } : {}), ...(Object.keys(r.sc).length ? { sc: r.sc } : {}), streak: r.best } });
-      } }); st.scene = run;
+      } }); st.scene = run; st.fresh('raid', { title: map.name });
   }
   // ---------- 结算 ----------
   function settle(r) {
@@ -121,7 +123,7 @@ export function openRaid({ packs, subj = 'eng', grade, zh, from = null, onClose,
       key(k) { if (k === 'escape' || k === 'enter') next(); },
       draw(dt) {
         t += dt; const { w, h, u } = st; bg(0.72); const g = ctx.createLinearGradient(0, 0, w * 0.6, 0); g.addColorStop(0, good ? 'rgba(10,70,50,.75)' : 'rgba(90,20,16,.7)'); g.addColorStop(1, 'rgba(6,13,14,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-        const p = clamp(t / 420, 0, 1); const x0 = st.TL; ctx.globalAlpha = p; ctx.fillStyle = good ? G : RED; ctx.fillRect(x0, 18 * u, 4, 40 * u); tx(good ? '撤离成功' : { time: '没赶上撤离', quit: '离开了行动', dead: '行动失败' }[r.why], x0 + 16 - (1 - p) * 30, 38 * u, 32 * u, '#fff', 'left', 900); ctx.globalAlpha = 1;
+        const p = clamp(t / 420, 0, 1); const x0 = st.TL; ctx.globalAlpha = p; ctx.fillStyle = good ? G : RED; ctx.fillRect(x0, 18 * u, 4, 40 * u); tx(good ? (r.nights ? `守住了 ${r.nights} 夜` : '撤离成功') : { time: '没赶上撤离', quit: '离开了行动', dead: '行动失败' }[r.why], x0 + 16 - (1 - p) * 30, 38 * u, 32 * u, '#fff', 'left', 900); ctx.globalAlpha = 1;
         // 左：干员 + 带出价值
         const lw = Math.min(210 * u, w * 0.26); fit(opImg(op.key, r.more?.gun), st.L, Math.max(72 * u, st.CY - 14 * u), lw, h - 78 * u - Math.max(72 * u, st.CY - 14 * u)); const k = clamp((t - 300) / 1100, 0, 1); const v = r.value * (1 - (1 - k) ** 3); if (k > 0 && k < 1 && r.value && t - ticked > 90) { ticked = t; sfx.rep(); } tx('带出价值', st.L + lw / 2, h - 62 * u, 12 * u, DIM, 'center'); tx(money(v), st.L + lw / 2, h - 36 * u, 27 * u, GOLD, 'center', 900);
         // 中：物资，下面是 3 张契约
@@ -131,7 +133,7 @@ export function openRaid({ packs, subj = 'eng', grade, zh, from = null, onClose,
         if (found.length) { const lb = `这局发现 ${found.length} 处`; tx(lb, mx, my + 2 * u, 12.5 * u, '#fff', 'left', 800); let fx = mx + st.wide(lb, 12.5 * u, 800) + 10 * u; found.slice(0, 7).forEach((f) => { const s = 24 * u; if (newF.includes(f)) { ctx.fillStyle = 'rgba(255,210,87,.25)'; ctx.fillRect(fx - 1, my - s / 2 + u, s + 2, s + 2); } fit(f.img, fx, my - s / 2 + 2 * u, s, s); fx += s + 5 * u; }); my += 27 * u; }
         if (r.help) fitTx(`${S.kidName(r.help.kid)}的背包还回去了，谢礼「${ITEMS[r.pay[r.pay.length - 1]].n}」进仓库了`, mx, my, mw, 12.5 * u, GOLD, 'left', 800); else if (r.bunny) fitTx(`小兔安全到家，送你「${ITEMS[r.bunny].n}」`, mx, my, mw, 12.5 * u, GOLD, 'left', 800); else if (r.gone.length) fitTx(`丢了 ${r.gone.length} 件。${free ? '' : S.kids().length > 1 ? '下一局能找回来，兄弟也能帮你捡' : '下一局出生点旁边能找回来'}`, mx, my, mw, 12.5 * u, '#ffb454', 'left', 700);
         // 右：答题、错的词、奖励
-        let y = hy; const row = (a, b, col = '#fff') => { tx(a, rx, y, 12.5 * u, DIM); tx(b, rx + rw, y, 14 * u, col, 'right', 800); y += 22 * u; }; row('答对', `${r.correct}/${r.total}`, r.total && r.correct === r.total ? G : '#fff'); row('最长连对', String(r.best)); if (r.more?.coin) row('契约行动币', `+${wan(r.more.coin)}`, GOLD); if (newF.length) row('新发现行动币', `+${wan(newF.length * FIND_COIN)}`, GOLD); if (pNow) { row('试卷', pNow.score == null ? `补回 ${pNow.got} 分` : `${was?.now ?? pNow.score} → ${pNow.now} 分`, G); row('明天再对就补回', `${half} 题`, half ? GOLD : '#fff'); } else row('击倒', `${r.kills}${r.elite ? `（精英 ${r.elite}）` : ''}`); if (!pNow) row('用时', `${Math.floor(r.sec / 60)}:${String(r.sec % 60).padStart(2, '0')}`);
+        let y = hy; const row = (a, b, col = '#fff') => { tx(a, rx, y, 12.5 * u, DIM); tx(b, rx + rw, y, 14 * u, col, 'right', 800); y += 22 * u; }; row('答对', `${r.correct}/${r.total}`, r.total && r.correct === r.total ? G : '#fff'); row('最长连对', String(r.best)); if (r.more?.coin) row('契约行动币', `+${wan(r.more.coin)}`, GOLD); if (newF.length) row('新发现行动币', `+${wan(newF.length * FIND_COIN)}`, GOLD); if (pNow) { row('试卷', pNow.score == null ? `补回 ${pNow.got} 分` : `${was?.now ?? pNow.score} → ${pNow.now} 分`, G); row('明天再对就补回', `${half} 题`, half ? GOLD : '#fff'); } else row('击倒', `${r.kills}${r.elite ? `（精英 ${r.elite}）` : ''}`); if (r.camp) row('营地', `守到第 ${r.camp.n} 夜`, r.nights ? G : '#fff'); else if (!pNow) row('用时', `${Math.floor(r.sec / 60)}:${String(r.sec % 60).padStart(2, '0')}`);
         if (ev?.sun) { box(rx, y - 5 * u, rw, 34 * u, 'rgba(255,210,87,.14)', 'rgba(255,210,87,.5)'); fit(SUN, rx + 8, y - 2 * u, 28 * u, 28 * u); tx(`+${ev.sun}`, rx + 40 * u, y + 12.5 * u, 17 * u, GOLD, 'left', 900); const [sk, sd] = Object.entries(ev.seeds || {})[0] || []; if (sd) { fit(`/sprites/icons/seed_${sk}.webp`, rx + 100 * u, y - 2 * u, 28 * u, 28 * u); tx(`+${sd}`, rx + 132 * u, y + 12.5 * u, 17 * u, GOLD, 'left', 900); } y += 46 * u; } else y += 4 * u;
         if (miss.length) { tx('再看一眼', rx, y, 12.5 * u, DIM); y += 20 * u; miss.forEach((x, i) => { const rh = (x.subj ? 39 : 25) * u; if (i && y + rh > h - 60 * u) return; /* 一局里可能有两科的题，高矮不一样 */ if (x.subj) { st.dotTx(x.en, rx, y, rw, 13 * u, '#fff'); fitTx(`答案　${x.zh}`, rx, y + 17 * u, rw, 13 * u, G, 'left', 800); y += rh; return; } glyph('say', rx + 9 * u, y, 14 * u, G); fitTx(`${x.en}　${x.zh}`, rx + 24 * u, y, rw - 26 * u, 14 * u, '#fff', 'left', 700); hit(rx - 6, y - 12 * u, rw + 6, 25 * u, () => playVoice(voiceUrl(x.en))); y += 25 * u; }); }
         const bw = (rw - 10) / 2; const byy = h - 58 * u; if (tidy) btn(rx, byy, rw, 42 * u, '下一步：整理物资', () => { sfx.confirm(); next(); }, { main: true, s: 16 * u }); else { btn(rx, byy, bw, 42 * u, '回大厅', () => { sfx.tap(); lobby(); }, { s: 15 * u }); btn(rx + bw + 10, byy, bw, 42 * u, '再来一局', () => start(), { main: true, s: 15 * u }); }

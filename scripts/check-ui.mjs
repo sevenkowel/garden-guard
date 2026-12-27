@@ -2,6 +2,7 @@
 //   node scripts/check-ui.mjs home shop     只查这几页（名字见下面 PAGES）
 //   node scripts/check-ui.mjs --selftest     自检：故意放进 7 种坏东西，看是不是都抓得到（改了这个脚本要跑）
 //   node scripts/check-ui.mjs --slow        故意放慢网速，看每个入口的加载页（约 40 秒，只跑这一项）
+//   node scripts/check-ui.mjs --load        每张图都慢一拍，真的点进每个入口、每个小游戏：加载页一消失，第一屏还缺图就报（约 1 分钟，只跑这一项）
 //   node scripts/check-ui.mjs --shots       顺便把每页截图存到 scripts/mini-test/out/ui/
 // 自己起一个空数据的本机服务（不碰 data/），用无界面浏览器点开每一页，量这几样：
 //   字太小   小于 12 像素（小卡片上的植物名字 11）
@@ -9,12 +10,17 @@
 //   难点中   手指能点到的范围小于 44×44（360 宽的窄屏放宽到 40）
 //   木框套   木框里面又有木框
 //   超出屏幕 右边超出屏幕
-//   要滚动   建档那几屏（.ob-page）一屏放不下；收藏大厅里的东西（.rm-o）被屋子切掉
+//   要滚动   建档那几屏（.ob-page）一屏放不下；收藏大厅里的东西（.rm-o）被屋子切掉；小节课（.cl-b）一屏放不下
 //   点击跑偏 按钮用 ::after 扩大的点击范围铺到了别处
 //   卡片挤   同一列里上下两张纸卡隔不到 6 像素，看着像粘在一起
 //   没对齐   弹框的叉和标题那一行不在一条线上
 //   方按钮   直角的纯色块按钮，或者 .btn 的手绘图被盖掉了
+//   按钮不齐 大按钮不是 36/14、46/17、56/20 三种之一；并排的按钮不一样高；分段条高度不对（规矩见 docs/wiki/rule-ui.md）
+//   输入框不齐 能打字的框、答题的答案框和数字键和规矩不一样
+//   字号太杂 一页里用了 12 档以上字号
 //   报错     页面脚本报错、图片打不开
+//   老图     已经重画过的角色，还有地方在拿老样子的图（public/js/redraw.js）
+//   node scripts/check-ui.mjs --stats       全站盘点：每种按钮、输入框、小零件长什么样、在哪几页
 // 画在画布里的（对战战场、花园行动）量不到，还是要看截图。
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,6 +28,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LESSONS, CURIO } from '../public/js/lessons.js';
+import { GUIDES } from '../public/js/learn/guides.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -43,12 +51,12 @@ const CARD_MAX = `const Z=await import('/js/store.js');const W=await import('/js
 // 小游戏排行榜（12-26）：造两个兄弟和一批成绩，只造一次
 const RANK = `const Z=await import('/js/store.js');if(!Z.kids().some(k=>k.nickname==='小满')){const me=Z.currentKid();const a=Z.addKid({nickname:'小满',avatar:'nut',grade:'三年级'});const b=Z.addKid({nickname:'豆豆小队长',avatar:'sunflower',grade:'一年级'});let t=Date.now()-9e6;const e=(kid,g,lv,score,s)=>Z.addEvent({type:'rdup',key:'mg:end:'+g,kid,lv,score,t:s,win:true,sun:0,label:'自测',ts:t+=1000});for(let i=1;i<=12;i++)e(me,'slice',i,1000+i*90,60);for(let i=1;i<=9;i++)e(a,'slice',i,i%3?2400:500,60);for(let i=1;i<=7;i++)e(b,'tank',i,1000,80);for(let i=1;i<=4;i++)e(a,'tank',i,1000,60);for(let i=1;i<=6;i++)e(b,'match',i,900,60);e(me,'five',1,100,70);e(a,'five',1,100,50);e(b,'xq',2,100,300);for(const k of ['slice','tank','match'])Z.addEvent({type:'rdup',key:'mg:pick:'+k,kid:a,sun:0,label:'自测',ts:t+=1000}),[1,2,3].forEach(()=>Z.addEvent({type:'rdup',key:'mg:pass',kid:a,correct:5,total:5,sun:0,label:'自测',ts:t+=1000}))}const H=await import('/js/play/house.js');`;
 // 家庭榜：再给每个孩子一点这周的作业、对战、升级（刚过零点或周一时，昨天的会落到上周，不影响看排版）
-const FAM = `${RANK}{const D=864e5,n=Date.now(),id=(w)=>Z.kids().find(k=>k.nickname===w).id,me=Z.currentKid(),a=id('小满'),b=id('豆豆小队长');if(!Z.derive(a).battles.length){const ev=(o)=>Z.addEvent({sun:0,label:'自测',...o});for(let i=0;i<4;i++)ev({type:'task',key:'hw_all',kid:a,ts:n-i*D});for(let i=0;i<2;i++)ev({type:'task',key:'hw_all',kid:me,ts:n-i*D});for(const [k,w] of [[me,24],[a,18],[b,31]])ev({type:'battle',kid:k,wave:w,won:true,ts:n});for(let i=0;i<14;i++)ev({type:'task',key:'water',kid:[me,a,b][i%3],ts:n});ev({type:'upgrade',key:'pea',level:2,kid:me,ts:n});ev({type:'lesson',raid:true,kid:me,unit:'raid',correct:3,total:3,wrong:[],keep:['egg'],ts:n})}}const F=await import('/js/cls/pages.js');`;
+const FAM = `${RANK}{const D=864e5,n=Date.now(),id=(w)=>Z.kids().find(k=>k.nickname===w).id,me=Z.currentKid(),a=id('小满'),b=id('豆豆小队长');if(!Z.derive(a).battles.length){const ev=(o)=>Z.addEvent({sun:0,label:'自测',day:Z.dayOf(o.ts),...o});for(let i=0;i<4;i++)ev({type:'task',key:'hw_all',kid:a,ts:n-i*D});for(let i=0;i<2;i++)ev({type:'task',key:'hw_all',kid:me,ts:n-i*D});for(let i=7;i<10;i++)ev({type:'task',key:'hw_all',kid:me,ts:n-i*D});for(const [k,c] of [[me,2],[a,1]])for(let i=0;i<c;i++)ev({type:'lesson',kid:k,unit:'4a1',correct:5,total:5,sun:4,wrong:[],ts:n-i*D});for(const [k,w] of [[me,24],[a,18],[b,31]])ev({type:'battle',kid:k,wave:w,won:true,ts:n});for(let i=0;i<14;i++)ev({type:'task',key:'water',kid:[me,a,b][i%3],ts:n});ev({type:'upgrade',key:'pea',level:2,kid:me,ts:n});ev({type:'lesson',raid:true,kid:me,unit:'raid',correct:3,total:3,wrong:[],keep:['egg'],ts:n})}}const F=await import('/js/cls/pages.js');`;
 // 旧皮肤（12-26 下架）：造几件买过的，看「一件换一件」
 // 穿上新皮肤（12-26）：买几件、穿上，看卡面、名字、舞台有没有跟着换
 const WEARSK = `{const Z=await import('/js/store.js');const {SKIN_OWNER}=await import('/js/art.js');for(const k of ['trex','nezha','sscout','pcaptain','mthunder','icequeen']){const o=SKIN_OWNER[k];if(!Z.derive().skinsOwned.has(k))Z.addEvent({type:'skin',key:k,sun:0,label:'自测'});if(Z.derive().unlockedPlants.has(o)){if(!Z.derive().activated.has(o))Z.activateCard(o);Z.equipSkin(o,k);}}}`;
-const OLDSK = `{const Z=await import('/js/store.js');if(!Z.oldSkins().length)for(const k of ['goku','ironman','delta_scout','hat','piccolo'])Z.addEvent({type:'skin',key:k,sun:0,label:'自测'})}`;
-// 档案（12-26）：给自己造一周的任务（不含今天，僵尸也是 5 天前的，免得挡住后面的页面）、两只僵尸（一只有回复）、夸夸卡、成长、花销，展示柜摆两枚
+const OLDSK = `{const Z=await import('/js/store.js');if(!Z.oldSkins().length)for(const k of ['delta_ace','delta_medic','delta_scout','shades','ninja'])Z.addEvent({type:'skin',key:k,sun:0,label:'自测'})}`;
+// 档案（12-26）：给自己造一周的任务（不含今天，怪物也是 5 天前的，免得挡住后面的页面）、两只怪物（一只有回复）、夸夸卡、成长、花销，展示柜摆两枚
 // 阳光银行：小猪里 120、一盆熟了、一盆长到一半、攒了 7 元
 const BANKD = `{const Z=await import('/js/store.js');const D=864e5,n=Date.now();const at=(i,o)=>Z.addEvent({sun:0,label:'t',ts:n-i*D,day:Z.dayOf(n-i*D),...o});if(!Z.derive().piggy.total){at(9,{type:'bonus',key:'x',sun:3000});at(4,{type:'piggy',amount:120});at(8,{type:'bank',op:'plant',slot:0,n:100,t:7,r:15});at(5,{type:'bank',op:'plant',slot:1,n:120,t:14,r:40});Z.redeemMoney(4,true);Z.setMoneyGoal({label:'足球',yuan:30})}}document.querySelectorAll('.modal-bg').forEach((x)=>x.remove());`;
 const MEDATA = `{const Z=await import('/js/store.js');const D=864e5,n=Date.now();if(!Z.derive().zombies.length){const {ZOMBIES}=await import('/js/data.js');const t=Z.activeTasks().slice(0,7);for(let i=1;i<6;i++)for(let j=0;j<=i%3+1;j++)Z.addEvent({type:'task',key:j?t[(i+j)%7].key:'hw_all',label:j?t[(i+j)%7].label:'作业全部写完',sun:20,ts:n-i*D,day:Z.dayOf(n-i*D)});const zb=(z,o)=>Z.addEvent({type:'zombie',key:z.key,label:z.label,zombie:z.zombie,sun:0,ts:n-5*D,day:Z.dayOf(n-5*D),...o});const c=zb(ZOMBIES[0],{note:'我今天没忍住，下次会先想一想',confessed:true});Z.replyConfess(c.id,'谢谢你告诉我们，我们一起想办法');zb(ZOMBIES[1],{sun:5,note:'吃饭的时候一直玩'});Z.addGrowth('第一次自己骑车上坡');Z.addEvent({type:'spend',kind:'game',label:'换 20 分钟游戏时间',sun:40});Z.setProfile({showcase:Z.derive().badges.slice(0,2)});await S(400)}for(let i=0;i<5;i++){await S(150);document.querySelectorAll('.modal-bg').forEach((x)=>x.remove())}}`;
@@ -63,6 +71,7 @@ const PAGES = {
   taskcat: `tabTo('tasks');await S(300);q('[data-tasksec=home]')`,
   study: `tabTo('study');await S(900)`,
   studygarden: `tabTo('study');await S(900);q('[data-garden]')`,
+  studycurio: `tabTo('study');await S(900);q('[data-garden]');await S(500);document.querySelector('.ms-les[data-lesson=spoon]').scrollIntoView({block:'start'});await S(400)`, // 好奇屋列表：小方图里主角有没有被裁掉
   studybars: `const L=await import('/js/study.js');const M=await import('/js/learn/math4.js');
     L.runQuiz([{type:'num',q:M.barsHtml([['二班',30],['一班',31],['三班',48]],'本')+'三班比二班多几本？',a:18}],{title:'条形统计图'});
     await S(450);const bars=[...document.querySelectorAll('.nq .mq-bar > i')].map(i=>i.getBoundingClientRect().width);
@@ -124,7 +133,7 @@ const PAGES = {
   longzero: `${RANK}const NM=['假孩子小满','Christopher','名字刚好有十二个字的孩子','假孩子豆豆'];const OLD=Z.kids().map(k=>[k.id,k.nickname]);OLD.forEach(([id],i)=>Z.setProfile({nickname:NM[i%4]},{kid:id}));const F=await import('/js/cls/pages.js');F.openFamilyBoard();await S(700);OLD.forEach(([id,n])=>Z.setProfile({nickname:n},{kid:id}))`, longwave: `${FAM}const NM=['假孩子小满','Christopher','名字刚好有十二个字的孩子','假孩子豆豆'];const OLD=Z.kids().map(k=>[k.id,k.nickname]);OLD.forEach(([id],i)=>Z.setProfile({nickname:NM[i%4]},{kid:id}));F.openFamilyBoard();await S(300);q('[data-fbtab=wave]');await S(600);OLD.forEach(([id,n])=>Z.setProfile({nickname:n},{kid:id}))`, longteam: `${FAM}const NM=['假孩子小满','Christopher','名字刚好有十二个字的孩子','假孩子豆豆'];const OLD=Z.kids().map(k=>[k.id,k.nickname]);OLD.forEach(([id],i)=>Z.setProfile({nickname:NM[i%4]},{kid:id}));F.openFamilyBoard('team');await S(700);OLD.forEach(([id,n])=>Z.setProfile({nickname:n},{kid:id}))`,
   team3: `${FAM}{const x=Z.kids().find(k=>k.nickname==='小测')||Z.kids()[1];Z.setProfile({deleted:true},{kid:x.id});F.openFamilyBoard('team');await S(700);Z.setProfile({deleted:false},{kid:x.id})}`, teamold: `${FAM}{const ks=Z.kids(),t=Date.now()-7*864e5;for(let i=0;i<45;i++)Z.addEvent({type:'task',key:'water',kid:ks[i%ks.length].id,sun:0,label:'自测',ts:t+i,day:new Date(t+288e5).toISOString().slice(0,10)})}F.openFamilyBoard('team');await S(700)`,
   teamopen: `${FAM}{const g=Z.derive().team.now,ks=Z.kids(),n=Date.now();for(let i=g.total;i<g.tiers[0].need;i++)Z.addEvent({type:'task',key:'water',kid:ks[i%ks.length].id,sun:0,label:'自测',ts:n+i})}F.openFamilyBoard('team');await S(700)`,
-  famzero: `${RANK}const F=await import('/js/cls/pages.js');F.openFamilyBoard();await S(700)`, famcrown: `${FAM}F.openFamilyBoard();await S(700)`, famhw: `${FAM}F.openFamilyBoard();await S(300);q('[data-fbtab=hw]');await S(600)`, famwave: `${FAM}F.openFamilyBoard();await S(300);q('[data-fbtab=wave]');await S(600)`, famteam: `${FAM}F.openFamilyBoard('team');await S(700)`,
+  famzero: `${RANK}const F=await import('/js/cls/pages.js');F.openFamilyBoard();await S(700)`, famcrown: `${FAM}F.openFamilyBoard();await S(700)`, famhw: `${FAM}F.openFamilyBoard();await S(300);q('[data-fbtab=hw]');await S(600)`, famstreak: `${FAM}F.openFamilyBoard();await S(300);q('[data-fbtab=streak]');await S(600)`, famstudy: `${FAM}F.openFamilyBoard();await S(300);q('[data-fbtab=study]');await S(600)`, famwave: `${FAM}F.openFamilyBoard();await S(300);q('[data-fbtab=wave]');await S(600)`, famteam: `${FAM}F.openFamilyBoard('team');await S(700)`,
   playtower: `${RANK}H.openFor('tower');await S(500)`, playtop: `${RANK}H.openHouse();await S(500)`, playown: `${RANK}H.openHouse();await S(500);q('[data-mg=slice]');await S(300);document.querySelector('.ph-one [data-a=less]')?.click();await S(200);document.querySelector('.ph-one [data-n="2"]')?.click();await S(200)`,
   gmoto: `(await import('/js/play/hangar.js')).openGear('moto');await S(500)`,  gmotog: `(await import('/js/play/hangar.js')).openGear('moto');await S(500);q('[data-tab=g]');await S(300)`,  gmotom: `(await import('/js/play/hangar.js')).openGear('moto');await S(500);q('[data-tab=m]');await S(300)`,  gracem: `(await import('/js/play/hangar.js')).openGear('race');await S(500);q('[data-tab=m]');await S(300)`,  grace: `(await import('/js/play/hangar.js')).openGear('race');await S(500)`,  ghill: `(await import('/js/play/hangar.js')).openGear('hill');await S(500)`,  ghillm: `(await import('/js/play/hangar.js')).openGear('hill');await S(500);q('[data-tab=m]');await S(300)`,  oneduo: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=duo]');await S(400)`,  onerace: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=race]');await S(400)`,  onejump: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=jump]');await S(400)`, onedig: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=dig]');await S(400)`, onepipe: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=pipe]');await S(400)`,  onehigh: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=high]');await S(400)`,
   hangar: `(await import('/js/play/hangar.js')).openGear('plane');await S(500)`, garage: `(await import('/js/play/hangar.js')).openGear('tank');await S(500)`, garageg: `(await import('/js/play/hangar.js')).openGear('tank');await S(400);q('[data-tab=g]');await S(300)`, armory: `(await import('/js/play/hangar.js')).openGear('run');await S(500)`, armoryw: `(await import('/js/play/hangar.js')).openGear('run');await S(400);q('[data-tab=w]');await S(300)`, playfair: `${RANK}(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=tank]');await S(400);q('[data-a=fair]');await S(300)`, hangarg: `(await import('/js/play/hangar.js')).openGear('plane');await S(400);q('[data-tab=g]');await S(200);q('[data-id=g10]');await S(300)`, planeone: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=plane]');await S(400)`,
@@ -160,6 +169,7 @@ const PAGES = {
   labshiny: `go('plants');await S(300);tapT('实验室');await S(500);q('[data-labsec=shiny]')`,
   hidm: `go('plants');await S(300);tapT('实验室');await S(500);q('[data-labsec=hidden]');await S(300);document.querySelector('.lab-hc').click();await S(400)`,
   duom: `go('plants');await S(300);tapT('实验室');await S(500);q('[data-labsec=duo]');await S(300);document.querySelector('.lab-hc').click();await S(400)`,
+  shinymid: `go('plants');await S(300);tapT('实验室');await S(500);const St=await import('/js/store.js');for(let i=0;i<2;i++)St.addEvent({type:'lab_shiny',r:'hug_pea',cost:{},shiny:false,wild:1,sun:0,label:'t'});q('[data-labsec=shiny]');await S(300);q('[data-shiny=hug_pea]')`,
   shinym: `go('plants');await S(300);tapT('实验室');await S(500);const St=await import('/js/store.js');St.derive().lab.shiny.has('hug_pea')||St.addEvent({type:'lab_shiny',r:'hug_pea',cost:{},shiny:true,sun:0,label:'t'});q('[data-labsec=shiny]');await S(300);document.querySelector('.lab-hc').click();await S(400)`,
   dex: `go('plants');await S(300);tapT('怪物图鉴')`,
   shop: `tabTo('shop')`,
@@ -218,30 +228,85 @@ const OB_PAGES = {
 };
 Object.assign(PAGES, OB_PAGES);
 // 小节课（12-26）：每一步一页，les_<课>_<第几步>；后面加 w 是做错一次、d 是做到半路、s 是做对了出讲解（这三种点名才查）；les_<课>_end 是学完
-const LES = { '4a7': 5, e4a6: 5, c4a7: 5, fence: 5, field: 7, angle: 7, window: 7, river: 7, melon: 6 }; const LES_MORE = {};
-for (const [k, n] of Object.entries(LES)) {
+//   数字是一共几步、每步都拍；写成 [3, 4] 是只拍这几步。没列在这里的课也能点名拍：--shots les_c2b5_3（一共 250 多节，平常只查有代表性的）
+const LES = { '4a7': 5, e4a6: 5, c4a7: 5, fence: 5, field: 7, angle: 7, window: 7, river: 7, melon: 6,
+  ten: 6, pay: 6, ruler: 7, times: 6, walk: 7, cake: 7, hundred: 7, cut: 7, // 一、二、三、五年级的动手课
+  '1a5': [2, 3], e1a6: [1, 3], c1b5: [3, 5], '2b7': [3], e2b2: [3], c2a1: [3], '3b1': [3], '3b3': [3, 4], c3a9: [3], '5a5': [3], '5b7': [3], e5b4: [3], c5a9: [3, 5], snow: [3], ring: [3] }; const LES_MORE = {};
+for (const l of [...LESSONS, ...CURIO]) {
+  const k = l.id; const want = LES[k]; const n = typeof want === 'number' ? want : 5; const all = typeof want === 'number' ? null : want || [];
   const open = (i, more = '') => `const L=await import('/js/study.js');await L.loadLearn();const C=await import('/js/cls/shell.js');const Q=await C.openLesson('${k}',{step:${i}});await S(500);${more}`;
-  for (let i = 0; i < n; i++) { PAGES[`les_${k}_${i + 1}`] = open(i); for (const [c, h] of [['w', 'wrong'], ['d', 'demo'], ['s', 'solve']]) LES_MORE[`les_${k}_${i + 1}${c}`] = open(i, `Q.h.${h}?.();await S(900)`); }
-  PAGES[`les_${k}_end`] = open(n - 1, 'Q.K.next();await S(400)');
+  const tap = "const T=(k)=>document.querySelector('.cl [data-l=\"'+k+'\"]')?.click();";
+  const V = { w: `if(Q.h.bad){${tap}if(Q.h.pre)T(Q.h.pre());T(Q.h.bad())}else Q.h.wrong?.();`, d: `if(Q.h.keys){${tap}const a=Q.h.keys();for(const x of a.slice(0,Math.ceil(a.length/2)))T(x)}else Q.h.demo?.();`, s: `if(Q.h.keys){${tap}for(let r=0;r<9;r++){const more=Q.h.more?.();for(const x of Q.h.keys())T(x);await S(600);if(!more)break}}else Q.h.solve?.();` };
+  for (let i = 0; i < n; i++) { (all && !all.includes(i + 1) ? LES_MORE : PAGES)[`les_${k}_${i + 1}`] = open(i); for (const [c, h] of Object.entries(V)) LES_MORE[`les_${k}_${i + 1}${c}`] = open(i, `${h}await S(900)`); }
+  (all ? LES_MORE : PAGES)[`les_${k}_end`] = open(n - 1, 'Q.K.next();await S(400)');
 }
+// 难点讲解：guide_<单元> 一直讲到最后；平常查这三个，别的点名才查
+for (const id of Object.keys(GUIDES)) (['1b6', '2a7', '3a4'].includes(id) ? PAGES : LES_MORE)[`guide_${id}`] = `const L=await import('/js/study.js');await L.loadLearn();go('study','math');await S(700);const C=await import('/js/cls/study-pages.js');const G=(await import('/js/learn/guides.js')).GUIDES['${id}'];C.openUnit('${id}');await S(500);q('[data-guide]');await S(400);for(let i=0;i<24&&!document.querySelector('[data-gdone]');i++){const o=[...document.querySelectorAll('[data-gopt]')].find((b)=>G[2].some((a)=>a[2][0]===b.textContent.trim()));if(o)o.click();else q('[data-gnext]');await S(120)}await S(300)`;
 Object.assign(PAGES, LES_MORE);
-// 家长中心：只给 Wiki 的「家长怎么用」配图，点名才跑（--shots pctoday pccards pczombie pcweek pctasks pcsettings），平常不查
-const PC_PAGES = Object.fromEntries([['today', 'today'], ['act', 'cards'], ['act', 'zombie'], ['week', 'week'], ['tasks', 'tasks'], ['set', 'settings']].map(([sec, tab]) => [`pc${tab}`, `const Q=await import('/js/store.js');const {TASKS}=await import('/js/data.js');for(const k of ['hw_math',...TASKS.slice(0,3).map((x)=>x.key)]){try{Q.completeTask(k,{approved:false})}catch{}}(await import('/js/learn/parent.js')).openParent();await S(700);q('.pc-sheet [data-sec="${sec}"]');await S(400);document.querySelector('.pc-sheet [data-tab="${tab}"]')?.click();await S(500)`]));
+// 家长中心（12-28 重做）：每一页都查。PCD 造几天的记录（只造一次）；PC(页, 参数, 分段) 打开并走到那一页
+const PCD = `const Z=await import('/js/store.js');const D=await import('/js/data.js');if(!window.__pcd){window.__pcd=1;const me=Z.currentKid();const n=Date.now(),H=36e5;const at=(i,o)=>Z.addEvent({sun:0,label:'自测',ts:n-i*864e5-H,day:Z.dayOf(n-i*864e5-H),...o});
+const T=Z.activeTasks().slice(0,9);for(let i=1;i<6;i++)for(const t of T.slice(0,3+i%3))at(i,{type:'task',key:t.key,cat:t.cat,label:t.label,sun:5});
+const un=(await import('/js/learn/index.js')).SUBJECTS.flatMap(x=>x.units.slice(0,3));un.forEach((u,i)=>at(i%5,{type:'lesson',unit:u.id,name:u.name,total:5,correct:5-i%4,label:'课堂',wrong:i%4?[{q:'7 × 8 = ?',a:'56',pick:'54'}]:[]}));
+for(const [m,x] of [['battle',9],['raid',6],['dungeon',5],['mini',7],['adventure',4]]){at(0,{type:'play',mode:m,sec:x*60});at(2,{type:'play',mode:m,sec:x*90})}
+for(const k of ['k1','k2']){Z.setCurrentKid(k,{remember:false});for(const t of ['hw_math',...T.slice(0,3).map(x=>x.key)])try{Z.completeTask(t,{approved:false})}catch{}try{Z.confess(D.ZOMBIES[2].key,'我今天把杯子打碎了')}catch{}try{Z.makeWish('想去动物园')}catch{}}
+Z.setCurrentKid(me,{remember:false});at(1,{type:'zombie',key:D.ZOMBIES[0].key,label:D.ZOMBIES[0].label,zombie:D.ZOMBIES[0].zombie,sun:5,note:'自测'});at(1,{type:'spend',kind:'reward',label:'看一场电影',sun:200});Z.sendCard('今天你自己收拾了书桌',5);Z.addGrowth('第一次自己骑车去上学','🚲')}`;
+const PC = (page, a = null, seg = '', more = '') => `${PCD};(await import('/js/learn/parent.js')).openParent();const pk=await import('/js/learn/pc-kit.js');${seg ? `pk.P.seg['${seg.split(':')[0]}']='${seg.split(':')[1]}';` : ''}${page === 'today' ? '' : `pk.H.go('${page}',${JSON.stringify(a)});`}await S(400);${more}`;
+const PC_PAGES = {
+  pctoday: PC('today'), pctodo: PC('todo', 'wait'), pcno: PC('todo', 'wait', '', `q('.pc-sheet [data-a="no"]')`), pcwish: PC('todo', 'wish'), pcsay: PC('todo', 'say'), pcday: PC('day', 'k1'),
+  pcact: PC('act'), pccards: PC('cards'), pccardlog: PC('cardlog'), pczombie: PC('zombie'), pcredeem: PC('redeem'), pcwhisper: PC('whisper'), pcgrowth: PC('growth'),
+  pcweek: PC('week'), pcstudy: PC('week', null, 'week:study'), pcplay: PC('week', null, 'week:play'), pcpaper: PC('week', null, 'week:paper', 'await S(500)'), pcledger: PC('week', null, 'week:sun'), pcwrongs: PC('wrongs'), pcunits: PC('units'), pcnear: PC('near'),
+  pclib: PC('lib'), pctasks: PC('tasks'), pctaskcat: PC('tasks', 'life'), pccheck: PC('check'), pcfocus: PC('focus'), pcshop: PC('shop'), pcshopcat: PC('shop', 'toy'), pcskins: PC('skins'), pcskinset: PC('skins', Object.keys((await import('../public/js/data.js')).SKIN_THEMES)[0]),
+  pcset: PC('set'), pcsettings: PC('rules'), pcapp: PC('r_app'), pcplays: PC('r_plays'), pcmini: PC('r_mini', null, '', 'await S(500)'), pcgsun: PC('r_sun'), pctime: PC('r_time'), pchw: PC('r_hw'), pcclass: PC('r_class'), pcmoney: PC('r_money'), pcbank: PC('r_bank'), pczrule: PC('r_zombie'),
+  pckids: PC('kids'), pckid: PC('kid', 'k2'), pcdata: PC('data'), pckey: PC('key'), pcguide: PC('guide'), pctrouble: PC('guide', 'trouble'), pcprivacy: PC('guide', 'privacy'), pctune: PC('guide', 'tune'),
+  // 从里面打开的小框
+  pinforgot: `(await import('/js/app.js')).askPin({title:'进入家长中心'});await S(200);for(let i=0;i<2;i++){for(const c of '9999')[...document.querySelectorAll('.modal-bg:last-child button')].find(x=>x.textContent.trim()===c).click();await S(500)}q('.pin-forgot')`,
+  pcwho: PC('today', null, '', `q('.pc-kidbtn')`), pcftask: PC('tasks', null, '', `q('[data-a="task-new"]')`), pcfsun: PC('tasks', 'life', '', `q('.pc-sheet [data-a="task"]')`), pcfreward: PC('shop', null, '', `q('[data-a="reward-new"]')`), pcfwish: PC('todo', 'wish', '', `q('.pc-sheet [data-a="wish"]')`), pcfsay: PC('todo', 'say', '', `q('.pc-sheet [data-a="whisper"]')`), pcfzombie: PC('zombie', null, '', `q('.pc-sheet .pa-cell:not([disabled])')`), pcfgrow: PC('growth', null, '', `q('.pc-sheet [data-a="grow"]')`), pcfskin: PC('skins', null, '', `q('[data-a="skin-new"]')`), pcfkid: PC('kid', 'k2', '', `q('[data-a="kid-edit"]')`), pcstudyat: PC('r_class', null, '', `q('[data-a="study-at"]');await S(500)`),
+};
 Object.assign(PAGES, PC_PAGES);
+// 孩子平常的一天（2.30～2.33）：按平常的局数算（&real），从什么都没做到先记下、玩完；一页接着一页，顺序别打乱
+const KZ = `const Z=await import('/js/store.js');`;
+const KID_PAGES = {
+  kidlobby: `${KZ}Z.setProfile({createdAt:Date.now()-5*864e5});tabTo('sport')`,
+  kidwait: `${KZ}for(const k of Z.activeTasks().filter(t=>t.key!=='hw_all').slice(0,2))Z.completeTask(k.key,{approved:false});tabTo('sport')`,
+  kidwaithome: `tabTo('home')`, kidwaittoday: `tabTo('home');await S(200);(await import('/js/app.js')).openToday()`,
+  kidwaittask: `tabTo('tasks');await S(300);q('[data-tasksec=today]');await S(300);document.querySelector('.tk-pend').open=true`,
+  kidwaitbattle: `tabTo('sport');await S(300);q('[data-act=battle]');await S(900)`,
+  kidtalk: `(await import('/js/app.js')).openConfess();await S(300);q('.wh-talk')`,
+  kidtalklist: `${KZ}Z.sayTalk('今天有点难过，想让你陪陪我');(await import('/js/app.js')).openConfess('list')`,
+  kidresult: `${KZ}const L=await import('/js/study.js');const B=await L.loadLearn();const u=B.unitsOf('math',2,'a')[0];const CP=await import('/js/cls/study-pages.js');CP.initStudy(B);CP.openUnit(u.id);await S(500);q('[data-go-practice]');for(let i=0;i<90&&!document.querySelector('.ms-result');i++){const n=document.querySelector('.nq [data-next]');if(n){n.click();await S(40);continue}window.__ans?.();const a=document.querySelector('.nq [data-again]');if(a)a.click();const o=document.querySelector('.nq [data-opt]:not([disabled])');if(o)o.click();else{document.querySelector('.nq [data-k="1"]')?.click();document.querySelector('.nq [data-submit]')?.click()}await S(40)}`,
+  kidgain: `${KZ}const T=await import('/js/today.js');const w=T.worth();const G=await import('/js/cls/gains.js');Z.addEvent({type:'lesson',unit:'2a1',name:'长度',subj:'math',cat:'study',correct:5,total:5,ru:{},sun:12});const A=await import('/js/app.js');A.modal('<div class="ms-result"><b>答对 5 / 5</b>'+G.gainHtml(w)+'</div>',{className:'ms-result-modal'})`,
+  kidquit: `(await import('/js/study.js')).runQuiz([{type:'choice',q:'哪个是声母？',opts:['o','ao','ang','f'],a:'f'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'拼音'});await S(400);q('[data-opt=f]');await S(100);q('[data-quit]')`,
+  kidfail: `document.querySelectorAll('.ld').forEach(x=>x.remove());(await import('/js/loading.js')).withLoad('battle',()=>Promise.reject(new Error('自测：没下到'))).catch(()=>{});await S(300)`,
+  kidfailmini: `document.querySelectorAll('.ld').forEach(x=>x.remove());(await import('/js/loading.js')).withLoad('page',()=>Promise.reject(new Error('自测：没下到')),{mini:true}).catch(()=>{});await S(300)`,
+  kidfailboot: `document.querySelectorAll('.ld').forEach(x=>x.remove());(await import('/js/loading.js')).withLoad('boot',()=>Promise.reject(new Error('自测：没下到')),{delay:0,must:true}).catch(()=>{});await S(300)`,
+  kidstudy: `document.querySelectorAll('.ld').forEach(x=>x.remove());tabTo('study');await S(900)`,
+  kidlow: `const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([{type:'choice',q:'小明有 5 个苹果，吃了 2 个，还剩几个？',opts:['3','4','5','7'],a:'3',why:'5 − 2 = 3'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'加减法'});await S(400);q('[data-opt="7"]')`,
+  kidlow2: `const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([{type:'choice',q:'小明有 5 个苹果，吃了 2 个，还剩几个？',opts:['3','4','5','7'],a:'3',why:'5 − 2 = 3'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'加减法'});await S(400);q('[data-opt="7"]');await S(200);q('[data-again]');await S(200);q('[data-opt="5"]')`,
+  kidpaperhall: `${KZ}if(!Z.derive().papers.length)Z.addPaper({title:'第四单元卷子',full:100,score:85,items:[{no:'1',raw:'25 × 4',kid:'90',right:'100',lost:3,unit:'4a4',point:'两位数乘法',ask:{type:'num',q:'25 × 4 = ？',a:100,why:'25 × 4 = 100'},similar:[{type:'num',q:'25 × 8 = ？',a:200,why:'25 × 8 = 200'},{type:'num',q:'125 × 8 = ？',a:1000,why:'125 × 8 = 1000'}]},{no:'2',raw:'平角',kid:'90',right:'180',lost:2,unit:'4a3',point:'角',ask:{type:'choice',q:'平角是多少度？',opts:['90 度','180 度','360 度'],a:'180 度',why:'平角 = 180 度'},similar:[{type:'tf',q:'平角比直角大',opts:['对','错'],a:'对',why:'180 > 90'}]}]});(await import('/js/app.js')).go('study');await S(600);document.querySelector('.sh-paper')?.scrollIntoView({block:'center'});await S(300)`,
+  kidpaper: `${KZ}if(!Z.derive().papers.length)Z.addPaper({title:'第四单元卷子',full:100,score:85,items:[{no:'1',raw:'25 × 4',kid:'90',right:'100',lost:3,unit:'4a4',point:'两位数乘法',ask:{type:'num',q:'25 × 4 = ？',a:100,why:'25 × 4 = 100'},similar:[{type:'num',q:'25 × 8 = ？',a:200,why:'25 × 8 = 200'},{type:'num',q:'125 × 8 = ？',a:1000,why:'125 × 8 = 1000'}]},{no:'2',raw:'平角',kid:'90',right:'180',lost:2,unit:'4a3',point:'角',ask:{type:'choice',q:'平角是多少度？',opts:['90 度','180 度','360 度'],a:'180 度',why:'平角 = 180 度'},similar:[{type:'tf',q:'平角比直角大',opts:['对','错'],a:'对',why:'180 > 90'}]}]});(await import('/js/app.js')).go('study');await S(500);q('.sh-paper');await S(500)`,
+  kidlose: `tabTo('home');await S(300);const B=await import('/js/battle.js');const T=await import('/js/store.js');T.addEvent({type:'task',key:'water',label:'浇花',sun:5});B.runBattle({deck:B.deckPool(T.derive()).slice(0,5),st:T.battleStatus(T.derive())});for(let i=0;i<60&&!window.__battle;i++)await S(100);const b=window.__battle;for(let i=0;i<4000&&!b.state.finished;i++){const s=b.state;if(s.placing)b.slot(0);else if(s.pendingPicks&&document.querySelector('#bt-overlay .bt-opt'))b.pick(0);else if(s.paused){(document.querySelector('[data-a="introok"]')||document.querySelector('.modal-bg .m-x')||document.querySelector('#bt-overlay [data-a="foeok"]'))?.click();b.hold(false)}b.clearPlants();b.run(500);if(i%5===0)await S(0)}for(let i=0;i<60&&!document.querySelector('.br-tip');i++){document.querySelector('#bt-overlay [data-a="next"]')?.click();await S(100)}document.querySelectorAll('.modal-bg').forEach(x=>x.remove());await S(600)`,
+  kiddigest: `${KZ}const A=await import('/js/app.js');const d0=Z.derive();const ts=Z.activeTasks().filter(t=>t.key!=='hw_all'&&!d0.periodCount(t));for(let i=0;i<3;i++){const p=Z.completeTask(ts[i].key,{approved:false});const id=(p.ev||p).id;if(i<2)Z.approve(id);else Z.reject(id)}Z.addGrowth('自己收拾了书包');A.go('home');await S(900)`,
+  kidtour1: `(await import('/js/app.js')).openTour(true)`, kidtour3: `(await import('/js/app.js')).openTour(true);await S(200);q('[data-gd=next]');await S(150);q('[data-gd=next]')`,
+  kidraid: `document.querySelectorAll('.ld').forEach(x=>x.remove());(await import('/js/study.js')).openRaidGame(()=>{});await S(3500)`,
+  kidlobbydone: `${KZ}for(const p of Z.derive().pending)Z.approve(p.id);while(Z.battleStatus().left>0)Z.addEvent({type:'battle',waves:3,sun:0});tabTo('sport')`,
+};
+Object.assign(PAGES, KID_PAGES);
 const BASIC = ['les_4a7_4', 'les_c4a7_5', 'les_e4a6_2', 'les_field_6', 'les_4a7_end', 'studybars', 'studybarwide', 'studydoctor', 'home', 'tasks', 'study', 'studymath', 'studychn', 'studyrules', 'unit', 'lobby', 'adv', 'advhard', 'world', 'pick', 'dg', 'chess', 'battle', 'water', 'room', 'plants', 'lab', 'dex', 'shop', 'shopreward', 'bank', 'bankpig', 'bankplant', 'bankpot', 'bankhar', 'bankbook', 'money', 'moneygoal', 'moneyuse', 'me', 'mweek', 'grow', 'mtalk', 'rec', 'badges', 'cardinfo', 'cardup', 'exppick', 'expnone'];
 // 三种看法：全解锁的四年级、窄屏、刚建档的一年级（没解锁的样子）
 const VIEWS = [
-  { key: '全解锁', w: 390, h: 844, grade: '四年级', full: true, pages: Object.keys(PAGES).filter((k) => !OB_PAGES[k] && (!LES_MORE[k] || only.includes(k)) && (!PC_PAGES[k] || only.includes(k)) && k !== 'expnone'), split: 5 },
-  { key: '窄屏', w: 360, h: 640, grade: '四年级', full: true, pages: BASIC, split: 2, tap: 40 },
-  { key: '新孩子', w: 390, h: 844, grade: '一年级', full: false, pages: BASIC, split: 2 },
+  { key: '全解锁', w: 390, h: 844, grade: '四年级', full: true, pages: Object.keys(PAGES).filter((k) => !OB_PAGES[k] && (!LES_MORE[k] || only.includes(k)) && !KID_PAGES[k] && k !== 'expnone'), split: 5 },
+  { key: '窄屏', w: 360, h: 640, grade: '四年级', full: true, pages: [...BASIC, ...Object.keys(PC_PAGES)], split: 2, tap: 40 },
+  { key: '新孩子', w: 390, h: 844, grade: '一年级', full: false, pages: [...BASIC, 'pctoday', 'pccheck', 'pcweek', 'pcstudy'], split: 2 },
+  { key: '平常', w: 390, h: 844, grade: '二年级', full: false, real: true, pages: Object.keys(KID_PAGES), split: 1 },
+  { key: '平常窄屏', w: 360, h: 640, grade: '四年级', full: false, real: true, pages: Object.keys(KID_PAGES), split: 1, tap: 40 },
   // nav：小程序顶上那条导航栏占掉的高度
   { key: '建档', w: 390, h: 844, nav: 91, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
   { key: '建档矮屏', w: 360, h: 640, nav: 64, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
 ];
-const ALLV = VIEWS[0];
+const ALLV = VIEWS[0]; const KIDV = VIEWS.find((v) => v.key === '平常');
 
 // ---------- 在页面里量 ----------
-function probe(minTap) {
+function probe(minTap, MAXFS) {
   const top = [...document.querySelectorAll('.modal-bg')].pop() || document.querySelector('#app') || document.body;
   const out = [];
   const add = (kind, sel, val, text) => out.push({ kind, sel, val, text: (text || '').trim().replace(/\s+/g, ' ').slice(0, 12) });
@@ -322,6 +387,7 @@ function probe(minTap) {
 
   for (const e of top.querySelectorAll('.rm-o')) { const r = e.getBoundingClientRect(); const o = e.closest('.rm').getBoundingClientRect(); const d = Math.max(r.bottom - o.bottom, o.top - r.top, r.right - o.right, o.left - r.left); if (d > 1) add('要滚动', name(e), `被屋子切掉 ${Math.round(d)} 像素`, e.textContent); }
   for (const e of top.querySelectorAll('.ob-page')) if (e.scrollHeight > e.clientHeight + 1) add('要滚动', name(e), `多 ${e.scrollHeight - e.clientHeight} 像素`, e.textContent);
+  for (const e of top.querySelectorAll('.cl-b')) if (e.scrollHeight > e.clientHeight + 1) add('要滚动', name(e), `多 ${e.scrollHeight - e.clientHeight} 像素`, e.textContent);
 
   // 按钮：从中心往四边一格一格试，看手指能点到多大
   for (const b of top.querySelectorAll('button,[role=button],select,input')) {
@@ -344,12 +410,49 @@ function probe(minTap) {
     const w = span(-1, 0) + span(1, 0) + 1; const h = span(0, -1) + span(0, 1) + 1;
     if (w < minTap - 1 || h < minTap - 1) add('难点中', name(b), `${w}×${h}`, b.textContent || b.getAttribute('aria-label'));
   }
-  return { out, texts, btns };
+  // ---------- 设计评审（12-28）：同一页里同一种东西要长一个样 ----------
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 3 && r.height > 3 && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0.05; };
+  // 输入框：同一页里能打字、能下拉的框，高度、圆角、边框粗细要一样（藏起来的、勾选框、数字加减里的不算）
+  const boxes = [...top.querySelectorAll('input,select,textarea')].filter((e) => vis(e) && !/^(checkbox|radio|range|file|hidden|color)$/.test(e.type) && !e.closest('.switch,.pc-step,.stepper'));
+  const look = (e) => { const c = getComputedStyle(e); const r = e.getBoundingClientRect(); return { h: Math.round(r.height), rad: Math.round(parseFloat(c.borderTopLeftRadius)), bw: Math.round(parseFloat(c.borderTopWidth)), fs: Math.round(parseFloat(c.fontSize)) }; };
+  if (boxes.length > 1) {
+    const one = boxes.filter((e) => e.tagName !== 'TEXTAREA').map((e) => [e, look(e)]);
+    for (const k of ['h', 'rad', 'bw', 'fs']) {
+      const vals = one.map(([, l]) => l[k]); const lo = Math.min(...vals); const hi = Math.max(...vals);
+      if (hi - lo > (k === 'h' ? 4 : k === 'fs' ? 1 : 2)) { const odd = one.find(([, l]) => l[k] === hi); const base = one.find(([, l]) => l[k] === lo); add('输入框不齐', `${name(base[0])} 和 ${name(odd[0])}`, `${{ h: '高', rad: '圆角', bw: '边框', fs: '字号' }[k]} ${lo} / ${hi}`, ''); }
+    }
+  }
+  // 并排的大按钮：同一排里的 .btn 要一样高
+  const rows = new Map();
+  for (const b of top.querySelectorAll('.btn')) { if (!vis(b) || b.matches('.link,.small,.mini')) continue; const r = b.getBoundingClientRect(); const k = b.parentElement; if (!rows.has(k)) rows.set(k, []); rows.get(k).push([b, r]); }
+  for (const list of rows.values()) for (let i = 1; i < list.length; i++) { const [a, ra] = list[i - 1]; const [b, rb] = list[i]; if (Math.abs((ra.top + ra.bottom) / 2 - (rb.top + rb.bottom) / 2) < 6 && Math.abs(ra.height - rb.height) > 3 && getComputedStyle(a).fontSize === getComputedStyle(b).fontSize) add('按钮不齐', `${name(a)} 和 ${name(b)}`, `高 ${Math.round(ra.height)} / ${Math.round(rb.height)}`, b.textContent); }
+  // 全站只有三种大按钮：小 36 高 14 号字、中 46 高 17 号字、大 56 高 20 号字（规矩见 docs/wiki/rule-ui.md）
+  for (const b of top.querySelectorAll('.btn')) {
+    if (!vis(b) || b.matches('.link,.red')) continue; const r = b.getBoundingClientRect(); const f = Math.round(parseFloat(getComputedStyle(b).fontSize)); const h = Math.round(r.height);
+    if (![[36, 14], [46, 17], [56, 20]].some(([H, F]) => Math.abs(h - H) <= 2 && f === F)) add('按钮不齐', name(b), `高 ${h} 字 ${f}（只许 36/14、46/17、56/20）`, b.textContent);
+  }
+  // 全站只有一种输入框：孩子这边 48 高、圆角 12；家长中心 44 高、圆角 12
+  for (const e of boxes) { if (e.tagName === 'TEXTAREA') continue; const l = look(e); const pc = !!e.closest('.pc-open,.pc-sheet'); const H = pc ? 44 : 48; if (Math.abs(l.h - H) > 2 || l.rad !== 12 || l.fs !== 16) add('输入框不齐', name(e), `高 ${l.h} 圆角 ${l.rad} 字 ${l.fs}（应该是 ${H} / 12 / 16）`, ''); }
+  // 分段条：药丸那种 44 高，页面顶上的木头大分段条（.big-seg）54，家长中心 46
+  for (const e of top.querySelectorAll('.seg')) { if (!vis(e)) continue; const h = Math.round(e.getBoundingClientRect().height); const H = e.matches('.big-seg') ? 54 : e.closest('.pc-open,.pc-sheet') ? 46 : 44; if (Math.abs(h - H) > 3) add('按钮不齐', name(e), `分段条高 ${h}（应该是 ${H}）`, e.textContent); }
+  // 答题：答案框、数字键全站一个样
+  for (const e of top.querySelectorAll('.ms-input,.tl-input,.nq-in')) { if (!vis(e)) continue; const c = getComputedStyle(e); const h = Math.round(e.getBoundingClientRect().height); if ((h !== 56 && h !== 50) || Math.round(parseFloat(c.fontSize)) !== 28 || Math.round(parseFloat(c.borderTopLeftRadius)) !== 14) add('输入框不齐', name(e), `答案框 高 ${h} 字 ${Math.round(parseFloat(c.fontSize))}（应该是 56 / 28，矮屏 50）`, e.textContent); }
+  { const ks = [...top.querySelectorAll('.ms-keys button,.tl-key,.nq-keys button')].filter(vis); const bad = ks.find((e) => { const h = Math.round(e.getBoundingClientRect().height); return h !== 54 && h !== 48; }); if (bad) add('输入框不齐', name(bad), `数字键高 ${Math.round(bad.getBoundingClientRect().height)}（应该是 54，矮屏 48）`, bad.textContent); }
+  // 字号：一页里用到几档（画在图上的艺术字也算，所以放得宽）
+  const sizes = new Map();
+  for (const e of seen) { if (!vis(e)) continue; const f = Math.round(parseFloat(getComputedStyle(e).fontSize) * 2) / 2; sizes.set(f, (sizes.get(f) || 0) + 1); }
+  if (sizes.size > MAXFS) add('字号太杂', name(top.querySelector('.page,.modal,.pc-sheet') || top), `${sizes.size} 档：${[...sizes.keys()].sort((a, b) => a - b).join(' ')}`, '');
+  // 给「全站盘点」用：每个输入框、每个大按钮长什么样
+  const inv = [];
+  for (const e of boxes) { const l = look(e); const c = getComputedStyle(e); inv.push(['框', name(e), `高${l.h} 圆角${l.rad} 边${l.bw} 字${l.fs} 边色${c.borderTopColor.replace(/\s/g, '')}`]); }
+  for (const b of top.querySelectorAll('.btn,.pc-btn')) { if (!vis(b)) continue; const c = getComputedStyle(b); const r = b.getBoundingClientRect(); inv.push(['钮', `.${(typeof b.className === 'string' ? b.className : '').trim().split(/\s+/).filter((x) => /^(btn|sun|ghost|red|link|small|mini|big|wide|pc-btn)$/.test(x)).join('.')}`, `高${Math.round(r.height)} 字${Math.round(parseFloat(c.fontSize))} 粗${c.fontWeight}`]); }
+  for (const b of top.querySelectorAll('.switch,.seg,.stepper,.pc-step,.chip,.pill,.tag')) { if (!vis(b)) continue; const c = getComputedStyle(b); const r = b.getBoundingClientRect(); inv.push(['件', `.${cls(b)}`, `高${Math.round(r.height)} 字${Math.round(parseFloat(c.fontSize))} 圆角${Math.round(parseFloat(c.borderTopLeftRadius))}`]); }
+  return { out, texts, btns, sizes: sizes.size, boxes: boxes.length, inv };
 }
 
 // 自检用的坏东西：每种一个
 const BROKEN = `const d=document.createElement('div');d.style.cssText='position:fixed;left:10px;top:100px;width:300px;height:300px;z-index:99;background:#fff';
-d.innerHTML='<button class="t-square" style="width:90px;height:44px;border:0;border-radius:0;background:#866">x</button><div class="modal" style="position:relative"><button class="m-x" style="top:60px;right:0">x</button><div class="t-head" style="display:flex;height:30px">x</div></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><p class="t-small" style="font-size:9px;color:#000">太小的字</p><p class="t-pale" style="font-size:14px;color:#ccc">太淡的字</p><button class="t-tap" style="width:20px;height:20px;padding:0;min-height:0"></button><div class="t-wood" style="width:90px;height:60px;border:9px solid;border-image:url(/sprites/ui/panel9.webp) 30"><div class="t-wood2" style="width:40px;height:30px;border:5px solid;border-image:url(/sprites/ui/panel9.webp) 30"></div></div><div class="t-wide" style="width:600px;height:9px"></div><style>.t-spill::after{content:"";position:absolute;inset:-5px}</style><div style="position:relative;width:80px;height:60px"><button class="t-spill" style="position:static;width:60px;height:50px">按</button></div><img src="/sprites/没有这张图.webp">';
+d.innerHTML='<button class="t-btn btn" style="height:50px;font-size:15px">奇怪的按钮</button><input class="t-box" style="height:30px;border-radius:3px;font-size:13px"><button class="t-square" style="width:90px;height:44px;border:0;border-radius:0;background:#866">x</button><div class="modal" style="position:relative"><button class="m-x" style="top:60px;right:0">x</button><div class="t-head" style="display:flex;height:30px">x</div></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><p class="t-small" style="font-size:9px;color:#000">太小的字</p><p class="t-pale" style="font-size:14px;color:#ccc">太淡的字</p><button class="t-tap" style="width:20px;height:20px;padding:0;min-height:0"></button><div class="t-wood" style="width:90px;height:60px;border:9px solid;border-image:url(/sprites/ui/panel9.webp) 30"><div class="t-wood2" style="width:40px;height:30px;border:5px solid;border-image:url(/sprites/ui/panel9.webp) 30"></div></div><div class="t-wide" style="width:600px;height:9px"></div><style>.t-spill::after{content:"";position:absolute;inset:-5px}</style><div style="position:relative;width:80px;height:60px"><button class="t-spill" style="position:static;width:60px;height:50px">按</button></div><img src="/sprites/没有这张图.webp">';
 document.body.querySelector('#view').append(d);setTimeout(()=>{throw new Error('自检报错')},0)`;
 
 // ---------- 起服务、起浏览器 ----------
@@ -384,10 +487,10 @@ const root = await conn((await (await fetch(`http://127.0.0.1:${cport}/json/vers
 
 // 假存档：全解锁用「体验包」；新孩子什么都没有
 const now = Date.now(); const day = new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10); /* 和游戏一样按这台机器的时区算：GitHub 是伦敦时间，写死 +8 的话北京 0～8 点就对不上（12-27） */
-const { NEWS } = await import('../public/js/changelog.js');
+const { NEWS } = await import('../public/js/changelog.js'); const { ownArt } = await import('../public/js/redraw.js');
 function seed(v) {
   if (v.fresh) return 'if(!sessionStorage.s){sessionStorage.s=1;localStorage.clear()}';
-  const values = { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, zombieBlockShop: true, familyNight: 5 };
+  const values = { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, familyNight: 5 };
   const kid = (nickname, avatar) => ({ createdAt: now - 9e8, nickname, avatar, birthday: '', grade: v.grade, gender: 'boy', agreedRules: { values, at: now }, updatedAt: now, battleDeck: ['pea'] });
   const events = v.full ? [{ id: 'a', ts: now - 36e5, day, device: '自测', kid: 'k1', sun: 99999, type: 'testpack', label: '体验包' }] : [];
   const state = { version: 1, profile: null, kids: { k1: kid('测试豆', 'pea'), k2: kid('小测', 'sunflower') }, settings: { _at: { pinHash: 1 }, pinHash: '3daef02a', updatedAt: 1 }, events };
@@ -397,14 +500,15 @@ function seed(v) {
 // GitHub 的机器慢（12-26）：等的时间都翻倍
 const K = process.env.CI ? 2 : 1;
 const HELP = `(async()=>{window.S=(n)=>new Promise(r=>setTimeout(r,n*${K}));window.C=await import('/js/learn/card.js');
-window.closeAll=async()=>{for(let i=0;i<12;i++){const m=[...document.querySelectorAll('.modal-bg')].pop();if(!m)break;(m.querySelector('.cp-back,[data-a="ok"],[data-a="no"],[data-h="ok"],.m-x')||m.querySelector('button'))?.click();await S(330)}};
+window.closeAll=async()=>{for(let i=0;i<12;i++){const m=[...document.querySelectorAll('.modal-bg')].pop();if(!m)break;(m.querySelector('.cp-back,[data-a="close"],[data-r="no"],[data-a="ok"],[data-a="no"],[data-h="ok"],.m-x')||m.querySelector('button'))?.click();await S(330)}};
 window.q=(s)=>{const e=document.querySelector(s);if(!e)throw new Error('找不到 '+s);e.click()};window.tabTo=(k)=>q('#tabbar [data-tab="'+k+'"]');
 window.go=(k,sec)=>{const b=document.createElement('button');if(sec)b.dataset[{study:'studysec',me:'mesec'}[k]||'shopsec']=sec;else b.dataset.go=k;document.querySelector('#view').append(b);b.click();b.remove()};
 window.tapT=(s)=>{const b=[...document.querySelectorAll('#view button')].find(x=>x.textContent.trim().startsWith(s));if(!b)throw new Error('找不到按钮「'+s+'」');b.click()};return 1})()`;
 
 // --size=853x867,768x1024：换成这几种屏幕看（平板、电脑窗口），截图名字前面带尺寸
 const size = args.find((a) => a.startsWith('--size='))?.slice(7);
-if (size) VIEWS.splice(0, VIEWS.length, ...size.split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { ...ALLV, key: s, w, h, split: size.includes(",") ? 1 : 3 }; }));
+if (size) VIEWS.splice(0, VIEWS.length, ...size.split(',').flatMap((s) => { const [w, h] = s.split('x').map(Number); const v = { key: s, w, h, split: size.includes(',') ? 1 : 3 }; return [{ ...ALLV, ...v }, ...(only.some((k) => KID_PAGES[k]) ? [{ ...KIDV, ...v }] : [])]; }));
+const MAXFS = Number(process.env.MAXFS) || 12; /* 现在最多的一页 12 档，先卡住不许再多；目标是收到 9 */ const STATS = args.includes('--stats'); const stat = []; const inv = new Map();
 const found = new Map(); const total = { pages: 0, texts: 0, btns: 0 };
 const note = (view, page, x) => { const k = `${x.kind}|${x.sel}`; if (!found.has(k)) found.set(k, { ...x, n: 0, at: new Set() }); const f = found.get(k); f.n++; f.at.add(`${page}（${view}）`); };
 
@@ -416,6 +520,7 @@ async function run(v, pages) {
   const js = async (e) => { const r = await t.cmd('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); last = r.exceptionDetails?.exception?.description || ''; return r.result?.value; };
   t.on((d) => {
     if (d.method === 'Runtime.exceptionThrown') note(v.key, page, { kind: '报错', sel: (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).split('\n').slice(0, 2).join(' '), val: '', text: '' });
+    if (d.method === 'Network.requestWillBeSent') { const u = new URL(d.params.request.url).pathname; if (u.startsWith('/sprites/') && ownArt(u) !== u) note(v.key, page, { kind: '老图', sel: `还在用 ${u}`, val: '换成 redraw.js 的 ownArt(地址)', text: '' }); }
     if (d.method === 'Network.responseReceived' && d.params.response.status >= 400 && !/\/api\//.test(d.params.response.url)) note(v.key, page, { kind: '报错', sel: `打不开 ${decodeURI(new URL(d.params.response.url).pathname)}`, val: d.params.response.status, text: '' });
   });
   await Promise.all(['Page', 'Runtime', 'Network'].map((x) => t.cmd(`${x}.enable`)));
@@ -423,7 +528,7 @@ async function run(v, pages) {
   await t.cmd('Page.addScriptToEvaluateOnNewDocument', { source: seed(v) });
   // 打开网页、关掉开头的弹框；记下这时 body 里有哪几块
   const open = async () => {
-    await t.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/?nosync` });
+    await t.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/?nosync${v.real ? '&real' : ''}` });
     for (let i = 0; i < 80 && !(await js(`!!document.querySelector('${v.fresh ? '#f-nick' : '.pk-card,#tabbar button'}')`)); i++) await sleep(100);
     await js(`document.querySelector('.pk-card')?.click()`); await sleep(900); await js(HELP); if (v.nav) await js(`document.documentElement.style.setProperty('--nav-h', '${v.nav}px')`); await js('closeAll()'); await sleep(500); await js('closeAll()');
     await js(`window.__base=new Set(document.body.children)`);
@@ -440,7 +545,7 @@ async function run(v, pages) {
     await js(`Promise.race([Promise.all(document.getAnimations().filter((a)=>Number.isFinite(a.effect?.getComputedTiming().endTime)&&a.playState==='running').map((a)=>a.finished.catch(()=>0))).then(()=>1),new Promise((r)=>setTimeout(r,4000))])`);
     await js(`document.querySelectorAll('.confetti,.toast').forEach((x) => x.remove())`);
     if (SHOTS) { const s = await t.cmd('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); if (s.data) fs.writeFileSync(path.join(SHOTS, `${v.key}-${k}.jpg`), Buffer.from(s.data, 'base64')); }
-    const r = await js(`(${probe})(${v.tap || 44})`);
+    const r = await js(`(${probe})(${v.tap || 44}, ${MAXFS})`); if (r && STATS) { stat.push([r.sizes, `${v.key}-${k}`]); for (const [t, n, l] of r.inv) { const key = `${t} ${n} ｜ ${l}`; if (!inv.has(key)) inv.set(key, new Set()); inv.get(key).add(k); } }
     if (!r) { note(v.key, k, { kind: '报错', sel: `没量成：${last || '超时'}`, val: '', text: '' }); continue; }
     total.pages++; total.texts += r.texts; total.btns += r.btns;
     for (const x of r.out) note(v.key, k, x);
@@ -487,6 +592,10 @@ async function slowRun(ms, names) {
 const slow = args.find((a) => a.startsWith('--slow'));
 if (slow) { const n = await slowRun(Number(slow.split('=')[1]) || 700, only.length ? only : Object.keys(SLOW)); console.log(n ? `✗ ${n} 个入口有问题` : '✓ 每个入口等的时候都有加载页'); process.exit(n ? 1 : 0); }
 
+// --load[=毫秒] [入口…]：加载页过了以后第一屏的图齐不齐（scripts/check-load.mjs）；--late：图一直下不来时多久放行
+const load = args.find((a) => /^--(load|late)(=|$)/.test(a));
+if (load) { const { loadRun } = await import('./check-load.mjs'); const late = load.startsWith('--late'); const n = await loadRun({ root, conn, cport, port, V: VIEWS[0], seed, dir: path.join(ROOT, 'scripts/mini-test/out/ui'), ROOT, lag: Number(load.split('=')[1]) || 700, only, table: args.includes('--table'), late }); console.log(n ? `✗ ${n} 处有问题` : late ? '✓ 图下不来也都放行了' : '✓ 每个入口：加载页一消失，第一屏的图都在'); stop(); process.exit(n ? 1 : 0); }
+
 const t0 = Date.now();
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const bad = only.filter((k) => !PAGES[k]);
@@ -497,12 +606,13 @@ await Promise.all(jobs);
 
 // ---------- 结果 ----------
 if (SELF) {
-  const want = [['报错', '自检报错'], ['报错', '没有这张图'], ['字太小', 't-small'], ['字太淡', 't-pale'], ['难点中', 't-tap'], ['木框套', 't-wood2'], ['超出屏幕', 't-wide'], ['点击跑偏', 't-spill'], ['卡片挤', 't-paper'], ['没对齐', 't-head'], ['方按钮', 't-square']];
+  const want = [['报错', '自检报错'], ['报错', '没有这张图'], ['字太小', 't-small'], ['字太淡', 't-pale'], ['难点中', 't-tap'], ['木框套', 't-wood2'], ['超出屏幕', 't-wide'], ['点击跑偏', 't-spill'], ['卡片挤', 't-paper'], ['没对齐', 't-head'], ['方按钮', 't-square'], ['按钮不齐', 't-btn'], ['输入框不齐', 't-box']];
   const miss = want.filter(([k, n]) => ![...found.values()].some((x) => x.kind === k && x.sel.includes(n)));
   for (const [k, n] of want) console.log(`${miss.some((m) => m[1] === n) ? '✗ 没抓到' : '✓ 抓到了'} ${k}（${n}）`);
   stop(); await sleep(300); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); process.exit(miss.length ? 1 : 0);
 }
-const KINDS = ['报错', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮'];
+const KINDS = ['报错', '老图', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮', '输入框不齐', '按钮不齐', '字号太杂'];
+if (STATS) { console.log('—— 全站盘点：输入框、按钮、小零件各有几种样子 ——'); for (const [k, at] of [...inv].sort((a, b) => a[0].localeCompare(b[0], 'zh'))) console.log(`  ${k} × ${at.size} 页（${[...at].slice(0, 3).join(' ')}）`); stat.sort((a, b) => b[0] - a[0]); console.log('字号档数最多的 25 页：' + stat.slice(0, 25).map(([n, k]) => `${k} ${n}`).join('、')); const h = {}; for (const [n] of stat) h[n] = (h[n] || 0) + 1; console.log('档数分布：' + Object.entries(h).map(([k, n]) => `${k}档×${n}`).join(' ')); }
 const why = (x) => ALLOW.find(([k, s]) => k === x.kind && x.sel.includes(s));
 let fail = 0; let kept = 0;
 for (const kind of KINDS) {

@@ -80,7 +80,7 @@ export function initEnd(BF) {
       ${starsHtml}
       ${bits.length ? `<div class="br-sub">${bits.join('<i>·</i>')}</div>` : ''}
       ${chestLine()}
-      ${won ? '' : `<div class="br-tip">${uiIcon('spark', 16)}<span>${battleTip()}</span></div>`}
+      ${won ? '' : tipHtml()}
       ${hasLoot ? `<div class="br-chest"><div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst.webp" alt="" draggable="false"><img class="exr-chest shake" src="/sprites/icons/chest_${box}_closed.webp" alt="" draggable="false"></div></div>` : ''}
       <div class="br-foot">${hasLoot ? artBtn('yellow', '打开宝箱', 'data-a="open"') : endBtns()}</div>`, won ? 'won' : 'lost');
   }
@@ -116,17 +116,18 @@ export function initEnd(BF) {
     const n = 18;
     for (let i = 1; i <= n; i++) setTimeout(() => { if (el.isConnected) el.textContent = String(Math.round((to * i) / n)); }, delay + (ms * i) / n);
   }
-  // 输了给一句建议：漏过去的多是飞的 → 带能打天上的；坑没种满 → 多选新植物；有卡等级低 → 去升级
+  // 输了给一句建议：最多 12 个字 + 一个直接过去的按钮（2.30）。go：deck 换卡组，其余是要升级的那张卡
   function battleTip() {
     const canAir = slots.some((x) => x.plant?.role.air);
-    if (leaked.fly >= Math.max(2, leaked.walk) && !canAir) return '漏过去的多是飞着的僵尸。带上星星镖、玉米这类「远程 / 弹射」的卡，它们打得到天上的。';
-    if (leaked.boss && !leaked.walk && !leaked.fly) return 'Boss 太硬了。升级时多选「强化」，或者带上对 Boss 伤害高的卡。';
-    const nP = slots.filter((x) => x.plant).length;
-    if (nP < 4) return `场上才 ${nP} 株植物。升级时多选「新植物」，植物越多守得越稳。`;
     const low = deck.filter((k) => PLANTS[k]).sort((a, b) => (d0.plantLevels[a] || 1) - (d0.plantLevels[b] || 1))[0];
-    if (low && (d0.plantLevels[low] || 1) < 6) return `${PLANTS[low].name}才 Lv.${d0.plantLevels[low] || 1}，去「收藏」里升几级再来。`;
-    return '换个羁绊组合试试：卡组里凑齐羁绊，开局就有加成。';
+    const card = low && (d0.plantLevels[low] || 1) < 20 ? { go: low, btn: '去升级' } : { go: 'deck', btn: '换卡组' };
+    if (leaked.fly >= Math.max(2, leaked.walk) && !canAir) return { t: '带一株能打天上的', go: 'deck', btn: '换卡组' };
+    if (leaked.boss && !leaked.walk && !leaked.fly) return { t: 'Boss 太硬，先升升级', ...card };
+    if (slots.filter((x) => x.plant).length < 4) return { t: '多选几株新植物', go: 'deck', btn: '换卡组' };
+    if (low && (d0.plantLevels[low] || 1) < 6) return { t: `${PLANTS[low].name.length <= 4 ? PLANTS[low].name : '有张卡'}才 ${d0.plantLevels[low] || 1} 级`, go: low, btn: '去升级' };
+    return { t: '凑一组羁绊再来', go: 'deck', btn: '换卡组' };
   }
+  const tipHtml = () => { const x = battleTip(); return `<div class="br-tip"><b>${x.t}</b><button class="btn small sun" data-a="tip" data-go="${x.go}">${x.btn}</button></div>`; };
   function cleanup() {
     BF.finished = true;
     if (link) link.stop();

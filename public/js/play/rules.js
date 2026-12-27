@@ -10,25 +10,25 @@ export const SUN_NEW = 2; export const SUN_WIN = 5; // 第一次过一关、棋�
 // need：解锁要过关几组题；per：一局里连着玩几关；levels：一共几关（棋类是对手几档）；zones：每 10 关一段，这一段叫什么（12-26 加的关，一段换一种地形或规矩；旧关的样子不能动，孩子的进度跟着关号走）；two：能面对面两个人下
 //   page：挑关页一次放几关（没写是 10）；from：三年级以上直接从第几关开始，前面的想玩随时能回去；rnd：每次碰到的不一样，抢占领时大家一样；keep：没打完能接着打，不用再花一局
 export const GAMES = [
-  { key: 'tank', name: '坦克大战', sub: '守住花盆', cat: 'act', need: 3, per: 2, levels: 60, boss: 5, zones: ['', '', '河谷', '丛林', '砖城', '铁甲大军'] },
+  { key: 'tank', name: '花盆守卫队', sub: '守住花盆', cat: 'act', need: 3, per: 2, levels: 60, boss: 5, zones: ['', '', '河谷', '丛林', '砖城', '铁甲大军'] },
   { key: 'run', name: '花园突击队', sub: '边跑边打，救伙伴', cat: 'act', need: 5, per: 1, levels: 50, boss: 5, zones: ['', '山坡', '后山', '夜袭', '火山口'] },
-  { key: 'snow', name: '雪球兄弟', sub: '滚雪球撞飞小怪', cat: 'act', need: 5, per: 3, levels: 50, boss: 10, zones: ['', '', '飞鱼谷', '滚石坡', '火山口'] },
-  { key: 'bomb', name: '樱桃炸弹人', sub: '放炸弹，快躲开', cat: 'act', need: 3, per: 2, levels: 50, boss: 10, zones: ['', '', '开阔地', '石阵', '木箱山'] },
-  { key: 'pac', name: '吃豆豆', sub: '吃光豆子躲小鬼', cat: 'act', need: 3, per: 2, levels: 50, boss: 10, zones: ['', '', '岔路多', '绕远路', '两颗大力豆'] },
+  { key: 'snow', name: '滚滚雪球', sub: '滚雪球撞飞小怪', cat: 'act', need: 5, per: 3, levels: 50, boss: 10, zones: ['', '', '飞鱼谷', '滚石坡', '火山口'] },
+  { key: 'bomb', name: '樱桃砰砰', sub: '放炸弹，快躲开', cat: 'act', need: 3, per: 2, levels: 50, boss: 10, zones: ['', '', '开阔地', '石阵', '木箱山'] },
+  { key: 'pac', name: '豆园迷宫', sub: '吃光豆子躲小虫', cat: 'act', need: 3, per: 2, levels: 50, boss: 10, zones: ['', '', '岔路多', '绕远路', '两颗大力豆'] },
   { key: 'mush', name: '蘑菇跑跑', sub: '踩怪顶砖，跑到旗子', cat: 'act', need: 5, per: 2, levels: 50, boss: 10, zones: ['', '', '风车村', '怪排队', '大冒险'] },
-  { key: 'plane', name: '飞机大战', sub: '造飞机，打大 Boss', cat: 'act', need: 3, per: 2, levels: 50, boss: 5, zones: ['麦田和泳池', '沙海和月光林', '恐龙谷和雷雨云', '荆棘园和深海', '冥殿和熔岩'] },
+  { key: 'plane', name: '花园飞行队', sub: '造飞机，打大 Boss', cat: 'act', need: 3, per: 2, levels: 50, boss: 5, zones: ['麦田和泳池', '沙海和月光林', '恐龙谷和雷雨云', '荆棘园和深海', '冥殿和熔岩'] },
   // 第二辑（12-26）：wide 是平板横着拿时画面铺满
-  { key: 'moto', name: '花园摩托', sub: '挤下僵尸车手', cat: 'act', need: 5, per: 2, levels: 50, boss: 5, wide: true, zones: ['花田和海边', '沙漠和雪山', '夜城和花田夜路', '海边和沙漠夜路', '雪山夜路和车队老家'] },
+  { key: 'moto', name: '花园摩托', sub: '挤下怪物车手', cat: 'act', need: 5, per: 2, levels: 50, boss: 5, wide: true, zones: ['花田和海边', '沙漠和雪山', '夜城和花田夜路', '海边和沙漠夜路', '雪山夜路和车队老家'] },
   { key: 'race', name: '极速赛车', sub: '漂移超车抢第一', cat: 'act', need: 5, per: 2, levels: 50, boss: 5, wide: true, zones: ['大弯道', '坡顶起飞', '夜里急弯', '雪地沙地', '高手来了'] },
   { key: 'hill', name: '登山越野车', sub: '翻山越岭别翻车', cat: 'act', need: 3, per: 3, levels: 50, boss: 10, wide: true, zones: ['果园山坡', '沙漠', '雪山', '丛林', '月亮'] },
-  { key: 'duo', name: '冰火兄弟', sub: '两个一起走到门口', cat: 'act', need: 3, per: 2, levels: 40, two: true, wide: true, zones: ['踏板和门', '箱子和升降台', '风口和拉杆门', '化冰和灭火'] },
-  { key: 'dig', name: '挖洞淘金', sub: '挖坑困住坏蛋，拿光金子', cat: 'act', need: 3, per: 3, levels: 50, wide: true, zones: ['梯子和挖坑', '单杠和硬石头', '假地板', '钥匙和门', '偷金子的田鼠'] },
+  { key: 'duo', name: '辣椒和冰豆', sub: '两个一起走到门口', cat: 'act', need: 3, per: 2, levels: 40, two: true, wide: true, zones: ['踏板和门', '箱子和升降台', '风口和拉杆门', '化冰和灭火'] },
+  { key: 'dig', name: '坚果挖洞', sub: '挖坑困住坏蛋，拿光金子', cat: 'act', need: 3, per: 3, levels: 50, wide: true, zones: ['梯子和挖坑', '单杠和硬石头', '假地板', '钥匙和门', '偷金子的田鼠'] },
   { key: 'bridge', name: '造桥', sub: '搭座桥，让小车开过去', cat: 'mind', need: 1, per: 3, levels: 20, wide: true, zones: ['果园小溪', '沙漠峡谷'] },
   { key: 'pipe', name: '接水管', sub: '转一转，让水流到花盆', cat: 'mind', need: 1, per: 3, levels: 60, zones: ['小水管', '三岔口', '三个花盆', '两种颜色', '转不动的管子', '大水管'] },
   { key: 'jump', name: '一路往上跳', sub: '踩着往上跳，看谁跳得高', cat: 'fun', need: 1, per: 2, levels: 30, zones: ['果园上空', '云上面', '星空'] },
   { key: 'high', name: '盖高楼', sub: '一层一层叠，别歪了', cat: 'fun', need: 1, per: 2, levels: 30, zones: ['草地上', '海边大风', '雪地里'] },
   { key: 'bubble', name: '泡泡射手', sub: '三个同色就消', cat: 'fun', need: 1, per: 2, levels: 80, zones: ['', '', '', '花样泡泡', '花样泡泡', '花样泡泡', '花样泡泡', '花样泡泡'] },
-  { key: 'gold', name: '黄金矿工', sub: '甩钩子抓金子', cat: 'fun', need: 1, per: 3, levels: 50, zones: ['', '', '石头山', '老鼠洞', '藏宝洞'] },
+  { key: 'gold', name: '钩钩挖宝', sub: '甩钩子抓金子', cat: 'fun', need: 1, per: 3, levels: 50, zones: ['', '', '石头山', '老鼠洞', '藏宝洞'] },
   { key: 'brick2', name: '打砖块', sub: '接住球，打光砖', cat: 'fun', need: 1, per: 2, levels: 60, zones: ['', '', '拼图画', '拼图画', '拼图画', '对称花样'] },
   { key: 'slice', name: '切水果', sub: '切得越碎分越高', cat: 'fun', need: 1, per: 3, levels: 45, zones: ['', '', '排队来', '中间喷', '两边飞'] },
   { key: 'snake', name: '贪吃蛇', sub: '越吃越长别撞上', cat: 'fun', need: 1, per: 2, levels: 50, zones: ['', '', '四个房间', '柱子林', '回廊'] },
@@ -44,6 +44,8 @@ export const GAMES = [
   { key: 'jungle', name: '斗兽棋', sub: '大吃小，鼠吃象', cat: 'chess', need: 1, per: 1, levels: 5, two: true },
 ];
 export const GAME = Object.fromEntries(GAMES.map((g) => [g.key, g]));
+// 摆不摆出来（12-28）：默认全部摆出来，新加的也是；家长关掉的才没有，进度都留着（用户定）
+export const miniOn = (k, p) => S.settings(p.kid).miniSet[k] !== false;
 
 // 能玩到第几关：过了的下一关；写了 from 的，三年级以上从那一关开始就都开着
 export const topOf = (k, best = 0, grade = 0) => Math.min(GAME[k].levels, Math.max(best + 1, GAME[k].from && grade >= 3 ? GAME[k].from : 1));
@@ -76,7 +78,7 @@ export const goGame = (g, o = {}) => add(`mg:go:${g}`, o, `小游戏屋：玩${G
 //   有装备的几个游戏（gear.js）：用自己的装备过的关只算过关，不算占领（记录带 gear: true）；抢占领时大家用同一套
 const beats = (a, b) => !b || (a.s !== b.s ? a.s > b.s : a.t !== b.t ? a.t < b.t : a.ts < b.ts);
 export function board() {
-  const own = {}; const all = S.kids().map((k) => { const p = playState(k.id); return { id: k.id, name: k.nickname, real: p.real, prog: p.prog, rec: {}, fair: {}, per: {}, last: 0, open: p.real.size, lv: 0, flag: 0 }; });
+  const own = {}; const all = S.rankKids().map((k) => { const p = playState(k.id); return { id: k.id, name: k.nickname, real: p.real, prog: p.prog, rec: {}, fair: {}, per: {}, last: 0, open: p.real.size, lv: 0, flag: 0 }; });
   for (const k of all) for (const e of S.derive(k.id).events) { if (e.type !== 'rdup' || !/^mg:(end|go):/.test(e.key)) continue; const [, act, g] = e.key.split(':'); k.last = Math.max(k.last, e.ts); if (act !== 'end' || !e.win || e.two || !GAME[g]) continue; const id = `${g}:${e.lv}`; const r = { id: k.id, g, lv: e.lv, s: e.score || 0, t: e.t || Infinity, ts: e.ts }; if (beats(r, k.rec[id])) k.rec[id] = r; if (!e.gear && !e.seen && beats(r, k.fair[id])) k.fair[id] = r; }
   for (const k of all) for (const [id, r] of Object.entries(k.rec)) { k.lv++; (k.per[r.g] ||= { lv: 0, flag: 0 }).lv++; const f = k.fair[id]; if (f && beats(f, own[id])) own[id] = f; }
   for (const r of Object.values(own)) { const k = all.find((x) => x.id === r.id); k.flag++; k.per[r.g].flag++; }
@@ -100,6 +102,6 @@ export function endGame(g, { lv, win, score = 0, two = false, t = 0, parts = 0, 
   const st = playState(); const chess = GAME[g].cat === 'chess'; const sun = !win || (two && chess) ? 0 : chess ? (st.won.has(g) ? 0 : SUN_WIN) : (GAME[g].from ? !wonLv(g, lv) : lv > (st.best[g] || 0)) ? SUN_NEW : 0; // 从中间开始的，回头过前面的关也给
   const was = win && !two ? board().own[`${g}:${lv}`] : null; const kid = S.currentKid();
   add(`mg:end:${g}`, { lv, win: !!win, score: Math.round(score), ...(t ? { t: Math.round(t * 10) / 10 } : {}), ...(two ? { two: true } : {}), ...(parts ? { parts } : {}), ...(gear ? { gear: true } : {}), ...(win && b ? { b, star } : {}), ...(seen ? { seen: true } : {}) }, `${GAME[g].name}：${win ? '过了' : '没过'}第 ${lv} ${chess ? '档' : '关'}`);
-  if (sun) S.addEvent({ type: 'bonus', kind: 'mg', label: chess ? `${GAME[g].name}：今天第一次赢` : `${GAME[g].name}：第一次过第 ${lv} 关`, sun });
-  return { sun, own: win && !two ? (seen ? (S.kids().length > 1 ? { mine: false, text: '比最省的桥更省，才能占领' } : null) : gear ? (S.kids().length > 1 ? { mine: false, text: '想占领这一关，选「抢占领」再打' } : null) : sayOwn(g, lv, was, kid)) : null };
+  const give = S.gameSunOf(sun); if (give) S.addEvent({ type: 'bonus', kind: 'mg', label: chess ? `${GAME[g].name}：今天第一次赢` : `${GAME[g].name}：第一次过第 ${lv} 关`, sun: give });
+  return { sun: give, own: win && !two ? (seen ? (S.rankKids().length > 1 ? { mine: false, text: '比最省的桥更省，才能占领' } : null) : gear ? (S.rankKids().length > 1 ? { mine: false, text: '想占领这一关，选「抢占领」再打' } : null) : sayOwn(g, lv, was, kid)) : null };
 }

@@ -1,11 +1,12 @@
 // 课堂内容总表（2026-12-02）：数学 1～5 年级、英语 1～5 年级、语文 1～5 年级
 // 网页版用 import('./learn/index.js') 按需加载；小程序里这个目录是分包 learn（scripts/sync-web.mjs 处理），用 require.async 加载
 // 单元 id：数学 1a1（年级 + 上 a / 下 b + 第几单元）；英语 e1a1；语文 c1a1
-import { GUIDE_ASK } from './math4.js';
+import { GUIDE_ASK as ASK4 } from './math4.js';
+import { GUIDES } from './guides.js';
 import { pick, shuffle } from './util.js';
 import { TOOL_TYPES } from './tools.js';
 export { QX } from './qx.js';
-export { GUIDE_ASK };
+export const GUIDE_ASK = { ...ASK4, ...Object.fromEntries(Object.entries(GUIDES).map(([id, g]) => [id, g[2].map(([at, q, opts]) => ({ at, q, opts }))])) }; // 难点讲解里的提问，第一个选项是对的
 export { sprintQ } from './mathx.js';
 export { openSprint } from './sprint.js';
 export { diagnose } from './diag.js'; // 填数题错在哪一步
@@ -14,6 +15,7 @@ export { TOOL_GENS, toolDemo, GUIDE_TOOL } from './tools.js';
 // 中文读题（2026-12-08，zhvoice.js）
 import * as ZH from './zhvoice.js'; // 小程序编译器不一定认 export * as，分两句写
 export { ZH };
+export { LOW_HINT, LOW_TELL } from './low-hint.js'; // 一、二年级答错时的短提示
 import { SUBJECTS, unitById, gradeOf, bookOf, unitsOf } from './units.js';
 export { SUBJECTS, unitById, gradeOf, bookOf, unitsOf };
 

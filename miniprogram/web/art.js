@@ -1,10 +1,12 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 import { screen, Image } from '../dom/globals.js';
-// 原创卡通植物和僵尸（SVG），不使用任何原版素材
+// 卡通植物和怪物（SVG），都是自己画的
 // 「零件式」画法：身体形状 + 配色 + 配件自由组合，60 种植物风格统一又各有特点
 // 立体感来自：径向渐变 + 粗描边 + 高光 + 地面阴影
 
+import { ownArt } from './redraw.js';
 import { query } from './platform.js';
+import { watchImg } from './loading.js';
 import { SKINS, SKIN_THEMES, SKIN_V3, SKIN_V3_KIDS, SKIN_V3_READY, PLANTS, CARD_SKILLS, CARD_SKILL_OF_BODY, RARITY_TAG, HIDDEN_PLANTS, GAME_PLANTS, ZTYPES, ADV_BOSS2 } from './data.js';
 
 // 渐变 id 要全页唯一：带随机前缀，即使同一页面里有多份图也不会串色
@@ -336,415 +338,43 @@ const SKIN_ACC = {
   mini_crown: (a) => `<g transform="translate(${a.cx} ${a.top - 2})"><path d="M-12 4 L-14 -10 L-6 -3 L0 -14 L6 -3 L14 -10 L12 4Z" fill="#ffd700" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><circle cy="-2" r="2.4" fill="#e53935"/></g>`,
 };
 
-// ---- 联动皮肤的零件（自己画的植物版本，不用官方图片） ----
-
-// 小宝石（菱形，带高光）
-const gemAt = (x, y, r, c) => `<path d="M${x} ${y - r} L${x + r * 0.8} ${y} L${x} ${y + r} L${x - r * 0.8} ${y}Z" fill="${c}" stroke="${OUT}" stroke-width="1.4" stroke-linejoin="round"/><path d="M${x - r * 0.2} ${y - r * 0.5} l${r * 0.3} ${r * 0.4}" stroke="#fff" stroke-width="1"/>`;
-// 头两侧的竖条纹（奥特曼身上的配色条）
-const sideStripes = (a, c) => [-1, 1].map((d) => { const dd = `M${a.cx + d * 12} ${a.top + 4} Q${a.cx + d * 22} ${a.eye} ${a.cx + d * 14} ${a.eye + 22}`; return `<path d="${dd}" stroke="${OUT}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>`; }).join('');
-
-// 魂环：一圈圈发光的环绕着植物，后半圈画在植物后面，前半圈画在前面，看起来像在环绕
-const RING_RX = 38;
-const ringY = (i) => 93 - i * 14; // 从脚下往上，一圈比一圈高
-const ringArc = (a, y, c, half) => {
-  const d = `M${a.cx - RING_RX} ${y} A${RING_RX} 6.5 0 0 ${half === 'back' ? 1 : 0} ${a.cx + RING_RX} ${y}`;
-  return `<path d="${d}" stroke="${c}" stroke-width="6" fill="none" opacity=".28"/><path d="${d}" stroke="${c}" stroke-width="2.6" fill="none"/><path d="${d}" stroke="#fff" stroke-width=".9" fill="none" opacity=".6"/>`;
-};
-const rings = (colors) => ({
-  back: (a) => colors.map((c, i) => ringArc(a, ringY(i), c, 'back')).join(''),
-  front: (a) => colors.map((c, i) => ringArc(a, ringY(i), c, 'front')).join(''),
-});
-const RINGS = {
-  ring100: rings(['#ffd23f', '#ffd23f']),
-  ring1000: rings(['#ffd23f', '#ffd23f', '#a259ff', '#a259ff']),
-  ring10000: rings(['#ffd23f', '#a259ff', '#a259ff', '#2a2233', '#2a2233']),
-  ring100000: rings(['#a259ff', '#a259ff', '#2a2233', '#2a2233', '#ff2d2d']),
-};
+// ---- 日常装扮、江湖冒险的零件（图没下到时顶着用） ----
 
 // 画在植物后面的零件
 const SKIN_BACK = {
   cape: (a) => `<path d="M${a.cx - 20} ${a.top + 22} Q${a.cx - 34} ${a.top + 60} ${a.cx - 26} 94 L${a.cx + 26} 94 Q${a.cx + 34} ${a.top + 60} ${a.cx + 20} ${a.top + 22}Z" fill="#c62828" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/>`,
   // 剑背在身后：剑柄从右肩上方露出来，剑尖从左下方露出来
   sword: (a) => `<g transform="rotate(40 ${a.cx} 52)"><rect x="${a.cx - 3}" y="-4" width="6" height="15" rx="2" fill="#6d3b1a" stroke="${OUT}" stroke-width="1.6"/><circle cx="${a.cx}" cy="-6" r="3.4" fill="#ffd23f" stroke="${OUT}" stroke-width="1.4"/><rect x="${a.cx - 11}" y="11" width="22" height="5" rx="2" fill="#b8862b" stroke="${OUT}" stroke-width="1.6"/><path d="M${a.cx - 3.5} 16 H${a.cx + 3.5} V94 L${a.cx} 101 L${a.cx - 3.5} 94Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/></g>`,
-  // 八蛛矛：从背后伸出的八根紫黑色蛛矛
-  spider_spears: (a) => `<g>${[[-1, -70], [-1, -40], [-1, -12], [-1, 16], [1, -70], [1, -40], [1, -12], [1, 16]].map(([d, deg]) => { const r = (deg * Math.PI) / 180; const bx = a.cx + d * 14; const by = a.eye + 10; const kx = bx + d * Math.cos(r) * 26; const ky = by + Math.sin(r) * 26 - 10; const tx = kx + d * Math.cos(r + 0.9) * 24; const ty = ky + Math.sin(r + 0.9) * 24; const dd = `M${bx.toFixed(1)} ${by.toFixed(1)} L${kx.toFixed(1)} ${ky.toFixed(1)} L${tx.toFixed(1)} ${ty.toFixed(1)}`; return `<path d="${dd}" stroke="${OUT}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${dd}" stroke="#7b3fc4" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M${tx.toFixed(1)} ${ty.toFixed(1)} l${(d * 2).toFixed(1)} 4" stroke="#e0c3ff" stroke-width="2.4" stroke-linecap="round"/>`; }).join('')}</g>`,
-  // 凤凰之翼：背后一对火焰翅膀
-  phoenix_wings: (a) => `<g>${[-1, 1].map((d) => `<path d="M${a.cx + d * 10} ${a.eye + 14} Q${a.cx + d * 34} ${a.eye - 30} ${a.cx + d * 48} ${a.eye - 24} Q${a.cx + d * 38} ${a.eye - 12} ${a.cx + d * 46} ${a.eye - 4} Q${a.cx + d * 34} ${a.eye} ${a.cx + d * 42} ${a.eye + 12} Q${a.cx + d * 28} ${a.eye + 10} ${a.cx + d * 14} ${a.eye + 22}Z" fill="#ff7043" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M${a.cx + d * 14} ${a.eye + 12} Q${a.cx + d * 30} ${a.eye - 16} ${a.cx + d * 40} ${a.eye - 18}" stroke="#ffd23f" stroke-width="3" fill="none" stroke-linecap="round"/>`).join('')}</g>`,
   ninja: (a) => `<path d="M${a.cx + 22} ${a.eye - 8} q14 4 20 16 M${a.cx + 22} ${a.eye - 6} q10 10 12 22" stroke="#2b4c9b" stroke-width="4" fill="none" stroke-linecap="round"/>`,
-  ...Object.fromEntries(Object.entries(RINGS).map(([k, r]) => [k, r.back])),
 };
 
 Object.assign(SKIN_ACC, {
-  ...Object.fromEntries(Object.entries(RINGS).map(([k, r]) => [k, r.front])),
-  // 蓝银藤蔓：缠在身上的蓝色藤蔓和小叶子
-  vines: (a) => `<g fill="none" stroke-linecap="round"><path d="M${a.cx - 24} 94 C${a.cx - 36} 76 ${a.cx - 8} 70 ${a.cx - 22} ${a.eye + 10} S${a.cx - 30} ${a.top + 4} ${a.cx - 12} ${a.top - 4}" stroke="${OUT}" stroke-width="5.5"/><path d="M${a.cx - 24} 94 C${a.cx - 36} 76 ${a.cx - 8} 70 ${a.cx - 22} ${a.eye + 10} S${a.cx - 30} ${a.top + 4} ${a.cx - 12} ${a.top - 4}" stroke="#7fd0ff" stroke-width="3"/><path d="M${a.cx + 26} 94 C${a.cx + 38} 78 ${a.cx + 12} 72 ${a.cx + 26} ${a.eye + 6}" stroke="${OUT}" stroke-width="5.5"/><path d="M${a.cx + 26} 94 C${a.cx + 38} 78 ${a.cx + 12} 72 ${a.cx + 26} ${a.eye + 6}" stroke="#c9ecff" stroke-width="3"/></g>${[[-30, 78], [-20, a.eye + 14], [-24, a.top + 8], [30, 82], [24, a.eye + 10]].map(([dx, y]) => `<ellipse cx="${a.cx + dx}" cy="${y}" rx="5" ry="2.6" transform="rotate(${dx > 0 ? -30 : 30} ${a.cx + dx} ${y})" fill="#9fdcff" stroke="${OUT}" stroke-width="1.2"/>`).join('')}`,
-  // 光之战士：发光的眼睛、银色头冠、胸前能量灯（会从蓝色闪成红色）、银色胸甲
-  light_eyes: (a) => `<g>${[-1, 1].map((d) => `<ellipse cx="${a.cx + d * 9.5}" cy="${a.eye}" rx="9" ry="7" transform="rotate(${d * 18} ${a.cx + d * 9.5} ${a.eye})" fill="#fff59d" opacity=".45"/><ellipse cx="${a.cx + d * 9.5}" cy="${a.eye}" rx="6.5" ry="5" transform="rotate(${d * 18} ${a.cx + d * 9.5} ${a.eye})" fill="#fffbe0" stroke="${OUT}" stroke-width="1.6"/>`).join('')}</g>`,
-  light_crest: (a) => `<g><path d="M${a.cx - 5} ${a.top + 8} Q${a.cx - 5} ${a.top - 10} ${a.cx} ${a.top - 18} Q${a.cx + 5} ${a.top - 10} ${a.cx + 5} ${a.top + 8}Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M${a.cx} ${a.top - 14} V${a.top + 6}" stroke="#fff" stroke-width="1.2" opacity=".8"/></g>`,
-  chestplate: (a) => `<path d="M${a.cx - 17} ${a.eye + 9} Q${a.cx} ${a.eye + 26} ${a.cx + 17} ${a.eye + 9}" stroke="${OUT}" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M${a.cx - 17} ${a.eye + 9} Q${a.cx} ${a.eye + 26} ${a.cx + 17} ${a.eye + 9}" stroke="#dfe7ee" stroke-width="3.6" fill="none" stroke-linecap="round"/>`,
-  color_timer: (a) => `<g><circle cx="${a.cx}" cy="${a.eye + 21}" r="6.5" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.8"/><circle cx="${a.cx}" cy="${a.eye + 21}" r="4" fill="#35b6ff"><animate attributeName="fill" values="#35b6ff;#35b6ff;#ff3b3b;#35b6ff" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${a.cx - 1.4}" cy="${a.eye + 19.6}" r="1.3" fill="#fff"/></g>`,
-  // 迪迦：额头的水晶 + 头顶两道银色棱线
-  tiga_head: (a) => `<g><path d="M${a.cx - 12} ${a.top + 10} Q${a.cx - 9} ${a.top - 4} ${a.cx - 2} ${a.top - 6} M${a.cx + 12} ${a.top + 10} Q${a.cx + 9} ${a.top - 4} ${a.cx + 2} ${a.top - 6}" stroke="${OUT}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M${a.cx - 12} ${a.top + 10} Q${a.cx - 9} ${a.top - 4} ${a.cx - 2} ${a.top - 6} M${a.cx + 12} ${a.top + 10} Q${a.cx + 9} ${a.top - 4} ${a.cx + 2} ${a.top - 6}" stroke="#dfe7ee" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${a.cx} ${a.top + 3} l4 6 l-4 6 l-4 -6Z" fill="#bfefff" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><path d="M${a.cx - 1} ${a.top + 6} l1.5 2" stroke="#fff" stroke-width="1.2"/></g>`,
-  // 赛罗：头上一对向外斜的银色双头镖
-  zero_slugger: (a) => `<g>${[-1, 1].map((d) => `<g transform="rotate(${d * 14} ${a.cx + d * 7} ${a.top + 8})"><path d="M${a.cx + d * 7 - 4} ${a.top + 10} L${a.cx + d * 7 - 3} ${a.top - 8} L${a.cx + d * 7} ${a.top - 20} L${a.cx + d * 7 + 3} ${a.top - 8} L${a.cx + d * 7 + 4} ${a.top + 10}Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/><path d="M${a.cx + d * 7} ${a.top - 16} V${a.top + 8}" stroke="#4fc3ff" stroke-width="1.6"/></g>`).join('')}</g>`,
-  // 昊天锤：右手边握着一把黑色大锤，金色花纹
-  haotian: (a) => { const x = a.cx + 30; const hy = a.eye - 30; return `<g transform="rotate(20 ${x} ${a.eye + 20})"><rect x="${x - 3}" y="${hy + 20}" width="6" height="${52}" rx="2.5" fill="#6d3b1a" stroke="${OUT}" stroke-width="1.8"/><circle cx="${x}" cy="${hy + 74}" r="3.6" fill="#ffd23f" stroke="${OUT}" stroke-width="1.4"/><rect x="${x - 19}" y="${hy}" width="38" height="24" rx="5" fill="#26222b" stroke="${OUT}" stroke-width="2.2"/><rect x="${x - 14}" y="${hy}" width="4" height="24" fill="#ffd23f"/><rect x="${x + 10}" y="${hy}" width="4" height="24" fill="#ffd23f"/><path d="M${x} ${hy + 6} l6 6 l-6 6 l-6 -6Z" fill="#ffd23f" stroke="${OUT}" stroke-width="1.2"/><rect x="${x - 16}" y="${hy + 3}" width="32" height="3.5" rx="1.75" fill="#fff" opacity=".22"/></g>`; },
-  // ---- 斗罗武魂 ----
-  // 七宝琉璃塔：飘在头边的七层彩色宝塔
-  qibao_tower: (a) => { const x = a.cx + 34; const y0 = a.top + 36; const cs = ['#ff5252', '#ff9f40', '#ffd23f', '#5cd65c', '#40c4ff', '#536dfe', '#b388ff']; return `<g><circle cx="${x}" cy="${y0 - 24}" r="24" fill="#fff59d" opacity=".22"/><ellipse cx="${x}" cy="${y0 + 5}" rx="17" ry="5" fill="#fff59d" opacity=".55"/>${cs.map((c, i) => { const w = 26 - i * 3; const y = y0 - i * 7.5; return `<path d="M${x - w / 2} ${y} L${x + w / 2} ${y} L${x + w / 2 - 2.4} ${y - 6.2} L${x - w / 2 + 2.4} ${y - 6.2}Z" fill="${c}" stroke="${OUT}" stroke-width="1.4" stroke-linejoin="round"/><path d="M${x - w / 2 + 3} ${y - 2} h${w - 6}" stroke="#fff" stroke-width="1" opacity=".5"/>`; }).join('')}<path d="M${x} ${y0 - 60} L${x + 4} ${y0 - 53} L${x - 4} ${y0 - 53}Z" fill="#ffd23f" stroke="${OUT}" stroke-width="1.4"/></g>`; },
-  // 蓝电霸王龙：头上一对龙角 + 身边的蓝色闪电
-  dragon_horns: (a) => `<path d="M${a.cx - 12} ${a.top + 6} Q${a.cx - 20} ${a.top - 6} ${a.cx - 14} ${a.top - 16} Q${a.cx - 10} ${a.top - 4} ${a.cx - 5} ${a.top + 4}Z M${a.cx + 12} ${a.top + 6} Q${a.cx + 20} ${a.top - 6} ${a.cx + 14} ${a.top - 16} Q${a.cx + 10} ${a.top - 4} ${a.cx + 5} ${a.top + 4}Z" fill="#e8f1ff" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>`,
-  bolts: (a) => `<g fill="#7fe3ff" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round">${[[-34, a.eye - 4, 1], [34, a.eye + 10, -1], [-28, 80, -1]].map(([dx, y, f]) => `<path d="M${a.cx + dx} ${y - 15} l${-7 * f} 13 h${6 * f} l${-6 * f} 13 l${15 * f} -18 h${-6 * f} l${6 * f} -8Z"/>`).join('')}</g>`,
-  // 柔骨兔：一对粉白的兔耳朵
-  rabbit_ears: (a) => `<g>${[-1, 1].map((d) => `<g transform="rotate(${d * 12} ${a.cx + d * 9} ${a.top + 6})"><ellipse cx="${a.cx + d * 9}" cy="${a.top - 12}" rx="6.5" ry="17" fill="#fff" stroke="${OUT}" stroke-width="2"/><ellipse cx="${a.cx + d * 9}" cy="${a.top - 11}" rx="3" ry="12" fill="#ffb3cf"/></g>`).join('')}</g>`,
-  // 白虎：额头一个「王」字 + 两边的虎纹
-  tiger_stripes: (a) => `<g stroke="${OUT}" stroke-width="3" stroke-linecap="round" fill="none"><path d="M${a.cx - 21} ${a.eye - 8} l7 3 M${a.cx - 22} ${a.eye + 2} l7 1 M${a.cx + 21} ${a.eye - 8} l-7 3 M${a.cx + 22} ${a.eye + 2} l-7 1"/><path d="M${a.cx - 5} ${a.top + 5} h10 M${a.cx - 4} ${a.top + 9} h8 M${a.cx - 5} ${a.top + 13} h10 M${a.cx} ${a.top + 5} v8" stroke-width="2"/></g>`,
-  // 死神镰刀：握在手边的黑色大镰刀
-  death_scythe: (a) => { const x = a.cx + 30; return `<g transform="rotate(12 ${x} ${a.eye + 20})"><rect x="${x - 2.5}" y="${a.eye - 34}" width="5" height="84" rx="2" fill="#3a2a4e" stroke="${OUT}" stroke-width="1.6"/><path d="M${x} ${a.eye - 32} Q${x - 30} ${a.eye - 40} ${x - 40} ${a.eye - 14} Q${x - 24} ${a.eye - 28} ${x} ${a.eye - 22}Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/><path d="M${x - 6} ${a.eye - 31} Q${x - 26} ${a.eye - 34} ${x - 36} ${a.eye - 18}" stroke="#b388ff" stroke-width="1.4" fill="none"/></g>`; },
-  // 九心海棠：头边一圈粉色的小海棠花
-  nine_heart: (a) => `<g>${Array.from({ length: 9 }, (_, i) => { const t = Math.PI * (0.95 + (i / 8) * 1.1); const x = a.cx + Math.cos(t) * 30; const y = a.eye - 4 + Math.sin(t) * 30; return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><path d="M0 3 C-6 -2 -4 -7 0 -4 C4 -7 6 -2 0 3Z" fill="#ff7aa8" stroke="${OUT}" stroke-width="1.1"/><circle r="1.1" cy="-1.5" fill="#fff3a0"/></g>`; }).join('')}</g>`,
-  // ---- 奥特曼的零件 ----
-  seven_slugger: (a) => `<g><path d="M${a.cx - 7} ${a.top + 8} Q${a.cx - 6} ${a.top - 10} ${a.cx} ${a.top - 20} Q${a.cx + 6} ${a.top - 10} ${a.cx + 7} ${a.top + 8}Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M${a.cx - 3} ${a.top + 6} Q${a.cx - 2} ${a.top - 8} ${a.cx} ${a.top - 15} Q${a.cx + 2} ${a.top - 8} ${a.cx + 3} ${a.top + 6}Z" fill="#e53935"/></g>`,
-  forehead_lamp: (a) => gemAt(a.cx, a.top + 12, 4.5, '#69f0ae'),
-  forehead_blue: (a) => gemAt(a.cx, a.top + 12, 4.5, '#40c4ff'),
-  taro_horns: (a) => `<g>${[-1, 1].map((d) => `<path d="M${a.cx + d * 8} ${a.top + 8} Q${a.cx + d * 26} ${a.top} ${a.cx + d * 22} ${a.top - 20} Q${a.cx + d * 18} ${a.top - 6} ${a.cx + d * 3} ${a.top + 6}Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>`).join('')}</g>`,
-  gaia_crest: (a) => `<g><path d="M${a.cx - 14} ${a.top + 8} Q${a.cx - 12} ${a.top - 12} ${a.cx} ${a.top - 14} Q${a.cx + 12} ${a.top - 12} ${a.cx + 14} ${a.top + 8} Q${a.cx} ${a.top - 2} ${a.cx - 14} ${a.top + 8}Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M${a.cx} ${a.top - 12} V${a.top + 2}" stroke="#ff5252" stroke-width="2.4"/></g>`,
-  ginga_crystals: (a) => { const pts = [[0, a.top + 11, 6.5], [-13, a.eye + 18, 5], [13, a.eye + 18, 5], [-20, a.eye + 4, 4.2], [20, a.eye + 4, 4.2]]; return pts.map(([dx, y, r]) => `<circle cx="${a.cx + dx}" cy="${y}" r="${r * 1.7}" fill="#7fdcff" opacity=".35"/>${gemAt(a.cx + dx, y, r, '#9fe8ff')}`).join(''); },
-  orb_ring: (a) => `<g><circle cx="${a.cx}" cy="${a.eye + 21}" r="7.5" fill="none" stroke="${OUT}" stroke-width="5"/><circle cx="${a.cx}" cy="${a.eye + 21}" r="7.5" fill="none" stroke="#40c4ff" stroke-width="2.6"><animate attributeName="stroke" values="#40c4ff;#40c4ff;#ff3b3b;#40c4ff" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${a.cx}" cy="${a.eye + 21}" r="11" fill="none" stroke="#dfe7ee" stroke-width="1.6"/></g>`,
-  geed_eyes: (a) => `<g>${[-1, 1].map((d) => `<path d="M${a.cx + d * 3} ${a.eye - 1} L${a.cx + d * 16} ${a.eye - 8} L${a.cx + d * 15} ${a.eye + 4}Z" fill="#c9f1ff" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>`).join('')}</g>`,
-  z_crest: (a) => `<g><path d="M${a.cx - 6} ${a.top + 8} Q${a.cx - 5} ${a.top - 10} ${a.cx} ${a.top - 18} Q${a.cx + 5} ${a.top - 10} ${a.cx + 6} ${a.top + 8}Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M${a.cx - 3} ${a.top - 4} h6 l-6 7 h6" stroke="#1e88e5" stroke-width="1.8" fill="none" stroke-linejoin="round"/></g>`,
-  trigger_crest: (a) => `<g><path d="M${a.cx} ${a.top - 18} L${a.cx + 9} ${a.top - 2} L${a.cx + 6} ${a.top + 9} L${a.cx - 6} ${a.top + 9} L${a.cx - 9} ${a.top - 2}Z" fill="#c792ff" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M${a.cx} ${a.top - 18} L${a.cx} ${a.top + 9} M${a.cx - 9} ${a.top - 2} L${a.cx + 9} ${a.top - 2}" stroke="#fff" stroke-width="1.1" opacity=".7"/></g>`,
-  red_stripes: (a) => sideStripes(a, '#e53935'),
-  blue_stripes: (a) => sideStripes(a, '#1e88e5'),
-  black_stripes: (a) => sideStripes(a, '#26222b'),
-  silver_stripes: (a) => sideStripes(a, '#dfe7ee'),
-  // 机甲：深色护目镜 + 金属头盔 + 天线
-  mecha_helmet: (a) => `<g><path d="M${a.cx - 21} ${a.top + 12} Q${a.cx} ${a.top - 10} ${a.cx + 21} ${a.top + 12} L${a.cx + 17} ${a.top + 16} Q${a.cx} ${a.top} ${a.cx - 17} ${a.top + 16}Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M${a.cx - 22} ${a.eye - 9} L${a.cx + 22} ${a.eye - 9} L${a.cx + 18} ${a.eye + 6} L${a.cx - 18} ${a.eye + 6}Z" fill="#1d2b3a" opacity=".9" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><rect x="${a.cx - 16}" y="${a.eye - 2}" width="32" height="2.4" rx="1.2" fill="#ff4d4d"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></rect><path d="M${a.cx + 12} ${a.top + 2} L${a.cx + 18} ${a.top - 14}" stroke="${OUT}" stroke-width="2.4"/><circle cx="${a.cx + 18}" cy="${a.top - 15}" r="3" fill="#ff4d4d" stroke="${OUT}" stroke-width="1.4"/></g>`,
   ninja: (a) => `<g><rect x="${a.cx - 24}" y="${a.eye - 15}" width="48" height="8" rx="3" fill="#2b4c9b" stroke="${OUT}" stroke-width="1.8"/><rect x="${a.cx - 9}" y="${a.eye - 16}" width="18" height="10" rx="2" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.6"/><text x="${a.cx}" y="${a.eye - 8.5}" font-size="7" font-weight="900" text-anchor="middle" fill="#2b2113">忍</text></g>`,
   dino: (a) => `<g>${[-18, -9, 0, 9, 18].map((dx) => { const y = a.top + 2 + Math.abs(dx) / 3; return `<path d="M${a.cx + dx - 5} ${y + 2} L${a.cx + dx} ${y - 11 + Math.abs(dx) / 4} L${a.cx + dx + 5} ${y + 2}Z" fill="#43a047" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>`; }).join('')}<path d="M${a.cx - 26} ${a.eye - 12} l-6 -8 l9 3Z M${a.cx + 26} ${a.eye - 12} l6 -8 l-9 3Z" fill="#fff8e1" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/></g>`,
   bamboo_hat: (a) => `<g><path d="M${a.cx - 33} ${a.top + 7} L${a.cx} ${a.top - 17} L${a.cx + 33} ${a.top + 7} Q${a.cx} ${a.top + 13} ${a.cx - 33} ${a.top + 7}Z" fill="#d9b26f" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${a.cx} ${a.top - 17} L${a.cx - 16} ${a.top + 9} M${a.cx} ${a.top - 17} L${a.cx + 16} ${a.top + 9} M${a.cx} ${a.top - 17} V${a.top + 11}" stroke="#a57c3a" stroke-width="1.2"/><path d="M${a.cx - 14} ${a.top + 9} Q${a.cx - 18} ${a.eye + 18} ${a.cx} ${a.eye + 22} Q${a.cx + 18} ${a.eye + 18} ${a.cx + 14} ${a.top + 9}" stroke="#8d6e3a" stroke-width="1.2" fill="none"/></g>`,
 });
 
-// ---------- Q 版奥特曼（「英雄」皮肤：植物整个换成这个形象） ----------
-// h = { c: 主色, c2: 第二配色, helmet: 头盔颜色（不填 = 银色头）, crest: 头冠, eyes: 眼睛, timer: 胸前计时器, chest: 胸甲, gem: 额头宝石颜色 }
+// ---------- Q 版小人（花园特战队：图没下到时顶着用） ----------
+// k = { hairC 头发颜色, top 上衣, bottom 裤子, belt 腰带, shoes 鞋, fierce 皱着眉 }
 
-const HERO_EYES = {
-  oval: () => [[-1, 39.5], [1, 60.5]].map(([d, x]) => `<ellipse cx="${x}" cy="38" rx="13" ry="9" transform="rotate(${-d * 22} ${x} 38)" fill="#fff59d" opacity=".45"/><ellipse cx="${x}" cy="38" rx="9.6" ry="6.2" transform="rotate(${-d * 22} ${x} 38)" fill="url(#HERO_EYE)" stroke="${OUT}" stroke-width="2"/><ellipse cx="${x - d * 2.5}" cy="36" rx="3.4" ry="1.6" transform="rotate(${-d * 22} ${x} 38)" fill="#fff" opacity=".85"/>`).join(''),
-  // 奥特之眼：特别大的眼睛
-  big: () => [[-1, 39], [1, 61]].map(([d, x]) => `<ellipse cx="${x}" cy="38" rx="16" ry="11.5" transform="rotate(${-d * 20} ${x} 38)" fill="#fff59d" opacity=".5"/><ellipse cx="${x}" cy="38" rx="12" ry="8" transform="rotate(${-d * 20} ${x} 38)" fill="url(#HERO_EYE)" stroke="${OUT}" stroke-width="2.2"/><ellipse cx="${x - d * 3}" cy="35.5" rx="4.4" ry="2" transform="rotate(${-d * 20} ${x} 38)" fill="#fff" opacity=".9"/>`).join(''),
-  // 赛罗：更大、更尖的眼睛
-  sharp: () => [-1, 1].map((d) => `<path d="M${50 + d * 2.5} 42 Q${50 + d * 9} 31 ${50 + d * 22} 30 Q${50 + d * 21} 41 ${50 + d * 8} 44 Z" fill="#fff59d" opacity=".45" transform="scale(1.08) translate(${-d * 0.5 - 4} -3)"/><path d="M${50 + d * 2.5} 42 Q${50 + d * 9} 31 ${50 + d * 22} 30 Q${50 + d * 21} 41 ${50 + d * 8} 44 Z" fill="url(#HERO_EYE)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M${50 + d * 11} 35 l${d * 6} -1.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`).join(''),
-  // 捷德：细长、往上挑的尖眼，偏蓝
-  geed: () => [-1, 1].map((d) => `<path d="M${50 + d * 3} 41 L${50 + d * 23} 29 Q${50 + d * 22} 40 ${50 + d * 9} 45 Z" fill="#bfefff" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${50 + d * 8} 40 L${50 + d * 18} 34" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`).join(''),
-};
-
-const HERO_CREST = {
-  // 初代 / 欧布 / 银河：头顶一道银色鳍
-  fin: () => `<path d="M45 24 L45.5 6 Q50 -4 54.5 6 L55 24 Q50 27 45 24 Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M50 0 V24" stroke="#8d99a6" stroke-width="1.6"/>`,
-  // 赛文：头顶的头镖
-  seven: () => `<path d="M43 14 Q44 -4 50 -12 Q56 -4 57 14 Q50 10 43 14 Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M47 10 Q48 -2 50 -7 Q52 -2 53 10" stroke="#e53935" stroke-width="2.2" fill="none"/>`,
-  // 赛罗：一对向外斜的双头镖
-  zero: () => [-1, 1].map((d) => `<g transform="rotate(${d * 16} ${50 + d * 6} 16)"><path d="M${50 + d * 6 - 4.5} 18 L${50 + d * 6 - 3.5} 0 L${50 + d * 6} -12 L${50 + d * 6 + 3.5} 0 L${50 + d * 6 + 4.5} 18 Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${50 + d * 6} -7 V16" stroke="#1e88e5" stroke-width="1.8"/></g>`).join(''),
-  // 泰罗：一对大大的银色弯角
-  taro: () => [-1, 1].map((d) => `<path d="M${50 + d * 8} 14 Q${50 + d * 30} 10 ${50 + d * 31} -12 Q${50 + d * 23} 0 ${50 + d * 2} 8 Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/>`).join('') + `<path d="M46 20 L46.5 10 Q50 4 53.5 10 L54 20Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="1.8"/>`,
-  // 迪迦：中间一道矮棱 + 两边弯弯的棱线
-  tiga: () => `<path d="M47 22 L47.5 8 Q50 3 52.5 8 L53 22Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>${[-1, 1].map((d) => `<path d="M${50 + d * 7} 22 Q${50 + d * 16} 8 ${50 + d * 9} 2" stroke="${OUT}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${50 + d * 7} 22 Q${50 + d * 16} 8 ${50 + d * 9} 2" stroke="#dfe7ee" stroke-width="2.6" fill="none" stroke-linecap="round"/>`).join('')}`,
-  // 盖亚：又宽又平的头冠，中间一道红线
-  gaia: () => `<path d="M36 22 Q36 2 50 -4 Q64 2 64 22 Q50 15 36 22 Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/><path d="M50 -2 V16" stroke="#e53935" stroke-width="3"/>`,
-  // 泽塔：带 Z 字的头镖
-  z: () => `<path d="M44 20 Q45 0 50 -10 Q55 0 56 20 Q50 16 44 20 Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M46.5 2 h7 l-7 9 h7" stroke="#1e63d6" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`,
-  // 特利迦：紫色多面水晶头冠
-  trigger: () => `<path d="M50 -12 L60 4 L57 20 L43 20 L40 4 Z" fill="#b77cff" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M50 -12 L50 20 M40 4 L60 4 M50 4 L43 20 M50 4 L57 20" stroke="#fff" stroke-width="1.1" opacity=".7"/>`,
-};
-
-const heroGem = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r * 1.8}" fill="${c}" opacity=".35"/><path d="M${x} ${y - r} L${x + r * 0.8} ${y} L${x} ${y + r} L${x - r * 0.8} ${y}Z" fill="${c}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/><path d="M${x - r * 0.25} ${y - r * 0.45} l${r * 0.3} ${r * 0.35}" stroke="#fff" stroke-width="1.1"/>`;
-
-const HERO_TIMER = {
-  round: () => `<circle cx="50" cy="70" r="6.5" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="1.8"/><circle cx="50" cy="70" r="4.2" fill="#35b6ff"><animate attributeName="fill" values="#35b6ff;#35b6ff;#35b6ff;#ff3b3b;#35b6ff" dur="3s" repeatCount="indefinite"/></circle><circle cx="48.6" cy="68.6" r="1.4" fill="#fff"/>`,
-  // 欧布：圆环形计时器
-  ring: () => `<circle cx="50" cy="70" r="6.5" fill="none" stroke="${OUT}" stroke-width="5"/><circle cx="50" cy="70" r="6.5" fill="none" stroke="#35b6ff" stroke-width="2.8"><animate attributeName="stroke" values="#35b6ff;#35b6ff;#ff3b3b;#35b6ff" dur="3s" repeatCount="indefinite"/></circle><circle cx="50" cy="70" r="9.5" fill="none" stroke="#dfe7ee" stroke-width="1.6"/>`,
-  // 盖亚：竖着的菱形生命宝石
-  diamond: () => heroGem(50, 70, 6, '#4dd0e1'),
-  // 银河：胸口的蓝色水晶
-  crystal: () => `${heroGem(50, 70, 5.5, '#7fdcff')}${heroGem(41, 64, 3.6, '#7fdcff')}${heroGem(59, 64, 3.6, '#7fdcff')}`,
-  // 彩色计时器：超大号
-  big: () => `<circle cx="50" cy="71" r="10" fill="#7fd8ff" opacity=".3"/><circle cx="50" cy="71" r="8.5" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="2"/><circle cx="50" cy="71" r="6" fill="#35b6ff"><animate attributeName="fill" values="#35b6ff;#35b6ff;#35b6ff;#ff3b3b;#35b6ff" dur="3s" repeatCount="indefinite"/></circle><circle cx="48" cy="69" r="2" fill="#fff"/>`,
-  none: () => '',
-};
-
-// 手上拿的东西
-const HERO_HANDS = {
-  // 赛罗：双手各拿一把双头镖
-  sluggers: () => [-1, 1].map((d) => { const hx = 50 + d * 28; return `<g transform="rotate(${d * 28} ${hx} 81)"><path d="M${hx - 5} 86 L${hx - 4} 64 L${hx} 50 L${hx + 4} 64 L${hx + 5} 86 Q${hx} 89 ${hx - 5} 86 Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${hx} 55 V84" stroke="#1e88e5" stroke-width="2"/></g><circle cx="${hx}" cy="81" r="4.2" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="1.8"/>`; }).join(''),
-};
-
-const HERO_CHEST = {
-  // 初代那种：红色身体中间一条银色
-  stripe: () => `<path d="M44 57 L56 57 L54 88 Q50 89.5 46 88 Z" fill="url(#HERO_SILVER)"/>`,
-  // 迪迦 / 戴拿：银色胸甲，金色描边
-  protector: () => `<path d="M33 60 Q50 54 67 60 L65 70 Q50 82 35 70 Z" fill="url(#HERO_SILVER)" stroke="#d4a017" stroke-width="2" stroke-linejoin="round"/><path d="M40 63 Q50 74 60 63" stroke="#d4a017" stroke-width="1.4" fill="none"/>`,
-  // 赛文 / 赛罗：肩上的银色护甲，带一道道棱
-  shoulders: () => `<path d="M30 61 Q50 52 70 61 L69 68 Q50 60 31 68 Z" fill="url(#HERO_SILVER)" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>${[36, 42, 58, 64].map((x) => `<path d="M${x} 59 L${x + (x < 50 ? 1 : -1)} 65" stroke="#8d99a6" stroke-width="1.4"/>`).join('')}`,
-  // 捷德：黑色的线条
-  geed: () => `<path d="M44 57 L56 57 L54 88 Q50 89.5 46 88 Z" fill="url(#HERO_SILVER)"/><path d="M36 60 L42 86 M64 60 L58 86" stroke="#26222b" stroke-width="3" stroke-linecap="round"/>`,
-};
-
-function heroSvg(h, size) {
-  const id = uid();
-  const silver = '#dfe6ec';
-  const c = h.c || '#e53935';
-  const c2 = h.c2;
-  const defs = `<defs>${radial(`${id}s`, silver)}${radial(`${id}c`, c)}${c2 ? radial(`${id}d`, c2) : ''}${h.helmet ? radial(`${id}h`, h.helmet) : ''}<radialGradient id="${id}e" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#fffef2"/><stop offset=".6" stop-color="#fff3a6"/><stop offset="1" stop-color="#ffd54f"/></radialGradient></defs>`;
-  const fix = (str) => str.replace(/HERO_SILVER/g, `${id}s`).replace(/HERO_EYE/g, `${id}e`);
-  const body = `
-    <rect x="37.5" y="83" width="10" height="13" rx="4" fill="url(#${id}c)" stroke="${OUT}" stroke-width="2.2"/>
-    <rect x="52.5" y="83" width="10" height="13" rx="4" fill="url(#${id}c)" stroke="${OUT}" stroke-width="2.2"/>
-    <path d="M31 63 Q22 67 22 80" stroke="${OUT}" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M31 63 Q22 67 22 80" stroke="url(#${id}c)" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <path d="M69 63 Q78 67 78 80" stroke="${OUT}" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M69 63 Q78 67 78 80" stroke="url(#${id}c)" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <circle cx="22" cy="81" r="4.2" fill="url(#${id}s)" stroke="${OUT}" stroke-width="1.8"/><circle cx="78" cy="81" r="4.2" fill="url(#${id}s)" stroke="${OUT}" stroke-width="1.8"/>
-    <path d="M30 66 Q30 58 40 57 L60 57 Q70 58 70 66 L67 86 Q50 92 33 86 Z" fill="url(#${id}c)" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/>
-    ${c2 ? `<path d="M31 66 Q31 59 38 57.5 L41 72 L35 86 Q33 86 33 85 Z" fill="url(#${id}d)"/><path d="M69 66 Q69 59 62 57.5 L59 72 L65 86 Q67 86 67 85 Z" fill="url(#${id}d)"/>` : ''}
-    ${fix((HERO_CHEST[h.chest || 'stripe'] || HERO_CHEST.stripe)())}
-    ${fix((HERO_TIMER[h.timer || 'round'] || HERO_TIMER.round)())}
-    ${h.hands && HERO_HANDS[h.hands] ? fix(HERO_HANDS[h.hands]()) : ''}`;
-  const headPath = 'M50 6 C69 6 77 21 76 37 C75 52 65 60 50 60 C35 60 25 52 24 37 C23 21 31 6 50 6 Z';
-  const head = `
-    <rect x="21" y="31" width="6" height="14" rx="2.5" fill="url(#${id}s)" stroke="${OUT}" stroke-width="1.8"/>
-    <rect x="73" y="31" width="6" height="14" rx="2.5" fill="url(#${id}s)" stroke="${OUT}" stroke-width="1.8"/>
-    <path d="${headPath}" fill="url(#${id}${h.helmet ? 'h' : 's'})" stroke="${OUT}" stroke-width="2.6"/>
-    ${h.helmet ? `<path d="M50 20 C62 20 69 29 68.5 40 C68 52 60 58.5 50 58.5 C40 58.5 32 52 31.5 40 C31 29 38 20 50 20 Z" fill="url(#${id}s)" stroke="${OUT}" stroke-width="1.8"/>` : `<path d="M34 16 Q42 10 50 10" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>`}
-    ${fix((HERO_CREST[h.crest || 'fin'] || HERO_CREST.fin)())}
-    ${h.gem ? heroGem(50, h.helmet ? 25 : 24, 3.6, h.gem) : ''}
-    ${fix((HERO_EYES[h.eyes || 'oval'] || HERO_EYES.oval)())}
-    <path d="M44.5 51.5 Q50 53.5 55.5 51.5" stroke="#7d8996" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-  return `<svg viewBox="0 -14 100 114" width="${size}" height="${size}" class="plant-svg hero-svg" aria-hidden="true" overflow="visible">${defs}${shadow(24)}${body}${head}</svg>`;
-}
-
-// ---------- Q 版小人（葫芦娃、七龙珠等「人物」皮肤：植物整个换成这个形象） ----------
-// k = { skin 肤色, hair 发型, hairC 头发颜色, top 上衣, bottom 裤子, belt 腰带, shoes 鞋（不填=光脚）, wear 服装样式, extra 特殊效果, gourd 头顶小葫芦颜色 }
-
-const pts = (arr) => arr.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ') + ' Z';
-const KID_HAIR = {
-  // 悟空：黑色刺猬头，额前几撮刘海
-  goku: (c) => `<path d="${pts([[26, 40], [16, 27], [28, 25], [19, 11], [34, 14], [33, -3], [45, 9], [51, -8], [58, 8], [68, -2], [67, 14], [82, 9], [72, 24], [84, 29], [74, 40], [70, 29], [64, 22], [61, 30], [55, 21], [51, 30], [45, 21], [41, 30], [36, 22], [31, 31]])}" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>`,
-  // 超级赛亚人：金色、更高更尖，全部往上竖
-  ssj: (c) => `<path d="${pts([[26, 40], [18, 22], [29, 24], [24, 4], [36, 14], [37, -12], [46, 6], [52, -18], [58, 6], [66, -12], [66, 12], [78, 2], [72, 22], [83, 24], [74, 40], [69, 28], [63, 20], [58, 29], [53, 19], [47, 29], [42, 19], [37, 29], [32, 22], [30, 32]])}" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M40 6 L46 -4 M58 2 L62 -6" stroke="#fff7c0" stroke-width="2" stroke-linecap="round"/>`,
-  // 贝吉塔：往上冲的火焰头，额头是美人尖
-  vegeta: (c) => `<path d="${pts([[27, 38], [24, 18], [32, 22], [30, 0], [39, 12], [42, -14], [50, 2], [56, -16], [60, 4], [68, -6], [68, 16], [76, 20], [73, 38], [67, 26], [58, 22], [50, 32], [42, 22], [33, 26]])}" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>`,
-  // 悟饭：短一点的刺头，一撮刘海垂下来
-  gohan: (c) => `<path d="${pts([[26, 38], [20, 26], [30, 24], [26, 12], [38, 14], [40, 2], [49, 10], [55, 0], [60, 11], [70, 8], [68, 20], [78, 24], [74, 38], [68, 27], [60, 24], [56, 30], [50, 23], [46, 36], [44, 24], [36, 27], [31, 32]])}" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>`,
-  // 比克：白头巾 + 紫色带子 + 一对触角
-  piccolo: () => `<path d="M58 14 Q62 0 70 -6 M44 14 Q40 0 32 -6" stroke="${OUT}" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="70" cy="-7" r="2.4" fill="#7cc36a" stroke="${OUT}" stroke-width="1.4"/><circle cx="32" cy="-7" r="2.4" fill="#7cc36a" stroke="${OUT}" stroke-width="1.4"/><path d="M25 32 Q24 6 50 4 Q76 6 75 32 Q50 24 25 32 Z" fill="#f5f5f5" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/><path d="M25.5 27 Q50 19 74.5 27 L75 32 Q50 24 25 32 Z" fill="#6a3fa0" stroke="${OUT}" stroke-width="1.6"/>`,
-  // 弗利萨：没有头发，头顶是紫色的圆壳
-  frieza: () => `<path d="M30 24 Q32 8 50 7 Q68 8 70 24 Q50 18 30 24 Z" fill="#8e24aa" stroke="${OUT}" stroke-width="2.2"/><ellipse cx="43" cy="13" rx="6" ry="2.6" fill="#fff" opacity=".6" transform="rotate(-15 43 13)"/>`,
-  // 小林：光头，额头六个戒疤
-  bald: () => `<path d="M33 18 Q42 11 54 12" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>${[[44, 19], [50, 18], [56, 19], [44, 24], [50, 23], [56, 24]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="#6d4c41"/>`).join('')}`,
-  // 特兰克斯：淡紫色中分长发
-  trunks: (c) => `<path d="M25 40 Q22 10 50 8 Q78 10 75 40 L71 44 L70 28 Q62 22 52 28 L50 18 L48 28 Q38 22 30 28 L29 44 Z" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>`,
-  // 布尔玛：蓝色短发，侧边翘起
-  bulma: (c) => `<path d="M24 42 Q20 8 50 7 Q80 8 76 42 L82 46 L72 46 L70 28 Q58 20 46 26 Q36 30 30 26 L28 46 L18 46 Z" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><rect x="38" y="9" width="24" height="5" rx="2.5" fill="#e91e63" stroke="${OUT}" stroke-width="1.4"/>`,
-  // 魔人布欧：头顶一根弯弯的触角
-  buu: () => `<path d="M50 12 Q50 -4 62 -6 Q72 -6 70 4 Q66 -2 60 2 Q56 6 56 12" fill="#ffb3d1" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>${[[36, 22], [64, 22], [30, 34], [70, 34]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${OUT}" opacity=".7"/>`).join('')}`,
-  // 沙鲁：头顶两只黑色冠角
-  cell: () => `<path d="M30 26 Q26 4 42 -6 Q40 10 44 18 Z M70 26 Q74 4 58 -6 Q60 10 56 18 Z" fill="#2e7d32" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 20 Q30 8 40 0 M68 20 Q70 8 60 0" stroke="#1b1b1b" stroke-width="2.4" fill="none"/>${[[38, 18], [60, 16], [32, 30], [68, 30], [46, 14]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#1b1b1b"/>`).join('')}`,
-  // 龟仙人：光头、白胡子、墨镜
-  roshi: () => `<path d="M33 18 Q42 11 54 12" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/><path d="M34 44 Q36 66 50 70 Q64 66 66 44 Q58 50 50 50 Q42 50 34 44 Z" fill="#fafafa" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M36 30 Q42 28 48 30 L47 37 Q42 39 37 37 Z M52 30 Q58 28 64 30 L63 37 Q58 39 53 37 Z" fill="#1b1b1b" stroke="${OUT}" stroke-width="1.6"/><path d="M48 32 h4" stroke="${OUT}" stroke-width="2"/>`,
-  // 唐三：整齐的深色短发，斜刘海
-  neat: (c) => `<path d="M25 40 Q21 8 50 7 Q79 8 75 40 L71 30 Q66 19 55 23 L50 18 L46 26 Q36 19 30 28 L29 40 Z" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M38 12 Q46 9 54 10" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".35"/>`,
-  // 长发（女孩）：齐刘海，两边长发垂到肩膀
-  long: (c) => `<path d="M25 44 Q19 70 27 80 L32 62 L31 30 Q36 24 50 25 Q64 24 69 30 L68 62 L73 80 Q81 70 75 44 Q80 8 50 6 Q20 8 25 44 Z" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M31 30 L33 25 L37 30 L40 24 L44 30 L48 24 L52 30 L56 24 L60 30 L63 24 L67 30" stroke="${OUT}" stroke-width="1.4" fill="none" stroke-linejoin="round" opacity=".5"/>`,
-  // 兜帽：深色兜帽罩住头和肩膀
-  hood: (c) => `<path d="M22 50 Q16 4 50 2 Q84 4 78 50 L72 60 L70 32 Q60 20 50 20 Q40 20 30 32 L28 60 Z" fill="${c}" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/><path d="M30 32 Q50 16 70 32" stroke="#000" stroke-width="3" fill="none" opacity=".35"/>`,
-  // 爷爷：头顶秃、两边白发、白眉毛、白胡子
-  grandpa: () => `<path d="M26 40 Q22 22 32 16 L34 30 Z M74 40 Q78 22 68 16 L66 30 Z" fill="#eeeeee" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M35 29 q5 -3 10 0 M55 29 q5 -3 10 0" stroke="#eeeeee" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="M36 46 Q38 60 50 62 Q62 60 64 46 Q56 52 50 51 Q44 52 36 46 Z" fill="#f5f5f5" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/><path d="M33 18 Q42 11 54 12" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>`,
-  // 蛇精：黑色长发高高盘起，金钗
-  snake: (c) => `<path d="M25 44 Q18 70 26 78 L32 60 L30 30 Q40 16 50 18 Q60 16 70 30 L68 60 L74 78 Q82 70 75 44 Q80 8 50 6 Q20 8 25 44 Z" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="50" cy="0" rx="10" ry="8" fill="${c}" stroke="${OUT}" stroke-width="2.2"/><path d="M38 -2 L64 4" stroke="#ffd54f" stroke-width="2.6" stroke-linecap="round"/><circle cx="64" cy="4" r="2.6" fill="#e53935" stroke="${OUT}" stroke-width="1"/><path d="M44 22 l6 4 l6 -4" stroke="#e53935" stroke-width="2" fill="none"/>`,
-  // 蝎子精：带角的头盔，蝎子尾巴从背后弯过头顶
-  scorpion: () => `<path d="M26 32 Q24 6 50 5 Q76 6 74 32 Q50 24 26 32 Z" fill="#6d4c41" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/><path d="M28 22 L16 6 L32 16 Z M72 22 L84 6 L68 16 Z" fill="#d7ccc8" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/><path d="M62 8 Q74 -14 56 -20 Q42 -22 44 -8" stroke="${OUT}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M62 8 Q74 -14 56 -20 Q42 -22 44 -8" stroke="#8d6e63" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="5 2"/><path d="M44 -8 L40 0 L48 -4 Z" fill="#e53935" stroke="${OUT}" stroke-width="1.4" stroke-linejoin="round"/>`,
-  // 蜈蚣精：一节一节的头盔 + 两根长触须
-  centipede: () => `<path d="M46 10 Q36 -8 22 -10 M54 10 Q64 -8 78 -10" stroke="${OUT}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M26 32 Q24 8 50 7 Q76 8 74 32 Q50 25 26 32 Z" fill="#c62828" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/><path d="M30 22 Q50 14 70 22 M28 28 Q50 20 72 28" stroke="#7f0000" stroke-width="1.8" fill="none"/>`,
-  // 穿山甲：头上一片片鳞甲 + 尖鼻子
-  pangolin: (c) => `<path d="M26 34 Q24 8 50 7 Q76 8 74 34 Q50 26 26 34 Z" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>${[[36, 18], [50, 14], [64, 18], [30, 28], [43, 25], [57, 25], [70, 28]].map(([x, y]) => `<path d="M${x - 6} ${y} Q${x} ${y + 6} ${x + 6} ${y}" stroke="${OUT}" stroke-width="1.4" fill="none"/>`).join('')}<path d="M44 42 Q50 52 56 42 Q50 46 44 42 Z" fill="#6d4c41" stroke="${OUT}" stroke-width="1.6"/>`,
-  // 葫芦娃：黑色锅盖头，刘海一排小尖
-  gourd: (c) => `<path d="M25 36 Q24 8 50 7 Q76 8 75 36 L71 30 L67 34 L63 28 L58 33 L54 27 L50 32 L46 27 L42 33 L37 28 L33 34 L29 30 Z" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>`,
-};
-
-// 头顶的小葫芦（葫芦娃的标志）
-const gourdHat = (c) => `<path d="M50 6 V-2" stroke="#5d4037" stroke-width="2"/><path d="M50 -1 Q58 -8 62 -3 Q56 -1 50 -1Z" fill="#43a047" stroke="${OUT}" stroke-width="1.3"/><circle cx="50" cy="11" r="6" fill="${c}" stroke="${OUT}" stroke-width="1.8"/><circle cx="50" cy="3.5" r="3.6" fill="${c}" stroke="${OUT}" stroke-width="1.6"/><circle cx="48" cy="9" r="1.6" fill="#fff" opacity=".7"/>`;
-const leafRow = (y, n, c, from, to, hang = 7) => Array.from({ length: n }, (_, i) => { const x = from + ((to - from) * i) / (n - 1); return `<path d="M${x - 3.6} ${y} Q${x} ${y + hang + 2} ${x + 3.6} ${y} Q${x} ${y + 1.5} ${x - 3.6} ${y} Z" fill="${Array.isArray(c) ? c[i % c.length] : c}" stroke="${OUT}" stroke-width="1.2" stroke-linejoin="round"/>`; }).join('');
+const kidHair = (c) => `<path d="M25 40 Q21 8 50 7 Q79 8 75 40 L71 30 Q66 19 55 23 L50 18 L46 26 Q36 19 30 28 L29 40 Z" fill="${c}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M38 12 Q46 9 54 10" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".35"/>`;
 
 function kidSvg(k, size) {
-  const id = uid();
-  const skin = k.skin || '#ffd9b3';
-  const g = (n, c) => radial(`${id}${n}`, c);
-  const defs = `<defs>${g('k', skin)}${g('t', k.top)}${g('b', k.bottom || k.top)}${METAL}</defs>`;
-  const T = `url(#${id}t)`; const B = `url(#${id}b)`; const K = `url(#${id}k)`;
-  const sleeve = k.sleeve || skin;
-  const fist = k.gloves || skin;
-  const bigFist = k.extra === 'strong';
-  const behind = [];
-  const front = [];
-  // 身后的东西：气场、披风、尾巴
-  if (k.aura) behind.push(`<path d="M50 -24 Q60 -6 70 -14 Q70 4 86 0 Q80 18 94 22 Q82 34 92 50 Q80 50 84 70 Q70 66 70 86 Q60 76 50 92 Q40 76 30 86 Q30 66 16 70 Q20 50 8 50 Q18 34 6 22 Q20 18 14 0 Q30 4 30 -14 Q40 -6 50 -24 Z" fill="${k.aura}" opacity=".45"/><path d="M50 -12 Q58 2 66 -4 Q66 10 78 8 Q72 22 82 28 Q72 38 78 50 Q68 50 70 66 Q60 60 50 74 Q40 60 30 66 Q32 50 22 50 Q28 38 18 28 Q28 22 22 8 Q34 10 34 -4 Q42 2 50 -12 Z" fill="${k.aura}" opacity=".5"/>`);
-  if (k.wear === 'piccolo') behind.push(`<path d="M30 56 Q16 80 22 98 L78 98 Q84 80 70 56 Z" fill="#f5f5f5" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/>`);
-  if (k.wear === 'grandpa') behind.push(`<path d="M76 94 L84 22" stroke="${OUT}" stroke-width="5.5" stroke-linecap="round"/><path d="M76 94 L84 22" stroke="#a1887f" stroke-width="3" stroke-linecap="round"/><path d="M82 24 L96 30 L94 36 L82 30 Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.6"/>`);
-  if (k.wear === 'centipede') behind.push([58, 64, 70, 76, 82].map((y) => `<path d="M34 ${y} l-12 ${y < 70 ? -4 : 4} M66 ${y} l12 ${y < 70 ? -4 : 4}" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/><path d="M34 ${y} l-12 ${y < 70 ? -4 : 4} M66 ${y} l12 ${y < 70 ? -4 : 4}" stroke="#ff8a65" stroke-width="2" stroke-linecap="round"/>`).join(''));
-  if (k.wear === 'trunks') behind.push(`<g transform="rotate(-24 50 50)"><rect x="47" y="-6" width="6" height="16" rx="2" fill="#6d4c41" stroke="${OUT}" stroke-width="1.6"/><rect x="43" y="9" width="14" height="4" rx="1.5" fill="#fdd835" stroke="${OUT}" stroke-width="1.4"/><path d="M47.5 13 H52.5 V80 L50 86 L47.5 80Z" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.6"/></g>`);
-  if (k.wear === 'roshi') behind.push(`<ellipse cx="50" cy="68" rx="24" ry="20" fill="#6d9f3c" stroke="${OUT}" stroke-width="2.4"/><path d="M40 58 l10 -6 l10 6 l0 12 l-10 6 l-10 -6 Z" fill="none" stroke="#3e6b1f" stroke-width="2"/>`);
-  if (k.wear === 'buu') behind.push(`<path d="M30 56 Q14 82 22 98 L78 98 Q86 82 70 56 Z" fill="#7b1fa2" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/>`);
-  if (k.wear === 'frieza') behind.push(`<path d="M62 84 Q90 92 88 70 Q86 58 78 60" stroke="${OUT}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M62 84 Q90 92 88 70 Q86 58 78 60" stroke="#f5f0ff" stroke-width="5.5" fill="none" stroke-linecap="round"/><circle cx="78" cy="60" r="3.4" fill="#8e24aa" stroke="${OUT}" stroke-width="1.4"/>`);
-  const legC = k.bottom && !k.shorts ? B : K;
-  // 蛇精：没有腿，是一条盘起来的蛇尾巴
-  const legs = k.legs === 'tail'
-    ? `<path d="M40 84 Q30 96 46 98 Q70 100 76 90 Q82 80 70 78" stroke="${OUT}" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M40 84 Q30 96 46 98 Q70 100 76 90 Q82 80 70 78" stroke="${k.bottom}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M48 96 l4 -3 M58 97 l4 -3 M68 94 l3 -4" stroke="#1b5e20" stroke-width="1.6"/>`
-    : `<rect x="39" y="83" width="9" height="11" rx="3" fill="${legC}" stroke="${OUT}" stroke-width="2"/><rect x="52" y="83" width="9" height="11" rx="3" fill="${legC}" stroke="${OUT}" stroke-width="2"/>
-    ${k.shoes ? `<path d="M37 92 h12 v3 q0 3 -3 3 h-9 q-3 0 -3 -3Z M51 92 h12 v3 q0 3 -3 3 h-9 q-3 0 -3 -3Z" fill="${k.shoes}" stroke="${OUT}" stroke-width="1.8"/>` : `<ellipse cx="43" cy="96" rx="5.5" ry="3" fill="${K}" stroke="${OUT}" stroke-width="1.8"/><ellipse cx="57" cy="96" rx="5.5" ry="3" fill="${K}" stroke="${OUT}" stroke-width="1.8"/>`}`;
-  const body = `
-    ${legs}
-    ${[[-1, 35, 26], [1, 65, 74]].map(([d, sx, ex]) => `<path d="M${sx} 60 Q${ex + d * -1} 64 ${ex} 74" stroke="${OUT}" stroke-width="${bigFist ? 12 : 10}" fill="none" stroke-linecap="round"/><path d="M${sx} 60 Q${ex + d * -1} 64 ${ex} 74" stroke="${sleeve === skin ? K : sleeve}" stroke-width="${bigFist ? 8 : 6.5}" fill="none" stroke-linecap="round"/>${k.bands ? `<rect x="${ex - 4.5}" y="70" width="9" height="4" rx="1.5" fill="${k.bands}" stroke="${OUT}" stroke-width="1.2"/>` : ''}${k.fists === 'pincer' ? `<path d="M${ex - 6} 80 Q${ex - 8} 68 ${ex} 70 L${ex - 1} 76 Z M${ex + 6} 80 Q${ex + 8} 68 ${ex} 70 L${ex + 1} 76 Z" fill="#8d6e63" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>` : `<circle cx="${ex}" cy="77" r="${bigFist ? 7 : 4.8}" fill="${fist === skin ? K : fist}" stroke="${OUT}" stroke-width="1.8"/>`}`).join('')}
-    ${k.chubby ? `<ellipse cx="50" cy="70" rx="22" ry="17" fill="${T}" stroke="${OUT}" stroke-width="2.4"/>` : `<path d="M33 62 Q33 55 41 55 L59 55 Q67 55 67 62 L66 82 Q50 86 34 82 Z" fill="${T}" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/>`}
+  const id = uid(); const T = `url(#${id}t)`; const B = `url(#${id}b)`; const K = `url(#${id}k)`;
+  const defs = `<defs>${radial(`${id}k`, '#ffd9b3')}${radial(`${id}t`, k.top)}${radial(`${id}b`, k.bottom)}</defs>`;
+  const body = `<rect x="39" y="83" width="9" height="11" rx="3" fill="${B}" stroke="${OUT}" stroke-width="2"/><rect x="52" y="83" width="9" height="11" rx="3" fill="${B}" stroke="${OUT}" stroke-width="2"/>
+    <path d="M37 92 h12 v3 q0 3 -3 3 h-9 q-3 0 -3 -3Z M51 92 h12 v3 q0 3 -3 3 h-9 q-3 0 -3 -3Z" fill="${k.shoes}" stroke="${OUT}" stroke-width="1.8"/>
+    ${[[-1, 35, 26], [1, 65, 74]].map(([d, sx, ex]) => `<path d="M${sx} 60 Q${ex - d} 64 ${ex} 74" stroke="${OUT}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M${sx} 60 Q${ex - d} 64 ${ex} 74" stroke="${K}" stroke-width="6.5" fill="none" stroke-linecap="round"/><circle cx="${ex}" cy="77" r="4.8" fill="${K}" stroke="${OUT}" stroke-width="1.8"/>`).join('')}
+    <path d="M33 62 Q33 55 41 55 L59 55 Q67 55 67 62 L66 82 Q50 86 34 82 Z" fill="${T}" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/>
     <path d="M34 78 L66 78 L66 88 Q58 89 52 88 L50 84 L48 88 Q42 89 34 88 Z" fill="${B}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>
-    ${k.belt ? `<rect x="33.5" y="76" width="33" height="5" rx="2" fill="${k.belt}" stroke="${OUT}" stroke-width="1.6"/><path d="M49 80 l-3 7 M51 80 l3 7" stroke="${k.belt}" stroke-width="2.6" stroke-linecap="round"/>` : ''}`;
-  // 服装细节
-  const wear = {
-    goku: `<path d="M43 55 L50 66 L57 55 Z" fill="#1e4fd8" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="59" cy="66" r="4.4" fill="#fff" stroke="${OUT}" stroke-width="1.4"/><text x="59" y="68.6" font-size="6" font-weight="900" text-anchor="middle" fill="#1e1e1e">悟</text>`,
-    vegeta: `<path d="M33 60 Q50 53 67 60 L65 73 Q50 78 35 73 Z" fill="#fafafa" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M33 60 Q30 54 38 54 L42 58Z M67 60 Q70 54 62 54 L58 58Z" fill="#fdd835" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>`,
-    piccolo: `<path d="M30 58 Q34 50 44 54 L42 62 Z M70 58 Q66 50 56 54 L58 62 Z" fill="#f5f5f5" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>`,
-    frieza: `<ellipse cx="43" cy="64" rx="5" ry="4" fill="#8e24aa" stroke="${OUT}" stroke-width="1.4"/><ellipse cx="57" cy="64" rx="5" ry="4" fill="#8e24aa" stroke="${OUT}" stroke-width="1.4"/><circle cx="41.5" cy="62.8" r="1.4" fill="#fff" opacity=".7"/><circle cx="55.5" cy="62.8" r="1.4" fill="#fff" opacity=".7"/>`,
-    // 唐三 / 斗罗学员：白色立领 + 腰带
-    douluo: `<path d="M41 55 L50 63 L59 55 L56 54 L50 59 L44 54 Z" fill="#fafafa" stroke="${OUT}" stroke-width="1.4" stroke-linejoin="round"/><path d="M50 63 V78" stroke="${OUT}" stroke-width="1.2" opacity=".6"/>`,
-    dress: `<path d="M34 76 L29 91 L71 91 L66 76 Z" fill="url(#${id}b)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M42 55 Q50 60 58 55" stroke="#fafafa" stroke-width="2.4" fill="none"/>`,
-    // 小林：龟仙流道服（胸口「龟」字）
-    turtle: `<path d="M43 55 L50 66 L57 55 Z" fill="#1e4fd8" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="59" cy="66" r="4.4" fill="#fff" stroke="${OUT}" stroke-width="1.4"/><text x="59" y="68.6" font-size="6" font-weight="900" text-anchor="middle" fill="#1e1e1e">龟</text>`,
-    // 特兰克斯：蓝色外套敞开，里面黑衣服，左胸胶囊公司标志
-    trunks: `<path d="M43 55 L50 82 L57 55 Z" fill="#212121" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><rect x="36" y="60" width="7" height="5" rx="1" fill="#fff" stroke="${OUT}" stroke-width="1"/><text x="39.5" y="64" font-size="3.6" font-weight="900" text-anchor="middle" fill="#1e88e5">CC</text>`,
-    // 布尔玛：粉色连衣裙
-    bulma: `<path d="M34 76 L30 90 L70 90 L66 76 Z" fill="#f06292" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><text x="50" y="70" font-size="6" font-weight="900" text-anchor="middle" fill="#fff" stroke="${OUT}" stroke-width=".4">BULMA</text>`,
-    // 魔人布欧：黑色背心 + 黄边，紫色披风
-    buu: `<path d="M38 55 L42 78 L58 78 L62 55 Z" fill="#212121" stroke="#fdd835" stroke-width="2" stroke-linejoin="round"/><path d="M41 76 h18" stroke="#fdd835" stroke-width="2.4"/><text x="50" y="81" font-size="5" font-weight="900" text-anchor="middle" fill="#fdd835">M</text>`,
-    // 沙鲁：身上的黑斑和黑色胸甲
-    cell: `<path d="M36 58 Q50 54 64 58 L62 70 Q50 74 38 70 Z" fill="#1b1b1b" stroke="${OUT}" stroke-width="1.6"/>${[[40, 76], [58, 77], [48, 79], [62, 66], [36, 66]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#1b1b1b"/>`).join('')}`,
-    // 龟仙人：花衬衫
-    roshi: `${[[40, 62], [58, 60], [46, 72], [62, 72]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff59d" stroke="${OUT}" stroke-width=".8"/>`).join('')}`,
-    grandpa: `<path d="M44 55 L50 64 L56 55" stroke="${OUT}" stroke-width="1.6" fill="#eceff1"/><path d="M50 64 V82" stroke="${OUT}" stroke-width="1.4"/>`,
-    snake: `<path d="M38 55 L50 66 L62 55" stroke="#ffd54f" stroke-width="2.6" fill="none"/><path d="M36 76 h28" stroke="#ffd54f" stroke-width="2.6"/>${[[42, 70], [58, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#ffd54f"/>`).join('')}`,
-    scorpion: `${[60, 66, 72].map((y) => `<path d="M34 ${y} Q50 ${y + 5} 66 ${y}" stroke="#3e2723" stroke-width="2" fill="none"/>`).join('')}`,
-    centipede: `${[60, 66, 72, 78].map((y) => `<path d="M34 ${y} Q50 ${y + 4} 66 ${y}" stroke="#7f0000" stroke-width="2.2" fill="none"/>`).join('')}`,
-    pangolin: `${[[42, 62], [56, 62], [36, 70], [50, 70], [64, 70], [43, 78], [57, 78]].map(([x, y]) => `<path d="M${x - 6} ${y} Q${x} ${y + 6} ${x + 6} ${y}" stroke="${OUT}" stroke-width="1.4" fill="none"/>`).join('')}`,
-    toad: `<ellipse cx="50" cy="72" rx="13" ry="10" fill="#dcedc8" opacity=".9"/>`,
-    // 葫芦娃：脖子上一圈树叶领子，腰上一圈树叶裙
-    gourd: `${leafRow(54.5, 7, k.leaf || '#2e7d32', 37, 63, 6)}${leafRow(77, 8, k.leaf || '#2e7d32', 35, 65, 8)}`,
-  }[k.wear] || '';
-  // 本领 / 特效
-  const fx = {
-    strong: '',
-    ears: `<circle cx="25" cy="38" r="8" fill="${K}" stroke="${OUT}" stroke-width="2"/><circle cx="75" cy="38" r="8" fill="${K}" stroke="${OUT}" stroke-width="2"/><path d="M19 33 q-6 5 0 10 M14 30 q-9 8 0 16 M81 33 q6 5 0 10 M86 30 q9 8 0 16" stroke="#fb8c00" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
-    iron: `<path d="M34 64 l6 -6 M60 80 l5 -5 M31 22 l8 -8 M64 18 l5 -5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/><path d="M76 12 l3 -6 l3 6 l-3 6Z M20 52 l2 -4 l2 4 l-2 4Z" fill="#fff59d" stroke="${OUT}" stroke-width=".8"/>`,
-    fire: `<path d="M58 47 Q74 36 92 42 Q82 46 94 52 Q80 54 88 62 Q72 56 58 50 Z" fill="#ff7043" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><path d="M60 48 Q72 44 84 48 Q74 50 82 56 Q70 52 60 50Z" fill="#ffd54f"/>`,
-    water: `<path d="M58 47 Q70 40 80 46 Q88 52 96 46" stroke="${OUT}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M58 47 Q70 40 80 46 Q88 52 96 46" stroke="#4fc3f7" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="92" cy="38" r="2.4" fill="#4fc3f7" stroke="${OUT}" stroke-width="1"/><circle cx="86" cy="58" r="2" fill="#4fc3f7" stroke="${OUT}" stroke-width="1"/>`,
-    invisible: `<path d="M18 20 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2Z M80 64 l1.6 -4 l1.6 4 l4 1.6 l-4 1.6 l-1.6 4 l-1.6 -4 l-4 -1.6Z" fill="#bbdefb" stroke="${OUT}" stroke-width=".8"/>`,
-    ruyi: `<g transform="translate(74 66) rotate(-20)"><path d="M0 14 V-6" stroke="${OUT}" stroke-width="5" stroke-linecap="round"/><path d="M0 14 V-6" stroke="#ffd54f" stroke-width="3" stroke-linecap="round"/><path d="M0 -6 Q-8 -8 -6 -14 Q0 -18 6 -14 Q8 -8 0 -6 Z" fill="#ffd54f" stroke="${OUT}" stroke-width="1.6"/><circle cy="-11" r="2" fill="#e53935"/></g>`,
-    warts: `${[[36, 22], [64, 20], [44, 14], [30, 34], [70, 34], [40, 66], [60, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#558b2f" opacity=".8"/>`).join('')}`,
-    calabash: `<g transform="translate(74 70)"><circle r="11" fill="#e1bee7" opacity=".55"/><circle cy="3" r="7" fill="#8e24aa" stroke="${OUT}" stroke-width="1.8"/><circle cy="-5.5" r="4.4" fill="#8e24aa" stroke="${OUT}" stroke-width="1.6"/><path d="M0 -10 v-3" stroke="#5d4037" stroke-width="1.8"/><circle cx="-2" cy="1" r="1.8" fill="#fff" opacity=".7"/></g>`,
-  }[k.extra] || '';
-  const ears = k.wear === 'piccolo'
-    ? `<path d="M27 32 L16 26 L27 42 Z M73 32 L84 26 L73 42 Z" fill="${K}" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>`
-    : `<circle cx="27" cy="38" r="4.6" fill="${K}" stroke="${OUT}" stroke-width="1.8"/><circle cx="73" cy="38" r="4.6" fill="${K}" stroke="${OUT}" stroke-width="1.8"/>`;
-  const eyeC = k.eyeC || '#1e1e1e';
-  const head = `
-    ${ears}
+    <rect x="33.5" y="76" width="33" height="5" rx="2" fill="${k.belt}" stroke="${OUT}" stroke-width="1.6"/>`;
+  const head = `<circle cx="27" cy="38" r="4.6" fill="${K}" stroke="${OUT}" stroke-width="1.8"/><circle cx="73" cy="38" r="4.6" fill="${K}" stroke="${OUT}" stroke-width="1.8"/>
     <circle cx="50" cy="34" r="23.5" fill="${K}" stroke="${OUT}" stroke-width="2.6"/>
-    ${k.wear === 'frieza' ? `<path d="M36 44 q-2 4 1 6 M64 44 q2 4 -1 6" stroke="#8e24aa" stroke-width="2" fill="none"/>` : ''}
-    ${k.face === 'toad' ? '' : `<path d="M36 ${k.fierce ? 29 : 30} L46 ${k.fierce ? 33 : 31} M64 ${k.fierce ? 29 : 30} L54 ${k.fierce ? 33 : 31}" stroke="${OUT}" stroke-width="2.6" stroke-linecap="round"/>`}
- ${k.face === 'toad' ? `<circle cx="38" cy="16" r="8" fill="${K}" stroke="${OUT}" stroke-width="2.2"/><circle cx="62" cy="16" r="8" fill="${K}" stroke="${OUT}" stroke-width="2.2"/><circle cx="38" cy="16" r="5" fill="#ffeb3b" stroke="${OUT}" stroke-width="1.4"/><circle cx="62" cy="16" r="5" fill="#ffeb3b" stroke="${OUT}" stroke-width="1.4"/><rect x="36.8" y="12.5" width="2.4" height="7" rx="1.2" fill="${OUT}"/><rect x="60.8" y="12.5" width="2.4" height="7" rx="1.2" fill="${OUT}"/><path d="M28 38 Q50 54 72 38 Q50 46 28 38 Z" fill="#7f0000" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>` : ''}
-    ${k.hair === 'roshi' || k.face === 'toad' ? '' : `<ellipse cx="42" cy="38" rx="3.8" ry="5.2" fill="${eyeC}"/><ellipse cx="58" cy="38" rx="3.8" ry="5.2" fill="${eyeC}"/>
-    <circle cx="43.3" cy="36" r="1.5" fill="#fff"/><circle cx="59.3" cy="36" r="1.5" fill="#fff"/>`}
-    ${k.face === 'toad' ? '' : k.extra === 'fire' || k.extra === 'water' ? '<ellipse cx="52" cy="47.5" rx="3.6" ry="2.8" fill="#5a2a2a" stroke="#2b2113" stroke-width="1.4"/>' : `<path d="M45 46 Q50 ${k.fierce ? 47 : 50} 55 46" stroke="${OUT}" stroke-width="2" fill="${k.fierce ? 'none' : '#e57373'}" stroke-linecap="round"/>`}
-    <ellipse cx="36" cy="44" rx="3.6" ry="2" fill="#ff8a80" opacity="${['frieza', 'piccolo', 'cell', 'toad', 'scorpion', 'centipede'].includes(k.wear) ? 0 : 0.45}"/><ellipse cx="64" cy="44" rx="3.6" ry="2" fill="#ff8a80" opacity="${['frieza', 'piccolo', 'cell', 'toad', 'scorpion', 'centipede'].includes(k.wear) ? 0 : 0.45}"/>
-    ${(KID_HAIR[k.hair] || (() => ''))(k.hairC || '#1e1e1e')}
-    ${k.gourd ? gourdHat(k.gourd) : ''}
-    ${k.ornament ? `<circle cx="66" cy="16" r="4" fill="${k.ornament}" stroke="${OUT}" stroke-width="1.4"/><circle cx="66" cy="16" r="1.6" fill="#fff59d"/><circle cx="72" cy="20" r="2.6" fill="${k.ornament}" stroke="${OUT}" stroke-width="1.2"/>` : ''}
-    ${k.braid ? `<path d="M70 40 Q86 52 80 76 Q76 88 84 96" stroke="${OUT}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M70 40 Q86 52 80 76 Q76 88 84 96" stroke="${k.hairC || '#1e1e1e'}" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="4 2"/>` : ''}`;
-  // 武魂、魂环这些零件：沿用植物皮肤的零件，按小人的头和眼睛位置摆
-  const ka = { cx: 50, top: 12, eye: 38 };
-  const partsBack = (k.parts || []).map((p) => SKIN_BACK[p]?.(ka) || '').join('');
-  const partsFront = (k.parts || []).map((p) => SKIN_ACC[p]?.(ka) || '').join('');
-  const all = `${partsBack}${behind.join('')}${shadow(24)}${body}${wear}${front.join('')}${head}${fx}${partsFront}`;
-  return `<svg viewBox="0 -14 100 114" width="${size}" height="${size}" class="plant-svg kid-svg" aria-hidden="true" overflow="visible">${defs}${k.extra === 'invisible' ? `<g opacity=".55">${all}</g>` : all}</svg>`;
-}
-
-// ---------- Q 版机器人（机甲系列：植物整个换成这个形象） ----------
-// m = { c 主色, c2 第二色, c3 点缀色, head 头型, chest 胸口, eye 眼睛颜色, arm 手上的武器 }
-
-const MECH_HEAD = {
-  // 擎天柱：蓝色头盔，两侧竖起的天线，银色面罩带竖条
-  prime: (m) => `<path d="M28 18 L24 -4 L32 4 Z M72 18 L76 -4 L68 4 Z" fill="${m.c2}" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><rect x="29" y="8" width="42" height="42" rx="8" fill="url(#MECH_B)" stroke="${OUT}" stroke-width="2.6"/><path d="M46 8 L50 2 L54 8 Z" fill="${m.c2}" stroke="${OUT}" stroke-width="1.6"/><rect x="35" y="22" width="30" height="24" rx="4" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="2"/><path d="M40 38 V46 M45 38 V46 M50 38 V46 M55 38 V46 M60 38 V46" stroke="#5d6b77" stroke-width="1.6"/>`,
-  // 大黄蜂：黄色头盔，两根小角，黑色条纹
-  bee: (m) => `<path d="M34 12 L30 -2 L38 8 Z M66 12 L70 -2 L62 8 Z" fill="${OUT}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><rect x="29" y="8" width="42" height="42" rx="10" fill="url(#MECH_A)" stroke="${OUT}" stroke-width="2.6"/><path d="M46 8 V20 M54 8 V20" stroke="${OUT}" stroke-width="3"/><rect x="35" y="24" width="30" height="22" rx="5" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="2"/><path d="M42 40 h16" stroke="#5d6b77" stroke-width="2"/>`,
-  // 威震天：灰色水桶形高头盔
-  mega: (m) => `<path d="M30 50 L28 6 Q50 -6 72 6 L70 50 Z" fill="url(#MECH_A)" stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round"/><path d="M36 10 L38 0 M64 10 L62 0" stroke="${OUT}" stroke-width="2"/><rect x="35" y="22" width="30" height="24" rx="3" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="2"/><path d="M42 40 L50 44 L58 40" stroke="#5d6b77" stroke-width="2" fill="none"/>`,
-  // 高达：白色头盔，金色 V 字天线，红色下巴
-  gundam: (m) => `<path d="M50 12 L28 -6 L34 -6 L50 6 L66 -6 L72 -6 Z" fill="#fdd835" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/><rect x="29" y="8" width="42" height="42" rx="9" fill="url(#MECH_A)" stroke="${OUT}" stroke-width="2.6"/><rect x="45" y="6" width="10" height="7" rx="2" fill="#e53935" stroke="${OUT}" stroke-width="1.6"/><path d="M36 24 h28 v14 q-14 8 -28 0 Z" fill="#455a64" stroke="${OUT}" stroke-width="1.8"/><path d="M44 44 h12 l-2 6 h-8 Z" fill="#e53935" stroke="${OUT}" stroke-width="1.6"/><path d="M45 38 v4 M50 38 v4 M55 38 v4" stroke="#cfd8dc" stroke-width="1.4"/>`,
-  // 钢铁侠：红色头盔 + 金色面罩
-  iron: (m) => `<rect x="29" y="8" width="42" height="44" rx="14" fill="url(#MECH_A)" stroke="${OUT}" stroke-width="2.6"/><path d="M34 20 Q50 14 66 20 L64 40 Q58 50 50 50 Q42 50 36 40 Z" fill="url(#MECH_C)" stroke="${OUT}" stroke-width="2"/><path d="M44 44 h12" stroke="#8d6e00" stroke-width="2"/>`,
-  // EVA 初号机：紫色头盔，额头一根长角，绿色下巴
-  eva: (m) => `<path d="M50 14 L54 -16 L58 -14 L54 14 Z" fill="${m.c}" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M30 50 Q26 20 34 10 Q50 2 66 10 Q74 20 70 50 Z" fill="url(#MECH_A)" stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round"/><path d="M38 40 Q50 52 62 40 L60 48 Q50 54 40 48 Z" fill="${m.c2}" stroke="${OUT}" stroke-width="1.8"/><path d="M34 16 L40 24 M66 16 L60 24" stroke="${m.c2}" stroke-width="3" stroke-linecap="round"/>`,
-  // 通用机甲：银色头盔 + 一条护目镜
-  visor: (m) => `<path d="M36 10 L34 -2 L40 8 Z" fill="${m.c3}" stroke="${OUT}" stroke-width="1.6"/><circle cx="34" cy="-3" r="2.6" fill="${m.eye}" stroke="${OUT}" stroke-width="1.2"/><rect x="29" y="8" width="42" height="42" rx="10" fill="url(#MECH_A)" stroke="${OUT}" stroke-width="2.6"/><rect x="34" y="32" width="32" height="12" rx="3" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.8"/>`,
-};
-
-// 眼睛（发光）
-const MECH_EYES = {
-  bar: (c) => `<rect x="35" y="25" width="30" height="7" rx="3.5" fill="${c}" opacity=".35"/><rect x="37" y="26.5" width="11" height="4" rx="2" fill="${c}" stroke="${OUT}" stroke-width="1.2"/><rect x="52" y="26.5" width="11" height="4" rx="2" fill="${c}" stroke="${OUT}" stroke-width="1.2"/>`,
-  round: (c) => [42, 58].map((x) => `<circle cx="${x}" cy="30" r="6" fill="${c}" opacity=".35"/><circle cx="${x}" cy="30" r="3.8" fill="${c}" stroke="${OUT}" stroke-width="1.4"/><circle cx="${x - 1}" cy="29" r="1.2" fill="#fff"/>`).join(''),
-  slant: (c) => [-1, 1].map((d) => `<path d="M${50 + d * 3} 32 L${50 + d * 13} 27 L${50 + d * 13} 31 Z" fill="${c}" stroke="${OUT}" stroke-width="1.2" stroke-linejoin="round"/>`).join(''),
-  slit: (c) => [-1, 1].map((d) => `<path d="M${50 + d * 4} 31 L${50 + d * 13} 28 L${50 + d * 12} 32 Z" fill="${c}" stroke="${OUT}" stroke-width="1.2" stroke-linejoin="round"/>`).join(''),
-  visor: (c) => `<rect x="33" y="22" width="34" height="9" rx="4" fill="#1d2b3a" stroke="${OUT}" stroke-width="1.8"/><rect x="36" y="25" width="28" height="3" rx="1.5" fill="${c}"><animate attributeName="opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/></rect>`,
-};
-
-const MECH_CHEST = {
-  // 擎天柱：两扇蓝色车窗 + 散热格栅
-  windows: (m) => `<rect x="36" y="58" width="12" height="10" rx="1.5" fill="#81d4fa" stroke="${OUT}" stroke-width="1.6"/><rect x="52" y="58" width="12" height="10" rx="1.5" fill="#81d4fa" stroke="${OUT}" stroke-width="1.6"/><path d="M38 60 l4 6 M54 60 l4 6" stroke="#fff" stroke-width="1.4" opacity=".8"/><rect x="40" y="71" width="20" height="8" rx="1.5" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.4"/><path d="M43 72 v6 M47 72 v6 M51 72 v6 M55 72 v6" stroke="#5d6b77" stroke-width="1.2"/>`,
-  // 大黄蜂：车头盖上两条黑色赛车条纹
-  hood: () => `<path d="M45 56 V82 M55 56 V82" stroke="${OUT}" stroke-width="4"/><rect x="38" y="70" width="24" height="6" rx="2" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.2"/>`,
-  // 高达：蓝色胸口 + 两边黄色散热口
-  vents: (m) => `<path d="M34 57 L66 57 L64 72 L36 72 Z" fill="${m.c2}" stroke="${OUT}" stroke-width="1.8"/>${[38, 56].map((x) => `<rect x="${x}" y="60" width="6" height="8" rx="1" fill="#fdd835" stroke="${OUT}" stroke-width="1.2"/><path d="M${x + 1} 62 h4 M${x + 1} 64 h4 M${x + 1} 66 h4" stroke="#8d6e00" stroke-width=".9"/>`).join('')}<rect x="38" y="76" width="24" height="6" rx="2" fill="#e53935" stroke="${OUT}" stroke-width="1.4"/>`,
-  // 钢铁侠：胸口发光的反应堆
-  reactor: (m) => `<circle cx="50" cy="65" r="9" fill="#b3e5fc" opacity=".45"/><circle cx="50" cy="65" r="6" fill="#e1f5fe" stroke="${OUT}" stroke-width="1.8"/><circle cx="50" cy="65" r="3" fill="#4fc3f7"><animate attributeName="r" values="3;3.8;3" dur="1.6s" repeatCount="indefinite"/></circle><path d="M40 74 h20 M42 78 h16" stroke="url(#MECH_C)" stroke-width="3" stroke-linecap="round"/>`,
-  // EVA：绿色线条
-  eva: (m) => `<path d="M36 58 L44 70 L56 70 L64 58 M40 76 h20" stroke="${m.c2}" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="50" cy="64" r="3" fill="#e53935" stroke="${OUT}" stroke-width="1.2"/>`,
-  // 威震天：胸口紫色标志
-  mega: () => `<path d="M42 60 L50 56 L58 60 L56 70 L50 74 L44 70 Z" fill="#6a1b9a" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><path d="M46 62 l4 6 l4 -6" stroke="#ce93d8" stroke-width="1.6" fill="none"/>`,
-  // 通用：金属面板 + 能量核心
-  core: (m) => `<rect x="38" y="58" width="24" height="16" rx="3" fill="url(#ACC_METAL)" stroke="${OUT}" stroke-width="1.6"/><circle cx="50" cy="66" r="4.4" fill="${m.eye}" stroke="${OUT}" stroke-width="1.4"><animate attributeName="opacity" values="1;.5;1" dur="1.8s" repeatCount="indefinite"/></circle>`,
-};
-
-const MECH_ARM = {
-  // 威震天：右手融合炮
-  cannon: () => `<rect x="70" y="66" width="10" height="20" rx="3" fill="#455a64" stroke="${OUT}" stroke-width="1.8"/><circle cx="75" cy="88" r="4" fill="#ce93d8" stroke="${OUT}" stroke-width="1.4"/>`,
-  // 高达：光束剑
-  saber: () => `<rect x="72" y="70" width="5" height="10" rx="1.5" fill="#cfd8dc" stroke="${OUT}" stroke-width="1.4"/><rect x="72.5" y="34" width="4" height="36" rx="2" fill="#f48fb1" opacity=".85"/><rect x="73.5" y="36" width="2" height="32" rx="1" fill="#fff"/>`,
-  // 擎天柱：能量斧
-  axe: () => `<path d="M76 86 L78 40" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/><path d="M78 42 Q92 46 88 60 Q82 52 76 54 Z" fill="#ff7043" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>`,
-};
-
-function mechSvg(m, size) {
-  const id = uid();
-  const fix = (str) => str.replace(/MECH_A/g, `${id}a`).replace(/MECH_B/g, `${id}b`).replace(/MECH_C/g, `${id}c`);
-  const defs = `<defs>${METAL}${radial(`${id}a`, m.c)}${radial(`${id}b`, m.c2 || m.c)}${radial(`${id}c`, m.c3 || '#fdd835')}</defs>`;
-  const A = `url(#${id}a)`; const B = `url(#${id}b)`; const C = `url(#${id}c)`;
-  const body = `
-    <rect x="37" y="80" width="11" height="13" rx="2" fill="${B}" stroke="${OUT}" stroke-width="2"/><rect x="52" y="80" width="11" height="13" rx="2" fill="${B}" stroke="${OUT}" stroke-width="2"/>
-    <path d="M33 92 h16 v6 h-16 Z M51 92 h16 v6 h-16 Z" fill="${C}" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-    <rect x="23" y="62" width="9" height="16" rx="2" fill="${B}" stroke="${OUT}" stroke-width="2"/><rect x="68" y="62" width="9" height="16" rx="2" fill="${B}" stroke="${OUT}" stroke-width="2"/>
-    <rect x="22" y="76" width="11" height="9" rx="2.5" fill="${C}" stroke="${OUT}" stroke-width="1.8"/><rect x="67" y="76" width="11" height="9" rx="2.5" fill="${C}" stroke="${OUT}" stroke-width="1.8"/>
-    <path d="M31 55 L69 55 L66 83 L34 83 Z" fill="${A}" stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round"/>
-    <rect x="20" y="52" width="16" height="12" rx="3" fill="${A}" stroke="${OUT}" stroke-width="2.2"/><rect x="64" y="52" width="16" height="12" rx="3" fill="${A}" stroke="${OUT}" stroke-width="2.2"/>
-    <path d="M22 56 h12 M66 56 h12" stroke="#fff" stroke-width="1.4" opacity=".5"/>
-    ${fix((MECH_CHEST[m.chest] || MECH_CHEST.core)(m))}
-    ${m.arm && MECH_ARM[m.arm] ? MECH_ARM[m.arm]() : ''}`;
-  const head = `${fix((MECH_HEAD[m.head] || MECH_HEAD.visor)(m))}${(MECH_EYES[m.eyes || 'round'] || MECH_EYES.round)(m.eye || '#40c4ff')}`;
-  return `<svg viewBox="0 -14 100 114" width="${size}" height="${size}" class="plant-svg mech-svg" aria-hidden="true" overflow="visible">${defs}${shadow(26)}${body}${head}</svg>`;
+    <path d="M36 ${k.fierce ? 29 : 30} L46 ${k.fierce ? 33 : 31} M64 ${k.fierce ? 29 : 30} L54 ${k.fierce ? 33 : 31}" stroke="${OUT}" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="42" cy="38" rx="3.8" ry="5.2" fill="#1e1e1e"/><ellipse cx="58" cy="38" rx="3.8" ry="5.2" fill="#1e1e1e"/><circle cx="43.3" cy="36" r="1.5" fill="#fff"/><circle cx="59.3" cy="36" r="1.5" fill="#fff"/>
+    <path d="M45 46 Q50 ${k.fierce ? 47 : 50} 55 46" stroke="${OUT}" stroke-width="2" fill="${k.fierce ? 'none' : '#e57373'}" stroke-linecap="round"/>
+    <ellipse cx="36" cy="44" rx="3.6" ry="2" fill="#ff8a80" opacity=".45"/><ellipse cx="64" cy="44" rx="3.6" ry="2" fill="#ff8a80" opacity=".45"/>${kidHair(k.hairC)}`;
+  return `<svg viewBox="0 -14 100 114" width="${size}" height="${size}" class="plant-svg kid-svg" aria-hidden="true" overflow="visible">${defs}${shadow(24)}${body}${head}</svg>`;
 }
 
 // ---------- 植物新图（/sprites/plants/{植物}.webp，AI 出图，按批次接入） ----------
@@ -814,7 +444,7 @@ const ICON_SETS = {
   pop: 'retry praise levelup freeze plan wish_no wish_price zombie_gone week gift',
   cat: 'study family sport life chore character hobby skill screen star',
   skill: 'pea nut mushroom flower star dragon rocket corn cherry spring',
-  sskill: 'light soul mecha quest gourd dbz delta',
+  sskill: 'light quest delta',
   task: 'admit ask_q award badminton bag ball bath bathroom boardgame book_done breakfast call_elders calm chess clock clothes_ready contest cook cook_together correction craft create desk diary dictation dishes egg english_read exam_up experiment eye_ex family_photo family_trip find_reason focus25 fold fruit game_stop greet grocery grow_plant help_elder help_friend hike hug hw_all hw_chinese hw_english hw_math hw_no_phone hw_start jog keep_promise kind_words laundry lego make_bed map_read massage math_extra mental_math mistake_book money nails neat_writing new_song no_complain no_picky no_screen_bed outdoor outdoor_swap patience pc_skill pet phone_free_day phone_no plan_hw plan_weekend play_sibling poem practice praise preview pushup read_together reading recite ride_bike roll room rope rubik safety school_talk science_talk self_check share_joy share_toy shoes sing situps sleep socks stairs stick_hard stretch sweep swim table teach_back teeth thanks think_first tie_shoe timer_set trash video_limit wake walk water water_plants windows writing',
   // 2.0 新图（出图提示词：docs/design/2026-11-29-2.0出图提示词.md）
   ui: 'star_up key_study knowledge_shield shield_break mistake_book math_star coin_cny money_ticket coin_game refresh level_up vs enhance_stone dungeon_key star_gold block',
@@ -862,7 +492,7 @@ export const starRow = (n, max = n, size = 16) => `<span class="star-row">${Arra
 // 羁绊图标：bond_*（远程炮兵、草根小队的图名和羁绊 key 不一样）
 const BOND_IMG = { artillery: 'rocket', grass: 'grassroots' };
 export const bondIcon = (b, size = 16) => artIcon(`bond_${BOND_IMG[b.key] || b.key}`, b.icon, size, 'bond-ic');
-// 冰霜植物（冰霜豆、冰霜坚果、冰火双子）：打中的僵尸会变慢（冒险和每日对战都有效）
+// 冰霜植物（冰霜豆、冰霜坚果、冰火双子）：打中的怪物会变慢（冒险和每日对战都有效）
 export const ICE_SLOW = { ms: 2000, k: 0.5 };
 export const isIcy = (key) => { const a = PLANT_ART[key]?.acc || []; return a.includes('ice') || a.includes('steam'); };
 
@@ -875,12 +505,7 @@ export const badgeIcon = (b, size = 40) => `<img class="game-icon" src="${medalU
 // 装饰皮肤：叠在植物新图上——head 戴在头顶 / back 放在身后 / around 一圈飘在周围；涂装再给植物染色
 // 家长上传了图片的皮肤（img）不走这里，还是整只换成上传的图；没出新图的皮肤走原来的矢量图
 export const SKIN_IMG_DIR = '/sprites/skins/';
-const CHAR_SKINS = new Set(('ring100 ring1000 ring10000 ring100000 lanyin haotian qibao bazhu landian rougu baihu fenghuang sishen jiuxin '
-  + 'light_eyes color_timer light_crest light_warrior tiga_sky zero_slugger zero_full seven taro tiga_multi tiga_power dyna gaia ginga orb geed zeta trigger '
-  + 'mecha_helmet optimus bumblebee megatron gundam ironman eva01 mecha_full '
-  + 'hulu1 hulu2 hulu3 hulu4 hulu5 hulu6 hulu7 hulu_king grandpa pangolin snake scorpion centipede toad '
-  + 'goku goku_ssj vegeta gohan piccolo frieza goku_blue vegeta_ssj trunks krillin roshi bulma buu cell '
-  + 'delta_rookie delta_radio delta_assault delta_medic delta_scout delta_engineer delta_shield delta_smoke delta_captain delta_ace').split(' '));
+const CHAR_SKINS = new Set('delta_rookie delta_radio delta_assault delta_medic delta_scout delta_engineer delta_shield delta_smoke delta_captain delta_ace'.split(' '));
 // ar：图片高 / 宽。head：w = 帽子宽 / 植物头宽（再夹在方图的 min～max 之间，默认 0.28～0.6），up = 帽子有多少露在头顶上面（其余压在头上）
 // back / around：w = 占方图多宽，cy = 中心在方图的多高
 const ACC_SKINS = {
@@ -915,7 +540,7 @@ const PAINT_FILTER = {
 // 豌豆头上那一对大叶子：叶子和脑袋之间有一段变窄的「脖子」，头顶从最窄那行算；
 // 量不准的几株手动定的：ice_pea solar_pea tank_pea cherry_pea cosmic_gatling
 // 2026-12-13 第二到四批新图（花、蘑菇、坚果 51 株）是对着网格手量的：头宽取看得见的头宽 × 0.62（和以前量的口径一样）；豌豆戴的都是变身图，用不到这里
-// 2026-12-12 第五批新图（星星 8 株 + 弹簧草、技能芽、蹦床草）和晚上补的 7 株（心愿星、天使星、灵感星、城墙坚果、要塞坚果、火箭椰、太空火箭）也是对着网格手量的
+// 2026-12-12 第五批新图（星星 8 株 + 弹簧草、技能芽、蹦床草）和晚上补的 7 株（心愿星、天使星、灵感星、松果城墙、要塞坚果、火箭椰、太空火箭）也是对着网格手量的
 const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162,51 duo_passion:185,120,72 duo_snow_pear:194,140,89 duo_konjac:192,84,152 duo_kumquat:178,42,182 duo_snow_apple:196,134,118 duo_pepper:193,153,57 duo_mint:179,175,53 duo_roast_yam:186,191,81 duo_haw_stick:202,100,128 duo_lotus_root:196,106,50 duo_lychee:192,117,70 volcano_nut:188,157,83 angel_star:192,100,50 archmage:192,133,40 aurora:185,93,45 big_sun:208,105,70 blaze_pea:197,150,105 bomb_nut:190,118,95 '
   + 'bounce_nut:184,128,73 broom:190,143,51 brush:192,142,51 butter_sun:207,138,50 calm_nut:200,105,37 cannon_shroom:192,133,45 '
   + 'chef:190,130,40 cherry:193,134,110 cherry_pea:188,160,92 clay_nut:175,124,100 clockflower:190,130,55 coach_nut:191,147,51 '
@@ -938,7 +563,7 @@ const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162
   .split(' ').map((s) => { const [k, v] = s.split(':'); return [k, v.split(',').map(Number)]; }));
 // 攻击特效：穿了这个系列（或这件皮肤）的，冒险和每日对战里的子弹、命中闪光换成这一套。数字 = 子弹图的高 / 宽（子弹朝右飞）
 // key 是系列名或者皮肤名（皮肤自己的一套优先，见 skinFxOf）
-export const SKIN_FX = { basic: 0.54, soul: 0.34, light: 0.42, mecha: 0.36, quest: 0.83, gourd: 0.57, dbz: 0.7, delta: 0.33, ninja: 0.6, bamboo_hat: 0.49, dino: 0.62 };
+export const SKIN_FX = { basic: 0.54, quest: 0.83, delta: 0.33, ninja: 0.6, bamboo_hat: 0.49, dino: 0.62 };
 export const skinFxUrl = (series, kind) => (series in SKIN_FX ? `${SKIN_IMG_DIR}fx_${series}_${kind}.webp` : null);
 
 export const plantSkins = new Map();
@@ -957,7 +582,7 @@ export function skinFxOf(skin) {
 const MORPH_SKINS = { ninja: ['pea'], dino: ['pea'], bamboo_hat: ['pea'], swordsman: ['pea'] };
 // 第 18 轮：日常装扮 13 件整套变身，豌豆、坚果、花、蘑菇四种身子都画了（以前的叠配饰 / 染色不再用到）
 for (const k of 'shades bowtie headphones flower_crown santa pirate cape astronaut mini_crown ice shadow gold rainbow'.split(' ')) MORPH_SKINS[k] = ['pea', 'nut', 'flower', 'mushroom'];
-// 12-23 系列皮肤 82 件全部重画：不把植物换成人，植物还是它自己，穿上衣服、换发型。每件只有一株主人（SKIN_OWNER），
+// 旧系列皮肤只剩江湖冒险 4 件、花园特战队 10 件（12-27 用户定：照有名角色画的 68 件彻底下架）：不把植物换成人，植物还是它自己，穿上衣服、换发型。每件只有一株主人（SKIN_OWNER），
 // 三个姿势：_idle 平时、_charge 蓄力、_breath 出手（scripts/ship-awaken.py 切的）
 // 12-26 新皮肤（SKIN_V3）：只有两张，_idle 平时、_breath 出手；子弹、打中的图在 battle/ 里分两格（FXF），图没到齐的先露植物自己
 export const isV3 = (skin) => SKIN_V3.has(skinDef(skin)?.key);
@@ -972,18 +597,18 @@ const morphUrl = (key, sk) => {
 };
 // 整只换成角色图的皮肤（对战里脚下补一个作用小图标，免得认不出是射手还是坚果）
 // 颜色偏深的角色（量过亮度）：对战里描一圈淡淡的亮边，不然在夜里、深色地图上看不清
-const DARK_SKINS = new Set('delta_ace delta_shield delta_assault delta_captain delta_engineer delta_rookie delta_scout delta_radio delta_smoke delta_medic goku bazhu haotian sishen scorpion geed optimus mecha_full megatron centipede shadow'.split(' '));
+const DARK_SKINS = new Set('delta_ace delta_shield delta_assault delta_captain delta_engineer delta_rookie delta_scout delta_radio delta_smoke delta_medic shadow'.split(' '));
 export const isDarkSkin = (skin) => DARK_SKINS.has(skinDef(skin)?.key);
 export const isCharSkin = (skin) => { const sk = skinDef(skin); return !!sk && !sk.img && CHAR_SKINS.has(sk.key); };
 export function plantImgUrl(key, skin = null) {
   const sk = skinDef(skin);
   const s2 = skin2Url(key, skin); if (s2) return s2;
-  if (isV3(skin)) return PLANT_IMG.has(key) ? `${PLANT_IMG_DIR}${key}.webp` : null;
+  if (isV3(skin)) return PLANT_IMG.has(key) ? ownArt(`${PLANT_IMG_DIR}${key}.webp`) : null;
   const mu = morphUrl(key, sk); if (mu) return mu;
   if (sk && !sk.img && CHAR_SKINS.has(sk.key)) return `${SKIN_IMG_DIR}${sk.key}.webp`;
   if (sk && (sk.img || !ACC_SKINS[sk.key])) return null; // 上传图片的 / 没出新图的皮肤：走矢量图
   if (!sk && AWAKEN_IMG.has(key) && awakeOf(key)) return awakenUrl(key);
-  return PLANT_IMG.has(key) ? `${PLANT_IMG_DIR}${key}.webp` : null;
+  return PLANT_IMG.has(key) ? ownArt(`${PLANT_IMG_DIR}${key}.webp`) : null;
 }
 
 // 装饰皮肤的排版（都是占植物方图的比例）：植物缩小一点给装饰让位置，以土堆底边为中心缩，土堆位置不变
@@ -1030,7 +655,7 @@ export function plantSvg(key, size = 64, locked = false, skin = null) {
 
 // 画布上的装饰皮肤：各层图片（加载一次缓存起来）+ 植物本体怎么缩、怎么染
 const layerCache = {};
-const layerImg = (u) => { let im = layerCache[u]; if (!im) { im = new Image(); im.src = u; layerCache[u] = im; } return im; };
+const layerImg = (u) => { let im = layerCache[u]; if (!im) { im = watchImg(new Image()); im.src = u; layerCache[u] = im; } return im; };
 export function skinCanvas(key, skin) {
   const lay = skinLayout(key, skin);
   if (!lay) return null;
@@ -1057,13 +682,13 @@ export function drawSkinned(ctx, img, sc, x, y, w, h) {
 
 // 植物的出招图（冒险、运动、棋局、地下城共用）：穿着皮肤就没有；觉醒的用觉醒出招图。没有就返回 null
 export function plantImageB(key, skin = null) {
-  const v3 = isV3(skin); if (v3 && v3Ready(skin)) return Object.assign(new Image(), { src: skin2Url(key, skin, 'breath') });
+  const v3 = isV3(skin); if (v3 && v3Ready(skin)) return watchImg(Object.assign(new Image(), { src: skin2Url(key, skin, 'breath') }));
   const u = skinDef(skin) && !v3 ? null : poseB(plantImgUrl(key, null)); if (!u) return null;
-  const img = new Image(); img.src = u; return img;
+  const img = watchImg(new Image()); img.src = u; return img;
 }
 // 画布上用的植物图（对战、冒险、运动）：有新图用新图，加载失败退回矢量图
 export function plantImage(key, size = 160, skin = null) {
-  const img = new Image();
+  const img = watchImg(new Image());
   const vector = () => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(plantVector(key, size, false, skin).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   const url = plantImgUrl(key, skin);
   if (url) img.onerror = () => { img.onerror = null; img.src = vector(); };
@@ -1083,9 +708,7 @@ export function plantVector(key, size = 64, locked = false, skin = null) {
   if (skinImgOk(sk?.img) && !locked) {
     return `<svg viewBox="0 -4 100 104" width="${size}" height="${size}" class="plant-svg skin-img" aria-hidden="true" overflow="visible">${shadow(26)}<image href="img/${sk.img}" x="0" y="-4" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>`;
   }
-  if (sk?.type === 'hero' && sk.hero && !locked) return heroSvg(sk.hero, size);
   if (sk?.type === 'kid' && sk.kid && !locked) return kidSvg(sk.kid, size);
-  if (sk?.type === 'mech' && sk.mech && !locked) return mechSvg(sk.mech, size);
   if (sk?.color) s = { ...s, c: sk.color, petal: s.petal ? light(sk.color, 0.35) : s.petal };
   const g = { body: uid(), leaf: uid(), petal: uid(), stemC: uid() };
   const defs = `<defs>${radial(g.body, s.c)}${radial(g.leaf, '#5cc24f')}${radial(g.petal, s.petal || s.c)}${linear(g.stemC, '#f6ead2')}${METAL}</defs>`;
@@ -1115,19 +738,9 @@ export function registerSkins(list) {
 export const BASIC_WEAR = ['pea', 'nut', 'sunflower', 'giant_shroom'];
 export const SKIN_OWNER = {
   ...Object.fromEntries(SKINS.filter((s) => s.own).map((s) => [s.key, s.own])), // 12-26 新皮肤：主人写在 data.js 那张表里
-  // 斗罗
-  ring100: 'pea', ring1000: 'double_pea', ring10000: 'triple_pea', ring100000: 'cosmic_gatling', lanyin: 'wall_nut', haotian: 'tank_pea', qibao: 'rainbow_flower', bazhu: 'toxic_pea', landian: 'dragon', rougu: 'spring', baihu: 'nut', fenghuang: 'phoenix', sishen: 'wizard', jiuxin: 'heart',
-  // 奥特曼
-  light_eyes: 'star', color_timer: 'clockflower', light_crest: 'gold', light_warrior: 'solar_pea', tiga_sky: 'angel_star', zero_slugger: 'super_star', zero_full: 'steam_pea', seven: 'blaze_pea', taro: 'meteor_nut', tiga_multi: 'aurora', tiga_power: 'cannon_shroom', dyna: 'star_nut', gaia: 'guardian', ginga: 'galaxy_pea', orb: 'space_rocket', geed: 'cherry', zeta: 'focus_star', trigger: 'magic_shroom',
-  // 机甲
-  mecha_helmet: 'inventor_shroom', optimus: 'fortress', bumblebee: 'corn', megatron: 'fruit_cannon', gundam: 'iron_pea', ironman: 'rocket', eva01: 'unicorn_grass', mecha_full: 'tall_nut',
   // 江湖（现在的图都是豌豆身子）
   ninja: 'timer_pea', dino: 'hug_pea', bamboo_hat: 'polite_pea', swordsman: 'star_pea',
-  // 葫芦娃
-  hulu1: 'bounce_nut', hulu2: 'popcorn', hulu3: 'golden_nut', hulu4: 'dragon_fire', hulu5: 'lotus', hulu6: 'glow_shroom', hulu7: 'pitcher_plant', hulu_king: 'sun_god', grandpa: 'sunflower', pangolin: 'clay_nut', snake: 'archmage', scorpion: 'cactus_nut', centipede: 'grape_gatling', toad: 'giant_shroom',
-  // 七龙珠
-  goku: 'fire_pea', goku_ssj: 'sun_pea', vegeta: 'crown', gohan: 'sprout', piccolo: 'coach_nut', frieza: 'frost_nut', goku_blue: 'ice_pea', vegeta_ssj: 'big_sun', trunks: 'comet', krillin: 'company', roshi: 'guard_nut', bulma: 'genius_star', buu: 'candy_pea', cell: 'spore_pea',
-  // 三角洲特战队（第 26 轮）：带枪的给豌豆，扛盾的给护盾花，治疗给爱心花，炸弹给爆炸坚果
+  // 花园特战队（第 26 轮）：带枪的给豌豆，扛盾的给护盾花，治疗给爱心花，炸弹给爆炸坚果
   delta_rookie: 'scholar_pea', delta_radio: 'melody_shroom', delta_assault: 'paint_pea', delta_medic: 'love_flower', delta_scout: 'lantern', delta_engineer: 'trampoline', delta_shield: 'shield', delta_smoke: 'bomb_nut', delta_captain: 'sun_king', delta_ace: 'cherry_pea',
 };
 export const plantBody = (k) => PLANT_ART[k]?.body || 'pea';
@@ -1211,7 +824,7 @@ export function tierCoinSvg(tier, size = 32) {
   return `<img class="tier-coin" src="/sprites/ui/tier_${t}.webp" width="${size}" height="${size}" alt="" draggable="false">`;
 }
 
-// ---------- 僵尸 ----------
+// ---------- 怪物 ----------
 
 const ZOMBIE_LOOK = {
   criticized: { skin: '#a9c29a', coat: '#6b5a8e', prop: 'paper' },
@@ -1231,7 +844,7 @@ const ZPROP = {
   megaphone: `<path d="M62 52 L84 42 L84 72 L62 62Z" fill="#ffcc33" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/><rect x="56" y="52" width="8" height="10" rx="2" fill="#e8a200" stroke="${OUT}" stroke-width="2"/><path d="M88 48 q4 9 0 18" stroke="${OUT}" stroke-width="2" fill="none"/>`,
 };
 
-// 僵尸：驼背、两只手往前伸（带爪子）、破衣服、张着的大嘴和参差的牙；Boss 还有暗色光环、肩甲尖刺、发红光的眼睛
+// 怪物：驼背、两只手往前伸（带爪子）、破衣服、张着的大嘴和参差的牙；Boss 还有暗色光环、肩甲尖刺、发红光的眼睛
 function zombieBody(look, { crown = false, cape = false, aura = false } = {}) {
   const sk = uid(); const co = uid(); const au = uid();
   const skin = look.skin;
@@ -1286,7 +899,7 @@ export function zombieVector(key, size = 72) {
   return `<svg viewBox="0 -10 100 110" width="${size}" height="${size}" class="zombie-svg" aria-hidden="true" overflow="visible">${zombieBody(look)}${look.prop ? ZPROP[look.prop] : ''}</svg>`;
 }
 
-// 每周 Boss：大号僵尸 + 王冠 + 披风；look = 本周轮换的造型
+// 每周 Boss：大号怪物 + 王冠 + 披风；look = 本周轮换的造型
 const BOSS_LOOK = {
   small: { skin: '#b3c49a', coat: '#5d7a8e', sleepy: true },
   mid: { skin: '#9fb8ae', coat: '#3f5e8e' },
@@ -1311,7 +924,7 @@ export function bossVector(tier, size = 120, look) {
   return `<svg viewBox="0 -14 100 114" width="${size}" height="${size}" class="zombie-svg boss" aria-hidden="true" overflow="visible">${zombieBody(b, { crown: key !== 'nightcap', cape: true })}${key === 'nightcap' ? head : (BOSS_PROP[key] || '')}</svg>`;
 }
 
-// 冒险关卡的僵尸种类
+// 冒险关卡的怪物种类
 const TYPE_LOOK = {
   normal: { skin: '#a3b596', coat: '#6b5a8e' },
   cone: { skin: '#a9c29a', coat: '#5d7a8e' },
@@ -1329,7 +942,7 @@ const TYPE_LOOK = {
   yinggou: { skin: '#a99bc4', coat: '#3b2559', angry: true },
   jiangchen: { skin: '#b9c2a0', coat: '#c9961a', angry: true },
 };
-// 古墓荒原的僵尸始祖：清朝官帽 + 额头一张黄符（卡通画法，不吓人）
+// 古墓荒原的老怪物：清朝官帽 + 额头一张黄符（卡通画法，不吓人）
 const qingHat = (dome, bead, feather = '') => `<g stroke="${OUT}" stroke-linejoin="round">${feather}<path d="M27 13 Q27 -8 48 -10 Q69 -8 69 13Z" fill="${dome}" stroke-width="2.6"/><path d="M36 -4 Q48 -12 60 -4 L62 6 Q48 0 34 6Z" fill="#d84a3a" stroke-width="1.6"/><path d="M40 -2 v7 M46 -5 v9 M52 -5 v9 M58 -2 v7" stroke="#a52a1e" stroke-width="1.2"/><ellipse cx="48" cy="13" rx="31" ry="5.5" fill="${dark(dome, 0.25)}" stroke-width="2.4"/><circle cx="48" cy="-12" r="4.6" fill="${bead}" stroke-width="1.8"/><circle cx="46.6" cy="-13.4" r="1.4" fill="#fff" stroke="none" opacity=".8"/></g>`;
 const talisman = `<g transform="rotate(-8 48 26)"><rect x="42" y="12" width="13" height="28" rx="1.5" fill="#ffe066" stroke="${OUT}" stroke-width="1.8"/><path d="M48.5 16 q-4 3 0 6 q4 3 0 6 q-4 3 0 6 M44.5 18 h8" stroke="#d32f2f" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`;
 const flames = (o, i) => `<g transform="translate(48 98) scale(1.35 1.3) translate(-48 -98)" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"><path d="M8 98 Q-4 62 14 40 Q14 58 24 62 Q20 36 38 16 Q38 40 48 42 Q52 16 70 4 Q66 36 76 40 Q86 26 94 38 Q104 66 90 98Z" fill="${o}"/><path d="M20 98 Q12 74 24 58 Q26 70 34 72 Q34 52 48 38 Q50 58 60 58 Q64 44 76 40 Q86 64 80 98Z" fill="${i}" stroke="none"/></g>`;
@@ -1355,14 +968,14 @@ const TYPE_PROP = {
   jiangchen: qingHat('#8a5a00', '#ffd700', `<path d="M60 -6 Q84 -20 94 -4 Q82 -10 66 0Z" fill="#26a69a" stroke-width="2"/><circle cx="88" cy="-8" r="4" fill="#1565c0" stroke-width="1.4"/><circle cx="88" cy="-8" r="1.8" fill="#ffd700" stroke="none"/>`) + talisman,
 };
 // 体型巨大的 Boss（冒险古墓荒原、怪兽岛）
-export const HUGE_BOSS = new Set(['houqing', 'hanba', 'yinggou', 'jiangchen', 'redking', 'baltan', 'gomora', 'zetton']);
+export const HUGE_BOSS = new Set(['houqing', 'hanba', 'yinggou', 'jiangchen', 'stonefist', 'clipper', 'curlhorn', 'bluemail']);
 
-// 怪兽岛：奥特曼里的人气怪兽，家里自己画的简化卡通版（脸朝左，往房子走）
+// 怪兽岛的四个大王，简化卡通版（脸朝左，往房子走）
 const kEye = (x, y, r, c = '#fff6d6') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${OUT}" stroke-width="1.8"/><circle cx="${x - r * 0.3}" cy="${y + r * 0.1}" r="${r * 0.48}" fill="${OUT}"/><circle cx="${x - r * 0.45}" cy="${y - r * 0.15}" r="${r * 0.18}" fill="#fff"/>`;
 const kClaw = (x, y, c) => `<path d="M${x} ${y} l-7 -3 M${x} ${y + 3} l-8 1 M${x} ${y + 6} l-6 4" stroke="${OUT}" stroke-width="3.4" stroke-linecap="round"/><path d="M${x} ${y} l-7 -3 M${x} ${y + 3} l-8 1 M${x} ${y + 6} l-6 4" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
 const KAIJU = {
-  // 岩拳怪兽（原雷德王，12-13 改成原创）：大肚子、小脑袋、一圈圈的鳞甲
-  redking: () => `<g stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round">
+  // 石拳大王（12-13 改成原创）：大肚子、小脑袋、一圈圈的鳞甲
+  stonefist: () => `<g stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round">
     <path d="M68 78 Q94 80 102 96 Q86 94 66 92Z" fill="#d4b35f"/>
     <path d="M34 80 L30 98 L48 98 L48 80Z M56 80 L56 98 L74 98 L68 80Z" fill="#c9a24e"/>
     <path d="M28 86 Q16 50 32 26 Q44 12 56 24 Q76 46 72 86Z" fill="#e2c46e"/>
@@ -1374,8 +987,8 @@ const KAIJU = {
     <path d="M30 10 L39 13" fill="none" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M60 30 l7 -3 l-1 7 M66 44 l8 -2 l-3 7 M70 58 l7 0 l-4 6" fill="#c9a24e" stroke-width="1.8"/></g>
     ${kClaw(12, 50, '#f3ead2')}${kEye(34, 16, 3.6)}`,
-  // 钳子星人（原巴尔坦星人）：两只大钳子
-  baltan: () => `<g stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round">
+  // 钳钳大王：两只大钳子
+  clipper: () => `<g stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round">
     <path d="M40 96 L42 56 L58 56 L60 96 L52 96 L50 72 L48 96Z" fill="#3b4a7a"/>
     <path d="M36 70 Q34 48 50 44 Q66 48 64 70Z" fill="#4a5a8e"/>
     <path d="M38 46 Q32 14 50 0 Q68 14 62 46Z" fill="#5c6bc0"/>
@@ -1386,8 +999,8 @@ const KAIJU = {
     <path d="M22 48 Q4 46 2 30 Q8 38 16 36 Q8 30 12 20 Q22 28 24 42Z" fill="#9fa8da"/>
     <path d="M62 54 Q76 54 80 46" fill="none" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/><path d="M62 54 Q76 54 80 46" fill="none" stroke="#7986cb" stroke-width="5" stroke-linecap="round"/>
     <path d="M78 48 Q96 46 98 30 Q92 38 84 36 Q92 30 88 20 Q78 28 76 42Z" fill="#9fa8da"/></g>`,
-  // 角龙怪兽（原哥莫拉）：棕色恐龙，头上一对弯弯的大犄角
-  gomora: () => `<g stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round">
+  // 弯角大王：棕色恐龙，头上一对弯弯的大犄角
+  curlhorn: () => `<g stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round">
     <path d="M66 74 Q96 74 104 94 Q86 92 64 90Z" fill="#8d6e4f"/>
     <path d="M34 80 L30 98 L48 98 L48 80Z M56 80 L56 98 L72 98 L68 80Z" fill="#7b5e42"/>
     <path d="M26 86 Q20 54 34 36 Q50 26 64 38 Q78 58 72 86Z" fill="#8d6e4f"/>
@@ -1401,8 +1014,8 @@ const KAIJU = {
     <path d="M16 34 Q24 37 32 34" fill="none" stroke-width="1.8"/>
     <path d="M60 40 l6 -6 l2 8 M66 50 l7 -5 l1 8" fill="#6d5236"/></g>
     ${kClaw(14, 56, '#f3ead2')}${kEye(28, 23, 4.2)}`,
-  // 黑角魔王（原杰顿）：黑色身子、胸口一串黄色的光、头上两根触角
-  zetton: () => `<defs><radialGradient id="ZTG"><stop offset="0" stop-color="#fff59d"/><stop offset="1" stop-color="#ffd600" stop-opacity="0"/></radialGradient></defs>
+  // 蓝甲大王：黑色身子、胸口一串黄色的光、头上两根触角
+  bluemail: () => `<defs><radialGradient id="ZTG"><stop offset="0" stop-color="#fff59d"/><stop offset="1" stop-color="#ffd600" stop-opacity="0"/></radialGradient></defs>
     <g stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round">
     <path d="M36 80 L32 98 L48 98 L48 80Z M54 80 L54 98 L70 98 L66 80Z" fill="#2b2b2b"/>
     <path d="M28 88 Q22 56 36 36 Q50 26 64 36 Q78 56 72 88Z" fill="#212121"/>
@@ -1415,8 +1028,8 @@ const KAIJU = {
     ${[50, 62, 74].map((y) => `<ellipse cx="50" cy="${y}" rx="11" ry="7" fill="url(#ZTG)"/><ellipse cx="50" cy="${y}" rx="5" ry="3.4" fill="#ffeb3b" stroke="${OUT}" stroke-width="1.6"/>`).join('')}
     ${kClaw(14, 56, '#9e9e9e')}`,
 };
-KAIJU.clone = KAIJU.baltan;
-const KAIJU_AURA = { redking: '#ff7043', baltan: '#7c4dff', gomora: '#ff8f00', zetton: '#ffd600' };
+KAIJU.clone = KAIJU.clipper;
+const KAIJU_AURA = { stonefist: '#ff7043', clipper: '#7c4dff', curlhorn: '#ff8f00', bluemail: '#ffd600' };
 function kaijuSvg(type, size) {
   const aura = KAIJU_AURA[type];
   const glow = aura ? `<defs><radialGradient id="KA${type}"><stop offset=".3" stop-color="${aura}" stop-opacity=".55"/><stop offset="1" stop-color="${aura}" stop-opacity="0"/></radialGradient></defs><ellipse cx="50" cy="46" rx="60" ry="62" fill="url(#KA${type})"/><ellipse cx="50" cy="98" rx="40" ry="6" fill="#000" opacity=".25"/>` : '<ellipse cx="50" cy="98" rx="20" ry="4" fill="#000" opacity=".2"/>';
@@ -1432,19 +1045,19 @@ export function ztypeVector(type, size = 80) {
   return `<svg viewBox="0 -24 100 124" width="${size}" height="${size}" class="zombie-svg${big ? ' boss' : ''}" aria-hidden="true" overflow="visible">${back}${zombieBody(look, { crown: big && !huge, aura: huge, cape: big })}${front}</svg>`;
 }
 
-// ---------- 僵尸新图：有图输出 <img>（类名还是 zombie-svg），没图用上面的矢量图 ----------
+// ---------- 怪物新图：有图输出 <img>（类名还是 zombie-svg），没图用上面的矢量图 ----------
 // 普通、路障、铁桶、气球、撑杆、蝙蝠直接用对战素材；其余在 /sprites/zombies/。重画了已有的图要把 public/sw.js 的 SPRITES 加一
 const BATTLE_Z = new Set(['normal', 'cone', 'bucket', 'balloon', 'pole', 'bat']);
 const Z_IMG_TYPES = new Set(['duck', 'diver', 'clone']);
-const Z_IMG_BOSSES = new Set(['giant', 'batking', 'kraken', 'houqing', 'hanba', 'yinggou', 'jiangchen', 'redking', 'baltan', 'gomora', 'zetton']);
+const Z_IMG_BOSSES = new Set(['giant', 'batking', 'kraken', 'houqing', 'hanba', 'yinggou', 'jiangchen', 'stonefist', 'clipper', 'curlhorn', 'bluemail']);
 const WEEK_BOSS_IMG = new Set(['nightcap', 'snail', 'pillow', 'phone', 'tv', 'chips', 'king', 'bat', 'mech']);
 const HABIT_IMG = new Set(['criticized', 'hw_missed', 'lie', 'sneak_game', 'violence', 'talk_back']);
 // 困难、噩梦的新怪和新 Boss（12-24）：一只两张，a 平时、b 出招
-export const ztypeImgUrl = (t, b = false) => { const u = ztypeUrlA(t); return b && u ? poseB(u) || u : u; };
+export const ztypeImgUrl = (t, b = false) => { const u = ztypeUrlA(t); return ownArt(b && u ? poseB(u) || u : u); };
 const ztypeUrlA = (t) => (ZTYPES[t]?.mode ? `/sprites/zombies/mon_${t}_a.webp` : ADV_BOSS2[t] ? `/sprites/zombies/boss_${t}_a.webp` : BATTLE_Z.has(t) ? `/sprites/battle/zombie_${t}.webp` : Z_IMG_TYPES.has(t) ? `/sprites/zombies/zombie_${t}.webp` : Z_IMG_BOSSES.has(t) ? `/sprites/zombies/boss_${t}.webp` : null);
 const bossLook = (tier, look) => look || { small: 'nightcap', mid: 'phone', big: 'king' }[tier] || 'nightcap';
-const bossImgUrl = (tier, look) => { const k = bossLook(tier, look); return WEEK_BOSS_IMG.has(k) ? `/sprites/zombies/boss_${k}.webp` : null; };
-const habitImgUrl = (key) => (HABIT_IMG.has(key) ? `/sprites/zombies/habit_${key}.webp` : null);
+const bossImgUrl = (tier, look) => { const k = bossLook(tier, look); return WEEK_BOSS_IMG.has(k) ? ownArt(`/sprites/zombies/boss_${k}.webp`) : null; };
+const habitImgUrl = (key) => (key === 'talk' ? '/sprites/ui/wh_envelope.webp' : HABIT_IMG.has(key) ? ownArt(`/sprites/zombies/habit_${key}.webp`) : null);
 const zImgTag = (url, size, boss) => `<img class="zombie-svg zombie-img${boss ? ' boss' : ''}" src="${url}" width="${size}" height="${size}" alt="" draggable="false">`;
 
 export function ztypeSvg(type, size = 80) {
@@ -1459,9 +1072,9 @@ export function zombieSvg(key, size = 72) {
   const url = habitImgUrl(key);
   return url ? zImgTag(url, size, false) : zombieVector(key, size);
 }
-// 画布上用的僵尸图（冒险、运动）：有新图用新图，加载失败退回矢量图
+// 画布上用的怪物图（冒险、运动）：有新图用新图，加载失败退回矢量图
 function loadImage(url, vectorSvg) {
-  const img = new Image();
+  const img = watchImg(new Image());
   const vector = () => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(vectorSvg().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   if (url) img.onerror = () => { img.onerror = null; img.src = vector(); };
   img.src = url || vector();
@@ -1576,7 +1189,7 @@ const UI_IMG = {
   puzzle: 'icons/res_shard', trophy: 'ui/ui_trophy', sword: 'ui/st_atk', heart: 'battle/ui_heart', timer: 'ui/goal_timer',
   target: 'icons/pop_plan', coins: 'icons/ui_coin_game', sync: 'icons/ui_refresh', switch: 'ui/ui_swap', gamepad: 'ui/nav_game',
   mail: 'ui/wh_envelope', home: 'ui/nav_home', shop: 'ui/nav_shop', flask: 'icons/task_experiment', lock: 'ui/ui_lock_s',
-  gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'garden/cal_zombie', medal: 'ui/week_rosette',
+  gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'garden/cal_habit', medal: 'ui/week_rosette',
   pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary', ticket: 'icons/ui_money_ticket',
   shield: 'icons/ui_block', up: 'cards/arrow_up', palette: 'icons/cat_hobby', sport: 'icons/cat_sport', scroll: 'ui/ob_step_scroll', bag: 'icons/task_bag',
   // 2026-12-09 补图

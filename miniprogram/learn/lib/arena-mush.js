@@ -17,7 +17,7 @@ export function initMush(BF) {
   const MF_TINT = { pitcher_plant: ['#aed581', '170,220,110'], crystal_shroom: ['#81d4fa', '130,210,255'], jelly_shroom: ['#80deea', '120,225,240'] };
   const mfCol = (p) => MF_TINT[p.key] || MF_COL[p.form.key];
   const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-  // 最挤的那只僵尸（rad 以内的同伴最多）
+  // 最挤的那只怪物（rad 以内的同伴最多）
   function densest(list, rad) {
     let best = list[0]; let bestN = 0;
     for (const z of list) {
@@ -115,7 +115,7 @@ export function initMush(BF) {
     }
   }
 
-  // ---- 12-19 同一组蘑菇按植物分打法（每组留一株原样：披萨菇、魔法菇、旋律菇、荧光菇、大喷菇）；说明在 battle.js 的 PS_KEY ----
+  // ---- 12-19 同一组蘑菇按植物分打法（每组留一株原样：披萨菇、魔法菇、旋律菇、荧光菇、喷喷菇）；说明在 battle.js 的 PS_KEY ----
   const MUSH_KEY = { chef: 'spatula', picnic_shroom: 'picnic', family_chef: 'soup', archmage: 'chain', wizard: 'frog', crystal_shroom: 'crystal', kindbell: 'bell', harmony_bell: 'hop', lantern: 'lantern', jelly_shroom: 'jelly', pitcher_plant: 'gulp' };
   const litUp = (z, v, ms, rgb) => { z.vulnK = BF.clock < (z.vulnUntil || 0) ? Math.max(z.vulnK, v) : v; z.vulnUntil = Math.max(z.vulnUntil || 0, BF.clock + ms); z.litUntil = Math.max(z.litUntil || 0, BF.clock + ms); z.litCol = rgb; };
   const zText = (z, t, c) => { const [x, y] = zPos(z); fx.text(x, y - BF.unit * 0.17, t, c, 0.55); };
@@ -194,13 +194,13 @@ export function initMush(BF) {
       } });
       return true;
     }
-    if (k === 'hop') { // 和睦铃：一个音符在僵尸之间一只一只蹦过去，最多 5 只，每只都挨一下、变慢
+    if (k === 'hop') { // 和睦铃：一个音符在怪物之间一只一只蹦过去，最多 5 只，每只都挨一下、变慢
       const tg = [inRange[0]];
       while (tg.length < 5) { const [lx, ly] = zPos(tg[tg.length - 1]); let best = null; let bd = BF.unit * 0.26; for (const z of zombies) { if (z.dead || z.dist <= 0 || tg.includes(z)) continue; const d = Math.hypot(zPos(z)[0] - lx, zPos(z)[1] - ly); if (d < bd) { bd = d; best = z; } } if (!best) break; tg.push(best); }
       mfx.push({ kind: 'hop', x: px, y: cy - BF.unit * 0.06, tg, i: 0, seg: 170, t: 0, dur: 170 * tg.length + 120, go: (z) => { hit(z); if (!z.dead) BF.chill(z, 0.25, 1200, BF.clock); const [x, y] = zPos(z); fx.burst(x, y - BF.unit * 0.06, '#ffd54f', 5, 0.25); } });
       return true;
     }
-    if (k === 'lantern') { // 灯笼菇：放一盏灯笼飘到僵尸最多的地方，停在上面照着，底下的一直被照亮、挨烫
+    if (k === 'lantern') { // 灯笼菇：放一盏灯笼飘到怪物最多的地方，停在上面照着，底下的一直被照亮、挨烫
       for (let i = mfx.length - 1; i >= 0; i--) if (mfx[i].kind === 'lamp' && mfx[i].p === p) mfx[i].dur = Math.min(mfx[i].dur, mfx[i].t + 300);
       const tz = densest(inRange, BF.unit * 0.15); const [tx, ty] = zPos(tz);
       mfx.push({ kind: 'lamp', p, sx: px, sy: cy - BF.unit * 0.06, x: tx, y: ty, r: BF.unit * 0.15, t: 0, fly: 600, dur: 600 + Math.max(1800, st2.rate * 2), tick: 0,
@@ -294,8 +294,8 @@ export function initMush(BF) {
       const g = gears[i]; g.t += ms;
       const u = Math.min(1, g.t / g.dur); const o = Math.sin(u * Math.PI);
       g.x = g.sx + Math.cos(g.ang) * g.R * o; g.y = g.sy + Math.sin(g.ang) * g.R * o;
-      // 12-17 回旋镖飞回来：以前原路直线返回，僵尸这半秒走开了就打不着。改成拐个弯从目标现在的位置穿过去
-      // （目标死了就找离得最近、回程还没打过的僵尸）；齿轮（发明菇）没有 tgt，照旧直线来回
+      // 12-17 回旋镖飞回来：以前原路直线返回，怪物这半秒走开了就打不着。改成拐个弯从目标现在的位置穿过去
+      // （目标死了就找离得最近、回程还没打过的怪物）；齿轮（发明菇）没有 tgt，照旧直线来回
       if (g.tgt !== undefined && u > 0.5) {
         const hitBack = g.tgt && g.back.has(g.tgt); // 回程已经打到它了：路线就定住，不再换人（不然镖会跳一下）
         if (hitBack || (u > 0.75 && g.tx != null)) g.tgt = null;
@@ -319,7 +319,7 @@ export function initMush(BF) {
       if (u >= 1) gears.splice(i, 1);
     }
   }
-  // 地上的一层（画在植物、僵尸下面）：酱、颜料、法阵、横扫 / 喷雾的扇形、照亮的光、声波圈
+  // 地上的一层（画在植物、怪物下面）：酱、颜料、法阵、横扫 / 喷雾的扇形、照亮的光、声波圈
   // 12-16 豌豆留在地上的：岩浆小坑 + 两簇慢慢摇的火苗 / 一圈冰霜 / 一团慢慢鼓的毒云（都用现成图，一株只有一块）
   // 地裂：有图用图，没图画几道锯齿裂缝（土系绊倒、重炮地裂共用）
   function drawCrack(x, y, r, a, seed) {
@@ -362,7 +362,7 @@ export function initMush(BF) {
       const im = sprite('fx_honey_puddle'); const R = zn.r * grow;
       if (im) { ctx.globalAlpha = 0.95 * fade; const w = R * 2.2; const hh = w * (im.height / im.width); ctx.drawImage(im, zn.x - w / 2, zn.y - hh / 2, w, hh); ctx.globalAlpha = 1; }
     } else if (zn.kind === 'prain') {
-      // 毒雨云：地上积一滩毒水，头顶一朵紫绿色毒云，一直往下落毒雨滴、落地溅小水花（云画在 drawPoisonRain 里，压在僵尸上面）
+      // 毒雨云：地上积一滩毒水，头顶一朵紫绿色毒云，一直往下落毒雨滴、落地溅小水花（云画在 drawPoisonRain 里，压在怪物上面）
       const pim = sprite('fx_psn_puddle'); const R = zn.r * Math.min(1, 0.3 + zn.t / 1600);
       if (pim) { ctx.globalAlpha = 0.85 * fade; const w = R * 2.3; const hh = w * (pim.height / pim.width); ctx.drawImage(pim, zn.x - w / 2, zn.y - hh / 2, w, hh); }
       else { ctx.save(); ctx.translate(zn.x, zn.y); ctx.scale(1, 0.45); ctx.globalAlpha = 0.55 * fade; ctx.fillStyle = '#7b3fa0'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 0.5 * fade; ctx.fillStyle = '#9ccc65'; ctx.beginPath(); ctx.arc(-R * 0.2, -R * 0.15, R * 0.55, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
@@ -538,7 +538,7 @@ export function initMush(BF) {
   }
   // 上面一层：闪电、音符、齿轮
   // 12-19 蘑菇分打法：水晶尖刺、蹦来蹦去的音符、飘着的灯笼、趴在头上的小水母
-  // 12-19 毒雾豆的毒雨云：一朵紫绿色的云浮在头顶，一直往下落毒雨滴，落到地上溅开（压在僵尸上面画）
+  // 12-19 毒雾豆的毒雨云：一朵紫绿色的云浮在头顶，一直往下落毒雨滴，落到地上溅开（压在怪物上面画）
   function drawPoisonRain(now) {
     const cim = sprite('fx_psn_cloud') || sprite('fx_spore_cloud'); const dim = sprite('fx_psn_drop');
     for (const zn of zones) {
@@ -615,7 +615,7 @@ export function initMush(BF) {
     drawMushTop(now);
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    // 被照亮的僵尸：小灯笼挂在血条右边（12-16 挪过去，见画血条的地方；以前整张带光柱的图盖在头上）
+    // 被照亮的怪物：小灯笼挂在血条右边（12-16 挪过去，见画血条的地方；以前整张带光柱的图盖在头上）
     for (const m of mfx) {
       if (m.t < 0) continue;
       const t = Math.min(1, m.t / m.dur);
@@ -664,7 +664,7 @@ export function initMush(BF) {
         ctx.beginPath(); ctx.moveTo(x + BF.unit * 0.012, y - BF.unit * 0.004); ctx.lineTo(x + BF.unit * 0.012, y - BF.unit * 0.045); ctx.quadraticCurveTo(x + BF.unit * 0.03, y - BF.unit * 0.035, x + BF.unit * 0.028, y - BF.unit * 0.02); ctx.stroke();
       }
     }
-    // 爱心光环里打倒的僵尸：飘起几颗小爱心
+    // 爱心光环里打倒的怪物：飘起几颗小爱心
     for (const m of mfx) {
       if (m.kind !== 'heart' || m.t < 0) continue;
       const t = Math.min(1, m.t / m.dur);

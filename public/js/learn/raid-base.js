@@ -66,7 +66,7 @@ const count = (l) => { const o = {}; for (const k of l || []) o[k] = (o[k] || 0)
 const rightOf = (e) => (e.type === 'lesson' || e.type === 'quiz' ? e.correct || 0 : e.type === 'gquiz' ? Object.values(e.ru || {}).reduce((a, r) => a + (r[0] || 0), 0) : 0);
 
 export function base(kid = S.currentKid()) {
-  const d = S.derive(kid); const runs = d.lessons.filter((l) => l.raid); const have = {}; const ever = {}; const lv = { bench: 0, range: 0, med: 0, store: 0, hq: 0 }; const own = new Set(['rifle']); const claimed = new Set(); const gear = {}; const jobs = []; const paid = new Set(); const finds = new Set(); const wk = works(kid); let coin = 0; let since = null;
+  const d = S.derive(kid); const runs = d.lessons.filter((l) => l.raid); const have = {}; const ever = {}; const lv = { bench: 0, range: 0, med: 0, store: 0, hq: 0 }; const own = new Set(['rifle']); const claimed = new Set(); const gear = {}; const jobs = []; const paid = new Set(); const finds = new Set(); const wk = works(kid); const camps = {}; let nights = 0; let coin = 0; let since = null;
   const add = (k, n = 1) => { if (!ITEMS[k]) return; have[k] = (have[k] || 0) + n; ever[k] = (ever[k] || 0) + n; };
   const pay = (o) => { for (const [k, n] of Object.entries(o || {})) have[k] = Math.max(0, (have[k] || 0) - n); };
   const gears = (l, n) => { for (const k of l || []) if (GK[k]) gear[k] = Math.max(0, (gear[k] || 0) + n); };
@@ -77,7 +77,7 @@ export function base(kid = S.currentKid()) {
   const back = new Set(log.map((e) => e.go).filter(Boolean)); // 有下文的出发（结算了，或者一进去就退出来了）
   for (const e of log) {
     if (e.type === 'back') { e.items.forEach((k) => add(k)); continue; }
-    if (e.type === 'lesson') { if (!e.free) (e.keep || []).forEach((k) => add(k)); (e.pay || []).forEach((k) => add(k)); pay(e.use); coin += e.coin || 0; gears(e.got, 1); if (!e.free) for (const f of e.found || []) if (FKEY.has(f) && !finds.has(f)) { finds.add(f); coin += FIND_COIN; } continue; }
+    if (e.type === 'lesson') { if (e.camp?.m) { camps[e.camp.m] = e.camp; nights = Math.max(nights, e.camp.n || 0); } if (!e.free) (e.keep || []).forEach((k) => add(k)); (e.pay || []).forEach((k) => add(k)); pay(e.use); coin += e.coin || 0; gears(e.got, 1); if (!e.free) for (const f of e.found || []) if (FKEY.has(f) && !finds.has(f)) { finds.add(f); coin += FIND_COIN; } continue; }
     const [t, k] = String(e.key).split(':');
     if (t === 'eco') { if (since == null) { since = e.ts; coin += START; } continue; }
     pay(e.use); (e.pay || []).forEach((x) => add(x)); coin += e.coin || 0;
@@ -91,9 +91,11 @@ export function base(kid = S.currentKid()) {
   if (d.testAll) { for (const k of Object.keys(ITEMS)) have[k] = (have[k] || 0) + 30; for (const g of SGUNS) have[`g_${g.key}`] = (have[`g_${g.key}`] || 0) + 1; coin += 5000000; } // 体验包（只在测试模式有）：物资、行动币管够，好试升级和枪
   let dry = 0; let best = 0; let out = 0; for (const l of runs) { if (l.free) continue; const red = l.red || [...(l.keep || []), ...(l.gone || [])].some((k) => ITEMS[k]?.q === 5); dry = red ? 0 : dry + 1; if (l.why === 'ok') out++; best = Math.max(best, l.value || 0); }
   const today = runs.filter((l) => l.day === d.day && !l.free).length + d.events.filter((e) => (e.key === 'dig:go' || e.key === 'tale:go' || e.key === 'evo:go' || e.key === 'dn:go') && e.day === d.day).length; /* 青青世界（dig-gate.js）、木剑传说（tale/gate.js）、万象进化（evo/gate.js）和这里合用局数 */ const last = runs[runs.length - 1]; const total = sum(lv); for (const g of SGUNS) if (wk.done.has(`g_${g.key}`)) own.add(g.key);
-  const tk = ticketOf({ task: d.todayEarnings.length > 0, gate: d.gateOpen, cls: d.lessons.some((l) => l.day === d.day && !l.raid && !l.review && !l.side && !l.sprint && (l.correct || 0) >= LESSON.pass), dev: d.testAll || isDev });
+  const over = S.playOver(d); // 今天的游戏时间用完了（playtime.js 计时）：不再开新的一局，练习局也不行
+  const tk = over ? { open: 0, free: false, next: null, list: [], over } : ticketOf({ task: d.todayEarnings.length > 0, gate: d.gateOpen, cls: d.lessons.some((l) => l.day === d.day && !l.raid && !l.review && !l.side && !l.sprint && (l.correct || 0) >= LESSON.pass), dev: d.testAll || isDev });
   const lost = last && !seen.has(last.id) ? (last.gone || []).filter((k) => ITEMS[k]).slice(0, 5) : [];
   return { kid, day: d.day, runs: runs.length, last, lost, lostRef: lost.length ? last.id : null, have, ever, lv, total, own, best, out, today, left: Math.max(0, Math.min(PER_DAY, tk.open) - today), tk, wk, dry, pity: pityP(dry), ease: LEVELS.map((x) => easeOf(runs.slice(-40), x.key)), helped: helped.filter((h) => h.day >= S.addDays(d.day, -1)), claimed,
+    camps, nights: d.testAll ? Math.max(9, nights) : nights, // 守到天亮：每张图最后存的营地、最多守到第几夜（练习局也存，营地不算带回家的东西）
     since, coin: Math.max(0, Math.round(coin)), gear, jobs, finds, hours, hourToday: Math.min(HOURS_DAY, days[d.day] || 0), bank: Math.max(0, hours - used), cards, prof, paid, open: lv.hq >= 2 ? 2 : lv.hq >= 1 ? 1 : 0, test: !!d.testAll,
     value: Object.entries(have).reduce((a, [k, n]) => a + n * (ITEMS[k]?.v || 0), 0),
     perk: { crit: 0.05 + (lv.range >= 1 ? 0.06 : 0) + (lv.range >= 3 ? 0.08 : 0), nade: lv.range >= 2 ? 1 : 0, hp: (lv.med >= 1 ? 15 : 0) + (lv.med >= 3 ? 20 : 0), meds: lv.med >= 2 ? 1 : 0, bag: [5 + (lv.store >= 1 ? 1 : 0), 4 + (lv.store >= 3 ? 1 : 0)], safe: [2 + (lv.store >= 2 ? 1 : 0), 2] } };
@@ -184,6 +186,7 @@ const CON = [
   { g: 'hit', k: 'kill', n: (l) => (l ? 8 : 12), t: (c) => `击倒 ${c.n} 个敌人`, prog: (x) => x.kills },
   { g: 'hit', k: 'elite', n: () => 1, t: () => '打倒 1 个精英怪', prog: (x) => x.elite },
   { g: 'hit', k: 'nade', n: (l) => (l ? 1 : 2), t: (c) => `用投掷物击倒 ${c.n} 个`, prog: (x) => x.nade },
+  { g: 'hit', k: 'night', n: (l) => (l ? 1 : 2), t: (c) => `守住 ${c.n} 夜`, prog: (x) => x.nights || 0 },
   { g: 'hit', k: 'boss', n: () => 1, t: () => '打倒首领', prog: (x) => x.boss, hard: true },
   { g: 'learn', k: 'streak', n: (l) => (l ? 2 : 3), t: (c) => `连着答对 ${c.n} 题`, prog: (x) => x.best },
   { g: 'learn', k: 'right', n: (l) => (l ? 2 : 3), t: (c) => `答对 ${c.n} 题`, prog: (x) => x.correct },
@@ -211,7 +214,7 @@ export function matePack(kid = S.currentKid()) {
 // ---------- 每周行动榜：比契约和进步，不比年级和总价值。三兄弟的契约加起来够数，每人领一件珍品 ----------
 export function board(kid = S.currentKid()) {
   const day = S.derive(kid).day; const ws = S.weekStart(day); const pre = S.addDays(ws, -7);
-  const rows = S.kids().map((k) => { const l = runsOf(k.id); const w = l.filter((x) => x.day >= ws); const p = l.filter((x) => x.day >= pre && x.day < ws); const right = w.reduce((a, x) => a + (x.correct || 0), 0); const was = p.reduce((a, x) => a + (x.correct || 0), 0); return { kid: k.id, name: S.kidName(k.id), con: w.reduce((a, x) => a + (x.con || []).length, 0), right, up: right - was, help: w.filter((x) => x.help).length, runs: w.length }; })
+  const rows = S.rankKids(kid).map((k) => { const l = runsOf(k.id); const w = l.filter((x) => x.day >= ws); const p = l.filter((x) => x.day >= pre && x.day < ws); const right = w.reduce((a, x) => a + (x.correct || 0), 0); const was = p.reduce((a, x) => a + (x.correct || 0), 0); return { kid: k.id, name: S.kidName(k.id), con: w.reduce((a, x) => a + (x.con || []).length, 0), right, up: right - was, help: w.filter((x) => x.help).length, runs: w.length }; })
     .sort((a, b) => b.con - a.con || b.up - a.up);
   const goal = rows.length * 8; const sumC = rows.reduce((a, x) => a + x.con, 0); const r = rng(`team|${ws}`); const g4 = Object.keys(ITEMS).filter((k) => ITEMS[k].q === 4);
   return { ws, rows, goal, sum: sumC, prize: g4[Math.floor(r() * g4.length)], ok: sumC >= goal, got: base(kid).claimed.has(ws), mine: rows.find((x) => x.kid === kid)?.con || 0 };

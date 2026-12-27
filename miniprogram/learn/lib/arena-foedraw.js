@@ -21,7 +21,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
   function drawFoeGround(z, x, y, sz, now, runFast = false) {
     if (BF.clock < (z.gooUntil || 0)) drawGoo(x, y + sz * 0.12, sz, now, z.maxHp || 0);
     if (z.trait && FOE_AURA_COL[z.trait]) drawAuraRing(z, x, y + sz * 0.12, now);
-    if (z.golden) BF.softGlow(x, y - sz * 0.35, sz * (0.72 + 0.06 * Math.sin(now / 200)), '255,213,79', 0.65); // 金色僵尸
+    if (z.golden) BF.softGlow(x, y - sz * 0.35, sz * (0.72 + 0.06 * Math.sin(now / 200)), '255,213,79', 0.65); // 金色怪物
     const aura = (z.elite || (z.boss && z.affix?.length)) && sprite('fx_elite_aura');
     if (aura) {
       const k = 0.75 + 0.25 * Math.sin(now / 260); const w = sz * 1.0; const h = w * (aura.height / aura.width);
@@ -172,7 +172,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
       ctx.fillStyle = '#eceff1'; ctx.beginPath(); ctx.arc(cx0, cy0, r0 * 0.35, 0, Math.PI * 2); ctx.fill();
     }
   }
-  // 血条上面一排徽章；精英刚出来 2.5 秒头顶写名字（「狂暴·小丑僵尸」）
+  // 血条上面一排徽章；精英刚出来 2.5 秒头顶写名字（「狂暴·小丑怪」）
   // 12-20：血条下面一排小点 = 身上叠了几层（火橙、冰蓝、毒紫）；血条左边一颗金色小十字 = 审判印记
   function drawElPips(z, x, by, bw, bh) {
     const rows = [['burnN', '#ff7043', 3], ['chillN', '#4fc3f7', 4], ['psnN', '#ba68c8', 5]];
@@ -212,7 +212,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
     });
     ctx.textBaseline = 'alphabetic';
     if (z.elite && BF.clock - (z.bornAt || 0) < 2500) {
-      const name = `${AFFIXES[z.affix[0]].name}·${(z.look && MOBS[z.look]?.name) || ZTYPES[z.type]?.name || '僵尸'}`;
+      const name = `${AFFIXES[z.affix[0]].name}·${(z.look && MOBS[z.look]?.name) || ZTYPES[z.type]?.name || '怪物'}`;
       const fs = Math.max(11, Math.round(BF.unit * 0.026));
       ctx.font = `900 ${fs}px "GG Kuaile", sans-serif`; ctx.textAlign = 'center';
       const tw = ctx.measureText(name).width + fs; const ty = by - r - fs * 0.9;

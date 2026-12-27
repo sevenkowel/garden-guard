@@ -10,7 +10,7 @@ import * as S from '../store.js';
 import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, AWAKEN_IMG, AWAKEN2, awakenUrl, poseB, FXF } from '../art.js';
 import { ultName, AW_ART } from './ult-info.js';
 import { sfx, startBgm, shakeK } from '../sound.js';
-import { toast, esc, confirmBox } from '../app.js';
+import { toast, esc, confirmBox, openCard } from '../app.js';
 import { makeParticles } from '../scene.js';
 import './mv-text.js'; // 12-20 新招式说明
 import { drawHpBar } from './hpbar.js';
@@ -73,14 +73,14 @@ export const RUN_TRAITS = {
     TR('kidAtk', '更凶', 'atk', '每下 +25%，出手快 20%', () => ({ dmg: 1.25, kidAtk: 1.2 })),
     TR('wallHp', '更结实', 'hp', '小坚果血量 +35%', () => ({ wallHp: 1.35 })),
     TR('regen', '出兵更快', 'heal', '派兵快 30%', () => ({ regen: 1.3 })),
-    TR('giant', '巨坚果', 'hp', '变大，小坚果也变大更结实', giant((n) => ({ wallHp: 1.25, ...(n >= 3 ? { bounceWall: 1 } : {}) })), '巨大化！小坚果把僵尸撞回去'),
+    TR('giant', '巨坚果', 'hp', '变大，小坚果也变大更结实', giant((n) => ({ wallHp: 1.25, ...(n >= 3 ? { bounceWall: 1 } : {}) })), '巨大化！小坚果把怪物撞回去'),
   ],
   mushroom: [
     TR('range', '范围更大', 'range', '攻击范围 +20%', () => ({ range: 1.2 })),
     TR('dot', '毒孢子', 'crit', '打到的中毒，一直掉血', lvOf3([{ dot: 0.3 }, { dot: 0.5 }, { dot: 0.8 }])),
-    TR('vuln', '破甲', 'critdmg', '打到的僵尸挨打 +8%', () => ({ vuln: 0.08 })),
-    TR('stun', '震晕', 'dodge', '打到的僵尸停一下', lvOf3([{ stun: 250 }, { stun: 400 }, { stun: 600 }])),
-    TR('giant', '巨型蘑菇', 'range', '变大，范围 +12%', giant((n) => ({ range: 1.12, ...(n >= 3 ? { stun: 500 } : {}) })), '巨大化！每下都把僵尸震晕'),
+    TR('vuln', '破甲', 'critdmg', '打到的怪物挨打 +8%', () => ({ vuln: 0.08 })),
+    TR('stun', '震晕', 'dodge', '打到的怪物停一下', lvOf3([{ stun: 250 }, { stun: 400 }, { stun: 600 }])),
+    TR('giant', '巨型蘑菇', 'range', '变大，范围 +12%', giant((n) => ({ range: 1.12, ...(n >= 3 ? { stun: 500 } : {}) })), '巨大化！每下都把怪物震晕'),
   ],
   flower: [
     TR('faUp', '本事更强', 'crit', '这朵花自己的本事更强、放得更勤', () => ({ faUp: 1 })),
@@ -91,33 +91,33 @@ export const RUN_TRAITS = {
   ],
   // 12-17 激光豆（太阳豌豆、银河豌豆……）：本来就打得快，不练多发 / 穿透，练分叉、变粗、灼烧、聚焦
   laser: [
-    TR('fork', '分叉', 'range', '激光打中后分叉，打旁边的僵尸', () => ({ fork: 1 })),
+    TR('fork', '分叉', 'range', '激光打中后分叉，打旁边的怪物', () => ({ fork: 1 })),
     TR('thick', '变粗', 'critdmg', '激光粗四成，伤害 +10%', () => ({ thick: 1 })),
-    TR('lburn', '灼烧', 'crit', '激光扫过的僵尸着火', () => ({ lburn: 1 })),
+    TR('lburn', '灼烧', 'crit', '激光扫过的怪物着火', () => ({ lburn: 1 })),
     TR('focus', '聚焦', 'atk', '一直照一只，越照越疼', () => ({ focus: 1 })),
     TR('boss', 'Boss 克星', 'atk', '打 Boss 伤害 +25%', () => ({ boss: 1.25 })),
     TR('big', '巨激光', 'critdmg', '自己变大，常放一道超粗激光', giant(() => ({ big: 1 })), '巨大化！超粗激光一路扫过去'),
   ],
   // 12-17 连锁电豆（学霸豆、礼貌豆、定时豆）：以前用豌豆那一套（穿透对电弧没用、多发看不出来），换成电自己的
   chain: [
-    TR('hops', '多跳', 'range', '电弧多跳 1 只僵尸', () => ({ bounce: 1 })),
+    TR('hops', '多跳', 'range', '电弧多跳 1 只怪物', () => ({ bounce: 1 })),
     TR('conduct', '导电', 'critdmg', '跳过去的电更强', () => ({ cfall: 1 })),
-    TR('stun', '电麻', 'dodge', '电到的僵尸麻一下', lvOf3([{ stun: 200 }, { stun: 350 }, { stun: 500 }])),
+    TR('stun', '电麻', 'dodge', '电到的怪物麻一下', lvOf3([{ stun: 200 }, { stun: 350 }, { stun: 500 }])),
     TR('thunder', '落雷', 'crit', '隔几下从天上劈一道雷', () => ({ thunder: 1 })),
     TR('boss', 'Boss 克星', 'atk', '打 Boss 伤害 +25%', () => ({ boss: 1.25 })),
     TR('giant', '巨电豆', 'critdmg', '变大，电得更疼', giant((n) => ({ dmg: 1.12, ...(n >= 3 ? { bounce: 2 } : {}) })), '巨大化！一道电弧连满一串'),
   ],
   // 2026 圣诞限定极品平安果：扔苹果弹射 + 每波护家（appleGuard）
   apple: [
-    TR('bounce', '多弹一只', 'range', '苹果多弹 1 只僵尸', () => ({ bounce: 1 })),
+    TR('bounce', '多弹一只', 'range', '苹果多弹 1 只怪物', () => ({ bounce: 1 })),
     TR('smile', '笑得更久', 'crit', '砸中的笑晕久 0.25 秒', () => ({ smile: 1 })),
-    TR('pguard', '平安护盾', 'def', '每波多挡 1 只到家的僵尸', () => ({ pguard: 1 })),
+    TR('pguard', '平安护盾', 'def', '每波多挡 1 只到家的怪物', () => ({ pguard: 1 })),
     TR('giant', '大苹果', 'critdmg', '变大，苹果伤害 +25%', giant(() => ({ dmg: 1.25 })), '巨大化！扔出去的是金苹果'),
   ],
   star: [
-    TR('bounce', '多弹', 'range', '多弹 1 只僵尸', () => ({ bounce: 1 })),
+    TR('bounce', '多弹', 'range', '多弹 1 只怪物', () => ({ bounce: 1 })),
     TR('ramp', '越弹越疼', 'critdmg', '每弹一次伤害 +15%', () => ({ ramp: 0.15 })),
-    TR('fly', '打飞的', 'atk', '打飞行僵尸 ×1.5', () => ({ fly: 1.5 })),
+    TR('fly', '打飞的', 'atk', '打飞行怪物 ×1.5', () => ({ fly: 1.5 })),
     TR('multi', '多发', 'crit', '每次多发 1 枚', () => ({ multi: 1 })),
     TR('giant', '巨星镖', 'critdmg', '变大，星星镖伤害 +20%', giant(() => ({ dmg: 1.2 })), '巨大化！星星镖大得像月亮'),
   ],
@@ -137,7 +137,7 @@ export const RUN_TRAITS = {
   ],
   corn: [
     TR('splash', '炸得更大', 'range', '爆炸范围 +20%', () => ({ splash: 1.2 })),
-    TR('stun', '黄油', 'dodge', '打中的僵尸被粘住', lvOf3([{ stun: 400 }, { stun: 700 }, { stun: 1000 }])),
+    TR('stun', '黄油', 'dodge', '打中的怪物被粘住', lvOf3([{ stun: 400 }, { stun: 700 }, { stun: 1000 }])),
     TR('boss', 'Boss 克星', 'atk', '打 Boss 伤害 +25%', () => ({ boss: 1.25 })),
     TR('multi', '多发', 'crit', '每次多发 1 枚', () => ({ multi: 1 })),
     TR('giant', '巨型炮弹', 'range', '变大，炸得更大更疼', giant(() => ({ splash: 1.12, dmg: 1.12 })), '巨大化！炮弹大得吓人'),
@@ -145,15 +145,15 @@ export const RUN_TRAITS = {
   cherry: [
     TR('splash', '炸得更大', 'range', '爆炸范围 +20%', () => ({ splash: 1.2 })),
     TR('after', '余波', 'critdmg', '炸完原地再炸一次', lvOf3([{ after: 0.3 }, { after: 0.5 }, { after: 0.7 }])),
-    TR('stun', '炸晕', 'dodge', '炸到的僵尸停住', lvOf3([{ stun: 400 }, { stun: 700 }, { stun: 1000 }])),
+    TR('stun', '炸晕', 'dodge', '炸到的怪物停住', lvOf3([{ stun: 400 }, { stun: 700 }, { stun: 1000 }])),
     TR('rate', '装弹更快', 'spd', '炸得更勤 +20%', () => ({ rate: 1.2 })),
     TR('giant', '巨型炮弹', 'range', '变大，炸得更大更疼', giant(() => ({ splash: 1.12, dmg: 1.12 })), '巨大化！炮弹大得吓人'),
   ],
   spring: [
-    TR('knock', '弹得更远', 'range', '把僵尸弹回去更远', () => ({ knock: 1.25 })),
+    TR('knock', '弹得更远', 'range', '把怪物弹回去更远', () => ({ knock: 1.25 })),
     TR('targets', '一次多弹', 'crit', '一次多弹 1 只', () => ({ targets: 1 })),
-    TR('stun', '弹晕', 'dodge', '弹到的僵尸停一下', lvOf3([{ stun: 250 }, { stun: 400 }, { stun: 600 }])),
-    TR('vuln', '破甲', 'critdmg', '弹到的僵尸挨打 +8%', () => ({ vuln: 0.08 })),
+    TR('stun', '弹晕', 'dodge', '弹到的怪物停一下', lvOf3([{ stun: 250 }, { stun: 400 }, { stun: 600 }])),
+    TR('vuln', '破甲', 'critdmg', '弹到的怪物挨打 +8%', () => ({ vuln: 0.08 })),
     TR('giant', '巨弹簧', 'range', '变大，弹得更远', giant(() => ({ knock: 1.15, range: 1.08 })), '巨大化！一弹弹回老远'),
   ],
 };
@@ -184,7 +184,7 @@ export const traitsOf = (key) => {
 // dy 往上多少（按图大小）、rot 往前倾、shadow 影子大小、move 这时走完了几成
 const VAULT_MS = 760;
 const FLY_H = 0.13; // 12-19 会飞的离地多高（以前 0.08，看着和地上走的差不多）：影子留在地上、更小
-const SPR_K = 0.96; // 12-19 植物、僵尸整体缩小到 88%（射程不变）；12-20 孩子说太小，放回 96%
+const SPR_K = 0.96; // 12-19 植物、怪物整体缩小到 88%（射程不变）；12-20 孩子说太小，放回 96%
 const LASER_COL = { galaxy_pea: '140,120,255', star_pea: '120,230,255', sun_pea: '255,205,60', solar_pea: '255,170,40' }; // 12-19 激光按植物上色
 const TRAMP_MS = 1500; const TR_GRAB = 0.2; const TR_LAUNCH = 0.5; // 蹦床草：抓 → 在蹦床上蹦 → 弹飞
 const TURN_MS = 280; // 转身多长时间
@@ -239,20 +239,20 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const mapKey = tMap || (BATTLE_MAPS[co?.room.map] ? co.room.map : BATTLE_MAPS[st.map] ? st.map : 'meadow');
   const MAP = { ...mapOf(mapKey), ...(GEO[mapKey] || GEO.meadow) };
   giantShrink((MAP.scale || 1) < 1 ? 0.75 : 1);
-  // 这张图的 Boss 样子（地下城 Boss，夜袭是僵尸皇帝）；这局遇到的主题怪记下来，收藏页的图鉴会点亮
+  // 这张图的 Boss 样子（地下城 Boss，夜袭是怪物皇帝）；这局遇到的主题怪记下来，收藏页的图鉴会点亮
   const bossInfo = MOB_BOSSES[MAP_BOSS[st.night && !co ? 'night' : mapKey]] || null;
   const seenLooks = new Set(); const seenBoss = new Set(); const mobKills = {}; // 12-13：这一局每种怪打倒了几只（图鉴的打倒记录）
   // 12-17 今日规则：每天换一条，和地图的「每周特色」叠在一起（规则 8 天一轮、地图 7 天一轮，每周的搭配都不一样）。
   // 合作局不加（两边的数值要一样）；测试模式 window.__rule = 'fest' 能指定
   const DAY_RULES = [
-    { key: 'fest', name: '僵尸节', desc: '僵尸多一半，但每只都更脆', count: 1.5, hp: 0.65 },
-    { key: 'tank', name: '大块头日', desc: '僵尸少一些，但每只都更耐打', count: 0.7, hp: 1.5 },
-    { key: 'wind', name: '疾风日', desc: '僵尸走快 15%，经验多 25%', zSpeed: 1.15, xp: 1.25 },
+    { key: 'fest', name: '怪物节', desc: '怪物多一半，但每只都更脆', count: 1.5, hp: 0.65 },
+    { key: 'tank', name: '大块头日', desc: '怪物少一些，但每只都更耐打', count: 0.7, hp: 1.5 },
+    { key: 'wind', name: '疾风日', desc: '怪物走快 15%，经验多 25%', zSpeed: 1.15, xp: 1.25 },
     { key: 'elite', name: '精英日', desc: '精英多一倍，打倒精英经验翻倍', elite: 2, eliteXp: 2 },
-    { key: 'sky', name: '天空日', desc: '飞来的僵尸多，经验多 15%', sky: 0.3, xp: 1.15 },
-    { key: 'bounce', name: '弹弹日', desc: '把僵尸打回去，飞得更远', knock: 1.5 },
+    { key: 'sky', name: '天空日', desc: '飞来的怪物多，经验多 15%', sky: 0.3, xp: 1.15 },
+    { key: 'bounce', name: '弹弹日', desc: '把怪物打回去，飞得更远', knock: 1.5 },
     { key: 'sun', name: '阳光日', desc: '口算炮、阳光冲击冷却快 30%', skillCd: 0.7 },
-    { key: 'far', name: '远望日', desc: '植物射程 +12%，僵尸走快一点', range: 1.12, zSpeed: 1.08 },
+    { key: 'far', name: '远望日', desc: '植物射程 +12%，怪物走快一点', range: 1.12, zSpeed: 1.08 },
   ];
   const testRule = /[?&]nosync/.test(location.search) && window.__rule;
   const RULE = DEMO || testRule === 'none' || (co && !testRule) ? null : DAY_RULES.find((r) => r.key === testRule)
@@ -315,7 +315,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   let waitTxt = '';
   let dangerWarned = -1e9;
 
-  // 12-20：坑开局全开，种哪个坑孩子自己挑（以前开局 4 个、空坑种满才能选别的）。能种几株还是由升级次数和 gardenK（种越多僵尸越厚）管着
+  // 12-20：坑开局全开，种哪个坑孩子自己挑（以前开局 4 个、空坑种满才能选别的）。能种几株还是由升级次数和 gardenK（种越多怪物越厚）管着
   const slots = MAP.slots.map(([x, y], i) => ({ i, x, y, open: true, plant: null }));
   // 每种植物的强化（同一种植物种几株都一起变强）
   const mods = {};
@@ -332,7 +332,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   for (const k of deck) ensureSpecial(k);
   // 闪光版（实验室第三期，2026-12-11）：伤害 +5%
   for (const k of deck) if (d0.lab?.shiny?.has(k)) addMod(modOf(k), { dmg: LAB.shiny.dmg });
-  // 卡组羁绊（traits.js）：开局按卡组算好；能直接写成强化的写进 mods，其余在打中僵尸时生效（BOND.xxx）
+  // 卡组羁绊（traits.js）：开局按卡组算好；能直接写成强化的写进 mods，其余在打中怪物时生效（BOND.xxx）
   const bondList = deckBonds(deck).filter((b) => b.on);
   const BOND = Object.fromEntries(bondList.map((b) => [b.key, true]));
   {
@@ -446,7 +446,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     const cl = Math.max(0, Math.ceil((calcReady - now) / 1000));
     drawRb(c, cl, calcCd, calcStreak > 1 ? `×${calcStreak}` : '', cl > 0 || paused || !started);
   };
-  // 口算炮台（2026-12-08 学习加强第 4 步）：点一下出一道自己年级的口算，第一次就算对开一炮，打最前面的僵尸（连对越多越疼）；
+  // 口算炮台（2026-12-08 学习加强第 4 步）：点一下出一道自己年级的口算，第一次就算对开一炮，打最前面的怪物（连对越多越疼）；
   // 算错了炮台冷却久一点。会算才打得好，不算也能玩（不是门槛）
   let calcReady = 0; let calcStreak = 0; let calcCd = 8000; let calcHitN = 0; // calcHitN：这局口算炮打中几次（记进对战记录，累计解锁炮台皮肤）
   // 口算炮台皮肤（12-13）：经典 / 水 / 火 / 冰雾 / 激光 / 轰炸机群；图名、炸开的颜色按皮肤换
@@ -506,9 +506,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     cvDpr = dpr; cvH = fullH;
     ctx.setTransform(dpr, 0, 0, dpr, 0, fy0 * dpr);
     // 尺寸单位只跟底图高度走：手机、平板上射程和路的比例一样，难度一样
-    // 12-19 SPR_K：植物、僵尸（连带溅射这些）再小一圈，地图显得宽；射程用 runit，不跟着小，打得到的路段不变
+    // 12-19 SPR_K：植物、怪物（连带溅射这些）再小一圈，地图显得宽；射程用 runit，不跟着小，打得到的路段不变
     const sk = (/[?&]nosync/.test(location.search) && window.__sprK) || SPR_K; // 测试模式可以临时换，跑模拟对比
-    unit = h * 0.55 * (MAP.scale || 1) * sk; runit = unit / sk; // scale：新地图（路更长）植物、僵尸、射程整体缩小
+    unit = h * 0.55 * (MAP.scale || 1) * sk; runit = unit / sk; // scale：新地图（路更长）植物、怪物、射程整体缩小
     paths = MAP.paths.map((pp) => {
       const pts = smoothPath(pp.map(([x, y]) => [fx0 + x * fw, y * h]), unit);
       const segs = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
@@ -516,7 +516,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     });
     bg = paintField();
   };
-  // 12-17：地图里的路线点是描出来的，在路中间左右抖，僵尸、小兵、出兵箭头跟着拐来拐去。
+  // 12-17：地图里的路线点是描出来的，在路中间左右抖，怪物、小兵、出兵箭头跟着拐来拐去。
   // 先按等间距重新取点，再前后平均两遍抹顺（两头不动；弯道半径远大于平均的范围，弯只往里收一两个像素）
   function smoothPath(raw, u) {
     if (raw.length < 3) return raw;
@@ -607,7 +607,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
       // 小河（只有一座桥：桥画在路上面）
       if (MAP.river) { c.fillStyle = '#5aaae6'; c.fillRect(0, MAP.river[0] * h, w, (MAP.river[1] - MAP.river[0]) * h); }
-      // 最上面：僵尸出来的地方（海边是海，别的是树林）
+      // 最上面：怪物出来的地方（海边是海，别的是树林）
       if (MAP.decor === 'beach') { c.fillStyle = '#46aadc'; c.fillRect(0, 0, w, h * 0.06); }
       else {
         const tree = { snow: '#7fa59a', mushroom: '#2f4f45', orchard: '#7a8a2e' }[MAP.decor] || (nightOld ? '#173222' : '#3f8a3a');
@@ -711,7 +711,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const awBusy = (p) => clock - (p.kick ?? -1e9) < 360 || !!p.stream /* 一直在喷：嘴就一直张着 */ || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300);
   // 快出手了没有（0～1）：蓄力要赶在子弹飞出去之前，出手那一下正好是出招的样子
   const JET_V = 0.0015; // 喷出去的火每毫秒走多少 unit（和豆子差不多快）
-  // 嘴在哪（离坑中心多远）：穿孙悟空的按图上的嘴（画的时候记在 p.mouth）；觉醒的火龙头伸得远，从嘴边喷、不盖住脸；巨大化的跟着变大变高
+  // 嘴在哪（离坑中心多远）：穿红椒武士的按图上的嘴（画的时候记在 p.mouth）；觉醒的火龙头伸得远，从嘴边喷、不盖住脸；巨大化的跟着变大变高
   const mouthOf = (p, st) => { if (p.mouth && plantSkin(p.key).mth && !(p.awake && AWAKEN_IMG.has(p.key) && !plantSkin(p.key).sk)) return p.mouth; const g = GIANT_GROW[st.gl || 0]; return [(p.aimDir || 1) * unit * (st.hot ? 0.095 : 0.04) * g, unit * (0.077 - (st.hot ? 0.137 : 0.147) * g)]; };
   // 怪什么时候画出招图：扑咬往前扑的那半下（和 feel.js 的 pose 同一个 640 毫秒节奏）、放技能、Boss 蓄力 / 冲锋、撞到家门口
   const foeActing = (z) => { if (z.dead || clock < (z.stunUntil || 0) || clock < (z.frozeUntil || 0)) return false; if (z.chewing) return ((clock + (z.wob || 0) * 97) % 640) / 640 > 0.42; return clock - (z.castAt ?? -1e9) < 650 || clock < (z.rushUntil || 0) || clock < (z.holdUntil || 0) || (!!z.warnUntil && clock < z.warnUntil) || lenOf(z) - z.dist < unit * 0.09; };
@@ -743,7 +743,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 12-20 第 3 版招式 / 大招 / 觉醒 / 宝箱的图：开局就加载（第一次放大招时图还没到，就只剩光效）
   for (const n of ['fx_fire_tornado', 'fx_icicle', 'fx_ice_lance', 'fx_firefly', 'fx_firework', 'fx_poison_bottle', 'fx_haw_needle', 'fx_poison_apple', 'fx_pitcher_bite', 'fx_jellyfish', 'fx_lightning_rod', 'fx_earth_spike', 'fx_boulder', 'fx_wheat_dart', 'fx_stink_cloud',
     'fx_ult_meteor', 'fx_blizzard', 'fx_ult_vines', 'fx_elec_pillar', 'fx_ult_holy_seal', 'fx_aw_rune', 'ui_chest_orange', 'ui_chest_gold', 'ui_chest_red']) sprite(n);
-  for (const n of ['bn_boss', 'bn_boss_rage', 'bn_shield_break', 'bn_gold_zombie', 'bn_meteor', 'bn_fairy_card', 'bn_last_wave', 'bn_dare', 'bn_perfect', 'bn_giant', 'bn_maxed', 'bn_combo', ...WAVE_THEMES.map((t) => t.bn)]) sprite(n); // 12-19 大字横幅
+  for (const n of ['bn_boss', 'bn_boss_rage', 'bn_shield_break', 'bn_gold_foe', 'bn_meteor', 'bn_fairy_card', 'bn_last_wave', 'bn_dare', 'bn_perfect', 'bn_giant', 'bn_maxed', 'bn_combo', ...WAVE_THEMES.map((t) => t.bn)]) sprite(n); // 12-19 大字横幅
   // 这张图的主题怪和 Boss 的图先加载
   for (const k of MAP_MOBS[night && !co ? 'night' : mapKey] || []) { sprite(MOBS[k].img); sprite(poseB(MOBS[k].img)); }
   if (bossInfo) { sprite(bossInfo.img); if (poseB(bossInfo.img)) sprite(poseB(bossInfo.img)); }
@@ -877,7 +877,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   }
   // 12-17 光环花：练「本事更强」几级，本事就强几成（次数更勤、加得更多）
   const faUp = (q) => 1 + 0.35 * (modOf(q.key).faUp || 0);
-  // 12-20 花本事的伤害：以前只按僵尸最大血量的百分比，卡练得再高也一样，孩子号上比普攻还低。现在两种取大的：
+  // 12-20 花本事的伤害：以前只按怪物最大血量的百分比，卡练得再高也一样，孩子号上比普攻还低。现在两种取大的：
   // hpPart 按血量（低等级时兜底）；k 下花的攻击力（statOf 里等级、星、觉醒、局内「更疼」都算）。同等强度一株豌豆每秒约 2 下花的攻击
   const faPow = (p, hpPart, k) => Math.max(hpPart, statOf(p).dmg * k);
   const auUp = (p, k) => p.auraUp?.[k] || 1;
@@ -929,9 +929,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         return;
       }
     }
-    // 双路：小僵尸轮流走两条路，Boss 随便挑一条（出场时提示从哪边来）
+    // 双路：小怪物轮流走两条路，Boss 随便挑一条（出场时提示从哪边来）
     const pi = NP < 2 ? 0 : boss ? Math.floor(Math.random() * NP) : spawnN++ % NP;
-    // 样子：一半机会换成这张图的主题怪（公共怪物库 monsters.js），血量、速度、会不会飞还是按原来的僵尸类型
+    // 样子：一半机会换成这张图的主题怪（公共怪物库 monsters.js），血量、速度、会不会飞还是按原来的怪物类型
     const look = boss ? null : lookFor(night && !co ? 'night' : mapKey, type, Math.random, pi, NP);
     if (look) seenLooks.add(look);
     const z = {
@@ -994,8 +994,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     if (z.boss) { z.bsk = coopBoss ? [] : wave >= BATTLE.waves ? ['slam', 'charge', 'enrage', 'summon'] : ['slam', 'charge', 'enrage']; z.slamT = clock + FT.slam.first; z.chgT = clock + FT.charge.first; }
     for (const k of [...z.affix, z.skill, z.trait, ...(z.bsk || [])]) if (k) noteFoe(k);
   }
-  // 12-16 怪物学本事：主题怪的技能和光环（徽章图、效果都是现成的）也分给普通僵尸——
-  // 第 3 波起精英会一招；第 7 波起普通僵尸也有 1/5 会一招；第 6 波起精英一半带个光环；Boss 每次带一个光环帮小弟
+  // 12-16 怪物学本事：主题怪的技能和光环（徽章图、效果都是现成的）也分给普通怪物——
+  // 第 3 波起精英会一招；第 7 波起普通怪物也有 1/5 会一招；第 6 波起精英一半带个光环；Boss 每次带一个光环帮小弟
   // 只挑跟样子无关的（剥叶、结茧、滚大这些要看图的不给）
   const LEARN_SK = ['dash', 'guard', 'freeze', 'thorns', 'spore', 'blast', 'blink', 'shell', 'burrow', 'leap', 'hex', 'throw', 'snowball', 'firebreath', 'root', 'ward', 'sidestep', 'slime'];
   const LEARN_SK_FLY = ['dive', 'hex', 'throw', 'snowball', 'blink', 'spore', 'blast', 'sidestep'];
@@ -1462,7 +1462,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
 
   function askShield(z) {
     if (finished || z.dead || !z.shield) return;
-    // 正在选卡、选坑、看提示时先不弹：等它们关掉再问（以前叠在选坑上弹，答完把游戏放开了，选坑时僵尸照走、又弹选卡，点不了）
+    // 正在选卡、选坑、看提示时先不弹：等它们关掉再问（以前叠在选坑上弹，答完把游戏放开了，选坑时怪物照走、又弹选卡，点不了）
     if (overlayOpen() || paused) { shieldQueue.unshift(z); return; } // 正忙：放回队伍最前面，等 nextPopup 再叫
     paused = true;
     // 12-15：题目加载时已经退出对战：不再弹题（和棋局同一个问题）
@@ -1473,7 +1473,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     } })).catch(() => { paused = overlayOpen(); last = performance.now(); });
   }
 
-  // 12-12 夜（性能）：位置按「走了多远 / 哪条路 / 飞不飞 / 画面大小」缓存一份：排序比较、找目标、每帧排图层时一只僵尸要问好多次，
+  // 12-12 夜（性能）：位置按「走了多远 / 哪条路 / 飞不飞 / 画面大小」缓存一份：排序比较、找目标、每帧排图层时一只怪物要问好多次，
   // 以前每次都沿路一段段重算。返回的数组别去改它（都是只读的，新位置会新建一个）
   function zPos(z) {
     const c = z._zp;
@@ -1483,10 +1483,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     z._zp = { d: z.dist, pi: z.pi, f: z.fly, u: unit, p };
     return p;
   }
-  // 看得见的僵尸（第 18 轮）：走进画面以后才能被打。以前射程伸到画面外面，僵尸还没露脸就被打死了
+  // 看得见的怪物（第 18 轮）：走进画面以后才能被打。以前射程伸到画面外面，怪物还没露脸就被打死了
   // 手机竖屏地图左右会被裁掉一截，左右也按屏幕边算
   // 2026-12-08：以前只看脚（脚进来 6% 就算），身子大半还在画面外就被打死了。现在要身子大半进了画面才算（按画出来的大小算，Boss 更大）
-  // 激光照到僵尸身上：一朵光花（灼烧的是火花），巨激光的更大
+  // 激光照到怪物身上：一朵光花（灼烧的是火花），巨激光的更大
   function laserHit(x, y, w, burn, big) {
     booms.push({ kind: burn ? 'fx_el_fire_hit' : 'fx_el_light_hit', x, y, r: Math.max(unit * 0.045, w * (big ? 2.2 : 1.6)), t: 0, dur: 260 });
   }
@@ -1524,10 +1524,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     for (let v = 0; v <= seg; v++) { const f = v / seg; const j = v && v < seg ? Math.sin(seed + v * 2.3) * amp * (0.6 + 0.4 * Math.sin(seed * 1.7 + v)) : 0; pts.push([x1 + (x2 - x1) * f + (nx / nl) * j, y1 + (y2 - y1) * f + (ny / nl) * j]); }
     return pts;
   }
-  // 蹦床草把僵尸抓上来弹回去的那一段：返回这一帧画在哪（屏幕坐标）和姿势；抓的时候顺便画伸过去的藤蔓
+  // 蹦床草把怪物抓上来弹回去的那一段：返回这一帧画在哪（屏幕坐标）和姿势；抓的时候顺便画伸过去的藤蔓
   function trampAt(z) {
     const v = z.vault; const tr = v.tramp; const t = Math.min(1, (clock - v.t0) / v.ms);
-    if (t < TR_GRAB) { // 藤蔓伸过去，把僵尸拽到蹦床上（弯一点、先快后慢）
+    if (t < TR_GRAB) { // 藤蔓伸过去，把怪物拽到蹦床上（弯一点、先快后慢）
       const a = t / TR_GRAB; const e = 1 - (1 - a) ** 2; const x = tr.x0 + (tr.px - tr.x0) * e; const y = tr.y0 + (tr.py - tr.y0) * e - Math.sin(a * Math.PI) * unit * 0.12;
       ctx.save(); ctx.strokeStyle = '#3f7d20'; ctx.lineWidth = unit * 0.018; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tr.px, tr.py + unit * 0.03); ctx.quadraticCurveTo((tr.px + x) / 2, Math.min(tr.py, y) - unit * 0.08, x, y - unit * 0.05); ctx.stroke();
       ctx.strokeStyle = '#8bc34a'; ctx.lineWidth = unit * 0.008; ctx.stroke(); ctx.fillStyle = '#7cb342'; ctx.beginPath(); ctx.arc(x, y - unit * 0.05, unit * 0.017, 0, Math.PI * 2); ctx.fill(); ctx.restore();
@@ -1659,7 +1659,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
     }
     if (crit) { const [cx, cy] = zPos(z); fx.shake(3, 160); fx.text(cx, cy - unit * 0.16, '暴击!', '#ffca28', 0.75); glows.push({ x: cx, y: cy - unit * 0.05, r: unit * 0.13, t: 0, dur: 260, col: '255,225,120' }); }
-    // 伤害数字：每只僵尸最多 0.45 秒冒一次（中间的伤害加起来），一下打 25 以上的马上冒、字大一点
+    // 伤害数字：每只怪物最多 0.45 秒冒一次（中间的伤害加起来），一下打 25 以上的马上冒、字大一点
     // 12-12：直接打中的马上冒（0.15 秒内的合在一起），跳伤还是 0.45 秒合一次 —— 数字和打中同步
     z.numAcc = (z.numAcc || 0) + real;
     if ((real >= 25 || clock - (z.numAt ?? -1e9) >= (tick ? 450 : 150)) && z.numAcc >= 0.5) { // 攒不到 1 点先不飘（不飘「0」），零头留着下次一起
@@ -1689,7 +1689,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       puffs.push({ x, y: y - unit * 0.08, r: unit * 0.06, t: 0, dur: 520, col: '#b388ff' }); fx.burst(x, y - unit * 0.08, '#ce93d8', 8, 0.25);
       for (const o of nearFoes(x, y, unit * 0.18, z).slice(0, 2)) if (!o.spore) { o.spore = { until: clock + 2600, p: sp.p, dps: sp.dps }; o.dot = { dps: Math.max(o.dot && clock < o.dot.until ? o.dot.dps : 0, sp.dps), until: clock + 2600, p: sp.p, poison: true }; }
     }
-    // 12-20 毒：中毒的僵尸倒下，毒传给旁边 2 只（觉醒的范围翻倍、传 3 只），中间连一道紫线
+    // 12-20 毒：中毒的怪物倒下，毒传给旁边 2 只（觉醒的范围翻倍、传 3 只），中间连一道紫线
     if (z.psnN && z.dot?.poison && clock < z.dot.until && z.psnP) {
       const n = Math.ceil(stackOn(z, 'psnN') / 2) || 1;
       for (const o of nearFoes(x, y, unit * (z.psnAw ? 0.3 : 0.16), z).slice(0, z.psnAw ? 3 : 2)) {
@@ -1724,7 +1724,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     if (z.elite && !z.mini && !z.boss) dropLoot(x, y, false, wave % 3 === 0 ? 'orange' : 'white');
     if (z.golden) dropLoot(x, y, true, 'orange');
     if (z.boss && !z.mini) dropLoot(x, y, true, 'gold');
-    if (z.golden) { faHit('goldKill'); gainXp(Math.round((4 + wave) * 10) / 10); fx.text(x, y - unit * 0.3, '打倒金色僵尸！', '#ffd23f', 1); }
+    if (z.golden) { faHit('goldKill'); gainXp(Math.round((4 + wave) * 10) / 10); fx.text(x, y - unit * 0.3, '打倒金色怪物！', '#ffd23f', 1); }
     // 12-17 打倒 Boss：慢动作 0.9 秒（真实时间）+ 一大团金光 + 冲击波 + 大字
     if (z.boss) {
       slowRealUntil = performance.now() + 900; faHit('bossSlow');
@@ -1764,8 +1764,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (r === ROLES.nut) { nutAct(p, st2); continue; } // 坚果不自己打，派小坚果
       const md = modOf(p.key);
       if (r.slow) for (const z of inRange) chill(z, (p.icy ? 0.6 : r.slow) + md.slowK, 300, now);
-      // 满级辅助花：光环里的僵尸走慢
-      // 12-13 虚弱光环（局内特技）：光环里的僵尸挨打更疼（身上描红框，和破甲一样）
+      // 满级辅助花：光环里的怪物走慢
+      // 12-13 虚弱光环（局内特技）：光环里的怪物挨打更疼（身上描红框，和破甲一样）
       if (r.support) flowerAct(p, px, py, now);
       if (md.auraSlow || md.auraVuln) {
         const ar = auraOf(p);
@@ -1794,7 +1794,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const shot0 = shots.length; let breathMs = 0;
       if (!fitting && p.atkN === 6 && !skinSays(p.key)) plantSay(p, 'ult'); // 打到第 6 下喊一次招式（史诗以上才有）
       const frz = !!md.freeze && p.atkN % md.freeze === 0;
-      // 优先打最靠近家的（远程植物优先打 Boss 和飞行僵尸）
+      // 优先打最靠近家的（远程植物优先打 Boss 和飞行怪物）
       inRange.sort((a, b) => b.dist - a.dist);
       let target = inRange[0];
       if (r.splash && !r.area) target = inRange.find((z) => z.boss) || inRange.find((z) => z.fly) || target;
@@ -1828,7 +1828,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         p.stream = { ...(p.stream?.zs ? { acc: p.stream.acc, n: p.stream.n } : {}), kind: 'fire', hot: p.awake, zs: [target], at: new Map([[target, [tx, ty]]]), ext: far - d, until: clock + st2.rate * plantSlowK(px, py) + 250, gl: md.giant || 0 };
       } else if (r === ROLES.dragon) {
         if (p.pst === 'ring') {
-          // 12-19 凤凰果「火羽」：以前是身边一圈火环，看不出打到了谁；现在往圈里每只僵尸各甩一根火羽毛，弯着飞过去，扎中才掉血、着火、炸一朵火花
+          // 12-19 凤凰果「火羽」：以前是身边一圈火环，看不出打到了谁；现在往圈里每只怪物各甩一根火羽毛，弯着飞过去，扎中才掉血、着火、炸一朵火花
           inRange.forEach((z, i) => {
             if (i >= 8) { hurt(z, st2.dmg, p, false, { area: true, freeze: frz }); if (!z.dead) ignite(z, st2.dmg * 0.5, p); return; }
             feathers.push({ p, z, x0: px, y0: py - unit * 0.06, x: px, y: py, t: -i * 45, dur: 260 + i * 15, bend: (i % 2 ? 1 : -1) * (0.5 + 0.25 * (i % 3)), dmg: st2.dmg, frz: frz && i === 0, gl: md.giant || 0 });
@@ -1847,7 +1847,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           }
         }
       } else if (r === ROLES.cherry) {
-        // 在僵尸最多的地方炸
+        // 在怪物最多的地方炸
         let best = target; let bestN = 0;
         for (const z of inRange) {
           const [zx, zy] = zPos(z);
@@ -1877,7 +1877,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           } else {
             const kind = r === ROLES.star ? 'star' : r === ROLES.flower ? 'sun' : r === ROLES.spring ? 'spring' : 'pea';
             // 大豌豆：每 big 发里有一发伤害 ×3、个头大一圈
-            // 12-15：大豌豆按巨大化等级越来越大（2.7 → 3.6 → 4.5 倍），伤害 ×3 / ×3.5 / ×4.5；练满的一路打穿、撞退僵尸
+            // 12-15：大豌豆按巨大化等级越来越大（2.7 → 3.6 → 4.5 倍），伤害 ×3 / ×3.5 / ×4.5；练满的一路打穿、撞退怪物
             const big = kind === 'pea' && md.big && (p.shotN = (p.shotN || 0) + 1) % md.big === 0;
             let pst = kind === 'pea' || kind === 'star' ? p.pst : null;
             const sst = kind === 'spring' ? p.pst : null;
@@ -1886,7 +1886,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
             const sk = SHOT_KEY[p.key]; const [skx, sky] = sk?.sky ? zPos(tgt) : [0, 0]; const sideY = sk?.side ? (i - (n - 1) / 2) * unit * 0.045 : 0;
             shots.push({ kind, x: sk?.sky ? skx + unit * 0.22 : px, y: sk?.sky ? sky - unit * 0.6 : py - unit * 0.03 + sideY, target: tgt, p, dmg: st2.dmg * (big ? [3, 3, 3.5, 4.5][Math.min(3, gl)] : 1), big, gs: big ? 1 + (0.8 + 0.9 * Math.min(3, gl)) * GIANT_K + 0.7 * (GIANT_SHOT[gl] - GIANT_SHOT[Math.min(3, gl)]) : GIANT_SHOT[gl], bounce: Math.max(sst === 'hop' ? 2 : 0, (r.bounce || 0) + md.bounce), pierce: kind === 'pea' ? (big && gl >= 3 ? 99 : md.pierce) : 0, delay: sk?.side ? 0 : i * 110, hit: new Set(), st: pst, sst, rng: st2.range, ice: p.icy || pst === 'ice', el: p.ep > 0 ? p.el : 'none', frz: frz && i === 0 });
             if (kind === 'star') starStyle(shots[shots.length - 1], p.key);
-            if (p.key === 'cosmic_gatling' && kind === 'pea' && !big) { // 12-19 宇宙机枪豆：一发拆成一梭子 6 颗小光弹，哒哒哒连发（伤害合起来略高一点）
+            if (p.key === 'cosmic_gatling' && kind === 'pea' && !big) { // 12-19 宇宙连珠豆：一发拆成一梭子 6 颗小光弹，哒哒哒连发（伤害合起来略高一点）
               const b0 = shots.pop(); for (let k = 0; k < 6; k++) shots.push({ ...b0, hit: new Set(), dmg: b0.dmg * 0.19, delay: b0.delay + k * 55, tracer: true, frz: b0.frz && k === 0, trail: null });
             }
           }
@@ -1904,7 +1904,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           }
         }
       }
-      if (plantSkin(p.key).p2 && !plantSkin(p.key).v3 && p.key === 'fire_pea' && shots.length > shot0) { // 12-23 火焰豆穿孙悟空：从嘴里喷一条火，一直烧到怪身上（以前只有嘴边一小口，再飞一颗火球）；伤害还是那几发豆子算，飞到之前不画（arena 画子弹那段）
+      if (plantSkin(p.key).p2 && !plantSkin(p.key).v3 && p.key === 'fire_pea' && shots.length > shot0) { // 12-23 火焰豆穿红椒武士：从嘴里喷一条火，一直烧到怪身上（以前只有嘴边一小口，再飞一颗火球）；伤害还是那几发豆子算，飞到之前不画（arena 画子弹那段）
         const mine = shots.slice(shot0).filter((o) => o.p === p && o.target); for (const o of mine) o.breath = true;
         if (mine.length) p.stream = { kind: 'fire', zs: [...new Set(mine.map((o) => o.target))], at: new Map(mine.map((o) => { const [zx, zy] = zPos(o.target); return [o.target, [zx, zy - unit * 0.05]]; })), until: clock + 420 + Math.max(...mine.map((o) => o.delay || 0)), gl: md.giant || 0 };
       }
@@ -2017,7 +2017,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     return d;
   }
-  // 摆弄一只僵尸：ms 毫秒里按 k 的样子动，往回挪 back（占路长），完了调 fn；hide 时这段时间打不到它
+  // 摆弄一只怪物：ms 毫秒里按 k 的样子动，往回挪 back（占路长），完了调 fn；hide 时这段时间打不到它
   function rideGo(z, k, ms, back, extra = {}, fn = null, hide = true) {
     if (z.elite) { back *= KB_RES.elite.k; z.rideCd = clock + ms + 3000; } // 精英：摆弄完 3 秒内不再被摆弄
     const [x0, y0] = zPos(z); z.vault = { ms, t0: clock, d0: z.dist, d1: Math.max(0, z.dist - lenOf(z) * back), ride: { k, x0, y0, ...extra }, fn }; z.chewing = false; if (hide) z.hideUntil = clock + ms;
@@ -2032,27 +2032,27 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     } else if (fa === 'fluff') { // 蒲公英：吹出绒毛伞，把 2～3 只吊起来，晃晃悠悠飘回去再落下
       front.slice(0, up > 1.3 ? 3 : 2).forEach((z, i) => { go(z, 2300, 0.07 * up, { ph: i * 1.9 }); });
       say(front[0], '呼——', '#fff8e1');
-    } else if (fa === 'whirl') { // 风车：在僵尸最挤的地方刮起一阵旋风，卷进去转几圈再甩出去
+    } else if (fa === 'whirl') { // 风车：在怪物最挤的地方刮起一阵旋风，卷进去转几圈再甩出去
       let best = front[0]; let bn = 0;
       for (const z of ok) { const [x, y] = zPos(z); const n = ok.filter((o) => Math.hypot(zPos(o)[0] - x, zPos(o)[1] - y) <= unit * 0.13).length; if (n > bn) { bn = n; best = z; } }
       const [cx, cy] = zPos(best); tornados.push({ x: cx, y: cy, t: 0, dur: 1500 });
       ok.filter((o) => Math.hypot(zPos(o)[0] - cx, zPos(o)[1] - cy) <= unit * 0.15).slice(0, 4).forEach((z, i) => {
         go(z, 1500, (0.03 + 0.015 * i) * up, { cx, cy, ph: i * 1.6 }, (q) => { if (!q.dead) { hurt(q, faPow(p, q.maxHp * 0.06, 5) * up, p, false, { area: true }); stun(q, 300); } });
       });
-    } else if (fa === 'nap') { // 睡莲：一只僵尸躺下睡午觉，呼呼大睡不走路（打它也不醒）
+    } else if (fa === 'nap') { // 睡莲：一只怪物躺下睡午觉，呼呼大睡不走路（打它也不醒）
       const z = front[0]; go(z, 2600 * Math.min(1.5, up), 0, {}, null, false); say(z, '呼呼~', '#b39ddb');
-    } else if (fa === 'portal') { // 月亮花：脚下开一个月光传送门，僵尸掉进去，从后面的路上冒出来，晕一下
+    } else if (fa === 'portal') { // 月亮花：脚下开一个月光传送门，怪物掉进去，从后面的路上冒出来，晕一下
       const z = front[0]; say(z, '咻~', '#b388ff');
       go(z, 1500, 0.12 * up, {}, (q) => { if (!q.dead) stun(q, 700); });
-    } else if (fa === 'rewind') { // 沙漏花：光环里的僵尸时间倒流，倒着走回去一段
+    } else if (fa === 'rewind') { // 沙漏花：光环里的怪物时间倒流，倒着走回去一段
       for (const z of front.slice(0, 6)) go(z, 1400, 0.05 * up, {}, null, false); // 最多 6 只（离家近的）
       say(front[0], '倒带~', '#ffcc80');
-    } else if (fa === 'vine') { // 陪伴花：地里钻出藤蔓缠住 2 只僵尸的脚，挣扎着走不动
+    } else if (fa === 'vine') { // 陪伴花：地里钻出藤蔓缠住 2 只怪物的脚，挣扎着走不动
       front.slice(0, 2).forEach((z) => go(z, 1800 * Math.min(1.5, up), 0, {}, null, false));
     }
   }
   function rideMove(k, t) { return k === 'gulp' ? (t < 0.72 ? 0 : smooth((t - 0.72) / 0.28)) : k === 'squash' || k === 'bell' ? 0 : k === 'portal' ? (t < 0.45 ? 0 : 1) : k === 'whirl' ? (t < 0.7 ? 0 : smooth((t - 0.7) / 0.3)) : k === 'rewind' ? smooth(t) : k === 'nap' || k === 'vine' ? 0 : smooth(t); }
-  // 这一帧画在哪、什么姿势（和 trampAt 一样返回 x / y / sx / sy / rot / shadow）；传送门画在脚下（僵尸后面）
+  // 这一帧画在哪、什么姿势（和 trampAt 一样返回 x / y / sx / sy / rot / shadow）；传送门画在脚下（怪物后面）
   function rideAt(z) {
     const v = z.vault; const rd = v.ride; const t = Math.min(1, (clock - v.t0) / v.ms); const [x, y] = zPos(z); const sz = unit * 0.19 * (z.sz || 1);
     if (rd.k === 'bubble') { const lift = unit * 0.2 * Math.min(1, t / 0.25) * (t > 0.88 ? 1 - (t - 0.88) / 0.12 : 1) + Math.sin(t * 14) * unit * 0.008; return { x, y: y - lift, dy: 0, sx: 1, sy: 1, rot: Math.sin(t * 7) * 0.2, shadow: 1 - 0.7 * lift / (unit * 0.2) }; }
@@ -2070,7 +2070,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const s2 = t < 0.4 ? 1 - smooth(t / 0.4) : t < 0.55 ? 0.01 : smooth((t - 0.55) / 0.45);
       return { x, y: y + (1 - s2) * sz * 0.1, dy: 0, sx: Math.max(0.01, s2), sy: Math.max(0.01, s2), rot: (1 - s2) * 6, shadow: s2 };
     }
-    // 12-19 蘑菇：锅铲拍扁、变青蛙（僵尸藏起来，画青蛙）、钟罩住（落下后藏起来）、猪笼草一口吞再吐出来
+    // 12-19 蘑菇：锅铲拍扁、变青蛙（怪物藏起来，画青蛙）、钟罩住（落下后藏起来）、猪笼草一口吞再吐出来
     if (rd.k === 'squash') { const k = t < 0.08 ? smooth(t / 0.08) : t > 0.8 ? 1 - smooth((t - 0.8) / 0.2) : 1; const wob = t > 0.8 ? Math.sin((t - 0.8) * 60) * 0.12 * (1 - t) * 5 : 0; return { x, y, dy: 0, sx: 1 + 0.5 * k - wob, sy: 1 - 0.62 * k + wob, rot: 0, shadow: 1 }; }
     if (rd.k === 'frog') return { x, y, dy: 0, sx: 0.01, sy: 0.01, rot: 0, shadow: 0 };
     if (rd.k === 'bell') { const s2 = t < 0.17 ? 1 : t < 0.9 ? 0.01 : 1; return { x, y, dy: 0, sx: s2, sy: s2, rot: t >= 0.9 ? Math.sin(clock / 50) * 0.15 : 0, shadow: s2 > 0.5 ? 1 : 0 }; }
@@ -2084,7 +2084,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     if (rd.k === 'rewind') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(x, y, sz * 0.45, '255,205,120', 0.5); ctx.restore(); return { x, y, dy: 0, sx: 1, sy: 1, rot: 0.15, shadow: 1 }; }
     return { x, y, dy: 0, sx: 1, sy: 1, rot: Math.sin(clock / 60) * 0.1, shadow: 1 }; // vine：被缠住挣扎
   }
-  // 画在僵尸前面的：泡泡、绒毛伞、睡觉的月亮、缠脚的藤蔓、旋风
+  // 画在怪物前面的：泡泡、绒毛伞、睡觉的月亮、缠脚的藤蔓、旋风
   function drawRideFront(zs) {
     const bub = sprite('fx_hero_bubble'); const dan = sprite(sprOf('dandelion')); const zz = sprite('/sprites/icons/task_sleep.webp'); const vn = sprite('/sprites/cards/ms_vine.webp'); const tw = sprite('fx_sk_whirl');
     for (const z of zs) {
@@ -2165,7 +2165,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         const [zx, zy] = zPos(z); fx.text(zx, zy - unit * 0.17, '迷住了', '#f06292', 0.6);
         for (let i = 0; i < 3; i++) mfx.push({ kind: 'heart', x: zx + (i - 1) * unit * 0.03, y: zy - unit * 0.1, t: -i * 120, dur: 900, ph: Math.random() * 6 });
       }
-    } else if (fa === 'clock') { // 闹铃：吵晕僵尸，身边植物马上再打一下
+    } else if (fa === 'clock') { // 闹铃：吵晕怪物，身边植物马上再打一下
       if (foes.length && every(10000)) {
         faHit('clock'); for (const z of foes) stun(z, 500);
         for (const q of plantsIn(p)) q.last = -1e9;
@@ -2181,7 +2181,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         for (const z of foes) { const [zx, zy] = zPos(z); booms.push({ kind: 'fx_camera_flash', x: zx, y: zy - unit * 0.07, r: unit * 0.085, t: 0, dur: 520 }); }
         fx.text(px, py - unit * 0.2, '咔嚓!', '#ffffff', 0.75); sfx.tap?.();
       }
-    } else if (fa === 'sunbeam') { // 阳光柱：砸僵尸最多的地方
+    } else if (fa === 'sunbeam') { // 阳光柱：砸怪物最多的地方
       if (foes.length && every(6000)) {
         faHit('sunbeam'); let best = foes[0]; let bn = 0;
         for (const z of foes) { const [zx, zy] = zPos(z); const n = foes.filter((o) => Math.hypot(zPos(o)[0] - zx, zPos(o)[1] - zy) <= unit * 0.1).length; if (n > bn) { bn = n; best = z; } }
@@ -2192,7 +2192,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         fx.burst(tx, ty - unit * 0.03, '#ffe082', 10, 0.35); fx.shake(2, 120);
       }
     }
-    // 12-19 辅助花不再都是「一圈光环加数值」：这几株动手摆弄僵尸（泡泡、蒲公英、风车、睡莲、月亮、沙漏、陪伴）
+    // 12-19 辅助花不再都是「一圈光环加数值」：这几株动手摆弄怪物（泡泡、蒲公英、风车、睡莲、月亮、沙漏、陪伴）
     const R = RIDE_FA[fa];
     if (R) {
       const ok = foes.filter((z) => !z.boss && !z.vault && !z.kb && !z.dead && (R.fly || !z.fly) && !hiddenFoe(z) && !(clock < (z.rideCd || 0)) && !(clock < (z.steadyUntil || 0)));
@@ -2204,14 +2204,14 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (!keep) { const z = foes.filter((o) => !hiddenFoe(o)).sort((a, b) => b.hp - a.hp)[0]; p.lens = z ? { z, tick: 0 } : null; if (z) faHit('lens'); }
       const l2 = p.lens; if (!l2) return;
       l2.tick += clock - (l2.at ?? clock); l2.at = clock;
-      // 12-20 修：以前用 ignite（着火）扣血，可僵尸身上只留最旺的那把火：被别的火（龙、火豌豆）烧着时放大镜一点不加，看着像光束没伤害。
+      // 12-20 修：以前用 ignite（着火）扣血，可怪物身上只留最旺的那把火：被别的火（龙、火豌豆）烧着时放大镜一点不加，看着像光束没伤害。
       // 改成每 0.4 秒直接烤一下；盯同一只越久越烫，换目标重新从 1 倍开始
-      // 12-20 加强（孩子说照半天不掉血，不如普攻）：每下 0.9% → 2.2% 最大血量，每下 +0.5 倍、约 2.4 秒烤到 4 倍（满了每秒约 22%，普通僵尸 6 秒左右烤化）；
-      // Boss 每下 0.25%（满了每秒约 2.5%）。照着的僵尸挨所有植物的打都更疼（+25%，练得越多越疼，最多 +40%）：血条边那盏小灯就是这个
+      // 12-20 加强（孩子说照半天不掉血，不如普攻）：每下 0.9% → 2.2% 最大血量，每下 +0.5 倍、约 2.4 秒烤到 4 倍（满了每秒约 22%，普通怪物 6 秒左右烤化）；
+      // Boss 每下 0.25%（满了每秒约 2.5%）。照着的怪物挨所有植物的打都更疼（+25%，练得越多越疼，最多 +40%）：血条边那盏小灯就是这个
       if (l2.tick >= 400) {
         l2.tick = 0; const z = l2.z; l2.heat = Math.min(4, (l2.heat || 0.5) + 0.5);
         const v = Math.min(0.4, 0.25 * up); z.vulnK = clock < (z.vulnUntil || 0) ? Math.max(z.vulnK, v) : v; z.vulnUntil = Math.max(z.vulnUntil || 0, clock + 600);
-        // 12-20 晚：以前只按僵尸血量算，卡练得再高也一样，高等级的孩子觉得还不如普攻。现在两种算法取大的：
+        // 12-20 晚：以前只按怪物血量算，卡练得再高也一样，高等级的孩子觉得还不如普攻。现在两种算法取大的：
         // 按血量（精英减半）；按这张卡自己的攻击力（等级、星、觉醒、局内强化都算），一下 = 0.9 下花的攻击，烤满约是同级豌豆的 4～5 倍
         const pct = z.maxHp * (z.boss ? 0.0025 : z.elite ? 0.011 : 0.022);
         hurt(z, faPow(p, pct, 0.9) * up * l2.heat, p, true); // hurt 自己会飘伤害数
@@ -2239,7 +2239,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       fx.burst(px, py - unit * 0.06, '#b3e5fc', 14, 0.3);
     }
   }
-  // 12-17 光环里打倒僵尸：点金（变金像碎掉）、经验泡泡、送爱心回家、越打越大；返回经验倍数
+  // 12-17 光环里打倒怪物：点金（变金像碎掉）、经验泡泡、送爱心回家、越打越大；返回经验倍数
   const flyers = []; // { kind: heart | bubble, x0, y0, x1, y1, t0, dur }
   const faN = {}; const faHit = (k) => { faN[k] = (faN[k] || 0) + 1; }; // 测试用：每种花的本事放了几次
   let heartBank = 0;
@@ -2277,13 +2277,13 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 飞的小东西：爱心飞回家、经验泡泡飞进植物（弧线，按时间算位置）
   // 12-17 地图机关：每张图一样帮忙的事，第 2 波起每 13 秒左右在怪最挤的地方先亮一圈（金色地面圈，不是红色危险圈），1 秒后发生，只伤怪
   const MAP_EV = {
-    meadow: { bn: 'bn_m_whirl', sub: '地图机关：把僵尸吹回去，还会变慢', name: '一阵旋风！', img: 'fx_sk_whirl', col: '165,214,167', fx: 'whirl' },
-    farm: { bn: 'bn_m_fist', sub: '地图机关：砸晕僵尸', name: '土里冒出拳头！', img: 'fx_el_earth_hit', col: '188,170,164', fx: 'earth' },
-    river: { bn: 'bn_m_lava', sub: '地图机关：烧伤僵尸', name: '岩浆喷发！', img: 'fx_el_fire_hit', col: '255,138,101', fx: 'lava' },
-    orchard: { bn: 'bn_m_apple', sub: '地图机关：苹果砸晕僵尸，帮你守家', name: '苹果掉下来了！', img: 'fx_fruit_apple', col: '255,213,79', fx: 'apple' },
-    beach: { bn: 'bn_m_wave', sub: '地图机关：把僵尸冲回去', name: '浪花打过来！', img: 'fx_mf_wave', col: '128,216,255', fx: 'wave' },
-    snow: { bn: 'bn_m_ice', sub: '地图机关：冻住僵尸', name: '冰锥落下！', img: 'fx_el_ice_hit', col: '129,212,250', fx: 'ice' },
-    mushroom: { bn: 'bn_m_spore', sub: '地图机关：僵尸变慢', name: '孢子云！', img: 'fx_spore_cloud', col: '206,147,216', fx: 'spore' },
+    meadow: { bn: 'bn_m_whirl', sub: '地图机关：把怪物吹回去，还会变慢', name: '一阵旋风！', img: 'fx_sk_whirl', col: '165,214,167', fx: 'whirl' },
+    farm: { bn: 'bn_m_fist', sub: '地图机关：砸晕怪物', name: '土里冒出拳头！', img: 'fx_el_earth_hit', col: '188,170,164', fx: 'earth' },
+    river: { bn: 'bn_m_lava', sub: '地图机关：烧伤怪物', name: '岩浆喷发！', img: 'fx_el_fire_hit', col: '255,138,101', fx: 'lava' },
+    orchard: { bn: 'bn_m_apple', sub: '地图机关：苹果砸晕怪物，帮你守家', name: '苹果掉下来了！', img: 'fx_fruit_apple', col: '255,213,79', fx: 'apple' },
+    beach: { bn: 'bn_m_wave', sub: '地图机关：把怪物冲回去', name: '浪花打过来！', img: 'fx_mf_wave', col: '128,216,255', fx: 'wave' },
+    snow: { bn: 'bn_m_ice', sub: '地图机关：冻住怪物', name: '冰锥落下！', img: 'fx_el_ice_hit', col: '129,212,250', fx: 'ice' },
+    mushroom: { bn: 'bn_m_spore', sub: '地图机关：怪物变慢', name: '孢子云！', img: 'fx_spore_cloud', col: '206,147,216', fx: 'spore' },
   };
   const mapEv = MAP_EV[mapKey]; let mapEvT = 0; let mapEvN = 0;
   if (mapEv) sprite(mapEv.bn); // 12-19 地图机关的大字横幅图
@@ -2317,7 +2317,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     } });
   }
   // 12-17 随机小事件：第 3 波起，每局最多 2 次、每波最多 1 次（四成机会），开波 3～8 秒后来
-  // 金色僵尸（跑得快、打倒掉宝箱 + 一把经验，溜进家门不扣心）/ 流星雨（全场砸 5 下）/ 小精灵送卡（直接送一次升级）
+  // 金色怪物（跑得快、打倒掉宝箱 + 一把经验，溜进家门不扣心）/ 流星雨（全场砸 5 下）/ 小精灵送卡（直接送一次升级）
   let evN = 0; let evWave = 0; let evAt = 0; let evRoll = 0;
   function eventAct() {
     if (AUTO || co || evN >= 2 || wave < 3 || breakUntil || evWave === wave || BATTLE.waves === wave) return;
@@ -2328,9 +2328,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     faHit('ev_' + k);
     if (k === 'gold') {
       const z = spawn('pole'); if (z) { z.golden = true; z.speed *= 1.2; }
-      banner('bn_gold_zombie', '金色僵尸！', '它跑得快，打倒掉宝箱', '#ffd23f', 1300);
+      banner('bn_gold_foe', '金色怪物！', '它跑得快，打倒掉宝箱', '#ffd23f', 1300);
     } else if (k === 'meteor') {
-      banner('bn_meteor', '流星雨！', '天上掉流星，砸到的僵尸掉血', '#ff8a65', 1300);
+      banner('bn_meteor', '流星雨！', '天上掉流星，砸到的怪物掉血', '#ff8a65', 1300);
       const hpNow = (ZTYPES.normal?.hp || 10) * BAL.hpBase * (1 + BAL.hpGrow * (wave - 1)) * hard;
       for (let i = 0; i < 5; i++) setTimeout(() => {
         if (finished) return;
@@ -2407,7 +2407,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 没点到也不亏，自己飞进经验条（只给一点经验）。图用 battle/ui_chest
   const loot = []; let rushUntil = 0;
   const lootPer = {}; // 每波最多掉 2 个、场上最多 2 个（后面几波精英很多，不限会掉一地）
-  // 12-20 宝箱分四种：白（精英）、橙（金色僵尸、每第 3 波的精英）、金（Boss）、红（稀有：哪种都有 4% 变成红的，开了立刻升一级）
+  // 12-20 宝箱分四种：白（精英）、橙（金色怪物、每第 3 波的精英）、金（Boss）、红（稀有：哪种都有 4% 变成红的，开了立刻升一级）
   const CHEST = { white: ['ui_chest', '255,214,90', '#ffd54f'], orange: ['ui_chest_orange', '255,152,0', '#ffb74d'], gold: ['ui_chest_gold', '255,236,140', '#fff59d'], red: ['ui_chest_red', '255,82,82', '#ff8a80'] };
   const chestN = { white: 0, orange: 0, gold: 0, red: 0 };
   const chestImg = (t) => sprite(CHEST[t][0]) || sprite('ui_chest');
@@ -2499,7 +2499,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       ctx.globalAlpha = 1;
     }
   }
-  // 点金：变成金像，0.55 秒后碎掉，金块溅到旁边的僵尸（连着碎最多一层）
+  // 点金：变成金像，0.55 秒后碎掉，金块溅到旁边的怪物（连着碎最多一层）
   function midasBreak(z) {
     z.goldBroke = true; z.poofed = true; const [x, y] = zPos(z); // 碎成金块，不再冒倒下的白烟
     fx.burst(x, y - unit * 0.06, '#ffd54f', 16, 0.45); fx.burst(x, y - unit * 0.06, '#ffb300', 10, 0.35); fx.burst(x, y - unit * 0.04, '#fff8e1', 6, 0.25);
@@ -2513,7 +2513,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     midasDepth--;
   }
-  // 黏黏光环里的僵尸：脚下一摊黄油，拖着两根黏丝
+  // 黏黏光环里的怪物：脚下一摊黄油，拖着两根黏丝
   function drawGoo(x, y, sz, now, seed) {
     ctx.save();
     ctx.globalAlpha = 0.85; ctx.fillStyle = '#ffd54f'; ctx.strokeStyle = '#a1741a'; ctx.lineWidth = 1.5;
@@ -2537,7 +2537,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     fx.burst(px, gy, '#8d6e63', 8, 0.32);
   }
-  // 打中的一下：拦路是脚下冒出一大簇地刺 + 碎石，范围类是一团紫色火花；僵尸都抖一下
+  // 打中的一下：拦路是脚下冒出一大簇地刺 + 碎石，范围类是一团紫色火花；怪物都抖一下
   function hitFx(z, r, col = '#c39bd3', rgb = '210,160,255') {
     const [x, y] = zPos(z);
     z.jolt = clock;
@@ -2561,7 +2561,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     glows.push({ x: s.x, y: s.y, r: unit * (star ? 0.11 : 0.09), t: 0, dur: 200, col: s.ice ? '150,215,255' : star ? '255,215,80' : elc ? elc.glow : '160,255,110' });
     fx.burst(s.x, s.y, s.ice ? '#c9f1ff' : star ? '#fff3b0' : elc ? elc.color : '#c5f58a', star ? 5 : 4, 0.24);
   }
-  // 豌豆、星星镖打中：豌豆是绿色溅一片，星星是金色炸开一圈；僵尸都抖一下
+  // 豌豆、星星镖打中：豌豆是绿色溅一片，星星是金色炸开一圈；怪物都抖一下
   // 光柱：阳光柱图转到射击方向，60 毫秒伸出去，再慢慢变细变淡；彩虹豆叠一道彩带
   // 电弧：和落雷一样的细白线 + 淡黄光晕，一段段接上去，不乱抖（拐点固定）
   function drawLasers() {
@@ -2636,10 +2636,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (b.sp) { ctx.globalAlpha = Math.max(0, 1 - t / 380); ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = Math.max(1.5, unit * 0.005); ctx.lineCap = 'round'; ctx.beginPath(); for (const q of b.sp) { ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 40, q.y - q.vy * 40); } ctx.stroke(); }
       ctx.restore();
     }
-    // 定时雷：闹钟圈挂在僵尸头上越转越快，快劈下来时一闪一闪
+    // 定时雷：闹钟圈挂在怪物头上越转越快，快劈下来时一闪一闪
     const alImg = sprite('fx_alarm_ring');
     for (const a of alarms) {
-      if (a.x == null) continue; const u = a.t / a.dur; const S = unit * (0.2 - 0.05 * u) * GIANT_FX[a.gl || 0]; const y = a.y - unit * 0.05; // 套在僵尸身上，越缩越小（快劈了）
+      if (a.x == null) continue; const u = a.t / a.dur; const S = unit * (0.2 - 0.05 * u) * GIANT_FX[a.gl || 0]; const y = a.y - unit * 0.05; // 套在怪物身上，越缩越小（快劈了）
       const blink = u > 0.6 && Math.floor(a.t / (u > 0.85 ? 50 : 90)) % 2;
       if (blink) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(a.x, y, S * 0.7, '255,90,90', 0.6); ctx.restore(); }
       if (alImg) { ctx.save(); ctx.translate(a.x, y); ctx.rotate(a.t / (u > 0.6 ? 90 : 200)); ctx.globalAlpha = 1; ctx.drawImage(alImg, -S / 2, -S / 2, S, S); ctx.restore(); }
@@ -2655,7 +2655,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const fl = 0.75 + 0.25 * Math.sin(clock / 45 + sl.i);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(x1, y1, unit * 0.045 * gk, '170,225,255', 0.8); softGlow(zx, y2, unit * 0.05 * gk * fl, '255,235,140', 0.75); ctx.restore();
     }
-    // 12-19 放大镜（大太阳）：一束聚起来的阳光从花上照到僵尸身上，落点一个刺眼的小亮点
+    // 12-19 放大镜（大太阳）：一束聚起来的阳光从花上照到怪物身上，落点一个刺眼的小亮点
     const sbm = sprite('fx_sun_beam');
     for (const sl of slots) {
       const l = sl.plant?.lens; if (!l || l.z.dead || !sbm) continue; const [px, py] = slotXY(sl); const [zx, zy0] = zPos(l.z); const zy = zy0 - unit * 0.05; const x1 = px; const y1 = py - unit * 0.14;
@@ -2769,7 +2769,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     drawFireRings, drawRocketFx, starStyle, STAR_FN, nearFoes, THUNDER_FN, starFxAct, shotHit, chill,
   } = initMoves(BF); // arena-moves.js
 
-  // ---- 元素效果（traits.js）：稀有以上的卡打中僵尸时触发，ep 越稀有越大 ----
+  // ---- 元素效果（traits.js）：稀有以上的卡打中怪物时触发，ep 越稀有越大 ----
   const EARTH_HEAVY = new Set(['corn', 'tank_pea', 'mecha_pea', 'shroom_castle', 'bamboo_pea', 'panda_bamboo', 'iron_pea', 'fortress']);
   // ---- 12-20 第 3 版：属性机制（看得见的层数 / 触发）+ 元素反应（方案 docs/design/2026-12-20-技能弹道与觉醒方案v3.md）----
   // 火：灼烧叠 3 层「爆燃」炸一圈；冰：冰冷叠 4 层冻成冰块（冻住的挨打 ×1.5，在 hurt 里）；毒：叠 5 层越叠越疼，倒下传给旁边的；
@@ -2856,7 +2856,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       } else if (el === 'light') {
         z.markK = Math.max(clock < (z.markUntil || 0) ? z.markK || 0 : 0, aw ? 0.25 : 0.15); z.markUntil = clock + 3000;
       } else if (el === 'earth') {
-        // 土：每下把小僵尸震退一点；每第 5 下击飞（地面裂开、蹦碎土）。重炮类（玉米、坦克、机甲、城堡、竹子）打中的地方还留一道地裂，踩上去走得慢
+        // 土：每下把小怪物震退一点；每第 5 下击飞（地面裂开、蹦碎土）。重炮类（玉米、坦克、机甲、城堡、竹子）打中的地方还留一道地裂，踩上去走得慢
         if (!z.boss && !z.fly && z.dist > 0 && clock - (z.kbT ?? -1e9) > 300) { z.kbT = clock; z.dist = Math.max(1, z.dist - unit * 0.012 * (aw ? 2.5 : 1)); } // 0.3 秒最多震退一次（连射的不会把怪钉死）
         p.quakeN = (p.quakeN || 0) + 1;
         if (p.quakeN % (BOND.earth ? 3 : 5) === 0) {
@@ -2878,7 +2878,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     nutSpots, spotsOf, drawNutSpots, KID_DIG, KID_WARN, nx, kidAir, FALL_MS, kidBlocks, kidMax, kidHp, nutAct, kidsAct, kidShield, chewKid, shotsAct,
   } = initKids(BF); // arena-kids.js
 
-  // ---- 每帧：僵尸走路、到家扣心 ----
+  // ---- 每帧：怪物走路、到家扣心 ----
   function zombiesAct(dt, now) {
     kidsAct(dt);
     auraPass();
@@ -2957,8 +2957,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         let nd = z.dist + z.speed * slow * dt * st.mul * (entering(z) ? 1.9 : 1) * (clock < (z.charmUntil || 0) ? -0.8 : 1); // 被爱心花迷住：往回走
         let chew = null;
         {
-          // 小坚果拦路：画面上贴着的那个（两条路会合的那段也算），站住跟它打，打完才走（撑杆僵尸跳过去一次）
-          // 12-17：钻在土里的、天上掉下来还没落地的、边走边打的不拦；飞的僵尸只有高坚果和天上飞的拦得住
+          // 小坚果拦路：画面上贴着的那个（两条路会合的那段也算），站住跟它打，打完才走（蹦高怪跳过去一次）
+          // 12-17：钻在土里的、天上掉下来还没落地的、边走边打的不拦；飞的怪物只有高坚果和天上飞的拦得住
           const [zx, zy] = zPos(z);
           let kb = null; let kd = unit * NUT_KID.reach;
           for (const k of kids) {
@@ -2990,7 +2990,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
       if (z.dist >= lenOf(z)) {
         z.dead = true; z.fall = 1;
-        const bite = z.golden ? 0 : z.boss ? 3 : 1; // 金色僵尸溜了不扣心
+        const bite = z.golden ? 0 : z.boss ? 3 : 1; // 金色怪物溜了不扣心
         leaked[z.boss ? 'boss' : z.fly ? 'fly' : 'walk']++;
         hearts = Math.max(0, hearts - bite);
         if (link) { link.op({ t: 'hurt', n: bite }); if (z.coopW) link.op({ t: 'bossGone', w: z.coopW }); }
@@ -3099,7 +3099,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     if (bgFromImage && fx0 > 0 && !sideIn && sprite(sideName)) bg = paintField(); // 两边的风景加载好了：换上
     if (!bgFromImage && (sprite(bgName) || (!bg && performance.now() - openAt >= BG_WAIT))) bg = paintField(); // 底图加载好了：换上
     ctx.clearRect(0, 0, w, h); drawBars();
-    // 底图还没好：整块深绿底色，坑、植物、僵尸都先不画（不然先在空地上冒出来，底图到了又跳一下）
+    // 底图还没好：整块深绿底色，坑、植物、怪物都先不画（不然先在空地上冒出来，底图到了又跳一下）
     if (!bg) { ctx.fillStyle = '#1b3313'; ctx.fillRect(0, 0, w, h); return; }
     const bgK = bgFromImage ? Math.min(1, (performance.now() - bgAt) / 300) : 1;
     // 震屏（暴击、Boss 落地）：整个战场跟着抖，提示条、横幅不抖
@@ -3344,7 +3344,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         ctx.fillStyle = gr || '#ffd54f'; ctx.fillText('MAX', x, my); ctx.textBaseline = 'alphabetic';
       }
     }
-    // 打中僵尸的一闪（叠加混合，画在植物前面）
+    // 打中怪物的一闪（叠加混合，画在植物前面）
     for (const g of glows) { if (g.back) continue; const t = g.t / g.dur; softGlow(g.x, g.y, g.r * (0.6 + 0.7 * t), g.col, 0.7 * (1 - t)); }
     // 辅助花连到被加速植物的金光
     for (const b of beams) {
@@ -3400,7 +3400,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     for (const f of flames) {
       const t = f.t / 260;
-      if (f.line && breath) { // 火龙的龙息：火图细的一头在嘴边、蓬开的一头朝僵尸，压扁一点，不盖住一大片
+      if (f.line && breath) { // 火龙的龙息：火图细的一头在嘴边、蓬开的一头朝怪物，压扁一点，不盖住一大片
         const dx = f.tx - f.x; const dy = f.ty - f.y; const L = Math.hypot(dx, dy) || 1; const h = L * 0.26;
         ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.atan2(dy, dx)); ctx.globalAlpha = 0.9 * Math.max(0, 1 - t * t);
         const hg = h * (1 + 0.25 * (f.gl || 0)); ctx.drawImage(breath, 0, -hg / 2, L * Math.min(1, 0.6 + t * 2), hg); ctx.restore(); continue;
@@ -3412,7 +3412,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
       const fire = f.ice ? ice0 || fire0 : fire0;
       if (fire) {
-        // 从植物到僵尸排 3 团火，越远越大，慢慢淡掉
+        // 从植物到怪物排 3 团火，越远越大，慢慢淡掉
         ctx.globalAlpha = Math.max(0, 1 - t);
         for (let i = 1; i <= 3; i++) {
           const k = (i / 3) * (0.5 + t * 0.5); const fs = unit * (0.045 + i * 0.015) * GIANT_FX[f.gl || 0];
@@ -3430,7 +3430,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     drawDangers(now);
     drawSleepers(now); drawPlantSweat(now);
     drawKids(now);
-    // 僵尸：按前后顺序画（靠下的盖住靠上的）
+    // 怪物：按前后顺序画（靠下的盖住靠上的）
     const zs = zombies.filter((z) => !(z.dead && z.fall >= 1)).sort((a, b) => zPos(a)[1] - zPos(b)[1]);
     const slowImg = sprite('fx_slow');
     for (const z of zs) {
@@ -3620,7 +3620,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
     }
     drawRideFront(zs); drawKbFront(zs);
-    // 地刺：从僵尸脚下弹出来一簇，再缩回去（画在僵尸前面，冰圈挡不住）
+    // 地刺：从怪物脚下弹出来一簇，再缩回去（画在怪物前面，冰圈挡不住）
     for (const k of spikes) {
       const t = k.t / 360; const up = t < 0.22 ? 1.15 * (t / 0.22) : t < 0.35 ? 1.15 - 0.15 * ((t - 0.22) / 0.13) : 1 - (t - 0.35) / 0.65;
       const sh = unit * 0.12 * up; const sw = unit * 0.03;
@@ -3867,7 +3867,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     while (shieldQueue.length) { const z = shieldQueue.shift(); if (!z.dead && z.shield) { askShield(z); return; } }
     if (pendingPicks) { sfx.levelup(); showPick(); }
   }
-  // 走一小步逻辑（两倍速 = 一帧走两步，免得子弹一步跨过僵尸）
+  // 走一小步逻辑（两倍速 = 一帧走两步，免得子弹一步跨过怪物）
   function step(ms) {
     nextPopup();
     if (!DEMO) wavesAct(clock);
@@ -3946,7 +3946,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     // 12-20 修：连着选两次时（开局加成），刚种下的植物还在从土里钻出来（0.48 秒），这时停画，画布就定在扁扁的小芽上，要等下一株种下才冒出来。还在钻的时候接着画
     if (isMini && paused && !placing && overlayOpen() && !slots.some((s) => s.plant?.sproutAt && Date.now() - s.plant.sproutAt < (s.plant.awake ? AW_IN : 700))) return;
     try {
-      // TEMPO（2026-12-09）：整场战斗按 0.8 倍时间走（僵尸、子弹、出手、出怪全部一起慢），看起来不再像快进；难度不变，一局长一点
+      // TEMPO（2026-12-09）：整场战斗按 0.8 倍时间走（怪物、子弹、出手、出怪全部一起慢），看起来不再像快进；难度不变，一局长一点
       dtAvg += (realDt - dtAvg) * 0.03; fxK = dtAvg > 34 ? 0.4 : dtAvg > 24 ? 0.7 : 1;
       const slowK = now < hitStopUntil ? 0.03 : now < slowRealUntil ? 0.3 : 1; // 打倒 Boss 的慢动作
       for (let k = 0; k < speed && !paused && !finished; k++) step(realDt * TEMPO * slowK);
@@ -4039,7 +4039,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   function introHtml() {
     const row = (ic, t) => `<div style="align-self:stretch;display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.62);text-align:left;font-size:14px;line-height:1.45;color:#5c3514"><i style="flex:none;display:flex">${uiIcon(ic, 22)}</i><span>${t}</span></div>`;
     const rows = [
-      NP > 1 ? row('zombie', '<b>两路僵尸！</b>两条路都要守住') : '',
+      NP > 1 ? row('zombie', '<b>两路怪物！</b>两条路都要守住') : '',
       MOD.name ? row('map', `<b>${esc(MOD.name)}</b>：${esc(MOD.desc)}`) : '',
       mapEv ? row('spark', esc(mapEv.sub)) : '',
       RULE ? row('star', `<b>今日规则「${esc(RULE.name)}」</b>：${esc(RULE.desc)}`) : '',
@@ -4144,6 +4144,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     if (b.dataset.a === 'foeok') { sfx.tap(); if (pickBack) { pickBack = false; drawPick(); return; } closeOverlay(); return; }
     if (b.dataset.a === 'again') { cleanup(); openBattle(); return; }
+    if (b.dataset.a === 'tip') { cleanup(); if (b.dataset.go === 'deck') openBattle(); else openCard(b.dataset.go, { tab: 'up' }); return; } // 输了的那句建议：直接过去
     if (b.dataset.gift != null) {
       const o = current[Number(b.dataset.gift)];
       if (!o || !giftable(o)) return;
@@ -4185,7 +4186,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     paused = true; sfx.tap();
     const resume = () => { paused = overlayOpen(); last = performance.now(); };
     let q;
-    try { q = await gameSprintQ(); } catch (e) { resume(); toast('题目没加载出来，等一下再试'); return; }
+    try { q = await gameSprintQ(); } catch { resume(); toast('题目没加载出来', '', { action: '再试一次', onAction: () => $('#bt-calc').click(), ms: 6000 }); return; }
     runQuiz([q], { title: '口算炮台：算对就开炮', onDone: (r) => {
       if (finished) return;
       if (r.correct >= 1) {
@@ -4193,7 +4194,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         calcReady = clock + CALC.cdHit; calcCd = CALC.cdHit;
         const k = 1 + CALC.perStreak * (calcStreak - 1);
         // 大炮打最前面（走得最远）的几只：2 发起，连对一次多 1 发（最多 4 发）；小怪按血量的一半打，Boss 按 12%
-        // 前面的僵尸不够几发：剩下的炮弹再打最前面那只
+        // 前面的怪物不够几发：剩下的炮弹再打最前面那只
         // 12-13：屏幕上没有怪也照样升炮开火（炮弹落在路上炸开，不伤人）；飞的途中来了怪，后面的炮弹改打它
         const front = frontFoes();
         const n = Math.min(CANNON_N, Math.max(2, 1 + calcStreak));
@@ -4396,7 +4397,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     skin3(now) { if (now) skinNow(); return skinLog(); }, // 12-26 新皮肤的主题本事：放了几次、多打了多少；传 true 马上放
     talks() { return talks.map((b) => (b.mob ? 'm:' : '') + b.text); },
     spawn(type, o = {}) { const n0 = zombies.length; spawn(type); const z = zombies.length > n0 ? zombies[zombies.length - 1] : null; if (z && o.look) { z.look = o.look; z.skill = MOB_SKILL_OF[o.look] || null; z.trait = MOB_TRAIT_OF[o.look] || null; z.skT = 0; for (const a of MOB_AFFIX_OF[o.look] || []) if (!z.affix.includes(a)) z.affix.push(a); } if (z && o.skill) { z.skill = o.skill; z.skT = 0; } if (z && o.affix) z.affix = o.affix; if (z && o.arch) initFeel(z, o.arch); return !!z; },
-    // 12-16 摆拍：活着的僵尸挪到第 i 个坑旁边那段路上，几乎不动（看打法用）
+    // 12-16 摆拍：活着的怪物挪到第 i 个坑旁边那段路上，几乎不动（看打法用）
     park(i, gap = 0.03, off = 0) { const [sx, sy] = slotXY(slots[i]); const zs = zombies.filter((z) => !z.dead); if (!zs.length) return 0; const L = lenOf(zs[0]); let best = 0; let bd = 1e9; for (let d = 0; d <= L; d += L / 300) { const [x, y] = posAt(d, zs[0].pi || 0); const e = Math.hypot(x - sx, y - sy); if (e < bd) { bd = e; best = d; } } zs.forEach((z, k) => { z.dist = Math.max(1, best + (off + (k - (zs.length - 1) / 2) * gap) * L); z.skill = null; z.trait = null; z.guardUntil = 0; z.ab = 0; }); return zs.length; },
     gl() { return [charges.length, vortexes.length, orbStars.length, shots.filter((s) => s.tracer || s.arrow || s.nova).length, lasers.length, shots.length, zombies.filter((z) => !z.dead && z.spore && clock < z.spore.until).length]; }, // 12-19 第 2 轮：光系新打法在场几个
     fxn() { return { ride: zombies.filter((z) => !z.dead && z.vault?.ride).map((z) => z.vault.ride.k).join(','), lens: slots.filter((q) => q.plant?.lens).length, thunder: [skyBolts.length, alarms.length, spears.length, slots.filter((q) => q.plant?.tesla).length, orbs.filter((o) => o.bird).length, gears.filter((g) => g.zap).length].join(','), jets: jets.length, streams: slots.filter((q) => q.plant?.stream).length, vault: zombies.filter((z) => !z.dead && z.vault).length, stun: zombies.filter((z) => !z.dead && clock < (z.stunUntil || 0) - 300).length, small: shots.filter((q) => q.small && q.t >= 0).length, warn: dangers.length, line: flames.filter((f) => f.line).length, meteors: meteors.length, feathers: feathers.length, missiles: missiles.length, sprouts: sprouts.length, orbs: orbs.length, whirls: whirls.length, gears: gears.length, rolls: rolls.filter((o) => o.t > 350).length, kids: kids.filter((k) => !k.gone).map((k) => k.st || '-').join(','), bub: zombies.filter((z) => !z.dead && clock < (z.bubbleUntil || 0)).length, ice: zombies.filter((z) => !z.dead && clock < (z.frozeUntil || 0)).length, bolt: mfx.filter((m) => m.kind === 'bolt').length, lasers: lasers.length, arcs: arcs.length, zones: zones.map((z) => z.kind).join(',') }; },

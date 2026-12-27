@@ -10,11 +10,11 @@ const D = '/sprites/dungeon/';
 // 12-13 怪物精修：每个地下城从 2 种小怪扩到 6 种（名字、图名里 mob_{主题}_ 后面那段）。
 // 图没到的（foes.js 的 ART_PENDING）先不出场；网址带 allmobs 时用这个主题第一只旧怪的图顶着（?as= 记着它真正是谁）
 const MORE = {
-  cellar: [['南瓜灯僵尸', 'pumpkin'], ['钻地蚯蚓', 'worm'], ['稻草人怪', 'scarecrow'], ['地窖乌鸦', 'crow']],
+  cellar: [['南瓜灯怪', 'pumpkin'], ['钻地蚯蚓', 'worm'], ['稻草人怪', 'scarecrow'], ['地窖乌鸦', 'crow']],
   mushroom: [['发光水母菇', 'jelly'], ['苔藓蜗牛', 'snail'], ['毒菇蛤蟆', 'toad'], ['蘑菇小巫师', 'shaman']],
   ice: [['冰刺猬', 'hedgehog'], ['雪球滚滚', 'snowball'], ['冰晶精灵', 'sprite'], ['海象守卫', 'walrus']],
   lava: [['熔岩史莱姆', 'slime'], ['喷火蜥蜴', 'lizard'], ['火山石头人', 'golem'], ['火星蛾', 'moth']],
-  castle: [['王城猎犬', 'hound'], ['魔法学徒', 'mage'], ['石像鬼', 'gargoyle'], ['鼓手僵尸', 'drummer']],
+  castle: [['王城猎犬', 'hound'], ['魔法学徒', 'mage'], ['石像鬼', 'gargoyle'], ['鼓手怪', 'drummer']],
 };
 const PRE = { cellar: 'cellar', mushroom: 'mush', ice: 'ice', lava: 'lava', castle: 'castle' };
 const withMore = (t) => {
@@ -25,15 +25,15 @@ const withMore = (t) => {
 };
 const THEMES0 = [
   { key: 'cellar', name: '菜园地窖', lv: 1, sky: ['#4e342e', '#8d6e63'], ground: '#5d4037', set: 'scarecrow', ex: 'comet_can',
-    mobs: [['土豆僵尸', `${D}mob_cellar_potato.webp`], ['偷萝卜鼠', `${D}mob_cellar_rat.webp`]], boss: ['泡菜坛大王', `${D}boss_cellar.webp`] },
+    mobs: [['土豆怪', `${D}mob_cellar_potato.webp`], ['偷萝卜鼠', `${D}mob_cellar_rat.webp`]], boss: ['泡菜坛大王', `${D}boss_cellar.webp`] },
   { key: 'mushroom', name: '蘑菇洞', lv: 4, sky: ['#311b92', '#5e35b1'], ground: '#3e2a5c', set: 'nut', ex: 'vine_whip',
     mobs: [['瞌睡孢子球', `${D}mob_mush_spore.webp`], ['洞穴蝙蝠', `${D}mob_mush_bat.webp`]], boss: ['大蘑菇巫师', `${D}boss_mush.webp`] },
   { key: 'ice', name: '冰窟', lv: 7, sky: ['#01579b', '#4fc3f7'], ground: '#b3e5fc', set: 'frost', ex: 'frost_hoe',
-    mobs: [['滑冰企鹅', `${D}mob_ice_penguin.webp`], ['雪人僵尸', `${D}mob_ice_snowman.webp`]], boss: ['雪怪王', `${D}boss_ice.webp`] },
+    mobs: [['滑冰企鹅', `${D}mob_ice_penguin.webp`], ['雪人怪', `${D}mob_ice_snowman.webp`]], boss: ['雪怪王', `${D}boss_ice.webp`] },
   { key: 'lava', name: '熔岩温室', lv: 10, sky: ['#b71c1c', '#ff7043'], ground: '#5d1f12', set: 'flame', ex: 'sun_staff',
-    mobs: [['仙人掌僵尸', `${D}mob_lava_cactus.webp`], ['辣椒僵尸', `${D}mob_lava_chili.webp`]], boss: ['花盆巨人', `${D}boss_lava.webp`] },
-  { key: 'castle', name: '僵尸王城', lv: 13, sky: ['#212121', '#6d4c41'], ground: '#3e2723', set: 'clover', ex: 'thunder_rake',
-    mobs: [['僵尸骑士', `${D}mob_castle_knight.webp`], ['小丑僵尸', `${D}mob_castle_jester.webp`]], boss: ['僵尸皇帝', `${D}boss_castle.webp`] },
+    mobs: [['仙人掌怪', `${D}mob_lava_cactus.webp`], ['辣椒怪', `${D}mob_lava_chili.webp`]], boss: ['花盆巨人', `${D}boss_lava.webp`] },
+  { key: 'castle', name: '怪物王城', lv: 13, sky: ['#212121', '#6d4c41'], ground: '#3e2723', set: 'clover', ex: 'thunder_rake',
+    mobs: [['黑甲骑士', `${D}mob_castle_knight.webp`], ['小丑怪', `${D}mob_castle_jester.webp`]], boss: ['怪物皇帝', `${D}boss_castle.webp`] },
 ];
 export const THEMES = THEMES0.map(withMore);
 export const themeOf = (k) => THEMES.find((t) => t.key === k) || THEMES[0];

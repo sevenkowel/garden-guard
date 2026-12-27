@@ -27,7 +27,7 @@ const kit = (lv, L, rar) => heroStats({ lv, equip: Object.fromEntries(['weapon',
 const drops = {}; const team = (w) => [fol('pea', 'pea', w), fol('mushroom', 'mushroom', w), fol('nut', 'nut', w)];
 const CASES = [
   ['菜园地窖 新手', { theme: 'cellar', hero: () => heroStats({ lv: 1 }), pw: 1.1, ease: 0.8 }], ['菜园地窖', { theme: 'cellar', hero: () => kit(4, 1, 0), pw: 1.3 }], ['蘑菇洞', { theme: 'mushroom', hero: () => kit(8, 4, 1), pw: 1.6 }], ['冰窟', { theme: 'ice', hero: () => kit(12, 7, 1), pw: 2 }],
-  ['熔岩温室', { theme: 'lava', hero: () => kit(18, 10, 2), pw: 2.4 }], ['僵尸王城', { theme: 'castle', hero: () => kit(26, 13, 2), pw: 3 }],
+  ['熔岩温室', { theme: 'lava', hero: () => kit(18, 10, 2), pw: 2.4 }], ['怪物王城', { theme: 'castle', hero: () => kit(26, 13, 2), pw: 3 }],
   ['爬塔 1～10', { mode: 'tower', floor: 1, floors: 10, hero: () => kit(5, 2, 0), pw: 1.4 }], ['爬塔 21～30', { mode: 'tower', floor: 21, floors: 10, hero: () => kit(17, 10, 2), pw: 2.3 }], ['爬塔 41～50', { mode: 'tower', floor: 41, floors: 10, hero: () => kit(32, 19, 3), pw: 3.4 }],
 ];
 if (process.argv[1] === new URL(import.meta.url).pathname) for (const [name, c] of CASES) {

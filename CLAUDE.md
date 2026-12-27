@@ -152,6 +152,12 @@
   · 门票 `ticketOf`：做 1 个任务开第 1 局、作业写完开第 2 局、课堂过关一组开第 3 局。
   · 改了枪的伤害、掉落，跑 `node scripts/mini-test/bg-gun.mjs`（约 15 秒，量特制枪和普通枪差多少、一局掉几把，截图 `bg-gun-*.jpg`）；改了作品要的东西，跑 `node scripts/test-workshop.mjs`（在 `check.sh` 里，会打印几天做好一件）。
   · 图是任务单 14（12-25 接入）：建筑 `base/b_workshop|fountain|lookout|dock`、枪 `raid/gun_fire|ice|bolt`，干员拿特制枪的样子也有了。
+- 2026-12-27 花园行动「守到天亮」（用户定：代替原来的「开始行动」；方案 `docs/design/2026-12-27-花园行动新玩法方案.md`）：白天 3 分钟搜东西、搭营地，天黑 1 分半守小树苗，一局两夜，营地存在 `lesson` 事件的 `camp`（每张图一份，练习局也存），守到第几夜由 `raid-base.js` 的 `base().nights` 推出来
+  · `runRaid` 多了 `mode` 参数：玩法写在单独文件里（`raid-camp.js`），通过钩子换怪、换界面、加步骤；不传就是老玩法，`sim-raid.mjs` 和老自测在用。搭建是 `raid-build.js`（`BUILDS` 十样，花费、血、伤害都在那张表里），剧情玩法也用它
+  · 搭建的操作（12-27 用户嫌「只能搭在人正前方」不方便）：打开后镜头拉远看全营地、人不动，手指点哪儿搭哪儿；`row` 的按住划一笔搭一排，点中的能升级、修、拆、拖走，能撤销。别再改回按朝向放。手指的部分是 `raid-build.js` 的 `down` / `move` / `lift`
+  · 栅栏、沙袋（`wall`）单独算数量，不占塔的名额（12-27 用户定）：上限是 `maxOf` / `wallOf`
+  · 改了塔、怪、材料跑 `node scripts/sim-camp.mjs [孩子数] [局数]`（约 35 秒，会搭的、手生的、低年级、不搭的一起跑；手生的孩子前 3 夜要稳、11～16 夜开始吃力）；界面自测 `node scripts/mini-test/bg-camp.mjs`（约 10 秒，真的搭、真的守，截图 `out/bg-camp-*.jpg`）
+  · 图：`python3 scripts/ship-raid-camp.py [大图名…]` 从 `art-inbox/2026-12-27-raid/` 切（枪、十样建筑、材料、剧情人物头像）
 - 2026-12-25 花园行动地图放大 + 每局随机探索（方案 `docs/design/2026-12-25-花园行动地图和随机探索方案.md`）：地图 2080×2600（`raid-map.js` 的 `W` / `H`），限时 8 分钟、低年级 10 分钟；每局随机一处「半路小门」一直开着，有怪守着。
   · 随机的东西都在 `learn/raid-spots.js`：八种空地每局抽五种（位置是地图的 `sites`）、六种奇遇抽两件、四种天气。对局文件里叫 `wild`（`SP` 是局里会掉的特制枪，别混）。规矩：不出题、不弹框、不停下来，给什么动手前就看得见，没碰上的不提。
   · 名字、图、一句话说明登记在 `raid-map.js` 的 `FINDS`（14 格）；碰到过记在 `lesson` 事件的 `found`，第一次发现给 `FIND_COIN` 行动币，练习局不算。收集册是大厅的「探索」（`raid-pages.js` 的 `finds`）。
@@ -232,7 +238,12 @@
   · 自测：`node scripts/mini-test/bg-lesson.mjs [课]`（约 20 秒，真的点、真的拖一遍再查奖励）；截图 `check-ui.mjs --shots --size=390x844 les_field_2 les_field_2w …`（后面加 w 做错、d 半路、s 讲解）；真实排版 `REUSE=1 node scripts/mini-test/lesson.js`（先开 8788）。
 - 2026-12-25 每日对战宽屏铺满：地图是 9:16 竖图，平板、电脑上两边接画好的风景 `battle/bg3_<图>_side.webp`（左右各半张，只有屏幕比地图宽才加载；路、坑位、难度都不变），由 `python3 scripts/battle-sides.py [图…]` 用地图自己的地面、边上的树和第 2 版地图里的摆件拼；有整张画好的放 `art-inbox/battle_maps3/side_<图>.png` 再跑。两边别再糊掉、压暗。换了地图底图要重跑。自测 `node scripts/mini-test/bg-wide.mjs [宽x高]`（约 10 秒，截图 `out/bg-wide-*.jpg`）。
 - 2026-12-25 公用加载页（`js/loading.js`，用户定：全局同一个样子，只换角色和文案）：花园背景 + 石台上的角色 + 木牌（一个词 + 一句话）+ 木槽进度条。**新的入口别再干等或另写「加载中」**：
-  · 打开一页 / 一个游戏：`withLoad('名字', () => import('./learn/xx.js'), { imgs: () => [要等的图] })`，文案和角色登记在 `LOADS`；很快就好（0.16 秒内）的不出现，不会闪；图最多等 6 秒，坏图不卡人。弹框类加 `mini: true`（一张小纸卡）。页面里的一块用 `loadBlock('名字')`。
+  · 打开一页 / 一个游戏：`withLoad('名字', () => import('./learn/xx.js'), { imgs: () => [要等的图] })`，文案和角色登记在 `LOADS`；很快就好（0.16 秒内）的不出现，不会闪。弹框类加 `mini: true`（一张小纸卡）。页面里的一块用 `loadBlock('名字')`。
+  · **加载页一消失，第一屏的图必须都在**（12-27，用户：「loading 完成之后进去，图片还是在慢慢地下载」）。现在代码到了加载页不马上收，先让后面那一屏打开、停住不走，数它真的还缺哪几张（页面上的图、样式里的底图、画布里要画的），齐了才收，进度条也按这个走；代码到了以后最多等 8 秒（`LIMIT`），超时放人进去，坏图不算。所以新页面、新游戏**不登记图也不会露馅**，`imgs` 只是让它早点开始下。只有这几样要自己记着：
+    打开时还要再 `import` 别的，写在 `open: (结果) => 打开()` 里，别写在 `.then` 里（写在外面加载页会先收掉）；不走 `makeStage` 自己 `new Image()` 的，包一层 `watchImg`；画布游戏在里面换场（局外 → 开打、下一关）叫一声 `st.fresh('名字', { need: [马上要出来的] })`，后面才用的给 `st.later([…])`；画布底色用 `st.back` 画，超时了露出花园背景，不是白板；已经打开的弹框用 `coverTill`。
+  · 没下到：`withLoad` 自己在加载页上写「没加载出来」，给「再试一次 / 先不去了」，`open` 里断了也一样；调用的地方只写 `.catch(() => null)`，别再弹提示。页面里已经有 `loadBlock` 或外面盖着一张的，加 `quiet: true`（只有没下到才出来，也不管后面缺不缺图）。
+  · 小程序：加载页盖着时，图先下到手机上再显示（`miniprogram/platform.js` 的 `cover`、`grabSprite`，插在后台下载前面，同时 6 张），以前同一张图要从网上下两遍，页面那一遍加载页管不着。写在样式里的底图（`web.wxss`）小程序数不到。
+  · 自测 `node scripts/check-ui.mjs --load [入口…]`（约 1 分钟，每张图慢 0.7 秒，真的点进每个入口、每个小游戏，第一屏缺图就报；`--table` 出表格，截图 `out/ui/load-*.jpg`）、`--late`（约 1 分半，图一直不来：几秒放行、放行后什么样）；小程序 `node scripts/mini-test/bg-load.mjs`（约 17 秒）。小游戏自动算进去；**大厅加了海报，要在 `scripts/check-load.mjs` 的 `ENTRIES` 写怎么点开**，没写会报。
   · 图多的几页（花园、收藏屋、各个大厅、冒险地图）第一次进来等图齐了一起露出来（`app.js` 的 `waitPage` → `pageLoad`）。
   · 启动画面有两份静态的：网页 `index.html` 的 `#boot`、小程序 `web.wxml` 的 `.ld-boot`，改样子要一起改；样式都是 `styles.css` 末尾的 `.ld*`。花园行动自己的横竖屏过渡没动，加载页在它前面。
   · 自测 `node scripts/check-ui.mjs --slow [入口…]`（约 25 秒，故意放慢网速，截图 `out/ui/slow-*.jpg`）；小程序真实排版 `node scripts/mini-test/load.js`。

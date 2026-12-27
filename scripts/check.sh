@@ -17,6 +17,7 @@ run() {
 has() { [[ -f "$1" ]]; } # 别的分支加的自测：文件在才跑，合并进来就自动生效
 run 密钥和数据 node scripts/test-safe.mjs
 run 离线清单 node scripts/test-offline.mjs
+run 原创名字 node scripts/test-own.mjs
 run 名字和导入 node scripts/test-names.mjs
 run 出题 node scripts/test-learn.mjs
 run 互动课 node scripts/test-courses.mjs
@@ -24,6 +25,7 @@ run 花园行动出题 node scripts/test-raid.mjs
 run 花园行动局外 node scripts/test-raid-base.mjs
 run 花园工坊 node scripts/test-workshop.mjs
 run 阳光银行 node scripts/test-bank.mjs
+run 家长中心 node scripts/test-parent.mjs
 run 试卷错题 node scripts/test-paper.mjs
 run 动作计数 node scripts/test-pose.mjs
 run 动作试验页 node scripts/test-motion-page.mjs
@@ -36,18 +38,21 @@ run 万象进化 node scripts/test-evo.mjs
 run 新地下城 node scripts/test-dun.mjs
 run 增量同步 node scripts/test-sync.mjs
 run 本机存储 node scripts/test-bigstore.mjs
+run 今天能做什么 node scripts/test-today.mjs
 has scripts/test-baddata.mjs && run 坏记录 node scripts/test-baddata.mjs
 has scripts/test-server.mjs && run 服务器登录 node scripts/test-server.mjs
 has scripts/test-spcache.mjs && run 图片缓存 node scripts/test-spcache.mjs
 has scripts/pack-web.mjs && run 网页大小 node scripts/pack-web.mjs --check
 # 代码写法（12-27）：没定义的名字、重复的键这类真错，规则在 eslint.config.mjs；没装 eslint 就写「跳过」
 run 代码写法 bash -c 'E=scripts/mini-test/node_modules/.bin/eslint; [[ -x $E ]] || { echo "跳过：没装 eslint（npm ci --prefix scripts/mini-test）"; exit 0; }; $E . && echo "没有写错的地方"'
+run 样式规矩 node scripts/test-style.mjs
 run 小程序一致 ./scripts/sync-core.sh --check
 run 试玩分组 env LIST=1 node scripts/test-play.mjs
 run 小程序引用 node scripts/test-mini-paths.mjs
 run 小程序样式 ./scripts/test-wxss.sh
 run 小程序大小 node scripts/pack-mini.mjs --check
 [[ "${1:-}" == --ui ]] && LIM=900 run 界面检查 node scripts/check-ui.mjs
+[[ "${1:-}" == --ui ]] && LIM=600 run 加载页收掉时图齐不齐 node scripts/check-ui.mjs --load
 bad=0; skip=0; t0=$SECONDS
 for i in "${!pids[@]}"; do
   n="${names[$i]}"; wait "${pids[$i]}"; rc=$?; f="$T/${n}"; sec="$(cat "$f.t" 2>/dev/null || echo 0)"; took=""; (( sec > 3 )) && took="（$sec 秒）"

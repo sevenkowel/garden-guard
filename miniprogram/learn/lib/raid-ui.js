@@ -3,7 +3,9 @@ import { window, Image, requestAnimationFrame, cancelAnimationFrame } from '../.
 // 花园行动（12-22）的画布舞台：横屏、手指、画界面的小工具。大厅、对局、结算都画在同一张画布上
 //   小程序：进来时手机真的转成横屏（12-26，platform.js 的 setLand），状态栏没了、胶囊在右上角；转不了的手机、竖着的网页才把整张画面转 90°
 //   触摸：网页用 pointer 事件；小程序用画布发来的 mtouch（pages/web/web.js，支持几根手指一起按）
+import { ownArt } from '../../web/redraw.js';
 import { isMini, isDev, capsule, setLand, landEdges } from '../../web/platform.js';
+import { covered, imgBusy, loadBg, onBad, startLoad, waitOn } from '../../web/loading.js';
 
 export const G = '#1df2a0'; export const INK = 'rgba(8,14,15,.78)'; export const LINE = 'rgba(210,235,225,.26)'; export const GOLD = '#ffd257'; export const RED = '#ff5a4e'; export const DIM = '#93a69e';
 const F = '"PingFang SC","Microsoft YaHei",sans-serif';
@@ -15,8 +17,26 @@ let canLand = isMini; // 试过一次转不了，以后就不等了
 export function makeStage(cv, { turn = true } = {}) {
   const ctx = cv.getContext('2d'); let cw = 0; let ch = 0; let dpr = 1; let raf = 0; let last = 0; let dead = false; const offs = []; const IMG = new Map(); const keys = new Set();
   const S = { ctx, w: 0, h: 0, L: 14, R: 14, TL: 14, TR: 14, CY: 0, land: false, u: 1, rot: false, hits: [], scene: null, keys };
-  S.img = (src) => { let i = IMG.get(src); if (!i) { i = new Image(); i.src = src; IMG.set(src, i); } return i; };
+  let asking = null; let gate = null; let queue = [];
+  S.img = (src) => { let i = IMG.get(src); if (!i) { i = onBad(new Image()); i.src = ownArt(src); IMG.set(src, i); } if (asking && imgBusy(i)) asking.add(i); return i; };
   S.ok = (i) => i.complete !== false && i.width > 0;
+  // 换到新的一屏（12-27）：先画一帧看它要哪些图，缺的话盖上加载页、游戏停住，都到了再接着走（最多等 8 秒，loading.js 的 LIMIT）
+  //   打开时加载页已经盖着的，S.start 自己会这样做；局外 → 开打、下一关这种在里面换的，换完叫一声 S.fresh('evo', { need: [马上要用的] })
+  //   S.later(图)：后面才用的，等这一屏露出来再下，不和它抢网
+  const leftOf = (g) => { let n = 0; for (const i of g.ask) if (imgBusy(i)) n++; else g.ask.delete(i); return n; };
+  S.fresh = (kind, { need = [], ...o } = {}) => { const g = gate = { kind, o, ask: new Set(need.map(S.img)), n: 0, clean: false, cov: false }; if (covered()) hook(g); };
+  const hook = (g) => { g.cov = true; waitOn(() => (dead || gate !== g || g.clean ? 0 : Math.max(1, leftOf(g)))); };
+  S.later = (l) => { if (gate || covered()) queue.push(...l); else l.forEach(S.img); };
+  let owe = null; const free = (left) => { owe = left ? gate : null; gate = null; S.late = left > 0; const l = queue; queue = []; l.forEach(S.img); };
+  // 这一帧要不要停着：true = 停
+  const held = () => {
+    const g = gate; if (owe && !leftOf(owe)) { owe = null; S.late = false; } if (!g) return false; const n = leftOf(g); if (g.cov && !covered()) { free(n); return false; } if (n && g.cov) return true;
+    if (!n && !g.clean) { asking = g.ask; try { if (tr) { ctx.save(); S.at(); S.scene?.draw?.(1); S.peek?.(); ctx.restore(); } S.render(1); } finally { asking = null; } if (!leftOf(g) || ++g.n > 8) g.clean = true; }
+    if (g.clean) { if (covered()) return true; free(0); return false; }
+    if (!g.cov) { const ld = startLoad(g.kind, g.o); hook(g); ld.done(); } return true;
+  };
+  // 垫底：图没等到就放行时，先垫加载页那张花园，不露白板
+  S.back = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(x, y, a, b); if (S.late) S.cover(loadBg(), x, y, a, b); };
   // k：放大几倍；(ox, oy)：原点在画面哪里
   S.at = (k = 1, ox = 0, oy = 0) => {
     if (mv) { const c = mv.c * mv.k; const n = mv.s * mv.k; const x = ox - S.w / 2; const y = oy - S.h / 2; ctx.setTransform(c * k * dpr, n * k * dpr, -n * k * dpr, c * k * dpr, (mv.x + c * x - n * y) * dpr, (mv.y + n * x + c * y) * dpr); return; }
@@ -80,11 +100,11 @@ export function makeStage(cv, { turn = true } = {}) {
     }
     ctx.globalAlpha = 1;
   };
-  S.render = (dt) => { if (!S.w) S.resize(); if (!S.w) return; S.hits = []; ctx.globalAlpha = 1; if (tr) { drawSwing(dt); return; } S.at(); ctx.fillStyle = '#0a1213'; ctx.fillRect(0, 0, S.w, S.h); S.scene?.draw?.(dt); if (bits.length) drawBits(dt); };
+  S.render = (dt) => { if (!S.w) S.resize(); if (!S.w) return; S.hits = []; ctx.globalAlpha = 1; if (tr) { drawSwing(dt); return; } S.at(); S.back('#0a1213', 0, 0, S.w, S.h); S.scene?.draw?.(dt); if (bits.length) drawBits(dt); };
   // 一帧画到一半出错：后面的东西都画不出来，孩子只看见背景。开发版把原因写在屏幕底下，截图发来就知道是哪儿
   let told = ''; const oops = (e) => { const w = String(e?.message || e); if (w !== told) { told = w; console.error(e); } if (!isDev) return; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#7a1010'; ctx.fillRect(0, ch - 96, cw, 96); ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const n = Math.floor(cw / 8); for (let i = 0; i < 4; i++) ctx.fillText(`${i ? '' : '画面出错，截图发给 Claude：'}${`${w} ${String(e?.stack || '').split('\n')[1] || ''}`.slice(i ? n * i - 14 : 0, n * (i + 1) - 14)}`, 10, ch - 82 + i * 19); };
-  const frame = (t) => { if (dead) return; raf = requestAnimationFrame(frame); const dt = last ? Math.min(50, t - last) : 16; last = t; if (S.hold) return; try { S.render(dt); } catch (e) { oops(e); } };
-  S.start = () => { S.resize(); raf = requestAnimationFrame(frame); };
+  const frame = (t) => { if (dead) return; raf = requestAnimationFrame(frame); const dt = last ? Math.min(50, t - last) : 16; last = t; if (S.hold) return; try { if (!held()) S.render(dt); } catch (e) { oops(e); } };
+  S.start = () => { S.resize(); if (covered() && !gate) S.fresh('page'); raf = requestAnimationFrame(frame); };
   S.stop = () => { dead = true; if (asked) setLand(false); cancelAnimationFrame(raf); offs.forEach((f) => f()); };
 
   // ---------- 画界面的小工具 ----------
@@ -92,13 +112,14 @@ export function makeStage(cv, { turn = true } = {}) {
   S.box = (x, y, a, b, fill = INK, line = LINE, r = 2) => { rr(x, y, a, b, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.stroke(); } };
   // 切一个角的方块（按钮、卡片都用它）
   S.cut = (x, y, a, b, fill, line = null, c = 9) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + a - c, y); ctx.lineTo(x + a, y + c); ctx.lineTo(x + a, y + b); ctx.lineTo(x + c, y + b); ctx.lineTo(x, y + b - c); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.stroke(); } };
-  const tx = S.tx = (t, x, y, s = 13, c = '#fff', al = 'left', wt = 700, sh = false) => { ctx.font = `${wt} ${s}px ${F}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; if (sh) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.72)'; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y); } ctx.fillStyle = c; ctx.fillText(t, x, y); };
-  S.wide = (t, s, wt = 700) => { ctx.font = `${wt} ${s}px ${F}`; return ctx.measureText(t).width; };
+  const W = (t) => (S.word ? S.word(t) : t); // 低年级把大人词换掉（raid-words.js），平时不动
+  const tx = S.tx = (t, x, y, s = 13, c = '#fff', al = 'left', wt = 700, sh = false) => { t = W(t); ctx.font = `${wt} ${s}px ${F}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; if (sh) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.72)'; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y); } ctx.fillStyle = c; ctx.fillText(t, x, y); };
+  S.wide = (t, s, wt = 700) => { t = W(t); ctx.font = `${wt} ${s}px ${F}`; return ctx.measureText(t).width; };
   S.fitTx = (t, x, y, max, s, c, al = 'center', wt = 700) => { const m = S.wide(t, s, wt); tx(t, x, y, m > max ? Math.max(9, (s * max) / m) : s, c, al, wt); };
   // 长题目折行：先缩小字，最多 max 行；数字、拼音、英文不从中间断开，标点不放行首。返回占多高
-  S.lines = (t, s, wide, wt = 800) => { const out = ['']; ctx.font = `${wt} ${s}px ${F}`; for (const c of String(t).match(/[A-Za-z0-9.\u00c0-\u024f]+|[^]/g) || []) { const l = out[out.length - 1]; if (l && ctx.measureText(l + c).width > wide && !/^[，。？！、；：」』）》,.?!)]$/.test(c)) out.push(c === ' ' || c === '　' ? '' : c); else out[out.length - 1] = l + c; } return out; };
+  S.lines = (t, s, wide, wt = 800) => { t = W(t); const out = ['']; ctx.font = `${wt} ${s}px ${F}`; for (const c of String(t).match(/[A-Za-z0-9.\u00c0-\u024f]+|[^]/g) || []) { const l = out[out.length - 1]; if (l && ctx.measureText(l + c).width > wide && !/^[，。？！、；：」』）》,.?!)]$/.test(c)) out.push(c === ' ' || c === '　' ? '' : c); else out[out.length - 1] = l + c; } return out; };
   S.wrapTx = (t, x, y, wide, s, min, max, c, al = 'center', wt = 800) => { let ls = S.lines(t, s, wide, wt); while ((ls.length > max || (ls.length > 1 && ls[ls.length - 1].length <= 3)) && s > min) { /* 最后一行别只剩一两个字 */ s = Math.max(min, s - 1); ls = S.lines(t, s, wide, wt); } const lh = s * 1.32; ls.forEach((l, i) => tx(l, x, y + lh * (i + 0.5), s, c, al, wt)); return ls.length * lh; };
-  S.dotTx = (t, x, y, wide, s, c, al = 'left', wt = 700) => { t = String(t); if (S.wide(t, s, wt) > wide) { while (t.length > 1 && S.wide(`${t}…`, s, wt) > wide) t = t.slice(0, -1); t += '…'; } tx(t, x, y, s, c, al, wt); };
+  S.dotTx = (t, x, y, wide, s, c, al = 'left', wt = 700) => { t = W(String(t)); if (S.wide(t, s, wt) > wide) { while (t.length > 1 && S.wide(`${t}…`, s, wt) > wide) t = t.slice(0, -1); t += '…'; } tx(t, x, y, s, c, al, wt); };
   S.hit = (x, y, w, h, fn) => S.hits.push({ x, y, w, h, fn });
   S.btn = (x, y, a, b, label, fn, { main = false, s = 14, off = false } = {}) => { S.cut(x, y, a, b, main ? G : 'rgba(255,255,255,.09)', main ? null : LINE, Math.min(9, b / 4)); ctx.globalAlpha = off ? 0.4 : 1; tx(label, x + a / 2, y + b / 2 + 0.5, s, main ? '#06231a' : '#e8f2ee', 'center', 800); ctx.globalAlpha = 1; if (fn && !off) S.hit(x - 3, y - 3, a + 6, b + 6, fn); };
   S.fit = (src, x, y, bw, bh, flip = false) => { const i = S.img(src); if (!S.ok(i)) return; const k = Math.min(bw / i.width, bh / i.height); const iw = i.width * k; const ih = i.height * k; const X = x + (bw - iw) / 2; const Y = y + (bh - ih) / 2; if (!flip) { ctx.drawImage(i, X, Y, iw, ih); return; } ctx.save(); ctx.translate(X + iw, Y); ctx.scale(-1, 1); ctx.drawImage(i, 0, 0, iw, ih); ctx.restore(); };

@@ -2,12 +2,13 @@
 import { window, Image } from '../dom/globals.js';
 // 冒险地图：3 个世界 × 10 关
 // 玩法：开合跳发射豌豆、深蹲发射坚果炮、举手挥臂扔星星镖；
-// 铁桶 / 潜水僵尸只怕深蹲，气球 / 蝙蝠僵尸只怕举手——孩子要看僵尸换动作
-// 房子有 5 颗心，僵尸啃到家门口会扣心；剩的心越多星星越多
+// 铁桶 / 咕噜怪只怕深蹲，气球 / 扑翅怪只怕举手——孩子要看怪物换动作
+// 房子有 5 颗心，怪物啃到家门口会扣心；剩的心越多星星越多
 
 import { LEVELS, WORLDS, ZTYPES, MOVES, PLANTS, plantDamage, BOSS_SKILL_TEXT, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, ADV_MODES, ADV_MODE_KEYS, advTarget, advChallenge, ADV_STAR_TEXT, modeLevel, worldLook, advArt, BASE_Z, ADV_WIDE } from './data.js';
 import * as S from './store.js';
 import { poseHtml, plantSvg, plantImage, ztypeSvg, ztypeImage, ztypeImgUrl, seedSvg, cardSkill, uiIcon, sunSvg, PLANT_ART, gameIcon, iconImgUrl, starImg, starRow, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, pill3, SEG_TRACK, segOn } from './art.js';
+import { enter } from './playtime.js';
 import { sfx, startMusic, stopMusic } from './sound.js';
 import { toast, askPin, modal, esc } from './app.js';
 import { runQuiz, learnQuiz } from './study.js';
@@ -15,18 +16,18 @@ import { yardLayer, fieldLayer, makeParticles } from './scene.js';
 import { resultPanel, woodFrame, artBtn, cardTile, cardName } from './kit.js';
 import { canCamera, canManual } from './platform.js';
 import { ZARCH } from './monsters.js';
-import { withLoad } from './loading.js';
+import { withLoad, watchImg } from './loading.js';
 import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad } from './feel.js';
 
 export const HEARTS = 5;
 export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // Boss 分阶段：每个阶段只怕某一种动作（null = 都可以）
-export const BOSS_PHASES = { giant: [null], batking: ['arms', 'jack'], kraken: ['jack', 'squat', 'arms'], houqing: [null], hanba: [null], yinggou: ['arms', 'jack'], jiangchen: ['jack', 'squat', 'arms'], redking: ['squat', 'jack'], baltan: ['arms', 'jack'], gomora: ['squat', 'arms'], zetton: ['jack', 'squat', 'arms'] };
+export const BOSS_PHASES = { giant: [null], batking: ['arms', 'jack'], kraken: ['jack', 'squat', 'arms'], houqing: [null], hanba: [null], yinggou: ['arms', 'jack'], jiangchen: ['jack', 'squat', 'arms'], stonefist: ['squat', 'jack'], clipper: ['arms', 'jack'], curlhorn: ['squat', 'arms'], bluemail: ['jack', 'squat', 'arms'] };
 
 // ---------- 难度换算 ----------
 // 血量用「下」算：普通一发打掉 1，深蹲打铁桶 / 潜水 / Boss 打掉 2，暴击再 ×1.5。
-// 每关大约要做 advTarget 个动作（和植物等级无关）。每只僵尸最多约 5.5 下，多出来的动作用多出僵尸来补；
+// 每关大约要做 advTarget 个动作（和植物等级无关）。每只怪物最多约 5.5 下，多出来的动作用多出怪物来补；
 // 出怪间隔、走路速度按「打倒一只要几秒」算（开合跳 1 秒、举手 1.25 秒、深蹲 1.6 秒），保证按正常节奏做得过来。
 // 这些系数是用离线模拟调出来的：普通难度一般节奏全部能过，困难要做得快一点，噩梦后两个世界很难
 const SQUAT_WEAK = new Set(['bucket', 'diver']);
@@ -66,7 +67,7 @@ export function levelScale(lv, mode = 'normal') {
   lv = modeLevel(lv, mode); if (lv.mode) return newScale(lv, mode);
   const M = ADV_MODES[mode] || ADV_MODES.normal;
   const target = advTarget(lv, mode);
-  // 僵尸数量：动作量多了就按比例多出几只（Boss 关里 Boss 大约占四成动作）
+  // 怪物数量：动作量多了就按比例多出几只（Boss 关里 Boss 大约占四成动作）
   const count0 = lv.waves.reduce((a, [, n]) => a + n, 0);
   const k = Math.max(1, (target * (lv.boss ? 0.6 : 1)) / (count0 * PER_ZOMBIE));
   const waves = lv.waves.map(([t, n]) => [t, Math.max(1, Math.round(n * k))]);
@@ -230,7 +231,7 @@ function advBgHtml(key, landscape) {
     : Array.from({ length: 4 }, () => `<img class="wm-bgt" src="${src}" alt="" draggable="false">`).join('')}</div>`;
 }
 
-// 这一关第一次出现的僵尸（按全部关卡的顺序，前面的关都没出现过）：关卡点上挂一个小头像
+// 这一关第一次出现的怪物（按全部关卡的顺序，前面的关都没出现过）：关卡点上挂一个小头像
 const newZs = {};
 function newZombieOf(l, mode = 'normal') {
   let newZ = newZs[mode];
@@ -308,6 +309,7 @@ export function setWorld(k) {
 export const moveOf = (lv, t) => lv.waves.find(([x, , mv]) => mv && x === t)?.[2] || (ZTYPES[t]?.weak || []).find((m) => lv.moves.includes(m)) || (lv.moves.includes('jack') ? 'jack' : lv.moves[0]);
 const SKILL_NAME = { summon: '叫帮手', shield: '护盾', blink: '闪开', heal: '回血' };
 export function openLevel(id, mode = null) {
+  if (!enter('adventure')) return;
   let lv = LEVELS.find((l) => l.id === id);
   const d = S.derive();
   mode = mode || modeOf(lv.world);
@@ -375,7 +377,7 @@ export function bossSkillsOf(lv, mode) {
 const moveImgs = {};
 export function drawMove(ctx, mv, x, y, h) {
   const k = `${mv}_${S.genderOf() === 'girl' ? 'girl' : 'boy'}`;
-  const img = moveImgs[k] || (moveImgs[k] = Object.assign(new Image(), { src: `/sprites/adventure/pose_${k}.webp` }));
+  const img = moveImgs[k] || (moveImgs[k] = watchImg(Object.assign(new Image(), { src: `/sprites/adventure/pose_${k}.webp` })));
   if (!img.complete || !(img.width > 0)) return false;
   const sw = img.width / 4; const w = (h * sw) / img.height; ctx.drawImage(img, sw * 2, 0, sw, img.height, x - w / 2, y - h / 2, w, h); return true;
 }
@@ -393,8 +395,8 @@ export function shuffleWaves(waves) {
 // runLevel 在分包里（public/js/learn/adv-run.js，小程序主包快满了）：用到时才加载
 export function runLevel(lv0, o = {}) {
   const lv = modeLevel(lv0, o.mode); const w = WORLDS.find((x) => x.key === lv.world); const pic = worldLook(w, o.mode).pic; const mp = mainPlant();
-  const imgs = () => [advArt(pic, pic !== w.key && window.innerWidth > window.innerHeight ? 'wide' : 'tall'), `/sprites/adventure/house_${w.key}.webp`, ...[...lv.waves.map(([t]) => t), lv.boss?.look].filter(Boolean).flatMap((t) => [ztypeImgUrl(t), ztypeImgUrl(t, true)])];
-  return withLoad('adv', () => require.async('../learn/lib/adv-run.js'), { pic: plantSvg(mp, 148, false, S.skinOf(mp)), title: lv.name && lv.name.length <= 8 ? lv.name : '', imgs }).then((m) => m.runLevel(lv0, o), () => toast('没加载出来，看看网络再试一次'));
+  const imgs = () => [advArt(pic, pic !== w.key && window.innerWidth > window.innerHeight ? 'wide' : 'tall'), `/sprites/adventure/house_${w.key}.webp`, '/sprites/ui/frame_ring30.webp', ...[...lv.waves.map(([t]) => t), lv.boss?.look].filter(Boolean).flatMap((t) => [ztypeImgUrl(t), ztypeImgUrl(t, true)])];
+  return withLoad('adv', () => require.async('../learn/lib/adv-run.js'), { pic: plantSvg(mp, 148, false, S.skinOf(mp)), title: lv.name && lv.name.length <= 8 ? lv.name : '', imgs }).then((m) => m.runLevel(lv0, o), () => null);
 }
 
 // ---------- 选出战植物 / 升级 ----------
@@ -439,7 +441,7 @@ export function openPlantPicker(onDone) {
       </div>
       <div class="pk4-tabs">${PICK_FAM.filter(([f]) => cnt(f)).map(([f, l]) => `<button class="${pickFam === f ? 'on' : ''}" data-pf="${f}" aria-label="${l}">${pill3(pickFam === f ? 'green' : 'cream')}${FAM_IC[f] ? gameIcon(FAM_IC[f], '', 24) : l}</button>`).join('')}</div>
       <div class="pk2-grid pk3-grid">${list.map((k) => cardTile(k, d, { cls: `ck-mini pk3-c ${k === cur ? 'sel' : ''}`, size: 44, noEl: true, attrs: `data-pick="${k}"`, badge: k === cur ? '出战中' : null })).join('')}</div>
-      ${sealed ? `<div class="pk2-note">还有 ${sealed} 张没翻开：去「收藏 → 我的伙伴」翻开就能出战</div>` : ''}`;
+      ${sealed ? `<div class="pk2-note">还有 ${sealed} 张没翻开：去温室的「我的伙伴」翻开就能出战</div>` : ''}`;
   };
   const m = modal(draw(), { wide: true, close: true, onClose: onDone, className: 'pk2-modal' });
   m.el.addEventListener('click', (e) => {
