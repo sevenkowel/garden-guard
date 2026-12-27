@@ -11,10 +11,13 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'; O = R + '
 import importlib.util; _s = importlib.util.spec_from_file_location('line', R + 'scripts/ship-evoline.py'); LN = importlib.util.module_from_spec(_s); _s.loader.exec_module(LN); import evoline_auto as E
 HEAD = [(.40, .37), (.40, .37), (.40, .37), (.40, .37)]; HIP = .30  # 头宽、头高、裙摆宽占全身几成
 GUN = [150, 74, 150, 104]; SLIM = .9  # 手里的东西多长（小图里的像素）；四肢收窄一点
+NECK = {2: (.57, .93)}  # 脖子底在头那张图的哪儿：草莓的辫子比脖子还低，自动认会认到辫子尖上，头就整个往前错开（12-27）
 ims = [Image.open(f'{R}art-inbox/2026-12-27-evoA2/pal_{i}.png').convert('RGBA') for i in range(4)]
 def raw(i):
     E.HW['pal1'] = [*HEAD[i], HIP]; E.L['pal'] = dict(gun=[GUN[i]], back=['tail'], bh=[78], at=[(-14, 4)]); E.KEEP.add('pal1'); A = E.auto('pal', 1, ims[i]); LN.look('pal', i, ims[i], A)
     got = {q: LN.cut(ims[i], m, k * LN.FAT.get(q, 1), p, off) for q, (m, k, p, off) in A.items()}
+    if i in NECK:
+        for q in ('head', 'head2', 'head3'): got[q][1][0] = [round(got[q][0].width * NECK[i][0], 1), round(got[q][0].height * NECK[i][1], 1)]
     for q in ('uarm', 'farm', 'thigh', 'shin'): p, pts = got[q]; got[q] = (p.resize((max(1, round(p.width * SLIM)), p.height), Image.LANCZOS), [[round(x * SLIM, 1), y] for x, y in pts])
     for q, v in LN.INSET.items(): a, b = got[q][1][:2]; got[q][1][:2] = [[round(a[j] + (b[j] - a[j]) * v, 1) for j in (0, 1)], [round(b[j] - (b[j] - a[j]) * (v if q != 'farm' else .02), 1) for j in (0, 1)]]
     p, pts = got.pop('shin'); X, Y = p.width * LN.ANKLE[1][0], p.height * LN.ANKLE[1][1]; up = round(p.height * .11)

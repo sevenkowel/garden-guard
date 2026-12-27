@@ -21,7 +21,7 @@ for q in L.values(): q.update(back=BK, bh=[95, 130, 360, 300], at=[(-16, 4), (-2
 ERASE = {}; KEEP = {f'{l}{n}' for l in L for n in (1, 2, 3, 4)}
 FIX = {}
 # 两种变异换的颜色：色相转多少度（觉醒那套换色，A / B 一眼分得开）
-HUE = {'seed': (0, 0), 'pea': (150, -75), 'blade': (165, -42), 'star': (120, -110), 'nut': (160, -40), 'fire': (185, -70), 'mush': (110, -90), 'sun': (170, -45), 'ice': (75, 150), 'fam': (170, -70)}
+HUE = {'seed': (0, 0), 'star': (120, -110), 'mush': (110, -90), 'sun': (170, -45), 'ice': (75, 150)}
 def ball(m, dt, d):  # 往 d 这个方向最突出的那一头，贴着头的最大的圆：圆心和半径
     ys, xs = np.nonzero(m); p = xs * d[0] + ys * d[1]; e = np.percentile(p, 99.97); r = dt[ys, xs]; ok = np.abs(e - p - r) < 3
     i = np.argmax(np.where(ok, r, -1)); return (float(xs[i]), float(ys[i])), float(r[i])
