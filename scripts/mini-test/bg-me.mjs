@@ -5,7 +5,7 @@ let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if
 const m = await boot({ storage: testState() });
 try {
   const S = m.load('web/store.js'); const his = m.load('dom/globals.js').window.history;
-  const title = () => m.$('#view .sub-top b')?.textContent || '别处'; const hall = () => title() === '档案' && !!m.$('.me-hall');
+  const title = () => m.$('#view .sub-top b')?.textContent || '别处'; const hall = () => title() === '我的家' && !!m.$('.me-hall');
   const tap = async (q, w = 300) => { await m.tap(q); await sleep(w); };
   const top = () => [...m.$$('.modal-bg')].pop();
   const pops = async () => { for (let i = 0; i < 8; i++) { const b = top(); if (!b) return; await m.tap(b.querySelector('.m-x, [data-a="x"], [data-a="ok"], button')); await sleep(420); } };

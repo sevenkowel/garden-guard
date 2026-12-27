@@ -437,7 +437,7 @@ export function openPlantPicker(onDone) {
       </div>
       <div class="pk4-tabs">${PICK_FAM.filter(([f]) => cnt(f)).map(([f, l]) => `<button class="${pickFam === f ? 'on' : ''}" data-pf="${f}" aria-label="${l}">${pill3(pickFam === f ? 'green' : 'cream')}${FAM_IC[f] ? gameIcon(FAM_IC[f], '', 24) : l}</button>`).join('')}</div>
       <div class="pk2-grid pk3-grid">${list.map((k) => cardTile(k, d, { cls: `ck-mini pk3-c ${k === cur ? 'sel' : ''}`, size: 44, noEl: true, attrs: `data-pick="${k}"`, badge: k === cur ? '出战中' : null })).join('')}</div>
-      ${sealed ? `<div class="pk2-note">还有 ${sealed} 张没翻开：去「收藏 → 我的伙伴」翻开就能出战</div>` : ''}`;
+      ${sealed ? `<div class="pk2-note">还有 ${sealed} 张没翻开：去温室的「我的伙伴」翻开就能出战</div>` : ''}`;
   };
   const m = modal(draw(), { wide: true, close: true, onClose: onDone, className: 'pk2-modal' });
   m.el.addEventListener('click', (e) => {

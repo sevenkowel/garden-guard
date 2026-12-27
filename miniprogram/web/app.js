@@ -548,7 +548,7 @@ function collectCelebrations() {
   // 爸爸妈妈记了一条成长记录
   if (seen.growth) {
     for (const g of d.growth.filter((x) => !seen.growth.includes(x.id))) {
-      items.push({ icon: '<img src="/sprites/ui/gx_growth.webp" width="150" height="117" alt="" draggable="false">', title: '爸爸妈妈记下了你的成长！', body: `<div class="card-note">${esc(g.note)}</div>在「档案 → 成长记录」里能一直看到`, sound: 'win' });
+      items.push({ icon: '<img src="/sprites/ui/gx_growth.webp" width="150" height="117" alt="" draggable="false">', title: '爸爸妈妈记下了你的成长！', body: `<div class="card-note">${esc(g.note)}</div>「我的家」的成长册里能一直看到`, sound: 'win' });
     }
   }
   // 新的一周第一次打开：看看上周的回顾
@@ -563,7 +563,7 @@ function collectCelebrations() {
   for (const g of d.giftsIn.filter((x) => !seen.gifts?.includes(x.id))) {
     // 点「谢谢」：送的人拿回几颗种子（正好是心愿的翻倍）——送种子有来有回
     items.push({ ok: '谢谢！', then: () => { try { S.thankGift(g.id); toast(`谢谢送到了，${esc(S.kidName(g.kid))}会收到你的感谢`); } catch (err) { /* 已经谢过 */ } },
-      icon: `<div class="gift-burst"><img src="/sprites/lab/gift_box_open.webp" width="104" alt="">${seedSvg(g.seed, 60)}</div>`, title: `${esc(S.kidName(g.kid))}送你 ${g.n} 颗${PLANTS[g.seed]?.name || ''}种子！${g.wish ? '正是你想要的！' : ''}`, body: `${g.note ? `<div class="card-note">${esc(g.note)}</div>` : ''}去「收藏 → 实验室」看看能融合什么吧！`, sound: 'win' });
+      icon: `<div class="gift-burst"><img src="/sprites/lab/gift_box_open.webp" width="104" alt="">${seedSvg(g.seed, 60)}</div>`, title: `${esc(S.kidName(g.kid))}送你 ${g.n} 颗${PLANTS[g.seed]?.name || ''}种子！${g.wish ? '正是你想要的！' : ''}`, body: `${g.note ? `<div class="card-note">${esc(g.note)}</div>` : ''}去温室里的实验室，看看能融合什么吧！`, sound: 'win' });
   }
   // 兄弟收到我的种子说了谢谢：我拿回种子
   for (const t of (d.lab.thanksIn || []).filter((x) => !seen.thanks?.includes(x.id))) {
@@ -729,7 +729,7 @@ function openSettings() {
       <div class="set-ver">版本 ${esc(NEWS[0]?.id || '')}${envName ? ` · ${envName}` : ''}</div>
       ${NO_SYNC ? `<button class="set-row" data-a="testpack"><span class="set-emo" aria-hidden="true">${uiIcon('flask', 26)}</span><span class="set-lb">体验包</span><span class="set-val">${S.derive().testAll ? '再领 99999 阳光' : '全部解锁（测试用）'}</span></button>` : ''}
       ${NO_SYNC ? `<button class="set-row" data-a="testcopy"><span class="set-emo" aria-hidden="true">${uiIcon('sync', 26)}</span><span class="set-lb">从家里拷数据</span><span class="set-val">换掉这份测试数据</span></button>` : ''}
-      ${NO_SYNC ? `<button class="set-row" data-a="tryob"><span class="set-emo" aria-hidden="true">${uiIcon('scroll', 26)}</span><span class="set-lb">再走一遍建档</span><span class="set-val">只是看看，不改档案</span></button>` : ''}
+      ${NO_SYNC ? `<button class="set-row" data-a="tryob"><span class="set-emo" aria-hidden="true">${uiIcon('scroll', 26)}</span><span class="set-lb">再走一遍建档</span><span class="set-val">只是看看，不会改动</span></button>` : ''}
       ${openMotionLab ? `<button class="set-row" data-a="motion"><span class="set-emo" aria-hidden="true">${uiIcon('sport', 26)}</span><span class="set-lb">动作识别试验</span><span class="set-val">看摄像头数得准不准</span></button>` : ''}
     </div>`, {
     className: 'set-modal',
@@ -1194,7 +1194,7 @@ const BASE_LAYOUT = {
 const BASE_BLD = {
   house: { name: '我的家', go: 'me' }, plot: { name: '今天的菜地', act: 'garden' },
   fence: { name: '每日对战', act: 'battle' }, boss: { name: '本周 Boss', act: 'bossinfo' },
-  greenhouse: { name: '温室', act: 'cards' }, podium: { name: '领奖台', act: 'podium' },
+  greenhouse: { name: '温室', act: 'cards' }, podium: { name: '家庭榜', act: 'podium' },
   workshop: { name: '花园工坊', act: 'workshop' },
 };
 // 做好的作品摆在花园里的样子（没画新图以前先用现成的，规则在 learn/wk.js）
@@ -1606,7 +1606,7 @@ function leaveWorld() {
   window.scrollTo({ top: 0 });
 }
 
-// ---------- 今日清单（2026-12-02）：花园上一个入口，点开是二级页：今天要做的事 + 今天还能玩的 ----------
+// ---------- 今天要做（2026-12-02，2.30 起和花园那一条叫一个名字，以前叫「今日清单」）：花园上一个入口，点开是二级页：今天要做的事 + 今天还能玩的 ----------
 function todayLists(d) {
   const planKeys = d.todayPlan?.keys || [];
   const doneKey = (k) => d.todayEarnings.some((e) => e.key === k);
@@ -1636,7 +1636,7 @@ function todayLists(d) {
 export function openToday() {
   const row = (x) => `<button class="td-row ${x.done ? 'done' : ''}" ${x.attrs}><span class="td-ic">${x.ic}</span><b>${esc(x.name)}</b><small>${x.val}</small><em>›</em></button>`;
   let pg = null;
-  pg = openPage('今日清单', () => {
+  pg = openPage('今天要做', () => {
     const { todo, play } = todayLists(S.derive());
     // 2026-12-04 第 14 轮：两块木头标题牌分开「要做」「能玩」，做完的排到最后
     const sorted = (xs) => [...xs.filter((x) => !x.done), ...xs.filter((x) => x.done)];
@@ -2016,7 +2016,7 @@ function badgesView() {
   // 最上面是展示柜（12-26 从档案页挪来），再是金银铜汇总，点一张跳到那一组
   const first = tiers.slice().reverse().find(([t]) => list.some((b) => b.tier === t && d.badges.includes(b.key)))?.[0] || '铜';
   return `
-    <div class="sub-top bd-top">${TOP_BG}<button class="sub-back ic" data-badgeback aria-label="返回档案">${uiIcon('back', 40)}</button><b>我的成就</b><span></span></div>
+    <div class="sub-top bd-top">${TOP_BG}<button class="sub-back ic" data-badgeback aria-label="返回我的家">${uiIcon('back', 40)}</button><b>我的成就</b><span></span></div>
     ${showcaseHtml(showcase.map((k) => BADGES.find((b) => b.key === k)).filter(Boolean), first)}
     <div class="tier-sum">${tiers.map(([t, label]) => {
       const all = list.filter((b) => b.tier === t);
@@ -2186,7 +2186,7 @@ function fusionState(f, d) {
 const homeBack = (title) => `<div class="sub-top home-sub">${TOP_BG}<button class="sub-back ic" data-homeback aria-label="返回花园">${uiIcon('back', 40)}</button><b>${title}</b><span></span></div>`;
 function plantsView() {
   const sub = plantMode === 'lab' ? LABM?.labTitle() : null; // 实验室里的配方、秘境、双生、闪光也各是一页
-  const title = sub || { cards: '我的伙伴', lab: '实验室', zombie: '怪物图鉴' }[plantMode] || '收藏';
+  const title = sub || { cards: '我的伙伴', lab: '实验室', zombie: '怪物图鉴' }[plantMode] || '温室';
   return `<div class="sub-top home-sub">${TOP_BG}<button class="sub-back ic" data-plback aria-label="返回">${uiIcon('back', 40)}</button><b>${title}</b><span></span></div>${plantsBody()}`;
 }
 // 收藏的返回：实验室里的一页 → 实验室 → 大厅 → 花园（点返回、安卓返回键都走这里）
@@ -2429,7 +2429,7 @@ function meView() {
   const w = S.weekStats(d, S.weekStart(d.day)); const left = d.activeZombies.length;
   const p = (k, cls, sub, tag = '') => posterHtml(cls, `me/hall_${k}`, `data-mesec="${k}"`, ME_SEC[k][0], sub, tag);
   const mini = (act, ic, name, dot = '') => `<button class="me-mn" data-act="${act}">${uiIcon(ic, 28)}<b>${name}</b>${dot}</button>`;
-  return `${homeBack('档案')}<div class="lb sh-hall me-hall">
+  return `${homeBack('我的家')}<div class="lb sh-hall me-hall">
     ${meCardHtml(d)}
     ${posterHtml('sh-wide sh-warm me-bd', 'me/hall_badges', 'data-go="badges"', '我的成就', `点亮 ${got.length} / ${list.length} 枚`, '',
       `<span class="me-stand"><img src="/sprites/ui/wd_shelf.webp" alt="" draggable="false">${[0, 1, 2].map((i) => (top[i] ? `<i class="ms${i}">${medalSvg(top[i], true, 60)}</i>` : '')).join('')}</span>`)}
@@ -3079,7 +3079,7 @@ export function profileForm(p = {}, unlocked = new Set(['pea', 'nut', 'sunflower
     <div class="row pf-row">
       <div class="field" style="flex:1"><label for="f-bday">生日</label><input id="f-bday" type="date" value="${esc(p.birthday || '')}"></div>
       <div class="field" style="flex:1"><label for="f-grade">年级</label>
-        <select id="f-grade">${['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级', '初一', '初二', '初三'].map((g) => `<option value="${g}" ${g === (p.grade || '') ? 'selected' : ''}>${g || '选择年级'}</option>`).join('')}</select></div>
+        <select id="f-grade">${['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级', ...(/^初/.test(p.grade || '') ? [p.grade] : [])].map((g) => `<option value="${g}" ${g === (p.grade || '') ? 'selected' : ''}>${g === '六年级' ? '六年级（先按五年级的课）' : g || '选择年级'}</option>`).join('')}</select></div>
     </div>
     ${withGender ? `<div class="field"><label>性别</label><div class="seg pf-gender">${[['boy', '男孩'], ['girl', '女孩']].map(([g, l]) => `<button type="button" data-gender-pick="${g}" class="${p.gender === g ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}`;
 }
@@ -3686,15 +3686,12 @@ const GUIDES = {
     ['gift', '兑换以后', '告诉爸爸妈妈，等他们兑现。'],
   ],
 };
-// ---------- 2.0 新玩法导览：第一次打开 2.0 时在花园弹一次（每台设备每个孩子一次）；档案 → 更新说明里能再看 ----------
+// ---------- 新手导览：第一次打开时在花园弹一次（每台设备每个孩子一次）；「我的家 › 更新」里能再看 ----------
+// 2.33 从 7 步减到 3 步：只说「做任务、拿阳光、去玩」，别的玩法等孩子自己走到那里再说；不写「哪里 → 哪里」
 const TOUR = [
-  ['home', '这是你的花园', '底部 5 个菜单。收藏在「温室」，档案在「我的家」'],
-  ['tasks', '今日清单', '花园底部那一条：今天要做的、能玩的，点一行直接去'],
-  ['gamepad', '底部「游戏」', '每日对战、冒险、花园行动、地下城、棋局都在这里'],
-  ['lock', '学习钥匙', '学习任务、课堂练习各得 1 把。地下城、爬塔、棋局每次用 1 把'],
-  ['book', '课堂', '数学、英语、语文。过关拿阳光、灵感、种子；每天做一次「今日复习」'],
-  ['flask', '实验室', '收藏 → 实验室：两株植物放进坩埚融合。灵感能揭开隐藏植物的原料'],
-  ['bag', '我的背包', '档案 → 我的背包：每样东西从哪来、干什么用'],
+  ['pencil', '做任务', '写完作业、做好一件事，就到「任务」里点「完成了！」'],
+  ['coins', '拿阳光', '爸爸妈妈点一下确认，阳光就到手。能换奖励，也能让植物升级'],
+  ['gamepad', '去玩', () => (S.battleStatus().gift && S.battleStatus().left ? '今天先送你一局对战，去打打看' : '做完 1 个任务，就能打一局对战')],
 ];
 // ---------- 「怎么玩」四步图解（learn/howto.js）：对战、一起守、冒险、地下城、棋局共用 ----------
 export const openHow = (kind, o) => withLoad('page', () => require.async('../learn/lib/howto.js'), { mini: true, title: '怎么玩' }).then((x) => x.openHow(kind, o), () => null);
@@ -3709,16 +3706,16 @@ export function howOnce(kind, ok, over = false) {
   }, 500);
 }
 const HOW_PLAYED = { adv: (d) => Object.values(d.adv).some((n) => n > 0), dg: (d) => d.dg.hero.lv > 1 || d.dg.towerBest > 0 || Object.values(d.dg.clears).some(Boolean), chess: (d) => d.chess.games > 0 };
-function openTour(force = false) {
+export function openTour(force = false) {
   if (!force && (S.guideSeen('tour20') || tab !== 'home' || document.querySelector('#modal-root .modal-bg') || celebrating)) return;
   let i = 0;
   const m = modal('', { dismissible: false, className: 'guide-modal tour-modal', onClose: () => S.markGuide('tour20') });
   const draw = () => {
-    const [ic, title, body] = TOUR[i];
+    const [ic, title, body0] = TOUR[i]; const body = typeof body0 === 'function' ? body0() : body0;
     const last = i === TOUR.length - 1;
     m.el.innerHTML = `<div class="gd-step"><small class="tour-tag">花园导览 · ${i + 1}/${TOUR.length}</small><span class="gd-ic">${uiIcon(ic, 52)}</span><b>${title}</b><p>${body}</p></div>
       <div class="gd-dots">${TOUR.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="row even-btns">${i ? '<button class="btn ghost" data-gd="prev">上一步</button>' : '<button class="btn ghost" data-gd="skip">跳过</button>'}<button class="btn" data-gd="${last ? 'done' : 'next'}">${last ? '开始玩！' : '下一步'}</button></div>`;
+      <div class="row even-btns">${i ? '<button class="btn ghost" data-gd="prev">上一步</button>' : '<button class="btn ghost" data-gd="skip">跳过</button>'}<button class="btn" data-gd="${last ? 'done' : 'next'}">${last ? '去玩！' : '下一步'}</button></div>`;
   };
   draw();
   m.el.addEventListener('click', (e) => {
@@ -3727,7 +3724,7 @@ function openTour(force = false) {
     sfx.tap();
     if (b.dataset.gd === 'next') { i++; draw(); return; }
     if (b.dataset.gd === 'prev') { i--; draw(); return; }
-    m.close();
+    m.close(); if (b.dataset.gd === 'done') go('sport');
   });
 }
 

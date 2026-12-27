@@ -49,7 +49,7 @@ const gradeAsk = () => `<div class="ms-gwel">
     <div class="ms-gw-hero"><img class="ms-gw-bg" src="/sprites/study/learn_head_math.webp" alt="" data-fill="cover" draggable="false">${owl('explain', 'ms-gw-owl')}
       <span class="ms-gw-say"><b>欢迎来到课堂！</b><small>先告诉数数博士，你上几年级？</small></span></div>
     <div class="ms-gw-list">${GRADE_PICK.map(([c, d, t], i) => `<button class="ms-gw-btn" data-setgrade="${i + 1}" style="--gc:${c};--gd:${d}"><i>${i + 1}</i><span><b>${CN_GRADE[i]}年级</b><small>${t}</small></span><em>›</em></button>`).join('')}</div>
-    <small class="ms-gw-foot">数学、语文、英语都按这个年级出题。选错了没关系，档案里能改</small>
+    <small class="ms-gw-foot">数学、语文、英语都按这个年级出题。选错了没关系，请爸爸妈妈改</small>
   </div>`;
 // 课堂大厅（2026-12-25，和商店、游戏同一种海报）：三科、今日复习、口算、错题本、擂台各一张，点开各是一页；三科的单元列表在 subjPage
 let studySec = ''; // '' 大厅 | math | eng | chn
@@ -443,7 +443,8 @@ function openGuide(u, done) {
     if (shown >= items.length) { finished = true; mood = 'happy'; say('讲完啦！这道难点你已经会了，去练一练吧。', 'end'); return; }
     mood = 'explain';
     const tl = tools[shown] && LEARN.toolDemo ? `<div class="mg-tool">${LEARN.toolDemo(...tools[shown])}</div>` : '';
-    say(`<i>第 ${shown + 1} 步</i>${esc(items[shown])}${tl}`);
+    const at0 = shown; say(`<i>第 ${shown + 1} 步</i>${esc(items[shown])}${tl}`);
+    if (kidGrade() <= 2) setTimeout(() => zhSay(items[Math.min(at0, items.length - 1)]), 350); // 低年级：讲到哪一步读哪一步
     shown++;
   };
   say(`今天我们来学：<b>${esc(u.steps.title)}</b>`, 'title');

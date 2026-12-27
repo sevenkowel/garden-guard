@@ -24,6 +24,13 @@ try {
   await tap('[data-opt="f"]'); await tap('.nq [data-quit]'); ok(!!(await until(() => /先停在这里吗/.test(top()?.textContent || ''))) && !quit, '点叉先问一句'); await m.tap(top().querySelector('[data-a="yes"]')); await sleep(300); ok(!!m.$('.nq') && !quit, '「接着做」留在这一题');
   await tap('.nq [data-quit]'); await until(() => /先停在这里吗/.test(top()?.textContent || '')); await m.tap(top().querySelector('[data-a="no"]')); ok(!!(await until(() => quit === 1 && !m.$('.nq'))), '「先停下」才关');
 
+  // 一年级：答错的提示是一句短话，还带小喇叭；高年级还是长提示
+  const Q1 = [{ type: 'choice', q: '5 − 2 = ？', opts: ['3', '4', '5', '7'], a: '3', why: '5 − 2 = 3' }]; await L.loadLearn(); const hint = async (g) => { S.setProfile({ grade: g }); L.runQuiz(Q1, { title: '减法' }); await tap('.nq [data-opt="7"]'); await until(() => m.$('.nq-dr')); const t = txt('.nq-dr'); await tap('.nq [data-quit]'); await until(() => /先停在这里吗/.test(top()?.textContent || '')); await m.tap(top().querySelector('[data-a="no"]')); await until(() => !m.$('.nq')); return t; };
+  const h1 = await hint('一年级'); const h4 = await hint('四年级'); ok(/再读一遍题，慢慢选/.test(h1), `一年级答错的提示：${h1.replace(/\s+/g, ' ').trim()}`); ok(/关键的词/.test(h4), '四年级还是原来的提示');
+
+  // 导览只有 3 步，不写「哪里 → 哪里」，最后一步直接去玩
+  A.go('home'); A.openTour(true); const pages = []; for (let i = 0; i < 9 && top(); i++) { pages.push(top().querySelector('p').textContent); const b = top().querySelector('[data-gd="next"]') || top().querySelector('[data-gd="done"]'); await m.tap(b); await sleep(200); } ok(pages.length === 3 && !pages.some((x) => /→/.test(x)) && /送你一局/.test(pages[2]) && !!(await until(() => m.$('.gh'))), `导览 ${pages.length} 步，最后到了游戏大厅`);
+
   // 没下到：写清楚，能再试一次
   const W = m.load('web/loading.js'); let n = 0; const got = W.withLoad('battle', () => (++n < 2 ? Promise.reject(new Error('自测：没下到')) : Promise.resolve('好了')), { delay: 0 }); ok(!!(await until(() => /没加载出来/.test(txt('.ld')))), '没下到：加载页上写「没加载出来」'); await tap('.ld [data-ld="1"]'); ok(await got === '好了' && n === 2, '点「再试一次」就重新下');
   let out = ''; W.withLoad('page', () => Promise.reject(new Error('自测：没下到')), { quiet: true }).catch((e) => { out = e.quit ? '先不去' : '别的'; }); await tap('.ld:not(.ld-out) [data-ld="0"]'); ok(!!(await until(() => out === '先不去')), '点「先不去了」就回到原来那页');

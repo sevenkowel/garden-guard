@@ -76,7 +76,7 @@ function familyHtml(tab) {
 }
 export function openFamilyBoard(first) {
   let tab = 'crown';
-  const pg = openPage('本周家庭榜', () => familyHtml(tab), (b, redraw) => {
+  const pg = openPage('家庭榜', () => familyHtml(tab), (b, redraw) => {
     if (b.dataset.fbtab) { sfx.tap(); tab = b.dataset.fbtab; redraw(); return true; }
     if (b.dataset.fbteam) { sfx.tap(); openTeam(redraw); return true; }
     return false;
