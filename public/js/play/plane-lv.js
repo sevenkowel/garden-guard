@@ -1,4 +1,4 @@
-// 飞机大战的 50 关（12-26 重排）：十个地方，一个地方五关，前四关打精英，第五关打那里的 Boss。怎么打在 plane.js，这里只排
+// 花园飞行队的 50 关（12-26 重排）：十个地方，一个地方五关，前四关打精英，第五关打那里的 Boss。怎么打在 plane.js，这里只排
 //   一关写成「队形|机关|Boss」。队形、机关的名字见下面 build，Boss：e0～e4 是五种飞机的精英版，fly 是那里的大怪鸟，m 开头是请来的老 Boss，end 是那里的 Boss
 import { rng, soft } from './kit.js';
 const Z = (n) => `/sprites/zombies/boss_${n}.webp`; const D = (n) => `/sprites/dungeon/mob_${n}.webp`;
@@ -6,24 +6,24 @@ const Z = (n) => `/sprites/zombies/boss_${n}.webp`; const D = (n) => `/sprites/d
 const E = [
   { n: '木板机王', cell: 0, pat: ['aim', 'rain', 'fan'], ult: 'rocks' },
   { n: '红闪电机王', cell: 1, pat: ['snipe', 'fan', 'aim'], ult: 'dash' },
-  { n: '铁桶机王', cell: 2, pat: ['rain', 'ring', 'drop'], ult: 'beam' },
+  { n: '铁壳机王', cell: 2, pat: ['rain', 'ring', 'drop'], ult: 'beam' },
   { n: '炸弹气球王', cell: 3, pat: ['drop', 'ring', 'fan'], ult: 'wave' },
   { n: '飞碟王', cell: 4, pat: ['spiral', 'snipe', 'ring'], ult: 'spin' },
 ];
 const M = {
-  giant: { n: '草坪巨人', img: ['giant', 'giant_b'], ride: 1, pat: ['drop', 'fan', 'ring'], ult: 'rocks' }, kraken: { n: '海怪僵尸王', img: ['kraken', 'kraken_b'], ride: 1, pat: ['flower', 'rain', 'snipe'], ult: 'wave' },
-  hanba: { n: '旱魃', img: ['hanba', 'hanba_b'], ride: 1, pat: ['fan', 'drop', 'ring'], ult: 'rocks' }, batking: { n: '蝙蝠王', img: ['batking', 'batking_b'], pat: ['adds', 'fan', 'flower'], ult: 'dash' },
-  gomora: { n: '角龙怪兽', img: ['gomora', 'gomora_b'], ride: 1, pat: ['fan', 'drop', 'snipe'], ult: 'rocks' }, mech: { n: '机甲僵尸王', img: ['mech', 'mech_b'], ride: 1, pat: ['snipe', 'rain', 'ring'], ult: 'beam' },
-  baltan: { n: '钳子星人', img: ['baltan', 'baltan_b'], ride: 1, pat: ['spiral', 'fan', 'adds'], ult: 'spin' }, houqing: { n: '后卿', img: ['houqing', 'houqing_b'], ride: 1, pat: ['ring', 'flower', 'aim'], ult: 'bolt' },
-  yinggou: { n: '赢勾', img: ['yinggou', 'yinggou_b'], pat: ['flower', 'snipe', 'adds'], ult: 'dash' }, zetton: { n: '黑角魔王', img: ['zetton', 'zetton_b'], ride: 1, pat: ['spiral', 'snipe', 'ring'], ult: 'beam' },
+  giant: { n: '草坪巨人', img: ['giant', 'giant_b'], ride: 1, pat: ['drop', 'fan', 'ring'], ult: 'rocks' }, kraken: { n: '海怪大王', img: ['kraken', 'kraken_b'], ride: 1, pat: ['flower', 'rain', 'snipe'], ult: 'wave' },
+  hanba: { n: '火角大王', img: ['hanba', 'hanba_b'], ride: 1, pat: ['fan', 'drop', 'ring'], ult: 'rocks' }, batking: { n: '蝙蝠王', img: ['batking', 'batking_b'], pat: ['adds', 'fan', 'flower'], ult: 'dash' },
+  gomora: { n: '弯角大王', img: ['gomora', 'gomora_b'], ride: 1, pat: ['fan', 'drop', 'snipe'], ult: 'rocks' }, mech: { n: '铁甲大王', img: ['mech', 'mech_b'], ride: 1, pat: ['snipe', 'rain', 'ring'], ult: 'beam' },
+  baltan: { n: '钳钳大王', img: ['baltan', 'baltan_b'], ride: 1, pat: ['spiral', 'fan', 'adds'], ult: 'spin' }, houqing: { n: '黄符大王', img: ['houqing', 'houqing_b'], ride: 1, pat: ['ring', 'flower', 'aim'], ult: 'bolt' },
+  yinggou: { n: '紫翼大王', img: ['yinggou', 'yinggou_b'], pat: ['flower', 'snipe', 'adds'], ult: 'dash' }, zetton: { n: '蓝甲大王', img: ['zetton', 'zetton_b'], ride: 1, pat: ['spiral', 'snipe', 'ring'], ult: 'beam' },
 };
 export const REG = [
-  { n: '金色麦田', sky: ['day', 'hard_day'], fly: [D('orchard_hornet'), '大黄蜂'], foes: [0, 0, 1], end: { n: '僵尸大飞艇', ship: 1, pat: ['aim', 'rain', 'ring'], ult: ['beam', 'adds2'] }, lv: ['line pair|cargo|e0', 'vee line|rock|fly', 'snake cross|cargo gate|e1', 'pair uturn|swarm rock|mgiant', 'vee snake|cargo gate|end'] },
+  { n: '金色麦田', sky: ['day', 'hard_day'], fly: [D('orchard_hornet'), '大马蜂'], foes: [0, 0, 1], end: { n: '怪物大飞艇', ship: 1, pat: ['aim', 'rain', 'ring'], ult: ['beam', 'adds2'] }, lv: ['line pair|cargo|e0', 'vee line|rock|fly', 'snake cross|cargo gate|e1', 'pair uturn|swarm rock|mgiant', 'vee snake|cargo gate|end'] },
   { n: '泳池湾', sky: ['pool', 'hard_pool'], fly: [D('beach_gull'), '海鸥'], foes: [0, 1, 2], end: { n: '台风鲨鱼船长', img: ['shark_captain_a', 'shark_captain_b'], ride: 1, pat: ['fan', 'rain', 'drop'], ult: ['wave', 'storm'] }, lv: ['cross vee|mine|e2', 'uturn pair|swarm mine|fly', 'loop line|tank cargo|e3', 'snake hover|mine swarm|mkraken', 'loop cross|mine tank|end'] },
   { n: '大沙海', sky: ['tomb', 'hard_tomb'], fly: ['/sprites/zombies/mon_rocketbug_a.webp', '火箭虫'], foes: [0, 2, 3], end: { n: '沙暴法老', img: ['sand_pharaoh_a', 'sand_pharaoh_b'], pat: ['spiral', 'fan', 'snipe'], ult: ['storm', 'rocks'] }, lv: ['line hover|tank|e4', 'vee rush|wind|fly', 'cross uturn|tank gate|e0', 'pair loop|wind cargo|mhanba', 'snake rush|tank wind|end'] },
   { n: '月光林', sky: ['night', 'hard_night'], fly: [D('moon_owl'), '猫头鹰'], foes: [1, 2, 3], end: { n: '红月狼王', img: ['wolf_king_a', 'wolf_king_b'], ride: 1, pat: ['snipe', 'fan', 'adds'], ult: ['dash', 'bolt'] }, lv: ['snake pair|rock swarm|e1', 'cross hover|ace|fly', 'loop vee|rock mine|e2', 'rush uturn|swarm ace|mbatking', 'hover snake|ace rock|end'] },
   { n: '恐龙谷', sky: ['kaiju', 'hard_kaiju'], fly: [D('lava_moth'), '火蛾'], foes: [0, 2, 4], end: { n: '火山双头龙', img: ['twin_dragon_a', 'twin_dragon_b'], ride: 1, pat: ['fan', 'flower', 'drop'], ult: ['rocks', 'beam'] }, lv: ['vee cross|rock tank|e3', 'line loop|gate rock|fly', 'hover rush|tank cargo|e4', 'uturn snake|rock gate|mgomora', 'loop hover|rock tank|end'] },
-  { n: '雷雨云', sky: ['hard_day', 'hard_day'], fly: ['/sprites/battle/zombie_bat.webp', '蝙蝠僵尸'], foes: [1, 3, 4], end: { n: '雷公稻草王', img: ['scarecrow_king_a', 'scarecrow_king_b'], ride: 1, pat: ['ring', 'snipe', 'rain'], ult: ['bolt', 'storm'] }, lv: ['rush pair|bolt|e0', 'snake cross|bolt swarm|fly', 'vee hover|wind bolt|e1', 'loop uturn|bolt ace|mmech', 'cross rush|bolt wind|end'] },
+  { n: '雷雨云', sky: ['hard_day', 'hard_day'], fly: ['/sprites/battle/zombie_bat.webp', '扑翅怪'], foes: [1, 3, 4], end: { n: '雷公稻草王', img: ['scarecrow_king_a', 'scarecrow_king_b'], ride: 1, pat: ['ring', 'snipe', 'rain'], ult: ['bolt', 'storm'] }, lv: ['rush pair|bolt|e0', 'snake cross|bolt swarm|fly', 'vee hover|wind bolt|e1', 'loop uturn|bolt ace|mmech', 'cross rush|bolt wind|end'] },
   { n: '荆棘园', sky: ['nm_day', 'nm_night'], fly: [D('mush_bat'), '蘑菇蝙蝠'], foes: [1, 2, 4], end: { n: '荆棘女王', img: ['thorn_queen_a', 'thorn_queen_b'], pat: ['flower', 'ring', 'adds'], ult: ['spin', 'adds2'] }, lv: ['hover snake|gate mine|e2', 'pair rush|swarm gate|fly', 'uturn loop|mine tank|e3', 'cross vee|gate ace|mbaltan', 'snake hover|mine gate|end'] },
   { n: '深海', sky: ['nm_pool', 'hard_pool'], fly: ['/sprites/zombies/mon_flyfish_a.webp', '飞鱼'], foes: [2, 3, 4], end: { n: '深海灯笼鱼王', img: ['angler_king_a', 'angler_king_b'], pat: ['flower', 'fan', 'rain'], ult: ['wave', 'beam'] }, lv: ['uturn line|mine cargo|e4', 'loop rush|mine swarm|fly', 'cross snake|tank mine|e0', 'hover pair|swarm bolt|mhouqing', 'vee loop|mine ace|end'] },
   { n: '石头冥殿', sky: ['nm_tomb', 'nm_tomb'], fly: ['/sprites/zombies/mon_pillow_ghost_a.webp', '小幽灵'], foes: [1, 3, 4], end: { n: '冥殿石龙', img: ['jade_dragon_a', 'jade_dragon_b'], pat: ['spiral', 'snipe', 'flower'], ult: ['bolt', 'spin'] }, lv: ['rush cross|gate tank|e1', 'snake uturn|ace gate|fly', 'loop vee|bolt gate|e2', 'hover rush|gate swarm|myinggou', 'cross snake|gate bolt|end'] },

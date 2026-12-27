@@ -119,7 +119,7 @@ export function initEnd(BF) {
   // 输了给一句建议：漏过去的多是飞的 → 带能打天上的；坑没种满 → 多选新植物；有卡等级低 → 去升级
   function battleTip() {
     const canAir = slots.some((x) => x.plant?.role.air);
-    if (leaked.fly >= Math.max(2, leaked.walk) && !canAir) return '漏过去的多是飞着的僵尸。带上星星镖、玉米这类「远程 / 弹射」的卡，它们打得到天上的。';
+    if (leaked.fly >= Math.max(2, leaked.walk) && !canAir) return '漏过去的多是飞着的怪物。带上星星镖、玉米这类「远程 / 弹射」的卡，它们打得到天上的。';
     if (leaked.boss && !leaked.walk && !leaked.fly) return 'Boss 太硬了。升级时多选「强化」，或者带上对 Boss 伤害高的卡。';
     const nP = slots.filter((x) => x.plant).length;
     if (nP < 4) return `场上才 ${nP} 株植物。升级时多选「新植物」，植物越多守得越稳。`;

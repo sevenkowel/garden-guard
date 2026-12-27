@@ -114,7 +114,7 @@ export function playCam(root, { moves, coach = false, lenient = false, target = 
     if (was !== tall || pad0 !== main.style.getPropertyValue('--pad')) on.layout?.();
   }
   window.addEventListener('resize', place); place();
-  // 画面断了（来电话、别的软件抢了摄像头）就收不到结果：自己掐着表，超过 1 秒先暂停，别让僵尸白走
+  // 画面断了（来电话、别的软件抢了摄像头）就收不到结果：自己掐着表，超过 1 秒先暂停，别让怪物白走
   const guard = setInterval(() => {
     if (dead || !live || !started || !lastAt) return; const now = performance.now(); if (document.hidden) { lastAt = now; return; }
     if (now - lastAt < 1200 || now - moveAt < 2000 || lost || !on.active()) return; // 画面刚变大变小，有的手机会卡一下

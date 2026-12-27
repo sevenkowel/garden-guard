@@ -4,7 +4,7 @@
   python3 scripts/ship_map3.py farm                 # 图转 webp、路线坑位写进 learn/map-geo.js、maps.js 换底图 / aspect / scale / walk / 介绍
   python3 scripts/ship_map3.py farm --walk 1.4      # 指定走路时间倍数（不给就按路长和第 2 版的比例算）
 
-walk：僵尸走完全程的时间固定是 walkMs × walk，路变长了要跟着加，不然僵尸跑得飞快。
+walk：怪物走完全程的时间固定是 walkMs × walk，路变长了要跟着加，不然怪物跑得飞快。
 """
 import json, math, os, re, subprocess, sys
 from PIL import Image

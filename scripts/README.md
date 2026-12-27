@@ -72,7 +72,7 @@
 | `gen-box.mjs` | 推箱子出关卡（12-25）：随机屋子 → 从「箱子都在圈上」倒着拉，挑推得最多的摆法，再正着解一遍确认能过 → 写进 public/js/play/box-lv.js |
 | `gen-bridge-plan.mjs` | 造桥「看搭法」的备选桥（12-26）：每一关找三座样子不一样的桥，打印出来，再由人配上讲解写进 public/js/play/bridge-plan.js |
 | `gen-bridge.mjs` | 造桥出关（12-26）：每一关先由程序自己搭一座过得去、又省材料的桥，再按它用掉的多少定给孩子几根。 |
-| `gen-duo.mjs` | 冰火兄弟的房间（12-26）：随机摆 → 电脑真的解一遍（一个人换着操作也走得通、每样机关都用得上）→ 挑好的写进 public/js/play/duo-map.js |
+| `gen-duo.mjs` | 辣椒和冰豆的房间（12-26）：随机摆 → 电脑真的解一遍（一个人换着操作也走得通、每样机关都用得上）→ 挑好的写进 public/js/play/duo-map.js |
 | `gen-tower.mjs` | 摆塔（12-26）：node scripts/gen-tower.mjs [第几座…]（约 1 分钟，15 座一起摆）→ public/js/play/tower-lv.js |
 | `sim-chess.mjs` | 棋局难度模拟：node scripts/sim-chess.mjs [怪硬多少，不写用游戏里的] [几毫秒点一次大招]。 |
 | `sim-dgrun.mjs` | 动作地下城的难度模拟：node scripts/sim-dgrun.mjs [每格几趟] [反应毫秒] [走神的比例] |
@@ -160,7 +160,7 @@
 | `page-bg.py` | 页面底图「林荫」（2026-12-25 用户选的 B 版）：把草地原图换成深青绿，小花压暗，四边再深一点 |
 | `play2-real.txt` | （没写说明） |
 | `play2-stand.py` | 小游戏第二辑（12-26）的顶替图：正式图没到之前，用现成素材拼出同样排法的图，先让游戏跑起来 |
-| `pup-parts.py` | 小角色拆零件（坚果矿工、小鸡、雪球兄弟、冰火兄弟、木剑传说走地图的主角）：python3 -W ignore scripts/pup-parts.py [nut chick snow_a snow_b fire ice … |
+| `pup-parts.py` | 小角色拆零件（坚果矿工、小鸡、滚滚雪球、辣椒和冰豆、木剑传说走地图的主角）：python3 -W ignore scripts/pup-parts.py [nut chick snow_a snow_b fire ice … |
 | `quiet-cards.py` | 列表里用的「安静版」卡框：框不动，把窗口里又亮又艳的底色调成浅底（12-25 用户说一屏全是亮黄太刺眼）。 |
 | `raid-op-guns.py` | 花园行动的干员立绘：python3 scripts/raid-op-guns.py（约 10 秒） |
 | `raid-spot-art.py` | 花园行动随机探索用的两张图（12-25）：python3 scripts/raid-spot-art.py |
@@ -175,16 +175,16 @@
 | `ship-fill.py` | 任务单 54（2026-12-26 晚）：旧特效 8、旧装备 10、青青世界地图底 3。 |
 | `ship-gameplants.py` | 小游戏限定植物的图接进游戏（任务单 40、51，原图在 art-inbox/2026-12-26-gameplants/） |
 | `ship-gear.py` | 坦克、坦克 Boss、三种炸弹（12-26，任务单 41）：art-inbox/2026-12-26-gear/<名字>.png → public/sprites/play/<名字>.webp，切完再跑 ship-pla… |
-| `ship-hill.py` | 登山越野车、冰火兄弟（12-26，任务单 49）：art-inbox/2026-12-26-hill/<名字>.png → public/sprites/play/，切完把名字写进 play2-real.txt，再跑 s… |
+| `ship-hill.py` | 登山越野车、辣椒和冰豆（12-26，任务单 49）：art-inbox/2026-12-26-hill/<名字>.png → public/sprites/play/，切完把名字写进 play2-real.txt，再跑 s… |
 | `ship-lab.py` | 实验室坩埚房（12-26，codex 画，任务单 31）：art-inbox/2026-12-26-lab/ → public/sprites/lab/room_*.webp |
 | `ship-lobby.py` | 游戏大厅海报：art-inbox/2026-12-24-lobby/lobby_<名字>.png → public/sprites/lobby/<名字>.webp。 |
 | `ship-lvroad.py` | 等级之路改版的图（2026-12-19，提示词 docs/design/2026-12-19-等级之路出图提示词.md）：接入 public/sprites/ui/ |
 | `ship-medal.py` | 成就勋章（2026-12-23，codex 画）：art-inbox/2026-12-23-medal/medal_XX.png（一张 4 枚）→ public/sprites/medal/<成就 key>.webp |
 | `ship-moves.py` | 12-20 第 3 版招式 / 大招 / 觉醒 / 宝箱的图：art-inbox/2026-12-20-moves/*.png → public/sprites/battle/*.webp |
 | `ship-paper-card.py` | 手绘纸卡 → public/sprites/ui/paper_card.webp（列表行、小格子的九宫格边，见 styles.css「木框只留给外框」）。 |
-| `ship-plane.py` | 飞机大战的图（12-26）：python3 scripts/ship-plane.py [sky/me/elite/shot/ball …]（不写全做，约 20 秒），做完再跑一次 scripts/ship-play.p… |
+| `ship-plane.py` | 花园飞行队的图（12-26）：python3 scripts/ship-plane.py [sky/me/elite/shot/ball …]（不写全做，约 20 秒），做完再跑一次 scripts/ship-play.p… |
 | `ship-play.py` | 小游戏屋的图（12-25，codex 画，任务单 26～28）：art-inbox/2026-12-25-play/play_<名字>.png → public/sprites/play/<名字>.webp，再把到了哪些… |
-| `ship-play3.py` | 挖洞淘金、接水管、往上跳、盖高楼（12-26，任务单 50）：art-inbox/2026-12-26-play3/<名字>.png → public/sprites/play/，切完把名字写进 play2-real.t… |
+| `ship-play3.py` | 坚果挖洞、接水管、往上跳、盖高楼（12-26，任务单 50）：art-inbox/2026-12-26-play3/<名字>.png → public/sprites/play/，切完把名字写进 play2-real.t… |
 | `ship-rank.py` | 榜单页的图（12-26）：python3 scripts/ship-rank.py |
 | `ship-redo.py` | 怪物重画和技能动效（2026-12-25，codex 画，任务单 9 起）：art-inbox/2026-12-25-redo/ → 先切到 public/_mock/sample9/ 看样子 |
 | `ship-road.py` | 摩托、赛车和路边风景（12-26，任务单 45 起）：art-inbox/2026-12-26-road/<名字>.png → public/sprites/play/，切完把名字写进 play2-real.txt（顶替… |
@@ -215,7 +215,7 @@
 
 | 脚本 | 做什么 |
 |---|---|
-| `archive/art_battle_guide2.py` | 每日对战第 2 版地图（2026-12-11）：路更长、来回折返；植物、僵尸整体缩小到 0.75（maps.js 的 scale）。 |
+| `archive/art_battle_guide2.py` | 每日对战第 2 版地图（2026-12-11）：路更长、来回折返；植物、怪物整体缩小到 0.75（maps.js 的 scale）。 |
 | `archive/cutout.py` | 把洋红底的角色图抠成透明 PNG。 |
 | `archive/doubao-art.py` | 用豆包 CLI 按出图提示词文档批量出图（2026-12-13） |
 | `archive/doubao-redo.py` | 按「重画提示词」文档用豆包 CLI 出图（2026-12-15） |

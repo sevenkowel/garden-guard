@@ -1,5 +1,5 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-// 黄金矿工（12-25）：钩子左右甩，点一下放出去；越重收得越慢。60 秒里挖够钱就过关
+// 钩钩挖宝（12-25）：钩子左右甩，点一下放出去；越重收得越慢。60 秒里挖够钱就过关
 import { rng, W } from './kit.js';
 const { min, max, floor, hypot, sin, cos, abs } = Math;
 // n：大图里第几格；r 半径；v 值多少；w 多重（收绳速度除以它）；old 老图

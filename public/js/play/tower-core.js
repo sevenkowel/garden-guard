@@ -5,7 +5,7 @@
 const { min, max, ceil, floor } = Math;
 export const CAP = 10; export const KEEP = 4; export const CAMP = 6; export const BOSS = 15; export const WELL = 3; // 满心；换东西后自己至少留几颗；篝火补到几颗；许愿井一次几颗
 const KIND = { S: 'sword', D: 'shield', K: 'key', '#': 'door', B: 'bomb' };
-// 一段写成 16 个词：S 剑 D 盾 K 钥匙 # 门 B 樱桃炸弹，数字是心，@S / @D 许愿井换剑 / 盾，「几刀,还手」是怪，后面带 m 的是法师
+// 一段写成 16 个词：S 剑 D 盾 K 钥匙 # 门 B 樱桃响炮，数字是心，@S / @D 许愿井换剑 / 盾，「几刀,还手」是怪，后面带 m 的是法师
 export const parse = (str) => str.split(' ').map((v, i) => { if (KIND[v]) return { k: KIND[v] }; if (v[0] === '@') return { k: 'well', give: KIND[v[1]] }; if (v.length === 1) return { k: 'heart', n: +v }; const [h, a] = v.split(','); return { k: i === BOSS ? 'boss' : 'mob', h: +h, a: parseInt(a, 10), mage: v.endsWith('m') }; });
 export const start = (c = {}) => ({ hp: c.hp || CAP, sw: c.sw || 0, sh: c.sh || 0, free: c.free || 0, bomb: c.bomb || 0, keys: c.keys || 0, king: c.king || 0, weak: c.weak || 0, nap: -1, link: 0, rain: 0, mid: 0, at: -1, left: 0xffff, win: false });
 export const has = (s, i) => !!(s.left >> i & 1);

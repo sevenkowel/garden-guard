@@ -468,7 +468,7 @@ function weekTab() {
 }
 
 // 学习周报（2026-12-08 第 4 步加强）：这周练了几组、正确率（和前 3 周比）；游戏里答题的情况；学了哪些单元；
-// 最常错的题（点开能看孩子当时选了什么）；错题本改对 / 划掉了几道；擂台、错题巨尸；每个单元正确率，低于 60% 标「薄弱」
+// 最常错的题（点开能看孩子当时选了什么）；错题本改对 / 划掉了几道；擂台、错题大王；每个单元正确率，低于 60% 标「薄弱」
 function mathReportHtml(d, kid) {
   if (!S.mathOn(kid) && !d.lessons.length) return '';
   const ws = S.weekStart(d.day);
@@ -485,7 +485,7 @@ function mathReportHtml(d, kid) {
   const lessonReport = classes.length || checks.length || recalls.length ? `<small class="pc-math-line">互动课完成 ${classes.length} 节，不计入上方正确率。课后首答正确 ${score(checks.map(l => l.check.result))}，提示后改对 ${checks.filter(l => l.check.result === 'retry').length} 道。隔天换题首答正确 ${score(recalls)}。${guided.length ? '可以再讲一遍：' + [...new Set(guided.map(l => esc(l.name)))].join('、') : ''}${classes.some(l => l.spoke) ? ' 孩子自报开口练习 ' + classes.filter(l => l.spoke).length + ' 次。' : ''}${classes.some(l => l.readMode) ? ' 有听力题改为看文字练习。' : ''}</small>` : '';
   // 前 3 周的正确率（小柱子，从早到晚）
   const trend = [3, 2, 1].map((k) => ({ k, r: rateOf(weekOf(S.addDays(ws, -7 * k), S.addDays(ws, -7 * (k - 1)))) })).concat([{ k: 0, r: wRate }]);
-  const gq = (d.gquizzes || []).filter((g) => g.day >= ws && g.src === 'game'); // 擂台、错题巨尸、错题本里的不算「游戏里」
+  const gq = (d.gquizzes || []).filter((g) => g.day >= ws && g.src === 'game'); // 擂台、错题大王、错题本里的不算「游戏里」
   const gT = gq.reduce((a, g) => a + Object.values(g.ru || {}).reduce((x, rt) => x + rt[1], 0), 0);
   const gR = gq.reduce((a, g) => a + Object.values(g.ru || {}).reduce((x, rt) => x + rt[0], 0), 0);
   const days = new Set([...week, ...(d.gquizzes || []).filter((g) => g.day >= ws)].map((l) => l.day)).size;
@@ -512,7 +512,7 @@ function mathReportHtml(d, kid) {
     <div class="pc-card pc-math">
       <div class="pc-math-top"><span>学了 <b>${days}</b> 天</span><span>练了 <b>${week.length}</b> 组</span><span>正确率 <b>${pct(wRate)}</b></span><span>错题本 <b>${d.math.mistakes.length}</b> 道</span></div>
       ${lessonReport}<div class="pc-trend">${trend.map((t) => `<span><i><em style="height:${t.r == null ? 0 : Math.max(6, Math.round(t.r * 100))}%"></em></i><small>${t.k ? `${t.k} 周前` : '这周'}</small><b>${pct(t.r)}</b></span>`).join('')}</div>
-      <small class="pc-math-line">游戏里（对战、冒险、地下城、棋局）答了 <b>${gT}</b> 题，对 <b>${gR}</b> 题${gT ? `（${pct(gR / gT)}）` : ''}；这周改对错题 <b>${fixedWeek}</b> 次${arena ? `；擂台答对 ${arena.correct}/${arena.total}` : ''}${boss ? '；打倒了错题巨尸' : ''}</small>
+      <small class="pc-math-line">游戏里（对战、冒险、地下城、棋局）答了 <b>${gT}</b> 题，对 <b>${gR}</b> 题${gT ? `（${pct(gR / gT)}）` : ''}；这周改对错题 <b>${fixedWeek}</b> 次${arena ? `；擂台答对 ${arena.correct}/${arena.total}` : ''}${boss ? '；打倒了错题大王' : ''}</small>
       ${rr.length ? `<small class="pc-math-line">花园行动玩了 <b>${rr.length}</b> 局，每局约 <b>${Math.round(rT / rr.length)}</b> 题，正确率 <b>${pct(rA)}</b>${rB == null ? '' : `（上周 ${pct(rB)}）`}，完成契约 <b>${rr.reduce((a, l) => a + (l.con || []).length, 0)}</b> 张；这周一共新错 <b>${newWrong}</b> 道、改对 <b>${fixedWeek}</b> 次${raidTip}</small>` : ''}
       ${weekUnits.length ? `<small class="pc-math-line">这周练的单元：${weekUnits.map((x) => esc(x.name)).join('、')}</small>` : ''}
       ${top.length ? `<details class="pc-more pc-wrongs"><summary>这周最常错的 ${top.length} 道题</summary>${top.map((x) => `<div class="pc-wq"><b>${plain(x.w.q)}</b><small>正确答案：${esc(String(x.w.a).slice(0, 40))}${x.picks.length ? ` · 孩子答的：${[...new Set(x.picks)].slice(0, 3).map(esc).join('、')}` : ''}${x.n > 1 ? ` · 错了 ${x.n} 次` : ''}</small></div>`).join('')}</details>` : ''}

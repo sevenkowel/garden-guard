@@ -1,4 +1,4 @@
-// 花园摩托（12-26 用户点头，方案 docs/design/2026-12-26-小游戏第二辑方案.md）：骑着摩托追僵尸车手，拳套把它们挤下路，道具打前面的，最后打一个头目
+// 花园摩托（12-26 用户点头，方案 docs/design/2026-12-26-小游戏第二辑方案.md）：骑着摩托追怪物车手，拳套把它们挤下路，道具打前面的，最后打一个头目
 //   路和风景 track.js，关卡 moto-lv.js，装备 moto-fit.js，头目 moto-boss.js；左边拖着转向，油门自动，右边出拳、丢道具
 import { FX, W } from './kit.js';
 import { makeRoad, placeOf, placePics, speedLines, ITEM, HALF, SEG } from './track.js';
@@ -19,7 +19,7 @@ export function make(K, lv, opt = {}) {
   const me = { hp: top, z: 0, x: 0, v: 0, vx: 0, y: 0, vy: 0, god: 0, wob: 0, punch: 0, side: 1, ammo: G.ammo + floor((gl - 1) / 2) + (has('m3') ? 3 : 0), spare: has('m5') ? 1 : 0, air: 0, combo: 0, ct: 0 };
   let foes = []; let things = []; let shots = []; let score = 0; let out = 0; let parts = 0; let boss = null; let t = 0; let i = 0; let goal = 0; let endT = 0; let win = false; let hint = '';
   const X = { K, me, road, easy, lv, bands: road.bands, wind: 0, get t() { return t; }, get foes() { return foes; }, hurt: (w, p) => hurt(w, p), thing: (o) => things.push(o), foe: (o) => addFoe(o), pow(x) { K.fx({ i: FX('fx_explosion'), x: K.W / 2 + (x - me.x * 0.86) * HALF * (road.v.f / road.v.pz), y: road.v.foot - 20, s: 150, T: 380 }); } };
-  K.say(lv === 1 ? '靠近僵尸车手，用拳套挤下路！' : bossAt('moto', lv) ? `${road.o.name}　前面有${bossAt('moto', lv).n}` : road.o.name, 2200);
+  K.say(lv === 1 ? '靠近怪物车手，用拳套挤下路！' : bossAt('moto', lv) ? `${road.o.name}　前面有${bossAt('moto', lv).n}` : road.o.name, 2200);
   const at = (o) => [o.sx ?? K.W / 2, (o.sy ?? K.H * 0.7) - (o.sw || 60) * 0.55]; const mine = (dy = 60) => [K.W / 2 + me.x * HALF * 0.14 * (road.v?.f / road.v?.pz || 0.28), (road.v?.foot || K.H * 0.74) - dy];
   const addFoe = (o) => { const D = FOES[o.k]; foes.push({ hp: D.hp + L.hard * 6, D, cd: 900, stun: 0, wind: 0, vx: 0, life: 17000, swing: 0, hold: 0, ...o }); };
   const hurt = (why, push = 0) => { if (me.god > 0 || endT) return; me.hp--; me.god = 1700; me.wob = 700; me.v *= P.tough ? 0.8 : 0.55; me.vx += push * 2; me.combo = 0; hint = why; K.shake(9); K.sfx.hit(); const [x, y] = mine(); K.fx({ i: HIT, x, y, s: 96 }); if (me.hp <= 0) { if (me.spare) { me.spare = 0; me.hp = 3; me.god = 3000; K.sfx.levelup(); K.say('备胎顶上，接着骑！'); } else { endT = 900; win = false; K.stop(260); } } };

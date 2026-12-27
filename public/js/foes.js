@@ -87,3 +87,7 @@ export function rollAffixes(n, rnd = Math.random, ban = []) {
 }
 // 图片路径 → 小怪的 key（/sprites/dungeon/mob_cellar_rat.webp → cellar_rat）
 export const mobKeyOf = (img) => { const m = String(img || '').match(/[?&]as=([a-z_]+)/); return m ? m[1] : String(img || '').split('?')[0].split('/').pop().replace(/^mob_/, '').replace(/\.webp$/, ''); }; // ?as=：测试时顶着别的图的新怪
+
+// 地下城那份名单（dgcore.js）里还有几个老名字，显示的时候一律换成自己起的（docs/功能/原创清单.md）
+const OWN_NAME = { 僵尸骑士: '黑甲骑士' };
+export const ownName = (n) => OWN_NAME[n] || String(n).replace(/(.)僵尸$/, '$1怪').replace(/僵尸/g, '怪物');

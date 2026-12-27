@@ -1,5 +1,5 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-// 吃豆豆（12-25）：树篱迷宫里把豆子吃光。吃到金豆，几秒里反过来追小鬼。迷宫每关按关数生成，左右对称、没有死路
+// 豆园迷宫（12-25）：树篱迷宫里把豆子吃光。吃到金豆，几秒里反过来追小鬼。迷宫每关按关数生成，左右对称、没有死路
 //   12-26：每 10 关一个大鬼王（bosses.js）：平时咬不动，吃了金豆才能咬，咬三口就赢；这几关的金豆吃掉以后过一会儿会再长出来
 import { W, FX, DIR, rng } from './kit.js'; import { bossAt, bossPics } from './bosses.js';
 const { min, max, abs, floor, round, hypot, random } = Math; const COLS = 15; const ROWS = 17; const S = 26; const X0 = (W - COLS * S) / 2; const HOME = [7, 7]; const START = [7, 13];

@@ -50,7 +50,7 @@ import { elementsOf } from './traits.js';
 import { NEWS, freshNews, newsHtml } from './changelog.js';
 import { raidState, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
 import { dungeonHubHtml, onDungeonClick, heroImg } from './dungeon.js';
-import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF } from './monsters.js';
+import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF, ownName } from './monsters.js';
 import { THEMES } from './dgcore.js';
 const MOB_ARCH = { walk: '普通', tough: '皮厚', fast: '跑得快', fly: '会飞' };
 import { PLANT_ART, TOP_BG, slice3, poseHtml, moodHtml } from './art.js';
@@ -885,7 +885,7 @@ function primaryAction(d) {
   if (!d.gateOpen) return { go: 'tasks:today', ic: 'pencil', label: '📝 去写作业、打卡', sub: '写完解锁全部游戏时间' };
   if (!d.todayPlan) return { act: 'plan', ic: 'target', label: '🎯 选今天的计划', sub: `自己挑 ${PLAN_SIZE} 件事，全做完再奖励 ${PLAN_BONUS} 阳光` };
   if (!d.boss && bossChoices(d).some((c) => c.ok)) return { act: 'boss', ic: 'zombie', label: '选本周 Boss', sub: '打倒它，拿限定植物！' };
-  if (d.todayCount('jack') < EXERCISES.jack.max) return { ex: 'jack', ic: 'gamepad', label: '🦘 去打僵尸（开合跳）', sub: '动一动，赚阳光' };
+  if (d.todayCount('jack') < EXERCISES.jack.max) return { ex: 'jack', ic: 'gamepad', label: '🦘 去打怪物（开合跳）', sub: '动一动，赚阳光' };
   return { go: 'tasks', ic: 'tasks', label: '📋 看看还能做什么', sub: '' };
 }
 
@@ -939,7 +939,7 @@ function zombieEffects(z, d) {
   const s = S.settings();
   if (s.zombieCapCut > 0 && s.zombieCutMax > 0) out.push(`🎮 没赶走之前，每天能换的游戏时间<b>少 ${Math.min(s.zombieCapCut, s.zombieCutMax)} 分钟</b>（不管几只，每天最多少 ${s.zombieCutMax} 分钟）`);
   if (s.zombieBlockShop) out.push('🔒 没赶走之前，<b>商店不能兑换</b>奖励和皮肤（阳光照常攒）');
-  if (z.day === d.day) out.push(`⚔️ 今天的对战僵尸<b>血量 +${Math.round(BATTLE.zombieHard * 100)}%</b>`);
+  if (z.day === d.day) out.push(`⚔️ 今天的对战怪物<b>血量 +${Math.round(BATTLE.zombieHard * 100)}%</b>`);
   if (d.boss && !d.boss.defeated && d.boss.def.heal && z.day >= d.boss.day) out.push(`👑 本周 Boss「${esc(d.boss.def.name)}」<b>回了 1 次血</b>`);
   out.push(`📅 「无僵尸天数」从 0 重新开始`);
   return out;
@@ -952,7 +952,7 @@ function zombiePanel(d) {
   return `
     <div class="panel">
       <b>🧟 草坪上的僵尸（${d.activeZombies.length}）</b>
-      <div class="z-summary">${lost ? `<span>☀️ 被扣了 <b>${lost}</b> 阳光</span>` : ''}${d.zombieCut ? `<span>🎮 今天游戏时间 <b>-${d.zombieCut}</b> 分钟</span>` : ''}${d.shopLocked ? '<span>🔒 商店<b>锁住了</b></span>' : ''}${today ? `<span>🌙 今晚夜袭 <b>+${today * 2}</b> 只僵尸</span>` : ''}<span>⏳ 赶走能拿回一半</span></div>
+      <div class="z-summary">${lost ? `<span>☀️ 被扣了 <b>${lost}</b> 阳光</span>` : ''}${d.zombieCut ? `<span>🎮 今天游戏时间 <b>-${d.zombieCut}</b> 分钟</span>` : ''}${d.shopLocked ? '<span>🔒 商店<b>锁住了</b></span>' : ''}${today ? `<span>🌙 今晚夜袭 <b>+${today * 2}</b> 只怪物</span>` : ''}<span>⏳ 赶走能拿回一半</span></div>
       <div class="muted" style="margin-top:4px">做完赶走任务，它就走啦</div>
       <div class="plist" style="margin-top:10px">
         ${d.activeZombies.map((z) => {
@@ -1546,9 +1546,9 @@ function lobbyHtml(d) {
   return `<div class="lb lb7">
     ${poster('battle', 'data-act="battle"', '每日对战', bs.left >= 99 ? '不限局数' : bs.left ? `还能打 ${bs.left} 局` : !d.todayEarnings.length ? '做完 1 个任务就能打' : !d.gateOpen ? '作业写完再开 1 局' : '今天打完了，明天再来')}
     ${poster('dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子')}
-    ${poster('adv', 'data-sportsec="adv"', '冒险', '动起来，打僵尸', at ? `${esc(at.w.name)} 第 ${at.l.n} 关` : '全部过关')}
+    ${poster('adv', 'data-sportsec="adv"', '冒险', '动起来，打怪物', at ? `${esc(at.w.name)} 第 ${at.l.n} 关` : '全部过关')}
     ${poster('raid', 'data-raid="1"', '花园行动', raidState(d))}
-    ${poster('dg', 'data-sportsec="dg"', '地下城', keys ? (theme ? esc(theme.name) : '五个都通关了') : '做学习任务拿钥匙', key)}
+    ${poster('dg', 'data-sportsec="dg"', '地下城', keys ? (theme ? esc(ownName(theme.name)) : '五个都通关了') : '做学习任务拿钥匙', key)}
     ${poster('chess', 'data-sportsec="chess"', '棋局', !keys ? '做学习任务拿钥匙' : box ? `赢 ${box[0]} 回开宝箱` : '本周宝箱全开了', key)}
     ${posterHtml(LB_CLS.tale, 'tale/poster', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾')}
     ${posterHtml(LB_CLS.evo, 'evo/poster', 'data-evo="1"', '小芽大进化', '打得越多，变得越厉害')}
@@ -2258,7 +2258,7 @@ function plantsBody() {
   return LABM.labHtml(d);
 }
 
-// ---------- 僵尸图鉴：花园僵尸 / 地下城·棋局怪物 / 冒险 Boss / 地下城 Boss / 每周 Boss / 坏习惯僵尸，数据都从已有记录算出来 ----------
+// ---------- 僵尸图鉴：花园怪物 / 地下城·棋局怪物 / 冒险 Boss / 地下城 Boss / 每周 Boss / 坏习惯僵尸，数据都从已有记录算出来 ----------
 // 2026-12-01：加上公共怪物库（monsters.js）里地下城、爬塔、棋局、每日对战遇到过的怪
 // 每日对战每一波出哪些僵尸（battle.js 的 waveList），打到第几波就算见过哪些
 const BATTLE_SEEN = [[1, 'normal'], [2, 'cone'], [3, 'pole'], [4, 'balloon'], [6, 'bucket'], [6, 'bat']];
@@ -2272,7 +2272,7 @@ function zombieDex(d) {
   for (const b of d.bosses) if (b.defeated) weeklyDown[b.look || b.key] = (weeklyDown[b.look || b.key] || 0) + 1;
   const all = d.testAll; // 测试模式领了体验包：图鉴全部点亮
   return [
-    { key: 'adv', name: '花园僵尸', items: BASE_Z.map((t) => {
+    { key: 'adv', name: '花园怪物', items: BASE_Z.map((t) => {
       const first = LEVELS.find((l) => l.waves.some(([x]) => x === t));
       const on = all || seenTypes.has(t);
       return { id: `adv:${t}`, on, rar: ZOMBIE_RARITY[t], name: ZTYPES[t].name, art: (n) => ztypeSvg(t, n),
@@ -2289,7 +2289,7 @@ function zombieDex(d) {
     // 12-13 怪物精修：地下城怪按主题排；每日对战每张图的「地头怪」单独一组；卡上写打倒几只，点开是分包里的大卡（learn/mobdex.js）
     ...[['mob', '地下城怪物', (m) => m.theme], ['local', '地头怪', (m) => m.map]].map(([key, name, pick]) => ({ key, name, items: Object.values(MOBS).filter(pick).map((m) => {
       const on = all || md.seen.has(m.key); const n = md.kills?.[m.key] || 0;
-      const place = m.theme ? THEMES.find((t) => t.key === m.theme).name : mapOf(m.map)?.name || '';
+      const place = m.theme ? ownName(THEMES.find((t) => t.key === m.theme).name) : mapOf(m.map)?.name || '';
       return { id: `mob:${m.key}`, on, mob: true, rar: MOB_TRAIT_OF[m.key] ? (MOB_AFFIX_OF[m.key]?.length ? '史诗' : '稀有') : '普通', name: m.name,
         art: (sz) => `<img class="zombie-img" src="${m.img}" width="${sz}" height="${sz}" alt="" draggable="false">`,
         sub: on ? (n ? `打倒 ${n} 只` : `${place} · ${MOB_ARCH[m.arch]}`) : `去「${place}」能遇到` };

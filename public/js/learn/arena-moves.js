@@ -59,7 +59,7 @@ export function initMoves(BF) {
       }
     }
   }
-  // 激光：一道光柱从植物射过去，一直到射程尽头；这条线上的僵尸都挨打（飞的也算）
+  // 激光：一道光柱从植物射过去，一直到射程尽头；这条线上的怪物都挨打（飞的也算）
   function laserShot(s) {
     // 12-19 第 2 轮盘点：5 株激光豆以前只差颜色。阳光豆照旧；太阳炮先蓄力再轰粗光柱；银河豆打出星河漩涡；星星豆一串星星连珠；彩虹豆打中第一只后棱镜分三道彩光
     const lk = s.p?.key;
@@ -122,7 +122,7 @@ export function initMoves(BF) {
       }
     }
   }
-  // 银河豆：一道细紫光点到目标身上，那里转起一个星河漩涡，把同一条路上附近的僵尸吸过去，转完炸开（炸到的都挨）
+  // 银河豆：一道细紫光点到目标身上，那里转起一个星河漩涡，把同一条路上附近的怪物吸过去，转完炸开（炸到的都挨）
   function vortexShot(s) {
     const [tx, ty0] = zPos(s.target); const ty = ty0 - BF.unit * 0.04; const gk = s.big ? 1.5 : 1;
     lasers.push({ x1: s.x, y1: s.y, x2: tx, y2: ty, w: BF.unit * 0.016, t: 0, dur: 220, col: LASER_COL.galaxy_pea, fork: true });
@@ -307,7 +307,7 @@ export function initMoves(BF) {
     spore_pea: 1.5, rocket: 0.75, crystal_shroom: 1.15, archmage: 0.75, lantern: 0.65, duo_kumquat: 1.3, duo_roast_yam: 1.1 };
   // ---- 12-22 觉醒后自己的普攻（一株一种，先做 6 株样板；没写的用原来的打法）----
   const MV_AW = {
-    ice_pea: (p, st, R, z, px, py, frz) => { // 冰龙珠：穿过 2 只，飞过的地方留一条冰道
+    ice_pea: (p, st, R, z, px, py, frz) => { // 冰龙弹：穿过 2 只，飞过的地方留一条冰道
       mvFly(p, 'ice', px, py - BF.unit * 0.08, z, { v: 0.0012, turn: 0.004, pierce: true, maxHit: 2, life: 1300, img: 'fx_snowball_shot', alt: 'fx_el_ice_shot', sz: 0.12, rot: true, trail: true, dmg: st.dmg * 0.72, frz, onHit: EL_ON.ice, step: 0.06,
         drop: (m) => { const n = zones.filter((q) => q.kind === 'ice' && q.p === p); if (n.length < 6) zones.push({ kind: 'ice', x: m.x, y: m.y + BF.unit * 0.06, r: BF.unit * 0.045, t: 0, dur: 1300, p, tick: 0, slow: 0.25 }); } });
     },
@@ -325,7 +325,7 @@ export function initMoves(BF) {
   };
   // 火龙觉醒：嘴里的火烧到以后，再从烧到的地方顺着路拐弯烧过去（arena.js 的 singes 等火飞到才调）
   function awFlame(p, st, z) { mvPath(p, 'fire', z, { style: 'flame', back: 0, len: 0.42, v: 0.0008, sz: 0.1, dmg: st.dmg * 0.45, onHit: EL_ON.fire }); }
-  // 太阳神花觉醒：阳光柱落下后跟着那只僵尸走 2.4 秒，它倒下了就去找旁边的
+  // 太阳神花觉醒：阳光柱落下后跟着那只怪物走 2.4 秒，它倒下了就去找旁边的
   function sunFollow(p, z, dmg) { const [x, y] = zPos(z); mv({ type: 'follow', p, el: 'light', z, x, y, dur: 2400, dmg, tick: 0 }); }
   // 派兵的双生植物（雷电莲藕、臭臭魔芋）自己不打，换它们的副招
   const MV_ALT = {
@@ -587,7 +587,7 @@ export function initMoves(BF) {
     }
   }
   function ignite(z, dps, p) { z.dot = { dps: Math.max(z.dot && BF.clock < z.dot.until ? z.dot.dps : 0, dps), until: BF.clock + 1500, p, fire: true }; }
-  // 爆米花龙：被它烧死的僵尸砰地炸开，溅到旁边（连着炸最多 2 层）
+  // 爆米花龙：被它烧死的怪物砰地炸开，溅到旁边（连着炸最多 2 层）
   let popDepth = 0;
   function popBurst(z, p) {
     if (popDepth > 1) return;
@@ -596,7 +596,7 @@ export function initMoves(BF) {
     for (const o of zombies) if (o !== z && !o.dead && o.dist > 0 && Math.hypot(zPos(o)[0] - x, zPos(o)[1] - y) <= BF.unit * 0.1) hurt(o, statOf(p).dmg * 2, p, false, { area: true });
     popDepth--;
   }
-  // 流星雨：挑僵尸最挤的 3 个地方（不够就重复），一颗颗从右上斜着落下来
+  // 流星雨：挑怪物最挤的 3 个地方（不够就重复），一颗颗从右上斜着落下来
   function meteorRain(p, st2, inRange, frz) {
     const pts = [];
     const ranked = inRange.map((z) => { const [x, y] = zPos(z); return { z, x, y, n: inRange.filter((o) => Math.hypot(zPos(o)[0] - x, zPos(o)[1] - y) <= BF.unit * 0.1).length }; }).sort((a, b) => b.n - a.n);
@@ -613,7 +613,7 @@ export function initMoves(BF) {
     puffs.push({ x: s.x, y: s.y, r: BF.unit * 0.03, t: 0, dur: 300, col: '#ffccbc' });
   }
   function rocketFxAct(ms) {
-    // 凤凰火羽：从植物头顶弯着飞向那只僵尸（僵尸在走，终点每帧跟着它），到了才结算
+    // 凤凰火羽：从植物头顶弯着飞向那只怪物（怪物在走，终点每帧跟着它），到了才结算
     for (let i = feathers.length - 1; i >= 0; i--) {
       const f = feathers[i]; f.t += ms; if (f.t < 0) continue;
       if (f.z && !f.z.dead && f.z.dist > 0) { const [zx, zy] = zPos(f.z); f.tx = zx; f.ty = zy - BF.unit * 0.04; }
@@ -675,7 +675,7 @@ export function initMoves(BF) {
   }
   // 流星、追踪弹、竹笋（画在上层）
   function drawRocketFx() {
-    // 菠萝炸弹：粘在僵尸身上的那颗（画在僵尸上面），越到最后跳得越快、越红
+    // 菠萝炸弹：粘在怪物身上的那颗（画在怪物上面），越到最后跳得越快、越红
     for (const d of dangers) {
       const bi = d.img && !d.done && sprite(d.img); if (!bi) continue;
       const k = Math.min(1, d.t / d.dur); const bw = BF.unit * 0.085; const bh = bw * (bi.height / bi.width); const jb = Math.abs(Math.sin(performance.now() / (170 - 120 * k))) * BF.unit * 0.012;
@@ -724,12 +724,12 @@ export function initMoves(BF) {
     }
     gears.push({ p: s.p, img: 'fx_star_bolt', gk: GIANT_FX[glOf(s.p)], sx: s.x, sy: s.y, ang: Math.atan2(ty - BF.unit * 0.04 - s.y, tx - s.x), R: s.rng * 1.05, t: 0, dur: 1000, w: BF.unit * 0.055 * GIANT_FX[glOf(s.p)], out: new Set(), back: new Set(), tgt: s.target, go: (z) => { hurt(z, s.dmg, s.p, false); z.jolt = BF.clock; } });
   }
-  // 雷球：一颗雷球直直穿过去，碰到的僵尸（飞的也算）各打一次、麻 0.25 秒
+  // 雷球：一颗雷球直直穿过去，碰到的怪物（飞的也算）各打一次、麻 0.25 秒
   function orbShot(s) {
     const [tx, ty] = zPos(s.target); const an = Math.atan2(ty - BF.unit * 0.04 - s.y, tx - s.x);
     orbs.push({ gk: GIANT_FX[glOf(s.p)], x: s.x, y: s.y, an, left: s.rng * 1.15, hit: new Set(), dmg: s.dmg, p: s.p, frz: s.frz });
   }
-  // 花瓣风暴：在目标附近僵尸最多的地方卷一阵旋风，1.2 秒里打 3 下；一株只有一阵（新的来了旧的收掉）
+  // 花瓣风暴：在目标附近怪物最多的地方卷一阵旋风，1.2 秒里打 3 下；一株只有一阵（新的来了旧的收掉）
   function petalShot(s) {
     if (s.p?.key === 'sakura_samurai') { // 12-19 樱花武士：一刀斩下去，刀光一闪带起花瓣，砍中目标和它旁边的（以前和樱花精灵一样卷花瓣旋风）
       const z = s.target; const [tx, ty0] = zPos(z); const ty = ty0 - BF.unit * 0.05; const gk = GIANT_FX[glOf(s.p)];
@@ -768,7 +768,7 @@ export function initMoves(BF) {
   function skyStrike(s) {
     const z = s.target; const cm = modOf(s.p.key); const gl = glOf(s.p); const big = thunderProc(s); if (big) faHit('thunder');
     const fall = Math.min(1, 0.6 + 0.15 * (cm.cfall || 0)); const [tx, ty0] = zPos(z);
-    // 12-19 晚：先在头顶聚一朵小雷云（SKY_PRE 毫秒，跟着僵尸走），劈下来那一刻才算伤害（以前雷还没长出来数字就先跳了）
+    // 12-19 晚：先在头顶聚一朵小雷云（SKY_PRE 毫秒，跟着怪物走），劈下来那一刻才算伤害（以前雷还没长出来数字就先跳了）
     skyBolts.push({ x: tx, y: ty0, z, t: -SKY_PRE, dur: 420, w: BF.unit * 0.1 * GIANT_FX[gl] * (big ? 1.5 : 1), big, fn: (b) => {
       if (!z.dead && z.dist > 0) { hurt(z, s.dmg * (big ? 1.6 : 1), s.p, false, { freeze: s.frz }); z.jolt = BF.clock; }
       fx.shake(big ? 3 : 1.5, 110);
@@ -778,7 +778,7 @@ export function initMoves(BF) {
       });
     } });
   }
-  // 计时豆 · 定时雷：僵尸头上先挂一个滴答响的闹钟圈，0.9 秒后一道粗雷劈下来，旁边的也挨
+  // 计时豆 · 定时雷：怪物头上先挂一个滴答响的闹钟圈，0.9 秒后一道粗雷劈下来，旁边的也挨
   function alarmShot(s) {
     const big = thunderProc(s); if (big) faHit('thunder'); const cm = modOf(s.p.key);
     alarms.push({ z: s.target, p: s.p, t: 0, dur: 900, dmg: s.dmg * 2.2 * (big ? 1.4 : 1), side: s.dmg * Math.min(1, 0.6 + 0.15 * (cm.cfall || 0)), r: BF.unit * (0.1 + 0.02 * (s.bounce || 0)) * (big ? 1.4 : 1), gl: glOf(s.p), frz: s.frz });
@@ -922,7 +922,7 @@ export function initMoves(BF) {
     fx.burst(tx, hy, col, 7, 0.34);
   }
 
-  // 让僵尸变慢：k 是减掉的速度比例；还在减速中就取更强的那个
+  // 让怪物变慢：k 是减掉的速度比例；还在减速中就取更强的那个
   function chill(z, k, ms, now) {
     if (z.cold) return; // 抗冰
     z.slowK = now < z.slowUntil ? Math.max(z.slowK || 0, k) : k;

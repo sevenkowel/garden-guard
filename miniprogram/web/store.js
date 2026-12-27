@@ -742,7 +742,7 @@ export function arenaBoard(week = arenaWeek()) {
   return kids().map((k) => { const l = derive(k.id).lessons.find((x) => x.arena && x.week === week); return l ? { kid: k.id, name: k.nickname, correct: l.correct, total: l.total, rate: l.total ? l.correct / l.total : 0, streak: l.streak || 0, ts: l.ts } : null; })
     .filter(Boolean).sort((a, b) => b.rate - a.rate || b.streak - a.streak || a.ts - b.ts);
 }
-// 错题巨尸：每周六、日出现；血 = 这周进错题本的题数（MBOSS.minHp～maxHp，不够 minHp 道就不出来）；每答对一道错题打掉 1 格
+// 错题大王：每周六、日出现；血 = 这周进错题本的题数（MBOSS.minHp～maxHp，不够 minHp 道就不出来）；每答对一道错题打掉 1 格
 export function mbossState(kid = currentKid()) {
   const d = derive(kid); const week = weekStart(d.day);
   const dow = (new Date(`${d.day}T12:00:00`).getDay() + 6) % 7; // 0 = 周一
@@ -754,9 +754,9 @@ export function mbossState(kid = currentKid()) {
 }
 export function hitMBoss(hits) {
   const st = mbossState(); if (!st.open || st.beaten || hits <= 0) return null;
-  addEvent({ type: 'mboss', week: st.week, hits, label: `错题巨尸：打掉 ${hits} 格`, sun: 0 });
+  addEvent({ type: 'mboss', week: st.week, hits, label: `错题大王：打掉 ${hits} 格`, sun: 0 });
   if (st.hits + hits >= st.hp) {
-    return addEvent({ type: 'lesson', side: true, mbossWin: st.week, unit: 'mboss', name: '打倒错题巨尸', label: '课堂：打倒错题巨尸', cat: 'study', correct: 0, total: 0, sun: 0, practice: true,
+    return addEvent({ type: 'lesson', side: true, mbossWin: st.week, unit: 'mboss', name: '打倒错题大王', label: '课堂：打倒错题大王', cat: 'study', correct: 0, total: 0, sun: 0, practice: true,
       wild: MBOSS.wild, seeds: { [SUBJ_SEED.math]: MBOSS.seeds } });
   }
   return null;
@@ -1215,7 +1215,7 @@ export function perkOfSkin(sk) {
   if (sk.theme) return { skin: sk, crit: 0, raid: 0, rarityRaid: 0, soul: 0, skill: null, skillDef: null, theme: sk.theme, themeDef: sk.themeDef || SKIN_THEMES[sk.theme] || null }; // 12-26 新皮肤：不加数字，只有主题的本事
   const r = SKIN_RARITY_PERK[sk.rarity] || SKIN_RARITY_PERK.普通;
   const skill = SKIN_SKILLS[sk.series] ? sk.series : null;
-  // 夜袭的系列加成：斗罗按魂环算，葫芦娃 +3
+  // 夜袭的系列加成：光环森林按光环算，藤架人家 +3
   const soul = skill === 'soul' ? (SOUL_POWER[sk.key] || 2) : skill === 'gourd' ? 3 : 0;
   return { skin: sk, crit: r.crit, raid: r.raid + soul, rarityRaid: r.raid, soul, skill, skillDef: skill ? SKIN_SKILLS[skill] : null };
 }
@@ -2124,7 +2124,7 @@ function compute(kid, today, all, soft) {
   const gquizzes = []; // 游戏里答的题（对战、冒险、地下城、棋局）
   const studyLog = []; // 课堂练习 + 游戏答题，按时间排（排复习间隔用）
   const arenas = []; // 兄弟知识擂台（每周一次）
-  const mbossHits = []; // 错题巨尸（每周一只）
+  const mbossHits = []; // 错题大王（每周一只）
   const mguides = new Set(); // 跟数数博士学完难点讲解的单元
   const quizzes = []; // 对战前答题
   const dgEvents = []; // 地下城、爬塔的所有记录（按时间）
@@ -2832,7 +2832,7 @@ function compute(kid, today, all, soft) {
           }
           continue;
         }
-        if (l.sprint || l.side) continue; // 口算冲刺、擂台、错题巨尸不算哪个单元的
+        if (l.sprint || l.side) continue; // 口算冲刺、擂台、错题大王不算哪个单元的
         // 小节课的折算分只管奖励。不会因为看过讲解而提高正确率、延后复习或拿星。
         if (l.cls) {
           const u = touch(l.unit, l.day, 0, 0);

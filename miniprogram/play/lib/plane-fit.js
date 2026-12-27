@@ -1,5 +1,5 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-// 飞机大战的装备（12-26）：飞机、主炮、僚机、配件的名单。怎么得到、怎么升级在 gear.js（几个游戏共用），界面在 hangar.js，打的时候在 plane.js
+// 花园飞行队的装备（12-26）：飞机、主炮、僚机、配件的名单。怎么得到、怎么升级在 gear.js（几个游戏共用），界面在 hangar.js，打的时候在 plane.js
 
 // hp 几颗心，rate 开火间隔的倍数，dmg 伤害倍数，body 身子多大（小的好躲），cost 几张图纸；bot 变形以后的样子（codex 画的 plane_bot<几> 到了就用它）和用哪种炮
 export const PLANES = [
@@ -52,7 +52,7 @@ export const upCost = (id, lv) => ({ p: 6 + lv * 3, g: 6 + lv * 4, w: 5 + lv * 4
 export const cellOf = (g) => g.cell ?? Number(g.id.slice(1)); // plane_shot 第几格
 
 export const PLANE = {
-  code: 'pl', name: '飞机大战', room: '机库', start: { p: 'p0', g: 'g0', w: '' }, get: '造', part: '零件在打飞机的时候捡',
+  code: 'pl', name: '花园飞行队', room: '机库', start: { p: 'p0', g: 'g0', w: '' }, get: '造', part: '零件在打飞机的时候捡',
   kinds: [{ k: 'p', n: '飞机', list: PLANES, max: 10, up: (l) => upCost('p', l) }, { k: 'g', n: '主炮', list: GUNS, max: 6, up: (l) => upCost('g', l) }, { k: 'w', n: '僚机', list: WINGS, max: 6, up: (l) => upCost('w', l), none: true }, { k: 'm', n: '配件', list: MODS, once: true }],
   more: (o, l) => [`绝招：${o.sk}`, l >= BOT_LV ? `能变形：${o.bot.n}` : `升到 ${BOT_LV} 级会变形：${o.bot.n}`],
   std: (lv) => { const g = GUNS.filter((x) => x.need < lv).pop(); const p = lv < 26 ? 'p0' : 'p5'; const L = { [p]: Math.max(3, Math.min(9, 1 + Math.floor(lv / 6))), [g.id]: Math.min(6, 1 + Math.floor(lv / 9)), w0: Math.min(6, 1 + Math.floor(lv / 10)) }; return { fit: { p, g: g.id, w: lv > 2 ? 'w0' : '' }, own: [p, g.id, ...MODS.filter((_, i) => lv > 6 + i * 7).map((x) => x.id)], L }; },

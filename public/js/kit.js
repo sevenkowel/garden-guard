@@ -46,7 +46,7 @@ export function cardTile(k, d, opts = {}) {
 export const qCard = (k, size = 60, cls = '', extra = '') => { const lk = lookOf(k); return `<span class="ck rq-${rqOf(k)} qk ${cls}">${cardFace(rqOf(k), plantSvg(k, size, false, lk.skin), cardName(lk.name), extra, null, /chs-ck/.test(cls), lk.th)}</span>`; };
 
 // 小卡片上的名字（12-23）：五个字的塞不下，以前把字缩到 7 像素，孩子看不清；现在小卡上用四个字的短名，点开还是全名
-const SHORT = { 金好习惯花: '金习惯花', 火龙果卫士: '火龙卫士', 极品平安果: '极品平安', 全家福石榴: '全家石榴', 教练西兰花: '西兰教练', 打鸣鸡冠花: '打鸣鸡冠', 宇宙机枪豆: '宇宙机枪', 孢子几维鸟: '几维鸟',
+const SHORT = { 金好习惯花: '金习惯花', 火龙果卫士: '火龙卫士', 极品平安果: '极品平安', 全家福石榴: '全家石榴', 教练西兰花: '西兰教练', 打鸣鸡冠花: '打鸣鸡冠', 宇宙连珠豆: '宇宙连珠', 孢子几维鸟: '几维鸟',
   高个胡萝卜: '高个萝卜', 菠萝蜜坦克: '菠萝坦克', 羊肚菌巫师: '羊肚巫师', 蹦蹦哈密瓜: '蹦蹦蜜瓜', 酸酸糖葫芦: '酸酸葫芦', 白雪毒苹果: '白雪苹果', 雷毒百香果: '雷毒百香' };
 export const cardName = (n) => SHORT[n] || n;
 

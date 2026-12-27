@@ -1,5 +1,5 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-// 雪球兄弟的五个大 Boss（12-26）：第 10、20…50 关各一个，名单在 bosses.js
+// 滚滚雪球的五个大 Boss（12-26）：第 10、20…50 关各一个，名单在 bosses.js
 //   推大雪球撞它；它冲过头、砸下来以后头上冒星星，这时候撞伤害翻倍。场上小怪少了它会自己叫，雪球就从小怪来
 //   招：jump 跳起来砸 · snow 抛三个冰球 · dash 贴着地冲，跳到台子上躲 · rock 掉石头，看圈 · fire 两团火平着飞 · drop 飞着的俯冲下来，趴一会儿
 import { FX, W, soft } from './kit.js';

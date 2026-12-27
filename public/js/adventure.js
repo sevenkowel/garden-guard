@@ -1,7 +1,7 @@
 // 冒险地图：3 个世界 × 10 关
 // 玩法：开合跳发射豌豆、深蹲发射坚果炮、举手挥臂扔星星镖；
-// 铁桶 / 潜水僵尸只怕深蹲，气球 / 蝙蝠僵尸只怕举手——孩子要看僵尸换动作
-// 房子有 5 颗心，僵尸啃到家门口会扣心；剩的心越多星星越多
+// 铁桶 / 咕噜怪只怕深蹲，气球 / 扑翅怪只怕举手——孩子要看怪物换动作
+// 房子有 5 颗心，怪物啃到家门口会扣心；剩的心越多星星越多
 
 import { LEVELS, WORLDS, ZTYPES, MOVES, PLANTS, plantDamage, BOSS_SKILL_TEXT, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, ADV_MODES, ADV_MODE_KEYS, advTarget, advChallenge, ADV_STAR_TEXT, modeLevel, worldLook, advArt, BASE_Z, ADV_WIDE } from './data.js';
 import * as S from './store.js';
@@ -24,7 +24,7 @@ export const BOSS_PHASES = { giant: [null], batking: ['arms', 'jack'], kraken: [
 
 // ---------- 难度换算 ----------
 // 血量用「下」算：普通一发打掉 1，深蹲打铁桶 / 潜水 / Boss 打掉 2，暴击再 ×1.5。
-// 每关大约要做 advTarget 个动作（和植物等级无关）。每只僵尸最多约 5.5 下，多出来的动作用多出僵尸来补；
+// 每关大约要做 advTarget 个动作（和植物等级无关）。每只怪物最多约 5.5 下，多出来的动作用多出怪物来补；
 // 出怪间隔、走路速度按「打倒一只要几秒」算（开合跳 1 秒、举手 1.25 秒、深蹲 1.6 秒），保证按正常节奏做得过来。
 // 这些系数是用离线模拟调出来的：普通难度一般节奏全部能过，困难要做得快一点，噩梦后两个世界很难
 const SQUAT_WEAK = new Set(['bucket', 'diver']);
@@ -64,7 +64,7 @@ export function levelScale(lv, mode = 'normal') {
   lv = modeLevel(lv, mode); if (lv.mode) return newScale(lv, mode);
   const M = ADV_MODES[mode] || ADV_MODES.normal;
   const target = advTarget(lv, mode);
-  // 僵尸数量：动作量多了就按比例多出几只（Boss 关里 Boss 大约占四成动作）
+  // 怪物数量：动作量多了就按比例多出几只（Boss 关里 Boss 大约占四成动作）
   const count0 = lv.waves.reduce((a, [, n]) => a + n, 0);
   const k = Math.max(1, (target * (lv.boss ? 0.6 : 1)) / (count0 * PER_ZOMBIE));
   const waves = lv.waves.map(([t, n]) => [t, Math.max(1, Math.round(n * k))]);
@@ -228,7 +228,7 @@ function advBgHtml(key, landscape) {
     : Array.from({ length: 4 }, () => `<img class="wm-bgt" src="${src}" alt="" draggable="false">`).join('')}</div>`;
 }
 
-// 这一关第一次出现的僵尸（按全部关卡的顺序，前面的关都没出现过）：关卡点上挂一个小头像
+// 这一关第一次出现的怪物（按全部关卡的顺序，前面的关都没出现过）：关卡点上挂一个小头像
 const newZs = {};
 function newZombieOf(l, mode = 'normal') {
   let newZ = newZs[mode];

@@ -57,7 +57,7 @@ const plants = Object.entries(D.PLANTS).filter(([k]) => has.has(`plants/${k}.web
 });
 const foes = []; const foe = (id, name, group, imgs, note = '') => { imgs = imgs.filter((x) => x && has.has(x)); if (imgs.length && !foes.some((f) => f.id === id)) foes.push({ id, name, group, imgs, note }); };
 const ab = (n) => [`zombies/${n}_a.webp`, `zombies/${n}_b.webp`];
-for (const [k, z] of Object.entries(D.ZTYPES)) if (!z.mode) foe(k, z.name, '花园僵尸', [`battle/zombie_${k}.webp`, `zombies/zombie_${k}.webp`]);
+for (const [k, z] of Object.entries(D.ZTYPES)) if (!z.mode) foe(k, z.name, '花园怪物', [`battle/zombie_${k}.webp`, `zombies/zombie_${k}.webp`]);
 for (const [k, a] of Object.entries(D.ADV2)) {
   const g = k.startsWith('hard') ? '冒险 · 困难' : '冒险 · 噩梦';
   for (const t of a.z.split(' ')) foe(t, D.ZTYPES[t].name, g, ab(`mon_${t}`), a.name); foe(a.boss, a.bossName, g, ab(`boss_${a.boss}`), `${a.name} · Boss`);

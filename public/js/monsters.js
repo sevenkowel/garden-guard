@@ -1,10 +1,10 @@
 // 公共怪物库（2026-12-01）：地下城、爬塔、棋局的小怪和 Boss 统一登记，每日对战 / 夜袭也从这里换样子，收藏页的图鉴也读这里
 // 纯数据（不碰页面、不碰存储），store.js 和画面都能用
 import { THEMES } from './dgcore.js';
-import { mobKeyOf, ART_PENDING, artReady } from './foes.js';
+import { mobKeyOf, ART_PENDING, artReady, ownName } from './foes.js';
 
 // 地下城 / 棋局的小怪：key 是图名去掉 mob_（/sprites/dungeon/mob_{key}.webp）
-// arch：在每日对战里像哪类僵尸 —— walk 普通（normal）、tough 硬壳（cone / bucket）、fast 快跑（pole）、fly 会飞（balloon / bat）
+// arch：在每日对战里像哪类怪物 —— walk 普通（normal）、tough 硬壳（cone / bucket）、fast 快跑（pole）、fly 会飞（balloon / bat）
 const ARCH = {
   cellar_potato: 'walk', cellar_rat: 'fast', mush_spore: 'walk', mush_bat: 'fly', ice_penguin: 'fast',
   ice_snowman: 'tough', lava_cactus: 'tough', lava_chili: 'fast', castle_knight: 'tough', castle_jester: 'walk',
@@ -21,7 +21,7 @@ const ARCH = {
 // 12-13：每日对战每张地图的 2 只「地头怪」（只在这张图出）。lane：地上走的走第几条路（会飞的不管路，从天上来）
 // 图在 /sprites/dungeon/mob_{key}.webp；没到之前不出场（allmobs 测试时借一张旧图）
 export const LOCAL_MOBS = {
-  meadow: [['meadow_squirrel', '松鼠僵尸'], ['meadow_stump', '树桩怪']],
+  meadow: [['meadow_squirrel', '松鼠怪'], ['meadow_stump', '树桩怪']],
   farm: [['farm_mole', '偷菜鼹鼠'], ['farm_cabbage', '卷心菜头']],
   river: [['volcano_ember', '火苗精'], ['volcano_turtle', '熔岩龟']],
   orchard: [['orchard_worm', '苹果虫'], ['orchard_hornet', '大马蜂']],
@@ -36,14 +36,14 @@ const localImg = (key) => (ART_PENDING.has(key) ? `${TEST_IMG}?as=${key}` : `/sp
 export const MOBS = Object.fromEntries([
   ...THEMES.flatMap((t) => t.mobs.map(([name, img]) => {
     const key = mobKeyOf(img);
-    return [key, { key, name, img, theme: t.key, arch: ARCH[key] || 'walk' }];
+    return [key, { key, name: ownName(name), img, theme: t.key, arch: ARCH[key] || 'walk' }];
   })),
   ...Object.entries(LOCAL_MOBS).flatMap(([map, list]) => list.filter(([key]) => artReady(key)).map(([key, name]) => [key, { key, name, img: localImg(key), map, arch: ARCH[key] || 'walk' }])),
 ]);
-// 5 个地下城 Boss（棋局最后一回合的僵尸皇帝就是王城的 Boss）
-export const MOB_BOSSES = Object.fromEntries(THEMES.map((t) => [t.key, { key: t.key, name: t.boss[0], img: t.boss[1], theme: t.key, themeName: t.name }]));
+// 5 个地下城 Boss（棋局最后一回合的怪物皇帝就是王城的 Boss）
+export const MOB_BOSSES = Object.fromEntries(THEMES.map((t) => [t.key, { key: t.key, name: ownName(t.boss[0]), img: t.boss[1], theme: t.key, themeName: ownName(t.name) }]));
 
-// 每日对战的僵尸类型 → 类别
+// 每日对战的怪物类型 → 类别
 // 冒险里的游泳圈 / 潜水 / 分身也在这里登记（打击感按类别走路，feel.js）
 export const ZARCH = { normal: 'walk', cone: 'tough', bucket: 'tough', pole: 'fast', balloon: 'fly', bat: 'fly', duck: 'walk', diver: 'tough', clone: 'fly' };
 
@@ -60,11 +60,11 @@ const MAP_MOBS0 = {
   night: ['castle_knight', 'castle_jester', 'mush_bat', 'castle_hound', 'castle_mage', 'castle_gargoyle', 'castle_drummer'],
 };
 export const MAP_MOBS = Object.fromEntries(Object.entries(MAP_MOBS0).map(([k, l]) => [k, [...l.filter((m) => MOBS[m]), ...(LOCAL_MOBS[k] || []).map(([m]) => m).filter((m) => MOBS[m])]]));
-// 每张地图的 Boss 样子（没写的用原来的终极僵尸王）
+// 每张地图的 Boss 样子（没写的用原来的捣蛋大王）
 // 12-13：蘑菇地图原来写成 'mush'，和 THEMES 的 key（mushroom）对不上，Boss 没有名字和自己的图
 export const MAP_BOSS = { farm: 'cellar', mushroom: 'mushroom', snow: 'ice', orchard: 'lava', night: 'castle' };
 
-// 这只僵尸长什么样：有一半机会换成这张图的主题怪（同一类，比如快跑的撑杆僵尸换成偷萝卜鼠）；返回小怪 key 或 null（用原来的样子）
+// 这只怪物长什么样：有一半机会换成这张图的主题怪（同一类，比如快跑的蹦高怪换成偷萝卜鼠）；返回小怪 key 或 null（用原来的样子）
 // 12-13：地头怪（LOCAL_LANE 里写了路的）只在自己那条路出；pi 是这只要走的路，np 是这张图有几条路
 export function lookFor(map, type, rnd = Math.random, pi = 0, np = 1) {
   const arch = ZARCH[type];
@@ -73,7 +73,7 @@ export function lookFor(map, type, rnd = Math.random, pi = 0, np = 1) {
   return pool[Math.floor(rnd() * pool.length)];
 }
 
-// 棋局第 r 回合打的僵尸是哪个地下城主题的（chesscore.js 的 zombieWave 同一个算法）
+// 棋局第 r 回合打的怪物是哪个地下城主题的（chesscore.js 的 zombieWave 同一个算法）
 export const chessThemeIdx = (round) => Math.min(THEMES.length - 1, Math.floor((round - 1) / 2));
 // 爬塔第 f 层是哪个主题（learn/dgrun.js 同一个算法）
 export const towerThemeIdx = (floor) => Math.min(THEMES.length - 1, Math.floor((floor - 1) / 20));

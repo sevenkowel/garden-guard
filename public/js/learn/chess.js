@@ -290,7 +290,7 @@ function openChessBody(after) {
   // 打的时候棋子的位置（棋盘的百分比）：篱笆下面的行要多挪 0.4 行
   // 2026-12-03：去掉中间那条篱笆（孩子看着像空出来一行），对面 4 排和我方 4 排直接挨着
   const FENCE = 0; const ROWU = CH.rows + FENCE;
-  // 一格多大（宽、高里小的那个）：棋子、僵尸、底座都按它算宽度（小程序里图片只能按宽度定尺寸，用高度百分比会显示不出来）
+  // 一格多大（宽、高里小的那个）：棋子、怪物、底座都按它算宽度（小程序里图片只能按宽度定尺寸，用高度百分比会显示不出来）
   // 量中间那块 .chs-stage（小程序会量它，量到后发 resize），棋盘宽 = 它减左右边距，高 = 它减上下边距，但不超过宽 × 1.28
   let cu = Math.round(Math.min((window.innerWidth - 16) / CH.cols, (window.innerHeight * 0.45) / ROWU)); // 小程序真机上没有全局的 innerWidth，要写 window.innerWidth
   const fitBoard = () => {
@@ -358,7 +358,7 @@ function openChessBody(after) {
     } else {
       const tip = game.onBench.length && game.onBoard.length < game.lv ? '把备战区的卡拖到棋盘上，它就上场了'
         : game.onBoard.length ? '拖动换位置；拖到下面的商店就是卖掉' : '点下面商店里的卡就能买，会自己上场';
-      // 这波有没见过的本事：写在这一条里（12-23，以前是开战前弹框）；僵尸皇帝那回合这里是「答题削弱」
+      // 这波有没见过的本事：写在这一条里（12-23，以前是开战前弹框）；怪物皇帝那回合这里是「答题削弱」
       const nf = foe.kind !== 'ghost' ? freshFoes(foe.units.flatMap(foeKeys), 'chess')[0] : null; const nb = nf && foeBadge(nf, 'chess');
       info = foe.kind === 'boss' && S.mathOn() && !foe.quizDone ? '<div class="chs-trayhd chs-infob sel"><span class="chs-th-m"><b>皇帝血很厚</b><small>想答题就答：对 1 道，它少四分之一血</small></span><button class="chs-sell" data-cx="bossq">答 2 题</button></div>'
         : nb ? `<div class="chs-trayhd chs-infob sel"><span class="chs-th-art">${nb.img ? `<img src="${nb.img}" width="30" height="30" alt="">` : ''}</span><span class="chs-th-m"><b>新本事：${esc(nb.name)}</b><small>${esc(nb.desc)}</small></span></div>`
@@ -416,9 +416,9 @@ function openChessBody(after) {
         <div class="chs-augl">${game.augChoices.map(augCard).join('')}</div></div></div>`;
     }
     if (phase === 'result' && lastRes) {
-      // 回合结算条：金色 / 灰色缎带写赢了输了（以前是圆圈印章里一个字），输了心碎一下，打赢僵尸的掉落，下回合的金币一项项列出来
+      // 回合结算条：金色 / 灰色缎带写赢了输了（以前是圆圈印章里一个字），输了心碎一下，打赢怪物的掉落，下回合的金币一项项列出来
       const r = lastRes;
-      const loot = r.loot ? `<div class="chs-loot">${uiIcon('gift', 22)}<span>僵尸掉落：</span>${r.loot.gold ? `${artIcon('ui_coin_game', 'coins', 20)}<b>+${r.loot.gold}</b>` : `${plantArt(r.loot.card, 30)}<b>${esc(PLANTS[r.loot.card].name)}</b><small>放进备战区了</small>`}</div>` : '';
+      const loot = r.loot ? `<div class="chs-loot">${uiIcon('gift', 22)}<span>怪物掉落：</span>${r.loot.gold ? `${artIcon('ui_coin_game', 'coins', 20)}<b>+${r.loot.gold}</b>` : `${plantArt(r.loot.card, 30)}<b>${esc(PLANTS[r.loot.card].name)}</b><small>放进备战区了</small>`}</div>` : '';
       const parts = [`基础 ${r.base}`, r.streak ? '赢了 +1' : '', r.interest ? `利息 +${r.interest}` : '', r.lose ? `连输安慰 +${r.lose}` : '', r.aug ? `摇钱树 +${r.aug}` : ''].filter(Boolean).join(' · ');
       return `<div class="chs-ov"><div class="chs-box chs-rbox ${r.win ? 'win' : 'lose'}">
         <span class="chs-rrib ${r.win ? 'win' : 'lose'}"><img src="/sprites/dungeon/${r.win ? 'ui_victory_banner' : 'ui_defeat_banner'}.webp" alt="" draggable="false"><b>${r.win ? '赢了！' : '输了'}</b></span>
@@ -453,10 +453,10 @@ function openChessBody(after) {
   // 12-15：已经离开棋局（close）就什么都不做。以前点了「开战」，皇帝的知识护盾题还在加载时离开了，
   // 题目照样弹出来，答完又在看不见的地方开打（还有打斗声、背景音乐）
   let closed = false;
-  // 僵尸皇帝那一回合：想答题就点（12-23 起不再开打前拦着），2 道学过的，每答对 1 道皇帝少四分之一的血
+  // 怪物皇帝那一回合：想答题就点（12-23 起不再开打前拦着），2 道学过的，每答对 1 道皇帝少四分之一的血
   const bossQuiz = () => {
     if (foe.quizDone || quizBusy) return; quizBusy = true;
-    learnQuiz(2).then((qs) => { quizBusy = false; if (closed || phase !== 'prep') return; runQuiz(qs, { title: '削弱僵尸皇帝', onDone: (q) => {
+    learnQuiz(2).then((qs) => { quizBusy = false; if (closed || phase !== 'prep') return; runQuiz(qs, { title: '削弱怪物皇帝', onDone: (q) => {
       if (closed || foe.quizDone || q.quit) return; foe.quizDone = true; const k = q.correct;
       if (k) for (const u of foe.units) if (u.boss) u.hp = Math.round(u.hp * (1 - 0.25 * k));
       toast(k ? `答对 ${k} 题：皇帝的血少了 ${k * 25}%！` : '这次没答对，皇帝还是满血', k ? 'badge' : ''); draw();
@@ -626,7 +626,7 @@ function openChessBody(after) {
     const st = u.maxHp ? u : unitStats(u);
     const keys = foeKeys(u);
     return `<div class="chs-ihd"><span class="chs-izimg"><img src="${u.img}" alt="" draggable="false"></span><div class="chs-ihm">
-        <b>${esc(u.name || '僵尸')}</b>
+        <b>${esc(u.name || '怪物')}</b>
         <span class="chs-ichips">${u.boss ? chip('Boss', 'e') : u.elite ? chip('精英', 'e') : ''}${chip(u.range > 1 ? '远程' : '近身', 'k')}${chip('对面的')}</span></div></div>
       ${statCells({ maxHp: st.maxHp || u.hp, atk: st.atk, cd: st.cd || 1200, range: st.range || 1 }, u.dead != null || u.id ? u : null)}
       ${keys.length ? `<div class="chs-ifoe">${keys.map((k) => { const fb = foeBadge(k, 'chess'); return fb ? `<div>${fb.img ? `<img src="${fb.img}" alt="" draggable="false">` : `<i style="background:${fb.color}">${fb.ch}</i>`}<span><b>${esc(fb.name)}</b><small>${esc(fb.desc)}</small></span></div>` : ''; }).join('')}</div>` : ''}
