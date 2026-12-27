@@ -36,7 +36,7 @@ const RAR = ['#e8e0d0', '#6fd36a', '#4aa8ff', '#c26bff', '#ffb02e'];
 
 export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = '', ease = 1, best = 0, drops, newbie = false, shopGoods, itemImg, itemText, balance = 0, man, onEnd }) {
   const root = document.createElement('div'); root.className = 'arena rd-arena da-arena'; root.innerHTML = '<canvas class="rd-cv da-cv" data-touch="1"></canvas>'; document.body.append(root); document.body.dataset.exercising = '1'; document.body.style.overflow = 'hidden';
-  const st = makeStage(root.querySelector('canvas'), { turn: false }); const { ctx, tx, rr } = st; const { pic, stand, shadow, pill, bar, fxf } = cvKit(st); st.start();
+  const st = makeStage(root.querySelector('canvas'), { turn: false }); const { ctx, tx, rr } = st; const { pic, stand, shadow, pill, bar, fxf, fxAll } = cvKit(st); st.start();
   const k = () => st.w / W; const HH = () => st.h / k(); const top = (() => { const c = capsule(); return c ? c.bottom / ((st.w || 390) / W) + 8 : 12; })();
   const g = new DgRun({ mode, theme, floor, hero, followers, hv, h: HH() || 860, top, drops, ease, best });
   const zoom = g.width / W;
@@ -64,6 +64,11 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   const bg = () => (mode === 'tower' ? `${DG}tower_arena.webp` : `${DG}dg_${g.theme.key}_arena.webp`); let bgm = ''; const music = () => { const b = g.room.k === 'boss' ? 'boss' : bgmFor('dungeon', g.theme.key); if (b !== bgm) { bgm = b; try { startBgm(b); } catch { /* 没有这首就算了 */ } } };
   const close = (over) => { if (shut) return; shut = true; st.stop(); stopMusic(); root.remove(); delete document.body.dataset.exercising; document.body.style.overflow = ''; onEnd?.({ ...g.got, over, cleared: !!g.cleared }); };
 
+  // 要先下好的（12-27）：这一间要出来的怪、一动手就看得见的特效；同一处别的怪、Boss 等露出来以后再下
+  const both = (u) => [u, poseB(u)].filter(Boolean); const soon = () => [...g.waves.flat(), ...g.spawns.map((o) => o.e), ...g.foes].flatMap((e) => both(e.img));
+  st.fresh(mode === 'tower' ? 'tower' : 'dg', { need: [...new Set([...soon(), ...pimg, ...pimgB, ...fxAll(['fx_dust', 'fx_poof', 'fx_impact', 'fx_slash', 'fx_sun_hit', ...new Set(Object.values(SHOT).map((s) => s.i))])])].filter((u) => typeof u === 'string') });
+  st.later([...(g.theme.mobs || []), g.theme.boss].filter(Boolean).flatMap((m) => both(m[1])));
+
   // ---------- 规则那边发生了什么 → 特效和声音 ----------
   function events() {
     for (const e of g.ev) {
@@ -71,7 +76,7 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
     } g.ev.length = 0;
   }
   const EV = {
-    room(e) { fade = 420; joy = null; mobs.clear(); g.move(0, 0); music(); trail = []; if (mode === 'tower') { const r = TOWER_RULES[e.rule]; say(`第 ${g.floor} 层`, r ? `${r.name}：${r.sub}` : '', r ? 2300 : 1300); } else say({ fight: `第 ${g.floor} 层`, elite: '精英来了', boss: '', camp: '营火旁歇一会儿', shop: '商人', quiz: '知识石碑' }[g.room.k], g.room.k === 'fight' ? `第 ${g.rm + 1} 间` : ''); if (g.room.k === 'quiz') startQuiz(); if (g.room.k === 'shop') shop = { goods: shopGoods(g.L) }; },
+    room(e) { fade = 420; soon().forEach((u) => st.img(u)); joy = null; mobs.clear(); g.move(0, 0); music(); trail = []; if (mode === 'tower') { const r = TOWER_RULES[e.rule]; say(`第 ${g.floor} 层`, r ? `${r.name}：${r.sub}` : '', r ? 2300 : 1300); } else say({ fight: `第 ${g.floor} 层`, elite: '精英来了', boss: '', camp: '营火旁歇一会儿', shop: '商人', quiz: '知识石碑' }[g.room.k], g.room.k === 'fight' ? `第 ${g.rm + 1} 间` : ''); if (g.room.k === 'quiz') startQuiz(); if (g.room.k === 'shop') shop = { goods: shopGoods(g.L) }; },
     break(e) { num({ x: e.x, y: e.y - 70, n: '破甲 +25%', c: '#ffda54', s: 20 }); add({ i: 'fx_shield_hit', x: e.x, y: e.y - 36, s: 120, T: 380 }); },
     aim(e) { num({ x: min(g.width - 78, max(78, g.p.x)), y: g.p.y - 86, n: e.marks ? '落石加重，快躲！' : '快离开！', s: 19, c: '#ffe27b' }); },
     bossIn(e) { say(e.name, g.dg ? '躲开红圈，闪避反击' : 'Boss', 2200); sfx.boss(); sh(9); }, spawn(e) { if (e.mini) { add({ i: 'fx_poof', x: e.x, y: e.y - 12, s: 56, T: 300 }); return; } add({ i: 'fx_dust', x: e.x, y: e.y + 2, s: e.size * 1.15, T: 340, s0: 0.7, s1: 1.25 }); if (e.boss) { add({ i: 'fx_shockwave', x: e.x, y: e.y, s: 230, T: 420 }); sh(12); sfx.boom(); } }, // 从上面跳下来，落地起一圈灰

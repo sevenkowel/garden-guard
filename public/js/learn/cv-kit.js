@@ -6,6 +6,8 @@ export function cvKit(st) {
   // 分几格的特效：给路径和进度，返回该画的那一格（没下好就还是原来那张）
   const fxName = /\/battle\/(fx_[a-z_]+)\.webp$/;
   const fxf = (src, u) => { const n = FXF[fxName.exec(src)?.[1]]; if (!n) return src; for (let i = 0; i < n; i++) st.img(src.replace('.webp', `_f${i}.webp`)); const f = src.replace('.webp', `_f${fxFrame(n, u)}.webp`); return st.ok(st.img(f)) ? f : src; };
+  // 这几个特效要用到的所有图（分格的每一格），给「先下好」用
+  const fxAll = (names) => names.flatMap((n) => { const u = `/sprites/battle/${n}.webp`; return [u, ...Array.from({ length: FXF[n] || 0 }, (_, i) => u.replace('.webp', `_f${i}.webp`))]; });
   const pic = (src, x, y, w, h = null, { flip = false, rot = 0, a = 1, lit = 0, add: ad = 0, sx = 1, sy = 1 } = {}) => { const i = typeof src === 'string' ? st.img(src) : src; if (!st.ok(i)) return; const hh = h ?? (w * i.height) / i.width; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale((flip ? -1 : 1) * sx, sy); ctx.globalAlpha *= a; if (ad) ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(i, -w / 2, -hh / 2, w, hh); if (lit > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = lit; ctx.drawImage(i, -w / 2, -hh / 2, w, hh); } ctx.restore(); };
   // 站在地上的：y 是脚；图按身高摆，底边落在脚下
   // o.b：出招图（没下好就还用原来那张）；画布大一圈，按同样的比例放，脚（85% 高）对齐
@@ -13,5 +15,5 @@ export function cvKit(st) {
   const shadow = (x, y, w, a = 0.28) => { ctx.fillStyle = `rgba(30,14,6,${a})`; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.36, 0, 0, 6.29); ctx.fill(); };
   const pill = (x, y, w, h, c = 'rgba(28,16,8,.72)') => { rr(x, y, w, h, h / 2); ctx.fillStyle = c; ctx.fill(); };
   const bar = (x, y, w, h, v, c, lag = v, sd = 0) => { rr(x - 2, y - 2, w + 4, h + 4, (h + 4) / 2); ctx.fillStyle = 'rgba(24,12,6,.82)'; ctx.fill(); const f = (r, col) => { if (r <= 0.005) return; rr(x, y, max(h, w * min(1, r)), h, h / 2); ctx.fillStyle = col; ctx.fill(); }; f(lag, '#ffe6b0'); f(v, c); if (sd > 0) { ctx.globalAlpha = 0.85; rr(x, y, max(h, w * min(1, sd)), h * 0.42, h * 0.2); ctx.fillStyle = '#8fd3ff'; ctx.fill(); ctx.globalAlpha = 1; } };
-  return { pic, stand, shadow, pill, bar, fxf };
+  return { pic, stand, shadow, pill, bar, fxf, fxAll };
 }

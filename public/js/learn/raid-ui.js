@@ -2,6 +2,7 @@
 //   小程序：进来时手机真的转成横屏（12-26，platform.js 的 setLand），状态栏没了、胶囊在右上角；转不了的手机、竖着的网页才把整张画面转 90°
 //   触摸：网页用 pointer 事件；小程序用画布发来的 mtouch（pages/web/web.js，支持几根手指一起按）
 import { isMini, isDev, capsule, setLand, landEdges } from '../platform.js';
+import { covered, imgBusy, loadBg, onBad, startLoad, waitOn } from '../loading.js';
 
 export const G = '#1df2a0'; export const INK = 'rgba(8,14,15,.78)'; export const LINE = 'rgba(210,235,225,.26)'; export const GOLD = '#ffd257'; export const RED = '#ff5a4e'; export const DIM = '#93a69e';
 const F = '"PingFang SC","Microsoft YaHei",sans-serif';
@@ -13,8 +14,26 @@ let canLand = isMini; // 试过一次转不了，以后就不等了
 export function makeStage(cv, { turn = true } = {}) {
   const ctx = cv.getContext('2d'); let cw = 0; let ch = 0; let dpr = 1; let raf = 0; let last = 0; let dead = false; const offs = []; const IMG = new Map(); const keys = new Set();
   const S = { ctx, w: 0, h: 0, L: 14, R: 14, TL: 14, TR: 14, CY: 0, land: false, u: 1, rot: false, hits: [], scene: null, keys };
-  S.img = (src) => { let i = IMG.get(src); if (!i) { i = new Image(); i.src = src; IMG.set(src, i); } return i; };
+  let asking = null; let gate = null; let queue = [];
+  S.img = (src) => { let i = IMG.get(src); if (!i) { i = onBad(new Image()); i.src = src; IMG.set(src, i); } if (asking && imgBusy(i)) asking.add(i); return i; };
   S.ok = (i) => i.complete !== false && i.width > 0;
+  // 换到新的一屏（12-27）：先画一帧看它要哪些图，缺的话盖上加载页、游戏停住，都到了再接着走（最多等 8 秒，loading.js 的 LIMIT）
+  //   打开时加载页已经盖着的，S.start 自己会这样做；局外 → 开打、下一关这种在里面换的，换完叫一声 S.fresh('evo', { need: [马上要用的] })
+  //   S.later(图)：后面才用的，等这一屏露出来再下，不和它抢网
+  const leftOf = (g) => { let n = 0; for (const i of g.ask) if (imgBusy(i)) n++; else g.ask.delete(i); return n; };
+  S.fresh = (kind, { need = [], ...o } = {}) => { const g = gate = { kind, o, ask: new Set(need.map(S.img)), n: 0, clean: false, cov: false }; if (covered()) hook(g); };
+  const hook = (g) => { g.cov = true; waitOn(() => (dead || gate !== g || g.clean ? 0 : Math.max(1, leftOf(g)))); };
+  S.later = (l) => { if (gate || covered()) queue.push(...l); else l.forEach(S.img); };
+  let owe = null; const free = (left) => { owe = left ? gate : null; gate = null; S.late = left > 0; const l = queue; queue = []; l.forEach(S.img); };
+  // 这一帧要不要停着：true = 停
+  const held = () => {
+    const g = gate; if (owe && !leftOf(owe)) { owe = null; S.late = false; } if (!g) return false; const n = leftOf(g); if (g.cov && !covered()) { free(n); return false; } if (n && g.cov) return true;
+    if (!n && !g.clean) { asking = g.ask; try { if (tr) { ctx.save(); S.at(); S.scene?.draw?.(1); S.peek?.(); ctx.restore(); } S.render(1); } finally { asking = null; } if (!leftOf(g) || ++g.n > 8) g.clean = true; }
+    if (g.clean) { if (covered()) return true; free(0); return false; }
+    if (!g.cov) { const ld = startLoad(g.kind, g.o); hook(g); ld.done(); } return true;
+  };
+  // 垫底：图没等到就放行时，先垫加载页那张花园，不露白板
+  S.back = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(x, y, a, b); if (S.late) S.cover(loadBg(), x, y, a, b); };
   // k：放大几倍；(ox, oy)：原点在画面哪里
   S.at = (k = 1, ox = 0, oy = 0) => {
     if (mv) { const c = mv.c * mv.k; const n = mv.s * mv.k; const x = ox - S.w / 2; const y = oy - S.h / 2; ctx.setTransform(c * k * dpr, n * k * dpr, -n * k * dpr, c * k * dpr, (mv.x + c * x - n * y) * dpr, (mv.y + n * x + c * y) * dpr); return; }
@@ -78,11 +97,11 @@ export function makeStage(cv, { turn = true } = {}) {
     }
     ctx.globalAlpha = 1;
   };
-  S.render = (dt) => { if (!S.w) S.resize(); if (!S.w) return; S.hits = []; ctx.globalAlpha = 1; if (tr) { drawSwing(dt); return; } S.at(); ctx.fillStyle = '#0a1213'; ctx.fillRect(0, 0, S.w, S.h); S.scene?.draw?.(dt); if (bits.length) drawBits(dt); };
+  S.render = (dt) => { if (!S.w) S.resize(); if (!S.w) return; S.hits = []; ctx.globalAlpha = 1; if (tr) { drawSwing(dt); return; } S.at(); S.back('#0a1213', 0, 0, S.w, S.h); S.scene?.draw?.(dt); if (bits.length) drawBits(dt); };
   // 一帧画到一半出错：后面的东西都画不出来，孩子只看见背景。开发版把原因写在屏幕底下，截图发来就知道是哪儿
   let told = ''; const oops = (e) => { const w = String(e?.message || e); if (w !== told) { told = w; console.error(e); } if (!isDev) return; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#7a1010'; ctx.fillRect(0, ch - 96, cw, 96); ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const n = Math.floor(cw / 8); for (let i = 0; i < 4; i++) ctx.fillText(`${i ? '' : '画面出错，截图发给 Claude：'}${`${w} ${String(e?.stack || '').split('\n')[1] || ''}`.slice(i ? n * i - 14 : 0, n * (i + 1) - 14)}`, 10, ch - 82 + i * 19); };
-  const frame = (t) => { if (dead) return; raf = requestAnimationFrame(frame); const dt = last ? Math.min(50, t - last) : 16; last = t; if (S.hold) return; try { S.render(dt); } catch (e) { oops(e); } };
-  S.start = () => { S.resize(); raf = requestAnimationFrame(frame); };
+  const frame = (t) => { if (dead) return; raf = requestAnimationFrame(frame); const dt = last ? Math.min(50, t - last) : 16; last = t; if (S.hold) return; try { if (!held()) S.render(dt); } catch (e) { oops(e); } };
+  S.start = () => { S.resize(); if (covered() && !gate) S.fresh('page'); raf = requestAnimationFrame(frame); };
   S.stop = () => { dead = true; if (asked) setLand(false); cancelAnimationFrame(raf); offs.forEach((f) => f()); };
 
   // ---------- 画界面的小工具 ----------

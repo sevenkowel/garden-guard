@@ -95,6 +95,23 @@ jobs:
         uses: actions/upload-artifact@v7
         with: { name: out-ui, path: scripts/mini-test/out/, retention-days: 5, if-no-files-found: ignore }
 
+  # 加载页（12-27）：把图放慢，真的点进每个入口、每个小游戏，加载页一消失第一屏还缺图就红
+  load:
+    name: 加载检查
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: CHROME="$(command -v google-chrome)" node scripts/check-ui.mjs --load
+      - name: 红了就把截图传上来（留 5 天）
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with: { name: out-load, path: scripts/mini-test/out/ui/, retention-days: 5, if-no-files-found: ignore }
+
   play:
     name: 试玩 ${{ matrix.group }}
     needs: changes
@@ -140,7 +157,7 @@ jobs:
   # 汇总：以后开保护分支，只要求这一项。前面有红的、被取消的就红；因为只改文档而跳过的算过
   all-green:
     name: 全部通过
-    needs: [changes, quick, ui, play]
+    needs: [changes, quick, ui, load, play]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -149,16 +166,17 @@ jobs:
           R_CHANGES: ${{ needs.changes.result }}
           R_QUICK: ${{ needs.quick.result }}
           R_UI: ${{ needs.ui.result }}
+          R_LOAD: ${{ needs.load.result }}
           R_PLAY: ${{ needs.play.result }}
           HEAVY: ${{ needs.changes.outputs.heavy }}
         run: |
-          echo "看改了什么 $R_CHANGES · 快检查 $R_QUICK · 界面检查 $R_UI · 试玩 $R_PLAY · 要不要全跑 ${HEAVY:-不知道}"
+          echo "看改了什么 $R_CHANGES · 快检查 $R_QUICK · 界面检查 $R_UI · 加载检查 $R_LOAD · 试玩 $R_PLAY · 要不要全跑 ${HEAVY:-不知道}"
           bad=0
           # 这两项不许跳过
-          [ "$R_CHANGES" = success ] || { echo "✗ 「看改了什么」没成功，后面两项会被跳过，不能算过"; bad=1; }
+          [ "$R_CHANGES" = success ] || { echo "✗ 「看改了什么」没成功，后面几项会被跳过，不能算过"; bad=1; }
           [ "$R_QUICK" = success ] || { echo "✗ 快检查没过"; bad=1; }
-          # 界面检查、试玩：该跑的时候必须是成功；只改文档时应该是跳过
-          for r in "界面检查 $R_UI" "试玩 $R_PLAY"; do
+          # 界面检查、加载检查、试玩：该跑的时候必须是成功；只改文档时应该是跳过
+          for r in "界面检查 $R_UI" "加载检查 $R_LOAD" "试玩 $R_PLAY"; do
             set -- $r
             if [ "$HEAVY" = true ]; then [ "$2" = success ] || { echo "✗ $1 没过（$2）"; bad=1; }
             else [ "$2" = skipped ] || [ "$2" = success ] || { echo "✗ $1 没过（$2）"; bad=1; }; fi
