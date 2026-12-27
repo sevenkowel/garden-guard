@@ -309,13 +309,34 @@
   · 看搭法（12-26 用户要的）：塌过一次才有按钮，孩子自己点，不自动弹；做一组题对 3 道看一种，**不换局数**；讲「为什么这么搭」（橙色在顶、蓝色在拉），再照着影子自己搭，不替孩子搭好。看过「最省的」要比它更省才能占领（`mg:end` 记录带 `seen`），过关和阳光照给。三种搭法和讲解在 `play/bridge-plan.js`（人写的，备选桥用 `node scripts/gen-bridge-plan.mjs [关,关]` 找，约 1 分钟），改了桥要重对讲解；重新出关以后也要重找
   · 「我的桥」图册、做题和记录在 `play/bridge-book.js`：过关记录带 `b`（桥）和 `star`，看过哪种是 `mg:plan:bridge`。3 枚勋章 `mg_brg5` / `mg_brg20` / `mg_brg3s` 的图是任务单 60（12-27 接入，`ship-medal.py 50`；原图右下角还有一枚木拱桥，用户选了大吊桥，那枚留着备用）
   · 图：`python3 -W ignore scripts/bridge-art.py` 从 `art-inbox/2026-12-26-play4/`（任务单 55）切，12-26 全部接入；后 30 关的钢梁、石墩已经留了格子
-- 2026-12-26 小芽大进化（`public/js/evo/`，小程序单独的分包 `evo`，方案 `docs/design/2026-12-26-小芽大进化方案.md`，第一版一张图、三条线）：规则 `core.js`（只算数，Node 里能跑）、画面 `view.js`、门口 `gate.js`（局数和花园行动等三个合用，打满 30 秒才算；成绩是 `rdup` 事件 `evo:end`）
-  · **难度靠假人定**：改了怪、血、攻击、出怪表（`PLAN`）跑 `node scripts/sim-evo.mjs [每样几局]`（几秒；三种手 × 早锁晚锁，一般的手赢六七成合适；`CAP=80` 看手机减怪以后）。锁不锁定都要赢得了
-  · 同屏最多 150 只，全靠把每种怪每一格先缩成小图存着（`view.js` 的 `tiny`），画怪一律走它；手机一直不到 25 帧时自动减到 80 只
-  · 翻牌、锁定时整局停住；局里不出题，题只在出发页
+- 2026-12-27 万象进化第二版（原名「小芽大进化」；`public/js/evo/`，小程序单独的分包 `evo`，方案 `docs/design/2026-12-26-万象进化第二版方案.md`）：九条线 × 8 个样子、10 档难度、8 种光环、祝福、变异和终极、传送门进 6 个副本、比赛、无尽。画风 12-27 定了「街机厚涂」：九条线、地面、摆件、绝招、界面底板全部换成新图和零件动作
+  · 规则 `core.js`（只算数，Node 里能跑）、数字 `data.js`、祝福 `bless.js`；局外 `meta.js`（果子、装备、成就、属性全从 `evo:*` 事件推，两台设备重复买不多扣；果子和阳光不互换）；画面 `view.js`，局外几页 `pages.js`，门口 `gate.js`（局数和花园行动等三个合用，打满 30 秒才算）
+  · **弹框只有一种画法**：`ui.js` 的 `dlg`（四边一样宽、高度自己算、按钮只有 48 和 54 两种高）。用户嫌过大小不一，别再单独画框
+  · **难度靠假人定**：改了怪、血、攻击、出怪表跑 `node scripts/sim-evo.mjs lv|line|hand|dun [每样几局]`（各十几秒）。带着该有的属性，一般的手每档赢七成上下；九条线都要赢得了；锁不锁定都要赢得了。`gearAt` 是打到第几档该有什么属性
+  · 同屏最多 150 只，全靠先缩成小图：4 格走路图走 `tiny`，只有两张图的怪由 `mob-rig.js` 摆出 6 格存着（`bake`，一帧最多做一种）；手机一直不到 25 帧时自动减到 80 只。图只下这一局用得到的。副本只给地面染色，不往画面上盖颜色
+  · 局外几页（12-27 用户嫌「都是代码画的，不精致」重排）：一页 = 一幅画 + 一块羊皮纸板（`pages.js` 的 `scene`，板子要多高写进去，剩下都给画），主角站在石台上，**别再画一排排圆角方框**。图鉴是一条进化的路，成就是奖章架（点一枚看一枚），装备是四件围着主角。背景按线、按套装配现成的舞台画（`LINE_BG` / `SET_BG`）；**没拿到的一律照「没激活的卡牌」：褪色变浅、浅影子、中间一把小金锁（`tiny` 的 `fade`、`GHOST`），用户否掉过石头灰和黑影子**。板子（`board9` / `panel`）、石台、格子、锁、属性图标、奖章都是任务单 59 的图，`python3 -W ignore scripts/ship-evoui.py [名字开头…]` 切（按报告里量好的空白处切，写在 `CUT`，别改回等分）
+  · 翻牌、锁定、变异、祝福时整局停住；局里不出题，题只在出发页
+  · 主角动作（12-27，用户定「每个动作都跟真人一样流畅，不要机械感」）：`rig.js` 零件 + 关节每一帧现算，腿按走了多少路迈步（倒着走就倒着迈），上半身端枪跟着目标，身子、胳膊、披风、翅膀挂在弹簧上。一段一段的姿势（冲刺、挨打、进化、绝招、赢了）写在 `ACT`
+    零件：`python3 -W ignore scripts/ship-evoline.py [线…]`（九条线约 90 秒；**几条线写在一次里，别同时跑两份**，会互相盖掉 `rig-parts.js`）从 `art-inbox/2026-12-27-evoA/` 切成 `evo/rig_<线><阶段>.webp`，关节写进 `rig-parts.js`（别手改）。十二个零件和关节由 `evoline_auto.py` 自动认：每条线的头多宽、袍子多长、背后挂什么写在 `L`，认错的关节写 `FIX`，两种变异的颜色写 `HUE`（`4a` / `4b` 只换颜色，不另画）；认得对不对看 `out/rig/pts_<线><n>.jpg`。`rig.js` 的 `WAY` 写怎么拿武器，`SWING` 写怎么挥，最后把线名加进 `data.js` 的 `RIGS`
+    **画风 12-27 晚又换了一次：用户选了「真人少年英雄」**（脸是人，植物只在头盔和衣服上；用户嫌原来植物头的不好看），以后加角色照 `art-inbox/2026-12-27-evoA/`、`evoA2/` 的任务单出图。换了图先跑 `python3 scripts/evo-heads.py`（约 20 秒，照标准像量头和裙甲多大，存 `evo-heads.json`）再切；变异换色（`dye`）脸、嘴、手保持肤色
+    小跟班（家人线，用户嫌飘来飘去）：四个真人小孩 `rig_pal0…3`，`python3 -W ignore scripts/ship-evopals.py`（约 5 秒，在 `ship-evoline.py` 之后单独跑），整图 `pl_*` 是 `rig-still.mjs pal0…3`。走位在 `core.js` 的 `pals`（有惯性、互相让开），动作在 `rig.js` 末尾的 `makePals`（按走了多少路迈步，摆好的格子存着，最多 180 张）。看动作 `mini-test/pal-look.mjs [动作]`（`GUN=1` 看弹弓小屋），真局截图加量帧 `pal-game.mjs`
+    地面 `g_*`、摆件 `pr_*`、绝招 `ult_*`、打中 `ht_*`、九条线的头像 `hd_*`：`python3 -W ignore scripts/ship-evoworld.py [名字开头…]`（任务单 63；只换头像写 `heads`）。摆件和怪一起按前后顺序画，主角走到后面时它变淡
+    出发页海报、入口图标、翻牌卡框 `cd_*`、宝贝、传送门 `gate_<副本>`、两个按键：`python3 -W ignore scripts/ship-evoui2.py [名字开头…]`（任务单 64）。每局开头的小芽是 `ship-evoline.py seed` + `scripts/mini-test/rig-still.mjs seed1`（没配标准像，用零件摆一张）
+    看动作：开着 8788，浏览器 `/_mock/万象进化动作/index.html`（能慢放）；`node scripts/mini-test/rig-look.mjs [动作,…]`（约 8 秒）把一个动作排成 10 格存到 `out/rig/`；`rig-big.mjs 线,线` 看站姿大图；真浏览器里量流不流畅 `evo-fps.mjs [线] [CPU 慢几倍]`（约 25 秒）
   · 图：`python3 -W ignore scripts/ship-evo.py` 从 `art-inbox/2026-12-26-play4/evo_*.png` 切（任务单 55，12-26 全部接入；`evo_ground2`、`evo_ground3` 留给第二版的地图），没到的先拼一张顶着
   · 12-26 真机上只剩草地：手机的 `ctx.canvas` 是锁死的，`miniprogram/dom/bom.js` 的画布外壳要包在空对象外面，别直接包 ctx（电脑、开发者工具上看不出来；`bg-lib.mjs` 的假画布现在也锁上了）。画布游戏出错时，手机开发版会在屏幕底下显示红条写原因（`raid-ui.js` 的 `oops`），孩子的版本不显示
-  · 自测 `test-evo.mjs`（2 秒，在 `check.sh` 里）、`mini-test/bg-evo.mjs [种子]`（约 5 秒，假手指真的打一整局；`SHOT=1` 存图到 `out/evo/`、`MS=1` 量一帧多久）、`bg-evogate.mjs`（局数、记录）
+  · 自测 `test-evo.mjs`（3 秒，在 `check.sh` 里；加参数 `1` 打印打到第几局有什么）、`mini-test/bg-evo.mjs [种子]`（真的打一整局再进副本；`SHOT=1` 存图、`MS=1` 量一帧多久、`LV=5` 难度）、`bg-evoui.mjs [page|ask|line|dun]`（每一页、每种弹框、每条线、每个副本）、`bg-evogate.mjs`（局数、记录）
+- 2026-12-27 新地下城「迷雾森林·林间小道」（`public/js/dun/`，小程序单独的分包 `dun`）：横着打的动作游戏，五间 + 树心守卫，一趟约 3 分钟。**用户定：旧地下城永远保留，这是另外加的一个，别拿它替换、别删旧的**。还在试玩，入口只在 `?nosync` / 开发版的游戏大厅，直达 `?nosync&dun=1`（`dun=5` 是大王那间）。不算局数、不写孩子的记录，装备只在这次打开里算
+  · 规则 `core.js`（只算数，Node 里能跑），画面 `view.js`（按 `g.ev` 里的事件放特效、声音、震屏），骨架 `rig.js`，姿势 `acts.js`，会飞的 `bee.js`，装备 `gear.js`，声音 `snd.js`
+  · 技能照《地下城与勇士》剑士的核心招做（用户定），人物、图、声音都是自己的：上挑斩 `s1`、三段斩 `s2`（连按三下）、幻影剑舞 `s3`、崩山裂地斩 `s4`、冰刃波动斩 `s5`（冻住）、邪光斩 `s6`、狂暴双刀 `s7`（12 秒）、大招万刃归锋 `ult`（攒满气）。冷却、按键、效果的表在 `docs/wiki/dun.md`，改了数字要一起改
+  · **颜色（用户说过）：主角特效用蓝白、紫、金，不要默认绿色**；怪的刀光是橙红的 `slash2`，别混
+  · **走、跑、跳要像真人（用户嫌过机械，12-27 重写）**：步子在 `acts.js` 的 `gait` / `step`，一圈走多远 = 踩地时脚退的距离 ÷ 踩地占几成，改了要跑 `node scripts/mini-test/dun-gait.mjs`（1 秒，踩住的脚滑过 22% 就报）；胳膊和腿反着摆、肩和胯反着拧（`tw` / `hw`），上身慢半拍
+  · **后跳 `back`**（用户说是核心）：普攻随时、技能收招时都能断掉去后跳；空中按攻击是后跳斩 `bcut`，落地接突刺、技能。数字在 `core.js` 的 `BACK`；新加的招要留一段能按 `tryBack` 的时间
+  · 手感数字都在 `core.js` 开头：顿帧 `HOLD`、招 `MV`、冷却 `CD`、剑舞 `FLURRY`、双刀 `RAGE`、大招 `ULT`、怪 `FOE`；震屏、镜头一推在 `view.js` 的 `EV`；震动三档在 `snd.js`（轻 14 / 中 42 / 重 80 毫秒）
+  · 加一招：`core.js` 的 `MV`、`CD`、`SKILL`（特别的打法在 `stepHero` 加一段，`trySkill` 的名单和 `g.cd` 也要加）→ `acts.js` 姿势 → `view.js` 的 `EV`、`BTN`（按键 `KEYS`，新图 `IMGS`）→ `snd.js` 的 `S` → `bg-dun.mjs` 两处名单
+  · 图：`python3 -W ignore scripts/ship-dun.py fig|key|fx|scene`（一次写一样，每样约 20～55 秒，**别同时跑**，都写 `parts.js`）从 `art-inbox/2026-12-27-dgstep1|2|3/` 切；`dgstep3` 是打击感和大招（任务单 65），切出 `fx_line|burst|pillar|crack|end|ice|iceblock|evil|rage`，`fx_slash3`（双刀的刀光）由 `fx_slash` 换色
+  · 声音：`python3 scripts/dun-sfx.py` 现算的原创声音 → `public/audio/dun2/`（旧的 `audio/dun` 已删；换了声音要换文件名）
+  · 看动作（先 `PORT=8788 node server.js`）：`node scripts/mini-test/dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开，`dun-play.mjs [从第几间]` 真 Chrome 里用假手指打一趟。自测 `bg-dun.mjs`（约 30 秒，手快、手慢两种假人 + 每招每怪都按一遍）
 - 2026-12-26 旧特效、旧装备、青青世界地图底重画（任务单 54，21 张全部接入）：`python3 -W ignore scripts/ship-fill.py [名字…]`（特效 8、装备 10，几张一起切）；地图底三张在 `scripts/dig-map.py`。这 8 个特效都是四格（登记在 `FXF`），小游戏的 `K.fx` 现在也会按进度换格（`kit.js` 的 `frame`）
 - 2026-12-26 小游戏限定植物（方案 `docs/design/2026-12-26-小游戏限定植物方案.md`，31 株一次做完）：表在 `data.js` 的 `GAME_PLANTS`（一行一株：游戏、名字、品质、身体、元素、颜色、关、局、一句话、绝招），键是 `gp_<游戏>`，第 2 株加 `2`，总局数那株 `gp_all`（1000 局，拿到就觉醒）
   · 规则在 `store.js` 的 derive：`d.mg = { go 各游戏局数, lv 过到第几关, all 总局数, got 真拿到的 }`；试玩账号全解锁，界面上看进度一律用 `d.mg.got`，别用 `unlockedPlants`。拿到第 1 株以后每多过 10 关送 5 个碎片。限定、隐藏、平安果都不算进收集百分比

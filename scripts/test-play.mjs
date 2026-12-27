@@ -14,7 +14,7 @@ export const GROUPS = {
   // bg-play、bg-playboss 一口气跑完太久，按游戏切成几片；加了新游戏要写进其中一片（没写会报错）
   play: ['bg-play plane', 'bg-play go pac road link brick2 slice', 'bg-play mushlv mush snake', 'bg-play runlv run runboss', 'bg-play rules tank bubble gold box match sudoku five xq jungle two snow bomb', 'bg-planesim', 'bg-tune', 'bg-rank', 'bg-playquiz'],
   boss: ['bg-tower', 'bg-gameplants', 'bg-play2', 'bg-playboss snow bomb mush pac', 'bg-playboss gear', 'bg-playboss tank run', 'bg-race'],
-  battle: ['bg-ults', 'bg-skin3', 'bg-skinhall', 'bg-skinlook'],
+  battle: ['bg-ults', 'bg-skin3', 'bg-skinhall', 'bg-skinlook', 'bg-dun', 'bg-evoui'],
   adv: ['bg-adv2', 'bg-cam', 'bg-battle', 'bg-dgman', 'bg-dgmob', 'bg-skins', 'bg-chessfx', 'bg-land', 'bg-man', 'bg-adv'],
   pages: ['bg-shop', 'bg-fuse', 'bg-teaching', 'bg-room', 'bg-lesson', 'bg-task', 'bg-me', 'bg-evo', 'bg-study', 'bg-stick', 'bg-card', 'bg-whole', 'bg-bridge', 'bg-playsim', 'bg-pose', 'bg-tale', 'bg-onboard', 'bg-wide', 'bg-exped', 'bg-dig', 'bg-parent', 'bg-evogate'],
 };

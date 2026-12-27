@@ -9125,4 +9125,10 @@ page { background: #377062; }
 .cw-fence .cw-cells .t-span{ flex-basis: 30px; }
 .cw-cells.alt .t-span{ background: #ffdf9c; border-color: #9f672c; }
 .cw-replay.a-disabled{ background: #eee2cd; color: #745237; }
+.lb.lb7 > .lb-dun{ grid-column: 1 / -1; height: 13vh; min-height: 88px; }
+.lb-dun .lb-sh{ background: linear-gradient(90deg, rgba(8, 50, 40, .78), rgba(8, 50, 40, .3) 45%, rgba(8, 50, 40, 0) 65%); }
+.lb-dun .lb-bg{ object-position: 50% 12%; }
+@media (min-width: 900px) and (orientation: landscape){
+.lb.lb7 > .lb-dun{ order: 1; height: 17vh; }
+ }
 

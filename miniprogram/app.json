@@ -52,6 +52,12 @@
       ]
     },
     {
+      "root": "dun",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
       "root": "dig",
       "pages": [
         "game/game"
