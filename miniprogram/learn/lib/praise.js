@@ -17,6 +17,7 @@ export function dayLog(d, day = d.day) {
     else if (e.type === 'lesson' && !e.raid && !e.mbossWin) add('book', 'study', `学了${e.name || '一组题'}`, e.total ? `${e.total} 题对 ${e.correct} 题` : '');
     else if (e.type === 'play') { const k = `${e.mode}|${e.sub || ''}`; const p = plays.get(k) || { ts: 0, sec: 0, name: `${S.PLAY_MODES[e.mode] || S.PLAY_MODES.other}${e.name ? `「${e.name}」` : ''}` }; p.sec += e.sec || 0; p.ts = Math.max(p.ts, e.ts); plays.set(k, p); }
     else if (e.type === 'zombie') add(e.confessed ? 'mail' : 'zombie', 'zombie', e.confessed ? '说了一句悄悄话' : `记了一只${e.zombie || '僵尸'}`, e.confessed ? e.label || '' : e.note || '');
+    else if (e.type === 'whisper') add('mail', 'talk', '说了一句悄悄话', e.label || '');
     else if (e.type === 'redeem') add('shield', 'good', e.label || '赶走一只僵尸');
     else if (e.type === 'card') add('heart', 'card', '收到你的夸夸卡', e.note || '');
     else if (e.type === 'spend') add(e.kind === 'game' ? 'timer' : 'gift', 'spend', e.label, `花了 ${e.sun || 0} 阳光`);

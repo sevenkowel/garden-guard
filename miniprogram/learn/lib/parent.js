@@ -48,10 +48,11 @@ function root(p) { P.stack = [{ p, a: null }]; draw(true); }
 function back() { if (P.stack.length < 2) return false; P.stack.pop(); draw(true); return true; }
 Object.assign(H, { draw: () => { if (P.m) draw(); }, go, back, touch });
 
-const at = () => { for (let i = P.stack.length - 1; i > 0; i--) if (DOCK.some(([k]) => k === P.stack[i].p)) return P.stack[i].p; return P.stack[0].p; }; // 底下亮哪个：最后走进去的那一组
+// 底下亮哪个：这一页是哪一组的就亮哪组，不管从哪儿走进来的；没列出来的都在「设置」里
+const HOME = { today: 'today todo day', act: 'act cards cardlog zombie redeem whisper growth', week: 'week near wrongs units', lib: 'lib tasks check focus shop skins' };
+const homeOf = (p) => Object.keys(HOME).find((k) => HOME[k].split(' ').includes(p)) || 'set';
 function draw(fresh = false) {
-  const on = at();
-  const { p, a } = top(); const pg = PAGE[p]; const deep = P.stack.length > 1; const y = S.getSyncStatus(); const old = P.m.el.querySelector('.pa-body'); const keep = !fresh && old ? old.scrollTop : 0; const k = scopeKid();
+  const { p, a } = top(); const on = homeOf(p); const pg = PAGE[p]; const deep = P.stack.length > 1; const y = S.getSyncStatus(); const old = P.m.el.querySelector('.pa-body'); const keep = !fresh && old ? old.scrollTop : 0; const k = scopeKid();
   const badge = { today: todoCount(), set: setBadge() }; const title = typeof pg.title === 'function' ? pg.title(a) : pg.title;
   P.m.el.innerHTML = `<div class="pa ${deep ? 'deep' : ''}"><div class="pc-top">${deep ? `<button class="pa-back" data-a="back"><i>‹</i><b>返回</b></button>` : `<button class="pa-back" data-a="close"><b>退出</b></button>`}<b class="pa-title">${title}</b>
       <span class="pa-right">${y.online || y.disabled ? '' : `<button class="pa-cloud" data-go="data" aria-label="没有同步">${uiIcon('cloud', 22)}<i>!</i></button>`}${many() ? `<button class="pc-kidbtn" data-a="pick-kid">${k ? kidAv(k, 26) : uiIcon('friends', 24)}<b>${k ? nameOf(k) : '全家'}</b></button>` : ''}</span></div>

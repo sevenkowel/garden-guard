@@ -3098,7 +3098,7 @@ export function profileForm(p = {}, unlocked = new Set(['pea', 'nut', 'sunflower
     <div class="row pf-row">
       <div class="field" style="flex:1"><label for="f-bday">生日</label><input id="f-bday" type="date" value="${esc(p.birthday || '')}"></div>
       <div class="field" style="flex:1"><label for="f-grade">年级</label>
-        <select id="f-grade">${['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级', '初一', '初二', '初三'].map((g) => `<option value="${g}" ${g === (p.grade || '') ? 'selected' : ''}>${g || '选择年级'}</option>`).join('')}</select></div>
+        <select id="f-grade">${['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级', ...(/^初/.test(p.grade || '') ? [p.grade] : [])].map((g) => `<option value="${g}" ${g === (p.grade || '') ? 'selected' : ''}>${g === '六年级' ? '六年级（先按五年级的课）' : g || '选择年级'}</option>`).join('')}</select></div>
     </div>
     ${withGender ? `<div class="field"><label>性别</label><div class="seg pf-gender">${[['boy', '男孩'], ['girl', '女孩']].map(([g, l]) => `<button type="button" data-gender-pick="${g}" class="${p.gender === g ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}`;
 }

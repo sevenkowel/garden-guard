@@ -22,7 +22,7 @@ const TODO = [
   ['wait', '等确认', pendings, (p) => waitRow(p)],
   ['pay', '等兑现', coupons, (c, d) => { const n = S.daysBetween(c.day, d.day); return `<div class="pa-row">${mixed() ? `<span class="pa-av">${c.family ? uiIcon('friends', 28) : kidAv(c.kid, 28)}</span>` : ''}${main(esc(c.label), `${dayName(c.day, d.day)}换的${n >= 3 ? `，<em class="pa-late">等了 ${n} 天</em>` : ''}`)}<button class="btn small" data-a="deliver" data-id="${c.id}">兑现了</button></div>`; }],
   ['wish', '心愿', () => allOf((d) => d.wishes.filter((w) => w.status === 'pending')), (w, d) => `<div class="pa-row">${av(w.kid)}${main(esc(w.note), `${dayName(w.day, d.day)}许的愿`)}<button class="btn small" data-a="wish" data-id="${w.id}">定价</button></div>`],
-  ['say', '悄悄话', () => allOf(freshWhispers), (z) => `<div class="pa-row">${av(z.kid)}${main(esc(z.label), z.note ? `“${esc(z.note)}”` : '没写想说的话')}<button class="btn small" data-a="whisper" data-id="${z.id}">回复</button></div>`],
+  ['say', '悄悄话', () => allOf(freshWhispers), (z) => `<div class="pa-row">${av(z.kid)}${main(esc(z.label), z.note ? `“${esc(z.note)}”` : sayText(z))}<button class="btn small" data-a="whisper" data-id="${z.id}">回复</button></div>`],
   ['grad', '可以毕业', () => allOf((d) => d.gradEligible.map((g) => ({ ...g, id: g.task.key }))), (g) => `<div class="pa-row">${av(g.kid)}<span class="pa-ic">${taskIcon(g.task, 28)}</span>${main(esc(g.task.label), `最近 ${GRAD_WINDOW} 天做了 ${g.days} 天`)}<button class="btn small" data-a="graduate" data-key="${g.task.key}" data-kid="${g.kid}">毕业</button></div>`],
 ];
 export const todoCount = () => TODO.reduce((a, [, , list]) => a + list().length, 0);
@@ -79,12 +79,14 @@ ACT.graduate = async (b) => {
   const t = S.findTask(b.dataset.key); const kid = b.dataset.kid;
   if (await confirmBox({ title: `让${S.kidName(kid)}的「${t.label}」毕业？`, body: `以后${ta(kid)}自己打卡，不用你输密码，每次 ${HABIT_SUN} 阳光。记得当面夸一句`, ok: '毕业', cancel: '再等等' }) && run(() => asKid(kid, () => S.graduate(t.key)))) { sfx.win(); toast('毕业了'); }
 };
-// 悄悄话：点一句现成的，或者自己写
+// 悄悄话：点一句现成的，或者自己写。「只是想说说」（whisper 事件，列表里带 talk）不是做错事，回信用倾听的口气
 const QUICK = ['谢谢你告诉我，你很勇敢！', '没关系，我们一起想办法。', '说出来就好，爸爸妈妈不生气。'];
+const HEAR = ['谢谢你愿意告诉我，我在听。', '听起来你有话想说，想不想抱一抱？', '晚上我们坐一会儿，你慢慢说给我听。'];
+export const sayText = (z) => (z.talk ? '没写字，可能想和你聊聊' : '没写想说的话');
 ACT.whisper = (b) => {
-  const z = findZombie(b.dataset.id); if (!z) return; const def = ZOMBIES.find((x) => x.key === z.key);
-  const f = form('回复悄悄话', `<div class="pa-row">${zombieSvg(z.key, 40)}${main(esc(z.label), z.note ? `孩子说：${esc(z.note)}` : '没写想说的话')}</div><div class="pa-quick">${QUICK.map((t) => `<button data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-    <textarea class="pa-ta" maxlength="60" rows="3" placeholder="先肯定说出来的勇气，再一起想办法" aria-label="回复">${esc(z.reply?.note || '')}</textarea>${def?.redeem ? note(`赶走办法：${esc(def.redeem)}`) : ''}`, { ok: '发给孩子', onOk: (el) => { if (!run(() => S.replyConfess(z.id, el.querySelector('.pa-ta').value.trim()))) return false; sfx.win(); toast('回复好了，下次打开就能看到'); return true; } });
+  const z = findZombie(b.dataset.id); if (!z) return; const def = z.talk ? null : ZOMBIES.find((x) => x.key === z.key);
+  const f = form('回复悄悄话', `<div class="pa-row">${z.talk ? uiIcon('heart', 34) : zombieSvg(z.key, 40)}${main(esc(z.label), z.note ? `孩子说：${esc(z.note)}` : sayText(z))}</div><div class="pa-quick">${(z.talk ? HEAR : QUICK).map((t) => `<button data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <textarea class="pa-ta" maxlength="60" rows="3" placeholder="${z.talk ? '先听，不急着讲道理' : '先肯定说出来的勇气，再一起想办法'}" aria-label="回复">${esc(z.reply?.note || '')}</textarea>${def?.redeem ? note(`赶走办法：${esc(def.redeem)}`) : ''}`, { ok: '发给孩子', onOk: (el) => { if (!run(() => S.replyConfess(z.id, el.querySelector('.pa-ta').value.trim()))) return false; sfx.win(); toast('回复好了，下次打开就能看到'); return true; } });
   f.el.addEventListener('click', (e) => { const q = e.target.closest('button[data-q]'); if (q) f.el.querySelector('.pa-ta').value = q.dataset.q; });
 };
 ACT.wish = (b) => {

@@ -6,7 +6,7 @@ import { zombieSvg, uiIcon } from '../../web/art.js';
 import { toast, esc, confirmBox, growthItems } from '../../web/app.js';
 import { sfx } from '../../web/sound.js';
 import { praises } from './praise.js';
-import { freshWhispers } from './pc-today.js';
+import { freshWhispers, sayText } from './pc-today.js';
 import { P, PAGE, ACT, IN, H, whoKids, mixed, many, kidAv, nameOf, ta, asKid, run, undoToast, ic, head, card, note, none, main, link, seg, dayName, kidChips, pageKid, form, icons, bindIcons } from './pc-kit.js';
 
 const each = (pick) => whoKids().flatMap((k) => pick(S.derive(k.id)).map((x) => ({ ...x, kid: k.id })));
@@ -14,7 +14,7 @@ const zomb = () => each((d) => d.activeZombies);
 PAGE.act = { title: '表现', draw() {
   const n = each(freshWhispers).length; const z = zomb().length;
   return `${card(`${link({ pic: ic('heart'), t: '发一张夸夸卡', s: '按今天做的事，草稿已经写好了', go: 'cards' })}
-    ${link({ pic: ic('mail'), t: '悄悄话', s: n ? '孩子在等你回复' : '孩子自己说出来的事', n, go: 'whisper' })}
+    ${link({ pic: ic('mail'), t: '悄悄话', s: n ? '孩子在等你回复' : '孩子写来的话，看看、回一句', n, go: 'whisper' })}
     ${link({ pic: ic('star'), t: '成长记录', s: '第一次骑车、第一次自己睡', go: 'growth' })}`)}
     ${card(`${link({ pic: ic('zombie'), t: '记一只僵尸', s: '冷静下来，当面说清楚再记', go: 'zombie' })}
     ${link({ pic: ic('shield'), t: '赶走僵尸', s: z ? '做到了就马上帮孩子赶走' : '草坪上没有僵尸', n: z, go: 'redeem' })}`)}
@@ -63,7 +63,7 @@ ACT.redeem = (b) => { const e = run(() => S.redeem(b.dataset.id)); if (e) { sfx.
 // ---------- 悄悄话 ----------
 PAGE.whisper = { title: '悄悄话', draw() {
   const d = S.derive(); const all = each((x) => x.zombies.filter((z) => z.confessed)).sort((a, b) => b.ts - a.ts); const f = P.seg.say || 'no'; const l = all.filter((z) => !z.reply === (f === 'no')).slice(0, 30);
-  return `${seg('say', [['no', '没回复', all.filter((z) => !z.reply).length], ['yes', '回复过']], f)}${card(l.map((z) => `<div class="pa-row">${mixed() ? `<span class="pa-av">${kidAv(z.kid, 28)}</span>` : ''}${main(`${esc(z.label)}`, `${dayName(z.day, d.day)}${z.note ? `：“${esc(z.note)}”` : ''}${z.reply ? `<br>你回：${esc(z.reply.note)}` : ''}`)}<button class="btn small ${z.reply ? 'ghost' : ''}" data-a="whisper" data-id="${z.id}">${z.reply ? '改' : '回复'}</button></div>`).join('') || none(f === 'no' ? '都回复过了' : '还没有'))}`;
+  return `${seg('say', [['no', '没回复', all.filter((z) => !z.reply).length], ['yes', '回复过']], f)}${card(l.map((z) => `<div class="pa-row">${mixed() ? `<span class="pa-av">${kidAv(z.kid, 28)}</span>` : ''}${main(`${esc(z.label)}`, `${dayName(z.day, d.day)}${z.note ? `：“${esc(z.note)}”` : z.talk ? `，${sayText(z)}` : ''}${z.reply ? `<br>你回：${esc(z.reply.note)}` : ''}`)}<button class="btn small ${z.reply ? 'ghost' : ''}" data-a="whisper" data-id="${z.id}">${z.reply ? '改' : '回复'}</button></div>`).join('') || none(f === 'no' ? '都回复过了' : '还没有'))}`;
 } };
 
 // ---------- 成长记录 ----------

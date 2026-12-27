@@ -95,7 +95,7 @@ ACT['paper-new'] = () => openPaperForm({ kid: pageKid(), grade: S.gradeNum(pageK
 ACT['paper-see'] = (b) => openPaper(b.dataset.id, { kid: pageKid(), done: () => H.draw() });
 
 // ---------- 阳光流水 ----------
-const NAME = { task: '任务', exercise: '运动', zombie: '僵尸', redeem: '赶走僵尸', spend: '兑换', bonus: '奖励', pledge: '合买', family_buy: '合买兑换', deliver: '兑现', card: '夸夸卡', restday: '没作业', approve: '确认', reject: '这次不算', wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿不行', paper: '试卷错题', paper_off: '删掉试卷', boss: 'Boss', graduate: '毕业', fusion: '融合', adventure: '冒险', upgrade: '升级', raid: '夜袭', battle: '对战', sport: '运动打卡', skin: '皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录', playmore: '多给时间' };
+const NAME = { task: '任务', exercise: '运动', zombie: '僵尸', whisper: '悄悄话', redeem: '赶走僵尸', spend: '兑换', bonus: '奖励', pledge: '合买', family_buy: '合买兑换', deliver: '兑现', card: '夸夸卡', restday: '没作业', approve: '确认', reject: '这次不算', wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿不行', paper: '试卷错题', paper_off: '删掉试卷', boss: 'Boss', graduate: '毕业', fusion: '融合', adventure: '冒险', upgrade: '升级', raid: '夜袭', battle: '对战', sport: '运动打卡', skin: '皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录', playmore: '多给时间' };
 const OUT = ['zombie', 'spend', 'upgrade', 'skin', 'cskin', 'pledge']; const BUY = ['spend', 'upgrade', 'skin', 'cskin', 'pledge', 'family_buy']; const BULK = ['battle', 'adventure', 'raid', 'fusion', 'activate', 'upgrade', 'gift', 'boss'];
 let limit = 40; const open = new Set();
 function delta(e, d) {

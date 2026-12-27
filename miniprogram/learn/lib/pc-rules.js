@@ -28,7 +28,7 @@ const rows = (...l) => card(l.join(''));
 PAGE.rules = { title: '规则', draw() {
   const s = now(); const off = PLAYS.filter((p) => s.playOff[p.key]).length;
   const R = (go, pic, t, v) => link({ go, pic: ic(pic, 24), t, v });
-  return `${scopeBar()}<div class="pa-cols"><div>${card(`${R('r_app', 'timer', 'App 里玩多久', s.appCapOn ? `${s.appCap} / ${s.appCapRest} 分` : '不限')}${R('r_plays', 'gamepad', '玩哪些游戏', off ? `关了 ${off} 个` : '都开着')}${R('r_sun', 'spark', '游戏阳光和排行榜', `${s.gameSun}%`)}${R('r_time', 'gift', '换游戏时间', `最多 ${s.dailyCap} 分`)}${R('r_hw', 'notebook', '作业', s.hwEarlyHour > 0 ? `${s.hwEarlyHour} 点前` : '没设早写完')}`)}</div>
+  return `${scopeBar()}<div class="pa-cols"><div>${card(`${R('r_app', 'timer', 'App 里玩多久', s.appCapOn ? `${s.appCap} / ${s.appCapRest} 分` : '不限')}${R('r_plays', 'gamepad', '玩哪些游戏', off ? `关了 ${off} 个` : '都开着')}${R('r_sun', 'spark', '游戏阳光和家庭榜', `${s.gameSun}%`)}${R('r_time', 'gift', '换游戏时间', `最多 ${s.dailyCap} 分`)}${R('r_hw', 'notebook', '作业', s.hwEarlyHour > 0 ? `${s.hwEarlyHour} 点前` : '没设早写完')}`)}</div>
     <div>${card(`${R('r_class', 'book', '课堂', s.mathClass === true ? '开' : s.mathClass === false ? '关' : '按年级')}${R('r_money', 'ticket', '零花钱', s.moneyWeekCap > 0 ? `每周 ${s.moneyWeekCap} 元` : '没开')}${R('r_bank', 'coins', '阳光银行', s.bankOn !== false ? '开' : '关')}${R('r_zombie', 'zombie', '僵尸', `一天最多扣 ${s.penaltyCap}`)}`)}</div></div>`;
 } };
 
@@ -60,12 +60,12 @@ PAGE.r_mini = { title: '小游戏屋里露出哪些', draw() {
 } };
 CH.mini = (k, on) => setEntry('miniSet', k, on);
 
-// ---------- 游戏阳光和排行榜 ----------
-PAGE.r_sun = { title: '游戏阳光和排行榜', draw() {
+// ---------- 游戏阳光和家庭榜 ----------
+PAGE.r_sun = { title: '游戏阳光和家庭榜', draw() {
   const s = now(); const t = S.teamTarget(); const need = TEAM_GOAL.tiers.map(([f]) => Math.max(1, Math.round(t * f)));
   return `${scopeBar()}${rows(numRow('gameSun'))}${note(s.gameSun === 100 ? '100% 是原来的给法。觉得光玩游戏就能攒够奖励，调到 50% 试试；学习、任务、运动给的不受影响' : `现在游戏原来给 10 阳光的，会给 ${Math.round(s.gameSun / 10)}。学习、任务、运动给的不受影响`)}
-    ${many() ? `${card(whoKids().map((k) => `<div class="pa-row">${kidAv(k.id, 30)}${main(`${esc(k.nickname)}参加排行榜`)}${toggle('rank', k.id, !S.settings(k.id).rankOff, `${k.nickname}参加排行榜`)}</div>`).join(''))}${note('关掉后，家庭榜、小游戏榜、擂台都不排这个孩子')}
-    ${card(`<div class="pa-row">${main('全家每周一起完成', `做到 ${need.join('、')} 个各开一个宝箱，每人得 ${TEAM_GOAL.tiers.map(([, x]) => x).join('、')} 阳光`)}${stepper('team', 'team', '个')}</div>`)}` : ''}`;
+    ${many() ? `${card(whoKids().map((k) => `<div class="pa-row">${kidAv(k.id, 30)}${main(`${esc(k.nickname)}参加家庭榜`)}${toggle('rank', k.id, !S.settings(k.id).rankOff, `${k.nickname}参加家庭榜`)}</div>`).join(''))}${note('关掉后，小游戏榜、擂台也不排这个孩子')}
+    ${card(`<div class="pa-row">${main('全家每周一起完成')}${stepper('team', 'team', '件')}</div>`)}${note(`做一个任务、课堂过关一组都算一件。做到 ${need.join('、')} 件各开一个宝箱，每人得 ${TEAM_GOAL.tiers.map(([, x]) => x).join('、')} 阳光`)}` : ''}`;
 } };
 CH.rank = (kid, on) => { S.setScopedSettings(kid, { rankOff: !on }); sfx.tap(); };
 
@@ -85,7 +85,7 @@ PAGE.r_class = { title: '课堂', draw() {
   const s = now(); const c = Object.keys(CLS).find((k) => CLS[k] === s.mathClass) || 'auto';
   return `${scopeBar()}${card(`<div class="pa-row">${main('数学、英语、语文', `一到五年级${own('mathClass', (v) => (v == null ? '按年级' : v ? '开' : '关'))}`)}</div><div class="pa-seg">${[['auto', '按年级'], ['on', '开'], ['off', '关']].map(([k, l]) => `<button class="${c === k ? 'on' : ''}" data-a="cls" data-k="${k}">${l}</button>`).join('')}</div>`)}
     ${card(whoKids().map((k) => link({ pic: `<span class="pa-av">${kidAv(k.id, 30)}</span>`, t: many() ? `${esc(k.nickname)}学到哪了` : '学到哪了', s: S.mathOn(k.id) ? '不设就按年级和日期估' : '课堂现在关着', a: 'study-at', attrs: `data-kid="${k.id}"` })).join(''))}
-    ${note('「按年级」：档案里填了年级的孩子自动打开。对战里的答题、知识护盾只从学过的单元里出')}`;
+    ${note('「按年级」：档案里填了年级的孩子自动打开，六年级先按五年级的内容来。对战里的答题、知识护盾只从学过的单元里出')}`;
 } };
 ACT.cls = (b) => setRule('mathClass', CLS[b.dataset.k]);
 ACT['study-at'] = (b) => { sfx.tap(); openStudyAt(b.dataset.kid, many() ? b.dataset.kid : 'all'); };
@@ -97,4 +97,4 @@ PAGE.r_money = { title: '零花钱', draw() {
     ${note(s.moneyWeekCap > 0 ? `${s.moneyRate} 阳光 = 1 元，没换的能留 4 周。孩子选「先攒着」的钱由你收着；选「现在要」的，给了钱在「今天」里点「兑现了」` : '零花钱现在没开')}`;
 } };
 PAGE.r_bank = { title: '阳光银行', draw() { const s = now(); const on = s.bankOn !== false; return `${scopeBar()}${rows(onRow('bankOn', '打开阳光银行', '存着不花，阳光自己会长'))}${on ? `<div class="pa-cols"><div>${rows(numRow('bankDay'), numRow('bankDayCap'), numRow('bankMax'))}</div><div>${rows(numRow('bank3'), numRow('bank7'), numRow('bank14'))}</div></div>` : ''}${note(on ? `小猪里的随时能拿；种进花盆的到日子才能收，提前挖只拿回本金。花盆全种满 14 天，大约每周多给 ${Math.round((s.bankMax * s.bank14) / 200)} 阳光` : '关着的时候不能存新的，已经存的照样能拿回来')}`; } };
-PAGE.r_zombie = { title: '僵尸', draw() { const s = now(); return `${scopeBar()}${rows(numRow('penaltyCap'), numRow('zombieCapCut'), numRow('zombieCutMax'), onRow('zombieBlockShop', '有僵尸时商店不能兑换', '', !!s.zombieBlockShop))}${note('僵尸赶走以后，这些限制马上解除')}`; } };
+PAGE.r_zombie = { title: '僵尸', draw() { const s = now(); return `${scopeBar()}${rows(numRow('penaltyCap'), numRow('zombieCapCut'), numRow('zombieCutMax'))}${note('没赶走的僵尸只有两样后果：扣阳光、当天游戏时间变少。赶走以后，扣的阳光还一半，时间马上还回来')}`; } };
