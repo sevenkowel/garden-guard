@@ -16,7 +16,7 @@ let told = false;
 // 一个四年级的测试账号
 export function testState() {
   const now = Date.now(); const day = new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10); /* 和游戏一样按这台机器的时区算：GitHub 是伦敦时间，写死 +8 的话北京 0～8 点就对不上（12-27） */
-  const kid = { createdAt: now, nickname: '测试豆', avatar: 'pea', birthday: '', grade: '四年级', gender: 'boy', agreedRules: { values: { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, zombieBlockShop: true, familyNight: 5 }, at: now }, updatedAt: now, battleDeck: ['pea'] };
+  const kid = { createdAt: now, nickname: '测试豆', avatar: 'pea', birthday: '', grade: '四年级', gender: 'boy', agreedRules: { values: { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, familyNight: 5 }, at: now }, updatedAt: now, battleDeck: ['pea'] };
   const state = { version: 1, profile: null, kids: { k1: kid }, settings: { _at: { pinHash: 1 }, pinHash: '3daef02a', updatedAt: 1 }, events: [{ id: 'mbg1', ts: now, day, device: '自测', kid: 'k1', type: 'bonus', kind: 'gift', label: '新手礼包', sun: 20 }] };
   return { 'garden-guard-state-v1': JSON.stringify(state), 'garden-guard-guide-k1': '["tour20","tasks","shop"]', 'gg-bt-intro-k1': `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}` /* 和 arena.js 的 todayStr 一样：本机日期、不补 0，不然开战说明会弹出来挡住对战 */ };
 }

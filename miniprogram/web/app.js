@@ -1,6 +1,6 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 import { window, document, location, navigator, localStorage, history, screen, MutationObserver, requestAnimationFrame, getComputedStyle, Notification } from '../dom/globals.js';
-import { GAME_PLANT, TROPHY, EXERCISES, ZOMBIES, BADGES, PLANTS, CATEGORIES, WEEKDAYS, PLAN_BONUS, PLAN_SIZE, exerciseTier, ZOMBIE_DAYS, TALK, BOSSES, XMAS, HABIT_SUN, WISH_MAX, FREQ_NAME, FOCUS_MULT, REWARD_CATS, SPORTS, SKIN_THEMES, FUSIONS, BATTLE, TITLES, FRAMES, LV_FRAMES, ACH_FRAMES, TIER_NAME, titleTier, LV_CHESTS, levelPack, LEVELS, REWARD_TIERS, rewardTier, ZTYPES, WORLDS, MOVES, BOSS_VARIANTS, ZOMBIE_RARITY, LAB, HIDDEN_PLANTS, RARITY_TAG, EXPEDITION, LESSON, BASE_Z, ADV2, ADV_READY, modeLevel, worldLook } from './data.js';
+import { GAME_PLANT, TROPHY, EXERCISES, ZOMBIES, BADGES, PLANTS, CATEGORIES, WEEKDAYS, PLAN_BONUS, PLAN_SIZE, exerciseTier, ZOMBIE_DAYS, TALK, BOSSES, XMAS, HABIT_SUN, WISH_MAX, FREQ_NAME, FOCUS_MULT, REWARD_CATS, SPORTS, SKIN_THEMES, FUSIONS, TITLES, FRAMES, LV_FRAMES, ACH_FRAMES, TIER_NAME, titleTier, LV_CHESTS, levelPack, LEVELS, REWARD_TIERS, rewardTier, ZTYPES, WORLDS, MOVES, BOSS_VARIANTS, ZOMBIE_RARITY, LAB, HIDDEN_PLANTS, RARITY_TAG, EXPEDITION, LESSON, BASE_Z, ADV2, ADV_READY, modeLevel, worldLook } from './data.js';
 import { deEmoji } from './emoji.js';
 import * as S from './store.js';
 import { plantSvg, zombieSvg, sunSvg, bossSvg, seedSvg, medalSvg, tierCoinSvg, skinPreview, canWear, SKIN_OWNER, rarityTag, ztypeSvg, registerSkins, timeOfDay, yardSkySvg, cloudSvg, butterflySvg, uiIcon, gameIcon, taskIcon, starImg, rewardImgUrl, badgeIcon, artIcon, wearIcons, SEG_TRACK, segOn, pill3 } from './art.js';
@@ -530,7 +530,7 @@ function collectCelebrations() {
   if (seen.zombies) {
     for (const z of d.zombies.filter((x) => !x.confessed && !x.expired && !x.redeemedBy && !seen.zombies.includes(x.id))) {
       const def = ZOMBIES.find((x) => x.key === z.key);
-      const effects = zombieEffects(z, d);
+      const effects = zombieEffects(z);
       items.push({
         icon: zombieSvg(z.key, 140),
         title: `🧟 一只「${esc(z.zombie)}」闯进了你的花园！`,
@@ -586,7 +586,7 @@ function collectCelebrations() {
   // 兄弟合力目标：又攒够了宝箱（不管是谁做的任务），提醒去领奖台开。第一次用这个版本也会弹，顺便告诉孩子有这个
   const teamNew = d.team ? [d.team.now, d.team.last].filter(Boolean).flatMap((g) => g.ready.filter((t) => !(seen.teamReady || []).includes(teamKey(g, t)))) : [];
   if (teamNew.length) {
-    items.push({ icon: gameIcon('pop_gift', '🎁', 120), title: '全家宝箱可以开啦！', body: `你们一起做任务，攒够了 ${teamNew.length} 个宝箱。<br>每人都能开一份：+${teamNew.reduce((a, t) => a + t.sun, 0)} 阳光`, sound: 'sun', ok: '去开宝箱', then: () => openFamilyBoard('team') });
+    items.push({ icon: gameIcon('pop_gift', '🎁', 120), title: '全家宝箱可以开啦！', body: `你们一起做任务、上课堂，攒够了 ${teamNew.length} 个宝箱。<br>每人都能开一份：+${teamNew.reduce((a, t) => a + t.sun, 0)} 阳光`, sound: 'sun', ok: '去开宝箱', then: () => openFamilyBoard('team') });
   }
   // 看过的只增不减：撤销后又恢复的徽章 / 夸夸卡不会再弹一次
   const base = baselineSeen(d);
@@ -930,27 +930,22 @@ function lawnHtml(d) {
     </div>`;
 }
 
-// 一只僵尸带来的后果（写给孩子看）
-function zombieEffects(z, d) {
+// 一只僵尸带来的后果（写给孩子看）：扣的阳光另外写，这里只剩少玩几分钟一样
+function zombieEffects(z) {
   const out = [];
   if (z.confessed) return out;
   const s = S.settings();
-  if (s.zombieCapCut > 0 && s.zombieCutMax > 0) out.push(`🎮 没赶走之前，每天能换的游戏时间<b>少 ${Math.min(s.zombieCapCut, s.zombieCutMax)} 分钟</b>（不管几只，每天最多少 ${s.zombieCutMax} 分钟）`);
-  if (s.zombieBlockShop) out.push('🔒 没赶走之前，<b>商店不能兑换</b>奖励和皮肤（阳光照常攒）');
-  if (z.day === d.day) out.push(`⚔️ 今天的对战僵尸<b>血量 +${Math.round(BATTLE.zombieHard * 100)}%</b>`);
-  if (d.boss && !d.boss.defeated && d.boss.def.heal && z.day >= d.boss.day) out.push(`👑 本周 Boss「${esc(d.boss.def.name)}」<b>回了 1 次血</b>`);
-  out.push(`📅 「无僵尸天数」从 0 重新开始`);
+  if (s.zombieCapCut > 0 && s.zombieCutMax > 0) out.push(`没赶走之前，每天少玩 <b>${Math.min(s.zombieCapCut, s.zombieCutMax)} 分钟</b>`);
   return out;
 }
 
 function zombiePanel(d) {
   if (!d.activeZombies.length) return '';
   const lost = d.activeZombies.reduce((a, z) => a + (z.sun || 0), 0);
-  const today = d.activeZombies.filter((z) => z.day === d.day && !z.confessed).length;
   return `
     <div class="panel">
       <b>🧟 草坪上的僵尸（${d.activeZombies.length}）</b>
-      <div class="z-summary">${lost ? `<span>☀️ 被扣了 <b>${lost}</b> 阳光</span>` : ''}${d.zombieCut ? `<span>🎮 今天游戏时间 <b>-${d.zombieCut}</b> 分钟</span>` : ''}${d.shopLocked ? '<span>🔒 商店<b>锁住了</b></span>' : ''}${today ? `<span>🌙 今晚夜袭 <b>+${today * 2}</b> 只僵尸</span>` : ''}<span>⏳ 赶走能拿回一半</span></div>
+      <div class="z-summary">${lost ? `<span>☀️ 被扣了 <b>${lost}</b> 阳光</span>` : ''}${d.zombieCut ? `<span>🎮 今天游戏时间 <b>-${d.zombieCut}</b> 分钟</span>` : ''}<span>⏳ 赶走能拿回一半</span></div>
       <div class="muted" style="margin-top:4px">做完赶走任务，它就走啦</div>
       <div class="plist" style="margin-top:10px">
         ${d.activeZombies.map((z) => {
@@ -1031,7 +1026,6 @@ function bossCard(d) {
       <div class="bc-title">
         <div class="bc-name"><b>${esc(b.def.name)}</b>${b.defeated ? '<span class="chip green">已打倒！</span>' : '<span class="bc-end">周日结束</span>'}</div>
         <div class="bc-hp"><span>血量</span><div class="hp" aria-label="Boss 血量 ${hpPct}%"><i style="width:${hpPct}%"></i></div><b>${hpPct}%</b></div>
-        ${b.heal ? `<div class="bc-heal">${uiIcon('zombie', 16)} 僵尸让它回了 ${b.heal} 次血</div>` : ''}
       </div>
     </div>
     <div class="bc-sec">打倒条件</div>
@@ -1207,11 +1201,8 @@ const standAt = ([x, y, w]) => `left:${x - w / 2}%;bottom:${100 - y}%;width:${w}
 function weekLeader() {
   const rows = S.familyBoard();
   if (rows.length < 2) return rows[0] || null;
-  const vals = [(r) => r.hwRate || 0, (r) => r.streak, (r) => r.bestWave, (r) => r.ups];
-  const crowns = new Map(rows.map((r) => [r.kid, 0]));
-  for (const v of vals) { const best = Math.max(...rows.map(v)); if (best > 0) rows.forEach((r) => { if (v(r) === best) crowns.set(r.kid, crowns.get(r.kid) + 1); }); }
-  const top = Math.max(...crowns.values());
-  return top > 0 ? rows.find((r) => crowns.get(r.kid) === top) : null;
+  const top = Math.max(...rows.map((r) => r.crowns.length));
+  return top > 0 ? rows.find((r) => r.crowns.length === top) : null;
 }
 
 // 首页红点排队（12-23 第 4 批）：等级奖励 → 新卡 → 全家宝箱，一次只亮一个；点进去看过的让给下一个，
@@ -1721,7 +1712,7 @@ function rewardsHtml(d) {
   const card = (r) => {
     const price = S.rewardPrice(r);
     const enough = d.balance >= price;
-    const can = enough && !d.shopLocked;
+    const can = enough;
     const cat = REWARD_CATS[r.cat || 'toy'];
     const tier = rewardTier(price);
     const pool = S.canPool(r) ? d.pools[r.key] : null;
@@ -1733,24 +1724,24 @@ function rewardsHtml(d) {
       </div>` : '';
     const mine = pool?.pledges.filter((p) => p.kid === d.kid) || [];
     const buttons = pooled >= price && S.canPool(r)
-      ? `<button class="btn small sun" data-fbuy="${r.key}" ${d.shopLocked ? 'disabled' : ''}>一起兑换</button>`
+      ? `<button class="btn small sun" data-fbuy="${r.key}">一起兑换</button>`
       : S.canPool(r)
         // 合买卡：「出一份」是主按钮；「自己兑换」「取回」放到下面一行小字，免得三个按钮挤在一起
-        ? `<button class="btn small ${d.balance > 0 && !d.shopLocked ? '' : 'ghost'}" data-pledge="${r.key}" ${d.balance > 0 && !d.shopLocked ? '' : 'disabled'}>🤝 出一份</button>`
-        : `<button class="btn small ${can ? 'sun' : 'ghost'}" data-reward="${r.key}" ${can ? '' : 'disabled'}>${d.shopLocked ? `${uiIcon('lock', 16)} 先赶走僵尸` : '兑换'}</button>`;
-    const links = S.canPool(r) && !(pooled >= price) && !d.shopLocked
+        ? `<button class="btn small ${d.balance > 0 ? '' : 'ghost'}" data-pledge="${r.key}" ${d.balance > 0 ? '' : 'disabled'}>🤝 出一份</button>`
+        : `<button class="btn small ${can ? 'sun' : 'ghost'}" data-reward="${r.key}" ${can ? '' : 'disabled'}>兑换</button>`;
+    const links = S.canPool(r) && !(pooled >= price)
       ? [can ? `<button class="sc-link" data-reward="${r.key}">自己兑换</button>` : '', mine.length ? `<button class="sc-link" data-unpledge="${mine[mine.length - 1].id}">取回我出的 ${mine[mine.length - 1].sun}</button>` : ''].filter(Boolean).join('<i>·</i>')
       : '';
     return `
-      <div class="shop-card tier-${tier.key} ${can ? 'can' : ''} ${d.shopLocked ? 'locked-z' : ''} ${isGoal ? 'is-goal' : ''}"><i class="sc-frame ${SHOP_FRAME[tier.key] || 'sf-wood'}"></i>
+      <div class="shop-card tier-${tier.key} ${can ? 'can' : ''} ${isGoal ? 'is-goal' : ''}"><i class="sc-frame ${SHOP_FRAME[tier.key] || 'sf-wood'}"></i>
         <button class="sc-goal ${isGoal ? 'on' : ''}" data-goal="${isGoal ? '' : r.key}" aria-label="${isGoal ? '取消目标' : '我想要'}">${isGoal ? uiIcon('star', 30) : starImg(30, true)}</button>
         <div class="sc-icon">${rewardIcon(r)}</div>
         <div class="sc-name">${esc(r.label)}</div>
         ${cat ? `<div class="sc-cat">${gameIcon(`rcat_${r.cat || 'toy'}`, cat.icon, 18)} ${esc(cat.name)}</div>` : ''}
         ${r.hint ? `<div class="sc-hint">${esc(r.hint)}</div>` : ''}
         <div class="sc-price">${sunSvg(18)} ${price}</div>
-        ${d.shopLocked ? '' : poolHtml || (enough ? '' : `<div class="bar thin"><i style="width:${Math.min(100, Math.round((d.balance / price) * 100))}%"></i></div><div class="sc-hint">还差 ${price - d.balance}</div>`)}
-        ${d.shopLocked ? '' : `<div class="sc-btns">${buttons}</div>`}
+        ${poolHtml || (enough ? '' : `<div class="bar thin"><i style="width:${Math.min(100, Math.round((d.balance / price) * 100))}%"></i></div><div class="sc-hint">还差 ${price - d.balance}</div>`)}
+        <div class="sc-btns">${buttons}</div>
         ${links ? `<div class="sc-links">${links}</div>` : mine.length ? `<button class="sc-undo" data-unpledge="${mine[mine.length - 1].id}">取回我出的 ${mine[mine.length - 1].sun}</button>` : ''}
       </div>`;
   };
@@ -1762,19 +1753,19 @@ function rewardsHtml(d) {
     .sort((a, b) => (b.key === goalKey) - (a.key === goalKey) || (S.rewardPrice(a) - S.rewardPrice(b)));
   // 换游戏时间：放在奖励里当一张普通的卡（不放在页面最上面），点开再选分钟
   const gameCard = shopCat === 'all' || shopCat === 'small' ? `
-      <div class="shop-card tier-small game-card ${left > 0 && d.balance >= 10 * s.rate && !d.shopLocked ? 'can' : ''}"><i class="sc-frame sf-wood"></i>
+      <div class="shop-card tier-small game-card ${left > 0 && d.balance >= 10 * s.rate ? 'can' : ''}"><i class="sc-frame sf-wood"></i>
         <div class="sc-icon">${gameIcon('rcat_game', '🎮', 56)}</div>
         <div class="sc-name">换游戏时间</div>
         <div class="sc-cat">${left > 0 ? `今天还能换 ${left} 分钟` : '今天的游戏时间换完了'}</div>
         <div class="sc-price">${sunSvg(18)} ${s.rate} <small>/ 分钟</small></div>
-        <div class="sc-btns"><button class="btn small ${left > 0 && d.balance >= 10 * s.rate && !d.shopLocked ? 'sun' : 'ghost'}" data-act="gametime" ${left > 0 && !d.shopLocked ? '' : 'disabled'}>${d.shopLocked ? `${uiIcon('lock', 16)} 先赶走僵尸` : '选分钟'}</button></div>
+        <div class="sc-btns"><button class="btn small ${left > 0 && d.balance >= 10 * s.rate ? 'sun' : 'ghost'}" data-act="gametime" ${left > 0 ? '' : 'disabled'}>选分钟</button></div>
       </div>` : '';
   return `${goalHtml()}
       <div class="chip-row fit pills">${filters.map(([k, l]) => `<button data-shopcat="${k}" class="${shopCat === k ? 'on' : ''}">${pill3(shopCat === k ? 'green' : 'cream')}${l}</button>`).join('')}</div>
       <div class="shop-grid">${shown.map(card).join('')}${gameCard}</div>`;
 }
-const shopZombie = (d) => `${d.shopLocked || d.zombieCut ? `<div class="z-ribbon">${zombieSvg(d.badZombies[0].key, 40)}
-      <span><b>草坪上还有 ${d.badZombies.length} 只僵尸</b>${d.shopLocked ? ' · 商店暂停兑换（阳光照常攒）' : ''}${d.zombieCut ? ` · 今天游戏少 ${d.zombieCut} 分钟` : ''}</span>
+const shopZombie = (d) => `${d.zombieCut ? `<div class="z-ribbon">${zombieSvg(d.badZombies[0].key, 40)}
+      <span><b>草坪上还有 ${d.badZombies.length} 只僵尸</b>${d.zombieCut ? ` · 今天游戏少 ${d.zombieCut} 分钟` : ''}</span>
       <button class="btn small" data-bm="garden">去赶走</button></div>` : ''}`;
 
 // ---------- 商店大厅（2026-12-25）：一屏六张海报，点进去各是一页；左上角返回大厅 ----------
@@ -1785,7 +1776,7 @@ function shopView() {
   const sec = SHOP_SEC[shopSec];
   if (sec) return `${subTop(shopSec === 'skin' && skinTheme ? skinThemes()[skinTheme]?.name || '家里做的' : sec[0], `<i class="sp-star">${sunSvg(18)}${d.balance}</i>`)}${shopSec === 'coupon' ? '' : shopZombie(d)}${sec[1](d)}`;
   const pg = d.piggy; const g = S.goal(); const wait = d.couponsWaiting.length;
-  const can = d.shopLocked ? 0 : S.activeRewards().filter((r) => S.rewardPrice(r) <= d.balance).length;
+  const can = S.activeRewards().filter((r) => S.rewardPrice(r) <= d.balance).length;
   const p = (k, cls, sub, tag) => posterHtml(cls, `shop/hall_${k}`, `data-shopsec="${k}"`, SHOP_SEC[k][0], sub, tag);
   return `${shopZombie(d)}<div class="lb sp5">
     ${p('reward', 'lb-battle hl-reward', g ? `${esc(g.reward.label)} · ${g.left ? `还差 ${g.left}` : '攒够啦'}` : '用阳光换想要的', can ? `${uiIcon('gift', 18)}${can} 样换得起` : '')}
@@ -1871,9 +1862,9 @@ function skinCell(sk, d) {
   const on = owned && S.skinWearer(sk.key);
   const btn = owned ? artBtn('cream', on ? '穿着' : '去穿上', `data-wearskin="${sk.key}"`)
     : lock ? artBtn('cream', `${uiIcon('lock', 16)}先解锁`, `data-skinowner="${lock}"`)
-      : sk.gift ? (S.skinGames(sk.plant, d) < 30 ? artBtn('cream', `出战 ${S.skinGames(sk.plant, d)}/30`, `data-wearskin="${sk.key}"`) : artBtn('green', '领取', d.shopLocked ? `data-wearskin="${sk.key}"` : `data-buyskin="${sk.key}"`))
-      : !d.shopLocked && S.oldSkins(d).length ? artBtn('green', '用旧的换', `data-buyskin="${sk.key}"`)
-        : artBtn(d.shopLocked || sk.price > d.balance ? 'cream' : 'yellow', `${sunSvg(18)}${sk.price}`, d.shopLocked || sk.price > d.balance ? `data-wearskin="${sk.key}"` : `data-buyskin="${sk.key}"`);
+      : sk.gift ? (S.skinGames(sk.plant, d) < 30 ? artBtn('cream', `出战 ${S.skinGames(sk.plant, d)}/30`, `data-wearskin="${sk.key}"`) : artBtn('green', '领取', `data-buyskin="${sk.key}"`))
+      : S.oldSkins(d).length ? artBtn('green', '用旧的换', `data-buyskin="${sk.key}"`)
+        : artBtn(sk.price > d.balance ? 'cream' : 'yellow', `${sunSvg(18)}${sk.price}`, sk.price > d.balance ? `data-wearskin="${sk.key}"` : `data-buyskin="${sk.key}"`);
   return `<div class="sw-c"><button class="sw-a ck rq-${rq}" data-wearskin="${sk.key}">${cardFace(rq, skinPreview(sk.key, 84, skinPlant(sk.key)), sk.name, owned ? '<img class="sw-ok" src="/sprites/ui/lv_check.webp" alt="有了" draggable="false">' : '', null, true, sk.group ? sk.key : sk.theme)}</button>${btn}</div>`;
 }
 
@@ -1933,7 +1924,7 @@ function wishesHtml(d) {
     const enough = d.balance >= w.price;
     return `<div class="ui-card wsh priced ${enough ? 'can' : ''}">${pin(w)}<div class="wsh-top"><b>${esc(w.note)}</b><span class="wsh-price">${sunSvg(18)} ${w.price}</span></div>
       <div class="wsh-prog"><i><em style="width:${pct}%"></em></i><span>${enough ? '阳光够了！' : `还差 ${w.price - d.balance}`}</span></div>
-      <button class="btn ${enough && !d.shopLocked ? 'sun' : 'ghost'} block" data-buywish="${w.id}" ${!enough || d.shopLocked ? 'disabled' : ''}>${d.shopLocked ? `${uiIcon('lock', 16)} 先赶走僵尸` : enough ? '兑换这个心愿' : '继续攒阳光'}</button></div>`;
+      <button class="btn ${enough ? 'sun' : 'ghost'} block" data-buywish="${w.id}" ${!enough ? 'disabled' : ''}>${enough ? '兑换这个心愿' : '继续攒阳光'}</button></div>`;
   };
   const HOOKS = [[25.9, 37], [68.4, 27.5], [80.4, 62]]; // 树上的金钩（图的百分比）
   const star = (w, i) => {
@@ -2812,7 +2803,7 @@ function ledgerHtml(d) {
 // 和规则有关的设置（任何一项变了都算「规则变了」）
 export function ruleValues(kid) {
   const s = S.settings(kid);
-  return { rate: s.rate, dailyCap: s.dailyCap, preGateCap: s.preGateCap, penaltyCap: s.penaltyCap, zombieCapCut: s.zombieCapCut, zombieCutMax: s.zombieCutMax, zombieBlockShop: !!s.zombieBlockShop, familyNight: Number(s.familyNight) };
+  return { rate: s.rate, dailyCap: s.dailyCap, preGateCap: s.preGateCap, penaltyCap: s.penaltyCap, zombieCapCut: s.zombieCapCut, zombieCutMax: s.zombieCutMax, familyNight: Number(s.familyNight) };
 }
 // pic 是配图（/sprites/ 下面）；pg 是第一次建档时翻到第几页读：1 赚阳光、2 赶僵尸、3 说实话和商量
 export function ruleList(v) {
@@ -2822,9 +2813,8 @@ export function ruleList(v) {
     { keys: ['dailyCap', 'preGateCap'], pic: 'icons/task_writing', pg: 1, text: `作业全部写完，每天最多换 <b>${v.dailyCap} 分钟</b>；没写完最多 <b>${v.preGateCap} 分钟</b>。` },
     { keys: [], pic: 'ui/nav_tasks', pg: 1, text: '做完的任务要爸爸妈妈确认，<b>说到做到</b>，不能乱点。' },
     { keys: ['penaltyCap'], pic: 'garden/cal_zombie', pg: 2, text: `做了不好的事，会来一只僵尸、扣一些阳光，<b>每天最多扣 ${v.penaltyCap} 阳光</b>。僵尸不是你，是坏习惯。` },
-    ...(v.zombieCapCut > 0 && v.zombieCutMax > 0 ? [{ keys: ['zombieCapCut', 'zombieCutMax'], pic: 'ui/goal_timer', pg: 2, text: `草坪上有没赶走的僵尸时，每只让当天的游戏时间少 <b>${Math.min(v.zombieCapCut, v.zombieCutMax)} 分钟</b>，<b>每天最多少 ${v.zombieCutMax} 分钟</b>。` }] : []),
-    ...(v.zombieBlockShop ? [{ keys: ['zombieBlockShop'], pic: 'ui/nav_shop', pg: 2, text: '草坪上有没赶走的僵尸时，<b>商店暂时不能兑换</b>；阳光照常攒，赶走后马上能买。' }] : []),
-    { keys: [], pic: 'icons/badge_honest', pg: 3, text: '<b>自己坦白的不扣阳光</b>，也不影响游戏时间和商店。说实话最勇敢！' },
+    ...(v.zombieCapCut > 0 && v.zombieCutMax > 0 ? [{ keys: ['zombieCapCut', 'zombieCutMax'], pic: 'ui/goal_timer', pg: 2, text: `僵尸还没赶走时，一只让这天少玩 <b>${Math.min(v.zombieCapCut, v.zombieCutMax)} 分钟</b>，<b>最多少 ${v.zombieCutMax} 分钟</b>。对战、Boss 和商店都不受影响。` }] : []),
+    { keys: [], pic: 'icons/badge_honest', pg: 3, text: '<b>自己坦白的不扣阳光</b>，也不会少玩。说实话最勇敢！' },
     { keys: [], pic: 'icons/ui_block', pg: 2, text: '每只僵尸都有赶走办法，<b>3 天内做到就能赶走</b>，还能拿回一半阳光。' },
     ...(v.familyNight >= 0 ? [{ keys: ['familyNight'], pic: 'icons/cat_family', pg: 3, text: `每${nights[v.familyNight]}是<b>家庭游戏夜</b>，和爸爸妈妈一起玩，不用阳光。` }] : []),
     { keys: [], pic: 'ui/wh_envelope', pg: 3, text: '觉得哪条不合理，<b>可以提出来</b>，每周日我们一起商量。' },

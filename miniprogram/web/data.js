@@ -191,13 +191,14 @@ export const HABIT_SUN = 2;
 export const WISH_MAX = 3;
 
 // 每周 Boss：每周一（或这周第一次打开时）自己挑一个，从挑的那天开始算
-// sport：运动关卡（开合跳 / 深蹲）和户外活动都算；heal：家长每记一只僵尸，Boss 回血要多运动 1 次
+// sport：运动关卡（开合跳 / 深蹲）和户外活动都算；heal：以前家长每记一只僵尸，它要多运动 1 次；2.33 起不回血了，BOSS_HEAL_END 之前那几周照旧算，免得老成绩变样
+export const BOSS_HEAL_END = '2026-12-28';
 // 2026 圣诞限定（12-19）：活动这几天里，作业全写完或今日计划达成的那天得 1 只圣诞袜，集齐 need 只解锁 plant（store.js 的 xmas）
 export const XMAS = { from: '2026-12-20', to: '2026-12-26', need: 3, plant: 'peace_apple' };
 export const BOSSES = [
   { key: 'small', name: '瞌睡巨尸', hw: 4, sport: 0, sun: 20, plant: 'cherry', desc: '作业全部写完 4 天' },
   { key: 'mid', name: '手机巨尸', hw: 5, sport: 3, sun: 40, plant: 'corn', desc: '作业全部写完 5 天 + 运动 3 次' },
-  { key: 'big', name: '终极僵尸王', hw: 5, sport: 5, sun: 70, plant: 'dragon', heal: true, desc: '作业全部写完 5 天 + 运动 5 次，每只僵尸让它回血（多运动 1 次）' },
+  { key: 'big', name: '终极僵尸王', hw: 5, sport: 5, sun: 70, plant: 'dragon', heal: true, desc: '作业全部写完 5 天 + 运动 5 次' },
 ];
 
 // 运动关卡：摄像头计数，打完一波自动发阳光
@@ -525,7 +526,6 @@ export const DEFAULT_SETTINGS = {
   familyNight: 5, // 家庭游戏夜：0=周日 … 6=周六，-1=不设
   zombieCapCut: 10, // 草坪上每只没赶走的僵尸，让当天能换的游戏时间少几分钟（0 = 不减）
   zombieCutMax: 20, // 因为僵尸，每天最多少换几分钟（不管来了几只）
-  zombieBlockShop: true, // 草坪上有没赶走的僵尸时，商店里的奖励、皮肤、心愿都不能兑换（阳光照常攒）
   taskSun: {}, // 家长自定义：{ taskKey: 阳光 }
   teamGoal: 0, // 兄弟合力目标：每周全家一起完成几个任务（0 = 按孩子数，每人 TEAM_GOAL.perKid 个）
   pinHash: null,
@@ -657,7 +657,7 @@ export const GAME_PLANT = Object.fromEntries(GAME_PLANTS.map((g) => [g.key, g]))
 export const GP_SHARD = { every: 10, n: 5 }; // 拿到这个游戏的第 1 株以后，每多过 10 关送它 5 个碎片
 export const HIDDEN = new Set(HIDDEN_PLANTS.map((h) => h.key));
 // 可以给每个孩子单独设置的项（年龄不同，规则可以不同）
-export const KID_FIELDS = ['rate', 'dailyCap', 'preGateCap', 'hwEarlyHour', 'hwEarlySun', 'moneyRate', 'moneyWeekCap', 'piggyRate', 'piggyCap', 'bankOn', 'bankDay', 'bankDayCap', 'bank3', 'bank7', 'bank14', 'bankMax', 'mathClass', 'studyAt', 'penaltyCap', 'zombieCapCut', 'zombieCutMax', 'zombieBlockShop', 'enabledTasks', 'taskSun'];
+export const KID_FIELDS = ['rate', 'dailyCap', 'preGateCap', 'hwEarlyHour', 'hwEarlySun', 'moneyRate', 'moneyWeekCap', 'piggyRate', 'piggyCap', 'bankOn', 'bankDay', 'bankDayCap', 'bank3', 'bank7', 'bank14', 'bankMax', 'mathClass', 'studyAt', 'penaltyCap', 'zombieCapCut', 'zombieCutMax', 'enabledTasks', 'taskSun'];
 export const PLAN_BONUS = 10;
 export const PLAN_SIZE = 3;
 
@@ -1411,7 +1411,6 @@ export const BATTLE = {
   sunPerWave: 1, winSun: 5, nightMult: 1.5, winSeeds: 2,
   shardPerWave: 1, winShards: 5, // 碎片：每守住 1 波 1 片，通关再 +5；平分给这局种下的植物
   bonusPicksMax: 3, // 开局加成：今天做了几类任务，开局多选几次（最多 3）
-  zombieHard: 0.1, zombieHardMax: 4, // 家长今天记的每只坏习惯僵尸让对战僵尸血量 +10%（最多算 4 只）
   // 兄弟合作：每天单独 1 局（两人都写完作业才能开），不占自己的 2 局；家多 1 颗心，Boss 血量 ×1.8（两边一起打），通关每人多 5 阳光
   coopPerDay: 1, coopHearts: 1, coopBossHp: 1.8, coopWinSun: 5, coopGifts: 2,
   tierHp: 0.1, tierMax: 15, // 挑战等级（store.js 的 battleTier）：每级僵尸血量 +10%，最多 15 级（12-17：看最近 15 局，以前 10 局 / 10 级）

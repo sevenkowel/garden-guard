@@ -661,7 +661,6 @@ export function openBattle({ join = null, onDone = null } = {}) {
     // 第 19 轮：加成在战场图底部只放短标签；整句说明、最好成绩、这周的地图、怎么玩都收进标题旁的「?」
     const pk = (on, cls, ic, short, long) => (on ? { cls, ic, short, long } : null);
     const trial = awTrial(d);
-    const hard = Math.round((st.hard / (st.assist || 1) - 1) * 100);
     const perks = [
       pk(st.night && !join, 'night', 'moon', `夜袭 ×${BATTLE.nightMult}`, `夜袭局：奖励 ×${BATTLE.nightMult}`),
       pk(st.bonusPicks && !join, 'gift', 'gift', `多选 ${st.bonusPicks} 次`, `开局多选 ${st.bonusPicks} 次`),
@@ -669,8 +668,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
       pk(trial && !coop && !join, 'gift', 'spark', `今日觉醒 ${PLANTS[trial]?.name}`, `今天体验觉醒：带上${PLANTS[trial]?.name}，这局它就是觉醒的，能放大招`),
       pk(st.quizDone && !join, 'quiz', 'book', '答题 +1', '答题全对：开局多选 +1'),
       pk(homeHearts, 'heart', 'shield', `家 +${homeHearts} 心`, `家多 ${homeHearts} 颗心`),
-      pk(st.bad && !coop && !join, 'warn', 'zombie', `僵尸 +${hard}%`, `僵尸血量 +${hard}%`),
-      pk(st.assist < 1 && !coop && !join, 'assist', 'plants', `僵尸 -${Math.round((1 - st.assist) * 100)}%`, `助力：僵尸血量 -${Math.round((1 - st.assist) * 100)}%`),
+      pk(st.assist < 1 && !coop && !join, 'assist', 'plants', '僵尸好打一点', '助力：最近几局有点难，僵尸的血会少一些'),
     ].filter(Boolean);
     lastPerks = perks; lastTogether = coop || !!join;
     const TAG_PILL = { night: 'yellow', grass: 'green', assist: 'green' };

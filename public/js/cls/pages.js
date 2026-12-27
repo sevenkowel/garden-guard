@@ -9,11 +9,11 @@ import {
   esc, modal, toast, askPin, openPage, fmtAmount, emptySprout, laterToast,
 } from '../app.js';
 
-// 比什么：[key, 图标, 兜底 emoji, 短名字, 比大小的值, 台子上怎么写, 我和前一名怎么比, 一句话说明, [按钮字, 按钮属性]]
-const days = (r) => (r.hwNeed ? `${r.hwDone}/${r.hwNeed} 天` : '0 天');
+// 比什么：[key, 图标, 兜底 emoji, 短名字, 比大小的值, 台子上怎么写, 我和前一名怎么比, 一句话说明, [按钮字, 按钮属性], 上周的自己（写了这个就只和自己比，不和兄弟姐妹比）]
 const FB_ROWS = [
-  ['hw', 'task_hw_all', '📝', '作业', (r) => (r.hwNeed ? r.hwRate : 0), (r) => `${Math.round(r.hwRate * 100)}%`, (u, m) => `${u.name}写完 ${days(u)}，你 ${days(m)}`, '这周有几天把作业写完了', ['去写作业', 'data-go="tasks:today"']],
-  ['streak', 'badge_streak3', '🔥', '连胜', (r) => r.streak, (r) => `${r.streak} 天`, (u, m) => `离${u.name}还差 ${u.streak - m.streak} 天`, '作业连着写完了几天', ['去写作业', 'data-go="tasks:today"']],
+  ['hw', 'task_hw_all', '📝', '作业', (r) => r.hwDone, (r) => `${r.hwDone} 天`, null, '和上周的自己比，赶上了就有王冠', ['去写作业', 'data-go="tasks:today"'], (r) => r.hwLast],
+  ['streak', 'badge_streak3', '🔥', '连胜', (r) => r.streak, (r) => `${r.streak} 天`, null, '和上周的自己比，赶上了就有王冠', ['去写作业', 'data-go="tasks:today"'], (r) => r.streakLast],
+  ['study', 'cat_study', '📖', '课堂', (r) => r.classDays, (r) => `${r.classDays} 天`, (u, m) => `离${u.name}还差 ${u.classDays - m.classDays} 天`, '这周有几天去课堂学了', ['去课堂', 'data-go="study"']],
   ['wave', 'badge_boss1', '⚔️', '对战', (r) => r.bestWave, (r) => `${r.bestWave} 波`, (u, m) => `离${u.name}还差 ${u.bestWave - m.bestWave} 波`, '这周每日对战最多打到第几波', ['去对战', 'data-act="battle"']],
   ['ups', 'badge_upgrade5', '⬆️', '升级', (r) => r.ups, (r) => `${r.ups} 次`, (u, m) => `离${u.name}还差 ${u.ups - m.ups} 次`, '这周给植物升了几次级', ['去升级', 'data-go="plants:cards"']],
 ];
@@ -34,17 +34,17 @@ function teamHtml() {
   const bar = g.per.filter((p) => p.n).map((p) => `<i style="width:${((p.n / fill) * 100).toFixed(2)}%;background:${teamColor(p.kid)}"></i>`).join('');
   const chest = (x) => {
     const st = x.opened ? 'opened' : x.reached ? 'ready' : 'locked';
-    return `<button class="tz-c ${st}" data-chest="${x.i}" data-week="${g.week}" ${st === 'ready' ? '' : 'disabled'} aria-label="第 ${x.i + 1} 个宝箱"><img src="/sprites/chess/chest_wk_${Math.min(3, x.i + 1)}.webp" data-fill="contain" alt="" draggable="false"><b>${st === 'ready' ? '点我开' : `${x.need} 个`}</b><small>${x.opened ? '开过了' : `+${x.sun} 阳光`}</small></button>`;
+    return `<button class="tz-c ${st}" data-chest="${x.i}" data-week="${g.week}" ${st === 'ready' ? '' : 'disabled'} aria-label="第 ${x.i + 1} 个宝箱"><img src="/sprites/chess/chest_wk_${Math.min(3, x.i + 1)}.webp" data-fill="contain" alt="" draggable="false"><b>${st === 'ready' ? '点我开' : `${x.need} 件`}</b><small>${x.opened ? '开过了' : `+${x.sun} 阳光`}</small></button>`;
   };
   const next = g.tiers.find((x) => !x.reached); const old = t.last?.ready.length ? t.last : null; const sun = old ? old.ready.reduce((a, x) => a + x.sun, 0) : 0; // 上周没开的给一个大按钮，这周的直接点亮着的箱子
-  const [big, small] = old ? [`上周还有 ${old.ready.length} 个宝箱没开`, '开了再攒这周的'] : g.ready.length ? ['宝箱攒满了', '家里每个人都能开一份'] : next ? [`再做 ${next.need - g.total} 个任务`, `开第 ${next.i + 1} 个宝箱，每人 +${next.sun} 阳光`] : ['这周的宝箱都开了', '下周一重新开始'];
+  const [big, small] = old ? [`上周还有 ${old.ready.length} 个宝箱没开`, '开了再攒这周的'] : g.ready.length ? ['宝箱攒满了', '家里每个人都能开一份'] : next ? [`再完成 ${next.need - g.total} 件`, `开第 ${next.i + 1} 个宝箱，每人 +${next.sun} 阳光`] : ['这周的宝箱都开了', '下周一重新开始'];
   return `<div class="pz">${stageBg(TEAM_BG)}
     <div class="tz-say"><b>${big}</b><small>${small}</small></div>
     <div class="pz-st ${old ? 'old' : ''}"><img class="tz-hero" src="/sprites/ui/tg_team.webp" width="511" height="375" alt="" draggable="false">${old ? `<button class="btn sun big tz-open" data-chest="all" data-week="${old.week}">打开 +${sun}</button>` : ''}</div>
-    <div class="pz-dock tz-dock"><div class="tz-n"><b>${g.total}</b><small>这周一起做完的任务，满 ${g.target} 个全开</small></div>
+    <div class="pz-dock tz-dock"><div class="tz-n"><b>${g.total}</b><small>任务、课堂都算，满 ${g.target} 件全开</small></div>
       <div class="tz-bar"><img src="/sprites/ui/tg_track.webp" alt="" data-fill draggable="false"><div>${bar}${g.tiers.slice(0, -1).map((x) => `<s style="left:${((x.need / g.target) * 100).toFixed(2)}%"></s>`).join('')}</div></div>
       <div class="tz-r">${g.tiers.map(chest).join('')}</div>
-      <div class="tz-r">${g.per.map((p) => { const k = S.profile(p.kid) || {}; return `<span class="tz-c ${p.kid === me ? 'me' : ''}">${plantSvg(k.avatar || 'pea', 50)}<b>${esc(k.nickname || '')}</b><small><i style="background:${teamColor(p.kid)}"></i>${p.n} 个</small></span>`; }).join('')}</div></div></div>`;
+      <div class="tz-r">${g.per.map((p) => { const k = S.profile(p.kid) || {}; return `<span class="tz-c ${p.kid === me ? 'me' : ''}">${plantSvg(k.avatar || 'pea', 50)}<b>${esc(k.nickname || '')}</b><small><i style="background:${teamColor(p.kid)}"></i>${p.n} 件</small></span>`; }).join('')}</div></div></div>`;
 }
 function openTeam(done) {
   openPage('全家宝箱', teamHtml, (b, redraw) => {
@@ -54,21 +54,32 @@ function openTeam(done) {
   }, { full: true });
 }
 
-// 本周家庭榜（12-26 重做）：整屏领奖台，一次只比一样；「王冠」是总的，别的四样各发一顶
+// 只和自己比的两样：台上站「这周的我」和「上周的我」，兄弟姐妹站在草地上，赶上自己的才写一句
+function selfRows(m, rows, me) {
+  const r = rows.find((x) => x.kid === me); const n = m[4](r) || 0; const was = m[9](r) || 0;
+  const now = { id: me, name: r.name, avatar: r.avatar, n, show: `${n} 天` }; const old = { id: 'last', name: '上周的我', avatar: r.avatar, n: was, show: `${was} 天`, crown: false };
+  const list = [...(was > n ? [old, now] : was ? [now, old] : [now]), ...rows.filter((x) => x.kid !== me).map((x) => ({ id: x.kid, name: x.name, avatar: x.avatar, n: 0, note: x.crowns.includes(m[0]) ? '赶上上周了' : '' }))];
+  const tip = !n && !was ? '写完今天的作业，就站上来' : n > was ? (was ? `比上周的自己多 ${n - was} 天` : `这周已经 ${n} 天了`) : n === was ? '赶上上周的自己了' : m[0] === 'streak' ? `再连 ${was - n} 天，赶上上周的自己` : `再写完 ${was - n} 天，赶上上周的自己`;
+  return { list, tip };
+}
+// 本周家庭榜（12-26 重做）：整屏领奖台，一次只看一样；「王冠」是总的，别的几样各发一顶（怎么算在 store.js 的 familyBoard）
 function familyHtml(tab) {
   const rows = S.familyBoard(); const me = S.currentKid(); const many = rows.length > 1; const d = S.derive();
-  // 每一样最多的那个孩子戴王冠，并列就都不戴
-  const winner = ([, , , , val]) => { const v = rows.map((r) => val(r) || 0); const best = Math.max(...v); return best > 0 && v.filter((x) => x === best).length === 1 ? rows[v.indexOf(best)].kid : null; };
-  const win = FB_ROWS.map(winner); const m = FB_ROWS.find((x) => x[0] === tab); const val = m ? (r) => m[4](r) || 0 : (r) => win.filter((k) => k === r.kid).length;
-  const l = rows.map((r) => ({ id: r.kid, name: r.name, avatar: r.avatar, r, n: val(r) })).sort((a, b) => b.n - a.n || (m ? 0 : b.r.todayDone - a.r.todayDone));
-  const list = l.map((x) => ({ ...x, show: m ? m[5](x.r) : `${x.n} 顶`, pet: m ? '' : TROPHY[S.derive(x.id).trophy]?.[1] || '', tie: l.some((y) => y !== x && y.n === x.n && x.n > 0) }));
-  const at = l.findIndex((x) => x.id === me); const mine = l[at]; const lead = l[0].n > mine.n ? [...l.slice(0, at)].reverse().find((x) => x.n > mine.n) : null;
-  // 「王冠」这一页：挑一顶我还没拿到的，直接带过去
-  const miss = m || FB_ROWS[win.findIndex((k) => k !== me)];
-  let tip; if (!many) tip = '家里有两个孩子，就能比一比'; else if (m) tip = lead ? m[6](lead.r, mine.r) : !mine.n ? '还没有人上台，你先来' : list[at].tie ? '并列第一，再加把劲' : '这顶王冠现在是你的'; else tip = miss ? `去抢「${miss[3]}」这顶王冠` : '四顶王冠都是你的，守住';
+  const m = FB_ROWS.find((x) => x[0] === tab); const mineR = rows.find((r) => r.kid === me); const miss = m || FB_ROWS.find((x) => !mineR.crowns.includes(x[0]));
+  let list; let tip;
+  if (m?.[9]) ({ list, tip } = selfRows(m, rows, me));
+  else {
+    const val = m ? (r) => m[4](r) || 0 : (r) => r.crowns.length;
+    const l = rows.map((r) => ({ id: r.kid, name: r.name, avatar: r.avatar, r, n: val(r) })).sort((a, b) => b.n - a.n || (m ? 0 : b.r.todayDone - a.r.todayDone));
+    list = l.map((x) => ({ ...x, show: m ? m[5](x.r) : `${x.n} 顶`, pet: m ? '' : TROPHY[S.derive(x.id).trophy]?.[1] || '', tie: l.some((y) => y !== x && y.n === x.n && x.n > 0) }));
+    const at = l.findIndex((x) => x.id === me); const mine = l[at]; const lead = l[0].n > mine.n ? [...l.slice(0, at)].reverse().find((x) => x.n > mine.n) : null;
+    // 「王冠」这一页：挑一顶我还没拿到的，直接带过去
+    if (!m) tip = miss ? `去拿「${miss[3]}」这顶王冠` : `${FB_ROWS.length} 顶王冠都是你的`; else if (!many) tip = '家里有两个孩子，就能比一比';
+    else tip = lead ? m[6](lead.r, mine.r) : !mine.n ? '还没有人上台，你先来' : list[at].tie ? '并列第一，再加把劲' : '这顶王冠现在是你的';
+  }
   const team = d.team?.now; const box = (team?.ready.length || 0) + (d.team?.last?.ready.length || 0);
   return podiumHtml({
-    tabs: [['crown', gameIcon('rcat_family', '👑', 34), '王冠'], ...FB_ROWS.map(([k, ic, emo, t]) => [k, gameIcon(ic, emo, 34), t])], tab, attr: 'fbtab', rows: list, me, tip, say: m ? m[7] : miss ? miss[7] : '每周一重新开始',
+    tabs: [['crown', gameIcon('rcat_family', '👑', 34), '王冠'], ...FB_ROWS.map(([k, ic, emo, t]) => [k, gameIcon(ic, emo, 34), t])], tab, attr: 'fbtab', rows: list, me, tip, say: miss ? miss[7] : '每周一重新开始',
     go: miss ? `<button class="btn sun" ${miss[8][1]}>${miss[8][0]}</button>` : '',
     doors: [...(team ? [['data-fbteam="1"', 'ui/tg_team', '全家宝箱', box ? '可以开了' : `${team.total}/${team.target}`, box]] : []), ...(many ? [['data-act="playrank"', 'icons/rcat_game', '小游戏榜', '谁占的关多']] : []), ['data-go="badges"', 'ui/ui_trophy', '我的成就', `${d.badges?.length ?? ''} 枚`]],
   });
