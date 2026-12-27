@@ -5,6 +5,7 @@ import { screen, Image } from '../dom/globals.js';
 // 立体感来自：径向渐变 + 粗描边 + 高光 + 地面阴影
 
 import { query } from './platform.js';
+import { watchImg } from './loading.js';
 import { SKINS, SKIN_THEMES, SKIN_V3, SKIN_V3_KIDS, SKIN_V3_READY, PLANTS, CARD_SKILLS, CARD_SKILL_OF_BODY, RARITY_TAG, HIDDEN_PLANTS, GAME_PLANTS, ZTYPES, ADV_BOSS2 } from './data.js';
 
 // 渐变 id 要全页唯一：带随机前缀，即使同一页面里有多份图也不会串色
@@ -1030,7 +1031,7 @@ export function plantSvg(key, size = 64, locked = false, skin = null) {
 
 // 画布上的装饰皮肤：各层图片（加载一次缓存起来）+ 植物本体怎么缩、怎么染
 const layerCache = {};
-const layerImg = (u) => { let im = layerCache[u]; if (!im) { im = new Image(); im.src = u; layerCache[u] = im; } return im; };
+const layerImg = (u) => { let im = layerCache[u]; if (!im) { im = watchImg(new Image()); im.src = u; layerCache[u] = im; } return im; };
 export function skinCanvas(key, skin) {
   const lay = skinLayout(key, skin);
   if (!lay) return null;
@@ -1057,13 +1058,13 @@ export function drawSkinned(ctx, img, sc, x, y, w, h) {
 
 // 植物的出招图（冒险、运动、棋局、地下城共用）：穿着皮肤就没有；觉醒的用觉醒出招图。没有就返回 null
 export function plantImageB(key, skin = null) {
-  const v3 = isV3(skin); if (v3 && v3Ready(skin)) return Object.assign(new Image(), { src: skin2Url(key, skin, 'breath') });
+  const v3 = isV3(skin); if (v3 && v3Ready(skin)) return watchImg(Object.assign(new Image(), { src: skin2Url(key, skin, 'breath') }));
   const u = skinDef(skin) && !v3 ? null : poseB(plantImgUrl(key, null)); if (!u) return null;
-  const img = new Image(); img.src = u; return img;
+  const img = watchImg(new Image()); img.src = u; return img;
 }
 // 画布上用的植物图（对战、冒险、运动）：有新图用新图，加载失败退回矢量图
 export function plantImage(key, size = 160, skin = null) {
-  const img = new Image();
+  const img = watchImg(new Image());
   const vector = () => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(plantVector(key, size, false, skin).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   const url = plantImgUrl(key, skin);
   if (url) img.onerror = () => { img.onerror = null; img.src = vector(); };
@@ -1461,7 +1462,7 @@ export function zombieSvg(key, size = 72) {
 }
 // 画布上用的僵尸图（冒险、运动）：有新图用新图，加载失败退回矢量图
 function loadImage(url, vectorSvg) {
-  const img = new Image();
+  const img = watchImg(new Image());
   const vector = () => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(vectorSvg().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   if (url) img.onerror = () => { img.onerror = null; img.src = vector(); };
   img.src = url || vector();

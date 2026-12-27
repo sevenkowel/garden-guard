@@ -95,8 +95,8 @@ export function openLessonPage(id, after, step = null) {
       after?.();
     } });
   };
-  return withLoad('study', () => import('./shell.js'), { title: l.name, imgs: () => [`/sprites/${l.art}.webp`] })
-    .then(x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }))
+  return withLoad('study', () => import('./shell.js'), { title: l.name, imgs: () => [`/sprites/${l.art}.webp`],
+    open: x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }) })
     .catch(() => toast('没加载出来，看看网络再试一次'));
 }
 function learningGarden(after) {

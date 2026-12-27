@@ -92,10 +92,12 @@ export function openWeb(o) {
   const pop = () => { if (going || shut) { close(); return; } history.pushState({ ggDig: true }, ''); ask(); };
   const ON = [[window, 'keydown', key], [window, 'keyup', key], [window, 'resize', size], [window, 'popstate', pop], [window, 'pagehide', bye], [document, 'visibilitychange', hide]]; for (const [t, k, f] of ON) t.addEventListener(k, f);
   q('.dgw-top .dgw-b').addEventListener('pointerdown', ask);
-  const bad = (t) => { const g = q('.dgw-g'); g.style.display = ''; g.textContent = t; ld.done(); };
+  const bad = (t) => { const g = q('.dgw-g'); g.style.display = ''; g.textContent = t; ld.drop(); };
   size(); const gl = cv.getContext('webgl', { antialias: false, alpha: false }); if (!gl) { bad('这台设备打不开 3D 画面'); return; }
   const im = new Image(); im.onerror = () => bad('图没有打开，退出去再进一次');
+  const late = setTimeout(() => { if (!shut && !ready) bad('网有点慢，地图还在下载，再等一下'); }, 12000); // 这张没到没法画，也别一直盖着加载页
   im.onload = () => {
+    clearTimeout(late); q('.dgw-g').style.display = 'none';
     const t = document.createElement('canvas'); t.width = t.height = 40; let audio = null; try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* 没声音也能玩 */ }
     const it = open({ gl, canvas: t, tiles: im, audio, ...o });
     const go = () => { if (shut) return; let r; try { r = it.next(); } catch (e) { console.error(e); bad('没有打开，退出去再进一次'); return; } if (r.done) { ready = true; o.start(); raf = requestAnimationFrame(loop); ld.done(); } else { ld.set(r.value); setTimeout(go); } }; go();

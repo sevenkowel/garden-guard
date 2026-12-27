@@ -1,4 +1,5 @@
 // 派遣页（12-15 从 app.js 挪进分包：主包快满了；点游戏页「派遣」那一行时才加载）
+import { watchImg } from '../loading.js';
 import * as S from '../store.js';
 import { PLANTS, EXPEDITION, EXP_RARITY, EXP_SPOTS } from '../data.js';
 import { modal, toast, esc, openPage, plantProgress, openLockedPlant } from '../app.js';
@@ -74,7 +75,7 @@ const donePct = (e, now) => Math.max(4, Math.min(100, Math.round(100 - (e.end - 
 // 出手那张的画布可能大一点：按宽度的比例放大，脚对着脚（都在 85% 高）
 function fitB(root) {
   root.querySelectorAll('.xw-b').forEach((el) => {
-    const a = new Image(); const b = new Image();
+    const a = watchImg(new Image()); const b = watchImg(new Image());
     b.onload = () => { const r = b.width / (a.width || b.width); if (r > 1.01) { el.style.width = `${(r * 100).toFixed(1)}%`; el.style.left = `${(50 - r * 50).toFixed(1)}%`; el.style.top = `${(85 - r * 85).toFixed(1)}%`; } };
     a.onload = () => { b.src = el.getAttribute('src'); }; a.src = el.parentNode.querySelector('.xw-a').getAttribute('src');
   });

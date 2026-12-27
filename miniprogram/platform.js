@@ -352,24 +352,69 @@ wx.request({
 // 后台下载排队（最多同时 3 张，别和页面上正在显示的图抢网速）
 const spQueue = [];
 let spBusy = 0;
+const spKeep = (rel, ver) => { spIndex.files[rel] = spMan && ver === spMan.v && spMan.f[rel] ? `${ver}:${spMan.f[rel]}` : ver || '?'; spSized(rel); spSave(); };
 function spPump() {
-  while (spBusy < 3 && spQueue.length) {
-    const { url, rel, file, ver } = spQueue.shift();
-    spBusy++;
+  while (!grabN && spBusy < 3 && spQueue.length) { // 有等着看的图在下：后台的先让一让
+    const { key, url, rel, file, ver } = spQueue.shift();
+    spBusy++; spFly.add(key);
     wx.downloadFile({
       url, filePath: file,
-      success: (r) => { if (r.statusCode === 200) { spIndex.files[rel] = spMan && ver === spMan.v && spMan.f[rel] ? `${ver}:${spMan.f[rel]}` : ver || '?'; spSized(rel); spSave(); } },
+      success: (r) => { if (r.statusCode === 200) spKeep(rel, ver); },
       // 这一批下完了还有没指纹的：过一会儿拿清单补上（不然下次换版本时会被当成旧图扔掉）
-      complete: () => { spBusy--; spPump(); if (!spBusy && !spQueue.length && spBare()) { clearTimeout(spManT); spManT = setTimeout(spFetchMan, 20000); } },
+      complete: () => { spBusy--; grabDone(key); spPump(); if (!spBusy && !spQueue.length && spBare()) { clearTimeout(spManT); spManT = setTimeout(spFetchMan, 20000); } },
     });
   }
 }
+// 马上就要看的图（12-27）：加载页盖着时要的、画布里要的，不排后台的队，直接下到手机上，下好了就用手机上那份。
+//   以前是「先从网络显示，后台再下一遍存起来」：同一张图下两遍；画布先下好的那份，页面上的 <image> 也用不上，还要再等一次
+//   同时最多 6 张（加上后台的 3 张，不超过微信的 10 张）；下不来就退回网络地址
+const grabQ = []; let grabN = 0; const grabs = new Map(); const spFly = new Set(); // grabs：地址 → 等它的人；spFly：后台正在下的
+export const grabbing = () => grabs.size; // 还有几张在等（自测看）
+const isNet = (src) => src.startsWith(BASE);
+function grabDone(key) {
+  spFly.delete(key); const l = grabs.get(key); const rel = spRel(key).rel;
+  if (spOk(rel) && spHas(rel)) spChoice.set(key, spFile(rel)); // 下好了：以后都用手机上的
+  if (l) { grabs.delete(key); const src = spChoice.get(key) || key; l.forEach((f) => f(src)); }
+}
+function grabPump() {
+  while (grabN < 6 && grabQ.length) {
+    const { key, url, rel, file, ver } = grabQ.shift(); grabN++;
+    wx.downloadFile({
+      url, filePath: file,
+      success: (r) => { if (r.statusCode === 200) spKeep(rel, ver); },
+      complete: () => { grabN--; grabDone(key); grabPump(); if (!grabN) spPump(); },
+    });
+  }
+}
+export function grabSprite(key, fn) {
+  const src = spriteSrc(key); if (!isNet(src)) { fn(src); return; }
+  const l = grabs.get(key); if (l) { l.push(fn); return; }
+  grabs.set(key, [fn]); if (spFly.has(key)) return; // 后台正好在下它：等它就行
+  const i = spQueue.findIndex((q) => q.key === key); const { rel } = spRel(key);
+  grabQ.push(i >= 0 ? spQueue.splice(i, 1)[0] : { key, url: src, rel, file: spFile(rel), ver: spIndex.v }); grabPump();
+}
+// 加载页盖着的时候（公用的 loading.js 会改 on、up）：页面上新出来的图先下到手机上，齐了一起显示；left() 是还差几张
+//   只管最前面 60 张（弹出来的页排在最后面，底下那页的也算进来了），后面的照旧自己慢慢下；超时了还没下好的退回网络地址
+const cvWait = new Set(); const cvBad = new Set(); let cvDraw = null;
+export const cover = {
+  on: 0, up: 0,
+  img(key, draw) {
+    const src = spriteSrc(key); if (!isNet(src) || cvBad.has(key)) return src; if (cvWait.has(key)) return ''; if (cvWait.size >= 60) return src;
+    cvDraw = draw; cvWait.add(key); grabSprite(key, (s) => { if (isNet(s)) cvBad.add(key); if (cvWait.delete(key) && !cvWait.size) draw(); }); return '';
+  },
+  left: () => cvWait.size,
+  done() { cvBad.clear(); if (!cvWait.size) return; cvWait.clear(); cvDraw?.(); },
+};
 const spVerUrl = (url, ver) => (ver ? `${url.split('?')[0]}?v=${ver}` : url);
+function spRel(url) {
+  const rel = url.slice(url.indexOf('/sprites/') + 9).split('?')[0];
+  if (isTest && NEXT.has(rel)) return { url: url.replace('/sprites/', '/sprites/_next/'), rel: `_next/${rel}` }; // 开发版：还没发布的同名新图放在旁边，不盖掉体验版正在用的
+  return { url, rel };
+}
 function spriteSrc(url) {
   const got = spChoice.get(url);
   if (got) return got;
-  let rel = url.slice(url.indexOf('/sprites/') + 9).split('?')[0]; const key = url;
-  if (isTest && NEXT.has(rel)) { url = url.replace('/sprites/', '/sprites/_next/'); rel = `_next/${rel}`; } // 开发版：还没发布的同名新图放在旁边，不盖掉体验版正在用的
+  const key = url; let rel; ({ url, rel } = spRel(key));
   const file = spFile(rel);
   let src = url;
   spUsed.add(rel);
@@ -379,7 +424,7 @@ function spriteSrc(url) {
   if (src === url) {
     const v = spIndex.v;
     src = spVerUrl(url, v);
-    spQueue.push({ url: src, rel, file, ver: v });
+    spQueue.push({ key, url: src, rel, file, ver: v });
     setTimeout(spPump, 800);
   }
   spChoice.set(key, src);
@@ -401,7 +446,7 @@ export function loadGameFonts() {
     }
     if (!source) {
       source = `url("${spVerUrl(url, spIndex.v)}")`;
-      spQueue.push({ url: spVerUrl(url, spIndex.v), rel, file, ver: spIndex.v });
+      spQueue.push({ key: url, url: spVerUrl(url, spIndex.v), rel, file, ver: spIndex.v });
       setTimeout(spPump, 3000);
     }
     try { wx.loadFontFace({ family, source, global: true, scopes: ['webview', 'native'], fail: () => {} }); } catch (e) { /* 加载不了就用系统字体 */ }

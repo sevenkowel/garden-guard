@@ -1,7 +1,7 @@
 // 迷你浏览器环境：在小程序里装上 window / document / localStorage / fetch / 画布 / 声音 等
 // 网页版代码（miniprogram/web/，从 public/js 同步过来）只看到这些，跟在浏览器里一样运行
 import { Element, Text, DocumentFragment, parseHTML, makeEvent, setMutationHook, setLayoutHooks, markDirty } from './dom.js';
-import { apiBase, familyKeyHeader, svgFile, remoteImage, land } from '../platform.js';
+import { apiBase, familyKeyHeader, svgFile, grabSprite, land } from '../platform.js';
 
 // 小程序里不一定有 globalThis：全局对象拿不到时，网页代码靠 globals.js 的导入拿这些对象
 const G = typeof globalThis !== 'undefined' ? globalThis : {};
@@ -434,9 +434,9 @@ class ImageShim {
   constructor() {
     if (!sharedCanvas) sharedCanvas = offscreen(1, 1);
     this._img = sharedCanvas.createImage();
-    this.onload = null; this.onerror = null; this.complete = false;
+    this.onload = null; this.onerror = null; this.onbad = null; this.complete = false; // onbad：下不来时叫一声（loading.js 数图用，不占 onerror）
     this._img.onload = () => { this.complete = true; this.onload && this.onload(); };
-    this._img.onerror = (e) => { this.onerror && this.onerror(e); };
+    this._img.onerror = (e) => { this.onbad && this.onbad(); this.onerror && this.onerror(e); };
   }
   set src(v) {
     this._src = v;
@@ -444,8 +444,9 @@ class ImageShim {
     // 战斗里的植物 / 僵尸是 SVG：写成本地文件再加载
     const m = u.match(/^data:image\/svg\+xml;charset=utf-8,(.*)$/s);
     if (m) { const svg = decodeURIComponent(m[1]); u = svgFile(svg, 'c' + svg.length.toString(36) + hashStr(svg)); }
-    // 12-13：/sprites/ 的图先用手机上存好的那份（和页面上的 <img> 一样），以前每局对战都从网络拿
-    if (u.startsWith('/') && !u.startsWith(wx.env.USER_DATA_PATH)) u = u.startsWith('/sprites/') ? remoteImage(apiBase + u) : apiBase + u;
+    // 12-13：/sprites/ 的图用手机上存好的那份（和页面上的 <img> 一样）；没存过的先下到手机上再画（12-27，插在后台的队前面）
+    if (u.startsWith('/sprites/')) { grabSprite(apiBase + u, (s) => { if (this._src === v) this._img.src = s; }); return; }
+    if (u.startsWith('/') && !u.startsWith(wx.env.USER_DATA_PATH)) u = apiBase + u;
     this._img.src = u;
   }
   get src() { return this._src; }

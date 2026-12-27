@@ -15,7 +15,7 @@ import { yardLayer, fieldLayer, makeParticles } from './scene.js';
 import { resultPanel, woodFrame, artBtn, cardTile, cardName } from './kit.js';
 import { canCamera, canManual } from './platform.js';
 import { ZARCH } from './monsters.js';
-import { withLoad } from './loading.js';
+import { withLoad, watchImg } from './loading.js';
 import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad } from './feel.js';
 
 export const HEARTS = 5;
@@ -375,7 +375,7 @@ export function bossSkillsOf(lv, mode) {
 const moveImgs = {};
 export function drawMove(ctx, mv, x, y, h) {
   const k = `${mv}_${S.genderOf() === 'girl' ? 'girl' : 'boy'}`;
-  const img = moveImgs[k] || (moveImgs[k] = Object.assign(new Image(), { src: `/sprites/adventure/pose_${k}.webp` }));
+  const img = moveImgs[k] || (moveImgs[k] = watchImg(Object.assign(new Image(), { src: `/sprites/adventure/pose_${k}.webp` })));
   if (!img.complete || !(img.width > 0)) return false;
   const sw = img.width / 4; const w = (h * sw) / img.height; ctx.drawImage(img, sw * 2, 0, sw, img.height, x - w / 2, y - h / 2, w, h); return true;
 }
@@ -393,7 +393,7 @@ export function shuffleWaves(waves) {
 // runLevel 在分包里（public/js/learn/adv-run.js，小程序主包快满了）：用到时才加载
 export function runLevel(lv0, o = {}) {
   const lv = modeLevel(lv0, o.mode); const w = WORLDS.find((x) => x.key === lv.world); const pic = worldLook(w, o.mode).pic; const mp = mainPlant();
-  const imgs = () => [advArt(pic, pic !== w.key && window.innerWidth > window.innerHeight ? 'wide' : 'tall'), `/sprites/adventure/house_${w.key}.webp`, ...[...lv.waves.map(([t]) => t), lv.boss?.look].filter(Boolean).flatMap((t) => [ztypeImgUrl(t), ztypeImgUrl(t, true)])];
+  const imgs = () => [advArt(pic, pic !== w.key && window.innerWidth > window.innerHeight ? 'wide' : 'tall'), `/sprites/adventure/house_${w.key}.webp`, '/sprites/ui/frame_ring30.webp', ...[...lv.waves.map(([t]) => t), lv.boss?.look].filter(Boolean).flatMap((t) => [ztypeImgUrl(t), ztypeImgUrl(t, true)])];
   return withLoad('adv', () => require.async('../learn/lib/adv-run.js'), { pic: plantSvg(mp, 148, false, S.skinOf(mp)), title: lv.name && lv.name.length <= 8 ? lv.name : '', imgs }).then((m) => m.runLevel(lv0, o), () => toast('没加载出来，看看网络再试一次'));
 }
 

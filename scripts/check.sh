@@ -49,6 +49,7 @@ run 小程序引用 node scripts/test-mini-paths.mjs
 run 小程序样式 ./scripts/test-wxss.sh
 run 小程序大小 node scripts/pack-mini.mjs --check
 [[ "${1:-}" == --ui ]] && LIM=900 run 界面检查 node scripts/check-ui.mjs
+[[ "${1:-}" == --ui ]] && LIM=600 run 加载页收掉时图齐不齐 node scripts/check-ui.mjs --load
 bad=0; skip=0; t0=$SECONDS
 for i in "${!pids[@]}"; do
   n="${names[$i]}"; wait "${pids[$i]}"; rc=$?; f="$T/${n}"; sec="$(cat "$f.t" 2>/dev/null || echo 0)"; took=""; (( sec > 3 )) && took="（$sec 秒）"

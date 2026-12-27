@@ -1,7 +1,14 @@
 // 公用加载页（2026-12-25）：花园背景 + 石台上的角色 + 木牌 + 木槽进度条。所有要等的地方都用它，只换角色和两句话（LOADS）。
+// 12-27（用户：loading 完了进去，图还在一张张往外冒）：加载页收掉之前，先看一眼它后面真正画出来的那一屏，缺哪张等哪张，都到了才收
+//   · 页面：看得见的 <img> 和样式里的背景图；画布游戏：raid-ui.js 的 makeStage 自己报（盖着的时候游戏停着，不会偷偷开始）；自己 new Image 的用 watchImg 包一下
+//   · 最多等 LIMIT 毫秒（从代码到了算起），坏图、弱网不卡人。所以新游戏不登记图也不会露馅；登记了（imgs）能早点开始下
+//   · 进度条按真的下好的张数走。自测：node scripts/check-ui.mjs --load
 // 三种样子：整屏（进游戏、进大页面）、mini（弹框类：只有中间一块，后面的页面不变色）、loadBlock（页面里那一块还没好时放着）
 
-const P = '/sprites/';
+import { cover, isMini } from './platform.js';
+
+const P = '/sprites/'; export const LIMIT = 8000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // [大字, 小字, 角色图]；角色也可以由 pic 传进来（图片地址，或 plantArt 那种一段 HTML）
 export const LOADS = {
   boot: ['小园丁', '花园开门啦', `${P}plants/sunflower.webp`],
@@ -36,9 +43,14 @@ const inner = (kind, { pic, title, sub } = {}, w = 6) => {
 // 页面里那一块还没好：直接放这段（进度条自己来回走）
 export const loadBlock = (kind, o) => `<div class="ld-in-page">${inner(kind, o, 40)}</div>`;
 
+export const loadBg = () => `${P}${wideNow() ? 'base/bg_landscape' : 'ui/ob_bg'}.webp`;
+
 // 图下好了没有：onStep(好了几张 / 一共)。最多等 ms；坏的图也算好了，不能把孩子卡在加载页
 const got = new Set(); // 这次打开里下好过的，不再问
-export function waitImgs(urls, { ms = 6000, onStep } = {}) {
+const bad = new WeakSet(); // 打不开的图：不等它
+export const imgBusy = (im) => !(im.complete || bad.has(im));
+export const onBad = (im) => { if (im.addEventListener) im.addEventListener('error', () => bad.add(im)); else im.onbad = () => bad.add(im); return im; }; // onbad：小程序的 Image（dom/bom.js）
+export function waitImgs(urls, { ms = LIMIT, onStep } = {}) {
   const list = [...new Set(urls.filter(Boolean))].filter((u) => !got.has(u)); if (!list.length) return Promise.resolve();
   return new Promise((ok) => {
     let n = 0; const timer = setTimeout(ok, ms);
@@ -50,42 +62,96 @@ export function waitImgs(urls, { ms = 6000, onStep } = {}) {
   });
 }
 
+// ---------- 现在盖着的加载页 ----------
+const live = [];
+export const covered = () => live.length > 0;
+// 自己 new Image 的地方包一下：加载页盖着时建的图，都到了才收
+export const watchImg = (im) => { onBad(im); live[live.length - 1]?.imgs.add(im); return im; };
+// 还差几张自己数（画布舞台用）：fn() → 还没好的张数
+export const waitOn = (fn) => live[live.length - 1]?.asks.add(fn);
+// 加载到一半要问孩子话（今天的局数用完了）：加载页让开，不然弹框被它盖住点不到
+export const dropLoad = () => { for (const l of [...live]) l.drop(); };
+
+// 后面那一屏里看得见、还没下好的图。小程序的由 render.js 数（盖着时先下到手机上再显示，cover.left）
+const cssImg = new Map();
+const onScreen = (e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth; };
+// 整屏的页是从右边推进来的，推的头几下还在屏幕外面，数不到它的图：等它推完再说
+const sliding = () => !!document.getAnimations?.().some((a) => a.animationName === 'cpPush' && a.playState === 'running');
+function domLeft(deep) {
+  if (isMini) return cover.left();
+  let n = 0; for (const i of document.images) if (!i.complete && !i.closest('.ld') && onScreen(i)) n++;
+  if (n || !deep) return n;
+  for (const e of document.body.querySelectorAll('*')) {
+    if (e.closest('.ld,svg') || !onScreen(e)) continue;
+    for (const p of [null, '::before', '::after']) {
+      const c = getComputedStyle(e, p); if (p && c.content === 'none') continue; const t = c.backgroundImage + c.borderImageSource; if (!t.includes('/sprites/')) continue;
+      for (const [, u] of t.matchAll(/url\("([^"]+)"\)/g)) { let im = cssImg.get(u); if (!im) { im = onBad(new Image()); im.src = u; cssImg.set(u, im); } if (imgBusy(im)) n++; }
+    }
+  }
+  return n;
+}
+
 // 打开加载页。delay：过这么久还没好才出现（很快就好的不闪一下）；返回 { set(0~1), done(换好页面的函数) }
-export function startLoad(kind, { delay = 0, mini = false, ...o } = {}) {
-  let el = null; let bar = null; let iv = 0; let born = 0; let over = false; let to = 0.08; let at = 0.06; let shown = -1;
+//   ms：代码到了以后最多等多久。done：等后面那一屏的图齐了再收（fn 在收掉那一刻叫）；drop：马上收，什么都不等
+export function startLoad(kind, { delay = 0, mini = false, ms = LIMIT, ...o } = {}) {
+  let el = null; let bar = null; let iv = 0; let born = 0; let over = false; let ending = false; let to = 0.03; let at = 0.03; let shown = -1; let end = 0; const imgs = new Set(); const asks = new Set();
   const draw = () => { const v = Math.round(at * 100); if (v !== shown && bar) { shown = v; bar.style.width = `${v}%`; } };
   const open = () => {
-    if (over) return; born = Date.now(); el = document.createElement('div'); el.className = mini ? 'ld ld-mini' : 'ld';
-    el.innerHTML = `${mini ? '' : `<img class="ld-bg" data-fill="cover" src="${P}${wideNow() ? 'base/bg_landscape' : 'ui/ob_bg'}.webp" alt="" draggable="false">`}${inner(kind, o)}`;
-    document.body.append(el); bar = el.querySelector('.ld-fill'); draw();
-    // 进度没动时自己慢慢往前爬，不会像卡住
-    iv = setInterval(() => { to = Math.min(0.92, to + 0.004); at = Math.min(to, at + Math.max(0.008, (to - at) * 0.3)); draw(); }, 120);
+    if (over || el) return; born = Date.now(); el = document.createElement('div'); el.className = mini ? 'ld ld-mini' : 'ld';
+    el.innerHTML = `${mini ? '' : `<img class="ld-bg" data-fill="cover" src="${loadBg()}" alt="" draggable="false">`}${inner(kind, o, Math.round(at * 100))}`;
+    document.body.append(el); if (!mini) cover.up++; bar = el.querySelector('.ld-fill'); draw();
+    // 条只往真的进度追；下代码那一小段量不出来，自己慢慢爬，最多到一成
+    iv = setInterval(() => { if (to < 0.1) to += 0.002; at = Math.min(to, at + Math.max(0.01, (to - at) * 0.35)); draw(); }, 120);
   };
   const timer = delay ? setTimeout(open, delay) : 0; if (!delay) open();
-  return {
-    set: (f) => { to = Math.max(to, Math.min(0.97, f)); },
-    done: (fn) => {
-      if (over) return; over = true; clearTimeout(timer); clearInterval(iv); if (!el) { fn?.(); return; }
-      at = 1; draw(); // 出来了就至少看得清一眼，别闪
-      setTimeout(() => { fn?.(); el.classList.add('ld-out'); setTimeout(() => el.remove(), 240); }, Math.max(200, 420 - (Date.now() - born)));
-    },
+  const L = { imgs, asks };
+  const quit = () => { over = true; const i = live.indexOf(L); if (i >= 0) live.splice(i, 1); cover.on = live.length; if (el && !mini) cover.up--; if (!live.length) cover.done?.(); clearTimeout(timer); clearInterval(iv); };
+  const hide = () => { if (!el) return; const x = el; x.classList.add('ld-out'); setTimeout(() => x.remove(), 240); };
+  L.drop = () => { if (over) return; quit(); hide(); };
+  const left = (deep) => { let n = 0; for (const i of imgs) if (imgBusy(i)) n++; else imgs.delete(i); for (const f of asks) n += f() || 0; return n + domLeft(deep && !n); };
+  // 等后面那一屏：连着两次都不缺才算齐（第一批到了，画出来可能又要几张）
+  const settle = async () => {
+    let calm = 0; let most = 0; const from = to; end ||= Date.now() + ms; await sleep(0);
+    while (!over) {
+      const n = left(true); most = Math.max(most, n);
+      if (n || (!isMini && sliding())) { calm = 0; if (n && !el) open(); if (n) L.set(from + (1 - from) * (1 - n / most)); } else if (++calm >= (isMini ? 3 : 2)) return;
+      if (Date.now() >= end) return; await sleep(n ? 60 : 24);
+    }
   };
+  Object.assign(L, {
+    set: (f) => { if (f >= 0.1) end ||= Date.now() + ms; to = Math.max(to, Math.min(1, f)); },
+    // 代码到了：从这里开始算 LIMIT。还能等多久
+    clock: () => { end ||= Date.now() + ms; return Math.max(0, end - Date.now()); },
+    done: (fn) => {
+      if (over || ending) return; ending = true;
+      settle().then(() => {
+        if (over) { fn?.(); return; } if (!el) { quit(); fn?.(); return; }
+        clearInterval(iv); at = 1; draw(); // 出来了就至少看得清一眼，别闪
+        setTimeout(() => { if (!over) quit(); fn?.(); hide(); }, Math.max(200, 420 - (Date.now() - born)));
+      });
+    },
+  });
+  live.push(L); cover.on = live.length; return L;
 }
-// 等一件事（多半是 import）做完再继续；imgs(结果)：还要等哪些图。返回那件事的结果，出错照样往外抛
-export async function withLoad(kind, job, { imgs, ms, delay = 160, ...o } = {}) {
-  const ld = startLoad(kind, { delay, ...o });
+// 等一件事（多半是 import）做完再继续；imgs(结果)：先开始下哪些图。返回那件事的结果，出错照样往外抛
+//   返回以后马上打开的页面、游戏也算在内：加载页会多盖一会儿，等它第一屏的图齐。打开时自己还要再 import 别的（小游戏、小节课、银行）就写 open(结果)，返回的是 open 的结果
+export async function withLoad(kind, job, { imgs, open, ms = LIMIT, delay = 160, ...o } = {}) {
+  const ld = startLoad(kind, { delay, ms, ...o });
   try {
-    const m = await job(); ld.set(0.4);
-    if (imgs) await waitImgs(imgs(m) || [], { ms, onStep: (f) => ld.set(0.4 + f * 0.55) });
+    let m = await job(); ld.set(0.1);
+    if (imgs) await waitImgs(imgs(m) || [], { ms: Math.min(ms, ld.clock()), onStep: (f) => ld.set(0.1 + f * 0.75) });
+    if (open) m = await open(m);
     ld.done(); return m;
-  } catch (e) { ld.done(); throw e; }
+  } catch (e) { ld.drop(); throw e; }
 }
+// 已经打开了一页：第一屏缺图就盖上，齐了再露出来；都有就什么也不出现
+export const coverTill = (kind, o) => startLoad(kind, { delay: LIMIT, ...o }).done();
 // 一整页图多的（大厅、花园、收藏屋）：第一次进来图没下好就先盖着加载页，图齐了一起出来；进过的不再等
 const seen = new Set();
 export function pageLoad(key, kind, root, sel, o = {}) {
   if (seen.has(key) || !root) return; const first = !seen.size; seen.add(key); // 打开后的第一页：接着启动画面，不留空当
   const urls = [...root.querySelectorAll(sel)].map((i) => i.getAttribute('src')).filter((u) => u && u.startsWith(P)).slice(0, 24);
-  if (urls.length) withLoad(kind, () => Promise.resolve(), { imgs: () => urls, ms: 5000, delay: first ? 0 : 120, ...o });
+  withLoad(kind, () => Promise.resolve(), { imgs: () => urls, delay: first ? 0 : 120, ...o });
 }
 // 加载页自己的图先下好，不然加载页自己也要等；地下城的主角按男孩女孩换
-export const warmLoad = () => waitImgs([`${P}${wideNow() ? 'base/bg_landscape' : 'ui/ob_bg'}.webp`, `${P}ui/ob_stage.webp`, `${P}base/ui_sign_big.webp`, `${P}ui/tg_track.webp`, ...Object.values(LOADS).map((x) => x[2])]);
+export const warmLoad = () => waitImgs([loadBg(), `${P}ui/ob_stage.webp`, `${P}base/ui_sign_big.webp`, `${P}ui/tg_track.webp`, ...Object.values(LOADS).map((x) => x[2])]);
