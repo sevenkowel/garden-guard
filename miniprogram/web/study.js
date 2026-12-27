@@ -227,13 +227,13 @@ export async function openRaidGame(rd, from = null) {
   } catch (e) { if (!e?.quit) console.error(e); } finally { raidOpening = false; }
 }
 // 青青世界（12-26）：局数、进度在 learn/dig-gate.js，玩的部分在 js/dig/
-export const openDigGame = (rd) => enter('dig') && withLoad('dig', () => loadLearn().then(() => require.async('../learn/lib/dig-gate.js'))).then((x) => x.openGate(rd)).catch(() => null);
-// 万象进化（12-26）：局数在 evo/gate.js
-export const openEvoGame = (rd) => enter('evo') && withLoad('evo', () => loadLearn().then(() => require.async('../evo/lib/gate.js')).then((x) => x.openGate(rd))).catch(() => null);
+export const openDigGame = (rd) => enter('dig') && withLoad('dig', () => loadLearn().then(() => require.async('../learn/lib/dig-gate.js')), { open: (x) => x.openGate(rd) }).catch(() => null);
 // 新地下城（12-27 试玩，只在测试版看得到入口）：时间算在「地下城」里
-export const openDunGame = (rd, more = {}) => enter('dungeon', 'dun', '新地下城') && withLoad('dun', () => require.async('../dun/lib/gate.js').then((x) => x.openGate(rd, more))).catch(() => null);
+export const openDunGame = (rd, more = {}) => enter('dungeon', 'dun', '新地下城') && withLoad('dun', () => require.async('../dun/lib/gate.js'), { open: (x) => x.openGate(rd, more) }).catch(() => null);
+// 万象进化（12-26）：局数在 evo/gate.js
+export const openEvoGame = (rd) => enter('evo') && withLoad('evo', () => loadLearn().then(() => require.async('../evo/lib/gate.js')), { open: (x) => x.openGate(rd) }).catch(() => null);
 // 木剑传说（12-26）：局数、存档在 tale/gate.js
-export const openTaleGame = (rd) => enter('tale') && withLoad('tale', () => loadLearn().then(() => Promise.all([require.async('../tale/lib/gate.js'), require.async('../play/lib/man.js').catch(() => null), require.async('../play/lib/pup.js').catch(() => null)]))).then(([x, man, pup]) => x.openGate(rd, { man, pup })).catch(() => null);
+export const openTaleGame = (rd) => enter('tale') && withLoad('tale', () => loadLearn().then(() => Promise.all([require.async('../tale/lib/gate.js'), require.async('../play/lib/man.js').catch(() => null), require.async('../play/lib/pup.js').catch(() => null)])), { open: ([x, man, pup]) => x.openGate(rd, { man, pup }) }).catch(() => null);
 // 带去学：单元编号，或 wrong 错题本、review 今日复习、class 课堂、task 任务、workshop 花园工坊（花园行动和工坊的「去…」按钮用）
 export async function goLearn(to, after) {
   if (to === 'task') go('tasks'); else if (to === 'class') go('study'); else if (to === 'workshop') openWorkshop(after);

@@ -65,7 +65,7 @@ export async function openTale(o) {
   // ---------- 开局 ----------
   const begin = () => {
     if (!g) { g = makeGame(o.save, { pet, easy: o.easy, onSave: (s) => { s.pet = pet.key; s.old = old ? 1 : 0; o.keep(s, max(0, rest)); }, onSun: o.sun }); g.fx = onFx; if (!o.resume) g.newTrip(); for (const [n, a] of o.packed || []) g.give(n, a); trail = []; }
-    o.start(); page = 'game'; if (!g.f.met && g.s.t < 1) g.run(['早上推开门，外面白茫茫的，全是雾。', '宠:昨天这儿不是有一棵大树吗？', '我:对呀，好大一棵！它叫……它叫什么来着？', '宠:我也想不起来了。', '啪嗒，脚边有个东西绊了我一下。', '我:一把木剑？剑上还有八片叶子的印子。', '宠:拿着它！雾里好像有怪。', '去问问丝瓜村长吧。']);
+    o.start(); page = 'game'; st.fresh('tale', { sub: '雾里有路' }); if (!g.f.met && g.s.t < 1) g.run(['早上推开门，外面白茫茫的，全是雾。', '宠:昨天这儿不是有一棵大树吗？', '我:对呀，好大一棵！它叫……它叫什么来着？', '宠:我也想不起来了。', '啪嗒，脚边有个东西绊了我一下。', '我:一把木剑？剑上还有八片叶子的印子。', '宠:拿着它！雾里好像有怪。', '去问问丝瓜村长吧。']);
   };
   // ---------- 地图 ----------
   const chunk = { key: '', cv: null, x: 0, y: 0 }; const tileFill = (s, X, Y, w, h, z) => { const i = img(s); if (!ok(i)) return false; for (let a = floor(X / z) * z; a < X + w; a += z) for (let b = floor(Y / z) * z; b < Y + h; b += z) {

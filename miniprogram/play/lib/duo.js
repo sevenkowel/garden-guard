@@ -4,7 +4,7 @@
 //   长度都按格子算：一格一米那样，(x, y) 是脚底中间。房间一间叠一间，像往塔上爬
 import { makePup, pupSrc } from './pup.js'; import { FX } from './kit.js'; import { ROOMS } from './duo-map.js';
 const { max, min, abs, floor, sin, sign, hypot, random } = Math; const PLAY = (n) => `/sprites/play/${n}.webp`; const C = 12; const Rn = 10; const V = 4.2; const TJ = 0.31; const G = (2 * 2.6) / TJ ** 2; const J = G * TJ; const HW = 0.3; const HH = 0.86; const GO = '/sprites/icons/ui_back.webp';
-export const IMGS = [pupSrc('fire'), pupSrc('ice'), ...['duo_fire', 'duo_ice', 'duo_item', 'duo_liq', 'water'].map(PLAY), GO, PLAY('pad_icon2'), ...['fx_poof', 'fx_star_hit', 'fx_xp_bubble', 'emo_dizzy'].map(FX)]; const WHO = [{ k: 'a', img: 'duo_fire', bad: 'WG', c: '#e2553a' }, { k: 'b', img: 'duo_ice', bad: 'FG', c: '#3f9df5' }];
+export const IMGS = [pupSrc('fire'), pupSrc('ice'), ...['duo_fire', 'duo_ice', 'duo_item', 'duo_liq', 'water'].map(PLAY), GO, PLAY('pad_icon2'), ...['fx_poof', 'fx_star_hit', 'fx_xp_bubble', 'emo_dizzy', 'fx_fire'].map(FX)]; const WHO = [{ k: 'a', img: 'duo_fire', bad: 'WG', c: '#e2553a' }, { k: 'b', img: 'duo_ice', bad: 'FG', c: '#3f9df5' }];
 export const need = (lv) => { const p = floor((lv - 1) / 10) + 1; return [`duo_wall${p}`, `duo_back${p}`].map(PLAY); };
 const parse = (s) => {
   const g = Array.from({ length: Rn }, (_, y) => [...s.slice(y * C, y * C + C)]); const R = { g, box: [], fruit: [], ice: [], fire: [], plate: [], door: [], lift: null, wind: [], port: [], lever: null, on: false, start: [], gate: [] }; const at = {};

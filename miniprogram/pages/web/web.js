@@ -2,7 +2,7 @@
 import { document, globals, onDomChange, setScrollY, fireWindowEvent, setRects, setScrollIntoViewHook, nav, flushRaf, setRafPump } from '../../dom/bom.js';
 import { elementByUid, resetUidMap, makeEvent, Element } from '../../dom/dom.js';
 import { build, diff, compact, setRedraw, allImages, HSCROLL } from '../../dom/render.js';
-import { loadGameFonts, svgStat, remoteImage, apiBase, camHub, land, idlePacks, packStat, spStat } from '../../platform.js';
+import { loadGameFonts, svgStat, remoteImage, apiBase, camHub, land, idlePacks, packStat, spStat, cover } from '../../platform.js';
 
 let started = false;
 // 性能记录（2026-12-03）：getApp().perf = { boot: 启动时加载网页代码花了几毫秒, flushes: 最近 60 次重画 [算树, 比较, 发给界面到画完, 改了几处] }
@@ -136,14 +136,15 @@ Page({
       const node = res[0] && res[0].node;
       if (!node || entry.stop) return;
       const ctx = node.getContext('2d');
-      let last = -1;
+      entry.last = -1; // 现在贴着的是第几帧；-2 = 被加载页擦掉了
       setRafPump(entry, true);
       const loop = () => {
         if (entry.stop) { setRafPump(entry, false); return; }
         // 12-12 夜：先跑网页那边排着的 requestAnimationFrame（游戏算一步、画进离屏画布），紧接着贴上来：同一帧里算完就显示
         flushRaf(entry);
-        if (el._off && el._frame !== last) {
-          last = el._frame;
+        // 画布可能是原生层，盖在加载页上面：加载页出来时先擦干净，不往上贴（12-27）
+        if (cover.up) { if (entry.last !== -2) { entry.last = -2; ctx.clearRect(0, 0, node.width, node.height); } } else if (el._off && el._frame !== entry.last) {
+          entry.last = el._frame;
           if (node.width !== el.width) node.width = el.width;
           if (node.height !== el.height) node.height = el.height;
           ctx.clearRect(0, 0, node.width, node.height);

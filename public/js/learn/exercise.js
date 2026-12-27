@@ -1,6 +1,7 @@
 // 运动关卡：摄像头识别动作（MediaPipe Pose，全部在本机运行，画面不上传不保存）
 // 流程：站好位置 → 3、2、1 → 每做一次动作发射一颗豆子 → 打退一波怪物 → 拿阳光
 
+import { watchImg } from '../loading.js';
 import { EXERCISES, BADGES, exerciseTier } from '../data.js';
 import * as S from '../store.js';
 import { plantSvg, plantImage, plantImageB, zombieSvg, zombieImage, sunSvg, medalSvg, uiIcon, poseHtml, moodHtml } from '../art.js';
@@ -46,8 +47,8 @@ function makeGame(canvas, tier, kinds, { onAllDown, onHalf, tapBar = () => false
   let shotAt = -1e9; let shotLane = 0; // 刚开火：那一路的植物换成出招图
   const plantImg = plantImage('pea', 200); const plantImgB = plantImageB('pea');
   // 底图：竖屏、横屏各一张训练场（12-24）；没加载好时画格子
-  const houseImg = Object.assign(new Image(), { src: '/sprites/adventure/house_day.webp' });
-  const lawnImg = { tall: Object.assign(new Image(), { src: '/sprites/adventure/train_tall.webp' }), wide: Object.assign(new Image(), { src: '/sprites/adventure/train_wide.webp' }) };
+  const houseImg = watchImg(Object.assign(new Image(), { src: '/sprites/adventure/house_day.webp' }));
+  const lawnImg = { tall: watchImg(Object.assign(new Image(), { src: '/sprites/adventure/train_tall.webp' })), wide: watchImg(Object.assign(new Image(), { src: '/sprites/adventure/train_wide.webp' })) };
   const zImgs = Object.fromEntries(kinds.map((k) => [k, zombieImage(k, 200)])); const zImgsB = Object.fromEntries(kinds.map((k) => [k, zombieImage(k, 200, true)]));
   const zombies = [];
   const peas = [];

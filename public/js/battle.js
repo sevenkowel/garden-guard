@@ -17,7 +17,7 @@ import { playState } from './today.js';
 import { makeParticles } from './scene.js';
 import { cardTile, emptyCard, resultPanel, rqOf, qCard, patchHtml, patchOne } from './kit.js';
 import { deEmoji } from './emoji.js';
-import { startLoad, withLoad } from './loading.js';
+import { startLoad, withLoad, coverTill } from './loading.js';
 import { isMini } from './platform.js';
 const coopRun = (fn) => import('./cls/coop.js').then(fn).catch((e) => toast(`⚠️ ${e?.message || '没连上，再点一次'}`)); // 合作对战在分包里（12-26 主包减肥）
 import { BATTLE_MAPS, MAP_ORDER, DUAL, mapOf } from './maps.js';
@@ -701,6 +701,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
     // 被邀请的一方没点「加入」就关掉了：告诉对方这次不来
     onClose: () => { shut = true; if (join && !joined) S.coopRequest('decline', { room: join.id }).catch(() => {}); onDone?.(); },
   });
+  coverTill('battle');
   const redraw = () => {
     patchHtml(m.el, draw());
   };
