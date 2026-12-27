@@ -94,7 +94,7 @@ const foeOf = (pre, k) => (pre === 'm_' ? [k.replace(/^adv_/, ''), k] : [`boss_$
 for (const [t, pre, src] of [['植物', '', Ln.PLANT_LINES], ['皮肤', 's_', m.load('learn/lib/skin-lines.js').SKIN_LINES], ['皮肤', 's_', Object.fromEntries(closet)], ['Boss', 'b_', Ln.BOSS_LINES], ['小怪', 'm_', Ln.MOB_LINES]]) for (const [k, o] of Object.entries(src)) {
   const sk = pre === 's_' && (closet.get(k) || D.SKINS.find((s) => s.key === k)); const dir = pre === 's_' && closet.has(k) ? 'samples' : 'line'; const id = sk ? m.load('web/art.js').SKIN_OWNER[k] : pre ? foeOf(pre, k) : k; const l = []; let who = null;
   for (const [kind, arr] of Object.entries(o)) if (Array.isArray(arr)) arr.forEach((text, i) => {
-    const f = `${pre}${k}_${kind}${i}`; const x = vi[f]?.split('|'); const ok = fs.existsSync(`${V}${dir}/${f}.mp3`); said[f] = 1;
+    const f = Ln.voiceFile(`${pre}${k}_${kind}${i}`); const x = vi[f]?.split('|'); const ok = fs.existsSync(`${V}${dir}/${f}.mp3`); said[f] = 1;
     if (!ok) noRec.push(`${f}：${text}`); else if (x && !vi[f].replace(/\[\w+\]/g, '').includes(text)) reworded.push(`${f}：${text}`);
     if (x) who ||= [x[0].replace(/^multi_(fe)?male_|_v3_uranus_bigtts$/g, ''), x[3]]; l.push([f, text, KIND[kind] || kind, ok ? 1 : 0, ...(dir === 'line' ? [] : [dir])]);
   });

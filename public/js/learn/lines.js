@@ -328,6 +328,9 @@ export const MOB_LINES = {
 };
 
 const BASE = '/sprites/voice/line/';
+// 重录过、换了文件名的：平板会一直留着听过的录音，同名的不会重下（台词的位置 → 新文件名）
+const NEW_VOICE = { shield_in1: 'shield_in1b' };
+export const voiceFile = (name) => NEW_VOICE[name] || name;
 // 从一组里随机挑一句，同一组不连着说同一句
 const lastPick = {};
 const pick = (id, list) => {
@@ -336,7 +339,7 @@ const pick = (id, list) => {
   if (list.length > 1 && i === lastPick[id]) i = (i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
   lastPick[id] = i; return i;
 };
-const lineOf = (key, kind, i, text) => ({ text, url: `${key.startsWith('s_') && wardrobe.has(key.slice(2)) ? '/sprites/voice/samples/' : BASE}${key}_${kind}${i}.mp3` });
+const lineOf = (key, kind, i, text) => ({ text, url: `${key.startsWith('s_') && wardrobe.has(key.slice(2)) ? '/sprites/voice/samples/' : BASE}${voiceFile(`${key}_${kind}${i}`)}.mp3` });
 // 一句植物台词 { text, url }：kind = in 出场 / ult 大招 / win 胜利 / tap 点卡（从全部台词里挑）
 // 没有大招台词的不说；没有胜利台词的说出场那几句里的一句
 // 露着新皮肤的植物不在第 6 下乱喊招式，等真的放本事那一下再喊（arena-skin.js）

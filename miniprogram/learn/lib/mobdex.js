@@ -11,7 +11,7 @@ import { ZTYPES, LEVELS, MOVES, WORLDS, BOSS_SKILL_TEXT, ADV2, ADV_MODES, modeLe
 import { isOldVoice } from './voice-old.js';
 import { MOB_BOSSES, ownName } from '../../web/monsters.js';
 import { SETS, EXCLUSIVES } from '../../web/gear.js';
-import { MOB_LINES, BOSS_LINES } from './lines.js';
+import { MOB_LINES, BOSS_LINES, voiceFile } from './lines.js';
 import { playVoiceSeq } from '../../web/platform.js';
 import { uiIcon, ztypeImgUrl } from '../../web/art.js';
 import { bossSkillsOf } from '../../web/adventure.js';
@@ -20,8 +20,8 @@ import { bossSkillsOf } from '../../web/adventure.js';
 const LINE_TAG = { in: '出场', sk: '放技能', half: '半血' };
 function linesHtml(L, pre) {
   if (!L) return '';
-  return Object.entries(L).flatMap(([k, list]) => list.map((t, i) => (isOldVoice(`/sprites/voice/line/${pre}_${k}${i}.mp3`) ? `<div class="md-line"><span>“${esc(t)}”</span><em>${LINE_TAG[k] || ''}</em></div>` // 还没重录的只给看
-    : `<button class="md-line" data-line="/sprites/voice/line/${pre}_${k}${i}.mp3">${uiIcon('sound', 26)}<span>“${esc(t)}”</span><em>${LINE_TAG[k] || ''}</em></button>`))).join('');
+  return Object.entries(L).flatMap(([k, list]) => list.map((t, i) => (isOldVoice(`/sprites/voice/line/${voiceFile(`${pre}_${k}${i}`)}.mp3`) ? `<div class="md-line"><span>“${esc(t)}”</span><em>${LINE_TAG[k] || ''}</em></div>` // 还没重录的只给看
+    : `<button class="md-line" data-line="/sprites/voice/line/${voiceFile(`${pre}_${k}${i}`)}.mp3">${uiIcon('sound', 26)}<span>“${esc(t)}”</span><em>${LINE_TAG[k] || ''}</em></button>`))).join('');
 }
 function bindLines(el) {
   for (const b of el.querySelectorAll('[data-line]')) {

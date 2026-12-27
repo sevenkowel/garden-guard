@@ -14,7 +14,7 @@ const index = (dir) => JSON.parse(fs.readFileSync(path.join(root, 'public/sprite
 export async function oldVoices() {
   const L = await data('lines.js'); const { SKIN_LINES } = await data('skin-lines.js'); const C = await data('camsay.js');
   const line = index('line'); const cam = index('cam'); const out = [];
-  const put = (name, text) => { const said = (line[name] || '').split('|')[4]; if (said === undefined || said.replace(/^\[[^\]]*\]/, '') !== text) out.push([name, text]); };
+  const put = (at, text) => { const name = L.voiceFile(at); const said = (line[name] || '').split('|')[4]; if (said === undefined || said.replace(/^\[[^\]]*\]/, '') !== text) out.push([name, text]); };
   for (const [pre, all] of [['', L.PLANT_LINES], ['b_', L.BOSS_LINES], ['m_', L.MOB_LINES], ['s_', SKIN_LINES]]) {
     for (const [k, kinds] of Object.entries(all)) for (const [kind, list] of Object.entries(kinds)) if (Array.isArray(list)) list.forEach((t, i) => put(`${pre}${k}_${kind}${i}`, t));
   }

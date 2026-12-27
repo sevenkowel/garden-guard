@@ -14,7 +14,7 @@ const ONLY = (args[args.indexOf('--only') + 1] || '').split(',').filter((x) => a
 // lines.js 引了 sound.js、platform.js（要浏览器），这里只要数据：去掉 import 再加载
 const src = fs.readFileSync(path.join(root, 'public/js/learn/lines.js'), 'utf8').replace(/^import .*$/mg, '');
 const { SKIN_LINES } = await import('../public/js/learn/skin-lines.js');
-const { PLANT_LINES, BOSS_LINES, MOB_LINES } = await import(`data:text/javascript,${encodeURIComponent(src)}`);
+const { PLANT_LINES, BOSS_LINES, MOB_LINES, voiceFile } = await import(`data:text/javascript,${encodeURIComponent(src)}`);
 
 // ---------- 声音：每一类给 1～3 个豆包 3.0 官方音色（音色列表：docs.volcengine.com/docs/doubao-voice/voice-list-3-0-1；没用模仿动画角色的音色），speed / pitch 是这一类的基准 ----------
 // instr：给豆包的语气说明（voice_settings.instructions）
@@ -168,6 +168,7 @@ for (const [k, L] of Object.entries(SKIN_LINES)) for (const kind of ['in', 'sk',
 for (const [k, L] of Object.entries(MOB_LINES)) for (const kind of ['in', 'sk']) (L[kind] || []).forEach((t, i) => jobs.push({ name: `m_${k}_${kind}${i}`, id: `m:${k}`, kind, text: t }));
 for (const [k, L] of Object.entries(BOSS_LINES)) for (const kind of ['in', 'half']) (L[kind] || []).forEach((t, i) => jobs.push({ name: `b_${k}_${kind}${i}`, id: `b:${k}`, kind, text: t }));
 
+for (const j of jobs) j.name = voiceFile(j.name); // 换了声音要换文件名：在 lines.js 的 NEW_VOICE 里写一行
 const out = path.join(root, 'public/sprites/voice/line');
 fs.mkdirSync(out, { recursive: true });
 const idxFile = path.join(out, 'index.json');
@@ -191,8 +192,8 @@ if (DRY || noVoice.length) {
 for (const j of todo) j.dst = path.join(out, `${j.name}.mp3`);
 let saved = 0;
 const { ok, fail } = await runAll(todo, { workers: 4, kbps: 32, done: (j) => { done[j.name] = j.sig; if (++saved % 50 === 0) fs.writeFileSync(idxFile, JSON.stringify(done)); } });
-// 台词删掉了的、旧版的文件（m4a）也删掉
-for (const f of fs.readdirSync(out)) {
+// 台词删掉了的、旧版的文件（m4a）也删掉；只补录几句（--only）时不动别的文件
+for (const f of ONLY.length ? [] : fs.readdirSync(out)) {
   if (f === 'index.json') continue;
   const name = f.replace(/\.mp3$/, '');
   if (!f.endsWith('.mp3') || !keep[name]) fs.unlinkSync(path.join(out, f));
