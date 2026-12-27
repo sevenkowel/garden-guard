@@ -9,7 +9,7 @@ import * as S from '../../web/store.js';
 const ta = (kid) => (S.genderOf(kid) === 'girl' ? '她' : '他');
 import { unitById as unitOf } from './index.js';
 import { paperCard, openPaper, openPaperForm } from './paper.js';
-import { zombieSvg, plantSvg, SKIN_OWNER, uiIcon, gameIcon, taskIcon } from '../../web/art.js';
+import { zombieSvg, plantSvg, SKIN_OWNER, uiIcon, gameIcon, taskIcon, skinImgOk } from '../../web/art.js';
 import { modal, toast, askPin, confirmBox, esc, profileForm, bindAvatarPick, readProfileForm, weekHighlights, growthItems, firstConnect } from '../../web/app.js';
 import { sfx } from '../../web/sound.js';
 
@@ -827,7 +827,7 @@ function openTaskCheck() {
     if (b.dataset.tck) { kid = b.dataset.tck; off = null; sfx.tap(); draw(); return; }
     if (b.dataset.a === 'ck-apply' && off.size) {
       const n = off.size;
-      if (!await confirmBox({ title: `关掉${esc(S.kidName(kid))}的 ${n} 个任务？`, body: '只是不在孩子的任务页显示，以前的记录都在；以后想恢复，在任务库里打开就行。', ok: '关掉', cancel: '再看看' })) return;
+      if (!await confirmBox({ title: `关掉${S.kidName(kid)}的 ${n} 个任务？`, body: '只是不在孩子的任务页显示，以前的记录都在；以后想恢复，在任务库里打开就行。', ok: '关掉', cancel: '再看看' })) return;
       for (const key of off) S.setTaskEnabled(key, false, S.kids().length > 1 ? kid : 'all');
       off = null;
       sfx.confirm();
@@ -1090,7 +1090,7 @@ function skinFormModal(key) {
   const theme = !!sk?.theme; // 主题皮肤是画好的一整套，只能改名字、价格、介绍、上下架
   let busy = false;
   // 预览：有图片显示图片；系统皮肤没图片时显示系统原本的画法
-  const preview = () => (draft.img
+  const preview = () => (skinImgOk(draft.img)
     ? `<svg viewBox="0 -4 100 104" width="140" height="140"><image href="img/${draft.img}" x="0" y="-4" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>`
     : sk?.builtin ? plantSvg(SKIN_OWNER[sk.key] || 'pea', 140, false, theme ? sk.key : { ...(sk.orig || sk), img: null }) : '<div class="sf-empty">还没有图片</div>');
   const draw = () => `
@@ -1151,12 +1151,12 @@ function skinFormModal(key) {
     }
     if (f === 'del') {
       const n = S.skinOwners(sk.key);
-      if (await confirmBox({ title: `删除「${esc(sk.name)}」？`, body: n ? `有 ${n} 个孩子买过，删除后他们的植物会变回原样（阳光不退）。只想暂时不卖，用「下架」。` : '', ok: '删除', cancel: '不删', danger: true })) { S.removeCustomSkin(sk.key); sm.close(); toast('已删除'); }
+      if (await confirmBox({ title: `删除「${sk.name}」？`, body: n ? `有 ${n} 个孩子买过，删除后他们的植物会变回原样（阳光不退）。只想暂时不卖，用「下架」。` : '', ok: '删除', cancel: '不删', danger: true })) { S.removeCustomSkin(sk.key); sm.close(); toast('已删除'); }
       return;
     }
     if (f === 'noimg') { read(); draft.img = null; sm.el.innerHTML = draw(); bind(); return; }
     if (f === 'reset') {
-      if (await confirmBox({ title: `把「${esc(sk.orig?.name || sk.name)}」重置为系统默认？`, body: '名字、价格、图片都会恢复成原来的样子。孩子已经买到的不受影响。', ok: '重置', cancel: '不重置' })) { S.resetSkin(sk.key); sm.close(); toast('↺ 已恢复系统默认'); }
+      if (await confirmBox({ title: `把「${sk.orig?.name || sk.name}」重置为系统默认？`, body: '名字、价格、图片都会恢复成原来的样子。孩子已经买到的不受影响。', ok: '重置', cancel: '不重置' })) { S.resetSkin(sk.key); sm.close(); toast('↺ 已恢复系统默认'); }
       return;
     }
     if (f === 'ok') {
@@ -1497,7 +1497,7 @@ async function onClick(e) {
     const t = S.findTask(b.dataset.key);
     const kid = b.dataset.kid || S.currentKid();
     const ok = await confirmBox({
-      title: `让${esc(S.kidName(kid))}的「${esc(t.label)}」毕业？`,
+      title: `让${S.kidName(kid)}的「${t.label}」毕业？`,
       body: `以后他自己一键打卡，不用你输密码，每次 ${HABIT_SUN} 阳光。记得当面夸他一句。`,
       ok: '毕业', cancel: '再等等',
     });

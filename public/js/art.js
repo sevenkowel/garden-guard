@@ -1069,12 +1069,16 @@ export function plantImage(key, size = 160, skin = null) {
   return img;
 }
 
+// 家长上传的皮肤图片名：只认服务器存图时起的名字（20 位十六进制 + 后缀，和 server.js 的 IMG_NAME 一样）。
+// 图片名存在 settings.customSkins 里、跟着同步走，会被直接拼进页面：别的样子的（带引号、尖括号、路径）一律不画（12-27）
+const IMG_NAME = /^[a-f0-9]{20}\.(png|webp|jpg)$/;
+export const skinImgOk = (name) => typeof name === 'string' && IMG_NAME.test(name);
 export function plantVector(key, size = 64, locked = false, skin = null) {
   let s = PLANT_ART[key] || PLANT_ART.pea;
   // skin 可以是皮肤名，也可以直接传皮肤定义（家长编辑时预览系统原样用）
   const sk = skinDef(skin);
-  // 有图片的皮肤（家长上传的）：植物整个换成这张图
-  if (sk?.img && !locked) {
+  // 有图片的皮肤（家长上传的）：植物整个换成这张图。图片名是跟着设置同步来的，不是服务器起的那种名字就当没有图（见 skinImgOk）
+  if (skinImgOk(sk?.img) && !locked) {
     return `<svg viewBox="0 -4 100 104" width="${size}" height="${size}" class="plant-svg skin-img" aria-hidden="true" overflow="visible">${shadow(26)}<image href="img/${sk.img}" x="0" y="-4" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>`;
   }
   if (sk?.type === 'hero' && sk.hero && !locked) return heroSvg(sk.hero, size);

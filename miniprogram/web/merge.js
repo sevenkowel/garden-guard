@@ -47,13 +47,34 @@ export function mergeProfile(a, b) {
   return created.length ? { ...winner, createdAt: Math.min(...created) } : winner;
 }
 
+// 对方没带来新记录（增量同步最常见的情况：回来 0 条，或者全是已经有的），而且自己这份本来就排好了、条条都合格：
+// 原来那份原样用，不用重建、不用整份重排（12-27，记录上万条时每次同步都省一遍）。
+// 只走一遍、不另外记编号，所以「同一个编号在自己这份里出现两次」（不该有）在这里不去重，等下次真有新记录、走下面完整的合并时再去。
+function nothingNew(mine, theirs) {
+  if (!Array.isArray(mine) || !Array.isArray(theirs)) return false;
+  const want = new Set();
+  for (const e of theirs) if (validEvent(e)) want.add(e.id);
+  let prev = null;
+  for (const e of mine) {
+    if (!validEvent(e)) return false;
+    if (prev && !(prev.ts < e.ts || (prev.ts === e.ts && prev.id < e.id))) return false; // 和下面排序用的是同一个先后
+    if (want.size) want.delete(e.id);
+    prev = e;
+  }
+  return want.size === 0;
+}
+
 export function mergeState(a, b) {
   a = a || emptyState();
   b = b || emptyState();
-  const byId = new Map();
-  for (const e of a.events || []) if (validEvent(e)) byId.set(e.id, e);
-  for (const e of b.events || []) if (validEvent(e) && !byId.has(e.id)) byId.set(e.id, e);
-  const events = [...byId.values()].sort((x, y) => x.ts - y.ts || (x.id < y.id ? -1 : 1));
+  let events;
+  if (nothingNew(a.events, b.events || [])) events = a.events;
+  else {
+    const byId = new Map();
+    for (const e of a.events || []) if (validEvent(e)) byId.set(e.id, e);
+    for (const e of b.events || []) if (validEvent(e) && !byId.has(e.id)) byId.set(e.id, e);
+    events = [...byId.values()].sort((x, y) => x.ts - y.ts || (x.id < y.id ? -1 : 1));
+  }
   const kids = {};
   for (const id of new Set([...Object.keys(a.kids || {}), ...Object.keys(b.kids || {})])) {
     kids[id] = mergeProfile(a.kids?.[id], b.kids?.[id]);
