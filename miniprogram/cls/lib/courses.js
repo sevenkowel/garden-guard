@@ -3,9 +3,10 @@
 // 选项中首个为答案，呈现前打乱。纯数据便于离线验证，也供今日复习调用。
 import { shuffled } from './plan.js';
 import { G1 } from './g1.js';
+import { G2 } from './g2.js';
 export { shuffled };
 // 一、二、三、五年级和后来加的好奇屋问题各一个文件（2026-12-28），这里只剩四年级
-const courses = { ...G1 }; delete courses.extra;
+const courses = { ...G1, ...G2 }; delete courses.extra;
 const number = (q, a, why) => ({ type: 'num', q, a, why });
 const pick = (q, a, b, c, why) => ({ type: 'choice', q, a, opts: [a, b, c], why });
 function lesson(id, opener, clues, rule, mistake, correction, distractor, practice) {
@@ -202,7 +203,7 @@ const extras = {
 };
 // 专门课（一节一个文件的）课后换题答错时的提示
 const extraHint = {};
-for (const [id, [hint, ...list]] of Object.entries({ ...G1.extra })) { extras[id] = list; extraHint[id] = hint; }
+for (const [id, [hint, ...list]] of Object.entries({ ...G1.extra, ...G2.extra })) { extras[id] = list; extraHint[id] = hint; }
 export const courseOf = id => courses[id];
 export function challenge(id, later = false) {
   const course = courses[id];
