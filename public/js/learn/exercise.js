@@ -1,5 +1,5 @@
 // 运动关卡：摄像头识别动作（MediaPipe Pose，全部在本机运行，画面不上传不保存）
-// 流程：站好位置 → 3、2、1 → 每做一次动作发射一颗豆子 → 打退一波僵尸 → 拿阳光
+// 流程：站好位置 → 3、2、1 → 每做一次动作发射一颗豆子 → 打退一波怪物 → 拿阳光
 
 import { watchImg } from '../loading.js';
 import { EXERCISES, BADGES, exerciseTier } from '../data.js';
@@ -130,7 +130,7 @@ function makeGame(canvas, tier, kinds, { onAllDown, onHalf, tapBar = () => false
     // 场地还没有尺寸（刚创建、被隐藏）：这一帧先不算不画，免得按 0 大小的格子无限循环
     if (!(c > 0) || !(w > 0)) { raf = requestAnimationFrame(frame); return; }
     if (!paused) {
-      // 自动补僵尸：屏幕上活着的少于 2 只，或者隔 6 秒
+      // 自动补怪物：屏幕上活着的少于 2 只，或者隔 6 秒
       const alive = zombies.filter((z) => !z.dead).length;
       if (spawned < tier.zombies && (alive < 2 || now - lastSpawn > 6000) && now - lastSpawn > 1200) spawn();
       for (const z of zombies) {
@@ -316,7 +316,7 @@ export function startExercise(mode) {
   }
   document.addEventListener('keydown', onKey);
 
-  // 中途休息：打倒一半僵尸后喘口气
+  // 中途休息：打倒一半怪物后喘口气
   function rest() {
     resting = true; tip = '';
     $('.cam-pad .cam-l').textContent = '休息一下';
@@ -393,7 +393,7 @@ export function startExercise(mode) {
     overlay.style.placeItems = '';
     overlay.style.pointerEvents = '';
     overlay.innerHTML = resultPanel({
-      won: true, top: moodHtml(2, S.genderOf()), title: '僵尸全被打跑了！',
+      won: true, top: moodHtml(2, S.genderOf()), title: '怪物全被打跑了！',
       sub: `${counterMode === 'squat' ? '深蹲' : '开合跳'} ${reps} 次`,
       rewards: result === 'paid' ? [{ html: `${sunSvg(22)} +${tier.sun}` }] : [],
       extra: result === 'none' ? '' : nextBadgeHtml(counterMode === 'squat' ? 'squat' : 'jack'), extraCls: 'plain', tip,
@@ -465,7 +465,7 @@ export function startExercise(mode) {
   overlay.innerHTML = `
     <div class="panel exi ${guideOn ? 'gd' : ''}">
       <img class="exi-bg" data-fill="cover" src="/sprites/adventure/train_${wide ? 'wide' : 'tall'}.webp" alt="" draggable="false">
-      <div class="exi-top"><span class="exi-chip">${zombieSvg(kinds[0], 34)}<b>${tier.zombies}</b> 只僵尸，${counterMode === 'jack' ? '跳' : '蹲'} <b>${target}</b> 下打光</span>${canCamera ? '<button class="exi-q" data-a="how">怎么站</button>' : ''}</div>
+      <div class="exi-top"><span class="exi-chip">${zombieSvg(kinds[0], 34)}<b>${tier.zombies}</b> 只怪物，${counterMode === 'jack' ? '跳' : '蹲'} <b>${target}</b> 下打光</span>${canCamera ? '<button class="exi-q" data-a="how">怎么站</button>' : ''}</div>
       <div class="exi-stage"><span class="exi-man">${poseHtml(counterMode === 'squat' ? 'squat' : 'jack', S.genderOf())}</span>
         <div class="exi-words ${counterMode === 'squat' ? 'sq' : ''}"><b class="exi-w1">${words[0]}</b><b class="exi-w2">${words[1]}</b></div></div>
       ${canCamera ? `<div class="exi-guide"><img src="/sprites/adventure/guide_stand.webp" alt="" draggable="false"><div class="exi-gt"><span>${isMini ? '手机竖着立好' : '平板立好'}</span><span>退后两大步</span><span>全身进画面</span></div></div>` : canManual ? '' : '<div class="exi-no">要用摄像头数动作，请用手机打开小程序</div>'}

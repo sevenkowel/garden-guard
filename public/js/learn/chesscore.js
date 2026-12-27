@@ -1,9 +1,9 @@
 // 花园棋局（自走棋，2.0 H 组）：规则、商店、合成、棋盘战斗。纯计算，不碰页面（node 里能直接跑模拟调数值）
 // 卡的元素、打法（按身体）、羁绊由界面层（chess.js）算好传进来：traits.js 要用画图数据，node 里跑不了
-// 一局 9 回合：每回合拿金币 → 商店买卡、刷新、升人口、摆位置 → 自动打一场（僵尸波次 / 兄弟留下的阵容）→ 输了扣花园血
+// 一局 9 回合：每回合拿金币 → 商店买卡、刷新、升人口、摆位置 → 自动打一场（怪物波次 / 兄弟留下的阵容）→ 输了扣花园血
 // 2026-12-13 挪进 learn 分包（主包减肥）；store.js 要用的局数、段位、阳光放在主包 chessrank.js
 import { THEMES, pickMobs } from '../dgcore.js';
-import { MOB_SKILL_OF, MOB_TRAIT_OF, MOB_AFFIX_OF, FOE_TUNE as FT, eliteCount, rollAffixes, mobKeyOf } from '../foes.js';
+import { MOB_SKILL_OF, MOB_TRAIT_OF, MOB_AFFIX_OF, FOE_TUNE as FT, eliteCount, rollAffixes, mobKeyOf, ownName } from '../foes.js';
 import { CH } from '../chessrank.js';
 export { CH, gameSun, WEEK_TIERS, rankGain, RANKS, rankOf } from '../chessrank.js';
 
@@ -20,7 +20,7 @@ export const baseIncome = (round) => Math.min(9, 2 + round);
 export const interestOf = (gold) => Math.min(2, Math.floor(gold / 5));
 // 连输安慰金：连输 2 回合 +1，3 回合以上 +2（输了也不会越来越穷）
 export const loseBonus = (streak) => (streak >= 3 ? 2 : streak >= 2 ? 1 : 0);
-// 打赢僵尸回合（不含皇帝）掉的东西
+// 打赢怪物回合（不含皇帝）掉的东西
 export const LOOT = [{ w: 40, gold: 3 }, { w: 25, gold: 5 }, { w: 35, card: true }];
 // 第几回合开始前挑「三选一强化」
 export const AUG_ROUNDS = [2, 4, 6];
@@ -44,7 +44,7 @@ export const CROLE = {
 };
 export const KIND_SHORT = { shot: '射手', bounce: '弹射', splash: '炮手', area: '范围', tank: '坦克', heal: '治疗', stun: '控制', melee: '近战' };
 export const KIND_TEXT = { shot: '远处射击', bounce: '打中再弹一只', splash: '远程炸一片', area: '打一圈', tank: '血厚、少挨打', heal: '给血少的队友回血', stun: '开打先跳到对面后排，有机会打晕', melee: '近身打' };
-// 能量大招：每出手一次 +12 能量，挨打一次 +5，满 100 放一次（僵尸没有）
+// 能量大招：每出手一次 +12 能量，挨打一次 +5，满 100 放一次（怪物没有）
 export const SKILL = {
   shot: { name: '连发', text: '对着目标连打 3 下' }, bounce: { name: '星星雨', text: '同时打 4 个敌人' },
   splash: { name: '大炸弹', text: '炸目标和旁边一圈，伤害翻倍' }, area: { name: '大爆发', text: '身边一圈敌人都挨 2 倍伤害' },
@@ -59,13 +59,13 @@ const both = (a, b) => (a && b ? a + b : Math.min(1, a) + Math.min(1, b));
 // w：哪些卡算（羁绊面板上写着）；d：每一档的效果（2026-12-03 重写，一句孩子读得懂的话）
 export const CBONDS = {
   wall: { t: [2, 4], n: (i) => both(i.body.nut, i.body.mushroom), w: '坚果、蘑菇', d: ['坚果的血量 +30%', '坚果的血量 +60%，蘑菇的伤害 +20%'] },
-  icefire: { t: [2, 4], n: (i) => both(i.el.fire, i.el.ice), w: '火属性 + 冰属性', d: ['被冰冻慢的僵尸，挨火打时多掉 40% 的血', '被冻慢的僵尸挨火打多掉 80% 的血，冰冻的时间也更长'] },
-  storm: { t: [2, 4], n: (i) => both(i.el.thunder, i.el.ice), w: '电属性 + 冰属性', d: ['电每次多连到 1 只僵尸', '电每次多连到 2 只僵尸，电的伤害 +30%'] },
-  poison: { t: [2, 4], n: (i) => i.el.poison, w: '毒属性', d: ['中了毒的僵尸掉血快 60%', '中了毒的僵尸掉血快一倍多，挨别的打也更疼'] },
+  icefire: { t: [2, 4], n: (i) => both(i.el.fire, i.el.ice), w: '火属性 + 冰属性', d: ['被冰冻慢的怪物，挨火打时多掉 40% 的血', '被冻慢的怪物挨火打多掉 80% 的血，冰冻的时间也更长'] },
+  storm: { t: [2, 4], n: (i) => both(i.el.thunder, i.el.ice), w: '电属性 + 冰属性', d: ['电每次多连到 1 只怪物', '电每次多连到 2 只怪物，电的伤害 +30%'] },
+  poison: { t: [2, 4], n: (i) => i.el.poison, w: '毒属性', d: ['中了毒的怪物掉血快 60%', '中了毒的怪物掉血快一倍多，挨别的打也更疼'] },
   sunlight: { t: [3, 5], n: (i) => (i.body.flower ? i.el.light + i.body.flower : Math.min(2, i.el.light)), w: '光属性、花', d: ['光属性的卡每打 3 下，必出一次暴击', '光属性的卡每打 2 下，必出一次暴击'] },
-  earth: { t: [3, 5], n: (i) => i.el.earth, w: '土属性', d: ['全队血量 +15%，更容易把僵尸绊倒', '全队血量 +30%，绊倒僵尸的机会是原来的 3 倍'] },
+  earth: { t: [3, 5], n: (i) => i.el.earth, w: '土属性', d: ['全队血量 +15%，更容易把怪物绊倒', '全队血量 +30%，绊倒怪物的机会是原来的 3 倍'] },
   artillery: { t: [2, 4], n: (i) => i.body.rocket + i.body.corn, w: '火箭、玉米', d: ['远处爆炸的伤害 +25%', '远处爆炸的伤害 +50%'] },
-  bounce: { t: [2, 4], n: (i) => i.body.star, w: '星星', d: ['星星镖多弹到 1 只僵尸', '星星镖多弹到 2 只僵尸，弹射的伤害 +30%'] },
+  bounce: { t: [2, 4], n: (i) => i.body.star, w: '星星', d: ['星星镖多弹到 1 只怪物', '星星镖多弹到 2 只怪物，弹射的伤害 +30%'] },
   family: { t: [3], n: (i) => i.familyBest, w: '一个融合配方的两张材料 + 融合出来的那张', d: ['这一家的卡伤害 +20%'] },
   grass: { t: [3, 5], n: (i) => i.low, w: '1 档卡', d: ['1 档卡的伤害 +20%', '1 档卡的伤害 +40%，血量 +20%'] },
 };
@@ -121,7 +121,7 @@ export function draftPool(pool, specOf, bondKeysOf, rng = Math.random) {
   return { pool: pool.filter((k) => pick.has(k)), featured };
 }
 
-// 一个棋子的数值。sp：{ key, tier, body, star, lvB（卡片等级加成，最多 +30%）, els, ep（元素强度）, fam（融合家族成员）}；僵尸直接给数值
+// 一个棋子的数值。sp：{ key, tier, body, star, lvB（卡片等级加成，最多 +30%）, els, ep（元素强度）, fam（融合家族成员）}；怪物直接给数值
 // bonds：Map 羁绊 → 第几档（旧的 Set 也认，算第 1 档）
 export const lvOf = (bonds, k) => (bonds?.get ? (bonds.get(k) === true ? 1 : bonds.get(k) || 0) : bonds?.has?.(k) ? 1 : 0);
 export function unitStats(sp, bonds = new Map()) {
@@ -139,13 +139,13 @@ export function unitStats(sp, bonds = new Map()) {
   return { maxHp: Math.round(hp), atk, cd: r.cd, range: r.range, kind: r.kind };
 }
 
-// ---------- 僵尸波次（一个人玩的回合，第 9 回合有 Boss）----------
-// 僵尸强度：每回合涨多少（2026-12-01 加了小卡池、强化、大招以后玩家强了很多，用模拟调过）
+// ---------- 怪物波次（一个人玩的回合，第 9 回合有 Boss）----------
+// 怪物强度：每回合涨多少（2026-12-01 加了小卡池、强化、大招以后玩家强了很多，用模拟调过）
 export const ZTUNE = { grow: 0.46, early: 0.7 };
 // 怪物词缀和技能在棋局里的数（2026-12-06，通用的在 foes.js 的 FOE_TUNE）
 // wave：棋局第几回合当每日对战的第几波算精英概率；eliteK：概率再乘几（一回合只有 2～5 只）
 export const CFOE = {
-  on: true, // 关掉就是以前的僵尸（模拟对比用）
+  on: true, // 关掉就是以前的怪物（模拟对比用）
   wave: 0, eliteK: 0.9, maxAff: 1, skillFrom: 3, // maxAff：精英最多几个词缀；skillFrom：第几回合起小怪带技能（前两回合随便买两张也能赢）
   dash: { cd: 4200, n: 2 }, dive: { cd: 7000, k: 1.3 }, slide: { wait: 1500, k: 1.8 }, freeze: { cd: 8000, ms: 1200 },
   thorns: { chance: 0.15, ms: 800 }, spore: { ms: 1200 }, blast: { k: 1.6 }, guard: { cd: 4500, ms: 1500, k: 0.5 },
@@ -155,7 +155,7 @@ export const CFOE = {
   leap: { cd: 4500, ms: 400 }, hex: { cd: 6000, ms: 1500 }, spikes: { chance: 0.2, ms: 700 }, roll: { wait: 1500, k: 1.5 }, puddle: { ms: 3000, k: 1.3 },
   firebreath: { cd: 5500, k: 1.6, ms: 900 }, crust: 1.3, ward: { cd: 6000, n: 2 }, stone: { ms: 2000 }, throw: { cd: 5000, ms: 900, r: 3 },
   root: { cd: 5000, pct: 0.15 }, peel: 1.15, cocoon: { at: 0.3, ms: 1800, heal: 0.4 }, sidestep: 0.25, snowball: { cd: 6500, ms: 1000, r: 4 },
-  aura: 2, veil: 0.18, scare: 1.15, frostAura: 1.2, guardAura: 0.75, healAura: 0.025, pack: { per: 0.1, max: 0.4 }, drum: 1.2, swarm: { n: 2, hp: 0.2, size: 0.6 }, wisp: 0.3, // 分裂 / Boss 叫来的小怪：攻击按原来的几成；Boss 叫几只小弟、血按这一回合普通僵尸的几成；暴怒后出手快几倍、疼几倍
+  aura: 2, veil: 0.18, scare: 1.15, frostAura: 1.2, guardAura: 0.75, healAura: 0.025, pack: { per: 0.1, max: 0.4 }, drum: 1.2, swarm: { n: 2, hp: 0.2, size: 0.6 }, wisp: 0.3, // 分裂 / Boss 叫来的小怪：攻击按原来的几成；Boss 叫几只小弟、血按这一回合普通怪物的几成；暴怒后出手快几倍、疼几倍
 };
 export function zombieWave(round, rnd = Math.random) {
   const n = [2, 2, 3, 3, 4, 4, 5, 5, 4][round - 1] || 5;
@@ -165,7 +165,7 @@ export function zombieWave(round, rnd = Math.random) {
   // 12-13：同一个主题的两回合换不同的怪（前一回合用怪池前半、后一回合后半），一回合里不重样，偶尔混进隔壁主题的
   const picks = pickMobs(th, n, (round - 1) % 2 ? 3 : 0, rnd);
   for (let i = 0; i < n; i++) {
-    const [name, img] = picks[i];
+    const [nm, img] = picks[i]; const name = ownName(nm);
     const ranged = round >= 4 && i === n - 1; // 第 4 回合起，最后一只站后排、扔东西
     out.push({ zombie: true, name, img, hp: Math.round(95 * m * (ranged ? 0.7 : 1)), atk: 9 * m * (ranged ? 0.8 : 1), range: ranged ? 3 : 1, cd: 1200, star: 1,
       x: ranged ? 2 : [2, 1, 3, 0, 4][i % 5], y: ranged ? 0 : CH.half - 1 }); // 近战站最前排（挨着篱笆），远程站最后一排
@@ -185,7 +185,7 @@ export function zombieWave(round, rnd = Math.random) {
     }
   }
   if (round >= CH.rounds) {
-    const [name, img] = THEMES[THEMES.length - 1].boss;
+    const [nm, img] = THEMES[THEMES.length - 1].boss; const name = ownName(nm);
     out.push({ zombie: true, boss: true, name, img, hp: Math.round(95 * m * 4), atk: 9 * m * 1.6, range: 1, cd: 1400, star: 3, x: 2, y: CH.half - 2, bossSk: CFOE.on ? ['enrage', 'summon'] : [],
       mini: { hp: Math.round(95 * m * CFOE.summon.hp), atk: 9 * m * CFOE.mini.atk, mobs: th.mobs } });
   }
@@ -230,7 +230,7 @@ export class Board {
     this.nextId = id;
   }
   // ---------- 怪物词缀和技能（2026-12-06）----------
-  // 只有僵尸（side 1、zombie）有；兄弟留下的阵容是植物，不带
+  // 只有怪物（side 1、zombie）有；兄弟留下的阵容是植物，不带
   foeInit(u) {
     u.aff ||= []; u.lastHit = -1e9; u.regenAcc = 0; u.ab = u.aff.includes('shield') ? FT.shield : 0; u.guardUntil = 0;
     u.hideUntil = 0; u.shellUntil = 0; u.stoneUntil = 0; u.cocoonUntil = 0; u.hasteUntil = 0; u.healAt = 0; u.calls = 0;
@@ -317,7 +317,7 @@ export class Board {
     if (tg.bossSk?.includes('enrage') && !tg.enraged && f <= FT.enrage.at) { tg.enraged = true; tg.atk *= CFOE.enrage; this.foeEv(tg, 'enrage'); }
     if (tg.bossSk?.includes('summon') && !tg.summoned && f <= FT.summon.at && tg.mini) {
       tg.summoned = true; this.foeEv(tg, 'summon');
-      for (let i = 0; i < CFOE.summon.n; i++) { const [name, img] = tg.mini.mobs[i % tg.mini.mobs.length]; this.spawnFoe({ name, img, hp: tg.mini.hp, atk: tg.mini.atk }, tg); }
+      for (let i = 0; i < CFOE.summon.n; i++) { const [nm, img] = tg.mini.mobs[i % tg.mini.mobs.length]; this.spawnFoe({ name: ownName(nm), img, hp: tg.mini.hp, atk: tg.mini.atk }, tg); }
     }
     if (tg.skill === 'blink' && !tg.blinked && f <= FT.blink.at) {
       // 瞬移到我方最后面那只的旁边
@@ -813,13 +813,13 @@ export class Game {
     if (star === 1) this.merge(key);
     return u;
   }
-  // 这一回合的对手：双数回合打兄弟留下的阵容（没有就打僵尸），最后一回合是僵尸 Boss
+  // 这一回合的对手：双数回合打兄弟留下的阵容（没有就打怪物），最后一回合是怪物 Boss
   opponent() {
     if (this.round % 2 === 0 && this.round < CH.rounds) {
       const g = this.ghostOf(this.round);
       if (g && g.units?.length) return { kind: 'ghost', name: g.name, units: g.units.map((u) => ({ ...u, y: CH.rows - 1 - u.y })), bonds: g.bonds instanceof Map ? g.bonds : new Map([...(g.bonds || [])].map((k) => [k, 1])), aug: g.aug || [] };
     }
-    return { kind: this.round >= CH.rounds ? 'boss' : 'zombie', name: this.round >= CH.rounds ? '僵尸皇帝来了' : `僵尸第 ${this.round} 波`, units: zombieWave(this.round), bonds: new Set() };
+    return { kind: this.round >= CH.rounds ? 'boss' : 'zombie', name: this.round >= CH.rounds ? '怪物皇帝来了' : `怪物第 ${this.round} 波`, units: zombieWave(this.round), bonds: new Set() };
   }
   // 开战：记下阵容，返回战斗
   fight(foe = this.opponent()) {
@@ -836,7 +836,7 @@ export class Game {
     const r = { round: this.round, win: res.win, dmg: 0, income: 0 };
     if (res.win) { this.wins++; this.loseStreak = 0; } else { r.dmg = lossDamage(this.round, res.starsLeft); this.hp = Math.max(0, this.hp - r.dmg); this.loseStreak++; }
     this.wonLast = res.win;
-    // 打赢僵尸（不含皇帝）掉东西
+    // 打赢怪物（不含皇帝）掉东西
     if (res.win && this.lastFoe === 'zombie') {
       let x = this.rng() * 100; const l = LOOT.find((o) => (x -= o.w) < 0) || LOOT[0];
       if (l.gold) { r.loot = { gold: l.gold }; this.gold += l.gold; }

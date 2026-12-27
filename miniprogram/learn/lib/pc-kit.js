@@ -21,7 +21,7 @@ export const scopeKid = () => { fix(); return P.scope === 'all' || !many() ? '' 
 export const whoKids = () => { fix(); return P.scope === 'all' ? S.kids() : S.kids().filter((k) => k.id === P.scope); };
 export const oneKid = () => { const l = whoKids(); return l.length === 1 ? l[0].id : null; };
 export const mixed = () => whoKids().length > 1; // 一列里混着几个孩子：每条带头像
-// 只能对一个孩子做的页（夸夸、记僵尸、成长、周报）：看全家时，页面顶上摆一排孩子，先选着正在玩的那个
+// 只能对一个孩子做的页（夸夸、记捣蛋虫、成长、周报）：看全家时，页面顶上摆一排孩子，先选着正在玩的那个
 export const pageKid = () => oneKid() || (S.kids().some((k) => k.id === P.kid) ? P.kid : S.kids().some((k) => k.id === P.prev) ? P.prev : S.kids()[0]?.id);
 export const kidChips = () => (oneKid() ? '' : `<div class="pa-chips">${S.kids().map((k) => `<button class="pa-chip ${pageKid() === k.id ? 'on' : ''}" data-who="${k.id}">${kidAv(k.id, 26)}<b>${esc(k.nickname)}</b></button>`).join('')}</div>`);
 // 有些操作只认「当前孩子」（毕业、休息日、夸夸卡）：换过去做完再换回来

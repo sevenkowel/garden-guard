@@ -1,4 +1,4 @@
-// 对战：花的光环和本事、摆弄僵尸、击退（12-22 从 arena.js 拆出来）
+// 对战：花的光环和本事、摆弄怪物、击退（12-22 从 arena.js 拆出来）
 // BF 是整局共用的东西：会变的（时间 clock、怪 zombies、尺寸 unit……）写 BF.xxx，不变的开头一次取好
 import { tintOf } from '../feel.js';
 import { sprite } from '../battle.js';
@@ -165,9 +165,9 @@ export function initFlower(BF) {
     if (k.has('haste') && p.atkN % 3 === 0) booms.push({ kind: 'fx_speed_lines', x: px, y: py - BF.unit * 0.05, r: BF.unit * 0.07, t: 0, dur: 320 });
   }
   // 12-15 电击花：每 2.5 秒电光环里离家最近的 3 只（普通怪掉 7% 血、Boss 2%，跟着波数一起涨）；
-  // 冰冻花：每 6 秒把光环里的僵尸冻住 1 秒（Boss 只停一下，stun 自己打折）
+  // 冰冻花：每 6 秒把光环里的怪物冻住 1 秒（Boss 只停一下，stun 自己打折）
   // 12-17 光环花每帧：按自己的本事（p.fa）隔一会儿放一次，或者一直罩着；再加局内特技（脉冲、灼热）
-  // ---- 12-19 花摆弄僵尸：借撑杆跳的 z.vault（ride 写怎么动），这段时间不走、不啃 ----
+  // ---- 12-19 花摆弄怪物：借撑杆跳的 z.vault（ride 写怎么动），这段时间不走、不啃 ----
   const RIDE_FA = { bubble: { cd: 5000, fly: true }, fluff: { cd: 6500, fly: true }, whirl: { cd: 6500 }, nap: { cd: 5500 }, portal: { cd: 7000 }, rewind: { cd: 8000 }, vine: { cd: 4500 } };
   const smooth = (t) => t * t * (3 - 2 * t);
   // ---- 12-19 弹簧类击退各不一样（用户：不要都贴着地往后滑；蹦床草是拉上蹦床弹飞）----
@@ -197,7 +197,7 @@ export function initFlower(BF) {
     if (kb.st === 'moon') { const lift = Math.sin(k * Math.PI) * BF.unit * 0.13; return { x, y: y - lift, dy: 0, sx: 1, sy: 1, rot: Math.sin(k * Math.PI * 3) * 0.35, shadow: 1 - lift / (BF.unit * 0.25) }; }
     return { x, y, dy: 0, sx: 1, sy: 1, rot: -back * k * Math.PI * 4, shadow: 1 }; // spin
   }
-  // 画在僵尸前面：弹簧拳头、小芽、雪球、电火花、月光
+  // 画在怪物前面：弹簧拳头、小芽、雪球、电火花、月光
   function drawKbFront(zs) {
     for (const z of zs) {
       const kb = !z.dead && z.kb?.st ? z.kb : null; if (!kb) continue; const k = Math.min(1, (BF.clock - kb.t0) / kb.dur); const p2 = kbPose(z); const sz = BF.unit * 0.19 * (z.sz || 1);

@@ -1,6 +1,7 @@
 // 花园行动（12-22）的画布舞台：横屏、手指、画界面的小工具。大厅、对局、结算都画在同一张画布上
 //   小程序：进来时手机真的转成横屏（12-26，platform.js 的 setLand），状态栏没了、胶囊在右上角；转不了的手机、竖着的网页才把整张画面转 90°
 //   触摸：网页用 pointer 事件；小程序用画布发来的 mtouch（pages/web/web.js，支持几根手指一起按）
+import { ownArt } from '../redraw.js';
 import { isMini, isDev, capsule, setLand, landEdges } from '../platform.js';
 import { covered, imgBusy, loadBg, onBad, startLoad, waitOn } from '../loading.js';
 
@@ -15,7 +16,7 @@ export function makeStage(cv, { turn = true } = {}) {
   const ctx = cv.getContext('2d'); let cw = 0; let ch = 0; let dpr = 1; let raf = 0; let last = 0; let dead = false; const offs = []; const IMG = new Map(); const keys = new Set();
   const S = { ctx, w: 0, h: 0, L: 14, R: 14, TL: 14, TR: 14, CY: 0, land: false, u: 1, rot: false, hits: [], scene: null, keys };
   let asking = null; let gate = null; let queue = [];
-  S.img = (src) => { let i = IMG.get(src); if (!i) { i = onBad(new Image()); i.src = src; IMG.set(src, i); } if (asking && imgBusy(i)) asking.add(i); return i; };
+  S.img = (src) => { let i = IMG.get(src); if (!i) { i = onBad(new Image()); i.src = ownArt(src); IMG.set(src, i); } if (asking && imgBusy(i)) asking.add(i); return i; };
   S.ok = (i) => i.complete !== false && i.width > 0;
   // 换到新的一屏（12-27）：先画一帧看它要哪些图，缺的话盖上加载页、游戏停住，都到了再接着走（最多等 8 秒，loading.js 的 LIMIT）
   //   打开时加载页已经盖着的，S.start 自己会这样做；局外 → 开打、下一关这种在里面换的，换完叫一声 S.fresh('evo', { need: [马上要用的] })

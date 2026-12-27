@@ -6,13 +6,14 @@ import { XMAS, PLANTS } from '../../web/data.js';
 import * as S from '../../web/store.js';
 import { plantSvg } from '../../web/art.js';
 import { isMini } from '../../web/platform.js';
+import { ownArt } from '../../web/redraw.js';
 
 const md = (x) => `${+x.slice(5, 7)}月${+x.slice(8)}日`;
 const C = '#c62828'; const BR = '#8a6a48';
 
 const skill = (img, t, d) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.7)"><img src="${img}" alt="" data-fill="contain" style="flex:none;width:30px;height:30px;object-fit:contain"><span><b style="color:${C}">${t}</b> ${d}</span></div>`;
 
-// 特技演示：用战斗里的真图（僵尸、苹果弹、护盾、小屋）拼一个 8 秒循环的小动画，前半段演苹果弹、后半段演护盾
+// 特技演示：用战斗里的真图（怪物、苹果弹、护盾、小屋）拼一个 8 秒循环的小动画，前半段演苹果弹、后半段演护盾
 // 12-20：小程序的迷你 DOM 不认 <style>（render.js 的 SKIP），所以样式全写行内，动画用脚本每帧改行内样式（两边同一套）
 const SP = '/sprites/battle/';
 const ABS = 'position:absolute;pointer-events:none';
@@ -47,14 +48,14 @@ function demoHtml() {
     <img src="${SP}bg2_meadow.webp" alt="" data-fill="cover" style="${ABS};left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%">
     <div data-xd="a" style="position:absolute;left:0;top:0;right:0;bottom:0">
       <img src="/sprites/plants/peace_apple.webp" alt="" ${FIT} style="${ABS};left:2%;bottom:6px;width:72px;height:72px">
-      ${ZS.map(([x], i) => `<img data-xd="z" data-ph="${i * 200}" src="${SP}${zImg[i]}.webp" alt="" ${FIT} style="${zst};left:${x}%">${star(`s${i}`, x)}`).join('')}
+      ${ZS.map(([x], i) => `<img data-xd="z" data-ph="${i * 200}" src="${ownArt(`${SP}${zImg[i]}.webp`)}" alt="" ${FIT} style="${zst};left:${x}%">${star(`s${i}`, x)}`).join('')}
       <img data-xd="ap" src="${SP}fx_peace_apple.webp" alt="" ${FIT} style="${ABS};width:34px;height:30px;left:14%;top:48%;opacity:0">
       <span data-xd="t0" style="${tx};left:56%;top:26px">嘻嘻~</span>
       ${cap('① 笑脸苹果弹：弹着砸 3 只')}</div>
     <div data-xd="b" style="position:absolute;left:0;top:0;right:0;bottom:0;opacity:0">
       <img src="/sprites/base/b_house.webp" alt="" ${FIT} style="${ABS};left:0;bottom:2px;width:92px;height:103px">
       <img data-xd="sh" src="${SP}fx_apple_shield.webp" alt="" ${FIT} style="${ABS};left:-6px;bottom:0;width:112px;height:110px;opacity:0">
-      <span data-xd="zw" style="position:absolute;left:84%;bottom:6px;width:74px;height:74px"><img data-xd="z" data-ph="0" src="${SP}zombie_normal.webp" alt="" ${FIT} style="${ABS};left:0;bottom:0;width:74px;height:74px;object-fit:contain"></span>
+      <span data-xd="zw" style="position:absolute;left:84%;bottom:6px;width:74px;height:74px"><img data-xd="z" data-ph="0" src="${ownArt(`${SP}zombie_normal.webp`)}" alt="" ${FIT} style="${ABS};left:0;bottom:0;width:74px;height:74px;object-fit:contain"></span>
       ${star('s3', 58)}
       <span data-xd="t1" style="${tx};left:30%;top:22px;font-size:18px;color:${C}">平安!</span>
       ${cap('② 平安护盾：到家门口的弹回去')}</div>
@@ -113,7 +114,7 @@ export function xmasHtml() {
       <small style="font-size:12px;font-weight:800;color:${BR}">光属性 · 攻守平衡</small>
       ${demoHtml()}
       <div style="align-self:stretch;display:flex;flex-direction:column;gap:6px;text-align:left;font-size:13px;line-height:1.45">
-        ${skill('/sprites/battle/fx_peace_apple.webp', '笑脸苹果弹', '弹着砸 3 只僵尸，砸中的笑晕一下')}
+        ${skill('/sprites/battle/fx_peace_apple.webp', '笑脸苹果弹', '弹着砸 3 只怪物，砸中的笑晕一下')}
         ${skill('/sprites/battle/fx_apple_shield.webp', '平安护盾', '每波最先到家门口的 2 只被弹回去（Boss 挡不住）')}</div>
       <button data-card="${XMAS.plant}" style="margin-top:2px;padding:6px 18px;border:0;border-radius:16px;background:#f5b800;color:#5a3410;font-size:14px;font-weight:800;box-shadow:0 3px 0 #c78f00">看卡片详情 ›</button>
     </div>

@@ -1,5 +1,6 @@
 // 家长中心 · 周报：这一周（和上周比）、学习、玩耍、卷子、阳光流水，用分段条换，一段一屏
 import { PLAYS, GRAD_DAYS } from '../data.js';
+import { habitName } from '../foes.js';
 import * as S from '../store.js';
 import { taskIcon } from '../art.js';
 import { toast, esc, confirmBox, weekHighlights } from '../app.js';
@@ -22,7 +23,7 @@ const box = (name, v, sub) => `<span class="pa-box"><i>${name}</i><b>${v}</b>${s
 // 小建议：按这周和上周的数，只说最要紧的两条
 export function weekTips(w, last, kid) {
   const t = []; const who = ta(kid);
-  if (w.zombies > last.zombies) t.push(`僵尸比上周多了 ${w.zombies - last.zombies} 只，先找${who}聊聊原因，别急着加罚。`);
+  if (w.zombies > last.zombies) t.push(`捣蛋虫比上周多了 ${w.zombies - last.zombies} 只，先找${who}聊聊原因，别急着加罚。`);
   if (!w.cards) t.push(`这周还没发夸夸卡，找一件具体的小事夸夸${who}。`);
   if (w.hwDays < 4 && w.tasks) t.push('作业写完的天数偏少，看看是不是开始得太晚。');
   if (w.sport < 2) t.push('运动有点少，周末安排一次户外吧。');
@@ -33,7 +34,7 @@ export function weekTips(w, last, kid) {
 const lines = (l) => l.map((x) => `<p class="pa-line">${x}</p>`).join('');
 function tWeek(d, kid) {
   const [, w, p] = two(d); const good = weekHighlights(w, p).slice(0, 3); const tips = weekTips(w, p, kid); const near = d.gradStatus.filter((g) => g.days > 0 && g.days < GRAD_DAYS).length;
-  return `<div class="pa-boxes">${[['任务', 'tasks'], ['作业写完', 'hwDays', 0, '天'], ['用心做', 'process'], ['运动', 'sport'], ['陪家人', 'family'], ['僵尸', 'zombies', 1]].map(([n, k, less, u]) => box(n, `${w[k]}${u ? `<small>${u}</small>` : ''}`, diff(w[k], p[k], less))).join('')}</div>
+  return `<div class="pa-boxes">${[['任务', 'tasks'], ['作业写完', 'hwDays', 0, '天'], ['用心做', 'process'], ['运动', 'sport'], ['陪家人', 'family'], ['捣蛋虫', 'zombies', 1]].map(([n, k, less, u]) => box(n, `${w[k]}${u ? `<small>${u}</small>` : ''}`, diff(w[k], p[k], less))).join('')}</div>
     <div class="pa-cols"><div>${ratio(d, kid)}${good.length ? card(`${head('值得夸的')}${lines(good)}`) : ''}</div><div>${tips.length ? card(`${head('小建议')}${lines(tips)}`) : ''}
     ${card(`${near ? link({ pic: ic('cap', 22), t: '快毕业的任务', v: `${near} 个`, go: 'near' }) : ''}<button class="pa-row pa-tap" data-a="week-copy">${ic('scroll', 22)}${main('复制成文字', '发给家里别的大人看')}<i class="pa-go">›</i></button>`)}</div></div>`;
 }
@@ -95,9 +96,9 @@ ACT['paper-new'] = () => openPaperForm({ kid: pageKid(), grade: S.gradeNum(pageK
 ACT['paper-see'] = (b) => openPaper(b.dataset.id, { kid: pageKid(), done: () => H.draw() });
 
 // ---------- 阳光流水 ----------
-const NAME = { task: '任务', exercise: '运动', zombie: '僵尸', whisper: '悄悄话', redeem: '赶走僵尸', spend: '兑换', bonus: '奖励', pledge: '合买', family_buy: '合买兑换', deliver: '兑现', card: '夸夸卡', restday: '没作业', approve: '确认', reject: '这次不算', wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿不行', paper: '试卷错题', paper_off: '删掉试卷', boss: 'Boss', graduate: '毕业', fusion: '融合', adventure: '冒险', upgrade: '升级', raid: '夜袭', battle: '对战', sport: '运动打卡', skin: '皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录', playmore: '多给时间' };
+const NAME = { task: '任务', exercise: '运动', zombie: '捣蛋虫', whisper: '悄悄话', redeem: '赶走捣蛋虫', spend: '兑换', bonus: '奖励', pledge: '合买', family_buy: '合买兑换', deliver: '兑现', card: '夸夸卡', restday: '没作业', approve: '确认', reject: '这次不算', wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿不行', paper: '试卷错题', paper_off: '删掉试卷', boss: 'Boss', graduate: '毕业', fusion: '融合', adventure: '冒险', upgrade: '升级', raid: '夜袭', battle: '对战', sport: '运动打卡', skin: '皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录', playmore: '多给时间' };
 const OUT = ['zombie', 'spend', 'upgrade', 'skin', 'cskin', 'pledge']; const BUY = ['spend', 'upgrade', 'skin', 'cskin', 'pledge', 'family_buy']; const BULK = ['battle', 'adventure', 'raid', 'fusion', 'activate', 'upgrade', 'gift', 'boss'];
-let limit = 40; const open = new Set();
+const nameNow = (e) => (e.type === 'redeem' ? habitName(e.label) : e.label || ''); let limit = 40; const open = new Set();
 function delta(e, d) {
   let n = OUT.includes(e.type) ? -(e.sun || 0) : e.sun || 0; let tag = '';
   if (['task', 'exercise', 'sport'].includes(e.type)) { const v = d.verdict.get(e.id); if (v?.type === 'reject') { tag = v.slip ? '点错了' : '不算'; n = 0; } else if (e.pending && !v) { tag = '等确认'; n = 0; } }
@@ -108,16 +109,16 @@ function tSun(d, kid) {
   const rows = all.slice(-limit).reverse().map((e) => ({ e, ...delta(e, d), off: d.undoOf.has(e.id) })).filter((r) => (f === 'all' ? true : f === 'earn' ? r.n > 0 : f === 'buy' ? BUY.includes(r.e.type) : r.e.type === 'zombie'));
   // 连着的同一天、同一件事合成一组；对战、冒险这种一串的按种类合
   const key = (r) => `${r.e.day}|${r.e.type}|${BULK.includes(r.e.type) ? '' : r.e.label}|${r.off}`; const gs = []; for (const r of rows) { const g = gs.at(-1); if (g?.key === key(r)) g.l.push(r); else gs.push({ key: key(r), l: [r] }); }
-  const one = (r, sub) => `<button class="pa-row pa-tap ${r.off ? 'pa-off' : ''} ${sub ? 'pa-sub' : ''}" data-a="ev" data-id="${r.e.id}">${main(esc(r.e.label || NAME[r.e.type]), `${dayName(r.e.day, d.day)} ${hm(r.e.ts)}，${NAME[r.e.type]}${r.tag ? `，${r.tag}` : ''}${r.off ? '，已撤销' : ''}`)}${sign(r.n)}</button>`;
-  return `${seg('sun', [['all', '全部'], ['earn', '赚到'], ['buy', '花掉'], ['zombie', '僵尸']], f)}${note('点一条可以撤销，撤销后还能恢复')}
-    ${card(gs.map((g) => { if (g.l.length === 1) return one(g.l[0]); const r = g.l[0]; const on = open.has(g.key); return `<button class="pa-row pa-tap ${r.off ? 'pa-off' : ''}" data-a="ev-open" data-k="${esc(g.key)}">${main(`${BULK.includes(r.e.type) ? NAME[r.e.type] : esc(r.e.label || '')} ×${g.l.length}`, `${dayName(r.e.day, d.day)}，${on ? '收起' : '点开看每一条'}`)}${sign(g.l.reduce((a, x) => a + x.n, 0))}</button>${on ? g.l.map((x) => one(x, true)).join('') : ''}`; }).join('') || none('没有记录'))}
+  const one = (r, sub) => `<button class="pa-row pa-tap ${r.off ? 'pa-off' : ''} ${sub ? 'pa-sub' : ''}" data-a="ev" data-id="${r.e.id}">${main(esc(nameNow(r.e) || NAME[r.e.type]), `${dayName(r.e.day, d.day)} ${hm(r.e.ts)}，${NAME[r.e.type]}${r.tag ? `，${r.tag}` : ''}${r.off ? '，已撤销' : ''}`)}${sign(r.n)}</button>`;
+  return `${seg('sun', [['all', '全部'], ['earn', '赚到'], ['buy', '花掉'], ['zombie', '捣蛋虫']], f)}${note('点一条可以撤销，撤销后还能恢复')}
+    ${card(gs.map((g) => { if (g.l.length === 1) return one(g.l[0]); const r = g.l[0]; const on = open.has(g.key); return `<button class="pa-row pa-tap ${r.off ? 'pa-off' : ''}" data-a="ev-open" data-k="${esc(g.key)}">${main(`${BULK.includes(r.e.type) ? NAME[r.e.type] : esc(nameNow(r.e))} ×${g.l.length}`, `${dayName(r.e.day, d.day)}，${on ? '收起' : '点开看每一条'}`)}${sign(g.l.reduce((a, x) => a + x.n, 0))}</button>${on ? g.l.map((x) => one(x, true)).join('') : ''}`; }).join('') || none('没有记录'))}
     ${all.length > limit ? '<button class="pa-more" data-a="ev-more">看更早的</button>' : ''}`;
 }
 ACT['ev-open'] = (b) => { const k = b.dataset.k; if (open.has(k)) open.delete(k); else open.add(k); sfx.tap(); H.draw(); };
 ACT['ev-more'] = () => { limit += 60; H.draw(); };
 ACT.ev = async (b) => {
   const ev = S.getRaw().events.find((x) => x.id === b.dataset.id); if (!ev) return; const kid = ev.kid || S.FIRST_KID; const d = S.derive(kid);
-  if (d.undoOf.has(ev.id)) { if (await confirmBox({ title: '恢复这条记录？', body: `「${esc(ev.label || '')}」`, ok: '恢复', cancel: '算了' })) run(() => S.restore(ev.id)); return; }
+  if (d.undoOf.has(ev.id)) { if (await confirmBox({ title: '恢复这条记录？', body: `「${esc(nameNow(ev))}」`, ok: '恢复', cancel: '算了' })) run(() => S.restore(ev.id)); return; }
   const gain = ['task', 'exercise', 'bonus', 'card', 'redeem'].includes(ev.type) ? ev.sun || 0 : 0;
-  if (await confirmBox({ title: '撤销这条记录？', body: `「${esc(ev.label || '')}」${gain ? `，${nameOf(kid)}会少 ${gain} 阳光` : ''}${gain > d.balance ? `<br><b>撤销后阳光会变成负数（${d.balance - gain}）</b>` : ''}`, ok: '撤销', cancel: '不撤销', danger: true })) run(() => S.undo(ev.id));
+  if (await confirmBox({ title: '撤销这条记录？', body: `「${esc(nameNow(ev))}」${gain ? `，${nameOf(kid)}会少 ${gain} 阳光` : ''}${gain > d.balance ? `<br><b>撤销后阳光会变成负数（${d.balance - gain}）</b>` : ''}`, ok: '撤销', cancel: '不撤销', danger: true })) run(() => S.undo(ev.id));
 };

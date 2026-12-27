@@ -1,6 +1,7 @@
 // 小节课的外壳（2026-12-26）：整屏一页，一步一步走；上面能动手的画布，底下按钮、键盘或者讲解。样式是 styles.css 末尾的 .nq-*（答题页）和 .cl-*
 //   一节课是一串步骤 STEPS：每步是一个函数 (K) => {}，K 里有这一步能用的东西（见 openLesson）
 //   画布自己管（stage）：画面按 390 宽来画，屏幕多高就整张缩放；小程序的画布会盖住别的元素，所以按钮、讲解都排在画布下面，不叠在上面
+import { ownArt } from '../redraw.js';
 import { worth } from '../today.js';
 import { gainHtml } from './gains.js';
 import * as S from '../store.js';
@@ -23,7 +24,7 @@ export const FRUIT = (a, i) => ({ src: `play/fruit_${a}`, sx: i % 4, sy: Math.fl
 // 画布：W 固定 390，H 由这一步定；scene.max 有的话，屏幕高就长高到 max（draw 里一律用 g.H）；draw(g) 里用 g 的小工具画
 function stage(cv, H, scene) {
   const c = cv.getContext('2d'); const IMG = new Map(); let raf = 0; let dead = false; let dirty = true; let k = 1; let ox = 0; let oy = 0; let dpr = 1; let hold = null; let framed = false; const run = [];
-  const img = (n) => { let i = IMG.get(n); if (!i) { i = watchImg(new Image()); i.onload = () => { dirty = true; }; i.src = `/sprites/${n}.webp`; IMG.set(n, i); } return i; };
+  const img = (n) => { let i = IMG.get(n); if (!i) { i = watchImg(new Image()); i.onload = () => { dirty = true; }; i.src = ownArt(`/sprites/${n}.webp`); IMG.set(n, i); } return i; };
   const ok = (i) => i.complete !== false && i.width > 0;
   const g = { c, W: 390, H,
     rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); },
@@ -161,7 +162,7 @@ export async function openLesson(id, { onDone, step = null, hot = false, read, c
     clearTimeout(rd); if (low && can(L.ask)) setTimeout(() => { if (!closed) read?.(`回家考考爸爸妈妈。${L.ask}`); }, 900);
     const got = [ev.sun ? `<span>${sunSvg(24)}<b>+${ev.sun}</b></span>` : '', ev.insp ? `<span><img src="/sprites/lab/lab_spark.webp" width="24" height="24" alt="" draggable="false"><b>+${ev.insp}</b></span>` : '', ...Object.entries(ev.seeds || {}).map(([k, n]) => `<span>${seedSvg(k, 24)}<b>+${n}</b></span>`)].join('');
     if (ev.sun || ev.insp) sfx.win(); else sfx.coin?.();
-    m.el.innerHTML = `<div class="cl-end"><div class="cl-end1"><img class="cl-flower" src="/sprites/plants/${{ math: 'pea', eng: 'star', chn: 'sunflower' }[L.subj] || 'big_sun'}.webp" alt="" draggable="false"><h2>完成了「${L.name}」</h2>
+    m.el.innerHTML = `<div class="cl-end"><div class="cl-end1"><img class="cl-flower" src="${ownArt(`/sprites/plants/${{ math: 'pea', eng: 'star', chn: 'sunflower' }[L.subj] || 'big_sun'}.webp`)}" alt="" draggable="false"><h2>完成了「${L.name}」</h2>
       <p class="cw-summary">${independent ? '最后两步，你都独立完成了。' : '看过提示，你把最后的挑战做完了。'}${G.readMode ? '下次可以只听声音再试。' : ''}</p>
       <section class="cl-card"><b>今天弄明白了</b>${L.got.map(([a, z]) => `<p>${esc(a)}<small>${esc(z)}</small></p>`).join('')}</section>
       <section class="cl-card home"><b>回家考考爸爸妈妈</b><p>${esc(L.ask)}</p></section>

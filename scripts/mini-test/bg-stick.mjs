@@ -1,5 +1,5 @@
 // 真手指推摇杆、按圆按键：node scripts/mini-test/bg-stick.mjs（约 10 秒）。假人自测是直接塞方向的，摇杆和游戏对不上只有这里查得出来
-//   挖洞淘金：四个方向各推一次；掉进最底下的坑，往左、右、上推都要爬得出来，不推就扣一颗心回原地；乱按一分钟不能被封进土里
+//   坚果挖洞：四个方向各推一次；掉进最底下的坑，往左、右、上推都要爬得出来，不推就扣一颗心回原地；乱按一分钟不能被封进土里
 import { boot, sleep, testState } from './bg-lib.mjs';
 const m = await boot({ storage: testState() }); process.on('unhandledRejection', (e) => { console.log('✗', e); process.exit(1); }); const H = m.load('play/lib/house.js'); const { DIR } = m.load('play/lib/kit.js'); await sleep(300);
 let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; }; const COL = 12;

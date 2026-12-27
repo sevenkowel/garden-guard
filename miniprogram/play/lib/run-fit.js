@@ -16,7 +16,7 @@ export const PALS = [
   { id: 'w1', n: '玉米', img: 'corn', say: '打中的都变慢', cost: 2, cd: 1100, d: 0.8, slow: 1500, shot: 'fx_el_ice_shot' },
   { id: 'w2', n: '火爆豌豆', img: 'fire_pea', say: '打中了炸开一小片', cost: 2, cd: 1150, d: 1.1, splash: 60, shot: 'fx_el_fire_shot' },
   { id: 'w3', n: '坚果', img: 'nut', say: '隔一阵帮你挡一下', cost: 3, guard: 14000 },
-  { id: 'w4', n: '向日葵', img: 'sunflower', say: '隔一阵送一颗心', cost: 3, heal: 38000 },
+  { id: 'w4', n: '阳光花', img: 'sunflower', say: '隔一阵送一颗心', cost: 3, heal: 38000 },
 ];
 export const MODS = [
   { id: 'm0', n: '厚背心', say: '多一颗心', cost: 1, img: 'raid/eq_armor_purple' },

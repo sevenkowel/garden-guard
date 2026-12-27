@@ -15,7 +15,7 @@ import json, math, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'art-inbox/battle_maps3'); os.makedirs(OUT, exist_ok=True)
 W = 0.5625                      # 底图宽（高 = 1）
-# 12-19 用户：图上的东西（路、草丛、房子、坑、植物、僵尸）都要等比例小一点，地图才显得装得多 → scale 0.55（第 2 版 0.75×0.88）
+# 12-19 用户：图上的东西（路、草丛、房子、坑、植物、怪物）都要等比例小一点，地图才显得装得多 → scale 0.55（第 2 版 0.75×0.88）
 SCALE = 0.55                    # maps.js 的 scale：unit = h * 0.55 * scale
 RUNIT = 0.55 * SCALE
 PEA, MUSH = 0.48 * RUNIT, 0.35 * RUNIT   # 豌豆、蘑菇射程（图高为 1）

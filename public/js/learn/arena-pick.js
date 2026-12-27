@@ -21,7 +21,7 @@ export function initPick(BF) {
   const overlayOpen = () => !overlay.hidden || !!BF.placing;
   const emptySlots = () => slots.filter((s) => s.open && !s.plant);
   // 12-19 夜：种新植物可以种在没开的坑上（种下就开了）：有空坑先用空坑，没空坑才亮没开的坑。以前开坑要单独占一次升级
-  // 12-19 夜：种得越多，后面出来的僵尸血越厚：超过 GARDEN_FREE 株，每多一株 +GARDEN_K（满屏 18 株约 ×2.9）
+  // 12-19 夜：种得越多，后面出来的怪物血越厚：超过 GARDEN_FREE 株，每多一株 +GARDEN_K（满屏 18 株约 ×2.9）
   const gardenK = () => 1 + BAL.gardenK * Math.max(0, slots.filter((s) => s.plant).length - BAL.gardenFree);
   const placeSlots = () => { const e = emptySlots(); return e.length ? e : slots.filter((s) => !s.open); };
   // 自动选：有空坑就先种新植物（种在射程里路最多的坑），没空坑就选强化
@@ -59,7 +59,7 @@ export function initPick(BF) {
     if (BF.goldNext) { const g = goldOpts(); if (g.length) return g; BF.goldNext = false; }
     const opts = [];
     const hasPlant = slots.some((s) => s.plant);
-    // 第一株：先给能打的（辅助花、拦路坚果单独种打不死僵尸）；卡组里全是辅助就随便
+    // 第一株：先给能打的（辅助花、拦路坚果单独种打不死怪物）；卡组里全是辅助就随便
     const fighters = deck.filter((k) => !roleOf(k).support && roleOf(k) !== ROLES.nut);
     const firstPool = fighters.length ? fighters : deck;
     if (placeSlots().length) for (const k of hasPlant ? deck : firstPool) opts.push({ kind: 'new', key: k, w: hasPlant ? 3 : 10 });
@@ -108,7 +108,7 @@ export function initPick(BF) {
       new: [slots.some((x) => x.plant?.key === o.key) ? '再种一株' : '新植物', nm, `${roleIcon(o.key, 16)} ${roleText(o.key).tip || shortDesc(roleText(o.key).desc || '')}`],
       dmg: ['强化', nm, `<b class="bt-up-nm">更疼</b><span class="bt-up-tx">伤害 +40%</span>`],
       rate: ['强化', nm, `<b class="bt-up-nm">更快</b><span class="bt-up-tx">打得快 +30%</span>`],
-      multi: ['强化', nm, r === ROLES.star ? '多弹 1 只僵尸、多发 1 枚' : '每次多发 1 枚'],
+      multi: ['强化', nm, r === ROLES.star ? '多弹 1 只怪物、多发 1 枚' : '每次多发 1 枚'],
       range: ['强化', nm, '攻击范围 +25%'],
       heal: ['全局', '修好家门', '家回 1 颗心'],
       slot: ['全局', '开新坑', '多开放 1 个种植坑'],
@@ -153,7 +153,7 @@ export function initPick(BF) {
     setPlaceBar();
   }
   function endPlacing() { BF.placing = null; setPlaceBar(); }
-  // 12-20：推荐坑（种植时坑上放一颗小星星，种哪还是孩子定）：打僵尸的挑射程里路最多的；辅助花挑身边植物最多的；坚果挑离路最近的
+  // 12-20：推荐坑（种植时坑上放一颗小星星，种哪还是孩子定）：打怪物的挑射程里路最多的；辅助花挑身边植物最多的；坚果挑离路最近的
   function bestSlot(key) {
     const es = placeSlots(); if (!es.length) return null;
     const ro = roleOf(key); const reach = ro.range * BF.runit * modOf(key).range;
@@ -224,7 +224,7 @@ export function initPick(BF) {
       if (imOk) ctx.drawImage(imOk, b.ok[0] - b.r * 1.1, b.ok[1] - b.r * 1.1, b.r * 2.2, b.r * 2.2); else roundBtn(b.ok, b.r, '#43a047', true);
     }
     const nutFar = BF.placing.sel != null && roleOf(BF.placing.key) === ROLES.nut && !nutSpots({ key: BF.placing.key, slot: slots[BF.placing.sel] }).length;
-    pill(BF.placing.sel == null ? `把 ${PLANTS[BF.placing.key].name} 种在哪？点一个亮着的坑` : nutFar ? '这里离路太远，小坚果出不去，换个靠路的坑' : roleOf(BF.placing.key) === ROLES.nut ? '小坚果会从亮圈那里钻出来去拦僵尸，点 ✓ 种下' : '点 ✓ 种下，点 ✗ 换一个坑');
+    pill(BF.placing.sel == null ? `把 ${PLANTS[BF.placing.key].name} 种在哪？点一个亮着的坑` : nutFar ? '这里离路太远，小坚果出不去，换个靠路的坑' : roleOf(BF.placing.key) === ROLES.nut ? '小坚果会从亮圈那里钻出来去拦怪物，点 ✓ 种下' : '点 ✓ 种下，点 ✗ 换一个坑');
   }
   function drawGhost(key, x, y, ps) {
     const spi = sprOf(key) && sprite(sprOf(key));
@@ -521,7 +521,7 @@ export function initPick(BF) {
       // 12-20 晚：开场的地图说明改成居中弹框，孩子点「知道了」才开打；每天第一次进对战才弹（「今天不再弹」默认勾上，取消勾选下一局还弹）
       // 合作局两个人同时开打，不停下来等：还是顶上木牌亮一下
       if (co) {
-        const sub = [NP > 1 ? '两路僵尸！' : '', MOD.name ? MOD.desc : ''].filter(Boolean).join(' · ');
+        const sub = [NP > 1 ? '两路怪物！' : '', MOD.name ? MOD.desc : ''].filter(Boolean).join(' · ');
         cue.hidden = false; cue.className = 'arena-cue intro';
         cue.innerHTML = `<b>${esc(MAP.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${RULE ? `<small class="cue-rule">今日规则「${esc(RULE.name)}」：${esc(RULE.desc)}</small>` : ''}`;
         BF.breakUntil = BF.clock + (RULE ? 2600 : 1800);

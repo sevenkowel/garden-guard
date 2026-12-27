@@ -7,9 +7,10 @@ import { THEMES } from '../dgcore.js';
 import { BATTLE_MAPS } from '../maps.js';
 import { modal, esc } from '../app.js';
 import { ZTYPES, LEVELS, MOVES, WORLDS, BOSS_SKILL_TEXT, ADV2, ADV_MODES, modeLevel, advArt, BOSSES, ZOMBIES, ZOMBIE_DAYS, PLANTS } from '../data.js';
-import { MOB_BOSSES } from '../monsters.js';
+import { isOldVoice } from './voice-old.js';
+import { MOB_BOSSES, ownName } from '../monsters.js';
 import { SETS, EXCLUSIVES } from '../gear.js';
-import { MOB_LINES, BOSS_LINES } from './lines.js';
+import { MOB_LINES, BOSS_LINES, voiceFile } from './lines.js';
 import { playVoiceSeq } from '../platform.js';
 import { uiIcon, ztypeImgUrl } from '../art.js';
 import { bossSkillsOf } from '../adventure.js';
@@ -18,7 +19,8 @@ import { bossSkillsOf } from '../adventure.js';
 const LINE_TAG = { in: '出场', sk: '放技能', half: '半血' };
 function linesHtml(L, pre) {
   if (!L) return '';
-  return Object.entries(L).flatMap(([k, list]) => list.map((t, i) => `<button class="md-line" data-line="/sprites/voice/line/${pre}_${k}${i}.mp3">${uiIcon('sound', 26)}<span>“${esc(t)}”</span><em>${LINE_TAG[k] || ''}</em></button>`)).join('');
+  return Object.entries(L).flatMap(([k, list]) => list.map((t, i) => (isOldVoice(`/sprites/voice/line/${voiceFile(`${pre}_${k}${i}`)}.mp3`) ? `<div class="md-line"><span>“${esc(t)}”</span><em>${LINE_TAG[k] || ''}</em></div>` // 还没重录的只给看
+    : `<button class="md-line" data-line="/sprites/voice/line/${voiceFile(`${pre}_${k}${i}`)}.mp3">${uiIcon('sound', 26)}<span>“${esc(t)}”</span><em>${LINE_TAG[k] || ''}</em></button>`))).join('');
 }
 function bindLines(el) {
   for (const b of el.querySelectorAll('[data-line]')) {
@@ -30,7 +32,7 @@ function bindLines(el) {
   }
 }
 
-// 三项能力（1～5 格）：按它在每日对战里像哪类僵尸
+// 三项能力（1～5 格）：按它在每日对战里像哪类怪物
 const ARCH = {
   walk: { name: '走路型', hp: 3, spd: 2, pow: 2 },
   tough: { name: '皮厚型', hp: 5, spd: 1, pow: 3 },
@@ -68,7 +70,7 @@ const LORE = {
   castle_hound: '王城的猎犬，最喜欢成群结队地冲。',
   castle_mage: '还在学魔法的小学徒，最拿手的是给同伴套护盾。',
   castle_gargoyle: '屋顶上的石像鬼，受伤了就变回石头装死。',
-  castle_drummer: '咚咚咚！听到鼓声，所有僵尸都跟着跑快了。',
+  castle_drummer: '咚咚咚！听到鼓声，所有怪物都跟着跑快了。',
   meadow_squirrel: '把橡果当炮弹，专砸植物的脑袋。',
   meadow_stump: '林子里的老树桩，受伤了就扎下根慢慢回血。',
   farm_mole: '在菜园里打洞偷菜，从地底下钻过你的防线。',
@@ -115,7 +117,7 @@ function wheres(m) {
   const out = [];
   if (m.theme) {
     const i = THEMES.findIndex((t) => t.key === m.theme); const th = THEMES[i];
-    out.push(['地下城', th.name], ['爬塔', `第 ${i * 20 + 1}～${i * 20 + 20} 层`], ['棋局', `第 ${i * 2 + 1}～${Math.min(9, i * 2 + 2)} 回合`]);
+    out.push(['地下城', ownName(th.name)], ['爬塔', `第 ${i * 20 + 1}～${i * 20 + 20} 层`], ['棋局', `第 ${i * 2 + 1}～${Math.min(9, i * 2 + 2)} 回合`]);
   }
   for (const [k, list] of Object.entries(MAP_MOBS)) {
     if (!list.includes(m.key)) continue;
@@ -185,24 +187,24 @@ export function openMob(key, d, on) {
 }
 
 // ---------- 12-13：图鉴别的几组也用同一张大卡（以前是几行字，Boss 尤其单薄）----------
-// 花园僵尸 / 冒险 Boss / 地下城 Boss / 每周 Boss / 坏习惯僵尸。详情页从 app.js 挪到这里（主包快满了）
+// 花园怪物 / 冒险 Boss / 地下城 Boss / 每周 Boss / 坏习惯捣蛋虫。详情页从 app.js 挪到这里（主包快满了）
 const ADV_LORE = {
-  giant: '草坪上最高的僵尸，一步能跨过三排花盆。', batking: '夜里领着一大群蝙蝠出门，飞得高高的。',
-  kraken: '从泳池底冒出来的海怪，触手一甩水花四溅。', houqing: '古墓里第一个醒来的僵尸王，打疼了就喊手下来帮忙。',
-  hanba: '走到哪儿哪儿就干得冒烟，生气了会罩上火焰护盾。', yinggou: '古墓里跑得最快的僵尸，一挨打就闪到远处。',
-  jiangchen: '古墓最深处的僵尸始祖：叫手下、套金甲、还会回血。', redking: '拳头像石头一样硬，急了会披上岩石铠甲。',
-  baltan: '外星来的钳子怪，会分身，还会瞬间移动。', gomora: '头上长着大犄角，会钻进地下再冒出来。',
-  zetton: '怪兽岛最后一关的魔王，屏障、瞬移样样都会。',
+  giant: '草坪上最高的怪物，一步能跨过三排花盆。', batking: '夜里领着一大群蝙蝠出门，飞得高高的。',
+  kraken: '从泳池底冒出来的海怪，触手一甩水花四溅。', houqing: '古墓里第一个醒来的怪物王，打疼了就喊手下来帮忙。',
+  hanba: '走到哪儿哪儿就干得冒烟，生气了会罩上火焰护盾。', yinggou: '古墓里跑得最快的怪物，一挨打就闪到远处。',
+  jiangchen: '古墓最深处的老怪物：叫手下、套金甲、还会回血。', stonefist: '拳头像石头一样硬，急了会披上岩石铠甲。',
+  clipper: '两只大钳子咔嚓咔嚓响，身边总跟着一群小钳怪，溜得还特别快。', curlhorn: '头上长着大犄角，会钻进地下再冒出来。',
+  bluemail: '怪兽岛最后一关的大王，一身蓝甲又硬又亮，还会给自己补力气。',
 };
 const DG_LORE = {
   cellar: '在地窖里腌了一百年的泡菜坛，一开盖酸味能把人熏倒。', mushroom: '蘑菇洞的老巫师，法杖一挥孢子满天飞。',
-  ice: '冰窟最里面的大雪怪，一巴掌能拍碎冰墙。', lava: '熔岩温室里长疯了的大花盆，越烤越凶。', castle: '坐在王城宝座上的皇帝，所有僵尸都听它的。',
+  ice: '冰窟最里面的大雪怪，一巴掌能拍碎冰墙。', lava: '熔岩温室里长疯了的大花盆，越烤越凶。', castle: '坐在王城宝座上的皇帝，所有怪物都听它的。',
 };
 const WEEK_LORE = {
   nightcap: '戴着睡帽到处打哈欠，被它碰到就想再睡五分钟。', snail: '背着蜗牛壳慢吞吞，什么事都想“等一下再做”。',
   pillow: '抱着枕头不撒手，最怕你早早把作业写完。', phone: '眼睛黏在屏幕上，一刷就停不下来。',
   tv: '脑袋是台电视机，一直在放“再看一集”。', chips: '从薯片袋里钻出来，吃完一包又一包。',
-  king: '所有坏习惯的老大，手下越多它越难打。', bat: '夜里不睡觉的僵尸王，熬夜越久它越强。', mech: '穿着钢铁机甲，只有坚持一整周才打得动它。',
+  king: '所有坏习惯的老大，手下越多它越难打。', bat: '夜里不睡觉的怪物王，熬夜越久它越强。', mech: '穿着钢铁机甲，只有坚持一整周才打得动它。',
 };
 // 12-24 困难 / 噩梦第 10 关的新 Boss
 const ADV2_LORE = {
@@ -239,7 +241,7 @@ export function openDex(id, it, d) {
   let o = null;
   if (group === 'adv') {
     const z = ZTYPES[key]; const lv = LEVELS.filter((l) => l.waves.some(([x]) => x === key)); const w = WORLDS.find((x) => x.key === lv[0]?.world) || WORLDS[0];
-    o = { bg: `/sprites/adventure/head_${w.key}.webp`, rar: it.rar, sub: z.fly ? '会飞' : '花园僵尸', name: z.name, lore: z.tip || '',
+    o = { bg: `/sprites/adventure/head_${w.key}.webp`, rar: it.rar, sub: z.fly ? '会飞' : '花园怪物', name: z.name, lore: z.tip || '',
       stats: [['hp', '血量', lvPips(z.hp, 3, 7)], ['speed', '速度', lvPips(z.speed, 0.8, 1.3)]],
       secs: [['怕什么动作', kv([[z.weak ? '只怕' : '都怕', esc(z.weak ? z.weak.map((m) => MOVES[m].name).join('、') : '什么动作都行')]])],
         ['在哪儿遇到', kv([...new Set(lv.map((l) => l.world))].map((wk) => [WORLDS.find((x) => x.key === wk).name, `第 ${lv.filter((l) => l.world === wk).map((l) => l.n).slice(0, 6).join('、')} 关`]))]] };
@@ -262,20 +264,20 @@ export function openDex(id, it, d) {
       stats: [['hp', '血量', lvPips(b.hp, 22, 42)], ['speed', '速度', b.fly ? 4 : 2], ['power', '难度', lvPips(sks.length, 0, 3)]],
       secs: [['本事', sks.length ? sks.map((k) => skRow(SK_IMG[k.kind], k.name || SK_NAME[k.kind], '', esc(BOSS_SKILL_TEXT[k.kind](k)))).join('')
           : skRow('mskill_guard', '换弱点', '', '头顶的图标会变，看到哪个动作就做哪个')],
-        ['怎么打', `<div class="md-tip"><span>这一关要做：${esc(l.moves.map((m) => MOVES[m].name).join('、'))}</span>${sks.some((k) => k.kind === 'shield') ? '<span>护盾亮起来时，看清楚要做哪个动作才能打破</span>' : ''}${sks.some((k) => k.kind === 'summon') ? '<span>叫来的小僵尸先清掉，别让它们走到家门口</span>' : ''}</div>`],
+        ['怎么打', `<div class="md-tip"><span>这一关要做：${esc(l.moves.map((m) => MOVES[m].name).join('、'))}</span>${sks.some((k) => k.kind === 'shield') ? '<span>护盾亮起来时，看清楚要做哪个动作才能打破</span>' : ''}${sks.some((k) => k.kind === 'summon') ? '<span>叫来的小怪物先清掉，别让它们走到家门口</span>' : ''}</div>`],
         ['在哪儿遇到', kv([[w.name, `第 ${l.n} 关`]])]],
       unknown: it.on ? '' : `${esc(it.sub)}就能见到它` };
   } else if (group === 'dgboss') {
     const b = MOB_BOSSES[key]; const th = THEMES.find((t) => t.key === key); const i = THEMES.indexOf(th);
     const ex = EXCLUSIVES[th.ex]; const set = SETS[th.set];
-    o = { bg: `/sprites/dungeon/dg_${key}_fight.webp`, rar: '传说', tag: '地下城 Boss', sub: th.name, name: b.name, lore: DG_LORE[key] || '',
+    o = { bg: `/sprites/dungeon/dg_${key}_fight.webp`, rar: '传说', tag: '地下城 Boss', sub: b.themeName, name: b.name, lore: DG_LORE[key] || '',
       stats: [['hp', '血量', 5], ['speed', '速度', 2], ['power', '力气', 4]],
       secs: [['本事', skRow('bskill_slam', '大招式', '轮着来', '冲过来、跳下来、撒一圈子弹，先亮红圈再打')
           + skRow('affix_rage', '发火', '半血以后', '出招更快，还会多一招')
           + skRow('affix_big', '大块头', '', '血量是同一层小怪的 5 倍多')],
         ['怎么打', '<div class="md-tip"><span>看见红圈、红线就走开；它停下来的时候多打几下，大招留到它发火以后</span></div>'],
         ['打倒拿什么', kv([['专属武器', `${esc(ex.name)}（第一次通关）`], ['套装', `「${esc(set.name)}」散件`]])],
-        ['在哪儿遇到', kv([['地下城', `${esc(th.name)} 第 3 层`], ['爬塔', `第 ${i * 20 + 10}、${i * 20 + 20} 层`]])]],
+        ['在哪儿遇到', kv([['地下城', `${esc(b.themeName)} 第 3 层`], ['爬塔', `第 ${i * 20 + 10}、${i * 20 + 20} 层`]])]],
       unknown: it.on ? '' : `${esc(it.sub)}就能见到它` };
   } else if (group === 'week') {
     const b = BOSSES.find((x) => x.key === key); const n = +(it.sub.match(/打倒 (\d+)/)?.[1] || 0);
@@ -310,7 +312,7 @@ const HELP = {
   mob: ['地下城怪物', [['在哪儿', '地下城、爬塔、棋局'], ['点亮', '遇到一次就点亮'], ['研究度', '打倒 10 只升到 ★★，告诉你怎么对付它']]],
   local: ['地头怪', [['在哪儿', '每日对战，每张地图有自己的 2 种'], ['特点', '只在自己的地图出现，走固定的路']]],
   week: ['每周 Boss', [['怎么打', '每周一挑一只，这一周写作业、运动就是在打它'], ['造型', '每档 3 种造型，打倒过的才点亮']]],
-  habit: ['坏习惯僵尸', [['它是谁', '它们是坏习惯，不是你'], ['怎么来', '爸爸妈妈记一次坏习惯，花园里就来一只，还偷走阳光'], ['怎么走', '做到它要求的事就能赶走，拿回一半阳光']]],
+  habit: ['坏习惯捣蛋虫', [['它是谁', '它们是坏习惯，不是你'], ['怎么来', '爸爸妈妈记一次坏习惯，花园里就来一只，还偷走阳光'], ['怎么走', '做到它要求的事就能赶走，拿回一半阳光']]],
 };
 export function dexHelp(k) {
   const h = HELP[k]; if (!h) return;

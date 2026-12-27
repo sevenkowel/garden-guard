@@ -1,6 +1,7 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 import { document } from '../../dom/globals.js';
 // 植物卡片详情（信息、升级、升星、觉醒、换皮肤）（12-22 从 app.js 挪进分包，给小程序主包腾地方；点开才加载）
+import { ownArt } from '../../web/redraw.js';
 import * as LINES from './lines.js';
 import { PLANTS, CATEGORIES, FUSIONS, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, plantDamage, MAX_STAR, STAR_COST, KILL_TITLES, AWAKEN } from '../../web/data.js';
 import * as S from '../../web/store.js';
@@ -20,7 +21,7 @@ import {
 // 句子短到一两行；路怎么走不写字，点按钮就到。pg 是 app.js 的 plantProgress，goTo 是 lockGo
 const LOCK = {
   game: (pg) => { const all = pg.g.game === 'all'; const name = all ? '' : PLAY_NAME[pg.g.game]; const chess = ['xq', 'go', 'five', 'jungle'].includes(pg.g.game); const a = pg.g.lv ? (chess ? `打赢第 ${pg.g.lv} 档对手` : `过第 ${pg.g.lv} 关`) : '';
-    return { t: all ? `所有小游戏加起来玩满 ${pg.g.n} 局` : `在「${name}」里${a}${pg.g.n ? `，或者玩满 ${pg.g.n} 局` : ''}`, art: `<div class="lk-game"><img data-fill="cover" src="/sprites/play/${all ? 'hall' : pg.g.game}.webp" alt="" draggable="false"></div>`, s: all ? '它一来就是觉醒的' : pg.g.n ? '没过关、两个人玩也算一局' : '', bar: pg.by, go: [all ? '去小游戏屋' : `去玩${name}`, 'game'] }; },
+    return { t: all ? `所有小游戏加起来玩满 ${pg.g.n} 局` : `在「${name}」里${a}${pg.g.n ? `，或者玩满 ${pg.g.n} 局` : ''}`, art: `<div class="lk-game"><img data-fill="cover" src="${ownArt(`/sprites/play/${all ? 'hall' : pg.g.game}.webp`)}" alt="" draggable="false"></div>`, s: all ? '它一来就是觉醒的' : pg.g.n ? '没过关、两个人玩也算一局' : '', bar: pg.by, go: [all ? '去小游戏屋' : `去玩${name}`, 'game'] }; },
   hidden: (pg) => ({ t: `找到${pg.h.need.length === 3 ? '三' : '两'}株对的植物，放进坩埚`, art: clueRow(pg.h.clue), s: '线索藏在这几个词里', go: ['去秘境看线索', 'hidden'] }),
   duo: (pg, d) => ({ t: '两株都练到 10 级 2 星', art: ingRow(pg.h.duo.map((n) => ingRing(d, n, 60, `${d.plantLevels[n] || 1} 级 ${d.stars[n] || 0} 星`))), go: ['去双生看看', 'duo'] }),
   fuse: (pg, d) => ({ t: pg.target ? (pg.cur >= 100 ? '种子攒够了，可以融合啦' : '原料齐了，再攒点种子') : '先拿到两株原料，再融合', art: ingRow(pg.f.need.map((n) => ingRing(d, n, 60))), bar: '种子', go: [pg.cur >= 100 ? '去融合' : '去看配方', 'book'] }),
@@ -29,7 +30,7 @@ const LOCK = {
   cat: (pg) => ({ t: `完成「${esc(pg.name)}」类的任务`, go: ['去做任务', 'tasks'] }),
   other: (pg, d, k) => ({ t: esc(PLANTS[k].desc) }),
 };
-const PLAY_NAME = { tank: '坦克大战', run: '花园突击队', snow: '雪球兄弟', bomb: '樱桃炸弹人', pac: '吃豆豆', mush: '蘑菇跑跑', plane: '飞机大战', bubble: '泡泡射手', gold: '黄金矿工', brick2: '打砖块', slice: '切水果', snake: '贪吃蛇', road: '过马路', box: '推箱子', link: '连连看', match: '消消乐', sudoku: '数独', xq: '象棋', go: '围棋', five: '五子棋', jungle: '斗兽棋', moto: '花园摩托', race: '极速赛车', hill: '登山越野车', duo: '冰火兄弟', dig: '挖洞淘金', pipe: '接水管', jump: '一路往上跳', high: '盖高楼', bridge: '造桥' }; // 和 play/rules.js 的 GAMES 一样（那边在别的分包，引不到；bg-gameplants.mjs 会对）
+const PLAY_NAME = { tank: '花盆守卫队', run: '花园突击队', snow: '滚滚雪球', bomb: '樱桃砰砰', pac: '豆园迷宫', mush: '蘑菇跑跑', plane: '花园飞行队', bubble: '泡泡射手', gold: '钩钩挖宝', brick2: '打砖块', slice: '切水果', snake: '贪吃蛇', road: '过马路', box: '推箱子', link: '连连看', match: '消消乐', sudoku: '数独', xq: '象棋', go: '围棋', five: '五子棋', jungle: '斗兽棋', moto: '花园摩托', race: '极速赛车', hill: '登山越野车', duo: '辣椒和冰豆', dig: '坚果挖洞', pipe: '接水管', jump: '一路往上跳', high: '盖高楼', bridge: '造桥' }; // 和 play/rules.js 的 GAMES 一样（那边在别的分包，引不到；bg-gameplants.mjs 会对）
 export function openLocked(k, d, pg, goTo) {
   const x = LOCK[pg.kind](pg, d, k);
   const m = modal(`<div class="card-detail lk">
@@ -86,7 +87,7 @@ function cardKillLine(k, d) {
   const pct = next ? Math.round((n / next[0]) * 100) : 100;
   const mvp = d.cardMvp?.[k] || 0; // 每日对战当过几次 MVP（2026-12-11）
   return `<div class="pd-kill"><span class="pd-medal ${got ? '' : 'off'}">${im('ui/medal_gold')}</span>
-    <b>${got ? got[1] : '打倒僵尸'}</b><span class="pd-knum"><em>${n}</em>${next ? `/${next[0]}` : ' 只'}</span>
+    <b>${got ? got[1] : '打倒怪物'}</b><span class="pd-knum"><em>${n}</em>${next ? `/${next[0]}` : ' 只'}</span>
     ${next ? `<span class="gv-kbar"><i style="width:${pct}%"></i></span>` : ''}
     ${mvp ? `<span class="pd-mvp">${im('ui/ui_trophy')}MVP ${mvp} 次</span>` : ''}</div>`;
 }
@@ -105,7 +106,7 @@ function cpInfo(k, d) {
     abRow(roleIcon(k, 40), esc(roleText(k).name), esc(roleText(k).desc)),
     ...elementsOf(k).filter((e) => e !== 'none').map((e) => abRow(elIc(e), `${ELEMENTS[e].name}元素`, elementPower(k) ? esc(ELEMENTS[e].desc) : '普通卡只凑羁绊，稀有以上才有效果')),
     sp ? abRow(im('cards/ic_special'), `绝招 · ${esc(sp.name)}`, esc(sp.desc), 'sp') : '',
-    isIcy(k) && !elementsOf(k).includes('ice') ? abRow(elIc('ice'), '冰冻', '打中的僵尸变慢 2 秒') : '',
+    isIcy(k) && !elementsOf(k).includes('ice') ? abRow(elIc('ice'), '冰冻', '打中的怪物变慢 2 秒') : '',
   ];
   const from = FUSIONS.find((f) => f.result === k) ? '融合' : (CAT_OF_PLANT[k] || (PLANTS[k].gp ? '小游戏' : '特殊'));
   return {

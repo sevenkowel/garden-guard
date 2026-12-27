@@ -11,7 +11,7 @@ try {
 
   // 悄悄话：只是想说说
   const sun = S.derive().balance; A.openConfess(); await tap('.wh-talk'); ok(!!(await until(() => m.$('.wh-talk.sel'))), '「只是想说说」点得选中'); await tap('[data-wsay]');
-  ok(!!(await until(() => /只是想说说/.test(txt('.wh-list')) && /寄出了/.test(txt('.wh-list')))), '寄出去，在「我的悄悄话」里看得到'); { const d = S.derive(); ok(d.balance === sun && !d.activeZombies.length && d.zombies.some((z) => z.talk), '不扣阳光、不来僵尸'); } await pops();
+  ok(!!(await until(() => /只是想说说/.test(txt('.wh-list')) && /寄出了/.test(txt('.wh-list')))), '寄出去，在「我的悄悄话」里看得到'); { const d = S.derive(); ok(d.balance === sun && !d.activeZombies.length && d.zombies.some((z) => z.talk), '不扣阳光、不来捣蛋虫'); } await pops();
 
   // 先记下 → 撤回
   const key = S.activeTasks().find((t) => t.key !== 'hw_all').key; S.completeTask(key, { approved: false }); A.go('tasks', 'today'); await tap('[data-takeback]'); ok(!!(await until(() => !S.derive().pending.length)), '「今天要做」里点撤回，刚记下的就没了');
@@ -31,11 +31,11 @@ try {
   // 导览只有 3 步，不写「哪里 → 哪里」，最后一步直接去玩
   A.go('home'); A.openTour(true); const pages = []; for (let i = 0; i < 9 && top(); i++) { pages.push(top().querySelector('p').textContent); const b = top().querySelector('[data-gd="next"]') || top().querySelector('[data-gd="done"]'); await m.tap(b); await sleep(200); } ok(pages.length === 3 && !pages.some((x) => /→/.test(x)) && /送你一局/.test(pages[2]) && !!(await until(() => m.$('.gh'))), `导览 ${pages.length} 步，最后到了游戏大厅`);
 
-  // 攒了好几条消息：合成一张；夸夸卡、僵尸单独弹
+  // 攒了好几条消息：合成一张；夸夸卡、捣蛋虫单独弹
   { A.go('home'); await sleep(300); for (let i = 0; i < 8 && top(); i++) { m.$$('.modal-bg').pop().querySelector('[data-a="ok"], .m-x, [data-a="skip"]')?.click(); await sleep(450); } m.$$('.modal-bg').forEach((x) => x.remove());
-    const w = m.load('dom/globals.js').window; const seenT = []; const it = (title, o = {}) => ({ icon: '', title, body: `<b>${title}</b>的话`, ...o }); let thanked = 0; let went = 0; w.__celebrate([it('夸夸卡', { solo: true }), it('甲'), it('乙', { ok: '去领', then: () => { went++; } }), it('丙', { auto: true, then: () => { thanked++; } }), it('僵尸来了', { solo: true })]);
+    const w = m.load('dom/globals.js').window; const seenT = []; const it = (title, o = {}) => ({ icon: '', title, body: `<b>${title}</b>的话`, ...o }); let thanked = 0; let went = 0; w.__celebrate([it('夸夸卡', { solo: true }), it('甲'), it('乙', { ok: '去领', then: () => { went++; } }), it('丙', { auto: true, then: () => { thanked++; } }), it('捣蛋虫来了', { solo: true })]);
     for (let i = 0; i < 6; i++) { const c = await until(() => m.$('.celebrate-modal'), 900); if (!c) break; const dg = c.querySelector('.digest'); seenT.push(dg ? `合成 ${c.querySelectorAll('.cel-row').length} 条` : c.querySelector('h3').textContent); await m.tap(c.querySelector(dg ? '[data-dg="1"]' : '[data-a="ok"]')); await sleep(450); }
-    ok(seenT.join() === '夸夸卡,合成 3 条,僵尸来了', `弹的先后：${seenT.join('，')}`); ok(thanked === 1 && went === 1, '合成一张也会说谢谢；点那一行直接过去'); }
+    ok(seenT.join() === '夸夸卡,合成 3 条,捣蛋虫来了', `弹的先后：${seenT.join('，')}`); ok(thanked === 1 && went === 1, '合成一张也会说谢谢；点那一行直接过去'); }
 
   // 没下到：写清楚，能再试一次
   const W = m.load('web/loading.js'); let n = 0; const got = W.withLoad('battle', () => (++n < 2 ? Promise.reject(new Error('自测：没下到')) : Promise.resolve('好了')), { delay: 0 }); ok(!!(await until(() => /没加载出来/.test(txt('.ld')))), '没下到：加载页上写「没加载出来」'); await tap('.ld [data-ld="1"]'); ok(await got === '好了' && n === 2, '点「再试一次」就重新下');

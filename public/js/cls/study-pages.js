@@ -154,7 +154,7 @@ function hallHtml() {
     ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/hall_paper', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
     ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
     ${multi ? p('arena', 'sh-half sh-w2', 'data-arena="1"', '知识擂台', mine ? `这周答对 ${mine.correct}/${mine.total}` : '这周还没比') : ''}
-    ${mb.open ? p('boss', 'sh-wide sh-low sh-boss', 'data-mboss="1"', '错题巨尸', mb.beaten ? '这周打倒啦' : `还剩 ${mb.left} 格血`) : ''}
+    ${mb.open ? p('boss', 'sh-wide sh-low sh-boss', 'data-mboss="1"', '错题大王', mb.beaten ? '这周打倒啦' : `还剩 ${mb.left} 格血`) : ''}
   </div>`;
 }
 // 一科一页：顶上一张「正在学」，下面是上册、下册、以前的年级
@@ -173,7 +173,7 @@ function subjPage(k) {
     ${older.length ? `<button class="btn ghost block ms-oldbtn" data-oldtoggle="1">${showOld ? '收起 ▴' : `以前的年级（${older.length} 册）▾`}</button>
       ${showOld ? older.map(([n, l]) => sec(n, l)).join('') : ''}` : ''}</div>`;
 }
-// ---------- 学习做进玩法（2026-12-08 第 4 步）：兄弟知识擂台、错题巨尸 ----------
+// ---------- 学习做进玩法（2026-12-08 第 4 步）：兄弟知识擂台、错题大王 ----------
 // 擂台题目：自己年级学过的三科，各出一些（教具、连线这种慢题不出）
 async function arenaQs(n) {
   await loadLearn();
@@ -254,28 +254,28 @@ function arenaChest(correct, after) {
     </div>`;
   });
 }
-// 错题巨尸：拿错题本里的题（今天没改对过的优先），血剩几格出几题（最少 3 题）；答对一题打掉一格，也算错题改对一次
+// 错题大王：拿错题本里的题（今天没改对过的优先），血剩几格出几题（最少 3 题）；答对一题打掉一格，也算错题改对一次
 function openMBoss(after) {
   const st = S.mbossState();
-  if (st.beaten) { toast('这周的错题巨尸已经被你打倒了！'); return; }
+  if (st.beaten) { toast('这周的错题大王已经被你打倒了！'); return; }
   const all = S.derive().math.mistakes;
   const list = [...all.filter((w) => !w.fixedToday), ...all.filter((w) => w.fixedToday)].slice(0, Math.max(3, Math.min(st.left, 6)));
   const m = modal(`<div class="ms-mboss"><img class="ms-mb-img" src="/sprites/zombies/boss_giant.webp" alt="" draggable="false">
-      <b>错题巨尸</b><i class="ms-hp big"><em style="width:${Math.round((st.left / st.hp) * 100)}%"></em></i><small>血 ${st.left} / ${st.hp}：这周你做错的题变成了它的血</small>
+      <b>错题大王</b><i class="ms-hp big"><em style="width:${Math.round((st.left / st.hp) * 100)}%"></em></i><small>血 ${st.left} / ${st.hp}：这周你做错的题变成了它的血</small>
       <p>每答对一道错题，打掉它 1 格血。周六、周日都能打，打倒有万能碎片 ×${MBOSS.wild}。</p>
-      ${list.length ? `<button class="btn big block sun" data-a="go">开打（${list.length} 题）</button>` : '<p class="muted">错题都改完了！巨尸没血了</p>'}</div>`, { close: true, className: 'ms-mboss-modal' });
+      ${list.length ? `<button class="btn big block sun" data-a="go">开打（${list.length} 题）</button>` : '<p class="muted">错题都改完了！大王没血了</p>'}</div>`, { close: true, className: 'ms-mboss-modal' });
   m.el.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-a="go"]'); if (!b) return;
     m.close();
     runQuiz(list.map((w) => ({ ...w })), {
-      title: '打错题巨尸',
+      title: '打错题大王',
       onDone: (res) => {
         if (!res.answered.length) return;
         res.rightIds.forEach((id) => S.fixMistake(id));
         if (res.wrong.length) S.recordGameQuiz({ src: 'mboss', wrong: res.wrong });
         const win = S.hitMBoss(res.correct);
         const now = S.mbossState();
-        if (win) { sfx.win(); modal(`<div class="ms-result">${owl('happy', 'ms-result-owl')}<b>打倒错题巨尸！</b><div class="ms-got"><span class="hot">${uiIcon('puzzle', 22)}<b>+${MBOSS.wild}</b></span><span>${seedSvg(SUBJ_SEED.math, 22)}<b>+${MBOSS.seeds}</b></span></div><small>这周的错都变成你会的了</small></div>`, { close: true, className: 'ms-result-modal' }); } else toast(res.correct ? `打掉 ${res.correct} 格！巨尸还剩 ${now.left} 格血` : '没打中，看看解析再来');
+        if (win) { sfx.win(); modal(`<div class="ms-result">${owl('happy', 'ms-result-owl')}<b>打倒错题大王！</b><div class="ms-got"><span class="hot">${uiIcon('puzzle', 22)}<b>+${MBOSS.wild}</b></span><span>${seedSvg(SUBJ_SEED.math, 22)}<b>+${MBOSS.seeds}</b></span></div><small>这周的错都变成你会的了</small></div>`, { close: true, className: 'ms-result-modal' }); } else toast(res.correct ? `打掉 ${res.correct} 格！大王还剩 ${now.left} 格血` : '没打中，看看解析再来');
         after?.();
       },
     });

@@ -1,4 +1,4 @@
-// 雪球兄弟（12-25）：扔雪把怪裹成雪球，再推一下，滚起来能撞飞一串。每 10 关一个大 Boss，五个都不一样（snow-boss.js）
+// 滚滚雪球（12-25）：扔雪把怪裹成雪球，再推一下，滚起来能撞飞一串。每 10 关一个大 Boss，五个都不一样（snow-boss.js）
 import { FX, W, rng, soft } from './kit.js'; import { makePup, pupSrc } from './pup.js'; import { bossPics } from './bosses.js'; import { bornSnow, hitSnow, stepSnow, drawSnow } from './snow-boss.js';
 const { min, max, abs, floor, sin, sign } = Math; const FH = 470; const S = 20; // 场地 400 × 470，平台按 20 一格
 // 平台：每层 [从第几格, 几格]，从上到下四层，地面是整条

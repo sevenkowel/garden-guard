@@ -38,7 +38,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   let played = 0; // 真正在打的时间（毫秒，暂停不算）：限时挑战用
   let bounces = 0; // 用错动作「铛！」的次数：不用错挑战用
   const mp = mainPlant();
-  // 冰霜植物出战：子弹是冰蓝色，打中的僵尸变慢一会儿
+  // 冰霜植物出战：子弹是冰蓝色，打中的怪物变慢一会儿
   const icy = isIcy(mp);
   const dmg = plantDamage(d0.plantLevels[mp] || 1);
   // 皮肤效果：暴击几率 + 系列技能（每关一次）
@@ -47,19 +47,16 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const skill = plantSkill(mp, d0);
   let sureCrits = skill?.kind === 'atk' ? skill.n : 0;
   let leafShields = skill?.kind === 'sup' ? skill.n : 0;
-  let shieldUsed = false;
-  let timerUsed = false;
-  let kameUsed = false;
   let dropUsed = false;
   const world = WORLDS.find((w) => w.key === lv.world); const pic = worldLook(world, mode).pic;
   const queue = shuffleWaves(sc.waves);
   // 第 24 轮：一个动作管一条路（上 / 左：举手打天上飞的；中：开合跳打普通的；下 / 右：深蹲打硬壳的）
-  // 这关有几个动作就几条路；僵尸按自己怕的动作走那条路，做哪个动作就打哪条路最前面那只。Boss 横跨中间，按阶段换动作
+  // 这关有几个动作就几条路；怪物按自己怕的动作走那条路，做哪个动作就打哪条路最前面那只。Boss 横跨中间，按阶段换动作
   const laneMoves = LANE_ORDER.filter((m) => lv.moves.includes(m));
   const lanes = laneMoves.length;
   const midLane = (lanes - 1) / 2;
   const laneOf = (mv) => Math.max(0, laneMoves.indexOf(mv));
-  // 僵尸走哪条路：怕的动作这关有就走那条；不挑动作的走开合跳那条（这关没有开合跳就走第一个动作，和 levelScale 的算法一致）
+  // 怪物走哪条路：怕的动作这关有就走那条；不挑动作的走开合跳那条（这关没有开合跳就走第一个动作，和 levelScale 的算法一致）
   const zMove = (t) => moveOf(lv, t);
   const reps = Object.fromEntries((lv.mode ? lv.moves : ['jack', 'squat', 'arms']).map((k) => [k, 0]));
   const total = () => Object.values(reps).reduce((a, b) => a + b, 0);
@@ -113,7 +110,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   };
   const said = new Set(); // 哪种怪这一局说过话了
   const drawHearts = () => { $('#adv-hearts').innerHTML = Array.from({ length: HEARTS }, (_, i) => `<i class="${i < hearts ? 'on' : ''}">❤</i>`).join(''); };
-  const drawLeft = () => { const n = queue.length + zombies.filter((z) => !z.dead).length + (lv.boss && !bossSpawned ? 1 : 0); $('#adv-left').textContent = challenge.kind === 'time' ? `剩 ${n} 只` : `还有 ${n} 只僵尸`; };
+  const drawLeft = () => { const n = queue.length + zombies.filter((z) => !z.dead).length + (lv.boss && !bossSpawned ? 1 : 0); $('#adv-left').textContent = challenge.kind === 'time' ? `剩 ${n} 只` : `还有 ${n} 只怪物`; };
 
   // 画布
   let w = 0; let h = 0;
@@ -134,7 +131,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   // 草地铺满整个画面（12-23 起摄像头小窗放在底下的操作台里，不再占上面）
   const top = () => 0;
   const bottom = () => barGap;
-  // 竖屏（2026-12-01）：草地比宽高很多时改成三列，僵尸从上往下走、植物在最下面一排，和孩子上下跳的方向一致，角色也能放大一倍。
+  // 竖屏（2026-12-01）：草地比宽高很多时改成三列，怪物从上往下走、植物在最下面一排，和孩子上下跳的方向一致，角色也能放大一倍。
   // 游戏逻辑里的 z.x、s.x 都是「沿路离家多远」，画的时候用 P() 换成画面坐标。路长都按约 7 个格子算（cell），横竖屏难度一样
   const fieldH = () => h - top() - bottom();
   const vert = () => fieldH() > w * (manual ? 1.15 : 0.95); // 摄像头模式底下的操作台高一点，竖着的平板也要走竖版
@@ -144,7 +141,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const cell = () => (vert() ? Math.min((w / lanes) * 0.85, (fieldH() / 6.5) * 0.92) : Math.min(laneH(), w / 6.5) * 0.92);
   const plantX = () => cell() * 0.85;
   const houseLine = () => plantX() + cell() * 0.8;
-  // 沿路位置 a、第几路 → 画面坐标；dy 永远是画面上的上下偏移（头顶的字、飞着的僵尸往上偏）
+  // 沿路位置 a、第几路 → 画面坐标；dy 永远是画面上的上下偏移（头顶的字、飞着的怪物往上偏）
   const P = (a, lane, dy = 0) => (vert() ? [(w * (lane + 0.5)) / lanes, top() + fieldH() - a + dy] : [a, laneY(lane) + dy]);
 
   const plantImg = plantImage(mp, 200, S.skinOf(mp)); const plantImgB = plantImageB(mp, S.skinOf(mp)); // 出手那一下换成出招图
@@ -158,10 +155,10 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const shotFx = skinFxOf(S.skinOf(mp));
   const fxImgs = shotFx ? { shot: watchImg(Object.assign(new Image(), { src: skinFxUrl(shotFx, 'shot') })), hit: watchImg(Object.assign(new Image(), { src: skinFxUrl(shotFx, 'hit') })) } : null;
   const fxReady = (k) => (fxImgs && fxImgs[k].complete && fxImgs[k].width ? fxImgs[k] : null);
-  // 江湖开局剑气：一道大剑气（fx_quest_wave，宽:高 4:1，浪头在右边）从家门口扫过整条路，扫到第一只僵尸时它闪一下再消失
+  // 江湖开局剑气：一道大剑气（fx_quest_wave，宽:高 4:1，浪头在右边）从家门口扫过整条路，扫到第一只怪物时它闪一下再消失
   let sweep = null;
   const waveImg = perk.skill === 'quest' ? watchImg(Object.assign(new Image(), { src: '/sprites/skins/fx_quest_wave.webp' })) : null;
-  // 三角洲「呼叫空投」：挂降落伞的炸弹（fx_delta_drop，宽:高 0.58）从天上掉到目标头上再炸开
+  // 特战队「呼叫空投」：挂降落伞的炸弹（fx_delta_drop，宽:高 0.58）从天上掉到目标头上再炸开
   let drop = null;
   const dropImg = perk.skill === 'delta' ? watchImg(Object.assign(new Image(), { src: '/sprites/skins/fx_delta_drop.webp' })) : null;
   // 12-26 新皮肤的主题本事（和每日对战一样三种）：一关最多放 2 次，出现了提示就看得见，不挡着孩子做动作
@@ -212,7 +209,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     if (!camBusy() && counting) { talk(l); camHold(400 + l.text.length * 200); }
   }
   const zombies = [];
-  // 测试模式（?nosync）：把僵尸列表挂出来，方便脚本按真实节奏试玩、调难度
+  // 测试模式（?nosync）：把怪物列表挂出来，方便脚本按真实节奏试玩、调难度
   if (/[?&]nosync/.test(location.search)) window.__advTest = { zombies, get hearts() { return hearts; }, get played() { return played; }, get theme() { return themeN; } };
   const shots = [];
   const pops = [];
@@ -285,7 +282,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     }
   }
 
-  // 当前这只僵尸怕什么动作
+  // 当前这只怪物怕什么动作
   function weakOf(z) {
     if (z.shield > 0) return [z.shieldMove];
     if (z.boss) {
@@ -324,7 +321,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         camSay(weakOf(front)[0]); poke(weakOf(front)[0]);
         return;
       }
-      // 这条路上没僵尸：子弹沿路飞出去打空，提示看哪条路有僵尸
+      // 这条路上没怪物：子弹沿路飞出去打空，提示看哪条路有怪物
       shots.push({ mv, lane: laneOf(mv), x: plantX() + cell() * 0.4, target: { x: L() + cell(), fly: false, huge: false, fake: true }, miss: true });
       camSay(front.mv); poke(front.mv);
       return;
@@ -391,7 +388,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     overlay.innerHTML = resultPanel({
       won: stars > 0,
       top: moodHtml(stars ? 2 : 0, S.genderOf()),
-      title: stars ? '过关啦！' : '僵尸冲进房子了！',
+      title: stars ? '过关啦！' : '怪物冲进房子了！',
       stars,
       sub: challenge.kind === 'time' && goals ? `用时 ${Math.round(played / 1000)} 秒` : '',
       extra: `${goalHtml}${sum ? `<div class="adv-moves-sum"><b>这关一共做了 ${sum} 个动作</b><small>${parts}${sum >= 10 ? ` · 差不多相当于爬了 ${floors} 层楼` : ''}</small></div>` : ''}`,
@@ -439,7 +436,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     els.forEach((el) => { const on = (el.dataset.mv || el.dataset.move) === mv; const b = on && el.classList.contains('poke-a'); el.classList.toggle('poke-a', on && !b); el.classList.toggle('poke-b', on && b); });
     pokeT = setTimeout(() => els.forEach((el) => el.classList.remove('poke-a', 'poke-b')), 1300);
   }
-  // 摄像头模式：操作台上该做的动作放大（离家最近的僵尸怕什么），换动作时说一声；剩最后一只也说
+  // 摄像头模式：操作台上该做的动作放大（离家最近的怪物怕什么），换动作时说一声；剩最后一只也说
   let nowMv = ''; let mvAt = 0; let toldMv = ''; let toldLast = false;
   function guide(now) {
     const live = zombies.filter((z) => !z.dead); let f = null; for (const z of live) if (!f || z.x < f.x) f = z;
@@ -472,7 +469,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
           z.hp = 0; z.incoming = 0; z.dead = true; z.flash = 300;
           fx.burst(...zp(z, -c * 0.3), '#9fd8ff', 22, 0.45); fx.shake(5, 250);
           { const [px, py] = zp(z, -c * 0.3); pops.push({ x: px, y: py, t: 0, text: '剑气！' }); }
-          setCue('剑气！消灭了一只僵尸', 'warn'); tipUntil = now + 1800; drawLeft();
+          setCue('剑气！消灭了一只怪物', 'warn'); tipUntil = now + 1800; drawLeft();
         }
         if (p >= 1) sweep = null;
       }
@@ -486,7 +483,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         else if (theme === 'sea' && live.length && total() >= (themeN ? 20 : 10)) { useTheme(now, -c * 9, 0, 1, 1); live5(live).forEach((z, i) => { const [ax, ay] = zp(z, -c * 0.35); thDrop.push({ list: [z], x: ax, y: ay, t0: now + i * 170, fall: 380, r: c * 0.6, dx: c * 1.4, h: c * 2.6 }); }); sfx.shoot(); }
       }
       for (let i = thDrop.length - 1; i >= 0; i--) { const d = thDrop[i]; if (now - d.t0 < d.fall) { if (!d.list[0].dead) [d.x, d.y] = zp(d.list[0], -c * 0.35); continue; } thDrop.splice(i, 1); thLand(d, now); }
-      // 三角洲：第一次同时有 3 只僵尸在场，呼叫空投，炸掉离家最近的 2 只（Boss 只掉 1/4 血）
+      // 特战队：第一次同时有 3 只怪物在场，呼叫空投，炸掉离家最近的 2 只（Boss 只掉 1/4 血）
       if (perk.skill === 'delta' && !dropUsed && alive >= 3) {
         dropUsed = true;
         drop = { t0: now, dur: 900, targets: zombies.filter((z) => !z.dead).sort((a, b) => a.x - b.x).slice(0, 2) };
@@ -513,31 +510,14 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
           if (st.landed && z.g.dust && !z.fly && !reducedMotion.matches) { fx.burst(...zp(z, c * 0.42), '#cdb89c', z.boss ? 6 : 3, z.boss ? 0.1 : 0.07); if (z.boss) fx.shake(z.huge ? 3 : 1.6, 140); }
         }
         if (z.backTo) { z.x += (z.backTo - z.x) * Math.min(1, dt / 90); if (z.backTo - z.x < c * 0.05) z.backTo = 0; } // 被吼回去：滑过去，不是一下闪过去
-        // 七龙珠：第一只快冲到房子的普通僵尸，被一发龟派气功打倒
-        if (perk.skill === 'dbz' && !kameUsed && !z.boss && z.x <= houseLine() + c * 1.4) {
-          kameUsed = true; z.hp = 0; z.incoming = 0; z.dead = true; z.flash = 300;
-          fx.burst(...zp(z, -c * 0.3), '#4fc3f7', 18, 0.4); fx.smoke(...zp(z, -c * 0.2), 8);
-          sfx.fusion(); speak('龟派气功！'); setCue('龟派气功！', 'warn'); tipUntil = now + 1800;
-          { const [px, py] = zp(z, -c * 0.3); pops.push({ x: px, y: py, t: 0, text: '龟派气功！' }); }
-          drawLeft();
-          if (!queue.length && zombies.every((q) => q.dead) && (!lv.boss || bossSpawned)) setTimeout(win, 700);
-          continue;
-        }
         if (z.x <= houseLine() && played - z.lastChomp > 2500) { // 按真正玩的时间算，暂停的不算
           z.lastChomp = played; act(z, 700); mobTalk(z, 'sk');
           if (z.lastChomp && z.chomped) {
             if (leafShields > 0) {
               leafShields--; sfx.confirm(); setCue(`守护叶挡住了！${leafShields ? `还剩 ${leafShields} 次` : ''}`, 'warn'); tipUntil = now + 1800;
-            } else if (perk.skill === 'mecha' && !shieldUsed) {
-              // 机甲：能量护盾挡下第一口
-              shieldUsed = true; sfx.confirm(); setCue('能量护盾挡住了！', 'warn'); tipUntil = now + 1800;
             } else {
               hearts--; drawHearts(); sfx.chomp();
               if (hearts <= 0) { lose(); break; }
-              // 奥特曼：只剩 1 颗心时，彩色计时器闪起来，回 1 颗心
-              if (hearts === 1 && perk.skill === 'light' && !timerUsed) {
-                timerUsed = true; hearts++; drawHearts(); sfx.levelup(); speak('彩色计时器！'); setCue('彩色计时器！回复 1 颗心', 'warn'); tipUntil = now + 2200;
-              }
             }
           }
           z.chomped = true;
@@ -601,7 +581,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     raf = requestAnimationFrame(frame);
   }
   // 巨型 Boss 站在最下面一路、身子跨过三条路；打中的位置算它的胸口（中间一路）
-  // 僵尸身上某个位置的画面坐标：sp 用沿路位置 a（子弹打到的地方），zp 用僵尸自己的位置；飞的僵尸往上偏
+  // 怪物身上某个位置的画面坐标：sp 用沿路位置 a（子弹打到的地方），zp 用怪物自己的位置；飞的怪物往上偏
   const sp = (a, z, dy = 0) => (z.huge ? (vert() ? P(a, midLane, dy) : [a, laneY(midLane) + dy]) : P(a, z.lane, dy - (z.fly ? cell() * 0.35 : 0)));
   const zp = (z, dy = 0) => sp(z.x, z, dy);
 
@@ -754,7 +734,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         const by = z.huge ? Math.max(top() + 4, y + c * 0.45 - size * 0.98) : y - (z.boss ? c * 1.36 : c * 0.8) - bh / 2;
         drawHpBar(ctx, zx, by, bw, bh, z.hp / z.maxHp, z.boss);
         if (z.shield > 0) { ctx.fillStyle = '#ffb74d'; ctx.fillRect(zx - bw / 2 + bh * 0.4, by + bh, (bw - bh * 0.8) * (z.shield / z.shieldMax), 5); }
-        const wk = z.boss ? weakOf(z) : null; // 小僵尸不用头顶图标了：走哪条路就做哪个动作
+        const wk = z.boss ? weakOf(z) : null; // 小怪物不用头顶图标了：走哪条路就做哪个动作
         if (wk) {
           // 头顶的弱点图标：有新图画图，没加载好用 emoji
           const fs = Math.round(c * (z.huge ? 0.4 : 0.28));
@@ -881,7 +861,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       setCue('开始！', 'count go'); sfx.win(); camSay('go', { now: true });
       setTimeout(() => { if (!finished && cue.classList.contains('count')) setCue(''); }, 700);
       counting = true; paused = !!play?.lost; play?.begin();
-      // 江湖：开局一道剑气，直接少一只僵尸
+      // 江湖：开局一道剑气，直接少一只怪物
       if (perk.skill === 'quest' && queue.length > 1) {
         spawn(queue.shift());
         sweep = { t0: performance.now() + 250, dur: 900, target: zombies[zombies.length - 1] };

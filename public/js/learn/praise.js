@@ -1,6 +1,7 @@
 // 家长中心用的几句话（12-28）：今天的时间线、夸夸卡的草稿、周报的文字版。只算字，不碰界面（自测 scripts/test-parent.mjs）
 //   草稿只说记录里真的有的事：做了什么、几点做的、对了几题；不夸聪明，不猜「没人提醒」这种看不到的事
 import * as S from '../store.js';
+import { habitName } from '../foes.js';
 
 const cut = (t, n = 60) => [...String(t)].slice(0, n).join('');
 const hm = (ts) => { const t = new Date(ts); return `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`; };
@@ -15,9 +16,9 @@ export function dayLog(d, day = d.day) {
     if (e.type === 'task' || e.type === 'exercise' || e.type === 'sport') { const v = d.verdict.get(e.id); add(e.type === 'task' ? 'tasks' : 'sport', 'task', e.label, v?.type === 'reject' ? (v.slip ? '点错了，拿掉了' : '这次不算') : e.pending && !v ? '等你确认' : e.sun ? `阳光 +${e.sun}` : ''); }
     else if (e.type === 'lesson' && !e.raid && !e.mbossWin) add('book', 'study', `学了${e.name || '一组题'}`, e.total ? `${e.total} 题对 ${e.correct} 题` : '');
     else if (e.type === 'play') { const k = `${e.mode}|${e.sub || ''}`; const p = plays.get(k) || { ts: 0, sec: 0, name: `${S.PLAY_MODES[e.mode] || S.PLAY_MODES.other}${e.name ? `「${e.name}」` : ''}` }; p.sec += e.sec || 0; p.ts = Math.max(p.ts, e.ts); plays.set(k, p); }
-    else if (e.type === 'zombie') add(e.confessed ? 'mail' : 'zombie', 'zombie', e.confessed ? '说了一句悄悄话' : `记了一只${e.zombie || '僵尸'}`, e.confessed ? e.label || '' : e.note || '');
+    else if (e.type === 'zombie') add(e.confessed ? 'mail' : 'zombie', 'zombie', e.confessed ? '说了一句悄悄话' : `记了一只${habitName(e.zombie) || '捣蛋虫'}`, e.confessed ? e.label || '' : e.note || '');
     else if (e.type === 'whisper') add('mail', 'talk', '说了一句悄悄话', e.label || '');
-    else if (e.type === 'redeem') add('shield', 'good', e.label || '赶走一只僵尸');
+    else if (e.type === 'redeem') add('shield', 'good', habitName(e.label) || '赶走一只捣蛋虫');
     else if (e.type === 'card') add('heart', 'card', '收到你的夸夸卡', e.note || '');
     else if (e.type === 'spend') add(e.kind === 'game' ? 'timer' : 'gift', 'spend', e.label, `花了 ${e.sun || 0} 阳光`);
     else if (e.type === 'graduate') add('cap', 'good', e.label);
@@ -46,7 +47,7 @@ export function praises(d) {
     if (l.some((e) => e.type === 'mfix' && !e.miss)) say(`${when}你把以前错的题又做对了。肯回头再试，比一次做对更了不起`);
     const home = tasks.find((e) => ['family', 'chore'].includes(e.cat) || /碗|扫|擦|衣服|收拾|帮/.test(e.label)); if (home) say(`${when}你做了「${home.label}」，家里因为你轻松多了，谢谢你`);
     const sp = l.find((e) => e.type === 'sport' || e.type === 'exercise' || (e.type === 'task' && e.cat === 'sport')); if (sp) say(`${when}你坚持运动了：${sp.label}。出了汗还不停下，真有劲`);
-    const rd = l.find((e) => e.type === 'redeem'); if (rd) say(`${when}你把答应的事做到了，还赶走了一只僵尸。知道错了就改，这很难得`);
+    const rd = l.find((e) => e.type === 'redeem'); if (rd) say(`${when}你把答应的事做到了，还赶走了一只捣蛋虫。知道错了就改，这很难得`);
     const any = tasks.find((e) => !out.some((t) => t.includes(e.label))); if (any && out.length < 3) say(`${when}「${any.label}」你做完了，这件小事我记住了`);
     return out;
   };
@@ -64,7 +65,7 @@ export function weekText(d, name, { good = [], tips = [] } = {}) {
     `任务做了 ${w.tasks} 件（上周 ${p.tasks} 件），作业写完 ${w.hwDays} 天，运动 ${w.sport} 次，陪家人 ${w.family} 次。`,
     les.length ? `课堂练了 ${les.length} 组题，正确率 ${T ? Math.round((R / T) * 100) : 0}%，错题本还有 ${d.math.mistakes.length} 道。` : '这周还没在课堂做题。',
     `App 里玩了 ${w.appMin} 分钟${by.length ? `：${by.join('、')}` : ''}。换了 ${w.gameMin} 分钟游戏时间。`,
-    `你夸了 ${w.cards} 次，记了 ${w.zombies} 只僵尸${w.confessed ? `，TA 主动坦白 ${w.confessed} 次` : ''}。`,
+    `你夸了 ${w.cards} 次，记了 ${w.zombies} 只捣蛋虫${w.confessed ? `，TA 主动坦白 ${w.confessed} 次` : ''}。`,
     good.length ? `值得夸的：${good.map(strip).join('；')}。` : '', tips.length ? `小建议：${tips.map(strip).join('')}` : ''].filter(Boolean).join('\n');
 }
 

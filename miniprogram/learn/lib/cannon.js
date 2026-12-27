@@ -10,8 +10,8 @@ import { CANNON_SKINS, cannonSkin } from '../../web/battle.js';
 import { patchHtml } from '../../web/kit.js';
 
 export const CSKIN_DESC = {
-  classic: '炮弹飞过去，落地炸开', water: '大水弹砸下去，把僵尸冲退一点', fire: '火球炸开，僵尸还会烧一会儿',
-  frost: '冰雾炸开，僵尸变慢', laser: '激光一下就打到，不用等炮弹飞', bomber: '一大群小飞机飞过，炸弹轰轰轰',
+  classic: '炮弹飞过去，落地炸开', water: '大水弹砸下去，把怪物冲退一点', fire: '火球炸开，怪物还会烧一会儿',
+  frost: '冰雾炸开，怪物变慢', laser: '激光一下就打到，不用等炮弹飞', bomber: '一大群小飞机飞过，炸弹轰轰轰',
 };
 const part = (k, p) => `/sprites/battle/${k === 'classic' ? `skill_cannon_${p}` : `cskin_${k}_${p}`}.webp`;
 const art = (k) => (k === 'bomber' ? `<img class="cs-plane" src="/sprites/battle/cskin_bomber_plane.webp" alt="" draggable="false">`

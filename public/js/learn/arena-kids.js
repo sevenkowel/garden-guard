@@ -13,7 +13,7 @@ export function initKids(BF) {
   } = BF;
 
   // ---- 小坚果（12-12 晚：代替藤蔓墙）：坚果自己不打，每隔几秒从身边的路上派一个跟它一样的小坚果，
-  //      朝僵尸走过去；碰上了就停下来跟它打（僵尸被拦住、啃它），小坚果被啃没了就倒下；走太久 / 走到出兵口就散掉
+  //      朝怪物走过去；碰上了就停下来跟它打（怪物被拦住、啃它），小坚果被啃没了就倒下；走太久 / 走到出兵口就散掉
   // 坚果能派兵的地方：每条路上离它最近、够得着的那一点（够不着路的坚果派不了兵）
   function nutSpots(p) {
     const [sx, sy] = slotXY(p.slot);
@@ -32,7 +32,7 @@ export function initKids(BF) {
     if (p._spK !== ck) { p._spK = ck; p._sp = nutSpots(p); }
     return p._sp;
   }
-  // 12-16 坚果不再画射程圈（小坚果是从路上钻出来、沿路走去拦僵尸的，圈和它打到哪没关系，孩子以为是攻击范围）：
+  // 12-16 坚果不再画射程圈（小坚果是从路上钻出来、沿路走去拦怪物的，圈和它打到哪没关系，孩子以为是攻击范围）：
   // 刚种下 / 点一下 / 拖着选坑时，沿路画一串淡淡的小箭头（细线 V 形），像水波一样往前流；
   // 12-17 晚：不再从坚果脚下斜着连过去（会偏到路边）；没有末尾大箭头，越往前越淡、渐渐没了
   function drawNutSpots(key, x, y, spots, now, a = 1) {
@@ -40,7 +40,7 @@ export function initKids(BF) {
     const ga0 = ctx.globalAlpha;
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const sp of spots) {
-      const L = BF.paths[sp.pi].len; const len = Math.min(sp.d - L * 0.02, L * 0.22); // 小坚果往僵尸来的方向走：沿路画一段
+      const L = BF.paths[sp.pi].len; const len = Math.min(sp.d - L * 0.02, L * 0.22); // 小坚果往怪物来的方向走：沿路画一段
       if (len < BF.unit * 0.1) continue;
       const gap = BF.unit * 0.085; const flow = (now / 26) % gap; // 慢慢往前流
       const sz = Math.max(11, BF.unit * 0.034);
@@ -75,27 +75,27 @@ export function initKids(BF) {
     fall: { mv: 'drop' }, boom: { mv: 'dig' }, shroom: { mv: 'dig' }, erupt: { mv: 'dig' },
   };
   const nx = (k) => NUTX[k.st] || {};
-  const kidAir = (k) => !!nx(k).air; // 拦得住飞的僵尸
+  const kidAir = (k) => !!nx(k).air; // 拦得住飞的怪物
   const FALL_MS = 650; // 流星坚果从天上掉下来要多久
   const kidOut = (k) => !k.gone && !k.under && !(k.fallAt && BF.clock - k.fallAt < FALL_MS); // 在地面上（钻在土里、还在天上往下掉的都不算）
-  const kidBlocks = (k) => kidOut(k) && !nx(k).pass; // 僵尸会被它拦住
+  const kidBlocks = (k) => kidOut(k) && !nx(k).pass; // 怪物会被它拦住
   const kidMax = (p) => (NUT_KID.max + (modOf(p.key).multi || 0)) * (NUTX[p.pst]?.n || 1);
   const kidHp = (p) => NUT_KID.hp * p.power * modOf(p.key).wallHp * (BOND.earth ? 1.4 : 1) * (1 + 0.2 * Math.max(0, BF.wave - 1));
   function nutAct(p, st2) {
     p.spots = spotsOf(p);
     if (!p.spots.length || BF.clock < (p.kidT || 0)) return;
-    // 场上有僵尸（在路上、看得见）才派；同时最多 kidMax 个
+    // 场上有怪物（在路上、看得见）才派；同时最多 kidMax 个
     const st = p.pst; const X = NUTX[st] || {};
     if (!zombies.some((z) => !z.dead && z.dist > 0 && (!z.fly || X.air) && seen(z))) return;
     if (kids.filter((k) => k.p === p && !k.gone).length >= kidMax(p)) return;
     const md = modOf(p.key);
     p.kidT = BF.clock + NUT_KID.every * (X.every || 1) * (st2.rate / (ROLES.nut.rate * ATK_PACE)) / md.regen;
-    // 路有好几条：派到前面僵尸最多的那条
+    // 路有好几条：派到前面怪物最多的那条
     const sp = p.spots.slice().sort((a, b) => zombies.filter((z) => !z.dead && z.pi === b.pi && z.dist < b.d).length - zombies.filter((z) => !z.dead && z.pi === a.pi && z.dist < a.d).length)[0];
     const max = kidHp(p) * (X.hp || 1);
     const mk = (d, extra) => ({ p, st, charge: st === 'charge', hitN: 0, pi: sp.pi, dist: d, hp: max, max, born: BF.clock, life: NUT_KID.life * (X.life || 1), hitAt: -1e9, atkAt: BF.clock, holdAt: -1e9, gone: 0, face: 1, ...extra });
     if (X.mv === 'drop') {
-      // 流星坚果：不从出兵点走，直接从天上砸到最前面那只僵尸跟前
+      // 流星坚果：不从出兵点走，直接从天上砸到最前面那只怪物跟前
       const front = zombies.filter((z) => !z.dead && !z.fly && !z.boss && z.dist > 0 && z.pi === sp.pi && seen(z)).sort((a, b) => b.dist - a.dist)[0]; // 不砸 Boss（一落地就被啃没）
       kids.push(mk(front ? Math.max(BF.paths[sp.pi].len * 0.04, front.dist - BF.unit * 0.02) : sp.d, { fallAt: BF.clock, fallZ: front })); // 12-19 记住砸谁：往下掉的时候跟着它走
     } else for (let n = 0; n < (X.n || 1); n++) kids.push(mk(sp.d + n * BF.unit * 0.035, { under: X.mv === 'dig', mini: X.n > 1 }));
@@ -104,7 +104,7 @@ export function initKids(BF) {
     const [x, y] = posAt(sp.d, sp.pi);
     puffs.push({ x, y, r: BF.unit * 0.05, t: 0, dur: 420, col: '#d7ccc8' }); fx.burst(x, y, '#a1887f', 6, 0.25);
   }
-  // 每帧：小坚果往出兵口走（路程变小），前面碰上僵尸就停下来打
+  // 每帧：小坚果往出兵口走（路程变小），前面碰上怪物就停下来打
   function kidsAct(dt) {
     rollsAct(dt);
     for (let i = kids.length - 1; i >= 0; i--) {
@@ -122,14 +122,14 @@ export function initKids(BF) {
       }
       const X = nx(k); const spd = (X.spd || 1) * (k.under ? 1.8 : 1);
       if (k.fallAt && BF.clock - k.fallAt < FALL_MS) { // 还在天上往下掉
-        // 12-19：以前落点是起跳那一刻定的，掉 0.65 秒僵尸早走过去了，砸不到。现在一路跟着目标，落在它脚下
+        // 12-19：以前落点是起跳那一刻定的，掉 0.65 秒怪物早走过去了，砸不到。现在一路跟着目标，落在它脚下
         const fz = k.fallZ; if (fz && !fz.dead && fz.dist > 0 && fz.pi === k.pi) k.dist = Math.max(BF.paths[k.pi].len * 0.04, fz.dist - BF.unit * 0.01);
         continue;
       }
       if (k.fallAt && !k.landed) { // 流星坚果落地：砸一圈、震晕
         k.landed = true; const [x, y] = posAt(k.dist, k.pi);
         for (const z of zombies) if (!z.dead && !z.fly && z.dist > 0 && (z === k.fallZ || Math.hypot(zPos(z)[0] - x, zPos(z)[1] - y) <= BF.unit * 0.12)) { hurt(z, statOf(p).dmg * 3, p, false, { area: true }); if (!z.boss) stun(z, 900); }
-        // 12-17：砸得看得见：地上一个裂坑 + 一圈冲击波 + 火花，屏幕抖一下；砸到的僵尸头上转星星（stun）
+        // 12-17：砸得看得见：地上一个裂坑 + 一圈冲击波 + 火花，屏幕抖一下；砸到的怪物头上转星星（stun）
         booms.push({ kind: 'fx_mf_crack', x, y, r: BF.unit * 0.08, t: 0, dur: 900 });
         booms.push({ kind: 'fx_shockwave', x, y, r: BF.unit * 0.15, t: 0, dur: 520 }); booms.push({ kind: 'fx_impact_crit', x, y: y - BF.unit * 0.03, r: BF.unit * 0.07, t: 0, dur: 320 });
         booms.push({ kind: 'fx_el_fire_hit', x, y: y - BF.unit * 0.02, r: BF.unit * 0.06, t: 0, dur: 320 }); fx.burst(x, y, '#ffb74d', 14, 0.45); fx.shake(4, 220);
@@ -137,7 +137,7 @@ export function initKids(BF) {
       if (X.mv === 'fly' || X.air) k.fly = X.mv === 'fly';
       if (k.st === 'sun' && k.hp < k.max) k.hp = Math.min(k.max, k.hp + k.max * 0.06 * dt / 1000); // 晒太阳：慢慢回血
       if (k.st === 'lava' && BF.clock - (k.lavaAt || 0) > 700) { k.lavaAt = BF.clock; const [x, y] = posAt(k.dist, k.pi); styleZone({ p }, 'fire', x, y, BF.unit * 0.045, 1500, { dps: statOf(p).dmg * 0.4 }); } // 熔岩脚印
-      // 贴上的僵尸（按画面上的距离算，哪条路都算）：停下来打，打完才接着走
+      // 贴上的怪物（按画面上的距离算，哪条路都算）：停下来打，打完才接着走
       const [kx, ky] = posAt(k.dist, k.pi);
       let foe = null; let fd = BF.unit * (NUT_KID.reach + 0.02) * (k.under ? 1.2 : 1);
       for (const z of zombies) {
@@ -145,7 +145,7 @@ export function initKids(BF) {
         const [zx, zy] = zPos(z); const d = Math.hypot(zx - kx, zy - ky);
         if (d < fd) { fd = d; foe = z; }
       }
-      if (k.under && foe) { // 钻地的：拱到僵尸脚下，顶出来（打一下、晕一下），然后在怪堆里接着打
+      if (k.under && foe) { // 钻地的：拱到怪物脚下，顶出来（打一下、晕一下），然后在怪堆里接着打
         k.under = false; k.popAt = BF.clock;
         hurt(foe, statOf(p).dmg * 1.5, p, false, { area: true }); if (!foe.boss) stun(foe, 450); foe.jolt = BF.clock;
         booms.push({ kind: 'fx_mf_crack', x: kx, y: ky, r: BF.unit * 0.07, t: 0, dur: 420 }); fx.burst(kx, ky, '#8d6e63', 10, 0.3);
@@ -155,11 +155,11 @@ export function initKids(BF) {
       }
       if (k.under) foe = null;
       if (X.pass) { // 不停下来的：边走边打
-        if (k.st === 'drop' && BF.clock - k.atkAt > 800) { // 星盾坚果：飞过僵尸头顶就往下砸星星
+        if (k.st === 'drop' && BF.clock - k.atkAt > 800) { // 星盾坚果：飞过怪物头顶就往下砸星星
           const t = zombies.find((z) => !z.dead && z.dist > 0 && Math.abs(zPos(z)[0] - kx) < BF.unit * 0.06 && Math.abs(zPos(z)[1] - ky) < BF.unit * 0.08);
           if (t) { k.atkAt = BF.clock; k.hitAt2 = BF.clock; hurt(t, statOf(p).dmg * 1.1, p, false); const [x, y] = zPos(t); booms.push({ kind: 'fx_hit', x, y: y - BF.unit * 0.05, r: BF.unit * 0.05, t: 0, dur: 240 }); fx.burst(x, y - BF.unit * 0.08, '#ffd54f', 6, 0.3); }
         }
-        if (k.st === 'hop' && foe && BF.clock - k.atkAt > 500) { // 弹弹坚果：跳到僵尸头上踩一脚，再跳到下一只
+        if (k.st === 'hop' && foe && BF.clock - k.atkAt > 500) { // 弹弹坚果：跳到怪物头上踩一脚，再跳到下一只
           k.atkAt = BF.clock; k.leapAt = BF.clock; hurt(foe, statOf(p).dmg * 1.6, p, false); if (!foe.boss) stun(foe, 350);
           const [x, y] = zPos(foe); booms.push({ kind: 'fx_impact', x, y: y - BF.unit * 0.08, r: BF.unit * 0.06, t: 0, dur: 260 });
           k.dist = Math.max(L * 0.03, k.dist - BF.unit * 0.11);
@@ -170,7 +170,7 @@ export function initKids(BF) {
         }
         continue;
       }
-      if (k.st === 'candy' && BF.clock - (k.candyAt || 0) > 2000 && zombies.some((z) => !z.dead && z.dist > 0 && Math.hypot(zPos(z)[0] - kx, zPos(z)[1] - ky) < BF.unit * 0.1)) { // 糖果城堡：撒糖，旁边的僵尸停下来捡
+      if (k.st === 'candy' && BF.clock - (k.candyAt || 0) > 2000 && zombies.some((z) => !z.dead && z.dist > 0 && Math.hypot(zPos(z)[0] - kx, zPos(z)[1] - ky) < BF.unit * 0.1)) { // 糖果城堡：撒糖，旁边的怪物停下来捡
         k.candyAt = BF.clock;
         for (const z of zombies) if (!z.dead && !z.boss && z.dist > 0 && Math.hypot(zPos(z)[0] - kx, zPos(z)[1] - ky) < BF.unit * 0.1) stun(z, 450);
         booms.push({ kind: 'fx_candy_scatter', x: kx, y: ky + BF.unit * 0.01, r: BF.unit * 0.08, t: 0, dur: 900 }); // 地上撒开一把糖
@@ -181,7 +181,7 @@ export function initKids(BF) {
           const ram = k.charge; k.charge = false;
           hurt(foe, statOf(p).dmg * (ram ? 2.5 : 1) * (1 + 0.12 * (k.grow || 0)) * (X.dmg || 1) * (k.mini && k.st === 'split' ? 0.5 : 1) * (k.rage ? 1.6 : 1), p, false, { freeze: k.st === 'frost' && k.hitN % 3 === 0 });
           if (k.st === 'grow' && (k.grow || 0) < 6) { k.grow = (k.grow || 0) + 1; k.max *= 1.08; k.hp *= 1.08; } // 教练坚果：越打越壮
-          if (k.st === 'push' && !foe.dead && !foe.boss) foe.dist = Math.max(0, foe.dist - 0.012 * lenOf(foe)); // 城墙坚果：顶着往回推
+          if (k.st === 'push' && !foe.dead && !foe.boss) foe.dist = Math.max(0, foe.dist - 0.012 * lenOf(foe)); // 松果城墙：顶着往回推
           if (k.st === 'sweep' && k.hitN % 3 === 0) { // 熊猫竹：抡竹子扫一圈
             for (const o of zombies) if (o !== foe && !o.dead && !o.fly && o.dist > 0 && Math.hypot(zPos(o)[0] - kx, zPos(o)[1] - ky) <= BF.unit * 0.1) hurt(o, statOf(p).dmg, p, false, { area: true });
             booms.push({ kind: 'fx_mf_sweep', x: kx, y: ky - BF.unit * 0.04, r: BF.unit * 0.1, t: 0, dur: 320 });
@@ -210,15 +210,15 @@ export function initKids(BF) {
       }
     }
   }
-  // 僵尸被小坚果拦住：啃它；尖刺扎它、冰霜冻它；小坚果被啃没了倒下（爆炸的炸一圈）
-  // 小坚果炸开（爆炸类绝招 / 爆炸兵）：一圈打旁边的僵尸
+  // 怪物被小坚果拦住：啃它；尖刺扎它、冰霜冻它；小坚果被啃没了倒下（爆炸的炸一圈）
+  // 小坚果炸开（爆炸类绝招 / 爆炸兵）：一圈打旁边的怪物
   function kidBoom(k, x, y, mul = 1) {
     const dmg = 12 * k.p.power * mul * Math.max(modOf(k.p.key).wallBoom || 0, k.st === 'boom' || k.st === 'erupt' ? 2 : 0);
     for (const o of zombies) if (!o.dead && Math.hypot(zPos(o)[0] - x, zPos(o)[1] - y) <= BF.unit * 0.16) hurt(o, dmg, k.p, false, { area: true });
     booms.push({ kind: 'fx_explosion', x, y, r: BF.unit * 0.16, t: 0, dur: 380 });
     sfx.hit();
   }
-  // 12-16 滚坚果：每帧往出兵口滚，路上撞到的地上僵尸各打一次、撞退；撞到 Boss 或滚够一段就碎掉
+  // 12-16 滚坚果：每帧往出兵口滚，路上撞到的地上怪物各打一次、撞退；撞到 Boss 或滚够一段就碎掉
   function rollsAct(dt) {
     for (let i = rolls.length - 1; i >= 0; i--) {
       const o = rolls[i]; const L = BF.paths[o.pi].len;
@@ -306,7 +306,7 @@ export function initKids(BF) {
         s.y = s.sy + (s.ty - s.sy) * t - Math.sin(t * Math.PI) * BF.unit * (s.arc || 0.25);
         if (s.split && t >= 0.5) { splitLob(s); shots.splice(i, 1); continue; }
         if (t >= 1 && s.timer) { // 定时炸弹：落地先亮 1 秒预警圈，到时间原地大炸
-          // 粘在落点那只僵尸身上（它走，圈跟着走），1 秒后在它脚下炸
+          // 粘在落点那只怪物身上（它走，圈跟着走），1 秒后在它脚下炸
           const o = s; const st = o.stick && !o.stick.dead && Math.hypot(zPos(o.stick)[0] - o.tx, zPos(o.stick)[1] - o.ty) < o.splash ? o.stick : null;
           const d = { x: o.tx, y: o.ty, r: o.splash * 1.6, t: 0, dur: 1000, col: '255,82,82', z: st, img: 'fx_pineapple_bomb' };
           d.fn = () => shots.push({ kind: 'lob', gl: o.gl, x: d.x, y: d.y, sx: d.x, sy: d.y, tx: d.x, ty: d.y, t: 0, dur: 1, p: o.p, dmg: o.dmg, splash: o.splash * 1.6, color: '#ff7043', ghost: true });
@@ -366,7 +366,7 @@ export function initKids(BF) {
         hurt(s.target, s.dmg, s.p, false, { freeze: s.frz });
         s.frz = false;
         s.hit.add(s.target);
-        // 绝招「炸开」：打中的地方炸开一小团，旁边的僵尸也挨一半
+        // 绝招「炸开」：打中的地方炸开一小团，旁边的怪物也挨一半
         const bm = s.p && modOf(s.p.key).burst;
         if (bm) {
           for (const o of zombies) if (o !== s.target && !o.dead && Math.hypot(zPos(o)[0] - tx, zPos(o)[1] - ty) <= BF.unit * 0.09) hurt(o, s.dmg * 0.5 * bm, s.p, false, { area: true });
@@ -386,7 +386,7 @@ export function initKids(BF) {
         else booms.push({ kind: s.ice ? 'fx_slow' : hfx ? skinFxUrl(hfx, 'hit') : 'fx_hit', x: tx, y: ty - BF.unit * 0.05, r: BF.unit * (s.ice ? 0.06 : hfx ? 0.058 : 0.045), t: 0, dur: s.ice ? 260 : hfx ? 230 : 180 });
         if (!s.st) fx.burst(tx, ty - BF.unit * 0.04, s.ice ? '#9fe3ff' : s.kind === 'star' ? '#ffd23f' : s.kind === 'sun' ? '#ffe066' : '#9ccc65', s.ice ? 7 : 4, 0.18);
         if (s.st) s.target.jolt = BF.clock; else if (s.kind === 'pea' || s.kind === 'star') shotHit(s, tx, ty);
-        // 12-15 大豌豆砸中：一圈冲击波、屏幕一震；练满的把僵尸撞退一小段（Boss 不退）
+        // 12-15 大豌豆砸中：一圈冲击波、屏幕一震；练满的把怪物撞退一小段（Boss 不退）
         if (s.big) {
           booms.push({ kind: 'fx_shockwave', x: tx, y: ty - BF.unit * 0.03, r: BF.unit * 0.04 * s.gs, t: 0, dur: 420 });
           fx.burst(tx, ty - BF.unit * 0.05, '#c5f07a', 6 + Math.round(s.gs * 3), 0.3);
@@ -402,7 +402,7 @@ export function initKids(BF) {
         if (s.kind === 'spring' && !s.target.dead) {
           const z = s.target; const kd = (z.boss ? 0.3 : 1) * (s.sst === 'hop' ? 0.25 : 1) * s.p.role.knock * modOf(s.p.key).knock * lenOf(z); // 12-17 连跳：每只只弹回一点（以前每只都整段弹回，像普通弹簧打得老远）
           if (s.sst === 'high' && !z.boss && !z.fly && !z.vault && !(BF.clock < (z.rideCd || 0)) && !(BF.clock < (z.steadyUntil || 0))) { // 高弹：整只弹飞往回落（借撑杆跳的动作），落地砸旁边的
-            // 12-19 蹦床草：伸出藤蔓把僵尸抓到自己的蹦床上，蹦两下，再高高地弹回路的后面（以前和普通弹簧一样直接往回推）
+            // 12-19 蹦床草：伸出藤蔓把怪物抓到自己的蹦床上，蹦两下，再高高地弹回路的后面（以前和普通弹簧一样直接往回推）
             const sl = slots.find((q) => q.plant === s.p); const [spx, spy] = sl ? slotXY(sl) : [s.sx ?? tx, s.sy ?? ty];
             const o = s; z.hideUntil = BF.clock + TRAMP_MS; if (z.elite) z.rideCd = BF.clock + TRAMP_MS + 3000; z.vault = { ms: TRAMP_MS, tramp: { x0: tx, y0: ty, px: spx, py: spy - BF.unit * 0.05, launched: false }, t0: BF.clock, d0: z.dist, d1: Math.max(0, z.dist - kd * 1.6 * (z.elite ? KB_RES.elite.k : 1)), fn: (q) => { const [lx, ly] = zPos(q); for (const n of zombies) if (!n.dead && n.dist > 0 && Math.hypot(zPos(n)[0] - lx, zPos(n)[1] - ly) <= BF.unit * 0.09) hurt(n, o.dmg * (n === q ? 0.5 : 0.7), o.p, false, { area: true }); booms.push({ kind: 'fx_shockwave', x: lx, y: ly, r: BF.unit * 0.08, t: 0, dur: 380 }); } };
           } else { z.kbNext = KB_OF[s.p.key] || null; z.dist = Math.max(0, z.dist - kd); }

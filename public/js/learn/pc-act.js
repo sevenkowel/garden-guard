@@ -1,4 +1,4 @@
-// 家长中心 · 表现：夸夸卡、记僵尸、赶走僵尸、悄悄话、成长记录，各是一页
+// 家长中心 · 表现：夸夸卡、记捣蛋虫、赶走捣蛋虫、悄悄话、成长记录，各是一页
 import { ZOMBIES, ZOMBIE_DAYS } from '../data.js';
 import * as S from '../store.js';
 import { zombieSvg, uiIcon } from '../art.js';
@@ -15,14 +15,14 @@ PAGE.act = { title: '表现', draw() {
   return `${card(`${link({ pic: ic('heart'), t: '发一张夸夸卡', s: '按今天做的事，草稿已经写好了', go: 'cards' })}
     ${link({ pic: ic('mail'), t: '悄悄话', s: n ? '孩子在等你回复' : '孩子写来的话，看看、回一句', n, go: 'whisper' })}
     ${link({ pic: ic('star'), t: '成长记录', s: '第一次骑车、第一次自己睡', go: 'growth' })}`)}
-    ${card(`${link({ pic: ic('zombie'), t: '记一只僵尸', s: '冷静下来，当面说清楚再记', go: 'zombie' })}
-    ${link({ pic: ic('shield'), t: '赶走僵尸', s: z ? '做到了就马上帮孩子赶走' : '草坪上没有僵尸', n: z, go: 'redeem' })}`)}
+    ${card(`${link({ pic: ic('zombie'), t: '记一只捣蛋虫', s: '冷静下来，当面说清楚再记', go: 'zombie' })}
+    ${link({ pic: ic('shield'), t: '赶走捣蛋虫', s: z ? '做到了就马上帮孩子赶走' : '草坪上没有捣蛋虫', n: z, go: 'redeem' })}`)}
     ${whoKids().map((k) => ratio(S.derive(k.id), k.id)).join('')}`;
 } };
-// 近 7 天：鼓励和僵尸的比例，过了虚线（4 比 1）最好
+// 近 7 天：鼓励和捣蛋虫的比例，过了虚线（4 比 1）最好
 export function ratio(d, kid) {
   const tot = d.weekPositive + d.weekZombies; const low = d.weekZombies > 0 && d.weekPositive < d.weekZombies * 4;
-  return card(`<div class="pa-ratio ${low ? 'low' : ''}">${mixed() ? kidAv(kid, 26) : ''}${main(`近 7 天：鼓励 ${d.weekPositive} 次，僵尸 ${d.weekZombies} 只`, low ? '提醒比鼓励多了，先找一件做得好的事夸夸' : '绿条过了竖线（4 比 1）最好')}</div><i class="pa-bar big"><em style="width:${tot ? Math.round((d.weekPositive / tot) * 100) : 0}%"></em><u></u></i>`);
+  return card(`<div class="pa-ratio ${low ? 'low' : ''}">${mixed() ? kidAv(kid, 26) : ''}${main(`近 7 天：鼓励 ${d.weekPositive} 次，捣蛋虫 ${d.weekZombies} 只`, low ? '提醒比鼓励多了，先找一件做得好的事夸夸' : '绿条过了竖线（4 比 1）最好')}</div><i class="pa-bar big"><em style="width:${tot ? Math.round((d.weekPositive / tot) * 100) : 0}%"></em><u></u></i>`);
 }
 
 // ---------- 夸夸卡 ----------
@@ -42,8 +42,8 @@ ACT['card-pick'] = (b) => { cur(pageKid()).text = b.dataset.t; sfx.tap(); H.draw
 ACT['card-sun'] = (b) => { cur(pageKid()).sun = Number(b.dataset.n); sfx.tap(); H.draw(); };
 ACT['card-send'] = () => { const kid = pageKid(); const w = cur(kid); if (/……/.test(w.text)) { toast('把「……」换成你看到的那件事'); return; } const e = run(() => asKid(kid, () => S.sendCard(w.text.trim(), w.sun))); if (!e) return; words = { kid: '', text: null, sun: 0 }; sfx.win(); undoToast(`发出去了，${ta(kid)}下次打开就能看到`, e); H.draw(); };
 
-// ---------- 记僵尸 ----------
-PAGE.zombie = { title: '记一只僵尸', draw() {
+// ---------- 记捣蛋虫 ----------
+PAGE.zombie = { title: '记一只捣蛋虫', draw() {
   const kid = pageKid(); const d = S.derive(kid); const room = Math.max(0, S.settings(kid).penaltyCap - d.todayPenalty); const had = new Set(d.zombies.filter((z) => z.day === d.day).map((z) => z.key));
   return `${kidChips()}${note(`今天还能扣 ${room} 阳光。同一件事一天只记一只；孩子主动说出来的，请孩子去「悄悄话」里说，不扣阳光`)}
     <div class="pa-grid">${ZOMBIES.map((z) => `<button class="pa-cell" data-a="zombie" data-key="${z.key}" ${had.has(z.key) ? 'disabled' : ''}>${zombieSvg(z.key, 44)}<b>${esc(z.label)}</b><small>${had.has(z.key) ? '今天记过了' : `扣 ${z.sun}`}</small></button>`).join('')}</div>`;
@@ -54,8 +54,8 @@ ACT.zombie = (b) => {
     const v = el.querySelector('.pa-ta').value.trim(); if (!v) { toast('写一句原因吧'); return false; } const e = run(() => asKid(kid, () => S.addZombie(z.key, v))); if (!e) return false; sfx.zombieDown(); undoToast(`记了一只${esc(e.zombie)}${e.sun ? `，扣 ${e.sun} 阳光` : '，今天扣分到上限了，没再扣'}`, e); return true;
   } });
 };
-PAGE.redeem = { title: '赶走僵尸', draw() {
-  return card(zomb().map((z) => { const def = ZOMBIES.find((x) => x.key === z.key); return `<div class="pa-row">${mixed() ? `<span class="pa-av">${kidAv(z.kid, 28)}</span>` : ''}${zombieSvg(z.key, 40)}${main(esc(z.zombie), `要做到：${esc(def?.redeem || '')}，还剩 ${z.daysLeft} 天`)}<button class="btn small" data-a="redeem" data-id="${z.id}">赶走${z.sun ? ` +${Math.floor(z.sun / 2)}` : ''}</button></div>`; }).join('') || none('草坪上没有僵尸'));
+PAGE.redeem = { title: '赶走捣蛋虫', draw() {
+  return card(zomb().map((z) => { const def = ZOMBIES.find((x) => x.key === z.key); return `<div class="pa-row">${mixed() ? `<span class="pa-av">${kidAv(z.kid, 28)}</span>` : ''}${zombieSvg(z.key, 40)}${main(esc(z.zombie), `要做到：${esc(def?.redeem || '')}，还剩 ${z.daysLeft} 天`)}<button class="btn small" data-a="redeem" data-id="${z.id}">赶走${z.sun ? ` +${Math.floor(z.sun / 2)}` : ''}</button></div>`; }).join('') || none('草坪上没有捣蛋虫'));
 } };
 ACT.redeem = (b) => { const e = run(() => S.redeem(b.dataset.id)); if (e) { sfx.win(); undoToast('赶走了，记得当面夸一句', e); } };
 
