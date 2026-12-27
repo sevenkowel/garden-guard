@@ -9,13 +9,13 @@ import { confirmBox, toast } from './app.js';
 
 const NAME = Object.fromEntries(PLAYS.map((p) => [p.key, p.name]));
 const CLS = [['chess', 'chs'], ['battle', 'battle-arena'], ['adventure', 'adv-arena']];
-let last = { mode: '', sub: '' }; // 刚进的是哪个
-let live = null; // 正在计的这一段：{ mode, sub, kid, sec, root }
+let last = { mode: '', sub: '', name: '' }; // 刚进的是哪个
+let live = null; // 正在计的这一段：{ mode, sub, name, kid, sec, root }
 const label = new WeakMap(); // 整屏画面 → 是哪个游戏
 
 // 只记一下「正要去哪个」，不拦（比如点开地下城的大厅，还没开打）
-export const near = (mode, sub = '') => { last = { mode, sub }; };
-export function enter(mode, sub = '') {
+export const near = (mode, sub = '', name = '') => { last = { mode, sub, name }; };
+export function enter(mode, sub = '', name = '') {
   const d = S.derive();
   if (!S.isPlayOn(mode)) { confirmBox({ title: `${NAME[mode]}没有开`, body: '这个游戏爸爸妈妈先关掉了。想玩的话，去跟他们商量', ok: '知道了', cancel: '' }); return false; }
   if (S.playOver(d)) {
@@ -23,7 +23,7 @@ export function enter(mode, sub = '') {
     confirmBox({ title: '今天的游戏时间用完啦', body: `${cap ? `今天玩满 ${cap} 分钟了` : '今天没有游戏时间'}。课堂、任务、日常运动照样能做，明天再来玩`, ok: '知道了', cancel: '' });
     return false;
   }
-  near(mode, sub); return true;
+  near(mode, sub, name); return true;
 }
 function now() {
   const layers = document.body.children; let hit = null;
@@ -32,13 +32,13 @@ function now() {
     if (c.contains('modal-bg') && el.firstElementChild?.classList?.contains('nq')) return null; // 在答题
     if (hit) continue;
     for (const [mode, cls] of CLS) if (c.contains(cls)) hit = { mode, sub: '', root: el };
-    if (!hit && c.contains('rd-arena')) { if (!label.has(el)) label.set(el, last); const l = label.get(el); hit = { mode: NAME[l.mode] ? l.mode : 'other', sub: l.sub, root: el }; }
+    if (!hit && c.contains('rd-arena')) { if (!label.has(el)) label.set(el, last); const l = label.get(el); hit = { mode: NAME[l.mode] ? l.mode : 'other', sub: l.sub, name: l.name, root: el }; }
   }
   return hit;
 }
 export function flushPlay() {
   const x = live; live = null; S.setLivePlay('', 0);
-  if (x && x.sec) try { S.logPlay(x.mode, x.sec, { sub: x.sub, kid: x.kid }); } catch { /* 记不上就算了 */ }
+  if (x && x.sec) try { S.logPlay(x.mode, x.sec, { sub: x.sub, name: x.name, kid: x.kid }); } catch { /* 记不上就算了 */ }
 }
 let warned = ''; // 哪天、哪个孩子提醒过了
 export function tick(step = 5) {

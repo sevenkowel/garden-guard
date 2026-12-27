@@ -206,7 +206,7 @@ export function setScopedSettings(scope, patch) {
 }
 
 // 某一项开关 / 阳光：全家统一时还要清掉每个孩子在这一项上的单独值
-function setScopedEntry(scope, field, key, value) {
+export function setScopedEntry(scope, field, key, value) {
   const s = state.settings || {};
   if (scope === 'all' || kids().length < 2) {
     const patch = { [field]: { ...(s[field] || {}), [key]: value } };
@@ -225,6 +225,8 @@ export function overriddenBy(field, key = null) {
   const s = state.settings || {};
   return kids().filter((k) => { const v = s[`${field}@${k.id}`]; return v != null && (key == null || (typeof v === 'object' && key in v)); }).map((k) => k.id);
 }
+// 这个孩子单独调过的全部不要了，跟全家一样
+export function clearOverrides(kid) { setSettings(Object.fromEntries(kidOverrides(kid).map((f) => [`${f}@${kid}`, null]))); }
 export const setPlayOff = (mode, off, scope = 'all') => setScopedEntry(scope, 'playOff', mode, !!off);
 export const setMiniOn = (g, on, scope = 'all') => setScopedEntry(scope, 'miniSet', g, !!on);
 
@@ -406,6 +408,10 @@ export function recentRejects(kid = currentKid(), days = 30) {
 export const REJECT_WARN = 5;
 export function setTaskEnabled(key, on, scope = 'all') {
   setScopedEntry(scope, 'enabledTasks', key, !!on);
+}
+// 一次开、关一批（任务体检）：只存一次、只重画一次
+export function setTasksEnabled(keys, on, scope = 'all') {
+  const f = scope === 'all' || kids().length < 2 ? 'enabledTasks' : `enabledTasks@${scope}`; setSettings({ [f]: { ...((state.settings || {})[f] || {}), ...Object.fromEntries(keys.map((k) => [k, !!on])) } });
 }
 export function setTaskSun(key, sun, scope = 'all') {
   setScopedEntry(scope, 'taskSun', key, Math.max(0, Math.round(Number(sun) || 0)));
@@ -1752,9 +1758,9 @@ export function giftSeeds(to, seed, n, note = '') {
 // ---------- 在 app 里玩了多久（2026-12-02，12-28 重做）：谁在计时、什么时候记，都在 playtime.js；这里只管记录和算还剩几分钟 ----------
 export const PLAY_MODES = { ...Object.fromEntries(PLAYS.map((p) => [p.key, p.name])), other: '其它游戏' };
 // sub：小游戏屋里是哪一个游戏（时间线上写得出名字）
-export function logPlay(mode, sec, { sub = '', kid = currentKid() } = {}) {
+export function logPlay(mode, sec, { sub = '', name = '', kid = currentKid() } = {}) {
   if (!PLAY_MODES[mode] || !(sec >= 20)) return null;
-  return addEvent({ type: 'play', kid, mode, ...(sub ? { sub: String(sub).slice(0, 20) } : {}), sec: Math.min(3600, Math.round(sec)), label: `玩了${PLAY_MODES[mode]} ${Math.max(1, Math.round(sec / 60))} 分钟`, sun: 0 });
+  return addEvent({ type: 'play', kid, mode, ...(sub ? { sub: String(sub).slice(0, 20) } : {}), ...(name ? { name: String(name).slice(0, 12) } : {}), sec: Math.min(3600, Math.round(sec)), label: `玩了${PLAY_MODES[mode]}${name ? `「${name}」` : ''} ${Math.max(1, Math.round(sec / 60))} 分钟`, sun: 0 });
 }
 // 今天的上限（分钟）：周末、休息日、家庭游戏夜按宽的那个；家长今天多给的加在上面。null = 不限
 export function playCap(d = derive()) {

@@ -85,9 +85,10 @@ try {
   assert.equal(S.derive().math.units['4a7'].total, 1);
   console.log('✓ 隔天换题、动手画条形图、首答与提示后改对分开统计');
   m.load('learn/lib/parent.js').openParent(); await sleep(550);
-  await tap('.pc-sheet [data-sec="week"]', 500);
-  if (m.$('.pc-sheet [data-actkid="k1"]')) await tap('.pc-sheet [data-actkid="k1"]', 400);
-  const report = m.$('.pc-math')?.textContent;
+  await tap('.pc-sheet [data-dock="week"]', 500);
+  if (m.$('.pc-sheet [data-who="k1"]')) await tap('.pc-sheet [data-who="k1"]', 400);
+  await tap('.pc-sheet [data-seg="week:study"]', 400);
+  const report = m.$('.pa-math')?.textContent;
   assert.match(report, /课后首答正确 0\/1，提示后改对 1 道/);
   assert.match(report, /隔天换题首答正确 0\/1/);
   console.log('✓ 家长周报首答、改对、隔天换题与实际记录一致');

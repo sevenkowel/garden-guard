@@ -36,6 +36,7 @@ function chessHubHtml(d) {
 // 家长中心在分包里（learn/parent.js，2026-12-03 主包减肥）：第一次点开时才加载
 let PARENT = null;
 const isParentOpen = () => !!PARENT && PARENT.isParentOpen();
+export const miniRules = () => require.async('../play/lib/rules.js'); // 小游戏名单（家长中心的开关用；分包之间不能直接引）
 async function openParent() {
   try { PARENT ||= await withLoad('parent', () => require.async('../learn/lib/parent.js')); } catch (e) { toast('家长中心没加载出来，看看网络再试一次'); return; }
   PARENT.openParent();
@@ -150,6 +151,7 @@ window.addEventListener('popstate', () => {
   if (skipPop) { skipPop--; return; }
   const top = modalStack[modalStack.length - 1];
   if (!top) { if (subBack) { const f = subBack; subBack = null; f(); } return; }
+  if (top.onBack?.()) { history.pushState({ ggModal: true }, ''); return; } // 弹出页自己有好几层（家长中心）：先退一层
   if (top.dismissible) top.close(true);
   else history.pushState({ ggModal: true }, ''); // 必须点按钮的弹框（比如约定），返回键不关
 });
@@ -163,7 +165,7 @@ export function patchInner(el) {
   Object.defineProperty(el, 'innerHTML', { configurable: true, get() { return desc.get.call(this); }, set(v) { desc.set.call(this, deEmoji(v)); } });
   return el;
 }
-export function modal(html, { wide: isWide = false, dismissible = true, onClose, className = '', close: hasX = false } = {}) {
+export function modal(html, { wide: isWide = false, dismissible = true, onClose, onBack, className = '', close: hasX = false } = {}) {
   const bg = document.createElement('div');
   bg.className = 'modal-bg';
   // 孩子端的弹框：文字里的 emoji 换成项目图标（家长中心和从它打开的弹框不换，家长自己填的图标原样）
@@ -203,7 +205,7 @@ export function modal(html, { wide: isWide = false, dismissible = true, onClose,
   const tidy = () => { clearTimeout(raf); raf = setTimeout(() => { if (!closed) { ensureX(); pinFoot(el); revealActive(el); } }, 0); };
   const mo = new MutationObserver(tidy);
   // 家长中心点背景不关（怕误触），但返回键可以关
-  const entry = { dismissible: dismissible || className.includes('pc-sheet'), close: null };
+  const entry = { dismissible: dismissible || className.includes('pc-sheet'), close: null, onBack, el };
   const close = (fromBack = false) => {
     if (closed) return;
     closed = true;
@@ -230,6 +232,9 @@ export function modal(html, { wide: isWide = false, dismissible = true, onClose,
   tidy();
   return { el, close: () => close() };
 }
+
+// 家长中心自动上锁时，把从它里面打开的小框一起关掉（不然锁上以后还留着一个能改设置的框）
+export function closeAbove(el) { const i = modalStack.findIndex((x) => x.el === el); if (i >= 0) for (const x of modalStack.slice(i + 1).reverse()) x.close(true); }
 
 // key：同一个 key 的提示只留最新一条（比如连着点升级，不会一条条叠起来）
 export function toast(text, kind = '', { action, onAction, ms = 2900, key = '' } = {}) {
@@ -491,6 +496,7 @@ function collectCelebrations() {
   }
   const rejects = d.rejections.filter((r) => r.rejectedAt.ts > (seen.rejectTs || 0));
   for (const r of rejects) {
+    if (r.rejectedAt.slip) { items.push({ icon: gameIcon('pop_retry', '💪', 120), title: `「${esc(r.label)}」拿掉啦`, body: '是点错了，没关系。真的做完了，再点一次「完成了！」就好。' }); continue; }
     items.push({ icon: gameIcon('pop_retry', '💪', 120), title: `「${esc(r.label)}」这次先不算`, body: '做好了再点一次「完成了！」吧，明天也可以再来。' });
   }
   for (const c of d.cards.filter((x) => !seen.cards?.includes(x.id))) {

@@ -51,4 +51,14 @@ const b0 = S.derive().balance; const ap = S.approve(e3.id); ok(S.derive().balanc
 // ---------- 改全家会盖掉谁 ----------
 ok(!S.overriddenBy('rate').length, '没人单独调过'); S.setScopedSettings(B, { rate: 3 }); ok(S.overriddenBy('rate').join() === B, '乙单独调过'); S.setPlayOff('evo', true, B); ok(S.overriddenBy('playOff', 'evo').join() === B && !S.overriddenBy('playOff', 'dig').length, '一张表里只看那一格');
 
+// ---------- 时间线、夸奖的草稿、周报文字、体检 ----------
+const W = await import(`${J}learn/praise.js`); day(7 - new Date().getDay() + 2); // 换到下一周，前面的不混进来
+ok(W.praises(S.derive()).length === 1 && W.praises(S.derive())[0].includes('……'), '好几天没记录：给一个能填的开头');
+{ const p = (id, more = {}) => S.addEvent({ type: 'task', key: id, label: S.findTask(id)?.label || id, cat: S.findTask(id)?.cat, sun: 5, ...more }); p('hw_all'); p(S.activeTasks().find((x) => x.process).key); S.addEvent({ type: 'lesson', unit: 'x', name: '大数', total: 5, correct: 5, label: '课堂', sun: 0 }); S.logPlay('battle', 300); S.logPlay('battle', 300); S.logPlay('mini', 120, { sub: 'box', name: '推箱子' });
+  const d = S.derive(); const l = W.dayLog(d); const u = W.dayNums(d); ok(u.tasks === 2 && u.sets === 1 && u.play === 12, `今天的三个数：${u.tasks} 件、${u.sets} 组、${u.play} 分钟`); ok(l.filter((x) => x.k === 'play').length === 2 && l.some((x) => x.t.includes('推箱子')) && l.every((x, i) => !i || l[i - 1].ts >= x.ts), '同一个游戏合成一条，晚的在前');
+  const g = W.praises(d); ok(g.length >= 2 && g.length <= 3 && g.every((t) => [...t].length <= 60 && !/没人提醒|聪明|错了/.test(t)), `草稿 ${g.length} 句，不说看不到的事`);
+  const t = W.weekText(d, '甲', { good: ['<b>好</b>'], tips: ['运动有点少'] }); ok(t.startsWith('甲的一周') && !/<|undefined|NaN/.test(t) && /对战 10 分钟/.test(t), '周报文字干净，写着玩了什么');
+  const list = S.activeTasks(); const k = W.suggestKeep(list, { [list.at(-1).key]: 1 }); ok(k.length === 18 && k.includes('hw_all') && k.includes(list.at(-1).key) && new Set(k.map((x) => S.findTask(x).cat)).size >= 8, `体检先挑好 ${k.length} 个，每一类都有`);
+  const n0 = S.activeTasks().length; S.setTasksEnabled([k[1], k[2]], false, A); ok(S.activeTasks(A).length === n0 - 2 && S.activeTasks(B).length >= n0 - 1, '一次关一批，只关这个孩子的'); S.clearOverrides(A); ok(!S.kidOverrides(A).length && S.activeTasks(A).length === n0, '改回和全家一样'); }
+
 console.log(bad ? `${bad} 项没通过` : `全部通过（${n} 项）`); process.exit(bad ? 1 : 0);

@@ -131,7 +131,7 @@ const headOf = (id) => `/sprites/plants/${S.profile(id)?.avatar || 'pea'}.webp`;
 const raceOf = (k, lv) => { const B = board(); const o = B.kids.length > 1 ? B.own[`${k}:${lv}`] : null; const me = S.currentKid(); return o && o.id !== me ? { name: [...(S.kidName(o.id) || '')].slice(0, 5).join(''), s: o.s, t: Number.isFinite(o.t) ? o.t : 0, img: headOf(o.id), me: headOf(me) } : null; };
 // 开一局：先下好代码和图，再扣一局
 export async function start(k, lv, opt = {}, redraw = () => page?.redraw?.()) {
-  if (busy || !enter('mini', k)) return null; busy = true; let had = opt.keep?.time || 0; const g = GAME[k]; // had：上次爬掉的时间，也算进用时
+  if (busy || !enter('mini', k, GAME[k].name)) return null; busy = true; let had = opt.keep?.time || 0; const g = GAME[k]; // had：上次爬掉的时间，也算进用时
   const imgs = artOf(k); const own = (!!GEAR[k] || !!g.rnd) && !opt.fair; if (g.keep) { if (!opt.keep) saveKeep(k, null); opt = { ...opt, save: (x) => saveKeep(k, x) }; } if (GEAR[k]) opt = { ...opt, fit: gearState(k), best: playState().best[k] || 0 };
   try {
     const mod = await withLoad('play', LOAD[k], { title: g.name, sub: g.sub, pic: `/sprites/${STAND[k][1]}.webp`, imgs: (x) => [...imgs, ...(x?.IMGS || []), ...(x?.need?.(lv, opt) || [])] }); if (k === 'bridge') opt = { ...opt, book: await import('./bridge-book.js') }; if (!opt.keep) goGame(k, { lv });
