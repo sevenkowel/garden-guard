@@ -12112,3 +12112,20 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 .cw-fence .cw-cells span { flex-basis: 30px; }
 .cw-cells.alt span { background: #ffdf9c; border-color: #9f672c; }
 .cw-replay:disabled { background: #eee2cd; color: #745237; }
+
+/* ---------- 每天的游戏时间、家长关掉的玩法（12-28，playtime.js）---------- */
+.lb-time { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 10px; padding: 8px 14px; border-radius: 14px; background: #fff7e2; color: #5b3a1a; font-size: 15px; }
+.lb-time b { font-size: 18px; }
+.lb-time.end { background: #ffe7c2; }
+/* 有几个玩法关掉了：剩下的两张一排一样大，落单的那张铺满 */
+.lb.lb7.lb-some > .lb-c { grid-column: auto; height: 17.6vh; min-height: 116px; }
+.lb.lb7.lb-odd > .lb-c:nth-last-child(2) { grid-column: 1 / 3; }
+@media (min-width: 900px) and (orientation: landscape) {
+  .lb.lb7.lb-some > .lb-c { height: 27vh; }
+  .lb.lb7.lb-odd > .lb-c:nth-last-child(2) { grid-column: auto; }
+  .lb.lb7.lb-some > .lb-two { grid-column: 1 / 4; grid-template-columns: 1fr 1fr; }
+}
+.ph-more { margin: 16px 8px 4px; text-align: center; font-size: 13px; color: #74553a; }
+/* 忘了家长密码 */
+.pin-forgot { display: block; min-height: 44px; margin: 8px auto 0; padding: 0 20px; border: 0; background: none; font: inherit; font-size: 15px; color: #74553a; text-decoration: underline; }
+.pin-forgot[hidden] { display: none; }

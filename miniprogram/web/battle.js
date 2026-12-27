@@ -11,6 +11,7 @@ import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad
 import { PLANTS, ZTYPES, BATTLE, MAX_PLANT_LEVEL, UPGRADE_COST, SHARD_COST, STAR_POWER, AWAKEN, TALENT_LVS } from './data.js';
 import * as S from './store.js';
 import { plantSvg, plantVector, plantImgUrl, ztypeVector, PLANT_ART, seedSvg, sunSvg, cardSkill, gameIcon, isIcy, ICE_SLOW, uiIcon, starRow, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, setAwakeOf, bondIcon, isCharSkin, pill3, AWAKEN_IMG, AWAKEN2, FXF, fxFrame } from './art.js';
+import { enter } from './playtime.js';
 import { sfx, startMusic, stopMusic } from './sound.js';
 import { modal, toast, esc, confirmBox, openCard, openHow, howOnce } from './app.js';
 import { makeParticles } from './scene.js';
@@ -481,6 +482,7 @@ function openMapInfo(wd) {
 }
 
 export function openBattle({ join = null, onDone = null } = {}) {
+  if (!enter('battle')) { onDone?.(); return; }
   const d = S.derive();
   const st = S.battleStatus(d);
   // 草根日（每周一）：只能带普通、稀有卡，阳光 ×2（被邀请加入合作局不限）

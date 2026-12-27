@@ -52,6 +52,7 @@ import { elementsOf } from './traits.js';
 import { NEWS, freshNews, newsHtml } from './changelog.js';
 import { raidState, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
 import { dungeonHubHtml, onDungeonClick, heroImg } from './dungeon.js';
+import { enter, near, startClock } from './playtime.js';
 import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF } from './monsters.js';
 import { THEMES } from './dgcore.js';
 const MOB_ARCH = { walk: '普通', tough: '皮厚', fast: '跑得快', fly: '会飞' };
@@ -276,7 +277,7 @@ export function confirmBox({ title = '', titleHtml = null, body = '', ok = '确�
     const m = modal(`
       <h3>${titleHtml ?? esc(title)}</h3>
       ${body ? `<div class="muted" style="margin:6px 0 4px">${body}</div>` : ''}
-      <div class="row even-btns" style="margin-top:16px"><button class="btn ghost" data-a="no">${esc(cancel)}</button><button class="btn ${danger ? 'red' : ''}" data-a="yes">${esc(ok)}</button></div>`,
+      <div class="row even-btns" style="margin-top:16px">${cancel ? `<button class="btn ghost" data-a="no">${esc(cancel)}</button>` : ''}<button class="btn ${danger ? 'red' : ''}" data-a="yes">${esc(ok)}</button></div>`,
     { dismissible: false, onClose: () => { if (!answered) resolve(false); } });
     m.el.addEventListener('click', (e) => {
       const a = e.target.closest('button')?.dataset.a;
@@ -318,6 +319,7 @@ export function askPin({ title = '请家长输入密码', sub = '', allowLater =
   return new Promise((resolve) => {
     let pin = '';
     let done = false;
+    let wrong = 0;
     let lockTimer = null;
     const m = modal(`
       <h3>🔒 ${esc(title)}</h3>
@@ -331,6 +333,7 @@ export function askPin({ title = '请家长输入密码', sub = '', allowLater =
         <button data-act="del" style="font-size:20px" aria-label="删除">⌫</button>
       </div>
       ${allowLater ? '<button class="btn ghost block" data-act="later" style="margin-top:12px">先记下，等爸妈确认</button>' : ''}
+      <button class="pin-forgot" data-act="forgot" hidden>忘了密码？</button>
     `, { dismissible: false, onClose: () => { clearInterval(lockTimer); if (!done) { done = true; resolve(mode === 'set' ? null : false); } } });
     const dots = m.el.querySelector('.pin-dots');
     const lockEl = m.el.querySelector('.pin-lock');
@@ -356,6 +359,7 @@ export function askPin({ title = '请家长输入密码', sub = '', allowLater =
       if (b.dataset.act === 'del') pin = pin.slice(0, -1);
       if (b.dataset.act === 'cancel') { m.close(); return; }
       if (b.dataset.act === 'later') { finish('later'); return; }
+      if (b.dataset.act === 'forgot') { m.close(); forgotPin(); return; }
       paint();
       if (pin.length < 4) return;
       if (mode === 'set') { finish(pin); return; }
@@ -364,9 +368,32 @@ export function askPin({ title = '请家长输入密码', sub = '', allowLater =
       dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
       pin = '';
       setTimeout(paint, 300);
+      if (!who && ++wrong >= 2) m.el.querySelector('.pin-forgot').hidden = false; // 连错两次才出现
       if (S.pinFailed(who) > 0) showLock();
     });
   });
+}
+
+// 忘了家长密码（12-28）：输对家庭密钥（第一次连云服务器时填的那一串），就能重新设一个。规则在 store.js 的 verifyFamilyKey
+const FORGOT = { no: '密钥不对。它是第一次打开小园丁时填的那一串', none: '这个家没有设家庭密钥，没办法这样重设', lock: '错太多次了，15 分钟后再试', net: '没连上网，连上以后再试' };
+function forgotPin() {
+  let busy = false;
+  const m = modal(`<h3>重新设家长密码</h3><div class="muted">输入家庭密钥，就是第一次打开小园丁时填的那一串</div>
+    <div class="field" style="margin-top:12px"><input id="fg-key" type="password" autocomplete="off" placeholder="家庭密钥" aria-label="家庭密钥"></div><div class="pin-lock muted" hidden></div>
+    <div class="row even-btns" style="margin-top:16px"><button class="btn ghost" data-a="no">算了</button><button class="btn" data-a="yes">下一步</button></div>`, { dismissible: false });
+  m.el.addEventListener('click', async (e) => {
+    const a = e.target.closest('button')?.dataset.a; if (!a || busy) return; if (a === 'no') { m.close(); return; }
+    busy = true; const r = await S.verifyFamilyKey(m.el.querySelector('#fg-key').value); busy = false;
+    if (r !== 'ok') { const t = m.el.querySelector('.pin-lock'); t.hidden = false; t.textContent = FORGOT[r]; sfx.wrong(); return; }
+    m.close(); if (await setParentPin()) S.pinPassed('');
+  });
+}
+// 设家长密码：输两遍，一样才存
+export async function setParentPin() {
+  const p1 = await askPin({ title: '输入新密码', mode: 'set' }); if (!p1) return false;
+  const p2 = await askPin({ title: '再输一次新密码', mode: 'set' }); if (!p2) return false;
+  if (p1 !== p2) { toast('两次输入不一样，密码没有改'); return false; }
+  S.setSettings({ pinHash: S.hashPin(p1) }); toast('✅ 家长密码改好了'); return true;
 }
 
 // 阳光从按钮飞向右上角的计数器
@@ -1545,16 +1572,22 @@ function lobbyHtml(d) {
   const key = keys ? `${artIcon('ui_key_study', 'key', 18)}${keys} 把` : '';
   const box = WEEK_TIERS.find(([w]) => d.chess.weekBest < w);
   const theme = THEMES.find((t) => !d.dg.clears[t.key]);
-  return `<div class="lb lb7">
-    ${poster('battle', 'data-act="battle"', '每日对战', bs.left >= 99 ? '不限局数' : bs.left ? `还能打 ${bs.left} 局` : !d.todayEarnings.length ? '做完 1 个任务就能打' : !d.gateOpen ? '作业写完再开 1 局' : '今天打完了，明天再来')}
-    ${poster('dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子')}
-    ${poster('adv', 'data-sportsec="adv"', '冒险', '动起来，打僵尸', at ? `${esc(at.w.name)} 第 ${at.l.n} 关` : '全部过关')}
-    ${poster('raid', 'data-raid="1"', '花园行动', raidState(d))}
-    ${poster('dg', 'data-sportsec="dg"', '地下城', keys ? (theme ? esc(theme.name) : '五个都通关了') : '做学习任务拿钥匙', key)}
-    ${poster('chess', 'data-sportsec="chess"', '棋局', !keys ? '做学习任务拿钥匙' : box ? `赢 ${box[0]} 回开宝箱` : '本周宝箱全开了', key)}
-    ${posterHtml(LB_CLS.tale, 'tale/poster', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾')}
-    ${posterHtml(LB_CLS.evo, 'evo/poster', 'data-evo="1"', '小芽大进化', '打得越多，变得越厉害')}
-    <div class="lb-two">${expRowHtml(d)}<button class="exp-row v2 play" data-act="playhouse"><img class="exp-row-bg" data-fill="cover" src="/sprites/play/hall.webp" alt="" draggable="false"><span><b>小游戏屋</b><small>学一组，玩一局</small></span></button></div>
+  // 家长关掉的不摆出来；最后落单的那张铺满一行
+  const on = (k) => S.isPlayOn(k, d.kid); const left = S.playLeft(d);
+  const list = [
+    on('battle') && (() => poster('battle', 'data-act="battle"', '每日对战', bs.left >= 99 ? '不限局数' : bs.left ? `还能打 ${bs.left} 局` : !d.todayEarnings.length ? '做完 1 个任务就能打' : !d.gateOpen ? '作业写完再开 1 局' : '今天打完了，明天再来')),
+    on('dig') && (() => poster('dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子')),
+    on('adventure') && (() => poster('adv', 'data-sportsec="adv"', '冒险', '动起来，打僵尸', at ? `${esc(at.w.name)} 第 ${at.l.n} 关` : '全部过关')),
+    on('raid') && (() => poster('raid', 'data-raid="1"', '花园行动', raidState(d))),
+    on('dungeon') && (() => poster('dg', 'data-sportsec="dg"', '地下城', keys ? (theme ? esc(theme.name) : '五个都通关了') : '做学习任务拿钥匙', key)),
+    on('chess') && (() => poster('chess', 'data-sportsec="chess"', '棋局', !keys ? '做学习任务拿钥匙' : box ? `赢 ${box[0]} 回开宝箱` : '本周宝箱全开了', key)),
+    on('tale') && (() => posterHtml(LB_CLS.tale, 'tale/poster', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾')),
+    on('evo') && (() => posterHtml(LB_CLS.evo, 'evo/poster', 'data-evo="1"', '小芽大进化', '打得越多，变得越厉害')),
+  ].filter(Boolean);
+  const some = list.length < 8;
+  return `${left == null ? '' : `<div class="lb-time ${left ? '' : 'end'}">${uiIcon('timer', 20)}<span>${left ? `今天还能玩 <b>${left}</b> 分钟` : '今天的游戏时间用完了，明天再来'}</span></div>`}<div class="lb lb7 ${some ? 'lb-some' : ''} ${some && list.length % 2 ? 'lb-odd' : ''}">
+    ${list.map((f) => f()).join('')}
+    <div class="lb-two">${expRowHtml(d)}${on('mini') ? '<button class="exp-row v2 play" data-act="playhouse"><img class="exp-row-bg" data-fill="cover" src="/sprites/play/hall.webp" alt="" draggable="false"><span><b>小游戏屋</b><small>学一组，玩一局</small></span></button>' : ''}</div>
   </div>`;
 }
 export const subTop = (title, right = '') => `<div class="sub-top sp-top">${TOP_BG}<button class="sub-back ic" data-subback aria-label="返回">${uiIcon('back', 40)}</button><b>${title}</b><span class="sp-r">${right}</span></div>`;
@@ -3575,27 +3608,7 @@ async function onPick(id) {
   if (!k.pinHash && !S.guideSeen('nopin', id)) { S.markGuide('nopin', id); toast(`${uiIcon('lock', 16)} 你还没有自己的密码，请爸爸妈妈在家长中心 →「孩子」里设置`); }
 }
 
-// ---------- 在 app 里玩了多久（2026-12-02）：每 5 秒看一眼开着哪个游戏画面，换了或关了就记一条 ----------
-// 12-27：这几个游戏画面都是直接挂在 body 下面的一整层，所以只看 body 的那几个孩子有没有这个类名就行。
-// 以前是 5 次 document.querySelector，小程序的迷你 DOM 里每次都要把整页九百来个节点走一遍，每 5 秒一轮、永不停
-const PLAY_CLS = [['chess', 'chs'], ['dungeon', 'dgf'], ['dungeon', 'dg-mapv'], ['battle', 'battle-arena'], ['adventure', 'adv-arena']];
-function playingNow() {
-  const layers = document.body.children;
-  for (const [mode, cls] of PLAY_CLS) for (let i = 0; i < layers.length; i++) if (layers[i].classList.contains(cls)) return mode;
-  return null;
-}
-let playMode = null; let playSec = 0;
-function flushPlay() {
-  if (playMode && playSec) { try { S.logPlay(playMode, playSec); } catch { /* 记不上就算了 */ } }
-  playMode = null; playSec = 0;
-}
-setInterval(() => {
-  if (document.hidden) return;
-  const now = playingNow();
-  if (now !== playMode) flushPlay();
-  if (now) { playMode = now; playSec += 5; }
-}, 5000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlay(); });
+startClock(); // 在 app 里玩了多久、每天的上限：都在 playtime.js
 
 // 课堂内容按需加载完了：正在看课堂页就重画一下
 window.addEventListener('learn-ready', () => { if (tab === 'study') render(); });
@@ -3737,6 +3750,7 @@ $('#view').addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.dataset.pick) { onPick(b.dataset.pick); return; }
+  if ((b.dataset.dgtheme || b.dataset.dgtower) && !enter('dungeon')) return; // 地下城开打的门口
   if (onDungeonClick(b, () => render())) return;
   if (CHESS?.onChessClick(b, () => render())) return;
   if (b.dataset.plback != null) { if (history.state?.ggSub) { skipPop++; history.back(); } sfx.tap(); plantsBack(); return; }
@@ -3767,7 +3781,7 @@ $('#view').addEventListener('click', async (e) => {
   else if (b.dataset.act === 'pick-plant') openPlantPicker(() => render());
   else if (b.dataset.world) { setWorld(b.dataset.world); sfx.tap(); render(); }
   else if (b.dataset.advmode) { pickMode(b.dataset.advmode); sfx.tap(); render(); }
-  else if (b.dataset.sportsec) go('sport', b.dataset.sportsec);
+  else if (b.dataset.sportsec) { if (b.dataset.sportsec === 'dg') near('dungeon'); go('sport', b.dataset.sportsec); }
   else if (b.dataset.dig) { sfx.tap(); openDigGame(render); }
   else if (b.dataset.tale) { sfx.tap(); openTaleGame(render); }
   else if (b.dataset.evo) { sfx.tap(); openEvoGame(render); }

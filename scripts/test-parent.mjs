@@ -1,0 +1,54 @@
+// 家长中心的规则自测（12-28）：node scripts/test-parent.mjs（约 1 秒）
+// 查：每天的游戏上限（上学日 / 周末 / 休息日 / 游戏夜 / 多给几分钟）、玩法开关、小游戏露哪些、阳光系数、不参加排行榜、「点错了」、撤销、改全家会盖掉谁、夸奖的草稿、周报文字
+import { fileURLToPath } from 'node:url';
+const mem = new Map(); globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k), key: (i) => [...mem.keys()][i], get length() { return mem.size; } };
+globalThis.location = { search: '', origin: 'http://x', href: 'http://x/' }; globalThis.window ||= globalThis; globalThis.addEventListener ||= () => {}; globalThis.document ||= { addEventListener() {}, querySelector: () => null };
+const J = fileURLToPath(new URL('../public/js/', import.meta.url)); let T = new Date(2027, 0, 4, 9, 0, 0).getTime(); Date.now = () => (T += 1000); // 2027-01-04 是周一
+const RealDate = Date; globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [T])); } static now() { return (T += 1000); } };
+const S = await import(`${J}store.js`); const D = await import(`${J}data.js`); const R = await import(`${J}play/rules.js`);
+let bad = 0; let n = 0; const ok = (c, t) => { n++; if (!c) { bad++; console.log('✗', t); } };
+const day = (k) => { T += k * 864e5; };
+S.addKid({ nickname: '甲', grade: '四年级' }); const A = S.kids().at(-1).id; S.setCurrentKid(A); S.addKid({ nickname: '乙', grade: '一年级' }); const B = S.kids().at(-1).id; S.setCurrentKid(A);
+for (const k of S.kids()) if (k.id !== A && k.id !== B) ok(false, `多了一个孩子 ${k.id}`);
+
+// ---------- 每天的上限 ----------
+ok(S.playCap() === 40 && S.playLeft() === 40, `上学的日子 40 分钟（${S.playCap()}）`);
+S.logPlay('dig', 600); S.logPlay('mini', 90, { sub: 'box' }); S.logPlay('raid', 10); ok(S.derive().plays.length === 2, '不到 20 秒不记');
+ok(S.derive().plays[1].sub === 'box' && S.playLeft() === 29, `玩了 11 分半，还剩 29（${S.playLeft()}）`);
+S.setLivePlay(A, 28 * 60 + 30); ok(S.playOver(), '正在玩的这一段也算进去'); S.setLivePlay(B, 9999); ok(!S.playOver(), '别的孩子正在玩的不算我的'); S.setLivePlay('', 0);
+S.logPlay('evo', 1800); ok(S.playOver() && S.playLeft(S.derive(B)) === 40, '到点了；弟弟的不受影响');
+S.givePlayMore(10); ok(S.playLeft() === 9, `今天多给 10 分钟（${S.playLeft()}）`); day(1); ok(S.playLeft() === 40, '第二天重新算，昨天多给的不带过来');
+S.setScopedSettings(A, { appCap: 20 }); ok(S.playCap() === 20 && S.playCap(S.derive(B)) === 40, '单独给一个孩子设'); S.setScopedSettings('all', { appCap: 50 }); ok(S.playCap() === 50, '改全家，单独的那份也跟着');
+S.markRestDay(); ok(S.playCap() === 60, '今天没作业：按休息日'); day(1); ok(S.playCap() === 50, '周三'); S.setSettings({ familyNight: 3 }); ok(S.playCap() === 60, '家庭游戏夜按宽的'); S.setSettings({ familyNight: -1 }); day(3); ok(S.playCap() === 60, '周六按宽的'); day(2);
+S.setScopedSettings('all', { appCapOn: false }); ok(S.playCap() === null && S.playLeft() === null && !S.playOver(), '不设上限'); S.setScopedSettings('all', { appCapOn: true });
+S.setScopedSettings('all', { appCap: 0 }); ok(S.playOver(), '设成 0 就是上学日不玩'); S.setScopedSettings('all', { appCap: 40 });
+for (const p of D.PLAYS) ok(S.logPlay(p.key, 60), `${p.name}能记`); ok(S.logPlay('other', 60) && !S.logPlay('nope', 60), '没登记的整屏游戏记成其它');
+{ const w = S.weekStats(S.derive(), S.weekStart(S.derive().day)); ok(w.appMin === 10 && Object.keys(w.appBy).length === 10, `周报 10 分钟、10 样（${w.appMin}）`); }
+
+// ---------- 玩法开关、小游戏 ----------
+S.setPlayOff('raid', true, A); ok(!S.isPlayOn('raid', A) && S.isPlayOn('raid', B) && S.isPlayOn('dig', A), '只关一个孩子的一样'); S.setPlayOff('raid', false, 'all'); ok(S.isPlayOn('raid', A), '全家打开，单独关的也打开');
+const st = () => R.playState(A); const shown = () => R.GAMES.filter((g) => R.miniOn(g.key, st())).length;
+ok(D.MINI_SHOW.every((k) => R.GAME[k]) && shown() === D.MINI_SHOW.length && shown() >= 10 && shown() <= 12, `默认露 10～12 个（${shown()}）`);
+ok(!R.miniOn('mush', st()), '蘑菇跑跑默认不露'); R.endGame('mush', { lv: 1, win: true, score: 5 }); ok(R.miniOn('mush', st()), '玩过的还在'); S.setMiniOn('mush', false, A); ok(!R.miniOn('mush', st()) && R.playState(A).best.mush === 1, '家长关掉就不露，进度还在'); S.setMiniOn('moto', true, 'all'); ok(R.miniOn('moto', st()), '家长打开');
+R.pickGame('gold'); ok(R.miniOn('gold', st()), '正在解锁的还在');
+
+// ---------- 阳光系数 ----------
+const bonus = () => S.derive().events.filter((e) => e.type === 'bonus' && e.kind === 'mg').at(-1)?.sun;
+ok(S.gameSunOf(15) === 15, '默认照给'); S.setScopedSettings('all', { gameSun: 50 }); ok(R.endGame('box', { lv: 1, win: true, score: 1 }).sun === 1 && bonus() === 1, '五成：2 点变 1 点'); S.setScopedSettings('all', { gameSun: 0 }); ok(R.endGame('box', { lv: 2, win: true, score: 1 }).sun === 0, '0：过关照记，不发阳光'); ok(st().best.box === 2, '关还是算过了');
+S.setScopedSettings('all', { gameSun: 100 });
+
+// ---------- 不参加排行榜 ----------
+ok(R.board().kids.length === 2 && S.familyBoard().length === 2, '两个孩子都在榜上'); S.setScopedSettings(B, { rankOff: true }); ok(R.board().kids.length === 1 && S.familyBoard().every((r) => r.kid === A), '乙不参加：甲看不到 TA');
+S.setCurrentKid(B); ok(S.familyBoard().length === 1 && S.familyBoard()[0].kid === B && R.board().kids[0].id === B, '乙自己看：只有自己'); S.setCurrentKid(A); S.setScopedSettings(B, { rankOff: false });
+
+// ---------- 不算 / 点错了 / 撤销 ----------
+const t = S.activeTasks(A).filter((x) => x.key !== 'hw_all').slice(0, 3); const log = (k) => S.completeTask(k.key, { approved: false });
+const e1 = log(t[0]); const e2 = log(t[1]); const e3 = log(t[2]); ok(S.allPending().length === 3, '三件等确认');
+S.reject(e1.id); S.reject(e2.id, { slip: true }); ok(S.recentRejects(A) === 1, `点错了不记在「不算」里（${S.recentRejects(A)}）`); ok(S.derive().rejections.some((r) => r.id === e2.id && r.rejectedAt.slip), '孩子那边知道是点错了');
+const b0 = S.derive().balance; const ap = S.approve(e3.id); ok(S.derive().balance > b0, '确认了给阳光'); S.undo(ap.id); ok(S.derive().balance === b0 && S.allPending().some((p) => p.id === e3.id), '撤销确认：回到等确认');
+{ const r = S.derive().verdict.get(e1.id); S.undo(r.id); ok(S.allPending().some((p) => p.id === e1.id) && S.recentRejects(A) === 0, '撤销不算'); }
+
+// ---------- 改全家会盖掉谁 ----------
+ok(!S.overriddenBy('rate').length, '没人单独调过'); S.setScopedSettings(B, { rate: 3 }); ok(S.overriddenBy('rate').join() === B, '乙单独调过'); S.setPlayOff('evo', true, B); ok(S.overriddenBy('playOff', 'evo').join() === B && !S.overriddenBy('playOff', 'dig').length, '一张表里只看那一格');
+
+console.log(bad ? `${bad} 项没通过` : `全部通过（${n} 项）`); process.exit(bad ? 1 : 0);

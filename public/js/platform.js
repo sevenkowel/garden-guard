@@ -114,3 +114,8 @@ export const canSpeak = () => typeof window !== 'undefined' && !!window.speechSy
 
 // 对战选卡时垫的战场截图：网页版直接用 data: 地址（小程序里写成临时文件，见 miniprogram/platform.js）
 export function snapUrl(dataUrl) { return dataUrl; }
+// 把一段文字放进剪贴板（家长中心「复制成文字」）；放不进去返回 false，由界面摆出来让人自己选
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* 旧浏览器、没有权限：下面用老办法 */ }
+  try { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } catch { return false; }
+}

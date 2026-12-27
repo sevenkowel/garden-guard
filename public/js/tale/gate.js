@@ -29,7 +29,7 @@ export async function openGate(after, moves = {}) { // moves：主角的动作�
     tip: rest ? `接着刚才的走，还有 ${Math.ceil(rest / 60)} 分钟` : free ? '一次走 10 分钟' : `今天第 ${b.today + 1} 局${left > 1 ? `，后面还有 ${left - 1} 局` : ''}，一局 10 分钟`,
     pack: rest ? null : (cb, show) => playQuiz((r) => { if (!r) { cb(null); return; } const n = Math.min(3, Math.ceil((r.answered || []).filter((a) => a.ok).length / 2)); cb([['绿草药', 3], ['樱桃雷', 1], ['百花蜜', 1]].slice(0, n)); }, '收拾包袱').then(show), // 答对越多带得越多，不答也能出发
     start() { if (begun) return; begun = true; if (!rest && !free) S.addEvent({ type: 'rdup', key: 'tale:go', kid, label: '木剑传说：走一段', sun: 0 }); },
-    sun(k, label) { const key = `tale:sun:${k}`; if (done.has(key) || free) return; done.add(key); S.addEvent({ type: 'rdup', key, kid, label, sun: SUN }); },
+    sun(k, label) { const key = `tale:sun:${k}`; if (done.has(key) || free) return; done.add(key); S.addEvent({ type: 'rdup', key, kid, label, sun: S.gameSunOf(SUN, kid) }); },
     keep(s, r, end) { const o = { ...s, rest: Math.round(r), day: b.day }; const j = JSON.stringify(o); storageSet(lsKey(kid), j); if (end && j !== last) { last = j; S.setSettings({ [`tale@${kid}`]: JSON.parse(j) }); } },
     leave() { after?.(); },
   });

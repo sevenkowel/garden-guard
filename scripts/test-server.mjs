@@ -208,6 +208,9 @@ try {
   // ---------- 12. 试卷识别（不连真的识别服务，不花钱）：今天的次数记在小文件里，重启不清零；照片按总大小封顶 ----------
   process.env.ARK_KEY = 'ark-test-0'; process.env.ARK_BASE = 'http://127.0.0.1:1'; process.env.PAPER_SLOW_MS = '5';
   console.log = () => {}; console.warn = () => {};
+  // ---------- 忘了家长密码：拿家庭密钥去问这个接口 ----------
+  { const st = async (k) => (await call('GET', '/api/paper/state', { headers: k ? { 'x-family-key': k } : {}, ip: '9.9.9.9' })); const good = await st(KEY);
+    ok(good.status === 200 && good.json.locked === true, '家庭密钥对：放行，并说清这个家设了密钥'); ok((await st('not-the-key')).status === 401, '家庭密钥不对：重设不了家长密码'); }
   const paperAi = createRequire(import.meta.url)(path.join(ROOT, 'paper-ai.js'));
   const dayFile = path.join(DIR, 'paper-day.json'); const tday = new Date().toDateString();
   const left = async (api) => (await api.handle('GET', 'state', {}))[1].left;
