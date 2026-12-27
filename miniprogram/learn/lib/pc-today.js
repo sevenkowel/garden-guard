@@ -37,7 +37,7 @@ const allBtn = (l) => (l.length > 1 ? `<button class="btn small" data-a="yes-all
 
 // ---------- 首页 ----------
 // 第一次进来三件事：留 15～20 个任务、看一眼奖励价、定每天玩多久。做过一件勾一件，也可以收起来
-const SETUP = [['tasks', 'check', '留 15～20 个任务', '太多孩子只挑容易的做'], ['shop', 'shop', '看一眼奖励的价格', '认真的一天约赚 100～150 阳光'], ['cap', 'r_app', '定每天玩多久', '先按上学日 40、休息日 60 分钟']];
+const SETUP = [['tasks', 'check', '留 15～20 个任务', '太多孩子只挑容易的做'], ['shop', 'shop', '看一眼奖励的价格', '认真的一天约赚 100～150 阳光'], ['cap', 'r_app', '定每天玩多久', '先按上学日 40、休息日 90 分钟']];
 export const setupState = () => { const s = { ...(S.settings('').pcSetup || {}) }; if (S.kids().every((k) => S.activeTasks(k.id).length <= 20)) s.tasks = 1; return s; };
 export function setupDone(k) { const s = S.settings('').pcSetup || {}; if (!s[k]) S.setSettings({ pcSetup: { ...s, [k]: 1 } }); }
 function setupCard() {

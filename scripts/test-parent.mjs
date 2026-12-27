@@ -19,7 +19,7 @@ S.setLivePlay(A, 28 * 60 + 30); ok(S.playOver(), '正在玩的这一段也算进
 S.logPlay('evo', 1800); ok(S.playOver() && S.playLeft(S.derive(B)) === 40, '到点了；弟弟的不受影响');
 S.givePlayMore(10); ok(S.playLeft() === 9, `今天多给 10 分钟（${S.playLeft()}）`); day(1); ok(S.playLeft() === 40, '第二天重新算，昨天多给的不带过来');
 S.setScopedSettings(A, { appCap: 20 }); ok(S.playCap() === 20 && S.playCap(S.derive(B)) === 40, '单独给一个孩子设'); S.setScopedSettings('all', { appCap: 50 }); ok(S.playCap() === 50, '改全家，单独的那份也跟着');
-S.markRestDay(); ok(S.playCap() === 60, '今天没作业：按休息日'); day(1); ok(S.playCap() === 50, '周三'); S.setSettings({ familyNight: 3 }); ok(S.playCap() === 60, '家庭游戏夜按宽的'); S.setSettings({ familyNight: -1 }); day(3); ok(S.playCap() === 60, '周六按宽的'); day(2);
+S.markRestDay(); ok(S.playCap() === 90, '今天没作业：按休息日'); day(1); ok(S.playCap() === 50, '周三'); S.setSettings({ familyNight: 3 }); ok(S.playCap() === 90, '家庭游戏夜按宽的'); S.setSettings({ familyNight: -1 }); day(3); ok(S.playCap() === 90, '周六按宽的'); day(2);
 S.setScopedSettings('all', { appCapOn: false }); ok(S.playCap() === null && S.playLeft() === null && !S.playOver(), '不设上限'); S.setScopedSettings('all', { appCapOn: true });
 S.setScopedSettings('all', { appCap: 0 }); ok(S.playOver(), '设成 0 就是上学日不玩'); S.setScopedSettings('all', { appCap: 40 });
 for (const p of D.PLAYS) ok(S.logPlay(p.key, 60), `${p.name}能记`); ok(S.logPlay('other', 60) && !S.logPlay('nope', 60), '没登记的整屏游戏记成其它');

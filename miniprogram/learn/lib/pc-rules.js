@@ -37,7 +37,7 @@ PAGE.r_app = { title: 'App 里玩多久', draw() {
   const s = now();
   return `${scopeBar()}${rows(onRow('appCapOn', '每天有上限', '到点以后整屏游戏进不去，学习和任务照常', !!s.appCapOn), ...(s.appCapOn ? [numRow('appCap'), numRow('appCapRest')] : []))}
     ${s.appCapOn ? card(whoKids().map((k) => { const d = S.derive(k.id); const cap = S.playCap(d); return `<div class="pa-row">${kidAv(k.id, 30)}${main(many() ? esc(k.nickname) : '今天', `玩了 ${Math.round(S.playedSec(d) / 60)} 分钟${cap == null ? '' : `，一共 ${cap} 分钟`}`)}${cap == null ? '' : `<button class="btn small ghost" data-a="more-play" data-kid="${k.id}">多给 10 分钟</button>`}</div>`; }).join('')) : ''}
-    ${note(`40 和 60 是先填好的，低年级可以少一点。${s.appCapOn ? '到点时正在打的那一局能打完。' : ''}和「阳光换的游戏时间」分开算，那个管 App 外面的游戏`)}
+    ${note(`40 和 90 是先填好的，低年级可以少一点。${s.appCapOn ? '到点时正在打的那一局能打完。' : ''}和「阳光换的游戏时间」分开算，那个管 App 外面的游戏`)}
     ${S.settings('').pcSetup?.cap ? '' : '<button class="btn pa-wide" data-a="cap-ok">就按这个时间</button>'}`;
 } };
 ACT['cap-ok'] = () => { setupDone('cap'); sfx.confirm(); toast('好，定下来了'); H.back(); };

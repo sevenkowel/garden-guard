@@ -524,7 +524,7 @@ export const DEFAULT_SETTINGS = {
   taskSun: {}, // 家长自定义：{ taskKey: 阳光 }
   teamGoal: 0, // 兄弟合力目标：每周全家一起完成几件，任务、课堂过关一组都算一件（0 = 按孩子数，每人 TEAM_GOAL.perKid 件）
   // App 里每天玩多久（12-28）：和上面「阳光换游戏时间」分开算；只管整屏游戏（PLAYS），课堂、任务、日常运动不算
-  appCapOn: true, appCap: 40, appCapRest: 60, // 上学的日子、周末和休息日各几分钟
+  appCapOn: true, appCap: 40, appCapRest: 90, // 上学的日子、周末和休息日各几分钟
   gameSun: 100, // 游戏里发的阳光按百分之几给（0～200）
   rankOff: false, // 这个孩子不参加排行榜
   playOff: {}, // 关掉的玩法：{ 玩法: true }，名单是 PLAYS
