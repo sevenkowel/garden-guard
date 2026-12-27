@@ -11,15 +11,15 @@ export const stageBg = (n = 'bg') => `<img class="pz-bg pz-tall" data-fill="cove
 // 底下的入口：[按钮属性, 图, 名字, 一句话, 要不要亮]
 export const doorHtml = ([attrs, src, name, sub, hot]) => `<button class="pz-d ${hot ? 'hot' : ''}" ${attrs}><img src="/sprites/${src}.webp" data-fill="contain" alt="" draggable="false"><b>${name}</b><small>${sub}</small></button>`;
 
-// tabs：[[key, 图标 html, 名字]]，点了发 data-<attr>="key"；rows：排好的 [{ id, name, avatar, n, show, sub, tie, pet }]，n 是 0 就不上台；pet 是脚边摆的宝贝（花园行动里带回来的第一件大红）
+// tabs：[[key, 图标 html, 名字]]，点了发 data-<attr>="key"；rows：排好的 [{ id, name, avatar, n, show, sub, tie, pet }]，n 是 0 就不上台；note 是站在草地上时名字底下写的话；crown: false 站第一也不戴王冠；pet 是脚边摆的宝贝（花园行动里带回来的第一件大红）
 // 没有 tabs 时上面放一块牌子 sign：[大字, 小字]；boxes：入口那一排换成只看不点的格子；bg：换一张背景
 export function podiumHtml({ tabs = [], sign, boxes = '', bg, tab, attr, rows, me, tip, say, go = '', doors = [] }) {
   const up = rows.filter((r) => r.n > 0).slice(0, 3); const wait = rows.filter((r) => !up.includes(r));
-  const man = (r, i) => { const p = SPOT[i]; return `<div class="pz-p ${i ? '' : 'one'}" style="left:${p.x}%;bottom:${(100 - p.y).toFixed(1)}%;animation-delay:${(2 - i) * 90}ms">${i || r.tie ? '' : `<i class="pz-crown">${gameIcon('rcat_family', '👑', 34)}</i>`}<span class="pz-av">${plantSvg(r.avatar || 'pea', i ? 118 : 142)}</span>${r.pet ? `<img class="pz-pet" src="${r.pet}" data-fill="contain" alt="" draggable="false">` : ''}</div>
+  const man = (r, i) => { const p = SPOT[i]; return `<div class="pz-p ${i ? '' : 'one'}" style="left:${p.x}%;bottom:${(100 - p.y).toFixed(1)}%;animation-delay:${(2 - i) * 90}ms">${i || r.tie || r.crown === false ? '' : `<i class="pz-crown">${gameIcon('rcat_family', '👑', 34)}</i>`}<span class="pz-av">${plantSvg(r.avatar || 'pea', i ? 118 : 142)}</span>${r.pet ? `<img class="pz-pet" src="${r.pet}" data-fill="contain" alt="" draggable="false">` : ''}</div>
     <div class="pz-f" style="left:${p.l}%;width:${p.w}%;top:${p.t}%"><b class="pz-n ${r.id === me ? 'me' : ''}">${cut(r.name)}</b><span class="pz-v">${r.show}${r.tie ? '<small>并列</small>' : ''}</span></div>`; };
   return `<div class="pz">${stageBg(bg)}
     ${sign ? `<div class="tz-say"><b>${sign[0]}</b><small>${sign[1]}</small></div>` : `<div class="pz-tabs">${tabs.map(([k, ic, t]) => `<button class="pz-t ${tab === k ? 'on' : ''}" data-${attr}="${k}">${ic}<b>${t}</b></button>`).join('')}</div>`}
     <div class="pz-st"><div class="pz-po"><img class="pz-pi" src="/sprites/rank/podium.webp" width="1100" height="489" alt="" draggable="false">${up.map(man).join('')}</div>
-      <div class="pz-w">${wait.map((r) => `<span class="pz-k">${plantSvg(r.avatar || 'pea', 58)}<b class="pz-n ${r.id === me ? 'me' : ''}">${cut(r.name)}</b>${r.n ? `<small>${r.show}</small>` : ''}</span>`).join('')}</div></div>
+      <div class="pz-w">${wait.map((r) => `<span class="pz-k">${plantSvg(r.avatar || 'pea', 58)}<b class="pz-n ${r.id === me ? 'me' : ''}">${cut(r.name)}</b>${r.n || r.note ? `<small>${r.note || r.show}</small>` : ''}</span>`).join('')}</div></div>
     <div class="pz-dock"><div class="pz-tip"><span><b>${tip}</b><small>${say}</small></span>${go}</div>${doors.length ? `<div class="pz-ds ${doors.length === 2 ? 'two' : ''}">${doors.map(doorHtml).join('')}</div>` : ''}${boxes ? `<div class="pz-ds">${boxes}</div>` : ''}</div></div>`;
 }

@@ -25,6 +25,12 @@ try {
     const r = await p; good(r); ok(!dirty && looked > 3, `坦克大战：加载页盖着的时候，画布没有盖上来（看了 ${looked} 次）`); r.x?.st?.stop?.(); r.x?.quit?.();
   }
   const twice = [...times].filter(([, n]) => n > 1); ok(times.size > 40 && !twice.length, `一共下了 ${times.size} 张图，没有一张下两遍${twice.length ? `：${twice.slice(0, 4).map(([u, n]) => `${u.split('/sprites/').pop()} ${n} 遍`).join('、')}` : ''}`);
+  { // 没下到、再试一次、先不去：外面还盖着一张时也不乱；打开时才断的一样能重试；收完不留尾巴
+    const no = (x) => Promise.reject(new Error(`自测：没下到${x || ''}`)); const btn = (k) => m.$(`.ld:not(.ld-out) [data-ld="${k}"]`); let n = 0; let opened = 0;
+    const out = L.startLoad('battle'); let quit = false; const inner = L.withLoad('battle', no, { quiet: true }).catch((e) => { quit = !!e.quit; }); await until(() => btn(0), 3000); await m.tap(btn(0)); await inner; ok(quit && L.covered(), '里面那张点「先不去了」，外面那张还在'); out.done(); await until(() => !L.covered(), 9000); await until(() => !m.$('.ld'), 2000);
+    const got = L.withLoad('evo', async () => ++n, { open: (x) => { if (x < 2) return no('（打开时）'); opened++; return '开了'; } }); await until(() => btn(1), 3000); await m.tap(btn(1)); ok((await got) === '开了' && opened === 1, '打开时才断的，也能再试一次'); await until(() => !L.covered(), 9000); await until(() => !m.$('.ld'), 2000);
+    ok(!m.$('.ld') && !P.cover.on && !P.cover.up, '重试完，加载页收干净了'); m.errors.splice(0, m.errors.length, ...m.errors.filter((e) => !/自测：没下到/.test(e)));
+  }
   // 网断在半路：最多等 8 秒就放人进去；页面上的图退回网络地址，让微信自己接着下
   dead = /\/sprites\/(play|raid|hero)\//; const r = await go('推箱子（网断了）', () => H.start('box', 1, {}, () => {})); ok(r.seen && r.ms > 6000 && r.ms < 11000, `图一直下不来：${r.ms} 毫秒后放进游戏`);
   ok(!P.cover.on && !P.cover.up && !P.cover.left(), '收掉以后不留尾巴'); ok(!pics().includes('空'), '没有空着的图，都退回网络地址了');

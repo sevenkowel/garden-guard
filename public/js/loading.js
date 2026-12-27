@@ -93,7 +93,7 @@ function domLeft(deep) {
 
 // 打开加载页。delay：过这么久还没好才出现（很快就好的不闪一下）；返回 { set(0~1), done(换好页面的函数) }
 //   ms：代码到了以后最多等多久。done：等后面那一屏的图齐了再收（fn 在收掉那一刻叫）；drop：马上收，什么都不等
-export function startLoad(kind, { delay = 0, mini = false, ms = LIMIT, ...o } = {}) {
+export function startLoad(kind, { delay = 0, mini = false, quiet = false, ms = LIMIT, ...o } = {}) {
   let el = null; let bar = null; let iv = 0; let born = 0; let over = false; let ending = false; let to = 0.03; let at = 0.03; let shown = -1; let end = 0; const imgs = new Set(); const asks = new Set();
   const draw = () => { const v = Math.round(at * 100); if (v !== shown && bar) { shown = v; bar.style.width = `${v}%`; } };
   const open = () => {
@@ -103,11 +103,13 @@ export function startLoad(kind, { delay = 0, mini = false, ms = LIMIT, ...o } = 
     // 条只往真的进度追；下代码那一小段量不出来，自己慢慢爬，最多到一成
     iv = setInterval(() => { if (to < 0.1) to += 0.002; at = Math.min(to, at + Math.max(0.01, (to - at) * 0.35)); draw(); }, 120);
   };
-  const timer = delay ? setTimeout(open, delay) : 0; if (!delay) open();
-  const L = { imgs, asks };
+  let timer = 0; let giveUp = null; const L = { imgs, asks };
+  // quiet：平时不出现、也不管后面缺不缺图（多半有别的加载页或 loadBlock 在管），只有没下到时才出来
+  const begin = () => { over = ending = false; to = at = 0.03; shown = -1; end = 0; live.push(L); cover.on = live.length; };
+  if (!quiet) { begin(); if (delay) timer = setTimeout(open, delay); else open(); } else over = true;
   const quit = () => { over = true; const i = live.indexOf(L); if (i >= 0) live.splice(i, 1); cover.on = live.length; if (el && !mini) cover.up--; if (!live.length) cover.done?.(); clearTimeout(timer); clearInterval(iv); };
   const hide = () => { if (!el) return; const x = el; x.classList.add('ld-out'); setTimeout(() => x.remove(), 240); };
-  L.drop = () => { if (over) return; quit(); hide(); };
+  L.drop = () => { if (over) return; quit(); hide(); el = null; giveUp?.(false); };
   const left = (deep) => { let n = 0; for (const i of imgs) if (imgBusy(i)) n++; else imgs.delete(i); for (const f of asks) n += f() || 0; return n + domLeft(deep && !n); };
   // 等后面那一屏：连着两次都不缺才算齐（第一批到了，画出来可能又要几张）
   const settle = async () => {
@@ -119,6 +121,18 @@ export function startLoad(kind, { delay = 0, mini = false, ms = LIMIT, ...o } = 
     }
   };
   Object.assign(L, {
+    // 没下到：木牌上改成「没加载出来」，进度条换成按钮；返回 true 是再试一次
+    fail: (must) => new Promise((ok) => {
+      clearTimeout(timer); if (over) { el = null; begin(); } if (!el) open(); clearInterval(iv); const box = el.querySelector('.ld-box'); box.classList.add('ld-bad');
+      box.querySelector('.ld-t').textContent = '没加载出来'; box.querySelector('.ld-s').textContent = '看看网络，再试一次';
+      const row = document.createElement('div'); row.className = 'ld-btns'; row.innerHTML = `<button class="btn big block sun" data-ld="1">再试一次</button>${must ? '' : '<button class="btn block ghost" data-ld="0">先不去了</button>'}`; box.append(row);
+      giveUp = (again) => { giveUp = null; ok(again); };
+      row.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b || !giveUp) return; const again = b.dataset.ld === '1';
+        if (again) { quit(); el.remove(); el = null; begin(); open(); }
+        giveUp(again);
+      });
+    }),
     set: (f) => { if (f >= 0.1) end ||= Date.now() + ms; to = Math.max(to, Math.min(1, f)); },
     // 代码到了：从这里开始算 LIMIT。还能等多久
     clock: () => { end ||= Date.now() + ms; return Math.max(0, end - Date.now()); },
@@ -131,18 +145,25 @@ export function startLoad(kind, { delay = 0, mini = false, ms = LIMIT, ...o } = 
       });
     },
   });
-  live.push(L); cover.on = live.length; return L;
+  return L;
 }
-// 等一件事（多半是 import）做完再继续；imgs(结果)：先开始下哪些图。返回那件事的结果，出错照样往外抛
+// 等一件事（多半是 import）做完再继续；imgs(结果)：先开始下哪些图。返回那件事的结果
 //   返回以后马上打开的页面、游戏也算在内：加载页会多盖一会儿，等它第一屏的图齐。打开时自己还要再 import 别的（小游戏、小节课、银行）就写 open(结果)，返回的是 open 的结果
-export async function withLoad(kind, job, { imgs, open, ms = LIMIT, delay = 160, ...o } = {}) {
-  const ld = startLoad(kind, { delay, ms, ...o });
-  try {
-    let m = await job(); ld.set(0.1);
-    if (imgs) await waitImgs(imgs(m) || [], { ms: Math.min(ms, ld.clock()), onStep: (f) => ld.set(0.1 + f * 0.75) });
-    if (open) m = await open(m);
-    ld.done(); return m;
-  } catch (e) { ld.drop(); throw e; }
+// 没下到（2.30）：就在加载页上写清楚，给「再试一次」，点了重新下；点「先不去了」才往外抛（e.quit），调用的地方不用再弹提示。
+//   quiet：平时不出现加载页，只有没下到时才出来；must：没有别的地方可退（第一次建档），只有「再试一次」
+export async function withLoad(kind, job, { imgs, open, ms = LIMIT, delay = 160, quiet = false, must = false, ...o } = {}) {
+  const ld = startLoad(kind, { delay, ms, quiet, ...o });
+  for (;;) {
+    try {
+      let m = await job(); ld.set(0.1);
+      if (imgs) await waitImgs(imgs(m) || [], { ms: Math.min(ms, ld.clock()), onStep: (f) => ld.set(0.1 + f * 0.75) });
+      if (open) m = await open(m);
+      ld.done(); return m;
+    } catch (e) {
+      console.error(e); if (await ld.fail(must)) continue;
+      ld.drop(); throw Object.assign(new Error('先不去了'), { quit: true });
+    }
+  }
 }
 // 已经打开了一页：第一屏缺图就盖上，齐了再露出来；都有就什么也不出现
 export const coverTill = (kind, o) => startLoad(kind, { delay: LIMIT, ...o }).done();

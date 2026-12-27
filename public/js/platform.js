@@ -9,7 +9,8 @@ export function query(name) {
 }
 export const isTest = params.has('nosync');
 // 开发环境：每日对战不限局数（网页版就是测试模式；小程序里还包括开发者工具）
-export const isDev = isTest;
+// 加 &real：测试模式里也按孩子平常的局数算（看「还差一步」「今天玩完了」这些样子用）
+export const isDev = isTest && !params.has('real');
 
 // 服务器地址：网页版和网站同源，直接用相对路径
 export const apiBase = '';

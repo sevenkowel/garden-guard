@@ -1,6 +1,8 @@
 // 小节课的外壳（2026-12-26）：整屏一页，一步一步走；上面能动手的画布，底下按钮、键盘或者讲解。样式是 styles.css 末尾的 .nq-*（答题页）和 .cl-*
 //   一节课是一串步骤 STEPS：每步是一个函数 (K) => {}，K 里有这一步能用的东西（见 openLesson）
 //   画布自己管（stage）：画面按 390 宽来画，屏幕多高就整张缩放；小程序的画布会盖住别的元素，所以按钮、讲解都排在画布下面，不叠在上面
+import { worth } from '../today.js';
+import { gainHtml } from './gains.js';
 import * as S from '../store.js';
 import { modal, esc } from '../app.js';
 import { watchImg } from '../loading.js';
@@ -145,14 +147,14 @@ export async function openLesson(id, { onDone, step = null, hot = false, read, c
     const total = 5; const correct = Math.max(3, total - Object.values(mistakes).filter(n => n > 1).length);
     const help = Object.keys(mistakes).map(Number);
     const independent = !mistakes[N - 2] && !mistakes[N - 1];
-    const ev = cur ? S.recordCurio({ id: L.id, name: L.name, correct, total }) : S.recordLesson({ unit: L.unit, name: L.name, subj: { math: '数学', eng: '英语', chn: '语文' }[L.subj], correct, total, extra: { cls: L.id, help, independent, ...(typeof G.spoke === 'boolean' ? { spoke: G.spoke } : {}), ...(G.readMode ? { readMode: true } : {}) }, hot });
+    const was = worth(); const ev = cur ? S.recordCurio({ id: L.id, name: L.name, correct, total }) : S.recordLesson({ unit: L.unit, name: L.name, subj: { math: '数学', eng: '英语', chn: '语文' }[L.subj], correct, total, extra: { cls: L.id, help, independent, ...(typeof G.spoke === 'boolean' ? { spoke: G.spoke } : {}), ...(G.readMode ? { readMode: true } : {}) }, hot });
     const got = [ev.sun ? `<span>${sunSvg(24)}<b>+${ev.sun}</b></span>` : '', ev.insp ? `<span><img src="/sprites/lab/lab_spark.webp" width="24" height="24" alt="" draggable="false"><b>+${ev.insp}</b></span>` : '', ...Object.entries(ev.seeds || {}).map(([k, n]) => `<span>${seedSvg(k, 24)}<b>+${n}</b></span>`)].join('');
     if (ev.sun || ev.insp) sfx.win(); else sfx.coin?.();
     m.el.innerHTML = `<div class="cl-end"><div class="cl-end1"><img class="cl-flower" src="/sprites/plants/${{ math: 'pea', eng: 'star', chn: 'sunflower' }[L.subj] || 'big_sun'}.webp" alt="" draggable="false"><h2>完成了「${L.name}」</h2>
       <p class="cw-summary">${independent ? '最后两步，你都独立完成了。' : '看过提示，你把最后的挑战做完了。'}${G.readMode ? '下次可以只听声音再试。' : ''}</p>
       <section class="cl-card"><b>今天弄明白了</b>${L.got.map(([a, z]) => `<p>${esc(a)}<small>${esc(z)}</small></p>`).join('')}</section>
       <section class="cl-card home"><b>回家考考爸爸妈妈</b><p>${esc(L.ask)}</p></section>
-      ${got ? `<div class="cl-got">${got}</div>` : `<p class="cl-none">${cur ? '今天的灵感已经拿过了' : '今天的奖励领完了，这节是多学的'}</p>`}</div></div><footer class="nq-foot cl-two"><button class="btn big block ${cur ? 'sun' : 'ghost'}" data-l="end">今天到这里</button>${cur ? '' : '<button class="btn big block sun" data-l="challenge">自己试一道</button>'}</footer>`;
+      ${got ? `<div class="cl-got">${got}</div>` : `<p class="cl-none">${cur ? '今天的灵感已经拿过了' : '今天的奖励领完了，这节是多学的'}</p>`}${gainHtml(was)}</div></div><footer class="nq-foot cl-two"><button class="btn big block ${cur ? 'sun' : 'ghost'}" data-l="end">今天到这里</button>${cur ? '' : '<button class="btn big block sun" data-l="challenge">自己试一道</button>'}</footer>`;
   };
   m.el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;

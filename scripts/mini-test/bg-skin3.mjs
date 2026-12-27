@@ -21,8 +21,10 @@ async function battle(sk) {
   for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(50); await sleep(700);
   const b = win.__battle; const T = win.__battleTest; b.openAll(); b.plantKey(plant, 3); /* 种在路中间：种在路口，怪没有路可退，量不出来 */ await sleep(600); const at = T.slots().findIndex((q) => q.k === plant); const put = (n) => T.pin(at, 'bucket', n); for (let i = 0; i < 6; i++) { b.run(1000); await sleep(20); } put(5); b.run(200);
   const z0 = b.state.zombies?.length ?? 0; const f0 = T.skin3(true).foes; let shot = 0; let seen = 0; let back = 0; const backs = new Set(); const slows = new Set(); /* 全程累计，电脑忙的时候也量得准 */ const far = new Map(f0.map((z) => [z[4], z[1]])); const q = T.slots()[at]; const u = T.dims(); console.log('@', sk, (q.x * u.unit / u.w).toFixed(2), (q.y * u.unit / u.h).toFixed(2));
-  for (let i = 0; i < 60; i++) { b.run(33); await sleep(3); const l = T.skin3(); for (const z of l.foes) { const o = far.get(z[4]) ?? z[1]; far.set(z[4], Math.max(o, z[1])); if (z[1] < o - 0.15) backs.add(z[4]); if (z[3]) slows.add(z[4]); } back = backs.size; seen = Math.max(seen, l.clones); if ([8, 16, 40].includes(i)) { b.draw(); m.shot(m.$('canvas.game'), `${OUT}${sk}_${shot++}.jpg`); } }
-  b.run(6000); const l = T.skin3(); gain[theme] = Math.round(l.dmg[theme]);
+  const watch = (l) => { for (const z of l.foes) { const o = far.get(z[4]) ?? z[1]; far.set(z[4], Math.max(o, z[1])); if (z[1] < o - 0.15) backs.add(z[4]); if (z[3]) slows.add(z[4]); } };
+  for (let i = 0; i < 60; i++) { b.run(33); await sleep(3); const l = T.skin3(); watch(l); back = backs.size; seen = Math.max(seen, l.clones); if ([8, 16, 40].includes(i)) { b.draw(); m.shot(m.$('canvas.game'), `${OUT}${sk}_${shot++}.jpg`); } }
+  for (let i = 0; i < 180; i++) { b.run(33); watch(T.skin3()); } back = backs.size; const l = T.skin3(); // 有的本事要等时机（机甲等怪走过半路），这 6 秒也得盯着
+  gain[theme] = Math.round(l.dmg[theme]);
   ok(l[theme] >= 1, `${sk}：本事放了 ${l[theme]} 次，场上 ${z0} 只怪`); if (theme === 'west') ok(seen >= 1 && !l.clones, '分身出来了，时间到自己走'); ok(l.dmg[theme] > 0, `${sk}：本事打了 ${gain[theme]}`);
  const slow = slows.size;
   if (theme === 'dino') { ok(back >= 3, `怪被吼退了 ${back} 只`); } if (theme === 'mech') ok(back >= 1, `怪被护盾弹回去 ${back} 只`); if (theme === 'magic') ok(slow >= 2, `变慢了 ${slow} 只`);
