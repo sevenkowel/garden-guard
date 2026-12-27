@@ -441,7 +441,7 @@ class ImageShim {
   set src(v) {
     this._src = v;
     let u = String(v);
-    // 战斗里的植物 / 僵尸是 SVG：写成本地文件再加载
+    // 战斗里的植物 / 怪物是 SVG：写成本地文件再加载
     const m = u.match(/^data:image\/svg\+xml;charset=utf-8,(.*)$/s);
     if (m) { const svg = decodeURIComponent(m[1]); u = svgFile(svg, 'c' + svg.length.toString(36) + hashStr(svg)); }
     // 12-13：/sprites/ 的图用手机上存好的那份（和页面上的 <img> 一样）；没存过的先下到手机上再画（12-27，插在后台的队前面）

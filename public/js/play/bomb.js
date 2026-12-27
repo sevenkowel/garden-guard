@@ -1,4 +1,4 @@
-// 樱桃炸弹人（12-25）：11 × 13 格，放樱桃炸弹炸开木箱和怪，炸到自己会丢一条命。木箱里有道具
+// 樱桃砰砰（12-25）：11 × 13 格，放樱桃响炮炸开木箱和怪，炸到自己会丢一条命。木箱里有道具
 //   12-26：五个大 Boss 各有招（名单 bosses.js）；三种炸弹：樱桃、火龙果（火能穿过木箱）、冰莓（炸不到自己，没炸倒的会冻住），后两种第 6、12 关起藏在木箱里，丢一条命就变回樱桃
 import { DIR, FX, PL, W, rng, soft } from './kit.js'; import { bossAt, bossImg, bossPics } from './bosses.js';
 const { min, max, abs, floor, round, sin } = Math; const GW = 11; const GH = 13; const C = 34; const X0 = 13; const FUSE = 2300;

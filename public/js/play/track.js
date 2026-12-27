@@ -12,7 +12,7 @@ const DAY = [
 ];
 const NIGHT = [['#45a010', '#3f970e'], ['#e8c862', '#dfbe58'], ['#6c42aa', '#653ca0'], ['#a6d0f2', '#9ac6ea']]; // 夜里的地面，跟着画里的颜色
 const dim = (c, f = 0.36, b = [4, 8, 30]) => { const v = [1, 3, 5].map((i, k) => Math.round(parseInt(c.slice(i, i + 2), 16) * f + b[k])); return `#${v.map((q) => min(255, q).toString(16).padStart(2, '0')).join('')}`; };
-// 第几个地方：0～4 白天的五个，5～8 夜里的花田、海边、沙漠、雪山，9 僵尸车队老家（夜城换成红的）
+// 第几个地方：0～4 白天的五个，5～8 夜里的花田、海边、沙漠、雪山，9 怪物车队老家（夜城换成红的）
 export function placeOf(i) {
   if (i < 5) return { ...DAY[i], far: `track_far${DAY[i].n}`, i }; if (i === 9) return { ...DAY[4], far: 'track_far5n', name: '车队老家', side: [[4, 480], [0, 620], [5, 420], [4, 380], [4, 400], [5, 330], [4, 360], [7, 330]], sky: '#500014', g: ['#7a0a20', '#70081c'], edge: ['#c4482c', '#8a2c20'], road: ['#55444c', '#4e3e46'], rut: ['#48383f', '#423239'], dark: 1, i };
   const d = DAY[i - 5]; return { ...d, name: `${d.name}夜路`, far: `track_far${d.n}n`, sky: '#011a72', g: NIGHT[i - 5], edge: d.edge.map((c) => dim(c, 0.5)), road: d.road.map((c) => dim(c, 0.42)), rut: d.rut.map((c) => dim(c, 0.42)), dark: 1, i };

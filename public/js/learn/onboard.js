@@ -49,7 +49,7 @@ const obWelcome = (sub) => `<div class="ob-hero"><img class="ob-welcome" src="/s
 const OB_STARTERS = ['pea', 'nut', 'sunflower', 'broom', 'star'];
 
 const OB_GRADES = ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级']; // 课只做到五年级：初中的去掉了（选了课堂会一直关着），六年级说清先按五年级的来（2.30）
-const PACT_PAGES = ['赚阳光', '赶僵尸', '说实话和商量'];
+const PACT_PAGES = ['赚阳光', '赶捣蛋虫', '说实话和商量'];
 
 // 第 1 屏：起名字、选伙伴
 const obNameHtml = (p) => `<div class="ob-card ob-page">

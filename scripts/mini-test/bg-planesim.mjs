@@ -1,4 +1,4 @@
-// 飞机大战难不难、一关多长：node scripts/mini-test/bg-planesim.mjs [关,关] [主炮 g0…] [僚机 w0…]（约 40 秒，不画画面）。改了关卡、Boss 血、装备数值要跑
+// 花园飞行队难不难、一关多长：node scripts/mini-test/bg-planesim.mjs [关,关] [主炮 g0…] [僚机 w0…]（约 40 秒，不画画面）。改了关卡、Boss 血、装备数值要跑
 //   两种孩子：普通（反应慢、常常看漏）和厉害；装备按这一关大概该有的给（NEW=1 表示什么都不升级）
 import { boot, sleep, testState } from './bg-lib.mjs';
 const LVS = (process.argv[2] || '1,3,5,8,10,15,20,25,30,35,40,45,50').split(',').map(Number); const m = await boot({ storage: testState() }); const H = m.load('play/lib/house.js'); const F = m.load('play/lib/plane-fit.js'); await sleep(300);

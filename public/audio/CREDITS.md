@@ -10,11 +10,11 @@
 | sun、plant、win、levelup、fusion、lose | "63 Digital Sound Effects" by Kenney — https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | CC0 |
 | bgm.mp3 | "Happy Adventure (loop)" — https://opengameart.org/content/happy-adventure-loop | CC0 |
 
-僵尸吼叫已从 WAV 转成 AAC（m4a）以减小体积。
+怪物吼叫已从 WAV 转成 AAC（m4a）以减小体积。
 
 ## sa/（2026-12-13）
 
-`sa/` 里的 16 个音效（豌豆发射、打中、阳光、种植物、金币、僵尸啃咬 / 叫 / 倒下、Boss 吼、火 / 冰 / 电 / 治疗 / 爆炸、胜利、失败）
+`sa/` 里的 16 个音效（豆子发射、打中、阳光、种植物、金币、怪物啃咬 / 叫 / 倒下、Boss 吼、火 / 冰 / 电 / 治疗 / 爆炸、胜利、失败）
 是用火山方舟 Seed-Audio 1.5（doubao-seed-audio-1-5）按文字描述生成的原创音效，不是别处的素材。
 上面同名的旧素材（shoot*、pop*、sun、coin、plant、chomp*、groan*、call*、zdie、bossroar*、win、lose 的 mp3，共 27 个）和 12-12 换成 mp3 以前的 16 个 .ogg 已经没有代码在用，12-27 从仓库里删掉了（要找回来看 git 历史）；groan*.m4a、boss*.m4a 还留着。
 

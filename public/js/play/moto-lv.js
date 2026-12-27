@@ -5,13 +5,13 @@ const { floor, min } = Math; export const TOP = 6600; const pick = (R, l) => l[f
 // 车手：hp 血（一拳 10），w 多大，cd 隔多久打一次，wind 举手举多久（越短越难），score
 export const FOES = [
   { n: '普通车手', hp: 20, cd: 1700, wind: 850, score: 60 },
-  { n: '铁桶车手', hp: 34, cd: 1900, wind: 900, score: 90 },
+  { n: '铁头车手', hp: 34, cd: 1900, wind: 900, score: 90 },
   { n: '扔瓶车手', hp: 20, cd: 2300, wind: 700, score: 80, far: 1 },
   { n: '双人车', hp: 40, cd: 1500, wind: 800, score: 110, both: 1 },
   { n: '冲刺车手', hp: 20, cd: 2600, wind: 900, score: 90, dash: 1 },
 ];
 // 小头目：大一号的车手，两样招
-export const MINIS = [{ n: '大个子车手', k: 0, do: ['swing', 'toss'] }, { n: '铁桶队长', k: 1, do: ['swing', 'charge'] }, { n: '瓶子大王', k: 2, do: ['toss', 'lane'] }, { n: '双人大车', k: 3, do: ['swing', 'roll'] }, { n: '冲刺队长', k: 4, do: ['charge', 'swing'] }];
+export const MINIS = [{ n: '大个子车手', k: 0, do: ['swing', 'toss'] }, { n: '铁头队长', k: 1, do: ['swing', 'charge'] }, { n: '瓶子大王', k: 2, do: ['toss', 'lane'] }, { n: '双人大车', k: 3, do: ['swing', 'roll'] }, { n: '冲刺队长', k: 4, do: ['charge', 'swing'] }];
 // 每个地方的脾气：弯多急、坡多高、地上有什么、路上会冒出来的
 const LAND = [
   { c: 3.2, h: 500, ob: [0, 1, 2], tr: ['ramp'] }, { c: 3.8, h: 300, ob: [1, 2, 4], tr: ['wave'] },

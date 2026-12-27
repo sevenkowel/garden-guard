@@ -14,7 +14,7 @@ async function play(spec) {
   const m = await boot({ storage: testState(), wxMore }); shut(m);
   const D = m.load('web/data.js'); const A = m.load('web/adventure.js');
   const l0 = D.LEVELS.find((l) => l.id === id); const lv = D.modeLevel(l0, mode); const sc = A.levelScale(l0, mode);
-  const { window: win } = m.load('dom/bom.js'); win.location.search = '?nosync'; // 让 adv-run 把僵尸列表挂出来
+  const { window: win } = m.load('dom/bom.js'); win.location.search = '?nosync'; // 让 adv-run 把怪物列表挂出来
   m.load('learn/lib/adv-run.js').runLevel(l0, { manual: true, mode });
   const n = () => lv.moves.reduce((a, k) => a + Number(m.$(`#cnt-${k}`)?.textContent || 0), 0);
   let rest = 0; let bossShot = false; let shot = false; let last = 0; const seen = new Set(); const t0 = Date.now(); const canvas = () => m.$('canvas.game');

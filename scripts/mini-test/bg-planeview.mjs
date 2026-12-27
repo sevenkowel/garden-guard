@@ -1,4 +1,4 @@
-// 飞机大战拍一遍：node scripts/mini-test/bg-planeview.mjs（约 25 秒，SIZE=360x640 看矮屏）→ out/bg-planeview.jpg、out/bg-planeview-hangar.jpg 之外的几组画面
+// 花园飞行队拍一遍：node scripts/mini-test/bg-planeview.mjs（约 25 秒，SIZE=360x640 看矮屏）→ out/bg-planeview.jpg、out/bg-planeview-hangar.jpg 之外的几组画面
 import { boot, sleep, testState } from './bg-lib.mjs'; import { createCanvas } from '@napi-rs/canvas'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 const [w, h] = (process.env.SIZE || '390x844').split('x').map(Number); const m = await boot({ storage: testState(), width: w, height: h }); const H = m.load('play/lib/house.js'); const F = m.load('play/lib/plane-fit.js'); await sleep(300); const cells = [];
 const fit = (p, g, wg, l = 5) => ({ fit: { p, g, w: wg }, own: new Set([p, g, wg]), lv: () => l });

@@ -33,12 +33,12 @@ while (S.battleStatus(d()).left > 0 && S.battleStatus(d()).left < 90) S.addEvent
 for (const k of ['battle', 'adv', 'raid', 'dg', 'chess', 'dig', 'tale', 'evo', 'dun']) { const p = st(k); ok(p.text && (p.ok || p.done || p.go), `${k} 有一句话，差一步的带得过去`); }
 // 悄悄话「只是想说说」
 kid('丙'); const sun = d().balance; const cut = d().todayPenalty; S.sayTalk('今天有点难过'); const z = d().zombies.find((x) => x.talk);
-ok(z && z.note === '今天有点难过' && z.confessed, '寄得出去，家长那边看得到'); ok(d().balance === sun && d().todayPenalty === cut && !d().activeZombies.length, '不生成僵尸、不扣阳光、不减时间'); ok(d().stats.confessions === 0, '不算认错的次数');
+ok(z && z.note === '今天有点难过' && z.confessed, '寄得出去，家长那边看得到'); ok(d().balance === sun && d().todayPenalty === cut && !d().activeZombies.length, '不生成捣蛋虫、不扣阳光、不减时间'); ok(d().stats.confessions === 0, '不算认错的次数');
 S.sayTalk(''); ok(d().zombies.filter((x) => x.talk).length === 2, '一个字不写也能寄'); S.replyConfess(z.id, '抱抱你'); ok(D.TALK.label === '只是想说说', '便签的名字');
-// 僵尸的后果只剩扣阳光、当天少玩几分钟
+// 捣蛋虫的后果只剩扣阳光、当天少玩几分钟
 kid('丁'); S.addEvent({ type: 'task', key: 'water', label: '自测', sun: 300 }); S.addEvent({ type: 'boss', key: 'big', look: '', label: '自测', week: S.weekStart(d().day), sun: 0 }); { const h = S.battleStatus(d()).hard; const bal = d().balance; const cap = d().capToday; const req = d().boss?.sportReq; for (const z of D.ZOMBIES.slice(0, 2)) S.addZombie(z.key, '自测');
   ok(d().badZombies.length === 2 && d().balance < bal && d().capToday === cap - d().zombieCut && d().zombieCut > 0, `来了 2 只：阳光 ${bal} → ${d().balance}，少玩 ${d().zombieCut} 分钟`); ok(S.battleStatus(d()).hard === h, '对战没有变难');
-  const wk = d().day >= '2026-12-28'; ok(!wk || d().boss.sportReq === req, 'Boss 不回血'); let e2 = ''; try { S.buyReward(S.activeRewards().filter((r) => S.rewardPrice(r) <= d().balance)[0].key); } catch (e) { e2 = e.message; } ok(!e2, `有僵尸也能兑换 ${e2}`); }
+  const wk = d().day >= '2026-12-28'; ok(!wk || d().boss.sportReq === req, 'Boss 不回血'); let e2 = ''; try { S.buyReward(S.activeRewards().filter((r) => S.rewardPrice(r) <= d().balance)[0].key); } catch (e) { e2 = e.message; } ok(!e2, `有捣蛋虫也能兑换 ${e2}`); }
 // 家庭榜：作业、连续天数只和上周的自己比；课堂比学了几天；课堂过关算进全家宝箱
 { const DAY = 864e5; const at = (day) => new Date(`${day}T10:00:00`).getTime(); const today = S.dayOf(); const ws = S.weekStart(today); const a = kid('戊'); const b = kid('己'); const c0 = S.kids().filter((k) => ![a, b].includes(k.id)); const most = () => Math.max(...c0.map((k) => S.familyBoard().find((r) => r.kid === k.id).classDays)); const row = (id) => S.familyBoard().find((r) => r.kid === id); const hw2 = (id, day) => S.addEvent({ type: 'task', key: 'hw_all', kid: id, sun: 0, label: '自测', ts: at(day), day }); const les = (id, o = {}) => S.addEvent({ type: 'lesson', kid: id, unit: '4a1', correct: 5, total: 5, sun: 4, ru: {}, wrong: [], ...o });
   const lw = S.addDays(ws, -7); hw2(a, lw); hw2(a, S.addDays(lw, 1)); hw2(a, today); hw2(b, today); // 甲上周写了头两天
