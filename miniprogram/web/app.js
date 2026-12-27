@@ -1594,12 +1594,14 @@ const LOBBY = [
   ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
   ['tale', 'tale/poster', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
   ['evo', 'evo/poster_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
-  ...(NO_SYNC || isDev ? [['dun', 'dun/poster', 'data-dun="1"', '新地下城（试玩）', '迷雾森林·林间小道']] : []), // 只在测试版有
+  ['dun', 'dun/poster', 'data-dun="1"', '新地下城', '剑客、格斗家、枪手，闯五个地方'],
 ];
+// 新地下城还在打磨（12-27 用户定）：孩子的版本看得到海报，点了只说「即将上新」；开发版、测试模式照常玩。要放给孩子玩时把这里改成 true
+const DUN_OPEN = NO_SYNC || isDev;
 // 排队：今天能玩、还没玩的 → 能玩的 → 还差一步的 → 今天玩完的（变淡）。最前面那张最大（2.33）
 export function lobbyOrder(d) {
   const rank = (p, k) => (p.done ? 3 : !p.ok ? 2 : playedToday(k, d) ? 1 : 0);
-  return LOBBY.filter((g) => shown(g[0], d)).map((g, i) => { const p = playState(g[0], d); return { g, p, r: rank(p, g[0]), i }; }).sort((a, b) => a.r - b.r || a.i - b.i);
+  return LOBBY.filter((g) => shown(g[0], d)).map((g, i) => { if (g[0] === 'dun' && !DUN_OPEN) return { g, p: { ok: true, text: '即将上新' }, r: 9, i }; const p = playState(g[0], d); return { g, p, r: rank(p, g[0]), i }; }).sort((a, b) => a.r - b.r || a.i - b.i);
 }
 // 能玩：海报上一个小标签；还差一步：标签自己是个按钮，点了直接带去做那一步（点海报照样能进去看看）
 function lobbyCard({ g: [k, img, attrs, name, sub], p }, big) {
@@ -3809,7 +3811,7 @@ $('#view').addEventListener('click', async (e) => {
   else if (b.dataset.sportsec) { if (b.dataset.sportsec === 'dg') near('dungeon'); go('sport', b.dataset.sportsec); }
   else if (b.dataset.dig) { sfx.tap(); openDigGame(render); }
   else if (b.dataset.tale) { sfx.tap(); openTaleGame(render); }
-  else if (b.dataset.dun) { sfx.tap(); openDunGame(render, { from: b }); }
+  else if (b.dataset.dun) { sfx.tap(); if (DUN_OPEN) openDunGame(render, { from: b }); else toast('新地下城即将上新，敬请期待', '', { key: 'dun' }); }
   else if (b.dataset.evo) { sfx.tap(); openEvoGame(render); }
   else if (b.dataset.raid) { sfx.tap(); openRaidGame(render, b); }
   else if (b.dataset.openworld) openWorld(b.dataset.openworld);
