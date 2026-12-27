@@ -2,6 +2,7 @@
 // 规则：页面文件只从「当前版本」的缓存里取，绝不混用新旧文件；
 // 发新版本时把 CACHE 的版本号加一，新版本会整体下载好后再一次性切换。
 // /api 请求不缓存。
+// 12-27 换版：新版装好以后先等着，页面闲下来（孩子没在玩、没开弹框）才叫它接管，接管后页面马上刷新（见 install 那一段和 app.js 最后）。
 
 const CACHE = 'garden-guard-v159';
 // 大文件（动作识别模型、音效、字体）单独放，平时不随版本号重新下载；这些文件改了才把这里的版本号加一
@@ -30,7 +31,13 @@ async function spritesSync() {
   }
   await c.put(MAN, res);
 }
-// 页面代码：安装时先存一份，离线时用
+// 必需的（12-27）：打开首页一定要用到的 38 个——页面、样式、图标、app.js 一路 import 进来的 30 个脚本。
+// 安装新版时这里有一个没存上，就不换版，接着用旧的（旧缓存不删）。app.js 多 import 了谁要加在这里，node scripts/test-offline.mjs 会查
+const MUST = [
+  './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  'js/app.js', 'js/data.js', 'js/emoji.js', 'js/store.js', 'js/art.js', 'js/sound.js', 'js/adventure.js', 'js/famfilter.js', 'js/battle.js', 'js/maps.js', 'js/chessrank.js', 'js/kit.js', 'js/loading.js', 'js/patch.js', 'js/traits.js', 'js/changelog.js', 'js/study.js', 'js/dungeon.js', 'js/monsters.js', 'js/dgcore.js', 'js/platform.js', 'js/wake.js', 'js/fx.js', 'js/bank.js', 'js/merge.mjs', 'js/gear.js', 'js/scene.js', 'js/feel.js', 'js/dgtile.js', 'js/foes.js',
+];
+// 页面代码：安装时先存一份，离线时用（上面必需的也都在里面）
 const CORE = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'js/app.js', 'js/data.js', 'js/store.js', 'js/merge.mjs', 'js/art.js', 'js/sound.js', 'js/learn/parent.js', 'js/learn/arena.js', 'js/learn/adv-run.js', 'js/learn/exercise.js', 'js/learn/pose.js', 'js/learn/cam.js', 'js/learn/camplay.js', 'js/learn/camsay.js', 'js/learn/camcoach.js', 'js/adventure.js', 'js/battle.js', 'js/maps.js', 'js/traits.js', 'js/learn/math4.js', 'js/study.js', 'js/gear.js', 'js/dgcore.js', 'js/dungeon.js', 'js/dgtile.js', 'js/learn/dgequip.js', 'js/kit.js', 'js/chessrank.js', 'js/bank.js', 'js/cls/bank-page.js', 'js/learn/chesscore.js', 'js/learn/chess.js', 'js/changelog.js', 'js/cls/coop.js', 'js/wake.js', 'js/scene.js', 'js/fx.js', 'js/platform.js', 'js/monsters.js', 'js/learn/lab.js', 'js/learn/lab-brew.js', 'js/emoji.js', 'js/learn/index.js', 'js/learn/util.js', 'js/learn/math1.js', 'js/learn/math2.js', 'js/learn/math3.js', 'js/learn/math5.js', 'js/learn/english.js', 'js/learn/chinese.js', 'js/learn/chinese-data.js', 'js/learn/chinese2.js', 'js/learn/phonics.js', 'js/learn/mathx.js', 'js/learn/qx.js', 'js/learn/sprint.js',
@@ -51,16 +58,13 @@ const CORE = [
   // 12-22 对战拆成几个文件；卡片详情、注册流程、几个弹框从 app.js 挪出来
   'js/learn/arena-mush.js', 'js/learn/arena-flower.js', 'js/learn/arena-moves.js', 'js/learn/arena-game.js', 'js/learn/arena-ultg.js', 'js/learn/arena-kids.js', 'js/learn/arena-foedraw.js', 'js/learn/arena-ult.js', 'js/learn/arena-skin.js', 'js/learn/arena-ultk.js', 'js/learn/arena-ultk2.js', 'js/learn/ult-info.js', 'js/learn/arena-cannon.js', 'js/learn/arena-pressure.js', 'js/learn/arena-pick.js', 'js/learn/arena-end.js', 'js/learn/card.js', 'js/learn/paper.js', 'js/learn/raid.js', 'js/learn/raid-game.js', 'js/learn/raid-ui.js', 'js/learn/raid-base.js', 'js/learn/raid-hub.js', 'js/learn/raid-map.js', 'js/learn/raid-spots.js', 'js/learn/raid-q.js', 'js/learn/raid-ask.js', 'js/learn/raid-calc.js', 'js/learn/raid-eco.js', 'js/learn/raid-pages.js', 'js/learn/raid-walk.js', 'js/learn/raid-art.js', 'js/learn/onboard.js', 'js/cls/pages.js',
 ];
+// 12-27 对齐到 js/sound.js 的 FILES（以前 41 个里 27 个早就不用了，在用的 sa/ 16 个反而不在）；改了 sound.js 的 FILES 这里跟着改，test-offline.mjs 会查。
+// 动作识别模型（vendor/mediapipe，15MB）不再每台设备都预先下：第一次打开运动打卡时下，下过就留在 ASSETS 里（下面 fetch 里 vendor/ 是「有就用缓存，没有就取了存」）
 const HEAVY = [
-  'vendor/mediapipe/vision_bundle.mjs',
-  'vendor/mediapipe/wasm/vision_wasm_internal.js',
-  'vendor/mediapipe/wasm/vision_wasm_internal.wasm',
-  'vendor/mediapipe/pose_landmarker_lite.task',
   'fonts/kuaile2.woff2',
-  ...['tap.mp3', 'wrong.mp3', 'confirm.mp3', 'drop.mp3', 'shoot1.mp3', 'shoot2.mp3', 'hit1.mp3', 'hit2.mp3', 'sun.mp3', 'coin.mp3', 'plant.mp3',
-    'win.mp3', 'levelup.mp3', 'fusion.mp3', 'lose.mp3', 'groan1.mp3', 'groan2.mp3', 'groan4.mp3', 'groan8.mp3', 'groan9.mp3', 'groan12.mp3',
-    'groan15.mp3', 'groan19.mp3', 'groan20.mp3', 'groan21.mp3', 'call1.mp3', 'call2.mp3', 'call3.mp3', 'boss16.mp3', 'boss17.mp3', 'boss18.mp3',
-    'bossroar1.mp3', 'bossroar2.mp3', 'chomp1.mp3', 'chomp2.mp3', 'zhurt1.mp3', 'zhurt2.mp3', 'zdie.mp3', 'pop1.mp3', 'pop2.mp3', 'bgm.mp3'].map((f) => `audio/${f}`),
+  ...['tap.mp3', 'wrong.mp3', 'confirm.mp3', 'drop.mp3', 'hit1.mp3', 'hit2.mp3', 'levelup.mp3', 'fusion.mp3', 'boss16.mp3', 'boss17.mp3', 'boss18.mp3', 'zhurt1.mp3', 'zhurt2.mp3',
+    'sa/shoot.mp3', 'sa/pop.mp3', 'sa/sun.mp3', 'sa/coin.mp3', 'sa/plant.mp3', 'sa/win.mp3', 'sa/lose.mp3', 'sa/groan.mp3', 'sa/bossroar.mp3', 'sa/chomp.mp3', 'sa/zdie.mp3',
+    'sa/fire.mp3', 'sa/ice.mp3', 'sa/thunder.mp3', 'sa/heal.mp3', 'sa/boom.mp3', 'bgm.mp3'].map((f) => `audio/${f}`),
 ];
 const isHeavy = (path) => /^\/(vendor|audio|fonts)\//.test(path);
 const NET_TIMEOUT = 4000;
@@ -70,13 +74,57 @@ const NET_TIMEOUT = 4000;
 // 这次不用装完 24MB：缺的文件第一次用到时再下；
 // 大文件单独缓存、慢慢补齐，不再挡着新版本上线。
 
+// 一个一个存（12-27）：以前用 cache.addAll，259 个里有一个超时就一个都存不上。现在同时取 6 个，取到一个存一个，返回没存上的。
+// 已经在缓存里的不再取（上次装到一半、下次接着装）
+async function fill(cache, list) {
+  const bad = []; let i = 0;
+  const worker = async () => {
+    while (i < list.length) {
+      const u = list[i++];
+      try {
+        if (await cache.match(u)) continue;
+        const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 30000); // 一个文件半分钟还没下完就算没存上，别把后面的都堵住
+        try {
+          const res = await fetch(new Request(u, { cache: 'no-cache' }), { signal: ctrl.signal });
+          if (!res.ok || res.status !== 200) throw new Error(String(res.status));
+          await cache.put(u, res);
+        } finally { clearTimeout(timer); }
+      } catch { bad.push(u); }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  return bad;
+}
+
+// 换版（12-27）：以前新版一装好就接管、删旧缓存，可页面在孩子玩的时候会推迟刷新——这段时间页面是旧代码，新点开的模块却是新的，对不上。
+// 现在装好以后先问一声开着的页面：有页面回「hold」（它会等孩子闲下来再发「skip」），就等着，旧版和旧缓存照常用；
+// 3 秒没有页面回（没有开着的页面、页面是不认识这句话的老版本、页面坏了）就和以前一样直接接管，不会卡在旧版。
+// 第一次安装（还没有旧版在管页面）也是直接接管。
+let onHold = null;
+self.addEventListener('message', (e) => {
+  const t = e.data && e.data.type;
+  if (t === 'skip') self.skipWaiting();
+  else if (t === 'hold' && onHold) onHold();
+});
+async function pageWillAsk() {
+  if (!self.registration.active) return false;
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (!pages.length) return false;
+  const answer = new Promise((ok) => { onHold = () => ok(true); setTimeout(() => ok(false), 3000); });
+  pages.forEach((p) => p.postMessage({ type: 'sw-waiting' }));
+  return answer;
+}
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'no-cache' }))))
-      .catch(() => {}) // 存不全也照样升级：联网时本来就走网络
-      .then(() => self.skipWaiting()),
-  );
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const bad = await fill(cache, CORE);
+    // 必需的没存全：这次安装算失败，浏览器接着用旧版（旧缓存还在），下次检查更新时再装
+    const lost = bad.filter((u) => MUST.includes(u));
+    if (lost.length) throw new Error(`必需的文件没存上：${lost.join(' ')}`);
+    // 其余的没存上不拦：接管以后在后台补（activate），补不上的第一次用到时再下
+    if (!(await pageWillAsk())) await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (e) => {
@@ -85,12 +133,14 @@ self.addEventListener('activate', (e) => {
       .then((keys) => Promise.all(keys.filter((k) => ![CACHE, ASSETS, IMG_CACHE, SPRITES].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
-  // 大文件在后台慢慢补齐（离线也能运动打卡），失败了下次再补，不影响使用
-  caches.open(ASSETS).then(async (c) => {
+  // 后台慢慢补齐：安装时没存上的页面代码，再是大文件（字体、音效）。失败了不影响使用，用到时再下
+  (async () => {
+    try { await fill(await caches.open(CACHE), CORE); } catch { /* 用到时再下 */ }
+    const c = await caches.open(ASSETS);
     for (const u of HEAVY) {
       try { if (!(await c.match(u))) await c.add(u); } catch { /* 下次再补 */ }
     }
-  });
+  })();
 });
 
 async function fromNetwork(req, cache) {
@@ -126,7 +176,7 @@ self.addEventListener('fetch', (e) => {
   // 打开页面（index.html）：网络优先，网络不通或 4 秒没响应再用缓存。
   // 脚本、样式（2026-12-12 夜，性能）：同一个版本里缓存优先——以前每次打开都要逐个问服务器约 60 个文件（没变也要等 304），
   // 慢网络上启动要好几秒。不会一直停在旧版：服务器发 sw.js 时把页面代码的指纹拼进 CACHE（server.js 的 codeVersion），
-  // 代码一变 sw.js 就变，浏览器装上新的 Service Worker、换一个新缓存、删掉旧的，页面自动刷新一次（app.js 的 controllerchange）
+  // 代码一变 sw.js 就变，浏览器装上新的 Service Worker、换一个新缓存，等页面闲下来接管、删掉旧的，页面自动刷新一次（app.js 的 controllerchange）
   const code = e.request.mode !== 'navigate' && /\.(m?js|css)$/.test(url.pathname);
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

@@ -37,6 +37,8 @@ grep -q "': '" miniprogram/next-list.js && no "还留着开发版的换图名单
 # 预览、上传都用压缩好的那一份（12-26：scripts/pack-mini.mjs，直接传仓库里的会多 200～450KB）
 [[ -d scripts/mini-test/node_modules/esbuild ]] || npm ci --prefix scripts/mini-test >/dev/null || no "压缩工具没装上：npm ci --prefix scripts/mini-test"
 P="$(mktemp -t gg-pack)"; MINI="$P.mini"; node scripts/pack-mini.mjs "$MINI" || no "小程序打包没过"
+# 网页版也是传压缩好的那一份（12-27：scripts/pack-web.mjs，真的发布时 deploy/upload.sh 会现做一份到 dist/public）；这里先看压不压得了、有没有超预算
+node scripts/pack-web.mjs --check || no "网页版压缩没过"
 "$CLI" preview --project "$MINI" --qr-format base64 --qr-output "$P.qr" --info-output "$P" >"$P.log" 2>&1 </dev/null || { tail -5 "$P.log"; no "小程序编译没过"; }
 node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1])).size.packages.filter((x)=>x.name!=="TOTAL");const b=s.filter((x)=>x.size>2097152);console.log("✓ 小程序包："+s.map((x)=>x.name.replace(/\//g,"")+" "+Math.round(x.size/1024)+"KB").join("，"));if(b.length){console.log("✗ 超过 2MB："+b.map((x)=>x.name));process.exit(1)}' "$P"
 same

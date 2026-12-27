@@ -28,3 +28,6 @@ deploy/.host
 public/_mock/
 dev-qr.png
 /--purged/
+
+# 网页版压缩好的那一份（scripts/pack-web.mjs），发布时现做
+dist/

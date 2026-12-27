@@ -3867,11 +3867,31 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   } else {
     // 第一次装上离线缓存时不用刷新；从旧版本换到新版本才刷新一次
     const hadController = !!navigator.serviceWorker.controller;
+    // 12-27 新版本装好以后先等着，不马上接管（sw.js 的 pageWillAsk）：它来问「sw-waiting」，这里先回「hold」，
+    // 等孩子不在运动关卡、没有弹窗时再发「skip」叫它接管——接管之前页面、缓存都还是旧的一整套，不会新旧混用
+    let waitingSw = null;
+    const askSkip = (sw) => {
+      const first = !waitingSw; waitingSw = sw;
+      const go = () => {
+        if (isBusy() || isParentOpen()) { setTimeout(go, 5000); return; }
+        try { waitingSw.postMessage({ type: 'skip' }); } catch { /* 这一版已经作废了，等下一版来问 */ }
+        waitingSw = null;
+      };
+      if (first) go();
+    };
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data?.type !== 'sw-waiting' || !e.source) return;
+      e.source.postMessage({ type: 'hold' });
+      askSkip(e.source);
+    });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      // 上次装好了还在等的（等的时候页面被刷新过）：接着叫它
+      if (reg.waiting && navigator.serviceWorker.controller) askSkip(reg.waiting);
       // 微信里页面常常一直开着不关：每次切回来都检查一下有没有新版本
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
-    // 新版本就绪：等孩子不在运动关卡、没有弹窗时自动刷新，避免新旧代码混用
+    // 新版本接管了：刷新一次（只刷一次）。平时是上面等闲下来才叫它接管的，这里马上就刷；
+    // 要是别的窗口叫它接管的、这边孩子正玩着，还是等不在运动关卡、没有弹窗时再刷
     let reloadPending = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (reloadPending || !hadController) return;
