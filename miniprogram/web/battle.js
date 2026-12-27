@@ -11,6 +11,7 @@ import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad
 import { PLANTS, ZTYPES, BATTLE, MAX_PLANT_LEVEL, UPGRADE_COST, SHARD_COST, STAR_POWER, AWAKEN, TALENT_LVS } from './data.js';
 import * as S from './store.js';
 import { plantSvg, plantVector, plantImgUrl, ztypeVector, PLANT_ART, seedSvg, sunSvg, cardSkill, gameIcon, isIcy, ICE_SLOW, uiIcon, starRow, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, setAwakeOf, bondIcon, isCharSkin, pill3, AWAKEN_IMG, AWAKEN2, FXF, fxFrame } from './art.js';
+import { enter } from './playtime.js';
 import { sfx, startMusic, stopMusic } from './sound.js';
 import { modal, toast, esc, confirmBox, openCard, openHow, howOnce, go as goTab } from './app.js';
 import { playState } from './today.js';
@@ -482,6 +483,7 @@ function openMapInfo(wd) {
 }
 
 export function openBattle({ join = null, onDone = null } = {}) {
+  if (!enter('battle')) { onDone?.(); return; }
   const d = S.derive();
   const st = S.battleStatus(d);
   // 草根日（每周一）：只能带普通、稀有卡，阳光 ×2（被邀请加入合作局不限）
@@ -501,7 +503,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
   // 已经「先记下」、在等爸妈确认的：照实说，想马上打就去课堂过关一组（today.js）
   const ps = playState('battle', d);
   const soloLock = st.left ? null : ps.wait ? { chip: `已记下 ${ps.wait} 件，等爸妈确认就能打`, cta: ps.quick ? '学一组，马上能打' : '看看记了什么', go: ps.quick || ps.go }
-    : ps.done ? { chip: '今天的对战打完了', cta: '明天再来', go: null }
+    : ps.done ? { chip: S.playOver(d) ? '今天的游戏时间用完了' : '今天的对战打完了', cta: '明天再来', go: null }
       : { chip: ps.text, cta: !d.todayEarnings.length ? '去完成任务' : '去写作业', go: ps.go };
   const coopLock = (cs) => (cs.left ? null : cs.code === 'test' ? { chip: '测试数据不能一起打', cta: '不能一起打', go: null }
     : cs.code === 'homework' ? { chip: '作业写完才能一起打', cta: '去写作业', go: 'tasks:study' }

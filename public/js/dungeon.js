@@ -90,7 +90,7 @@ export function dungeonHubHtml(d) {
     return k ? `<button class="dg-cf f${i}" data-dgteam="1"><span class="dg-cf-art">${plantArt(k, 58)}</span><small>${ROLE_SHORT[kindOf(k)]}</small></button>`
       : `<button class="dg-cf f${i} empty" data-dgteam="1"><span class="dg-cf-art">＋</span><small>带跟班</small></button>`;
   };
-  const rank = S.kids().map((k) => ({ k, w: S.derive(k.id).dg.towerWeek })).sort((a, b) => b.w - a.w);
+  const rank = S.rankKids().map((k) => ({ k, w: S.derive(k.id).dg.towerWeek })).sort((a, b) => b.w - a.w);
   const myRank = rank.findIndex((r) => r.k.id === S.currentKid()) + 1;
   const start = Math.floor(g.towerBest / 10) * 10 + 1;
   return `<div class="dg-hub v2">
