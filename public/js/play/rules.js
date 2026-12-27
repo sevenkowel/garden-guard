@@ -2,7 +2,7 @@
 //   全从记录里推（rdup 的 key）：mg:pick:<游戏> 想先解锁哪个、mg:pass 换局的那组题过关、mg:go:<游戏> 开了一局、mg:end:<游戏> 一关的结果（lv、win、score）、mg:open:<游戏> 打开了（只给勋章数数用）
 //   一组题：5 题对 3 题。课堂里过关的一组、每日复习也算；花园行动、擂台、口算不算
 import * as S from '../store.js';
-import { LESSON, MINI_SHOW } from '../data.js';
+import { LESSON } from '../data.js';
 import { isDev } from '../platform.js';
 
 export const DAY_MAX = 3; export const PRE_MAX = 1; // 一天最多几局；作业没写完前最多几局
@@ -44,9 +44,8 @@ export const GAMES = [
   { key: 'jungle', name: '斗兽棋', sub: '大吃小，鼠吃象', cat: 'chess', need: 1, per: 1, levels: 5, two: true },
 ];
 export const GAME = Object.fromEntries(GAMES.map((g) => [g.key, g]));
-// 摆不摆出来（12-28）：家长单独开、关过的听家长的；没动过的，默认名单里的、已经打开或正在解锁或玩过的都在
-const SHOW = new Set(MINI_SHOW);
-export function miniOn(k, p) { const set = S.settings(p.kid).miniSet[k]; return set != null ? !!set : SHOW.has(k) || S.derive(p.kid).testAll || p.real.has(k) || p.pick === k || (p.prog[k] || 0) > 0 || p.top[k] != null; }
+// 摆不摆出来（12-28）：默认全部摆出来，新加的也是；家长关掉的才没有，进度都留着（用户定）
+export const miniOn = (k, p) => S.settings(p.kid).miniSet[k] !== false;
 
 // 能玩到第几关：过了的下一关；写了 from 的，三年级以上从那一关开始就都开着
 export const topOf = (k, best = 0, grade = 0) => Math.min(GAME[k].levels, Math.max(best + 1, GAME[k].from && grade >= 3 ? GAME[k].from : 1));

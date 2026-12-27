@@ -530,16 +530,14 @@ export const DEFAULT_SETTINGS = {
   gameSun: 100, // 游戏里发的阳光按百分之几给（0～200）
   rankOff: false, // 这个孩子不参加排行榜
   playOff: {}, // 关掉的玩法：{ 玩法: true }，名单是 PLAYS
-  miniSet: {}, // 小游戏屋单独开、关过的：{ 游戏: true / false }，没写的按 MINI_SHOW
+  miniSet: {}, // 小游戏屋单独开、关过的：{ 游戏: true / false }，没写的就是开着（默认全摆出来）
   pinHash: null,
 };
 // 整屏游戏的名单（12-28）：计时、每天上限、玩法开关都用它。加新的整屏游戏：这里加一行，进游戏前过一下 playtime.js 的 enter()
 export const PLAYS = [
   { key: 'battle', name: '每日对战', pic: 'lobby/battle' }, { key: 'dig', name: '青青世界', pic: 'lobby/dig' }, { key: 'adventure', name: '冒险', pic: 'lobby/adv' }, { key: 'raid', name: '花园行动', pic: 'lobby/raid' },
-  { key: 'dungeon', name: '地下城', pic: 'lobby/dg' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster' }, { key: 'evo', name: '万象进化', pic: 'evo/poster' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' },
+  { key: 'dungeon', name: '地下城', pic: 'lobby/dg' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' },
 ];
-// 小游戏屋默认露出来的 12 个：动脑的 8 个 + 最经典的 4 个；别的由家长打开。已经解锁、玩过的一直在（play/rules.js 的 miniOn）
-export const MINI_SHOW = ['sudoku', 'box', 'bridge', 'pipe', 'xq', 'go', 'five', 'jungle', 'link', 'tank', 'pac', 'snake'];
 
 export const STARTER_GIFT = 20;
 export const GIFT_DAILY = 5; // 每天最多送出几颗种子

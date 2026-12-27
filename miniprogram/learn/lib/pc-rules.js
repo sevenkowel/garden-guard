@@ -1,6 +1,6 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 家长中心 · 规则：一个主题一页。每页先写现在是什么样，再改；看全家时改的是每个孩子，选了一个孩子就只改 TA 的
-import { PLAYS, WEEKDAYS, TEAM_GOAL, MINI_SHOW } from '../../web/data.js';
+import { PLAYS, WEEKDAYS, TEAM_GOAL } from '../../web/data.js';
 import { openStudyAt } from '../../web/study.js';
 import * as S from '../../web/store.js';
 import { toast, esc, miniRules } from '../../web/app.js';
@@ -44,19 +44,20 @@ ACT['cap-ok'] = () => { setupDone('cap'); sfx.confirm(); toast('好，定下来�
 
 // ---------- 玩哪些游戏 ----------
 let mini = null; const loadMini = () => { if (!mini) miniRules().then((m) => { mini = m; H.draw(); }).catch(() => toast('小游戏名单没加载出来，再点一次')); };
-const miniState = (k) => (scopeKid() || !many() ? mini.miniOn(k, mini.playState(scopeKid() || S.kids()[0]?.id)) : S.settings('').miniSet[k] ?? MINI_SHOW.includes(k));
+const miniState = (k) => mini.miniOn(k, { kid: scopeKid() });
+const miniSay = () => { const n = mini.GAMES.filter((g) => !miniState(g.key)).length; return n ? `关了 ${n} 个` : `${mini.GAMES.length} 个都开着`; };
 PAGE.r_plays = { title: '玩哪些游戏', draw() {
   const s = now(); loadMini();
   return `${scopeBar()}${card(PLAYS.map((p) => { const on = !s.playOff[p.key]; return `<div class="pa-row ${on ? '' : 'pa-dim'}"><span class="pa-post"><img src="/sprites/${p.pic}.webp" alt="" data-fill="cover" draggable="false"></span>${main(p.name, own('playOff', (v) => (v ? '关' : '开'), p.key))}${toggle('play', p.key, on, p.name)}</div>`; }).join(''))}
-    ${s.playOff.mini ? '' : card(link({ t: '小游戏屋里露出哪些', s: '先摆 12 个，动脑筋的多一些', v: mini ? `${mini.GAMES.filter((g) => miniState(g.key)).length} / ${mini.GAMES.length}` : '', go: 'r_mini' }))}
+    ${s.playOff.mini ? '' : card(link({ t: '小游戏屋里露出哪些', s: '默认全摆出来，想收哪个关哪个', v: mini ? miniSay() : '', go: 'r_mini' }))}
     ${note('关掉以后孩子的游戏大厅里就看不到它，进度、装备都留着，打开就接着玩')}`;
 } };
 CH.play = (k, on) => setEntry('playOff', k, !on);
 const CATS = [['mind', '动脑筋'], ['chess', '下棋'], ['act', '动作'], ['fun', '轻松玩']];
 PAGE.r_mini = { title: '小游戏屋里露出哪些', draw() {
   loadMini(); if (!mini) return note('正在拿名单'); const c = P.seg.mini || 'mind'; const n = (x) => mini.GAMES.filter((g) => g.cat === x && miniState(g.key)).length;
-  return `${scopeBar()}${seg('mini', CATS.map(([k, t]) => [k, `${t} ${n(k)}`]), c)}${card(mini.GAMES.filter((g) => g.cat === c).map((g) => { const on = miniState(g.key); return `<div class="pa-row ${on ? '' : 'pa-dim'}">${main(g.name, `${g.sub}${own('miniSet', (v) => (v == null ? '默认' : v ? '开' : '关'), g.key)}`)}${toggle('mini', g.key, on, g.name)}</div>`; }).join(''))}
-    ${note(`${scopeKid() || !many() ? '' : '孩子已经打开、玩过的游戏会一直在，除非你在这里点一下关掉。'}孩子还是要学习才能打开、换局数，这里只管摆不摆出来`)}`;
+  return `${scopeBar()}${seg('mini', CATS.map(([k, t]) => [k, `${t} ${n(k)}`]), c)}${card(mini.GAMES.filter((g) => g.cat === c).map((g) => { const on = miniState(g.key); return `<div class="pa-row ${on ? '' : 'pa-dim'}">${main(g.name, `${g.sub}${own('miniSet', (v) => (v === false ? '关' : '开'), g.key)}`)}${toggle('mini', g.key, on, g.name)}</div>`; }).join(''))}
+    ${note('默认全部摆出来。关掉哪个，孩子的小游戏屋里就看不到它，进度留着，打开又回来。孩子还是要学习才能解锁、换局数，这里只管摆不摆出来')}`;
 } };
 CH.mini = (k, on) => setEntry('miniSet', k, on);
 

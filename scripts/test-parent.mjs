@@ -28,9 +28,9 @@ for (const p of D.PLAYS) ok(S.logPlay(p.key, 60), `${p.name}能记`); ok(S.logPl
 // ---------- 玩法开关、小游戏 ----------
 S.setPlayOff('raid', true, A); ok(!S.isPlayOn('raid', A) && S.isPlayOn('raid', B) && S.isPlayOn('dig', A), '只关一个孩子的一样'); S.setPlayOff('raid', false, 'all'); ok(S.isPlayOn('raid', A), '全家打开，单独关的也打开');
 const st = () => R.playState(A); const shown = () => R.GAMES.filter((g) => R.miniOn(g.key, st())).length;
-ok(D.MINI_SHOW.every((k) => R.GAME[k]) && shown() === D.MINI_SHOW.length && shown() >= 10 && shown() <= 12, `默认露 10～12 个（${shown()}）`);
-ok(!R.miniOn('mush', st()), '蘑菇跑跑默认不露'); R.endGame('mush', { lv: 1, win: true, score: 5 }); ok(R.miniOn('mush', st()), '玩过的还在'); S.setMiniOn('mush', false, A); ok(!R.miniOn('mush', st()) && R.playState(A).best.mush === 1, '家长关掉就不露，进度还在'); S.setMiniOn('moto', true, 'all'); ok(R.miniOn('moto', st()), '家长打开');
-R.pickGame('gold'); ok(R.miniOn('gold', st()), '正在解锁的还在');
+ok(shown() === R.GAMES.length, `默认全摆出来（${shown()}）`);
+R.endGame('mush', { lv: 1, win: true, score: 5 }); S.setMiniOn('mush', false, A); ok(!R.miniOn('mush', st()) && shown() === R.GAMES.length - 1 && R.playState(A).best.mush === 1, '家长关掉就没有它，玩过的也一样，进度还在'); ok(R.miniOn('mush', R.playState(B)), '只给一个孩子关，弟弟那边还在');
+S.setMiniOn('mush', true, A); ok(R.miniOn('mush', st()) && R.playState(A).best.mush === 1, '打开又回来，进度没变'); S.setMiniOn('gold', false, 'all'); ok(!R.miniOn('gold', st()) && !R.miniOn('gold', R.playState(B)), '全家一起关'); S.setMiniOn('gold', true, 'all');
 
 // ---------- 阳光系数 ----------
 const bonus = () => S.derive().events.filter((e) => e.type === 'bonus' && e.kind === 'mg').at(-1)?.sun;

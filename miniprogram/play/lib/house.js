@@ -34,7 +34,7 @@ function posterOf(g, p, B) {
 // 21 张分几段：已经打开的排最前面，别的按玩法分
 const CATS = [['act', '动作'], ['fun', '轻松玩'], ['mind', '动脑筋'], ['chess', '下棋']];
 const groups = (p) => { const list = GAMES.filter((g) => miniOn(g.key, p)); const all = list.every((g) => p.open.has(g.key)); return [...(all ? [] : [['已经打开的', list.filter((g) => p.open.has(g.key))]]), ...CATS.map(([c, t]) => [t, list.filter((g) => g.cat === c && (all || !p.open.has(g.key)))])].filter((x) => x[1].length); };
-// 家长没打开的不摆出来，底下说一句还有几个（家长中心 → 规则 → 玩哪些游戏）
+// 家长关掉的不摆出来，底下说一句还有几个（家长中心 → 规则 → 玩哪些游戏）
 const hidden = (p) => { const n = GAMES.filter((g) => !miniOn(g.key, p)).length; return n ? `<p class="ph-more">还有 ${n} 个小游戏没摆出来，想玩可以请爸爸妈妈打开</p>` : ''; };
 function draw() {
   const p = playState(); const B = board(); const can = p.why === 'quiz'; const t = p.pick ? GAME[p.pick] : null; const some = p.open.size > 0;
