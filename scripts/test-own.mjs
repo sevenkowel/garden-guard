@@ -29,11 +29,11 @@ const shown = [...Object.values(ZTYPES).map((z) => z.name), ...SKINS.flatMap((s)
 for (const n of shown) if (n && (NAME.test(n) || n.includes('僵尸'))) bad.push(`名单里的「${n}」`);
 for (const b of BADGES) if (NAME.test(`${b.name}${b.desc}`)) bad.push(`勋章「${b.name}」`);
 // 五、换新图的登记（redraw.js）：写进名单的，两张图都要在；地址换得对
-for (const k of OWN_ART) for (const t of ['', '_b']) if (!fs.existsSync(`${ROOT}public/sprites/${k}_own${t}.webp`)) bad.push(`redraw.js 写了 ${k}，可是没有 ${k}_own${t}.webp`);
-OWN_ART.add('plants/zz').add('battle/zombie_zz');
+for (const k of OWN_ART) for (const t of k.startsWith('play/') ? [''] : ['', '_b']) if (!fs.existsSync(`${ROOT}public/sprites/${k}_own${t}.webp`)) bad.push(`redraw.js 写了 ${k}，可是没有 ${k}_own${t}.webp`);
+OWN_ART.add('plants/zz').add('battle/zombie_zz').add('play/zz');
 const same = (a, b) => { if (ownArt(a) !== b) bad.push(`换图地址不对：${a} → ${ownArt(a)}`); };
 same('/sprites/plants/zz.webp', '/sprites/plants/zz_own.webp'); same('/sprites/plants/zz_b.webp', '/sprites/plants/zz_own_b.webp'); same('zombie_zz_b', 'zombie_zz_own_b'); same('plants/zz', 'plants/zz_own');
-same('/sprites/plants/zz_own.webp', '/sprites/plants/zz_own.webp'); same('/sprites/plants/zzz.webp', '/sprites/plants/zzz.webp'); same('<b>x</b>', '<b>x</b>'); same(null, null);
+same('/sprites/play/zz.webp', '/sprites/play/zz_own.webp'); same('/sprites/play/zz_hero.webp', '/sprites/play/zz_hero.webp'); same('/sprites/plants/zz_own.webp', '/sprites/plants/zz_own.webp'); same('/sprites/plants/zzz.webp', '/sprites/plants/zzz.webp'); same('<b>x</b>', '<b>x</b>'); same(null, null);
 // 六、改了字的台词，旧录音不许放出来
 const { VOICE_OLD } = await import('../public/js/learn/voice-old.js'); const old = await oldVoices(); const now = new Set(old.map(([n]) => n));
 if ([...now].some((n) => !VOICE_OLD.has(n)) || [...VOICE_OLD].some((n) => n && !now.has(n))) bad.push('没重录的名单不对了：跑一次 node scripts/voice-old.mjs');
