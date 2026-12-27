@@ -49,3 +49,8 @@ for k, (cx, cy) in COVER.items():
     im = Image.open(f).convert('RGB').resize((480, 270), Image.LANCZOS); half = round(270 * min(cy, 1 - cy)); y = round(270 * cy); w = 345; x = min(max(round(480 * cx - w / 2), 0), 480 - w); out = os.path.join(SP, 'study/cover', f'q_{k}')
     im.crop((0, y - half, 480, y + half)).save(out + '.webp', quality=84, method=6); im.crop((x, 0, x + w, 270)).resize((230, 180), Image.LANCZOS).save(out + '_s.webp', quality=84, method=6); done += 1
 print('q_*.webp', done, '张封面，各带一张小方图')
+# 第 1 步「先猜一猜」不能把答案画出来：从原图里裁一块看不到答案的（左、上、宽，都是占整张的几分之几）→ q_<名字>_ask.webp，哪一节用写在 lessons.js 的 ASK
+#   勺子只露勺柄和杯子；鸡蛋只留清水那杯；月面不带脚印；油锅只留吓一跳的孩子，不带锅和锅盖
+for k, (x, y, w) in {'spoon': (.42, 0, .54), 'egg': (0, .335, .53), 'moon': (.45, .09, .55), 'fire': (0, .21, .42)}.items():
+    f = os.path.join(IN, f'cover_{k}.png')
+    if os.path.exists(f): im = Image.open(f).convert('RGB'); W, H = im.size; im.crop((round(x * W), round(y * H), round((x + w) * W), round(y * H + w * W / 2.12))).resize((480, 226), Image.LANCZOS).save(os.path.join(SP, 'study/cover', f'q_{k}_ask.webp'), quality=84, method=6)

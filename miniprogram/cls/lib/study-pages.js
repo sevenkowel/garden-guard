@@ -10,7 +10,7 @@ import { confetti } from '../../web/fx.js';
 import { podiumHtml } from '../../web/podium.js';
 import { withLoad } from '../../web/loading.js';
 import { progressOf } from '../../web/class-progress.js';
-import { LESSONS, CURIO, lessonsOf, lessonById, thumb } from '../../web/lessons.js';
+import { LESSONS, CURIO, lessonsOf, lessonById, thumb, askArt } from '../../web/lessons.js';
 import { playVoice } from '../../web/platform.js';
 
 import { fallbackQuiz, studyPos, learnedUnits, loadLearn, kidGrade, runQuiz, mixSet, canZh, zhSay, SAY_IMG, coverOf, coverHtml, owl } from '../../web/study.js';
@@ -98,7 +98,7 @@ export function openLessonPage(id, after, step = null) {
       after?.();
     } });
   };
-  return withLoad('study', () => require.async('./shell.js'), { title: l.name, imgs: () => [`/sprites/${l.art}.webp`] })
+  return withLoad('study', () => require.async('./shell.js'), { title: l.name, imgs: () => [`/sprites/${askArt(l)}.webp`] })
     .then(x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }))
     .catch(() => toast('没加载出来，看看网络再试一次'));
 }

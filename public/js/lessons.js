@@ -133,3 +133,6 @@ export const lessonById = (id) => [...LESSONS, ...CURIO].find((x) => x.id === id
 export const lessonsOf = (unit) => LESSONS.filter((x) => x.unit === unit);
 // 课堂列表里的小方图：专门画的封面（q_ 开头）另有一张取好景的，主角不会被裁掉（scripts/cls-words.py）
 export const thumb = (l) => `/sprites/${l.art}${l.art.includes('/q_') ? '_s' : ''}.webp`;
+// 第 1 步「先猜一猜」的画面：封面上看得到答案的，换一张看不到的（列表、大厅还是用封面）。地震是安全课，照旧。加新封面要对着题目看一眼
+const ASK = { spoon: 'q_spoon_ask', egg: 'q_egg_ask', foot: 'q_moon_ask', oilfire: 'q_fire_ask', e3b1: 'e_abc', e3b3: 'e_abc', e3b5: 'e_abc', e5b2: 'e_abc' };
+export const askArt = (l) => (ASK[l.id] ? 'study/cover/' + ASK[l.id] : l.art);

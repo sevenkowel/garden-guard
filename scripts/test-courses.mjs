@@ -2,7 +2,7 @@
 // 12-28 起五个年级都查：一个单元正好一节；一、二年级一句不超过 14 个字
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { LESSONS, CURIO } from '../public/js/lessons.js';
+import { LESSONS, CURIO, askArt, thumb } from '../public/js/lessons.js';
 import { unitsOf, unitById } from '../public/js/learn/units.js';
 import { voiceUrl } from '../public/js/learn/util.js';
 import { courseOf, challenge } from '../public/js/cls/courses.js';
@@ -99,7 +99,7 @@ function walk(info, c) {
   }
 }
 for (const l of all) {
-  file('/sprites/' + l.art + '.webp');
+  file('/sprites/' + l.art + '.webp'); file('/sprites/' + askArt(l) + '.webp'); file(thumb(l));
   const c = courseOf(l.id);
   if (l.unit !== 'curio') assert.equal(unitById(l.unit).subject, l.subj);
   if (!c && l.unit === 'curio') continue;

@@ -3,8 +3,9 @@
 import { tryModel } from './models.js';
 import { playBoard } from './boards.js';
 import { courseOf, shuffled } from './courses.js';
+import { askArt } from '../../web/lessons.js';
 
-const scene = K => `<img class="cw-scene" src="${K.img(K.L.art)}" data-fill="cover" alt="">`;
+const scene = (K, art = K.L.art) => `<img class="cw-scene" src="${K.img(art)}" data-fill="cover" alt="">`;
 export const speaker = (K, text, friend = false) => `<div class="cw-chat"><img src="${K.img(friend ? 'plants/' + K.me : 'study/owl_teacher_explain')}" alt=""><span>${K.esc(text)}</span></div>`;
 const replay = '<button class="cw-replay" data-l="listen">再听一遍</button>';
 
@@ -17,7 +18,7 @@ function plan2(info, c) {
   const STEPS = [
     K => {
       K.quiet = en; K.head('先想想 · 猜错也没关系', ask0);
-      const draw = () => K.ex(picOr(K) + (en ? `<div class="cl-two">${replay}<button class="cw-replay" data-l="read">看文字</button></div>${K.G.readMode ? speaker(K, c.audio) : ''}` : ''));
+      const draw = () => K.ex((c.pic ? picOr(K) : scene(K, askArt(L))) + (en ? `<div class="cl-two">${replay}<button class="cw-replay" data-l="read">看文字</button></div>${K.G.readMode ? speaker(K, c.audio) : ''}` : ''));
       draw();
       if (en) {
         if (!K.G.readMode) K.delay(() => K.voice(c.audio), 300);
