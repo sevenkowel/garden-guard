@@ -9,7 +9,7 @@
 //   难点中   手指能点到的范围小于 44×44（360 宽的窄屏放宽到 40）
 //   木框套   木框里面又有木框
 //   超出屏幕 右边超出屏幕
-//   要滚动   建档那几屏（.ob-page）一屏放不下；收藏大厅里的东西（.rm-o）被屋子切掉
+//   要滚动   建档那几屏（.ob-page）一屏放不下；收藏大厅里的东西（.rm-o）被屋子切掉；小节课（.cl-b）一屏放不下
 //   点击跑偏 按钮用 ::after 扩大的点击范围铺到了别处
 //   卡片挤   同一列里上下两张纸卡隔不到 6 像素，看着像粘在一起
 //   没对齐   弹框的叉和标题那一行不在一条线上
@@ -22,6 +22,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LESSONS, CURIO } from '../public/js/lessons.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -218,11 +219,17 @@ const OB_PAGES = {
 };
 Object.assign(PAGES, OB_PAGES);
 // 小节课（12-26）：每一步一页，les_<课>_<第几步>；后面加 w 是做错一次、d 是做到半路、s 是做对了出讲解（这三种点名才查）；les_<课>_end 是学完
-const LES = { '4a7': 5, e4a6: 5, c4a7: 5, fence: 5, field: 7, angle: 7, window: 7, river: 7, melon: 6 }; const LES_MORE = {};
-for (const [k, n] of Object.entries(LES)) {
+//   数字是一共几步、每步都拍；写成 [3, 4] 是只拍这几步。没列在这里的课也能点名拍：--shots les_c2b5_3（一共 250 多节，平常只查有代表性的）
+const LES = { '4a7': 5, e4a6: 5, c4a7: 5, fence: 5, field: 7, angle: 7, window: 7, river: 7, melon: 6,
+  ten: 6, pay: 6, ruler: 7, times: 6, walk: 7, cake: 7, hundred: 7, cut: 7, // 一、二、三、五年级的动手课
+  '1a5': [2, 3], e1a6: [1, 3], c1b5: [3, 5], '2b7': [3], e2b2: [3], c2a1: [3], '3b1': [3], '3b3': [3, 4], c3a9: [3], '5a5': [3], '5b7': [3], e5b4: [3], c5a9: [3, 5], snow: [3], ring: [3] }; const LES_MORE = {};
+for (const l of [...LESSONS, ...CURIO]) {
+  const k = l.id; const want = LES[k]; const n = typeof want === 'number' ? want : 5; const all = typeof want === 'number' ? null : want || [];
   const open = (i, more = '') => `const L=await import('/js/study.js');await L.loadLearn();const C=await import('/js/cls/shell.js');const Q=await C.openLesson('${k}',{step:${i}});await S(500);${more}`;
-  for (let i = 0; i < n; i++) { PAGES[`les_${k}_${i + 1}`] = open(i); for (const [c, h] of [['w', 'wrong'], ['d', 'demo'], ['s', 'solve']]) LES_MORE[`les_${k}_${i + 1}${c}`] = open(i, `Q.h.${h}?.();await S(900)`); }
-  PAGES[`les_${k}_end`] = open(n - 1, 'Q.K.next();await S(400)');
+  const tap = "const T=(k)=>document.querySelector('.cl [data-l=\"'+k+'\"]')?.click();";
+  const V = { w: `if(Q.h.bad){${tap}if(Q.h.pre)T(Q.h.pre());T(Q.h.bad())}else Q.h.wrong?.();`, d: `if(Q.h.keys){${tap}const a=Q.h.keys();for(const x of a.slice(0,Math.ceil(a.length/2)))T(x)}else Q.h.demo?.();`, s: `if(Q.h.keys){${tap}for(let r=0;r<9;r++){const more=Q.h.more?.();for(const x of Q.h.keys())T(x);await S(600);if(!more)break}}else Q.h.solve?.();` };
+  for (let i = 0; i < n; i++) { (all && !all.includes(i + 1) ? LES_MORE : PAGES)[`les_${k}_${i + 1}`] = open(i); for (const [c, h] of Object.entries(V)) LES_MORE[`les_${k}_${i + 1}${c}`] = open(i, `${h}await S(900)`); }
+  (all ? LES_MORE : PAGES)[`les_${k}_end`] = open(n - 1, 'Q.K.next();await S(400)');
 }
 Object.assign(PAGES, LES_MORE);
 // 家长中心：只给 Wiki 的「家长怎么用」配图，点名才跑（--shots pctoday pccards pczombie pcweek pctasks pcsettings），平常不查
@@ -322,6 +329,7 @@ function probe(minTap) {
 
   for (const e of top.querySelectorAll('.rm-o')) { const r = e.getBoundingClientRect(); const o = e.closest('.rm').getBoundingClientRect(); const d = Math.max(r.bottom - o.bottom, o.top - r.top, r.right - o.right, o.left - r.left); if (d > 1) add('要滚动', name(e), `被屋子切掉 ${Math.round(d)} 像素`, e.textContent); }
   for (const e of top.querySelectorAll('.ob-page')) if (e.scrollHeight > e.clientHeight + 1) add('要滚动', name(e), `多 ${e.scrollHeight - e.clientHeight} 像素`, e.textContent);
+  for (const e of top.querySelectorAll('.cl-b')) if (e.scrollHeight > e.clientHeight + 1) add('要滚动', name(e), `多 ${e.scrollHeight - e.clientHeight} 像素`, e.textContent);
 
   // 按钮：从中心往四边一格一格试，看手指能点到多大
   for (const b of top.querySelectorAll('button,[role=button],select,input')) {
