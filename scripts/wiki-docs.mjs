@@ -35,7 +35,7 @@ export function guide({ m, ROOT, OUT, has }) {
   const BAN = /^(land|bank)\/|二维码/; // 这些截图里有孩子的真名或二维码，不能放进来
   const copy = (from, to) => { try { fs.copyFileSync(from, `${OUT}shots/${to}`); return true; } catch { return false; } };
   const imgOf = (at) => (u) => {
-    if (u.startsWith('shot:')) { const k = u.slice(5); if (copy(`${T}ui/全解锁-${k}.jpg`, `ui_${k}.jpg`)) return { url: `@SH@ui_${k}.jpg` }; miss.push(`${at}：没有截图 ${u}`); return null; }
+    if (u.startsWith('shot:')) { const k = u.slice(5); if (['全解锁', '平常'].some((v) => copy(`${T}ui/${v}-${k}.jpg`, `ui_${k}.jpg`))) return { url: `@SH@ui_${k}.jpg` }; miss.push(`${at}：没有截图 ${u}`); return null; }
     if (u.startsWith('out:')) { const k = u.slice(4); if (BAN.test(k)) { miss.push(`${at}：不能用 ${u}`); return null; } const to = `out_${k.replace(/[/\\]/g, '_')}`; if (copy(T + k, to)) return { url: `@SH@${encodeURIComponent(to)}` }; miss.push(`${at}：没有 ${u}`); return null; }
     if (u.startsWith('doc:')) { const k = u.slice(4); const to = `doc_${k}`; if (copy(`${ROOT}docs/design/${k}`, to)) return { url: `@SH@${encodeURIComponent(to)}` }; miss.push(`${at}：没有 ${u}`); return null; }
     if (has.has(u)) return { url: `@SP@${u}` }; miss.push(`${at}：没有素材 ${u}`); return null;
