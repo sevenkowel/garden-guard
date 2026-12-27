@@ -396,7 +396,7 @@ export function shuffleWaves(waves) {
 export function runLevel(lv0, o = {}) {
   const lv = modeLevel(lv0, o.mode); const w = WORLDS.find((x) => x.key === lv.world); const pic = worldLook(w, o.mode).pic; const mp = mainPlant();
   const imgs = () => [advArt(pic, pic !== w.key && window.innerWidth > window.innerHeight ? 'wide' : 'tall'), `/sprites/adventure/house_${w.key}.webp`, ...[...lv.waves.map(([t]) => t), lv.boss?.look].filter(Boolean).flatMap((t) => [ztypeImgUrl(t), ztypeImgUrl(t, true)])];
-  return withLoad('adv', () => require.async('../learn/lib/adv-run.js'), { pic: plantSvg(mp, 148, false, S.skinOf(mp)), title: lv.name && lv.name.length <= 8 ? lv.name : '', imgs }).then((m) => m.runLevel(lv0, o), () => toast('没加载出来，看看网络再试一次'));
+  return withLoad('adv', () => require.async('../learn/lib/adv-run.js'), { pic: plantSvg(mp, 148, false, S.skinOf(mp)), title: lv.name && lv.name.length <= 8 ? lv.name : '', imgs }).then((m) => m.runLevel(lv0, o), () => null);
 }
 
 // ---------- 选出战植物 / 升级 ----------
@@ -441,7 +441,7 @@ export function openPlantPicker(onDone) {
       </div>
       <div class="pk4-tabs">${PICK_FAM.filter(([f]) => cnt(f)).map(([f, l]) => `<button class="${pickFam === f ? 'on' : ''}" data-pf="${f}" aria-label="${l}">${pill3(pickFam === f ? 'green' : 'cream')}${FAM_IC[f] ? gameIcon(FAM_IC[f], '', 24) : l}</button>`).join('')}</div>
       <div class="pk2-grid pk3-grid">${list.map((k) => cardTile(k, d, { cls: `ck-mini pk3-c ${k === cur ? 'sel' : ''}`, size: 44, noEl: true, attrs: `data-pick="${k}"`, badge: k === cur ? '出战中' : null })).join('')}</div>
-      ${sealed ? `<div class="pk2-note">还有 ${sealed} 张没翻开：去「收藏 → 我的伙伴」翻开就能出战</div>` : ''}`;
+      ${sealed ? `<div class="pk2-note">还有 ${sealed} 张没翻开：去温室的「我的伙伴」翻开就能出战</div>` : ''}`;
   };
   const m = modal(draw(), { wide: true, close: true, onClose: onDone, className: 'pk2-modal' });
   m.el.addEventListener('click', (e) => {

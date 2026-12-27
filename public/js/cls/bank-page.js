@@ -159,7 +159,7 @@ function openMoney(onChange, closeBank) {
   let y = 0; let way = 'keep'; const most = (m, d) => Math.min(m.left, Math.floor(d.balance / m.rate)); { const d = S.derive(); y = Math.min(5, most(S.moneyStatus(d), d)); }
   const draw = () => {
     const d = S.derive(); const m = S.moneyStatus(d); const max = most(m, d); y = Math.max(max > 0 ? 1 : 0, Math.min(max, y)); const cost = y * m.rate; const wait = d.couponsWaiting.filter((c) => c.money).reduce((a, c) => a + c.money, 0);
-    const why = !m.on ? '爸爸妈妈还没开' : d.shopLocked ? '先赶走草坪上的捣蛋虫' : !m.left ? '这周换满了，下周一再来' : !max ? `还差 ${m.rate - d.balance} 阳光` : ''; const g = m.goal;
+    const why = !m.on ? '爸爸妈妈还没开' : !m.left ? '这周换满了，下周一再来' : !max ? `还差 ${m.rate - d.balance} 阳光` : ''; const g = m.goal;
     return `<div class="bk mo">${bgs()}<div class="bk-in">
       <div class="bk-purse">${im('shop/cash_10', 'bk-cash', 'contain')}<div class="bk-pm"><small>我的零花钱</small><b>${m.purse}<span>元</span></b>${g ? `<span class="bk-bar"><i style="width:${Math.min(100, Math.round((m.purse / g.yuan) * 100))}%"></i></span>` : ''}<button class="bk-lk" data-goal="1">${g ? (m.purse >= g.yuan ? `够买${esc(g.label)}啦` : `想买${esc(g.label)}，还差 ${g.yuan - m.purse} 元`) : '定一个想买的'} ›</button></div>${m.purse ? '<button class="btn small sun" data-use="1">用掉</button>' : ''}</div>
       <div class="bk-tray"><div class="bk-tl"><div class="bk-heap">${pile(Math.min(21, y * 3), sunSvg(40))}</div>${im('ui/ob_stage', 'bk-plate')}<b>${cost} 阳光</b></div><span class="bk-arr">➜</span><div class="bk-tl"><div class="bk-heap">${pile(Math.min(21, y), im('icons/ui_coin_cny', 'bk-coin', 'contain'))}</div>${im('ui/ob_stage', 'bk-plate')}<b>${y} 元</b></div></div>

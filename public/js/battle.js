@@ -12,11 +12,12 @@ import * as S from './store.js';
 import { plantSvg, plantVector, plantImgUrl, ztypeVector, PLANT_ART, seedSvg, sunSvg, cardSkill, gameIcon, isIcy, ICE_SLOW, uiIcon, starRow, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, setAwakeOf, bondIcon, isCharSkin, pill3, AWAKEN_IMG, AWAKEN2, FXF, fxFrame } from './art.js';
 import { enter } from './playtime.js';
 import { sfx, startMusic, stopMusic } from './sound.js';
-import { modal, toast, esc, confirmBox, openCard, openHow, howOnce } from './app.js';
+import { modal, toast, esc, confirmBox, openCard, openHow, howOnce, go as goTab } from './app.js';
+import { playState } from './today.js';
 import { makeParticles } from './scene.js';
 import { cardTile, emptyCard, resultPanel, rqOf, qCard, patchHtml, patchOne } from './kit.js';
 import { deEmoji } from './emoji.js';
-import { startLoad } from './loading.js';
+import { startLoad, withLoad } from './loading.js';
 import { isMini } from './platform.js';
 const coopRun = (fn) => import('./cls/coop.js').then(fn).catch((e) => toast(`⚠️ ${e?.message || '没连上，再点一次'}`)); // 合作对战在分包里（12-26 主包减肥）
 import { BATTLE_MAPS, MAP_ORDER, DUAL, mapOf } from './maps.js';
@@ -498,9 +499,11 @@ export function openBattle({ join = null, onDone = null } = {}) {
   let mode = 'solo';
   let mateId = mates[0]?.id || '';
   // 打不了的原因：一句短话放在标签里；按钮直接带孩子去做
-  const soloLock = st.left ? null : !d.todayEarnings.length ? { chip: '先完成 1 个任务', cta: '去完成任务', go: 'tasks:today' }
-    : !d.gateOpen ? { chip: '作业写完再开 1 局', cta: '去写作业', go: 'tasks:study' }
-      : { chip: '今天的 2 局打完了', cta: '明天再来', go: null };
+  // 已经「先记下」、在等爸妈确认的：照实说，想马上打就去课堂过关一组（today.js）
+  const ps = playState('battle', d);
+  const soloLock = st.left ? null : ps.wait ? { chip: `已记下 ${ps.wait} 件，等爸妈确认就能打`, cta: ps.quick ? '学一组，马上能打' : '看看记了什么', go: ps.quick || ps.go }
+    : ps.done ? { chip: S.playOver(d) ? '今天的游戏时间用完了' : '今天的对战打完了', cta: '明天再来', go: null }
+      : { chip: ps.text, cta: !d.todayEarnings.length ? '去完成任务' : '去写作业', go: ps.go };
   const coopLock = (cs) => (cs.left ? null : cs.code === 'test' ? { chip: '测试数据不能一起打', cta: '不能一起打', go: null }
     : cs.code === 'homework' ? { chip: '作业写完才能一起打', cta: '去写作业', go: 'tasks:study' }
     : cs.code === 'mate' ? { chip: `等${S.kidName(mateId)}写完作业`, cta: '还不能一起打', go: null }
@@ -659,7 +662,6 @@ export function openBattle({ join = null, onDone = null } = {}) {
     // 第 19 轮：加成在战场图底部只放短标签；整句说明、最好成绩、这周的地图、怎么玩都收进标题旁的「?」
     const pk = (on, cls, ic, short, long) => (on ? { cls, ic, short, long } : null);
     const trial = awTrial(d);
-    const hard = Math.round((st.hard / (st.assist || 1) - 1) * 100);
     const perks = [
       pk(st.night && !join, 'night', 'moon', `夜袭 ×${BATTLE.nightMult}`, `夜袭局：奖励 ×${BATTLE.nightMult}`),
       pk(st.bonusPicks && !join, 'gift', 'gift', `多选 ${st.bonusPicks} 次`, `开局多选 ${st.bonusPicks} 次`),
@@ -667,8 +669,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
       pk(trial && !coop && !join, 'gift', 'spark', `今日觉醒 ${PLANTS[trial]?.name}`, `今天体验觉醒：带上${PLANTS[trial]?.name}，这局它就是觉醒的，能放大招`),
       pk(st.quizDone && !join, 'quiz', 'book', '答题 +1', '答题全对：开局多选 +1'),
       pk(homeHearts, 'heart', 'shield', `家 +${homeHearts} 心`, `家多 ${homeHearts} 颗心`),
-      pk(st.bad && !coop && !join, 'warn', 'zombie', `怪物 +${hard}%`, `怪物血量 +${hard}%`),
-      pk(st.assist < 1 && !coop && !join, 'assist', 'plants', `怪物 -${Math.round((1 - st.assist) * 100)}%`, `助力：怪物血量 -${Math.round((1 - st.assist) * 100)}%`),
+      pk(st.assist < 1 && !coop && !join, 'assist', 'plants', '怪物好打一点', '助力：最近几局有点难，怪物的血会少一些'),
     ].filter(Boolean);
     lastPerks = perks; lastTogether = coop || !!join;
     const TAG_PILL = { night: 'yellow', grass: 'green', assist: 'green' };
@@ -714,7 +715,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
     if (b.dataset.day) { sfx.tap(); openMapInfo(Number(b.dataset.day)); return; }
     if (b.dataset.a === 'up') { openUpgradeList(redraw); return; }
     if (b.dataset.a === 'help') { sfx.tap(); openHelp(); return; }
-    if (b.dataset.a === 'cskin') { sfx.tap(); import('./learn/cannon.js').then((x) => x.openCannonSkins(redraw), () => toast('没加载出来，看看网络再试一次')); return; }
+    if (b.dataset.a === 'cskin') { sfx.tap(); withLoad('battle', () => import('./learn/cannon.js'), { quiet: true }).then((x) => x.openCannonSkins(redraw), () => null); return; }
     if (b.dataset.a === 'bonds') { sfx.tap(); openBondList(deck); return; }
     if (b.dataset.a === 'quiz') { sfx.tap(); openBattleQuiz((r) => { if (r.correct >= 3) { m.close(); openBattle({ join, onDone }); } }); return; }
     if (b.dataset.a === 'pick') { sfx.tap(); openPicker(); return; }
@@ -726,7 +727,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
     if (b.dataset.a === 'lock') {
       const go = curLock()?.go;
       m.close();
-      if (go) document.querySelector(`#tabbar [data-tab="${go}"]`)?.click();
+      if (go) goTab(go); // 以前去点底栏的按钮，「tasks:today」这种带子页的找不到按钮，点了没反应
       return;
     }
     const start = (r, link) => runBattle({ deck, st, coop: coopInfo(r, link) });
@@ -768,6 +769,6 @@ export function awTrial(d = S.derive()) {
 export function runBattle(opts) {
   // 单人局的加载页由出战页开（要等战场摆好才关掉出战页）；一起守、试放大招从这里开
   const ld = opts.progress ? null : startLoad('battle', { pic: plantArt(opts.deck[0], 148), ...(opts.demo ? { sub: opts.sample ? '试穿新衣' : '看它放大招' } : {}) }); if (ld) opts.progress = ld.set;
-  const r = import('./learn/arena.js').then((m) => { opts.progress?.(0.3); return m.runBattle(opts); }, () => toast('对战没加载出来，看看网络再试一次'));
+  const r = withLoad('battle', () => import('./learn/arena.js'), { quiet: true }).then((m) => { opts.progress?.(0.3); return m.runBattle(opts); }, () => undefined);
   if (ld) r.then((x) => x?.ready).finally(() => ld.done()); return r;
 }

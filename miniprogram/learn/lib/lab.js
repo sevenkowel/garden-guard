@@ -6,7 +6,7 @@ import { document } from '../../dom/globals.js';
 //   墙边四样东西是配方 / 秘境 / 双生 / 闪光（各开一页），下面是植物盘，点一张卡就跳上底座，再点一下拿回来
 //   放好先看冷 / 暖 / 很烫（「正好是配方」和「差一株」都是很烫，开锅才知道）；开锅的过程和结果弹框在 lab-brew.js
 //   配方书里没有的配方 → 弹「发现新配方」，点了才花种子；隐藏植物 → 花种子直接长出来；都不是 → 花掉种子，一半变成万能碎片
-// 第三期（2026-12-11）：有了第一批隐藏植物后多一座底座（第二批秘境要三株）；已经有的植物能再融合一次碰闪光
+// 第三期（2026-12-11）：有了第一批隐藏植物后多一座底座（第二批秘境要三株）；已经有的植物再融合几次能变闪光
 import * as S from '../../web/store.js';
 import { PLANTS, FUSIONS, HIDDEN_PLANTS, SEED_TYPES, CATEGORIES, LAB, AWAKEN, GIFT_DAILY } from '../../web/data.js';
 import { plantSvg, plantImgUrl, seedSvg, sunSvg, uiIcon, rarityTag, PLANT_ART, pill3 } from '../../web/art.js';
@@ -396,7 +396,7 @@ function openDuo(key, rerender) {
   });
 }
 
-// ---------- 魔法书 · 闪光（第三期）：已经有的融合植物 / 隐藏植物再融合一次，有机会变闪光 ----------
+// ---------- 魔法书 · 闪光（第三期）：已经有的融合植物 / 隐藏植物再融合满 LAB.shiny.need 次就变闪光（2.33 起不靠运气） ----------
 let shinyLimit = 24;
 // 滑到底自动加载下一批（2026-12-13，和卡册一样，以前点「再看 N 个」）：app.js 的 autoMore 调这里，返回新卡要接到哪个格子里
 export function labMore(kind) {
@@ -407,7 +407,7 @@ export function labMore(kind) {
 const shinyArt = (k, size, on) => (on ? `<span class="lab-shart">${img('fx_shiny_aura', 'lab-shaura')}${plantSvg(k, size)}${img('fx_shiny_sparkles', 'lab-shspark')}</span>` : plantSvg(k, size));
 const canShiny = (d, k) => owned(d, k) && !!S.shinyCost(k);
 const shinyBtn = (d, k) => (d.lab.shiny.has(k) ? stamp('shiny', '已经有闪光版了')
-  : `<button class="btn big block lab-shinybtn" data-shinygo="1">${img('fx_shiny_sparkles', 'lab-shbtnimg')} 再融合一次，试试闪光</button>`);
+  : `<button class="btn big block lab-shinybtn" data-shinygo="1">${img('fx_shiny_sparkles', 'lab-shbtnimg')} 再融合，攒闪光</button>`);
 function shinyHtml(d) {
   const list = Object.keys(PLANTS).filter((k) => canShiny(d, k));
   const on = list.filter((k) => d.lab.shiny.has(k));
@@ -415,11 +415,11 @@ function shinyHtml(d) {
   const shown = [...on, ...rest];
   const card = (k) => {
     const sh = d.lab.shiny.has(k); const miss = d.lab.shinyMiss[k] || 0;
-    return labCard({ attr: `data-shiny="${k}"`, cls: sh ? 'on shiny' : 'plain', f: sh ? 'cq_shiny' : 'cq_lock', art: plantSvg(k, 64), over: '', name: esc(cardName(PLANTS[k].name)), sub: sh ? '对战伤害 +5%' : miss ? `试过 ${miss} 次` : '还没试过' });
+    return labCard({ attr: `data-shiny="${k}"`, cls: sh ? 'on shiny' : 'plain', f: sh ? 'cq_shiny' : 'cq_lock', art: plantSvg(k, 64), over: '', name: esc(cardName(PLANTS[k].name)), sub: sh ? '对战伤害 +5%' : `${miss} / ${LAB.shiny.need} 次` });
   };
   return `<div class="lab-list">
     <div class="lab-hintro ban">${labBan('shiny', `闪光 ${on.length}/${list.length}`, on.length, list.length)}
-      <small>已经有的融合植物、隐藏植物，再融合一次有 ${Math.round(LAB.shiny.chance * 100)}% 的机会变闪光 · 连着 ${LAB.shiny.pity} 次没出，下一次一定出</small></div>
+      <small>已经有的融合植物、隐藏植物，再融合满 ${LAB.shiny.need} 次就变闪光</small></div>
     ${list.length ? `<div class="lab-hgrid ${list.length < 3 ? 'few' : ''}">${shown.slice(0, shinyLimit).map(card).join('')}</div>` : '<div class="lab-empty v2"><span>还没有融合植物<small>先去配方书融合一株</small></span></div>'}
     ${shown.length > shinyLimit ? `<div class="more-btn more-auto" data-more="shiny">往下滑，还有 ${shown.length - shinyLimit} 株</div>` : ''}</div>`;
 }
@@ -429,13 +429,13 @@ function openShiny(key, rerender) {
     const d = S.derive();
     const sh = d.lab.shiny.has(key);
     const cost = S.shinyCost(key);
-    const miss = d.lab.shinyMiss[key] || 0; const left = LAB.shiny.pity - miss;
+    const miss = d.lab.shinyMiss[key] || 0; const left = LAB.shiny.need - miss;
     const ok = Object.entries(cost).every(([k, n]) => (d.seeds[k] || 0) >= n);
     m.el.innerHTML = `${sh ? luxShiny(key, `闪光${PLANTS[key].name}`) : `${stageHero(PLANTS[key].rarity, shinyArt(key, 120, false), 'shiny')}${nameRow(PLANTS[key].name)}`}
       ${sh ? `<p class="lab-hdesc">身上一直闪闪发光，对战里伤害 +5%</p>${stamp('shiny', '已经有闪光版了')}` : `
-      <p class="lab-hdesc">再融合一次，有 ${Math.round(LAB.shiny.chance * 100)}% 的机会长出闪光版（对战伤害 +5%）。没出：花掉的一半变万能碎片</p>
+      <p class="lab-hdesc">满 ${LAB.shiny.need} 次就长出闪光版，对战伤害 +5%<br>没满的时候，每次都给万能碎片</p>
       ${jarCost(cost, d)}
-      <small class="lab-shpity">${left <= 0 ? '下一次一定闪光！' : `已经试了 ${miss} 次 · 再没出 ${left} 次，下一次一定闪光`}</small>
+      <small class="lab-shpity">${left <= 1 ? '这一次就闪光！' : `已经融合 ${miss} 次，再融合 ${left} 次就闪光`}</small>
       <button class="btn big block sun" data-shinytry="1" ${ok ? '' : 'disabled'}>${ok ? `${uiIcon('flask', 20)} 再融合一次` : '种子不够，多做任务攒一攒'}</button>`}`;
   };
   draw();
@@ -445,7 +445,7 @@ function openShiny(key, rerender) {
     m.close(); shinyGo(key, rerender);
   });
 }
-// 再融合一次碰闪光：成不成都开一次锅，没出就告诉孩子花了多少、还差几次一定出
+// 再融合一次：每次都开一次锅，没满就告诉孩子花了多少、还差几次
 function shinyGo(key, rerender) {
   const cost = S.shinyCost(key); let ev;
   try { ev = S.fuseShiny(key); } catch (err) { toast(`⚠️ ${esc(err.message)}`); return; }
@@ -453,10 +453,10 @@ function shinyGo(key, rerender) {
   if (ev.shiny) {
     playReveal({ ks, key, kind: 'shiny', name: `闪光${PLANTS[key].name}`, desc: '身上一直闪闪发光，对战里伤害 +5%', title: '闪光变异！', cost, book: ['闪光', `${d.lab.shiny.size} 株`] }, rerender); return;
   }
-  const left = LAB.shiny.pity - (d.lab.shinyMiss[key] || 0); const lack = lackOf(cost, d);
+  const left = LAB.shiny.need - (d.lab.shinyMiss[key] || 0); const lack = lackOf(cost, d);
   brew({ ks }).then(() => {
     rerender();
-    showResult({ kind: 'miss', art: `${plantSvg(key, 110)}`, title: '这次没闪光', left: ['花掉了', seedsMinus(cost)], right: ['拿到了', wildPlus(ev.wild)], say: left <= 0 ? '下一次一定闪光！' : `再没出 ${left} 次，下一次一定闪光`, sub: `${esc(PLANTS[key].name)}还在，没有丢`,
+    showResult({ kind: 'miss', art: `${plantSvg(key, 110)}`, title: `离闪光更近了 ${LAB.shiny.need - left} / ${LAB.shiny.need}`, left: ['花掉了', seedsMinus(cost)], right: ['拿到了', wildPlus(ev.wild)], say: left <= 1 ? '下一次就闪光！' : `再融合 ${left} 次就闪光`, sub: `${esc(PLANTS[key].name)}还在，没有丢`,
       btns: [['先不试了'], lack.length ? ['去攒种子', () => toSeeds(lack[0][0]), true] : ['再来一次', () => shinyGo(key, rerender), true]] });
   });
 }
@@ -576,7 +576,7 @@ function foundBox(r, ev, rerender) {
 function ownBox(key, fresh, rerender) {
   const d = S.derive(); const sh = canShiny(d, key) && !d.lab.shiny.has(key);
   showResult({ kind: 'own', stage: CARD_OF[PLANTS[key].rarity] || 'n', art: plantSvg(key, 120), title: esc(PLANTS[key].name), left: ['花掉了', '没花种子'], right: fresh ? bookNow() : ['你已经', '有它了'],
-    say: fresh ? '配方对了！不过你已经有它了' : '', sub: sh ? '再融合一次，有机会变成闪光版' : '', btns: [['换一株', () => { benchB = null; benchC = null; rerender(); }], sh ? ['试试闪光', () => openShiny(key, rerender), true] : ['看看它', () => openCard(key), true]] });
+    say: fresh ? '配方对了！不过你已经有它了' : '', sub: sh ? '再融合几次，能变成闪光版' : '', btns: [['换一株', () => { benchB = null; benchC = null; rerender(); }], sh ? ['去攒闪光', () => openShiny(key, rerender), true] : ['看看它', () => openCard(key), true]] });
 }
 // 没成功：哪几株放对了、还缺哪个家族的。keep 留在台上的，fam 植物盘翻到哪一家
 function clueOf(ks, d) {

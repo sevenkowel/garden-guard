@@ -50,7 +50,7 @@ const obWelcome = (sub) => `<div class="ob-hero"><img class="ob-welcome" src="/s
 
 const OB_STARTERS = ['pea', 'nut', 'sunflower', 'broom', 'star'];
 
-const OB_GRADES = ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级', '初一', '初二', '初三'];
+const OB_GRADES = ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级']; // 课只做到五年级：初中的去掉了（选了课堂会一直关着），六年级说清先按五年级的来（2.30）
 const PACT_PAGES = ['赚阳光', '赶捣蛋虫', '说实话和商量'];
 
 // 第 1 屏：起名字、选伙伴
@@ -70,6 +70,7 @@ const obWhoHtml = (p) => `<div class="ob-card ob-page">
     <div class="ob-gender">${[['boy', '男孩'], ['girl', '女孩']].map(([g, l]) => `<button type="button" data-g="${g}" class="ob-g ${p.gender === g ? 'on' : ''}"><img src="/sprites/ui/ob_${g}.webp" alt="" draggable="false"><span>${l}</span></button>`).join('')}</div>
     <div class="ob-lb">我上<small>课堂会按年级出题</small></div>
     <div class="ob-grades">${OB_GRADES.map((g) => `<button type="button" data-grade="${g}" class="ob-gr ${p.grade === g ? 'on' : ''}">${g}</button>`).join('')}</div>
+    <div class="ob-gr6" ${p.grade === '六年级' ? '' : 'hidden'}>六年级的课还在做，先按五年级的来</div>
     <div class="ob-lb">生日<small>可以不填</small></div>
     <label class="ob-bday ${p.birthday ? 'has' : ''}">${uiIcon('calendar', 26)}<span class="ob-bday-t">${p.birthday || '选一下日期'}</span><i class="ob-bday-go">›</i><input id="f-bday" class="ob-date" type="date" value="${esc(p.birthday || '')}" max="${new Date().toISOString().slice(0, 10)}" aria-label="生日"></label>
     <div class="ob-mid"></div>
@@ -151,7 +152,7 @@ export async function onboarding({ trial = false } = {}) {
   function drawWho() {
     show(obWhoHtml(draft), 1, () => go('name'));
     pickOne('.ob-gender', '.ob-g', 'g', 'on', (g) => { draft.gender = g; });
-    pickOne('.ob-grades', '.ob-gr', 'grade', 'on', (g) => { draft.grade = g; });
+    pickOne('.ob-grades', '.ob-gr', 'grade', 'on', (g) => { draft.grade = g; $('.ob-gr6').hidden = g !== '六年级'; });
     $('#f-bday').addEventListener('change', () => {
       draft.birthday = $('#f-bday').value;
       $('.ob-bday').classList.toggle('has', !!draft.birthday);
@@ -210,7 +211,7 @@ export async function onboarding({ trial = false } = {}) {
     show(`<div class="ob-mid"><div class="ob-sealed">${pactHtml('<h3>约定好了！</h3>', `<div class="ob-vow">${esc(draft.nickname)}和爸爸妈妈<br>说到做到</div>`, true)}</div></div>`, 3);
     sfx.tap();
     await new Promise((r) => setTimeout(r, 1200));
-    if (trial) { toast('走完了，档案没有改动'); render(); return; }
+    if (trial) { toast('走完了，什么都没改动'); render(); return; }
     // 首次创建用最低优先级：PC 上已有的档案和密码会胜出
     S.setSettings({ pinHash }, { weak: true });
     S.setProfile({ ...draft, agreedRules: { values: ruleValues(S.currentKid()), at: Date.now() } }, { weak: true });

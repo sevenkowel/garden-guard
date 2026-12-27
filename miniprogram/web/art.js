@@ -1056,7 +1056,7 @@ export const ztypeImgUrl = (t, b = false) => { const u = ztypeUrlA(t); return ow
 const ztypeUrlA = (t) => (ZTYPES[t]?.mode ? `/sprites/zombies/mon_${t}_a.webp` : ADV_BOSS2[t] ? `/sprites/zombies/boss_${t}_a.webp` : BATTLE_Z.has(t) ? `/sprites/battle/zombie_${t}.webp` : Z_IMG_TYPES.has(t) ? `/sprites/zombies/zombie_${t}.webp` : Z_IMG_BOSSES.has(t) ? `/sprites/zombies/boss_${t}.webp` : null);
 const bossLook = (tier, look) => look || { small: 'nightcap', mid: 'phone', big: 'king' }[tier] || 'nightcap';
 const bossImgUrl = (tier, look) => { const k = bossLook(tier, look); return WEEK_BOSS_IMG.has(k) ? ownArt(`/sprites/zombies/boss_${k}.webp`) : null; };
-const habitImgUrl = (key) => (HABIT_IMG.has(key) ? ownArt(`/sprites/zombies/habit_${key}.webp`) : null);
+const habitImgUrl = (key) => (key === 'talk' ? '/sprites/ui/wh_envelope.webp' : HABIT_IMG.has(key) ? ownArt(`/sprites/zombies/habit_${key}.webp`) : null);
 const zImgTag = (url, size, boss) => `<img class="zombie-svg zombie-img${boss ? ' boss' : ''}" src="${url}" width="${size}" height="${size}" alt="" draggable="false">`;
 
 export function ztypeSvg(type, size = 80) {

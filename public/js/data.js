@@ -189,13 +189,14 @@ export const HABIT_SUN = 2;
 export const WISH_MAX = 3;
 
 // 每周 Boss：每周一（或这周第一次打开时）自己挑一个，从挑的那天开始算
-// sport：运动关卡（开合跳 / 深蹲）和户外活动都算；heal：家长每记一只捣蛋虫，Boss 回血要多运动 1 次
+// sport：运动关卡（开合跳 / 深蹲）和户外活动都算；heal：以前家长每记一只捣蛋虫，它要多运动 1 次；2.33 起不回血了，BOSS_HEAL_END 之前那几周照旧算，免得老成绩变样
+export const BOSS_HEAL_END = '2026-12-28';
 // 2026 圣诞限定（12-19）：活动这几天里，作业全写完或今日计划达成的那天得 1 只圣诞袜，集齐 need 只解锁 plant（store.js 的 xmas）
 export const XMAS = { from: '2026-12-20', to: '2026-12-26', need: 3, plant: 'peace_apple' };
 export const BOSSES = [
   { key: 'small', name: '瞌睡大王', hw: 4, sport: 0, sun: 20, plant: 'cherry', desc: '作业全部写完 4 天' },
   { key: 'mid', name: '手机大王', hw: 5, sport: 3, sun: 40, plant: 'corn', desc: '作业全部写完 5 天 + 运动 3 次' },
-  { key: 'big', name: '捣蛋大王', hw: 5, sport: 5, sun: 70, plant: 'dragon', heal: true, desc: '作业全部写完 5 天 + 运动 5 次，每只捣蛋虫让它回血（多运动 1 次）' },
+  { key: 'big', name: '捣蛋大王', hw: 5, sport: 5, sun: 70, plant: 'dragon', heal: true, desc: '作业全部写完 5 天 + 运动 5 次' },
 ];
 
 // 运动关卡：摄像头计数，打完一波自动发阳光
@@ -238,6 +239,9 @@ export const ZOMBIES = [
   { key: 'violence', label: '打人、骂人、摔东西', zombie: '暴躁捣蛋虫', sun: 20, redeem: '冷静下来后真诚道歉' },
   { key: 'talk_back', label: '顶嘴发脾气', zombie: '吵闹捣蛋虫', sun: 10, redeem: '平静下来后好好说一遍' },
 ];
+
+// 悄悄话里「只是想说说」（2.30）：不是捣蛋虫、不扣阳光、没有赶走办法，记成 whisper 事件
+export const TALK = { key: 'talk', label: '只是想说说' };
 
 export const ZOMBIE_DAYS = 3; // 捣蛋虫几天后自动离开（离开后拿不回阳光）
 
@@ -471,7 +475,7 @@ export const LAB = { insp: 1, inspDaily: 3, hintCost: 5, hiddenHint: 8, swapRate
   mystery: { insp: 5, wild: 10 },
   // 闪光变异（2026-12-11，第三期）：已经有的融合植物 / 隐藏植物再融合一次（照常花种子），chance 的机会长出闪光版；
   // 没出就和试错一样，一半种子变万能碎片；同一株连着 pity 次没出，下一次一定出。闪光版对战里伤害 ×dmg
-  shiny: { chance: 0.1, pity: 9, dmg: 1.05 } };
+  shiny: { need: 6, dmg: 1.05 } };
 // 一株植物属于哪一类种子（按身体）：坩埚试组合时花这两类种子
 export const BODY_SEED = { pea: 'pea', nut: 'nut', flower: 'sunflower', mushroom: 'broom', star: 'star', spring: 'nut', rocket: 'pea', corn: 'sunflower', dragon: 'nut', cherry: 'pea' };
 // 刚开始就知道的配方：5 株基础植物两两组合（看名字就猜得到），别的要自己试出来
@@ -1339,7 +1343,6 @@ export const BATTLE = {
   sunPerWave: 1, winSun: 5, nightMult: 1.5, winSeeds: 2,
   shardPerWave: 1, winShards: 5, // 碎片：每守住 1 波 1 片，通关再 +5；平分给这局种下的植物
   bonusPicksMax: 3, // 开局加成：今天做了几类任务，开局多选几次（最多 3）
-  zombieHard: 0.1, zombieHardMax: 4, // 家长今天记的每只坏习惯捣蛋虫让对战怪物血量 +10%（最多算 4 只）
   // 兄弟合作：每天单独 1 局（两人都写完作业才能开），不占自己的 2 局；家多 1 颗心，Boss 血量 ×1.8（两边一起打），通关每人多 5 阳光
   coopPerDay: 1, coopHearts: 1, coopBossHp: 1.8, coopWinSun: 5, coopGifts: 2,
   tierHp: 0.1, tierMax: 15, // 挑战等级（store.js 的 battleTier）：每级怪物血量 +10%，最多 15 级（12-17：看最近 15 局，以前 10 局 / 10 级）

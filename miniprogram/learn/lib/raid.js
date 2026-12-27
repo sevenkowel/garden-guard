@@ -6,6 +6,7 @@ import { document } from '../../dom/globals.js';
 //   第二版（12-22）：特勤处 / 武器 / 行动榜（raid-hub.js，规则在 raid-base.js）、每局 3 张契约、两张图；每天前 3 局算数，之后是练习局
 //   12-22 总方案：行动币、三档难度、配装、部门任务、整理和理赔（页面在 raid-pages.js，规则在 raid-base.js，价钱在 raid-eco.js）；出发带走的装备记 rdup go，撤出来还一半在结算的 got 里
 //   没撤出来：背包里的丢掉（安全箱的留着），下一局出生点旁边有「上次丢的背包」，答对上次错的词就拿回来
+import { easyWord } from './raid-words.js';
 import * as S from '../../web/store.js';
 import { sfx, startBgm, stopMusic } from '../../web/sound.js';
 import { playVoice, storageGet, storageSet } from '../../web/platform.js';
@@ -39,7 +40,7 @@ export function openRaid({ packs, subj = 'eng', grade, zh, from = null, onClose,
   const kid = S.currentKid(); const ls = `garden-guard-raid-op-${kid || 'x'}`; const root = document.createElement('div'); root.className = 'arena rd-arena turning'; root.innerHTML = '<canvas class="rd-cv" data-touch="1"></canvas>';
   document.body.append(root); document.body.dataset.exercising = '1';
   const st = makeStage(root.querySelector('canvas')); const { ctx, tx, fitTx, box, cut, btn, hit, glyph, fit, cover, cell } = st;
-  const hub = makeHub({ st, bg: (d) => bg(d), closeX: (fn) => closeX(fn), back: () => lobby(), steps: (b) => B.deptOf(b, units).steps, shop: () => pages.shop(), works: () => away('workshop') }); const low = grade <= 2;
+  const hub = makeHub({ st, bg: (d) => bg(d), closeX: (fn) => closeX(fn), back: () => lobby(), steps: (b) => B.deptOf(b, units).steps, shop: () => pages.shop(), works: () => away('workshop') }); const low = grade <= 2; if (low) st.word = easyWord;
   // 部门任务的单元：本年级、按课本顺序（字母拼读那几组没有词，不算）
   const units = Object.fromEntries(SUBJ.map(([k]) => [k, unitsOf(k, grade).filter((u) => (k === 'eng' ? u.words?.length && !u.groups : u.gens?.length)).map((u, _, l) => ({ id: u.id, name: l.filter((x) => x.name === u.name).length > 1 && u.book ? `${u.name}（${u.book}册）` : u.name }))]));
   let op = OPS.find((o) => o.key === storageGet(ls)) || OPS[0]; let run = null; let shut = false;

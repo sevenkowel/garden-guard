@@ -64,8 +64,19 @@ export function startLoad(kind, { delay = 0, mini = false, ...o } = {}) {
     // 进度没动时自己慢慢往前爬，不会像卡住
     iv = setInterval(() => { to = Math.min(0.92, to + 0.004); at = Math.min(to, at + Math.max(0.008, (to - at) * 0.3)); draw(); }, 120);
   };
-  const timer = delay ? setTimeout(open, delay) : 0; if (!delay) open();
+  let timer = delay ? setTimeout(open, delay) : 0; if (!delay) open();
   return {
+    // 没下到：木牌上改成「没加载出来」，进度条换成按钮；返回 true 是再试一次
+    fail: (must) => new Promise((ok) => {
+      clearTimeout(timer); if (!el) open(); clearInterval(iv); const box = el.querySelector('.ld-box'); box.classList.add('ld-bad');
+      box.querySelector('.ld-t').textContent = '没加载出来'; box.querySelector('.ld-s').textContent = '看看网络，再试一次';
+      const row = document.createElement('div'); row.className = 'ld-btns'; row.innerHTML = `<button class="btn big block sun" data-ld="1">再试一次</button>${must ? '' : '<button class="btn block ghost" data-ld="0">先不去了</button>'}`; box.append(row);
+      row.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return; const again = b.dataset.ld === '1';
+        if (again) { el.remove(); el = null; to = 0.08; at = 0.06; shown = -1; open(); }
+        ok(again);
+      });
+    }),
     set: (f) => { to = Math.max(to, Math.min(0.97, f)); },
     done: (fn) => {
       if (over) return; over = true; clearTimeout(timer); clearInterval(iv); if (!el) { fn?.(); return; }
@@ -74,14 +85,21 @@ export function startLoad(kind, { delay = 0, mini = false, ...o } = {}) {
     },
   };
 }
-// 等一件事（多半是 import）做完再继续；imgs(结果)：还要等哪些图。返回那件事的结果，出错照样往外抛
-export async function withLoad(kind, job, { imgs, ms, delay = 160, ...o } = {}) {
-  const ld = startLoad(kind, { delay, ...o });
-  try {
-    const m = await job(); ld.set(0.4);
-    if (imgs) await waitImgs(imgs(m) || [], { ms, onStep: (f) => ld.set(0.4 + f * 0.55) });
-    ld.done(); return m;
-  } catch (e) { ld.done(); throw e; }
+// 等一件事（多半是 import）做完再继续；imgs(结果)：还要等哪些图。返回那件事的结果
+// 没下到（2.30）：就在加载页上写清楚，给「再试一次」，点了重新下；点「先不去了」才往外抛（e.quit），调用的地方不用再弹提示。
+//   quiet：平时不出现加载页，只有没下到时才出来；must：没有别的地方可退（第一次建档），只有「再试一次」
+export async function withLoad(kind, job, { imgs, ms, delay = 160, quiet = false, must = false, ...o } = {}) {
+  const ld = startLoad(kind, { delay: quiet ? 1e9 : delay, ...o });
+  for (;;) {
+    try {
+      const m = await job(); ld.set(0.4);
+      if (imgs) await waitImgs(imgs(m) || [], { ms, onStep: (f) => ld.set(0.4 + f * 0.55) });
+      ld.done(); return m;
+    } catch (e) {
+      console.error(e); if (await ld.fail(must)) continue;
+      ld.done(); throw Object.assign(new Error('先不去了'), { quit: true });
+    }
+  }
 }
 // 一整页图多的（大厅、花园、收藏屋）：第一次进来图没下好就先盖着加载页，图齐了一起出来；进过的不再等
 const seen = new Set();
