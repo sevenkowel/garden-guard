@@ -1,9 +1,10 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 import { Image } from '../../dom/globals.js';
 // 怪物血条（冒险、每日对战共用）：木框槽（ui/bar_l/m/r 三段，和页面上的进度条同一套）+ 里面圆头的红条（Boss 紫色）；图没加载好先画深色底
+import { watchImg } from '../../web/loading.js';
 const HP_BAR = [];
 export function drawHpBar(ctx, cx, y0, bw, bh, k, boss) {
-  if (!HP_BAR.length) for (const s of ['l', 'm', 'r']) HP_BAR.push(Object.assign(new Image(), { src: `/sprites/ui/bar_${s}.webp?v=1` }));
+  if (!HP_BAR.length) for (const s of ['l', 'm', 'r']) HP_BAR.push(watchImg(Object.assign(new Image(), { src: `/sprites/ui/bar_${s}.webp?v=1` })));
   const x0 = cx - bw / 2; const cap = bh * 0.8;
   if (HP_BAR.every((im) => im.complete && im.width > 0)) {
     ctx.drawImage(HP_BAR[0], x0, y0, cap, bh);

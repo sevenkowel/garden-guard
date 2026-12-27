@@ -47,7 +47,7 @@ import { openBattle } from './battle.js';
 import { mapOf } from './maps.js';
 import { WEEK_TIERS } from './chessrank.js';
 import { woodFrame, artBtn, ribbonTitle, cardFace, lvShield, RQ, lookOf, cardFrame } from './kit.js';
-import { withLoad, loadBlock, pageLoad, warmLoad, waitImgs } from './loading.js';
+import { withLoad, loadBlock, pageLoad, warmLoad, waitImgs, dropLoad } from './loading.js';
 import { patchInto } from './patch.js';
 import { elementsOf } from './traits.js';
 import { NEWS, freshNews, newsHtml } from './changelog.js';
@@ -278,6 +278,7 @@ export function askGender(after) {
 // 标题当普通文字放（12-27）：里面的昵称、任务名、装备名自动转义，调用的地方不用再 esc；确实要放标签的传 titleHtml。
 // body 还是 HTML（很多地方要换行、加粗），里面的名字调用的地方自己 esc
 export function confirmBox({ title = '', titleHtml = null, body = '', ok = '确定', cancel = '算了', danger = false }) {
+  dropLoad(); // 加载到一半要先问话（今天局数用完了）：加载页让开，不然盖着点不到
   return new Promise((resolve) => {
     let answered = false;
     const m = modal(`
@@ -1148,7 +1149,7 @@ export function openPage(title, draw, onClick, { foot, footCls = '', full, right
 
 // 派遣页挪到分包 learn/expedition.js（12-15 主包减肥），这里只留游戏页上那一行和加载函数
 setTimeout(() => require.async('../learn/lib/mv-text.js').catch(() => {}), 3000); // 12-20 新招式说明（卡片详情用）
-const startEx = (ex) => withLoad('sport', () => require.async('../learn/lib/exercise.js'), { title: EXERCISES[ex]?.label, imgs: () => ['/sprites/adventure/house_day.webp', `/sprites/adventure/train_${window.innerWidth > window.innerHeight ? 'wide' : 'tall'}.webp`] }).then((m) => m.startExercise(ex), () => null);
+const startEx = (ex) => withLoad('sport', () => require.async('../learn/lib/exercise.js'), { title: EXERCISES[ex]?.label, imgs: () => ['/sprites/adventure/house_day.webp', '/sprites/ui/frame_ring30.webp', `/sprites/adventure/train_${window.innerWidth > window.innerHeight ? 'wide' : 'tall'}.webp`] }).then((m) => m.startExercise(ex), () => null);
 export const openExpeditions = () => withLoad('exp', () => require.async('../learn/lib/expedition.js')).then((x) => x.openExpeditions(), () => null);
 const leftText = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} 小时${m % 60 ? ` ${m % 60} 分` : ''}` : `${m} 分钟`; };
 // 游戏大厅最下面一条：几队在外面、回来了没有（12-13 从卡册挪过来）
@@ -1840,7 +1841,7 @@ function shopBack() { if (shopSec === 'skin' && skinTheme) { skinTheme = ''; sub
 
 // ---------- 阳光银行（12-26，存钱罐 + 零花钱）：页面在分包 cls/bank-page.js ----------
 let BANKM = null;
-const openBankPage = (first) => withLoad('bank', () => require.async('../cls/lib/bank-page.js').then((x) => (BANKM = x)), { imgs: () => BANKM.bankImgs() }).then(() => BANKM.openBank(first, render), () => null);
+const openBankPage = (first) => withLoad('bank', () => require.async('../cls/lib/bank-page.js').then((x) => (BANKM = x)), { imgs: () => BANKM.bankImgs(), open: () => BANKM.openBank(first, render) }).catch(() => null);
 
 // 我的兑换券：等兑现的在上面，兑现过的在下面
 // 第 13 轮：券是 3 段图拼的（左边券根、中间拉伸、右边撕口）；兑现过的盖圆印章；顶上一块木牌写两种各几张
@@ -3656,7 +3657,7 @@ function waitPage() {
   const v = $('#view'); const sub = tab === 'sport' ? advWorld || sportSec : tab === 'shop' ? shopSec + skinTheme : tab === 'study' ? studySecNow() : tab === 'plants' ? plantMode : tab === 'tasks' ? taskSec : tab === 'me' ? meSec : '';
   const kind = tab === 'home' ? 'boot' : tab === 'study' ? 'study' : tab === 'sport' && ['adv', 'dg', 'chess'].includes(sportSec) ? sportSec : 'page';
   if (v.querySelector('.ld-in-page')) return; // 代码还没到，等它到了再看图
-  pageLoad(`${tab}/${sub}`, kind, v, '.hm-scene img, .rm img, .lb-bg, .wl-bg, .dg-tw4bg');
+  pageLoad(`${tab}/${sub}`, kind, v, '.hm-scene img, .rm img, .lb-bg, .wl-bg, .dg-tw4bg', tab === 'study' ? { ms: 4000 } : {}); // 课堂等代码的时候已经等过一段图了（study.js）
 }
 // 12-27：连着记几条（一局打完记成绩、阳光、打开标记、勋章……）只重画一次。以前每记一条就马上重画一遍，记录多了手机上会卡
 let renderDue = false; // 有记录变了，还没重画

@@ -1,6 +1,7 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 import { window, document, location, Image, requestAnimationFrame, cancelAnimationFrame, performance, speechSynthesis } from '../../dom/globals.js';
 // 冒险关卡本身（runLevel）：小程序主包快满了，2026-12-07 从 adventure.js 挪进分包 learn，进关卡时才加载
+import { watchImg } from '../../web/loading.js';
 import { LEVELS, WORLDS, ZTYPES, MOVES, plantDamage, advChallenge, ADV_STAR_TEXT, modeLevel, advArt, worldLook } from '../../web/data.js';
 import * as S from '../../web/store.js';
 import { plantImage, plantImageB, ztypeImage, ztypeImgUrl, seedSvg, uiIcon, gameIcon, starImg, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, isV3, v3Ready, v3Fx, fxFrame } from '../../web/art.js';
@@ -151,26 +152,26 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const plantImg = plantImage(mp, 200, S.skinOf(mp)); const plantImgB = plantImageB(mp, S.skinOf(mp)); // 出手那一下换成出招图
   // 竖屏战场的底图：世界的竖版图（选关页用的同一张）
   // 家门口的图（12-24 起，画好一个世界加一个；没有的还是代码画的篱笆）
-  const houseImg = ['day', 'night', 'pool', 'tomb', 'kaiju'].includes(world.key) ? Object.assign(new Image(), { src: `/sprites/adventure/house_${world.key}.webp` }) : null;
-  const tallBg = Object.assign(new Image(), { src: advArt(pic, 'tall') });
-  const wideBg = pic !== world.key ? Object.assign(new Image(), { src: advArt(pic, 'wide') }) : null; // 平板横着玩：困难 / 噩梦有自己的横版地图
+  const houseImg = ['day', 'night', 'pool', 'tomb', 'kaiju'].includes(world.key) ? watchImg(Object.assign(new Image(), { src: `/sprites/adventure/house_${world.key}.webp` })) : null;
+  const tallBg = watchImg(Object.assign(new Image(), { src: advArt(pic, 'tall') }));
+  const wideBg = pic !== world.key ? watchImg(Object.assign(new Image(), { src: advArt(pic, 'wide') })) : null; // 平板横着玩：困难 / 噩梦有自己的横版地图
   // 皮肤：装饰皮肤的各层（头顶 / 身后 / 周围）；系列皮肤的子弹和命中特效（冰冻植物还是冰的样子）
   const plantSkinL = skinCanvas(mp, S.skinOf(mp));
   const shotFx = skinFxOf(S.skinOf(mp));
-  const fxImgs = shotFx ? { shot: Object.assign(new Image(), { src: skinFxUrl(shotFx, 'shot') }), hit: Object.assign(new Image(), { src: skinFxUrl(shotFx, 'hit') }) } : null;
+  const fxImgs = shotFx ? { shot: watchImg(Object.assign(new Image(), { src: skinFxUrl(shotFx, 'shot') })), hit: watchImg(Object.assign(new Image(), { src: skinFxUrl(shotFx, 'hit') })) } : null;
   const fxReady = (k) => (fxImgs && fxImgs[k].complete && fxImgs[k].width ? fxImgs[k] : null);
   // 江湖开局剑气：一道大剑气（fx_quest_wave，宽:高 4:1，浪头在右边）从家门口扫过整条路，扫到第一只僵尸时它闪一下再消失
   let sweep = null;
-  const waveImg = perk.skill === 'quest' ? Object.assign(new Image(), { src: '/sprites/skins/fx_quest_wave.webp' }) : null;
+  const waveImg = perk.skill === 'quest' ? watchImg(Object.assign(new Image(), { src: '/sprites/skins/fx_quest_wave.webp' })) : null;
   // 三角洲「呼叫空投」：挂降落伞的炸弹（fx_delta_drop，宽:高 0.58）从天上掉到目标头上再炸开
   let drop = null;
-  const dropImg = perk.skill === 'delta' ? Object.assign(new Image(), { src: '/sprites/skins/fx_delta_drop.webp' }) : null;
+  const dropImg = perk.skill === 'delta' ? watchImg(Object.assign(new Image(), { src: '/sprites/skins/fx_delta_drop.webp' })) : null;
   // 12-26 新皮肤的主题本事（和每日对战一样三种）：一关最多放 2 次，出现了提示就看得见，不挡着孩子做动作
   // 怪清得快的孩子：做满 8 下还没放过，怪走到半路（或只有一只）也放，保证一关看得到一次
   // 西游：分身站到旁边，接下来 5 下都多打半下；恐龙：怪快到家时吼一声，全部退两格；魔法：同时有 2 只怪时下星星雨，一起变慢 4 秒
   // 机甲：怪快到家时护盾把最近那只弹回去四格；特战：同时有 3 只怪时空投，炸 5 次半下；海盗：做满 10 下船炮齐射，5 颗各半下（和分身一样多）
   const theme = perk.theme || null; const v3sk = S.skinOf(mp); let themeN = 0; let themeAt = -1e9; let twinLeft = 0; let twinAt = 0; let twinL = 0; // 分身站哪：主角那一路旁边一点
-  const themeImg = (n) => Object.assign(new Image(), { src: `/sprites/battle/${n}.webp` });
+  const themeImg = (n) => watchImg(Object.assign(new Image(), { src: `/sprites/battle/${n}.webp` }));
   const TH_FALL = { west: 'fx_poof', dino: 'fx_shockwave', magic: 'fx_el_light_hit', mech: 'fx_shield_hit', swat: 'fx_explosion', sea: 'fx_explosion' };
   const thReady = theme && v3Ready(v3sk);
   const ownFx = S.wardrobe.has(v3sk) && themeImg('fx_sample_' + v3sk);
@@ -196,7 +197,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   // 每个动作打出去的样子（12-25 codex 重画，/sprites/adventure/）：飞行两格来回换，打中两格（炸开、散掉）。冰系植物的开合跳打冰锥
   const ADV_SHOT = { jack: 'pea', squat: 'nut', arms: 'star', knee: 'quake', side: 'whirl', cross: 'cross', rise: 'rocket' };
   const FLAT = new Set(['knee', 'side']); // 贴着地走的、立着转的：竖屏往上飞时图不转
-  const shotImgs = Object.fromEntries(lv.moves.filter((k) => ADV_SHOT[k]).map((k) => { const b = icy && k === 'jack' ? '/sprites/battle/fx_el_ice' : `/sprites/adventure/fx_${ADV_SHOT[k]}`; const two = (t) => [0, 1].map((i) => Object.assign(new Image(), { src: `${b}_${t}_f${i}.webp` })); return [k, { shot: two('shot'), hit: two('hit') }]; }));
+  const shotImgs = Object.fromEntries(lv.moves.filter((k) => ADV_SHOT[k]).map((k) => { const b = icy && k === 'jack' ? '/sprites/battle/fx_el_ice' : `/sprites/adventure/fx_${ADV_SHOT[k]}`; const two = (t) => [0, 1].map((i) => watchImg(Object.assign(new Image(), { src: `${b}_${t}_f${i}.webp` }))); return [k, { shot: two('shot'), hit: two('hit') }]; }));
   const shotAt = (mv, t, i) => { const im = shotImgs[mv]?.[t][i]; return im?.complete && im.width > 0 ? im : null; };
   const zImgs = {};
   // b：出招的样子（12-25 起普通难度的怪也有）

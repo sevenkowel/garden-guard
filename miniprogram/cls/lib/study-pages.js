@@ -101,8 +101,8 @@ export function openLessonPage(id, after, step = null) {
       after?.();
     } });
   };
-  return withLoad('study', () => require.async('./shell.js'), { title: l.name, imgs: () => [`/sprites/${askArt(l)}.webp`] })
-    .then(x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }))
+  return withLoad('study', () => require.async('./shell.js'), { title: l.name, imgs: () => [`/sprites/${askArt(l)}.webp`],
+    open: x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }) })
     .catch(() => null);
 }
 // 好奇屋分几类：从哪一个问题起，换成哪个小标题（顺序跟着 lessons.js 的 CURIO）

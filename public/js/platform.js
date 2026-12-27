@@ -27,6 +27,9 @@ export function onStorageChange(key, fn) {
   window.addEventListener('storage', (e) => { if (e.key === key && e.newValue) fn(e.newValue); });
 }
 
+// 加载页（loading.js）盖着几层；小程序里渲染、画布要看它（那边的 cover 还有 left / done）
+export const cover = { on: 0, up: 0 };
+
 // 能不能开摄像头识别动作
 // 是不是在小程序里（画布是原生层：弹层打开时画布不显示，要拿截图垫在后面）
 export const isMini = false;

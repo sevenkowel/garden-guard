@@ -2,6 +2,7 @@
 //   node scripts/check-ui.mjs home shop     只查这几页（名字见下面 PAGES）
 //   node scripts/check-ui.mjs --selftest     自检：故意放进 7 种坏东西，看是不是都抓得到（改了这个脚本要跑）
 //   node scripts/check-ui.mjs --slow        故意放慢网速，看每个入口的加载页（约 40 秒，只跑这一项）
+//   node scripts/check-ui.mjs --load        每张图都慢一拍，真的点进每个入口、每个小游戏：加载页一消失，第一屏还缺图就报（约 1 分钟，只跑这一项）
 //   node scripts/check-ui.mjs --shots       顺便把每页截图存到 scripts/mini-test/out/ui/
 // 自己起一个空数据的本机服务（不碰 data/），用无界面浏览器点开每一页，量这几样：
 //   字太小   小于 12 像素（小卡片上的植物名字 11）
@@ -588,6 +589,10 @@ async function slowRun(ms, names) {
 }
 const slow = args.find((a) => a.startsWith('--slow'));
 if (slow) { const n = await slowRun(Number(slow.split('=')[1]) || 700, only.length ? only : Object.keys(SLOW)); console.log(n ? `✗ ${n} 个入口有问题` : '✓ 每个入口等的时候都有加载页'); process.exit(n ? 1 : 0); }
+
+// --load[=毫秒] [入口…]：加载页过了以后第一屏的图齐不齐（scripts/check-load.mjs）；--late：图一直下不来时多久放行
+const load = args.find((a) => /^--(load|late)(=|$)/.test(a));
+if (load) { const { loadRun } = await import('./check-load.mjs'); const late = load.startsWith('--late'); const n = await loadRun({ root, conn, cport, port, V: VIEWS[0], seed, dir: path.join(ROOT, 'scripts/mini-test/out/ui'), ROOT, lag: Number(load.split('=')[1]) || 700, only, table: args.includes('--table'), late }); console.log(n ? `✗ ${n} 处有问题` : late ? '✓ 图下不来也都放行了' : '✓ 每个入口：加载页一消失，第一屏的图都在'); stop(); process.exit(n ? 1 : 0); }
 
 const t0 = Date.now();
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
