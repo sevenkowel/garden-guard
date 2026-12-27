@@ -12,7 +12,7 @@ const N = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) || 400);
 // 读题老师的声音（12-13 从候选里挑的）
 const VOICE = { vid: voiceId('female_xiaoxue'), speed: 0.95, instr: '亲切的小学老师给一二年级小朋友读题，吐字清楚，语速适中，自然温柔，不要播音腔' };
 const J = (f) => import(path.join(root, 'public/js/learn', f));
-const [{ MATH1 }, { MATH2 }, { MATHX }, { CHINESE }, Z, { CHARS }, { PY_SAY, ZH_EXTRA }] = await Promise.all(['math1.js', 'math2.js', 'mathx.js', 'chinese.js', 'zhvoice.js', 'chinese-data.js', 'zhsay.js'].map(J));
+const [{ MATH1 }, { MATH2 }, { MATHX }, { CHINESE }, Z, { CHARS }, { PY_SAY, ZH_EXTRA }, { LOW_HINT, LOW_TELL }] = await Promise.all(['math1.js', 'math2.js', 'mathx.js', 'chinese.js', 'zhvoice.js', 'chinese-data.js', 'zhsay.js', 'low-hint.js'].map(J));
 let TOOLS = {};
 try { TOOLS = (await J('tools.js')).TOOL_GENS || {}; } catch (e) { /* 教具还没有 */ }
 const low = (id) => /^c?[12][ab]/.test(id);
@@ -21,15 +21,17 @@ const texts = new Set(); const nums = new Set();
 const take = (html) => { for (const s of Z.zhSegments(html)) { if (s.t) texts.add(s.t); else nums.add(s.k); } };
 for (const u of units) {
   const gens = [...(u.gens || []), ...(TOOLS[u.id] || [])];
-  for (const g of gens) for (let i = 0; i < N; i++) { try { const q = g(); if (q?.q) take(q.q); } catch (e) { break; } }
+  for (const g of gens) for (let i = 0; i < N; i++) { try { const q = g(); if (q?.q) take(q.q); for (const t of [q?.why, q?.hint, ...Object.values(q?.hints || {})]) if (t && !/[a-z]/i.test(Z.zhPlain(t))) take(t); } catch (e) { break; } }
   for (const q of u.bank || []) take(q.q);
   // 讲解卡、知识卡一年级也要能听
   for (const p of u.points || []) take(p);
+  for (const p of u.steps?.items || []) take(p); // 难点讲解一步一步读（2.32）
 }
 for (let n = 0; n <= 1000; n++) nums.add(`n${n}`);
 for (const k of ['u千', 'u万', 'u点']) nums.add(k);
 for (const t of Object.values(PY_SAY)) texts.add(t);
 for (const t of ZH_EXTRA) texts.add(t);
+for (const t of [...Object.values(LOW_HINT), LOW_TELL, '应该是']) take(t); // 答错的提示、讲解（2.32）
 for (const k of ['1a', '1b', '2a', '2b']) for (const [c, , ws] of CHARS[k] || []) texts.add(`${c}，${ws[0]}的${c}`);
 console.log(`文字段 ${texts.size} 个，数字 ${nums.size} 个`);
 

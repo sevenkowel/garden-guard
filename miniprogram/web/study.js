@@ -293,10 +293,11 @@ export async function openBattleQuiz(onDone) {
 //   · 一、二年级：题目自动读出来（中文读题），题目右上角小喇叭可以再听；选项、按钮大一号（ms-low）
 const PRAISE = ['就是这个', '答对了', '没错', '对，就是它'];
 const unitId = (id) => /^[ce]?\d[ab]\d+$/.test(String(id || ''));
-const hintOf = (q, pick) => {
+const hintOf = (q, pick, low = false) => {
   if (q.hints?.[pick]) return q.hints[pick];
   if (q.hint) return q.hint;
   if (q.type === 'num') { const s = LEARN?.diagnose?.(q, Number(pick)); if (s) return s; }
+  if (low && LEARN?.LOW_HINT) return LEARN.LOW_HINT[q.type] || LEARN.LOW_HINT.other; // 一、二年级：短一点，还会读出来（learn/low-hint.js）
   if (q.type === 'choice') return '圈出题目里最关键的词，再把剩下的选项放回去读一遍。';
   if (q.type === 'order') return q.sep ? '先找句子开头，再找句末有标点的词。' : '慢慢读一遍，先找出开头的音。';
   if (q.type === 'listen') return '再听一遍，跟着读音排';
@@ -349,10 +350,11 @@ export function runQuiz(qs0, { title = '练习', onDone, again = false } = {}) {
     // 答错了：把孩子自己答的写出来（两次都错就写两个），和正确答案对着看。选择题上面已经标出来了；竖式格子里标过、连线没有单个答案，都不写
     const mine = shown && !shown.ok && !['vertical', 'match', 'choice', 'tf'].includes(q.type)
       ? [...new Set([tried?.pick, shown.pick].map((v) => String(v ?? '').trim()).filter(Boolean))] : [];
-    const drawer = shown ? `<section class="nq-dr ms-fb ${shown.ok ? 'ok' : 'no'}">${owl(shown.ok ? 'happy' : 'explain', 'nq-owl')}<h3>${shown.ok ? (tried ? '改对了' : PRAISE[i % PRAISE.length]) : `应该是 ${esc(String(q.a))}`}</h3>
+    const again2 = grade <= 2 && (shown ? !shown.ok : tried) && drawerText(q); const hear = again2 ? `<button class="ms-zsay nq-hear" data-zsay="${esc(again2)}" aria-label="再读一遍">${SAY_IMG}</button>` : '';
+    const drawer = shown ? `<section class="nq-dr ms-fb ${shown.ok ? 'ok' : 'no'}">${owl(shown.ok ? 'happy' : 'explain', 'nq-owl')}<h3>${shown.ok ? (tried ? '改对了' : PRAISE[i % PRAISE.length]) : `应该是 ${esc(String(q.a))}`}${hear}</h3>
         ${mine.length ? `<p class="nq-mine">你的答案：${mine.map((v) => `<s>${esc(v)}</s>`).join('、')}</p>` : ''}${!shown.ok && q.mean?.[shown.pick] ? `<p>${esc(shown.pick)} 对应的是「${esc(q.mean[shown.pick])}」。</p>` : ''}${parts(q.parts)}${q.why && !q.parts ? `<p>${esc(q.why)}</p>` : ''}${q.more ? `<p>${esc(q.more)}</p>` : ''}
         <button class="btn big block sun" data-next="1">${i < qs.length - 1 ? '下一题' : '看结果'}</button></section>`
-      : tried && !again1 ? `<section class="nq-dr ms-fb try">${owl('think', 'nq-owl')}<h3>${q.mean?.[tried.pick] ? '差一点' : '再想想'}</h3>${q.mean?.[tried.pick] ? `<p>你选的这个是「<b>${esc(q.mean[tried.pick])}</b>」。</p>` : ''}<p>${esc(tried.hint)}</p><div class="cl-two">${q.say && q.focus ? `<button class="btn big block ghost" data-say="${esc(q.say)}">再听一次</button>` : ''}
+      : tried && !again1 ? `<section class="nq-dr ms-fb try">${owl('think', 'nq-owl')}<h3>${q.mean?.[tried.pick] ? '差一点' : '再想想'}${hear}</h3>${q.mean?.[tried.pick] ? `<p>你选的这个是「<b>${esc(q.mean[tried.pick])}</b>」。</p>` : ''}<p>${esc(tried.hint)}</p><div class="cl-two">${q.say && q.focus ? `<button class="btn big block ghost" data-say="${esc(q.say)}">再听一次</button>` : ''}
         <button class="btn big block sun" data-again="1">${q.type === 'choice' ? '再选一次' : '再试一次'}</button></div></section>` : '';
     // 标题「主标题：小字」拆两层；加练的题写「加练」
     const [tMain, tSub] = String(title).split(/[：:]/); const zh = canZh(q.q);
@@ -368,6 +370,9 @@ export function runQuiz(qs0, { title = '练习', onDone, again = false } = {}) {
       else if (zh && grade <= 2) setTimeout(() => zhSay(q.q), 250);
     }
   };
+  // 一、二年级还不大认字：答错的提示、讲解自动读一遍（2.32）。没录全的读不了整句，就只读读得了的那一半
+  const drawerText = (q) => (shown ? [`${LEARN?.LOW_TELL || ''}，应该是${q.a}${q.why ? `，${q.why}` : ''}`, q.why, LEARN?.LOW_TELL] : [tried?.hint]).filter(Boolean).find((t) => canZh(t)) || '';
+  const lowSay = (q) => { if (grade > 2) return; const st = shown || tried; setTimeout(() => { const t = drawerText(q); if (t && !ended && qs[i] === q && (shown || tried) === st) zhSay(t); }, 450); };
   const maybeBonus = (q) => {
     if (!again || q.bonus || bonusN >= LESSON.bonusMax || !LEARN || !unitId(q.unit) || !LEARN.unitById(q.unit)) return;
     if (q.focus && q.mean) {
@@ -391,9 +396,9 @@ export function runQuiz(qs0, { title = '练习', onDone, again = false } = {}) {
   const finish = (ok, val) => {
     const q = qs[i];
     if (!ok && !tried && canRetry(q)) {
-      tried = { pick: val, hint: hintOf(q, val) };
+      tried = { pick: val, hint: hintOf(q, val, grade <= 2) };
       if (q.type === 'choice') out.add(String(val));
-      input = ''; xs = null; again1 = false; sfx.wrong?.(); draw(); return;
+      input = ''; xs = null; again1 = false; sfx.wrong?.(); draw(); lowSay(q); return;
     }
     shown = { ok, pick: val };
     if (q.bonus) { if (ok) res.bonusRight++; } else {
@@ -403,7 +408,7 @@ export function runQuiz(qs0, { title = '练习', onDone, again = false } = {}) {
     }
     if (ok) sfx.coin?.(); else sfx.wrong?.();
     if (q.say) setTimeout(() => { if (!ended && qs[i] === q) playVoice(q.say); }, 350);
-    draw();
+    draw(); if (!ok && !q.say) lowSay(q);
   };
   // 叉：已经做过题了先问一句，免得手一滑白做（一题没做的直接关）
   let asking = false;
