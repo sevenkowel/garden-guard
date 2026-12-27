@@ -313,6 +313,11 @@ input, select { font: inherit; user-select: text; }
 .celebrate-modal { max-width: 520px; overflow: hidden; position: relative; }
 .celebrate { text-align: center; position: relative; }
 .celebrate .btn { position: relative; z-index: 2; }
+.cel-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; margin-top: 10px; overflow-y: auto; text-align: left; }
+.cel-row { display: flex; flex: none; align-items: center; gap: 10px; min-height: 60px; padding: 6px 8px; border-radius: 12px; background: var(--paper-2); }
+.cel-ic { display: grid; place-items: center; flex: none; width: 46px; height: 46px; overflow: hidden; } .cel-ic img, .cel-ic svg { width: auto !important; height: auto !important; max-width: 46px; max-height: 46px; margin: 0; animation: none; }
+.cel-t { flex: 1; min-width: 0; } .cel-t b { display: block; font-size: 15px; line-height: 1.3; } .cel-t small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: #74553a; }
+.cel-row > .btn { flex: none; min-height: 44px; }
 .celebrate .rays { pointer-events: none; position: absolute; left: 50%; top: 90px; width: 420px; height: 420px; margin: -210px 0 0 -210px; background: repeating-conic-gradient(#ffe27a 0 12deg, transparent 12deg 24deg); border-radius: 50%; opacity: .55; animation: spin 12s linear infinite; z-index: 0; mask: radial-gradient(circle, #000 30%, transparent 70%); -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .celebrate .c-icon { position: relative; z-index: 1; min-height: 150px; display: grid; place-items: center; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
@@ -8864,9 +8869,9 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .lab-jcost { display: flex; justify-content: center; gap: 14px; width: 100%; }
 .lab-jc { display: flex; flex-direction: column; align-items: center; gap: 0; }
 .lab-jcimg { width: 46px; height: 46px; object-fit: contain; }
-.lab-jc > b { margin-top: -4px; padding: 1px 9px; border-radius: 99px; background: #8fb37a; color: #fff; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; box-shadow: 0 2px 0 rgba(0, 0, 0, .15); }
-.lab-jc > b small { font-size: 12px; opacity: .85; }
-.lab-jc.lack > b { background: #ef8f2f; }
+.lab-jc > b { margin-top: -4px; padding: 1px 9px; border-radius: 99px; background: var(--green); color: #fff; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; box-shadow: 0 2px 0 rgba(0, 0, 0, .15); }
+.lab-jc > b small { font-size: 12px; }
+.lab-jc.lack > b { background: #a85a08; }
 .lab-stamp { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .lab-stampimg { width: 56px; height: 56px; transform: rotate(-10deg); animation: labStamp .45s cubic-bezier(.3, 1.7, .5, 1) both; }
 .lab-stamp > b { font-family: var(--game-font); font-weight: 400; font-size: 19px; color: #2e7d32; }

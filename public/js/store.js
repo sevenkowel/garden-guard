@@ -1817,7 +1817,7 @@ function labTry3(d, a, b, c) {
   return addEvent({ type: 'lab_try', a, b, c, cost, wild, insp, label: `实验室：${PLANTS[a].name} + ${PLANTS[b].name} + ${PLANTS[c].name} 没成功，得到 ${wild} 个万能碎片`, sun: 0 });
 }
 // 闪光变异（2026-12-11）：已经有的融合植物 / 隐藏植物再融合一次，照常花种子；
-// 是不是闪光在这里就定好写进事件（derive 只管加）；同一株连着 LAB.shiny.pity 次没出，这次一定出
+// 是不是闪光在这里就定好写进事件（derive 只管加）；同一株融合满 LAB.shiny.need 次就是
 export const shinyCost = (key) => { const f = FUSIONS.find((x) => x.result === key); if (f) return f.cost; const h = HIDDEN_PLANTS.find((x) => x.key === key); return h ? labTryCost(...(h.duo || h.need)) : null; };
 export function fuseShiny(key) {
   const d = derive();
@@ -1826,9 +1826,9 @@ export function fuseShiny(key) {
   if (!d.unlockedPlants.has(key)) fail('先融合出这株植物');
   if (d.lab.shiny.has(key)) fail('已经是闪光版了');
   for (const [k, n] of Object.entries(cost)) if ((d.seeds[k] || 0) < n) fail(`${PLANTS[k].name}种子不够（这次要 ${n} 颗，现在 ${d.seeds[k] || 0} 颗）`);
-  const shiny = (d.lab.shinyMiss[key] || 0) >= LAB.shiny.pity || Math.random() < LAB.shiny.chance;
+  const shiny = (d.lab.shinyMiss[key] || 0) + 1 >= LAB.shiny.need; // 2.33：不靠运气，融合满 need 次一定变（以前试过的次数照样算）
   const wild = shiny ? 0 : Math.max(1, Math.floor(Object.values(cost).reduce((x, y) => x + y, 0) * LAB.wildRate));
-  return addEvent({ type: 'lab_shiny', r: key, cost, shiny, wild, label: shiny ? `实验室：融合出闪光${PLANTS[key].name}！` : `实验室：再融合${PLANTS[key].name}，没闪光，得到 ${wild} 个万能碎片`, sun: 0 });
+  return addEvent({ type: 'lab_shiny', r: key, cost, shiny, wild, label: shiny ? `实验室：融合出闪光${PLANTS[key].name}！` : `实验室：再融合${PLANTS[key].name}，离闪光又近一步，得到 ${wild} 个万能碎片`, sun: 0 });
 }
 // 万能碎片补到一株植物上（升级、升星缺碎片时用）
 export function useWildShards(key, n) {

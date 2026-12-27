@@ -544,7 +544,7 @@ export const LAB = { insp: 1, inspDaily: 3, hintCost: 5, hiddenHint: 8, swapRate
   mystery: { insp: 5, wild: 10 },
   // 闪光变异（2026-12-11，第三期）：已经有的融合植物 / 隐藏植物再融合一次（照常花种子），chance 的机会长出闪光版；
   // 没出就和试错一样，一半种子变万能碎片；同一株连着 pity 次没出，下一次一定出。闪光版对战里伤害 ×dmg
-  shiny: { chance: 0.1, pity: 9, dmg: 1.05 } };
+  shiny: { need: 6, dmg: 1.05 } };
 // 一株植物属于哪一类种子（按身体）：坩埚试组合时花这两类种子
 export const BODY_SEED = { pea: 'pea', nut: 'nut', flower: 'sunflower', mushroom: 'broom', star: 'star', spring: 'nut', rocket: 'pea', corn: 'sunflower', dragon: 'nut', cherry: 'pea' };
 // 刚开始就知道的配方：5 株基础植物两两组合（看名字就猜得到），别的要自己试出来

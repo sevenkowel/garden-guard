@@ -442,7 +442,7 @@ function collectCelebrations() {
   const news = freshNews(seen?.news, S.dayOf(S.profile().createdAt || 0));
   const newsItem = news.length ? {
     icon: '<img class="nw-pop-ic" src="/sprites/ui/pop_news.webp" alt="" draggable="false">', title: '小园丁更新啦！',
-    body: `<div class="nw-pop">${news.map((n) => newsHtml(n, esc, uiIcon)).join('')}</div>`, sound: 'levelup', ok: '知道啦！',
+    body: `<div class="nw-pop">${news.map((n) => newsHtml(n, esc, uiIcon)).join('')}</div>`, sound: 'levelup', ok: '知道啦！', mini: '看看有什么新东西', go: () => openNews(),
   } : null;
   if (!seen) {
     S.setSeen({ ...baselineSeen(d), news: NEWS[0]?.id });
@@ -466,7 +466,7 @@ function collectCelebrations() {
     items.push({ icon: gameIcon('pop_retry', '💪', 120), title: `「${esc(r.label)}」这次先不算`, body: '做好了再点一次「完成了！」吧，明天也可以再来。' });
   }
   for (const c of d.cards.filter((x) => !seen.cards?.includes(x.id))) {
-    items.push({ icon: gameIcon('pop_praise', '💌', 120), title: '你收到一张夸夸卡！', body: `<div class="card-note">${esc(c.note)}</div>${c.sun ? `<div class="big-num small">${sunSvg(40)} +${c.sun}</div>` : ''}`, sound: 'win' });
+    items.push({ icon: gameIcon('pop_praise', '💌', 120), title: '你收到一张夸夸卡！', solo: true, body: `<div class="card-note">${esc(c.note)}</div>${c.sun ? `<div class="big-num small">${sunSvg(40)} +${c.sun}</div>` : ''}`, sound: 'win' });
   }
   // 升级：礼物不自动发，弹窗叫孩子去「等级之路」自己领（宝箱自己打开）
   if (d.level.level > (seen.level || 1)) {
@@ -514,7 +514,7 @@ function collectCelebrations() {
   }
   for (const z of d.zombies.filter((x) => x.reply && !seen.replies?.includes(x.reply.id))) {
     items.push({
-      icon: gameIcon('pop_praise', '💌', 120), title: '爸爸妈妈回复了你的悄悄话',
+      icon: gameIcon('pop_praise', '💌', 120), title: '爸爸妈妈回复了你的悄悄话', solo: true,
       body: `${z.note ? `<div class="wh-pop-me">你说：${esc(z.note)}</div>` : `<div class="wh-pop-me">你说的是：${esc(z.label)}</div>`}<div class="card-note">${esc(z.reply.note)}</div>在「悄悄话 → 我的悄悄话」里能一直看到`,
       sound: 'win',
     });
@@ -536,7 +536,7 @@ function collectCelebrations() {
           <div class="z-cost">${z.sun ? `☀️ <b>-${z.sun}</b> 阳光` : '今天扣分已到上限，这次没扣阳光'}</div>
           ${effects.length ? `<ul class="z-effects">${effects.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
           <div class="z-fix">💪 <b>赶走它：</b>${esc(def?.redeem || '')}<br><span class="muted">${ZOMBIE_DAYS} 天内做到，告诉爸爸妈妈，${z.sun ? `能拿回 ☀️${Math.floor(z.sun / 2)}` : '它就会离开'}</span></div>`,
-        sound: 'groan', ok: '我知道了，我会赶走它',
+        sound: 'groan', ok: '我知道了，我会赶走它', solo: true,
       });
     }
     for (const z of d.zombies.filter((x) => x.redeemedBy && !seen.redeems?.includes(x.id))) {
@@ -555,12 +555,12 @@ function collectCelebrations() {
     const w = S.weekStats(d, lw);
     if (w.tasks > 0) {
       const hl = weekHighlights(w, S.weekStats(d, S.addDays(lw, -7)));
-      items.push({ icon: gameIcon('pop_week', '📅', 120), title: '上周回顾', body: `完成 <b>${w.tasks}</b> 个任务 · 作业写完 <b>${w.hwDays}</b> 天 · 运动 <b>${w.sport}</b> 次 · 僵尸 <b>${w.zombies}</b> 只${hl.length ? `<ul class="wk-hl" style="text-align:left">${hl.slice(0, 5).map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}`, sound: 'levelup', ok: '新的一周，加油！' });
+      items.push({ icon: gameIcon('pop_week', '📅', 120), title: '上周回顾', mini: `${w.tasks} 个任务，作业写完 ${w.hwDays} 天`, body: `完成 <b>${w.tasks}</b> 个任务 · 作业写完 <b>${w.hwDays}</b> 天 · 运动 <b>${w.sport}</b> 次 · 僵尸 <b>${w.zombies}</b> 只${hl.length ? `<ul class="wk-hl" style="text-align:left">${hl.slice(0, 5).map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}`, sound: 'levelup', ok: '新的一周，加油！' });
     }
   }
   for (const g of d.giftsIn.filter((x) => !seen.gifts?.includes(x.id))) {
     // 点「谢谢」：送的人拿回几颗种子（正好是心愿的翻倍）——送种子有来有回
-    items.push({ ok: '谢谢！', then: () => { try { S.thankGift(g.id); toast(`谢谢送到了，${esc(S.kidName(g.kid))}会收到你的感谢`); } catch (err) { /* 已经谢过 */ } },
+    items.push({ ok: '谢谢！', auto: true, then: () => { try { S.thankGift(g.id); toast(`谢谢送到了，${esc(S.kidName(g.kid))}会收到你的感谢`); } catch (err) { /* 已经谢过 */ } },
       icon: `<div class="gift-burst"><img src="/sprites/lab/gift_box_open.webp" width="104" alt="">${seedSvg(g.seed, 60)}</div>`, title: `${esc(S.kidName(g.kid))}送你 ${g.n} 颗${PLANTS[g.seed]?.name || ''}种子！${g.wish ? '正是你想要的！' : ''}`, body: `${g.note ? `<div class="card-note">${esc(g.note)}</div>` : ''}去温室里的实验室，看看能融合什么吧！`, sound: 'win' });
   }
   // 兄弟收到我的种子说了谢谢：我拿回种子
@@ -619,7 +619,7 @@ function collectCelebrations() {
 
 // 一个庆祝弹框关掉以后：队列里还有就接着弹；都弹完了、人在花园，补弹一次新玩法导览（2026-12-03：以前要等下次重画才出，孩子关掉更新说明就看不到导览了）
 // 测试模式：window.__celebrate() 弹一个示例庆祝框（看样子用）
-if (NO_SYNC || isDev) window.__celebrate = () => { celebrating = false; celebrateQueue.push({ icon: gameIcon('pop_gift', '', 120), title: '今日计划达成！', body: '今天的计划全做完了，奖励 30 阳光', sound: 'win' }); runCelebrations(); };
+if (NO_SYNC || isDev) window.__celebrate = (list) => { if (list) { celebrating = false; celebrateQueue.push(...list); runCelebrations(); return; } celebrating = false; celebrateQueue.push({ icon: gameIcon('pop_gift', '', 120), title: '今日计划达成！', body: '今天的计划全做完了，奖励 30 阳光', sound: 'win' }); runCelebrations(); };
 function afterCelebrate() {
   runCelebrations();
   if (!celebrating && tab === 'home' && !S.guideSeen('tour20')) openTour();
@@ -630,6 +630,9 @@ function runCelebrations() {
   const i = celebrateQueue.findIndex((x) => !x.kid || x.kid === S.currentKid());
   if (i < 0) return;
   celebrating = true;
+  // 2.33：一次攒了 3 条以上，合成一张「这段时间的消息」；僵尸、夸夸卡、悄悄话回复还是一条一条弹
+  const mine = celebrateQueue.filter((x) => !x.kid || x.kid === S.currentKid()); const pack = mine.filter((x) => !x.solo);
+  if (mine.length > 3 && pack.length > 1 && !celebrateQueue[i].solo) { for (const x of pack) celebrateQueue.splice(celebrateQueue.indexOf(x), 1); showDigest(pack); return; }
   const [it] = celebrateQueue.splice(i, 1);
   if (it.sound) sfx[it.sound]();
   // 好消息撒彩带；打倒 Boss 再加一道闪光
@@ -646,6 +649,17 @@ function runCelebrations() {
     </div>`, { dismissible: false, className: 'art-panel celebrate-modal', onClose: () => { celebrating = false; setTimeout(afterCelebrate, 350); } });
   // then：点按钮以后接着做的事（比如「去开宝箱」打开领奖台）
   m.el.querySelector('[data-a="ok"]').onclick = () => { m.close(); it.then?.(); };
+}
+
+// 「这段时间的消息」：一条一行，能直接去的带按钮；送种子的「谢谢」关掉时一起说
+function showDigest(list) {
+  sfx.levelup(); setTimeout(() => confetti(70), 150);
+  const plain = (h) => String(h || '').replace(/<br\s*\/?>|<\/(div|li|p)>/g, ' ').replace(/<[^>]+>/g, '').trim();
+  const row = (x, i) => { const go = x.go || (x.auto ? null : x.then); return `<div class="cel-row"><span class="cel-ic">${x.icon}</span><span class="cel-t"><b>${x.title}</b><small>${x.mini || plain(x.body)}</small></span>${go ? `<button class="btn small sun" data-dg="${i}">${x.go ? '去看看' : x.ok}</button>` : ''}</div>`; };
+  const m = modal(`${woodFrame()}
+    <div class="celebrate digest"><h3>这段时间的消息</h3><div class="cel-list">${list.map(row).join('')}</div>
+      ${artBtn('green', '都知道啦！', 'data-a="ok"')}</div>`, { dismissible: false, className: 'art-panel celebrate-modal', onClose: () => { for (const x of list) if (x.auto) x.then(); celebrating = false; setTimeout(afterCelebrate, 350); } });
+  m.el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const x = list[b.dataset.dg]; m.close(); if (x) (x.go || x.then)(); });
 }
 
 // ---------- 顶栏 / 导航 ----------
