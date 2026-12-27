@@ -927,7 +927,7 @@ export const BADGES = [
   B('math_perfect', '💯', '一组全对', '数学小课堂一组 5 道题全部答对', '铜', (s) => s.mathPerfect || 0, 1),
   B('math_fix10', '📕', '改错小能手', '错题本里改对 10 道题', '银', (s) => s.mathFix || 0, 10),
   B('math_streak7', '📅', '天天练数学', '连续 7 天练数学小课堂', '银', (s) => s.mathStreak || 0, 7),
-  B('math_guide_all', '🧠', '难点全通', '17 个单元的难点讲解都学完', '金', (s) => s.mathGuides || 0, 17),
+  B('math_guide_all', '🧠', '难点全通', '学会 17 个难点讲解', '金', (s) => s.mathGuides || 0, 17),
   // 地下城、爬塔（2.0）
   B('dg_first', '🗝️', '地下城探险家', '第一次通关一个地下城', '铜', (s) => s.dgThemes || 0, 1),
   B('dg_all', '💎', '五大地下城', '5 个地下城全部通关', '金', (s) => s.dgThemes || 0, 5),

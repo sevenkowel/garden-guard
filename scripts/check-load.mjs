@@ -44,7 +44,7 @@ export async function allEntries(ROOT) {
   const { GAMES } = await import(path.join(ROOT, 'public/js/play/rules.js')).catch(() => ({ GAMES: [] })); const E = { ...ENTRIES };
   const keys = GAMES.length ? GAMES.map((g) => g.key) : [...fs.readFileSync(path.join(ROOT, 'public/js/play/rules.js'), 'utf8').matchAll(/^ {2}\{ key: '(\w+)', name: '/gm)].map((m) => m[1]);
   for (const k of keys) E[`mg_${k}`] = [`${HOUSE}.start('${k}',1)`];
-  const ls = /const LOAD = \{([^\n]+)\};/.exec(fs.readFileSync(path.join(ROOT, 'public/js/cls/shell.js'), 'utf8')); for (const m of ls[1].matchAll(/(\w+): \(\) =>/g)) E[`les_${m[1]}`] = [`${STUDY}.openLessonPage('${m[1]}')`]; // 小节课：单独写了文件的那几节
+  const ls = /const LOAD = \{([\s\S]+?)\};/.exec(fs.readFileSync(path.join(ROOT, 'public/js/cls/shell.js'), 'utf8')); for (const k of [...[...ls[1].matchAll(/(\w+): \(\) =>/g)].map((m) => m[1]), '1a2', 'e1a1', 'c2a1', 'e3b1', 'spoon', 'quake']) E[`les_${k}`] = [`${STUDY}.openLessonPage('${k}')`]; // 小节课：单独写了文件的那几节，再加几节走模板的
   return E;
 }
 

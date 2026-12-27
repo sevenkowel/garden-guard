@@ -1,23 +1,62 @@
 // 小节课：node scripts/mini-test/bg-lesson.mjs [课…]（全部约 45 秒，几节同时跑）。在假小程序里从头到尾真的点、真的拖一遍，再查记录和奖励
+//   hall 大厅；field angle… 四年级的动手课，一节一段剧本；hand1 hand2 hand3 hand5 别的年级的动手课，照每一步交出来的 play 走；
+//   g1 g2 g3 g5 curio 走模板的新课，一节不漏（四年级和好奇屋的老模板课由 test-courses.mjs 查）：动手板先故意做错一次（要有提示），再做对。这几组把等待时间缩到五分之一
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { boot, sleep, testState } from './bg-lib.mjs';
-const ALL = ['hall', 'field', 'angle', 'window', 'river', 'melon']; const args = process.argv.slice(2);
+import { boot, sleep as sleep0, testState } from './bg-lib.mjs';
+const ALL = ['hall', 'field', 'angle', 'window', 'river', 'melon', 'hand1', 'hand2', 'hand3', 'hand5', 'g1', 'g2', 'g3', 'g5', 'curio']; const args = process.argv.slice(2);
 if (args.length !== 1) { // 几节分开跑，互不影响
   const me = fileURLToPath(import.meta.url); const out = await Promise.all((args.length ? args : ALL).map((k) => new Promise((r) => { let s = ''; const p = spawn(process.execPath, [me, k]); p.stdout.on('data', (d) => { s += d; }); p.stderr.on('data', (d) => { s += d; }); p.on('close', (c) => r([k, c, s])); })));
   for (const [k, , s] of out) console.log(`【${k}】\n${s.trim()}`); const n = out.filter((x) => x[1]).length; console.log(n ? `✗ ${n} 节没过` : '全部通过'); process.exit(n ? 1 : 0);
 }
 let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; }; const id = args[0];
+const many = /^(g\d|hand\d|curio)$/.test(id); const FAST = /^(g\d|curio)$/.test(id) ? 5 : 1; const sleep = (ms) => sleep0(ms); if (FAST > 1) { const T = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => T(f, (ms || 0) / FAST, ...a); }
 const m = await boot({ storage: testState() }); const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out/lesson');
 try {
   const S = m.load('web/store.js'); await sleep(500); if (m.$('[data-pick="k1"]')) { await m.tap('[data-pick="k1"]'); await sleep(700); }
   const top = () => [...m.$$('.modal-bg')].pop(); for (let i = 0; i < 8 && top(); i++) { await m.tap(top().querySelector('[data-a="ok"], .m-x, button')); await sleep(400); }
   if (id === 'hall') {
-    await m.tap('#tabbar [data-tab="study"]'); await sleep(900); const g = S.gradeNum(); ok(!!m.$('.sh-curio'), '课堂大厅有好奇屋'); ok(g !== 4 || !!m.$('.sh-today'), `${g} 年级：${m.$('.sh-today') ? '有' : '没有'}「今天这一节」`);
+    await m.tap('#tabbar [data-tab="study"]'); await sleep(900); const g = S.gradeNum(); ok(!!m.$('.sh-curio'), '课堂大厅有好奇屋'); ok(!!m.$('.sh-today'), `${g} 年级：${m.$('.sh-today') ? '有' : '没有'}「今天这一节」`);
+    { const P = m.load('cls/lib/study-pages.js'); const { lessonById } = m.load('web/lessons.js'); const p = S.profile(); const old = p.grade; for (const [n, t] of [...'一二三四五'].entries()) { p.grade = `${t}年级`; const l = lessonById(/sh-today[^>]*data-lesson="(\w+)"/.exec(P.studyTabHtml())?.[1]); ok(l?.grade === n + 1, `${t}年级第一次来，「今天这一节」是「${l?.name}」`); } p.grade = old; }
     await m.tap('.sh-today'); await sleep(900); ok(/先猜，不用算/.test(m.$('.cl')?.textContent || ''), '点「今天这一节」进了第一课'); await m.tap('.cl [data-quit]'); await sleep(500); ok(!m.$('.cl'), '叉号能关');
     await m.tap('[data-studysec="math"]'); await sleep(500); await m.tap('[data-unit="4a4"]'); await sleep(500); ok(!!m.$('[data-lesson="field"]'), '单元页里有小节课'); await m.tap('[data-lesson="field"]'); await sleep(900); ok(!!m.$('.cl .cl-cv'), '从单元页也能进去');
     m.load('dom/globals.js').window.history.back(); await sleep(500); ok(!m.$('.cl') && !!m.$('[data-go-practice]'), '返回键回到单元页');
+    // 「今天要做」里点「课堂」也走得到；家长把玩法全关了、今天的游戏时间用完了，小节课照样能上（课堂不算玩）
+    { const A = m.load('web/app.js'); const { PLAYS } = m.load('web/data.js'); const T = m.load('web/today.js');
+      const until = async (f) => { for (let t = 0; t < 6000; t += 60) { const v = f(); if (v) return v; await sleep(60); } return null; }; S.setSettings({ appCapOn: true, appCap: 0, appCapRest: 0 }); PLAYS.forEach((p) => S.setPlayOff(p.key, true));
+      ok(!T.shown('battle') && (S.derive().testAll || S.playOver()), '玩法全关、游戏时间用完');
+      A.go('home'); await sleep(300); A.openToday(); const row = await until(() => m.$$('.td-row').find((x) => x.querySelector('b')?.textContent === '课堂')); ok(!!row, '「今天要做」里有「课堂」'); await m.tap(row); await m.tap(await until(() => m.$('.sh-today'))); ok(!!(await until(() => m.$('.cl .cl-hd'))), '从「今天要做」走到了今天这一节'); await m.tap('.cl [data-quit]'); }
+  } else if (many) {
+    const C = m.load('cls/lib/shell.js'); const { LESSONS, CURIO } = m.load('web/lessons.js'); const { courseOf } = m.load('cls/lib/courses.js'); const HAND = { 1: ['ten', 'pay'], 2: ['ruler', 'times'], 3: ['walk', 'cake'], 5: ['hundred', 'cut'] }; const own = [...Object.values(HAND).flat(), ...ALL];
+    const list = id === 'curio' ? CURIO.map((x) => x.id) : id[0] === 'h' ? HAND[id[4]] : LESSONS.filter((x) => String(x.grade) === id[1]).map((x) => x.id); const text = () => m.$('.cl')?.textContent || ''; let n = 0;
+    for (const k of list.filter((x) => id[0] === 'h' || (!own.includes(x) && courseOf(x).do))) {
+      try {
+        let done = null; const Q = await C.openLesson(k, { onDone: (r) => { done = r; } }); await sleep(120);
+        const till = async (f, t) => { for (let i = 0; i < 160; i++) { if (f()) return; await sleep(25); } throw new Error(`第 ${Q.i + 1} 步等不到：${t}`); };
+        const l = async (x) => { await till(() => m.$(`.cl [data-l="${x}"]`), x); await m.tap(`.cl [data-l="${x}"]`); }; const right = async () => { await till(() => m.$('.cl [data-lo]') && Q.K.opt, '选项'); await m.tap(`.cl [data-lo="${Q.K.list.findIndex((x) => x[1])}"]`); };
+        const num = async (v) => { await till(() => m.$('.cl [data-lk]'), '数字键盘'); for (const c of [...String(v), '好']) await m.tap(`.cl [data-lk="${c}"]`); }; const go = () => !!m.$('.cl-dr .btn'); const next = async (i) => { await till(() => go() || Q.i !== i || m.$('.cl-end'), '讲解或下一步'); if (go()) { await m.tap('.cl-dr .btn'); await till(() => !go(), '下一步'); } };
+        const at = (x, y) => { const r = m.$('.cl-cv').getBoundingClientRect(); const H = Q.K.st.g.H; const z = Math.min(r.width / 390, r.height / H); return [r.left + (r.width - 390 * z) / 2 + x * z, r.top + (r.height - H * z) * 0.4 + y * z]; };
+        // 小程序里画布的位置要量两回才准，刚换步就按会按偏：连着三次一样了再动手
+        const still = async () => { let last = ''; let same = 0; for (let i = 0; i < 60 && same < 3; i++) { const r = m.$('.cl-cv').getBoundingClientRect(); const k = [r.left, r.top, r.width, r.height].join(); same = r.height && k === last ? same + 1 : 0; last = k; await sleep(50); } };
+        const drag = async (pts) => { await still(); const cv = m.$('.cl-cv'); m.touch(cv, 'start', [[1, ...at(...pts[0])]]); for (const p of pts.slice(1)) { await sleep(20); m.touch(cv, 'move', [[1, ...at(...p)]]); } await sleep(20); m.touch(cv, 'end', [[1, ...at(...pts[pts.length - 1])]]); await sleep(120); };
+        while (!m.$('.cl-end')) {
+          const i = Q.i;
+          if (Q.h.play) { for (const a of Q.h.play) { if (a === 'pick') await right(); else if (a === 'dr') { await till(go, '讲解'); await m.tap('.cl-dr .btn'); await sleep(200); } else if (a.drag) await drag(a.drag); else if (Array.isArray(a)) await drag([a]); else if (a[0] === 'n') await num(a.slice(2)); else await l(a.slice(2)); } if (m.$('.cl-cv')) m.shot(m.$('.cl-cv'), path.join(OUT, `${k}_${i + 1}.png`)); } else if (i === 0 || i === 4) await right();
+          else if (i === 1) { await l('clue0'); await l('clue1'); await l('ok'); } else if (i === 2) {
+            const w = Q.h.bad?.(); if (w) { if (Q.h.pre) await l(Q.h.pre()); await l(w); if (!m.$('.cl-note .nq-tip')) throw new Error('做错了没有提示'); }
+            for (let r = 0; r < 12; r++) { const more = Q.h.more?.(); for (const x of Q.h.keys()) await l(x); if (!more) break; const g = m.$('.cw-goal')?.textContent; await till(() => m.$('.cw-goal')?.textContent !== g, '下一个要求'); }
+          } else { const t = courseOf(k).practice[0]; if (t.type === 'num') await num(t.a); else { if (!m.$('.cl [data-lo]')) await l('said'); await right(); } }
+          await next(i); if (m.$('.cl-end')) break; await till(() => Q.i !== i, '下一步');
+        }
+        if (!/回家考考/.test(text())) throw new Error('学完页没有「回家考考」'); await m.tap('.cl [data-l="end"]'); await sleep(150); const e = S.derive().lessons.at(-1);
+        if (done?.id !== k || m.$('.cl')) throw new Error('学完没关掉'); if (e.cls !== k && e.curio !== k) throw new Error('没有记下来'); if (!n && !(id === 'curio' ? e.insp === 2 && !e.sun : e.sun > 0)) throw new Error('今天第一节没给奖');
+        // 动手课：每一步再故意做错一次，要说得出差在哪
+        if (id[0] === 'h') for (let i = 0; i < Q.n; i++) { const q = await C.openLesson(k, { step: i }); await sleep(120); q.h.demo?.(); if (q.h.wrong) { q.h.wrong(); await sleep(60); if (!m.$('.cl-note .nq-tip')) throw new Error(`第 ${i + 1} 步做错了没有提示`); } await m.tap('.cl [data-quit]'); await sleep(150); }
+        n++; if (id[0] === 'h') ok(true, `${k}：${Q.n} 步都走通，做错每步有提示`);
+      } catch (e) { ok(false, `${k} ${e.message}`); if (m.$('.cl [data-quit]')) { await m.tap('.cl [data-quit]'); await sleep(300); } }
+    }
+    ok(n > 0, `${n} 节从头走到尾，都记下来了`);
   } else {
     const C = m.load('cls/lib/shell.js'); let done = null; const Q = await C.openLesson(id, { onDone: (r) => { done = r; }, hot: true }); await sleep(500); const cv = () => m.$('.cl-cv');
     const at = (x, y) => { const r = cv().getBoundingClientRect(); const H = Q.K.st.g.H; const k = Math.min(r.width / 390, r.height / H); return [r.left + (r.width - 390 * k) / 2 + x * k, r.top + (r.height - H * k) * 0.4 + y * k]; };
