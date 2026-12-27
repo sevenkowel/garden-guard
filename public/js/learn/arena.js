@@ -10,7 +10,7 @@ import * as S from '../store.js';
 import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, AWAKEN_IMG, AWAKEN2, awakenUrl, poseB, FXF } from '../art.js';
 import { ultName, AW_ART } from './ult-info.js';
 import { sfx, startBgm, shakeK } from '../sound.js';
-import { toast, esc, confirmBox } from '../app.js';
+import { toast, esc, confirmBox, openCard } from '../app.js';
 import { makeParticles } from '../scene.js';
 import './mv-text.js'; // 12-20 新招式说明
 import { drawHpBar } from './hpbar.js';
@@ -4144,6 +4144,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     if (b.dataset.a === 'foeok') { sfx.tap(); if (pickBack) { pickBack = false; drawPick(); return; } closeOverlay(); return; }
     if (b.dataset.a === 'again') { cleanup(); openBattle(); return; }
+    if (b.dataset.a === 'tip') { cleanup(); if (b.dataset.go === 'deck') openBattle(); else openCard(b.dataset.go, { tab: 'up' }); return; } // 输了的那句建议：直接过去
     if (b.dataset.gift != null) {
       const o = current[Number(b.dataset.gift)];
       if (!o || !giftable(o)) return;
