@@ -16,7 +16,7 @@ fs.mkdirSync(`${OUT}shots`, { recursive: true });
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
 const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 28 }).toString();
 
-const m = await boot({ storage: testState() }); await m.load('web/store.js').loadWardrobe(); const closet = m.load('web/art.js').plantSkins; // 专属衣橱在分包里，要先装上才读得到
+const m = await boot({ storage: testState() }); for (const e of ['uncaughtException', 'unhandledRejection']) process.removeAllListeners(e); /* 自测环境会把报错收走：不去掉的话，出了错不说话，看着像卡死（12-28） */ await m.load('web/store.js').loadWardrobe(); const closet = m.load('web/art.js').plantSkins; // 专属衣橱在分包里，要先装上才读得到
 // ---------- 每张图：大小、日期、谁画的、结论 ----------
 const dates = {}; let cur = '';
 for (const l of git('log', '--format=@%cs', '--name-only', '--relative', '--', 'public/sprites').split('\n')) { if (l[0] === '@') cur = l.slice(1); else if (l && !dates[l]) dates[l] = cur; }
