@@ -10,7 +10,7 @@ try {
   m.$('#f-nick').value = '自测豆'; await m.tap('.ob-pots [data-av="nut"]'); ok(m.$('.ob-pet-name').textContent === '坚果卫士', '点花盆，伙伴换到石台上'); await m.tap('#next');
   ok(!!m.$('.ob-grades'), '第 2 屏：男孩女孩、年级、生日');
   await m.tap('[data-g="girl"]'); await m.tap('#next'); ok(!!m.$('.ob-grades'), '没选年级，不往下走');
-  await m.tap('[data-grade="三年级"]'); await m.tap('#back'); ok(m.$('#f-nick').value === '自测豆' && m.$('[data-av="nut"]').classList.contains('sel'), '退回去，名字和伙伴还在');
+  ok(!m.$$('[data-grade]').some((x) => /初/.test(x.textContent)), '没有初中（课堂还没有）'); await m.tap('[data-grade="六年级"]'); ok(/先按五年级/.test(m.$('.ob-gr6')?.textContent || ''), '选六年级：说清楚先按五年级的来'); await m.tap('[data-grade="三年级"]'); await m.tap('#back'); ok(m.$('#f-nick').value === '自测豆' && m.$('[data-av="nut"]').classList.contains('sel'), '退回去，名字和伙伴还在');
   await m.tap('#next'); ok(m.$('[data-g="girl"]').classList.contains('on') && m.$('[data-grade="三年级"]').classList.contains('on'), '再回来，性别和年级还在');
   m.$('#f-bday').value = '2017-05-06'; m.$('#f-bday').dispatchEvent(new (m.load('dom/bom.js').window.Event)('change', { bubbles: true })); ok(m.$('.ob-bday-t').textContent === '2017-05-06', '选了生日，看得到日期');
   await m.tap('#next'); ok(!!m.$('.ob-pin'), '第 3 屏：键盘直接在页面上');

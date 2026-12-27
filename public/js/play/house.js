@@ -48,7 +48,7 @@ const itIn = (pic, t, s, n, all) => `<span class="ph-it-p">${pic}</span><span cl
 // 排行榜的入口：平时说我第几，关被抢走了就说这件事
 function rankBar(B) {
   if (B.kids.length < 2) return ''; const me = S.currentKid(); const l = lost(B); const at = B.rank.flag.find((r) => r.id === me); const x = l[0];
-  return `<button class="ph-it ph-rk ${x ? 'hot' : ''}" data-mgrank="1"><span class="ph-it-p"><img src="/sprites/ui/ui_trophy.webp" width="42" height="42" alt="" draggable="false"></span><span class="ph-it-t"><b>${x ? `${S.kidName(x.id).replace(/[<>&"]/g, '')}抢走了你 ${l.filter((r) => r.id === x.id).length} 关` : '排行榜'}</b><small>${x ? `${GAME[x.g].name}第 ${x.lv} ${GAME[x.g].cat === 'chess' ? '档' : '关'}，去抢回来` : at?.n ? `你占着 ${at.n} 关，第 ${at.place} 名` : '一关里分最高，就占领那一关'}</small></span><span class="ph-it-f">${B.rank.flag.slice(0, 3).map((r) => face(r.id, 26)).join('')}</span></button>`;
+  return `<button class="ph-it ph-rk ${x ? 'hot' : ''}" data-mgrank="1"><span class="ph-it-p"><img src="/sprites/ui/ui_trophy.webp" width="42" height="42" alt="" draggable="false"></span><span class="ph-it-t"><b>${x ? `${S.kidName(x.id).replace(/[<>&"]/g, '')}占了 ${l.filter((r) => r.id === x.id).length} 关，去抢回来` : '排行榜'}</b><small>${x ? `${GAME[x.g].name}第 ${x.lv} ${GAME[x.g].cat === 'chess' ? '档' : '关'}，上次是你占着的` : at?.n ? `你占着 ${at.n} 关，第 ${at.place} 名` : '一关里分最高，就占领那一关'}</small></span><span class="ph-it-f">${B.rank.flag.slice(0, 3).map((r) => face(r.id, 26)).join('')}</span></button>`;
 }
 // ---- 游戏限定植物（data.js 的 GAME_PLANTS）：总局数那株放在大厅，每个游戏的放在它的小页里 ----
 const gpRow = (k, has, t, s, k2) => `<div class="ph-gp ${has ? 'has' : ''}"><span class="ph-gp-p">${plantSvg(k, 52, !has)}</span><span class="ph-gp-t"><b>${t}</b><small>${s}</small>${k2 == null ? '' : `<i class="ph-gp-b"><i style="width:${Math.round(Math.min(1, k2) * 100)}%"></i></i>`}</span></div>`;
@@ -136,5 +136,5 @@ export async function start(k, lv, opt = {}, redraw = () => page?.redraw?.()) {
   try {
     const mod = await withLoad('play', LOAD[k], { title: g.name, sub: g.sub, pic: `/sprites/${STAND[k][1]}.webp`, imgs: (x) => [...imgs, ...(x?.IMGS || []), ...(x?.need?.(lv, opt) || [])] }); if (k === 'bridge') opt = { ...opt, book: await import('./bridge-book.js') }; if (!opt.keep) goGame(k, { lv });
     return await openGame(g, mod, { lv, opt: { ...opt, raceOf: opt.two || own ? null : (n) => raceOf(k, n), easy: (S.gradeNum() || 4) <= 2, look: S.genderOf() === 'girl' ? 'girl' : 'boy' }, onLevel: (r) => { if (r.quit) return null; const t = r.t + had / 1000; had = 0; return endGame(k, { ...r, t, ...(own ? { gear: true } : {}) }); }, onClose: () => redraw() });
-  } catch (e) { console.error(e); toast('没加载出来，等一下再试'); return null; } finally { busy = false; }
+  } catch (e) { if (!e?.quit) console.error(e); return null; } finally { busy = false; }
 }

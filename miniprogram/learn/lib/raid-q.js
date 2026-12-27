@@ -148,13 +148,14 @@ function bankAsker({ subj, units, mistakes = [], grade = 3, lost = [], zh = null
 
 // ---------- 试卷专练：只考这张卷子上还没补上的错题 ----------
 // 原题、AI 出的同类题（家长看过）、课堂里同一个单元的题轮着来；练得少的先考；答错的过三题再考一道
-function paperAsker({ subj, paper, units, grade = 3, zh = null, fast = null }) {
+function paperAsker({ subj, paper, units, grade = 3, zh = null, fast = null, mistakes = [] }) {
+  const book = new Map(mistakes.filter((w) => !w.fixedToday).map((w) => [w.q, w.id])); // 错题本里也有的：答对了两边都算
   const spare = units.some((u) => u.gens?.length) ? bankAsker({ subj, units, grade, zh, fast }) : null; // 应急题不从卷子里出：卷子上的错题要慢慢想
   const low = grade <= 2; const live = paper.items.filter((x) => !x.back); const list = (live.length ? live : paper.items).map((x) => ({ x, n: 0, u: units.find((u) => u.id === x.unit && u.gens?.length), bag: [] })); const again = []; const used = []; let n = 0;
   const gen = (u) => { for (let t = 0; t < 40; t++) { const q = pick(u.gens)(); if (plainQ(q, true) && !used.includes(q.q) && !hearOf(q.q)) return q; } return null; };
   const from = (it, kind) => {
     if (!it.bag.length) it.bag = [...shuffle(it.x.sim), ...(it.x.ask ? [it.x.ask] : [])]; let q = it.u && (!it.bag.length || Math.random() < 0.3) ? gen(it.u) : null; q ||= it.bag.shift() || null; if (!q) return null; used.push(q.q); if (used.length > 30) used.shift();
-    const out = bankQ({ ...q, unit: it.x.unit || 'paper' }, kind, { subj, low, zh }); out.item.k = it.x.k; return out;
+    const out = bankQ({ ...q, unit: it.x.unit || 'paper', ...(book.has(q.q) ? { id: book.get(q.q) } : {}) }, kind, { subj, low, zh }); out.item.k = it.x.k; return out;
   };
   return {
     count: list.length,
