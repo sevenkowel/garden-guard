@@ -19,7 +19,7 @@ export function got(lv, ev = events()) {
 }
 // 做题看过最省的那座：以后要比它更省才能抢占领
 export const seen = (lv) => events().some((e) => e.key === 'mg:plan:bridge' && e.lv === lv && e.n === 2);
-export const many = () => S.kids().length > 1; // 家里不止一个孩子才有占领
+export const many = () => S.rankKids().length > 1; // 家里不止一个孩子才有占领
 // show()：答题页真的打开了（课本要下一会儿），这时才把游戏挪开
 export async function ask(lv, n, done, show = () => {}) {
   let over = false; await playQuiz((r) => { over = true; const ok = !!r && r.correct >= 3; if (ok) { S.addEvent({ type: 'rdup', key: 'mg:plan:bridge', lv, n, label: `造桥：做题看第 ${lv} 关的搭法`, sun: 0 }); sfx.levelup(); } done(ok, r); }, '做一组题，看搭法'); if (!over) show();

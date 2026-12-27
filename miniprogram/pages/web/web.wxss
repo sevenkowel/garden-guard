@@ -69,7 +69,10 @@
 
 .t-html .modal-bg.pc-bg .modal.pc-sheet { height: 100vh; max-height: none; border: 0; border-radius: 0; }
 .t-html .pc-sheet .pc-top { height: var(--nav-h); box-sizing: border-box; padding: var(--nav-top) var(--nav-right) calc(var(--nav-h) - var(--nav-top) - var(--nav-bar)) 12px; }
-.t-html .pc-sheet .pc-kidbtn { min-height: 0; height: var(--nav-bar); }
+/* 返回 / 退出、没同步的小云、看谁：都和右边的微信胶囊一样高，排成一条线；手指能点到的范围往上下各撑 6px */
+.t-html .pc-sheet .pc-kidbtn, .t-html .pc-sheet .pa-back { min-height: 0; height: var(--nav-bar); }
+.t-html .pc-sheet .pa-cloud { height: var(--nav-bar); }
+.t-html .pc-sheet .pa-back::after, .t-html .pc-sheet .pc-kidbtn::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
 
 .t-html .id-view.id-view.id-view.id-view.sub-mode .sub-top { position: fixed; top: 0; left: 0; right: 0; z-index: 22; display: flex; align-items: center; gap: 8px; height: var(--nav-h); box-sizing: border-box; margin: 0; border-radius: 0; box-shadow: none; padding: var(--nav-top) var(--nav-right) calc(var(--nav-h) - var(--nav-top) - var(--nav-bar)) 10px; }
 .t-html .id-view.id-view.id-view.id-view.sub-mode .sub-top { background: #a0633a; } /* 木板图还没到时别露出后面的小程序标题 */

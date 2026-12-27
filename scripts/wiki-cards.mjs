@@ -84,7 +84,7 @@ const root = await conn((await (await fetch(`http://127.0.0.1:${cport}/json/vers
 const now = Date.now(); const day = new Date(now + 8 * 36e5).toISOString().slice(0, 10);
 const { NEWS } = await import('../public/js/changelog.js');
 function seed(full) { // 假存档，和 check-ui.mjs 同一套：全解锁用「体验包」
-  const values = { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, zombieBlockShop: true, familyNight: 5 };
+  const values = { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, familyNight: 5 };
   const kid = (nickname, avatar) => ({ createdAt: now - 9e8, nickname, avatar, birthday: '', grade: '四年级', gender: 'boy', agreedRules: { values, at: now }, updatedAt: now, battleDeck: ['pea'] });
   const events = full ? [{ id: 'a', ts: now - 36e5, day, device: '自测', kid: 'k1', sun: 99999, type: 'testpack', label: '体验包' }] : [];
   const state = { version: 1, profile: null, kids: { k1: kid('测试豆', 'pea'), k2: kid('小测', 'sunflower') }, settings: { _at: { pinHash: 1 }, pinHash: '3daef02a', updatedAt: 1 }, events };

@@ -16,7 +16,7 @@ export const QX = {
       }).join('');
       const pool = q.tokens.map((t, i) => `<button class="qx-tok ${st.picked.includes(i) ? 'used' : ''}" data-qxtok="${i}" ${st.picked.includes(i) ? 'disabled' : ''}>${esc(t)}</button>`).join('');
       return `<div class="qx-slots ${q.sep ? 'words' : ''} ${shown ? (shown.ok ? 'ok' : 'no') : ''}">${slots}</div>
-        ${shown ? '' : `<div class="qx-pool ${q.sep ? 'words' : ''}">${pool}</div><button class="btn block" data-qxgo="1" ${st.picked.length === q.n ? '' : 'disabled'}>交答案</button>`}`;
+        ${shown ? '' : `<div class="qx-pool ${q.sep ? 'words' : ''}">${pool}</div><button class="btn big block sun" data-qxgo="1" ${st.picked.length === q.n ? '' : 'disabled'}>交答案</button>`}`;
     },
     click(b, q, st) {
       if (b.dataset.qxtok != null) { if (st.picked.length < q.n) st.picked.push(Number(b.dataset.qxtok)); return true; }

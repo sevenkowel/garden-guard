@@ -22,6 +22,11 @@ try {
     await m.tap('.sh-today'); await sleep(900); ok(/先猜，不用算/.test(m.$('.cl')?.textContent || ''), '点「今天这一节」进了第一课'); await m.tap('.cl [data-quit]'); await sleep(500); ok(!m.$('.cl'), '叉号能关');
     await m.tap('[data-studysec="math"]'); await sleep(500); await m.tap('[data-unit="4a4"]'); await sleep(500); ok(!!m.$('[data-lesson="field"]'), '单元页里有小节课'); await m.tap('[data-lesson="field"]'); await sleep(900); ok(!!m.$('.cl .cl-cv'), '从单元页也能进去');
     m.load('dom/globals.js').window.history.back(); await sleep(500); ok(!m.$('.cl') && !!m.$('[data-go-practice]'), '返回键回到单元页');
+    // 「今天要做」里点「课堂」也走得到；家长把玩法全关了、今天的游戏时间用完了，小节课照样能上（课堂不算玩）
+    { const A = m.load('web/app.js'); const { PLAYS } = m.load('web/data.js'); const T = m.load('web/today.js');
+      const until = async (f) => { for (let t = 0; t < 6000; t += 60) { const v = f(); if (v) return v; await sleep(60); } return null; }; S.setSettings({ appCapOn: true, appCap: 0, appCapRest: 0 }); PLAYS.forEach((p) => S.setPlayOff(p.key, true));
+      ok(!T.shown('battle') && (S.derive().testAll || S.playOver()), '玩法全关、游戏时间用完');
+      A.go('home'); await sleep(300); A.openToday(); const row = await until(() => m.$$('.td-row').find((x) => x.querySelector('b')?.textContent === '课堂')); ok(!!row, '「今天要做」里有「课堂」'); await m.tap(row); await m.tap(await until(() => m.$('.sh-today'))); ok(!!(await until(() => m.$('.cl .cl-hd'))), '从「今天要做」走到了今天这一节'); await m.tap('.cl [data-quit]'); }
   } else if (many) {
     const C = m.load('cls/lib/shell.js'); const { LESSONS, CURIO } = m.load('web/lessons.js'); const { courseOf } = m.load('cls/lib/courses.js'); const HAND = { 1: ['ten', 'pay'], 2: ['ruler', 'times'], 3: ['walk', 'cake'], 5: ['hundred', 'cut'] }; const own = [...Object.values(HAND).flat(), ...ALL];
     const list = id === 'curio' ? CURIO.map((x) => x.id) : id[0] === 'h' ? HAND[id[4]] : LESSONS.filter((x) => String(x.grade) === id[1]).map((x) => x.id); const text = () => m.$('.cl')?.textContent || ''; let n = 0;

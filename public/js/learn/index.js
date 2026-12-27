@@ -15,6 +15,7 @@ export { TOOL_GENS, toolDemo, GUIDE_TOOL } from './tools.js';
 // 中文读题（2026-12-08，zhvoice.js）
 import * as ZH from './zhvoice.js'; // 小程序编译器不一定认 export * as，分两句写
 export { ZH };
+export { LOW_HINT, LOW_TELL } from './low-hint.js'; // 一、二年级答错时的短提示
 import { SUBJECTS, unitById, gradeOf, bookOf, unitsOf } from './units.js';
 export { SUBJECTS, unitById, gradeOf, bookOf, unitsOf };
 

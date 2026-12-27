@@ -9,7 +9,8 @@ export function query(name) {
 }
 export const isTest = params.has('nosync');
 // 开发环境：每日对战不限局数（网页版就是测试模式；小程序里还包括开发者工具）
-export const isDev = isTest;
+// 加 &real：测试模式里也按孩子平常的局数算（看「还差一步」「今天玩完了」这些样子用）
+export const isDev = isTest && !params.has('real');
 
 // 服务器地址：网页版和网站同源，直接用相对路径
 export const apiBase = '';
@@ -114,3 +115,8 @@ export const canSpeak = () => typeof window !== 'undefined' && !!window.speechSy
 
 // 对战选卡时垫的战场截图：网页版直接用 data: 地址（小程序里写成临时文件，见 miniprogram/platform.js）
 export function snapUrl(dataUrl) { return dataUrl; }
+// 把一段文字放进剪贴板（家长中心「复制成文字」）；放不进去返回 false，由界面摆出来让人自己选
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* 旧浏览器、没有权限：下面用老办法 */ }
+  try { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } catch { return false; }
+}

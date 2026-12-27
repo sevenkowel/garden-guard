@@ -7,7 +7,7 @@ try {
   const S = m.load('web/store.js'); await m.load('web/study.js').loadLearn(); const G = m.load('learn/lib/dig-gate.js'); const B = m.load('learn/lib/raid-base.js'); const app = m.load('web/app.js');
   const wait = async () => { for (let i = 0; i < 40 && !m.app.dig; i++) await sleep(50); const o = m.app.dig; m.app.dig = null; return o; };
   const top = () => [...m.$$('.modal-bg')].pop(); const pops = async () => { for (let i = 0; i < 8; i++) { const b = top(); if (!b) return; await m.tap(b.querySelector('.m-x, [data-a="x"], [data-a="ok"], button')); await sleep(420); } };
-  await sleep(500); await pops(); app.go('sport'); await sleep(500); await pops(); ok(m.$$('.lb-c').length === 8 && !!m.$('.lb-dig'), '大厅：八张海报，有青青世界');
+  await sleep(500); await pops(); app.go('sport'); await sleep(500); await pops(); ok(m.$$('.lb-c').length >= 9 && !!m.$('.lb-dig'), '大厅里有青青世界');
   const task = (key) => S.addEvent({ type: 'task', key, label: '自测', sun: 5, kid: S.currentKid() }); const g0 = G.gate(); ok(!g0.free, '正式版：要算局数');
   ok(g0.left === 0 && g0.next?.go === 'task', '今天什么都没做：还没有局数，告诉 TA 先做任务'); await m.tap('.lb-dig'); await sleep(900); ok(!m.app.dig && !!top() && /任务/.test(top().textContent), '这时点海报：说清楚怎么开一局，不进去'); await pops();
   task('water'); ok(G.gate().left === 1, '做完 1 个任务：开了 1 局'); app.go('sport'); await sleep(400); await pops(); await m.tap('.lb-dig'); let o = await wait(); ok(!!o && o.rest === 600 && /第 1 局/.test(o.tip), `进去了：「${o?.tip}」`);
