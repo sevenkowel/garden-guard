@@ -326,15 +326,23 @@
   · 图：`python3 -W ignore scripts/ship-evo.py` 从 `art-inbox/2026-12-26-play4/evo_*.png` 切（任务单 55，12-26 全部接入；`evo_ground2`、`evo_ground3` 留给第二版的地图），没到的先拼一张顶着
   · 12-26 真机上只剩草地：手机的 `ctx.canvas` 是锁死的，`miniprogram/dom/bom.js` 的画布外壳要包在空对象外面，别直接包 ctx（电脑、开发者工具上看不出来；`bg-lib.mjs` 的假画布现在也锁上了）。画布游戏出错时，手机开发版会在屏幕底下显示红条写原因（`raid-ui.js` 的 `oops`），孩子的版本不显示
   · 自测 `test-evo.mjs`（3 秒，在 `check.sh` 里；加参数 `1` 打印打到第几局有什么）、`mini-test/bg-evo.mjs [种子]`（真的打一整局再进副本；`SHOT=1` 存图、`MS=1` 量一帧多久、`LV=5` 难度）、`bg-evoui.mjs [page|ask|line|dun]`（每一页、每种弹框、每条线、每个副本）、`bg-evogate.mjs`（局数、记录）
-- 2026-12-27 新地下城（`public/js/dun/`，小程序单独的分包 `dun`；接口说明 `docs/design/2026-12-27-新地下城接口.md`）：横着打的动作游戏，三个职业（剑客、枪手、术士）× 5 个地方 15 处副本 × 3 档难度，有小镇、装备、技能树、任务、成就。**用户定：旧地下城永远保留，这是另外加的一个，别拿它替换、别删旧的**；玩法拿不准就参考《地下城与勇士》，人物、图、声音都要自己做。还在试玩，入口只在 `?nosync` / 开发版的游戏大厅；直达 `?nosync&dun=1`（到镇上），`dun=s2&diff=1&room=6&cls=gun` 直接打一处
-  · 只算数的（Node 里能跑）：内容表 `data.js`、装备任务成就 `items.js`、局外成长 `meta.js`（全从 `dn:*` 事件推，两台设备重复按不多扣；事件写 `c` 是哪个职业，没写的是剑客）、一局 `core.js`、大王的招 `boss.js`、枪手和术士的招 `cls.js`。画面：`view.js`（按 `g.ev` 的事件放特效、声音、震屏）、骨架 `rig.js`、姿势 `acts.js` + `acts2.js`（枪手术士）、镇上 `town.js`、各页 `pages.js`、公用的板子按钮 `ui.js`、门口 `gate.js`、声音 `snd.js`
+- 2026-12-27 新地下城（`public/js/dun/`，小程序单独的分包 `dun`；接口说明 `docs/design/2026-12-27-新地下城接口.md`）：横着打的动作游戏，三个职业（剑客、格斗家、枪手）× 5 个地方 15 处副本 × 3 档难度，有小镇、装备、技能树、任务、成就。**用户定：旧地下城永远保留，这是另外加的一个，别拿它替换、别删旧的**；玩法拿不准就参考《地下城与勇士》，人物、图、声音都要自己做。还在试玩，入口只在 `?nosync` / 开发版的游戏大厅；直达 `?nosync&dun=1`（到镇上），`dun=s2&diff=1&room=6&cls=gun` 直接打一处
+  · 只算数的（Node 里能跑）：内容表 `data.js`、装备任务成就 `items.js`、局外成长 `meta.js`（全从 `dn:*` 事件推，两台设备重复按不多扣；事件写 `c` 是哪个职业，没写的是剑客）、一局 `core.js`、大王的招 `boss.js`、枪手和格斗家的招 `cls.js`。画面：`view.js`（按 `g.ev` 的事件放特效、声音、震屏）、骨架 `rig.js`、姿势 `acts.js` + `acts2.js`（枪手、格斗家）、镇上 `town.js`、各页 `pages.js`、公用的板子按钮 `ui.js`、门口 `gate.js`、声音 `snd.js`
   · **颜色（用户说过）：主角特效不要默认绿色**；怪的刀光是橙红的，敌人的子弹粉红加白边
   · **走、跑、跳要像真人，不能像木偶（用户说过三次）**：膝盖弯多少照真人走路跑步的数据，步子在 `acts.js` 的 `gait` / `step`；肩、胯反着拧，胳膊、上身慢半拍，零件接缝有弯曲的皮（`rig.js`）。改了跑 `dun-gait.mjs`（1 秒，踩住的脚滑过 22% 就报）
   · **后跳 `back`**（用户说是核心）：普攻随时、技能收招时都能断掉去后跳；新加的招要留一段能按 `tryBack` 的时间
+  · **两段闪**（12-27 用户要的）：半秒多里再按一次 `dodge` 能再闪一次（`tryDodge` 的 `g.dj`），两下用掉才冷却；按键外面那圈蓝线是还能接第二下
+  · **镇上只走不跑、收着武器；副本里是战斗姿势、剑拖在身后**（用户定）：`rig.step` 传 `calm: 1` 就用 `LOOP.calm`。换武器手里要跟着变：`lookWp`（没有地方的普通武器是 `wp_base` 九把，`ship-duncls.py base`）；整张画的 `swordkey` 画死了出发那把剑，换了武器就用零件摆（`keyList`）。强化发光五档在 `rig.js` 的 `GLOW`
+  · **特效分四档**（12-27，用户嫌普攻和初始技能太华丽）：`view.js` 的 `hit` 看是哪个技能——普攻只溅几点火星、前两个技能小小一下、后面的技能才有光、剑舞和大招才炸开。普攻的刀光只用细的那一格（`thin`），子弹、枪口火光都要小。加新招先想清楚是哪一档
+  · **普攻要素**（用户说了两次，照《地下城与勇士》）：一开始打的是普通黄铜子弹，有技能加上去才有特效。普攻的图是 `fx_brass`、`fx_swish|swirl|poke`（`ship-dun.py plain`），格斗家只有一点风，别往普攻上加光
+  · **术士 12-27 换成了格斗家**（用户嫌打击感弱）：能选的写在 `cls.js` 的 `CLS_KEYS`，术士的招和图还留着，等用户点头再删。打击感弱是因为站得远、停顿短（0.025 秒）、怪不怎么退、光太软，以后加远程的招要避开。格斗家贴身打，武器套在拳头上（`rig.js` 的 `fst`，没有地方的普通武器是 `wp_fbase`）
+  · 还能借哪些招：`docs/design/2026-12-27-鬼剑士枪手技能对照.md`
+  · 给用户检查的动图在 Wiki「新地下城」：开着 8788 跑 `wiki-dun.mjs [sword|fist|gun|foe|boss]`（`ONLY=s1,s2` 只录几段）再 `wiki.mjs`；文字在 `wiki-dun-data.mjs`，改了特效要一起改
+  · 双刀 `s7`（用户要照「血之狂暴」）：左手是红色气刃（`rig.js` 的 `redPic`，照手里那把变的），普攻换成 `acts.js` 的 `r1`～`r4`（`w2` 是远手那把朝哪），站和跑是 `LOOP.rage`，红色的图是 `ship-dun.py red` 换色出的 `fx_rslash|rspin|raura`
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
-  · 改数字以后看难度：`sim-dun.mjs [f1,s2…] [难度] [几局]`（`CLS=gun|mage` 换职业，`SLOW=1` 手慢的孩子）、`sim-dun-life.mjs`（从 1 级真的打到通关）。普通难度手慢的也要过得去；远程两个挨打少疼一点（`cls.js` 的 `take`）才和剑客一样难
+  · 改数字以后看难度：`sim-dun.mjs [f1,s2…] [难度] [几局]`（`CLS=gun|fist` 换职业，`SLOW=1` 手慢的孩子）、`sim-dun-life.mjs`（从 1 级真的打到通关）。普通难度手慢的也要过得去；远程两个挨打少疼一点（`cls.js` 的 `take`）才和剑客一样难
   · 加一个职业：`cls.js` 的 `CLS` 加一行（名字、技能的字、武器）和一套招 → `acts2.js` 的 `LOOP` / `ACTS` → `ship-duncls.py` 切图 → `view.js` 的 `HERO2` → `snd.js` 的 `C` → `bg-dun.mjs` 的 `CS`
-  · 图（都写 `parts.js`，**切图脚本别同时跑**）：剑客 `ship-dun.py`、地图怪大王装备镇上 `ship-dunall.py`、枪手术士 `ship-duncls.py [fig|wp|fx|icon|ult] [gun|mage]`；原图在 `art-inbox/2026-12-27-dgstep*/`、`dgall`、`dgcls`。`ic_*`、`btn`、`*_icon` 都是一行排开。图一共约 30MB，按地方下，只下这一处用得到的
+  · 图（都写 `parts.js`，**切图脚本别同时跑**）：剑客 `ship-dun.py`、地图怪大王装备镇上 `ship-dunall.py`、枪手、格斗家 `ship-duncls.py [base|fig|wp|fx|icon|ult] [gun|fist]`、大王 `ship-dunboss.py [body|key] [名字]`（12-27 整套重画，用户嫌像积木木偶：身子、胳膊、腿各是**一整张图**，`rig.js` 的 `buildBig` 横着切条弯过去，**别再拆成带关节球的小件**；十五个的站姿在 `acts.js` 的 `BSTY`，举拳、砸地、跪下三个大动作是整张画的 `key_<大王>`）；原图在 `art-inbox/2026-12-27-dgstep*/`、`dgall`、`dgcls`、`dgboss`。`ic_*`、`btn`、`*_icon` 都是一行排开。图一共约 30MB，按地方下，只下这一处用得到的
   · 声音：`python3 scripts/dun-sfx.py [名字…]` 现算的原创声音（换了声音要换文件名）
   · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王
   · 自测：`test-dun.mjs`（3 秒，在 `check.sh` 里，查内容表、成长、每个按钮）、`bg-dun.mjs [种子] [段]`（九段，假小程序里真的点）。技能的表在 `docs/wiki/dun.md`，改了名字、冷却要一起改

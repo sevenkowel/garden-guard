@@ -2,11 +2,11 @@
 //   现在只在 ?nosync / 开发版看得到，局数不限；正式放出来以后和花园行动、万象进化合用每天的局数（raid-base.js，打过第一间才算一局）
 //   直接打开：?nosync&dun=1 到镇上；dun=f3 直接打那一处，再加 diff=1（勇士）room=6（从第几间开始）
 import * as S from '../store.js'; import { confirmBox } from '../app.js'; import { isDev } from '../platform.js'; import { goLearn } from '../study.js';
-import { openView } from './view.js'; import { metaOf, can, eventOf, itemInfo, rollLoot, rewardOf, cheat } from './meta.js'; import { DUN, isOpen } from './data.js'; import { CARDS } from './items.js'; import { CLS, useCls } from './cls.js';
+import { openView } from './view.js'; import { metaOf, can, eventOf, itemInfo, rollLoot, rewardOf, cheat } from './meta.js'; import { DUN, isOpen } from './data.js'; import { CARDS } from './items.js'; import { CLS, CLS_KEYS, useCls } from './cls.js';
 export async function openGate(after, more = {}) {
   const { base } = await import('../learn/raid-base.js'); const kid = S.currentKid(); const low = (S.gradeNum(kid) || 4) <= 2; const b = base(kid); const free = b.test || isDev; let mem = null; let begun = 0; let day = S.derive(kid).day;
   // 三个职业各算各的：事件上写 c（没写的是剑客）；现在玩哪个也是一条事件，换设备也记得
-  const dnOf = () => S.derive(kid).events.filter((e) => e?.type === 'rdup' && typeof e.key === 'string' && e.key.startsWith('dn:')); const last = () => dnOf().filter((e) => e.key === 'dn:cls').sort((a, b) => (a.ts || 0) - (b.ts || 0)).pop()?.c; let cls = useCls(more.cls || last() || 'sword'); delete more.cls; const mine = (c) => dnOf().filter((e) => (e.c || 'sword') === c && e.key !== 'dn:cls');
+  const dnOf = () => S.derive(kid).events.filter((e) => e?.type === 'rdup' && typeof e.key === 'string' && e.key.startsWith('dn:')); const last = () => dnOf().filter((e) => e.key === 'dn:cls').sort((a, b) => (a.ts || 0) - (b.ts || 0)).pop()?.c; let cls = useCls(more.cls || CLS_KEYS.find((k) => k === last()) || 'sword'); delete more.cls; const mine = (c) => dnOf().filter((e) => (e.c || 'sword') === c && e.key !== 'dn:cls');
   const meta = () => { const t = S.derive(kid).day; if (t !== day) { day = t; mem = null; } return (mem ??= metaOf(mine(cls), { free, day })); };
   const add = (e) => { S.addEvent({ type: 'rdup', kid, sun: 0, ...(cls === 'sword' ? {} : { c: cls }), ...e }); mem = null; };
   const left = () => (free ? 99 : base(kid).left);
