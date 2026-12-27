@@ -71,6 +71,7 @@ if [[ ! -f /etc/garden-guard.env ]]; then
   KEY="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
   cat > /etc/garden-guard.env <<ENV
 FAMILY_KEY=${KEY}
+REQUIRE_KEY=1
 HOST=127.0.0.1
 PORT=8787
 DATA_DIR=/var/lib/garden-guard
@@ -100,7 +101,8 @@ systemctl reload caddy || systemctl restart caddy
 echo "==> 7/7 每天凌晨 3 点再打包一份完整备份（保留 30 天）"
 cat > /etc/cron.daily/garden-guard-backup <<'CRON'
 #!/bin/sh
-mkdir -p /var/backups/garden-guard
+umask 077
+install -d -m 700 /var/backups/garden-guard
 tar -czf "/var/backups/garden-guard/data-$(date +%F).tar.gz" -C /var/lib garden-guard
 find /var/backups/garden-guard -name 'data-*.tar.gz' -mtime +30 -delete
 CRON
