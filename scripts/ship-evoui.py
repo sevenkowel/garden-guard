@@ -20,7 +20,8 @@ for n in range(4):
     if im := load(f'medal_{n + 1}'): [save(box(p, 220), f'md_{k}') for k, p in zip(MD[n * 6:], grid(im, 3, 2, f'medal_{n + 1}'))]
 SH = R + 'art-inbox/2026-12-27-evoline/evo_shots.png'  # 任务单 61 的十种子弹，头都朝右
 if os.path.exists(SH) and (not want or 'shots' in want):
-    for k, p in zip('pea star fire ltn dart ice slash nut stone sun'.split(), grid(Image.open(SH).crop((0, 0, 1672, 900)), 5, 2)): save(p.resize((130, round(p.height * 130 / p.width)), Image.LANCZOS), f'sh_{k}')
+    shs = list(grid(Image.open(SH).crop((0, 0, 1672, 900)), 5, 2)); save(shs[0], 'sh_bean')  # 大招「巨豆天降」用的大豆子，原尺寸
+    for k, p in zip('pea star fire ltn dart ice slash nut stone sun'.split(), shs): save(p.resize((130, round(p.height * 130 / p.width)), Image.LANCZOS), f'sh_{k}')
 if im := load('stat_icon'):
     o = Image.new('RGBA', (480, 480)); [o.alpha_composite(box(p, 96, 4), (i % 5 * 96, i // 5 * 96)) for i, p in enumerate(grid(im, 5, 5, 'stat_icon'))]; save(o, 'stats')
 if im := load('ui_base'):

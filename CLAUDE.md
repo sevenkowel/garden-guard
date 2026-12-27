@@ -335,7 +335,7 @@
     地面调淡（12-27，用户嫌太绿、太浓）：主战场是浅石板 `g_stone`，三个偏浓的副本用 `g_stable2` / `g_moon2` / `g_deep2`，都由 `python3 scripts/evo-ground.py` 从 `g_jade` 和不带 2 的原图调出来，换了原图要重跑。`g_grove` 和不带 2 的先别删，线上版本在用。以后改地面照样要淡、花纹要轻
     出发页海报、入口图标、翻牌卡框 `cd_*`、宝贝、传送门 `gate_<副本>`、两个按键：`python3 -W ignore scripts/ship-evoui2.py [名字开头…]`（任务单 64）。每局开头的小芽是 `ship-evoline.py seed` + `scripts/mini-test/rig-still.mjs seed1`（没配标准像，用零件摆一张）
     看动作：开着 8788，浏览器 `/_mock/万象进化动作/index.html`（能慢放）；`node scripts/mini-test/rig-look.mjs [动作,…]`（约 8 秒）把一个动作排成 10 格存到 `out/rig/`；`rig-big.mjs 线,线` 看站姿大图；真浏览器里量流不流畅 `evo-fps.mjs [线] [CPU 慢几倍]`（约 25 秒）
-  · 大招（12-27）：试过三个不打子弹的（藤蔓、银河、穿怪），用户在手机上玩了说伤害低、效果不好，退回原来的（代码在 git 的 bfb1bb10）。改大招先列给用户看再动手；放招时别让主角停手、站着不动，伤害要量过比原来的高
+  · 大招（12-27 第三版，用户看过点头）：豆豆「巨豆天降」（天上砸 9 颗大豆子）、刀剑「烈焰旋风」（吸怪、最后炸开）、蘑菇「满天雷」（乌云下连劈 4 轮）、家人「全家总动员」（只留 4 个帮手，变两倍多大），规则在 `core.js` 的 `beans` / `whirl` / `thunder` / `pals` 里的 `huge`，画面在 `view.js`。前一版藤蔓那几个被否了：放招时主角停手、站着不动，伤害还低。再改大招：先给用户看动图和伤害再放进游戏，画面用画好的图，别用线条画
   · 姿势（12-27）：头要露出脖子，枪端在胸前，**别举到脸上瞄准**；改完看 `URL=… node scripts/mini-test/rig-all.mjs 线,线 输出名`（一行一个人八格，一次最多 7 行）
   · 图：`python3 -W ignore scripts/ship-evo.py` 从 `art-inbox/2026-12-26-play4/evo_*.png` 切（任务单 55，12-26 全部接入；`evo_ground2`、`evo_ground3` 留给第二版的地图），没到的先拼一张顶着
   · 12-26 真机上只剩草地：手机的 `ctx.canvas` 是锁死的，`miniprogram/dom/bom.js` 的画布外壳要包在空对象外面，别直接包 ctx（电脑、开发者工具上看不出来；`bg-lib.mjs` 的假画布现在也锁上了）。画布游戏出错时，手机开发版会在屏幕底下显示红条写原因（`raid-ui.js` 的 `oops`），孩子的版本不显示
