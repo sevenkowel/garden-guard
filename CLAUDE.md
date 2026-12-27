@@ -170,6 +170,10 @@
   · 发布的是单独的 `/opt/garden-wiki`，和游戏互不影响。**谁有网址谁能看**：`scripts/wiki-site.mjs` 发布前会查服务器地址、密钥、邮箱、手机号、孩子名字，查到就不发；截图只用自测的假名字画面，开发者工具截的（`out/land/`、`out/bank/`）不能用。
   · 截图：`node scripts/check-ui.mjs --shots [页名]` 重拍，文章里写 `shot:页名`；家长中心的六张要点名才拍（`pctoday pccards pczombie pcweek pctasks pcsettings`）。
   · 动效 `node scripts/wiki-clips.mjs [atk|ult] [植物…]`（全部约 4 分钟，平常只录改过的），成品卡片 `node scripts/wiki-cards.mjs [哪几类]`（约 30 秒，加新卡在 `JOBS` 里加一段）。
+  · **大厅的每个游戏单独一个菜单**（2026-12-28 用户定：不进游戏就能看完，哪里要改直接标）：每个都有「全部内容」一页（`#/gm/<游戏>`，新地下城是 `#/dn-all`），把真实画面、人物、怪、特效、场景、界面、声音接在一起，再分成几页。内容在 `scripts/wiki-games.mjs`，加新的大厅游戏在里面加一段；小游戏的动图自动放进它自己那页。
+    「课堂」也是一个菜单（`#/gs/<年级>/<math|eng|chn>/<单元>`）：每个单元要学什么、难点讲解、每种题一道例题（答案、讲解、答错会听到什么）、小节课教案，由 `scripts/wiki-study.mjs` 从课堂代码现读，改了题目重新生成就行，不用手写。
+    动图都是在真的游戏里录的：万象进化 `wiki-evo.mjs`、青青世界 `wiki-dig.mjs`（这两个先 `PORT=8790 node server.js`，命令前面加 `URL=http://localhost:8790`，各约 40 秒）、新地下城 `wiki-dun.mjs`、其余 `node scripts/wiki-play.mjs [play|boss|play2|tower|bridge|raid|adv|dg|chess|tale|bat]`（借自测的假人玩，全部约 6 分钟，平常只录改过的那组）。**改了哪个游戏的画面、动作，发布 Wiki 前重录那一组。**
+    录像借的是 `mini-test/bg-lib.mjs` 的 `REC`（`mini-test/clip.mjs`）：自测里每次 `m.shot` 就顺手录 3 秒；录的时候多走了 3 秒，自测报 ✗ 不算数，要看结果得不带 `REC` 再跑。
   评审结论写在 `scripts/wiki-review.mjs`，页面在 `scripts/wiki-page.html`。用户在页面里标的问题会复制成一段文字发过来，按里面的文件路径找图。
   新旧对比页 `public/_mock/wiki/新旧对比.html`：`python3 scripts/compare-redo.py [名字…]`（全部约 20 秒，只改页面写 `page`）。哪些白是画的、哪些是空隙，记在 `scripts/redo-keep.json`，接进游戏切图时也要用，不然眼白会变透明。
   重画的那批单独一页 `重画对比.html`：`python3 scripts/compare-redo.py redo2`（要保留的白记成「<图名>@2」；自动认不出、要点名挖掉的空隙记成「<图名>@dig」）。
