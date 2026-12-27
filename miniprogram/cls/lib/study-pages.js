@@ -14,6 +14,7 @@ import { LESSONS, CURIO, lessonsOf, lessonById } from '../../web/lessons.js';
 import { playVoice } from '../../web/platform.js';
 import { worth } from '../../web/today.js';
 import { gainHtml } from './gains.js';
+import { openPapers } from './papers.js';
 
 import { fallbackQuiz, studyPos, learnedUnits, loadLearn, kidGrade, runQuiz, mixSet, canZh, zhSay, SAY_IMG, coverOf, coverHtml, owl } from '../../web/study.js';
 
@@ -130,7 +131,7 @@ function hallHtml() {
   const sj = (k, cls) => { const u = nowUnit(k); return p(k, cls, `data-studysec="${k}"`, SUBJ_NAME[k], u ? esc(u.zh || '') || uName(u) : '去看看'); };
   const multi = S.kids().length > 1; const mb = S.mbossState();
   const mine = multi && d.lessons.find((l) => l.arena && l.week === S.arenaWeek(d.day));
-  const bad = m.mistakes.length;
+  const bad = m.mistakes.length; const papers = d.papers.filter((x) => !x.done); // 家长传过卷子、还没补完的才有这张
   const progress = progressOf(S.currentKid());
   const tl = todayLesson(d, progress);
   const cu = CURIO.find(l => progress[l.id]) || CURIO[Math.floor(Date.parse(d.day) / 86400000) % CURIO.length];
@@ -138,7 +139,7 @@ function hallHtml() {
   const tag = tl && (stage ? `继续第 ${stage.i + 1} 步` : nowUnit(tl.subj)?.id === tl.unit ? '校内同步' : m.units[tl.unit]?.due ? '回顾难点' : '今天这一节');
   const learned = new Set(d.lessons.map(l => l.cls).filter(Boolean)).size;
   const current = nowUnit('math');
-  return `<div class="lb sh-hall cw-hall">
+  return `<div class="lb sh-hall cw-hall ${papers.length ? 'sh-pap' : ''}">
     <button class="gh-tip" data-rules="1">${stIc('rules', 'gh-tip-ic')}<span>${m.leftToday ? `<b>今天还剩 ${m.leftToday} 组有奖</b>过关一组：阳光、种子，还有 1 把学习钥匙` : '<b>今天的奖励领完了</b>还想学照样能学，记得更牢'}</span><em>›</em></button>
     ${tl ? posterHtml('sh-wide sh-warm sh-today', tl.art, `data-lesson="${tl.id}"`, tl.name, `${tag} · 约 ${tl.mins} 分钟`, `${tl.sub} ›`)
       : current ? posterHtml('sh-wide sh-warm', 'study/hall_math', `data-unit="${current.id}"`, uName(current), '今天学数学', '打开课本 ›') : ''}
@@ -147,7 +148,8 @@ function hallHtml() {
     <div class="cw-subjects">${sj('math', 'cw-sub') }${sj('eng', 'cw-sub')}${sj('chn', 'cw-sub sh-warm')}</div>
     ${p('sprint', 'sh-half', 'data-sprint="1"', '口算', m.sprintBest ? `最好 ${m.sprintBest} 题` : '60 秒能对几题')}
     ${p('wrong', 'sh-half', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
-    ${posterHtml(multi ? 'sh-half' : 'sh-wide sh-low', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
+    ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/learn_head_math', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
+    ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
     ${multi ? p('arena', 'sh-half sh-w2', 'data-arena="1"', '知识擂台', mine ? `这周答对 ${mine.correct}/${mine.total}` : '这周还没比') : ''}
     ${mb.open ? p('boss', 'sh-wide sh-low sh-boss', 'data-mboss="1"', '错题巨尸', mb.beaten ? '这周打倒啦' : `还剩 ${mb.left} 格血`) : ''}
   </div>`;
@@ -311,6 +313,7 @@ function classClick(b, rd) {
   if (b.dataset.unit) { sfx.tap(); openUnit(b.dataset.unit, rd); return true; }
   if (b.dataset.lesson) { sfx.tap(); openLessonPage(b.dataset.lesson, rd); return true; }
   if (b.dataset.wrong) { sfx.tap(); openMistakes(rd); return true; }
+  if (b.dataset.papers) { sfx.tap(); openPapers((id) => LEARN?.unitById(id), resultModal, rd); return true; }
   if (b.dataset.review) { sfx.tap(); openReview(rd); return true; }
   if (b.dataset.sprint) { sfx.tap(); openSprintGame(rd); return true; }
   if (b.dataset.rules) { sfx.tap(); openRules(); return true; }
@@ -492,7 +495,7 @@ const basicQ = (w) => !!w.type;
 const CHEER = ['没关系，错的题就是要学的地方。', '每错一题，就离学会近一步！', '数数博士也是这样一点点学会的。', '再练一次，你会比刚才更厉害。'];
 // 练完一组：记下来，弹结果（星级 + 这次拿到的东西：阳光、灵感、种子、万能碎片）
 // 没过关：一句鼓励 +「再练一次」+「看讲解」（有难点讲解的单元）；过关了也能再练
-function resultModal(res, ev, { after, note = '', title = '', retry = null, guide = null, was = null } = {}) {
+function resultModal(res, ev, { after, note = '', title = '', retry = null, guide = null, was = null, say } = {}) {
   const st = starsOf(res.correct);
   const seeds = Object.entries(ev.seeds || {});
   const got = [
@@ -503,6 +506,7 @@ function resultModal(res, ev, { after, note = '', title = '', retry = null, guid
   ].filter(Boolean).join('');
   const fail = !title && res.correct < LESSON.pass;
   const lines = [
+    say || '',
     ev.wild ? '第一次 3 星！万能碎片到手' : '',
     ev.hot ? '正在学的单元，阳光 ×1.5' : '',
     ev.repeat ? '今天这个单元领过奖了，这次减半' : '',

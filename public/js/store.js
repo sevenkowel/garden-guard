@@ -703,15 +703,20 @@ export function recordReview({ correct, total, wrong = [], ru = {}, recall = {} 
 }
 // 花园行动（12-22，课堂里的搜打撤）：每天第一局答对 2 题以上（LESSON.raid）给阳光、灵感、这一科的种子（三科合起来每天一次），算一次学习任务；不占每天有奖的 3 组
 // keep：带出来的东西（编号），gone：丢掉的（下一局能找回来）；why：ok 撤离 / dead 倒下 / time 超时 / quit 离开
-// paper / pr：试卷专练（卷子的编号，{ 第几道错题: [对, 总] }）；专练的对错记在卷子上，不再进错题本
+// paper / pr：试卷专练（卷子的编号，{ 第几道错题: [对, 总] }）；专练的对错记在卷子上，做错的也进错题本（2.32）
 export function recordRaid({ subj = 'eng', paper = null, pr = {}, correct, total, wrong = [], ru = {}, why, keep = [], gone = [], value = 0, kills = 0, sec = 0, words = [], more = {} }) {
   const d = derive();
   const rewarded = correct >= LESSON.raid && !d.math.raidToday;
-  const n = Math.min(5, correct); if (paper) { ru = Object.fromEntries(Object.entries(ru).filter(([k]) => k !== 'paper')); wrong = []; }
+  const n = Math.min(5, correct); if (paper) { ru = Object.fromEntries(Object.entries(ru).filter(([k]) => k !== 'paper')); wrong = wrong.map(({ k, ...w }) => w); }
   return addEvent({ type: 'lesson', raid: true, ...(paper ? { paper, pr } : {}), unit: 'raid', name: '花园行动', label: `课堂·${{ math: '数学', eng: '英语', chn: '语文' }[subj]}：${paper ? '试卷专练' : '花园行动'}`, subj, key: 'math_lesson', cat: 'study', correct, total, ru,
     why, keep: keep.slice(0, 40), gone: gone.slice(0, 10), value: Math.round(value), kills, sec, ...more, miss: words.filter((x) => !x.ok && !x.subj).map((x) => x.en).slice(0, 6), sun: rewarded ? LESSON.base + n * LESSON.perRight : 0,
     ...(rewarded ? { insp: LESSON.insp[n] || 0, seeds: { [SUBJ_SEED[subj]]: why === 'ok' ? LESSON.seedPerfect : LESSON.seedPass } } : { practice: true }),
     wrong: sortWrong([...new Map(wrong.map((w) => [w.q, w])).values()], d).slice(0, 5).map(clipWrong('raid')) });
+}
+// 课堂里练试卷错题（2.32，cls/papers.js）：算今天有奖的一组；对错记在卷子上，做错的进错题本
+export function recordPaper({ paper, subj = 'math', pr, correct, total, wrong = [] }) {
+  const ru = {}; const items = derive().papers.find((p) => p.id === paper)?.items || []; for (const [k, [r, t]] of Object.entries(pr)) { const u = items[k]?.unit; if (u) { const x = (ru[u] ||= [0, 0]); x[0] += r; x[1] += t; } }
+  return recordLesson({ unit: 'paper', name: '试卷错题', subj: { eng: '英语', chn: '语文' }[subj] || '数学', correct, total, wrong: wrong.map(({ k, ...w }) => w), extra: { paper, pr, ru, subj } });
 }
 // ---------- 试卷错题（12-22）：家长传的卷子（learn/paper.js），错题在花园行动「试卷」里练 ----------
 export async function paperApi(name, { method = 'POST', body, type } = {}) {
@@ -2692,7 +2697,7 @@ function compute(kid, today, all, soft) {
       return { mgOpen: new Set(mg.filter((x) => x[1] === 'open').map((x) => x[2])).size, mgLv: new Set(lv.map((x) => `${x.g}${x.lv}`)).size, mgTop: Math.max(0, ...lv.map((x) => x.lv)), mgKind: kinds(lv), mgChess: kinds(win.filter((x) => x.chess)), mgKing: win.some((x) => x.chess && x.lv >= 5) ? 1 : 0, mgTwo: end.filter((x) => x.two && x.chess).length, mgMoto: win.some((x) => x.g === 'moto' && x.lv % 5 === 0) ? 1 : 0, mgRace: new Set(win.filter((x) => x.g === 'race' && x.lv % 5 === 0).map((x) => x.lv)).size, mgDuo: new Set(win.filter((x) => x.g === 'duo' && x.two).map((x) => x.lv)).size, mgBrg: new Set(win.filter((x) => x.b).map((x) => x.lv)).size, mgBrg3: new Set(win.filter((x) => x.b && x.star === 3).map((x) => x.lv)).size }; }, () => ({ mgOpen: 0, mgLv: 0, mgTop: 0, mgKind: 0, mgChess: 0, mgKing: 0, mgTwo: 0, mgMoto: 0, mgRace: 0, mgDuo: 0, mgBrg: 0, mgBrg3: 0 })),
     chessGames: chess.games, chessBest: chess.best, chessStar3: chess.star3, chessRank: chess.rank.i,
     // 数学小课堂：答对 3 题以上的单元算学完；一共答对多少题
-    mathUnits: new Set(lessons.filter((l) => l.correct >= 3 && !l.review && !l.sprint && !l.side && !l.raid && !l.cls).map((l) => l.unit)).size, mathRight: lessons.reduce((a, l) => a + (l.cls || l.curio ? 0 : l.correct || 0), 0),
+    mathUnits: new Set(lessons.filter((l) => l.correct >= 3 && !l.review && !l.sprint && !l.side && !l.raid && !l.cls && !l.paper).map((l) => l.unit)).size, mathRight: lessons.reduce((a, l) => a + (l.cls || l.curio ? 0 : l.correct || 0), 0),
     // 学过几个难点、改对几道错题、几组全对、最长连续几天练数学
     mathGuides: mguides.size, mathFix: mfixed.size,
     // 本年级数学通关（2026-12-08 起按档案年级，不再写死四年级）：这一年级答对 3 题以上的数学单元有几个、一共几个
@@ -2843,7 +2848,7 @@ function compute(kid, today, all, soft) {
         return u;
       };
       for (const l of studyLog) {
-        if (l.type === 'gquiz' || l.review || l.raid) {
+        if (l.type === 'gquiz' || l.review || l.raid || l.paper) {
           for (const [id, rt] of Object.entries(l.ru || {})) {
             const u = touch(id, l.day, rt[0] || 0, rt[1] || 0);
             if (u.lesson && l.check?.id === u.lesson) u.check = l.check.result;

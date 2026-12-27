@@ -248,6 +248,8 @@ const KID_PAGES = {
   kidstudy: `document.querySelectorAll('.ld').forEach(x=>x.remove());tabTo('study');await S(900)`,
   kidlow: `const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([{type:'choice',q:'小明有 5 个苹果，吃了 2 个，还剩几个？',opts:['3','4','5','7'],a:'3',why:'5 − 2 = 3'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'加减法'});await S(400);q('[data-opt="7"]')`,
   kidlow2: `const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([{type:'choice',q:'小明有 5 个苹果，吃了 2 个，还剩几个？',opts:['3','4','5','7'],a:'3',why:'5 − 2 = 3'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'加减法'});await S(400);q('[data-opt="7"]');await S(200);q('[data-again]');await S(200);q('[data-opt="5"]')`,
+  kidpaperhall: `${KZ}if(!Z.derive().papers.length)Z.addPaper({title:'第四单元卷子',full:100,score:85,items:[{no:'1',raw:'25 × 4',kid:'90',right:'100',lost:3,unit:'4a4',point:'两位数乘法',ask:{type:'num',q:'25 × 4 = ？',a:100,why:'25 × 4 = 100'},similar:[{type:'num',q:'25 × 8 = ？',a:200,why:'25 × 8 = 200'},{type:'num',q:'125 × 8 = ？',a:1000,why:'125 × 8 = 1000'}]},{no:'2',raw:'平角',kid:'90',right:'180',lost:2,unit:'4a3',point:'角',ask:{type:'choice',q:'平角是多少度？',opts:['90 度','180 度','360 度'],a:'180 度',why:'平角 = 180 度'},similar:[{type:'tf',q:'平角比直角大',opts:['对','错'],a:'对',why:'180 > 90'}]}]});(await import('/js/app.js')).go('study');await S(600);document.querySelector('.sh-paper')?.scrollIntoView({block:'center'});await S(300)`,
+  kidpaper: `${KZ}if(!Z.derive().papers.length)Z.addPaper({title:'第四单元卷子',full:100,score:85,items:[{no:'1',raw:'25 × 4',kid:'90',right:'100',lost:3,unit:'4a4',point:'两位数乘法',ask:{type:'num',q:'25 × 4 = ？',a:100,why:'25 × 4 = 100'},similar:[{type:'num',q:'25 × 8 = ？',a:200,why:'25 × 8 = 200'},{type:'num',q:'125 × 8 = ？',a:1000,why:'125 × 8 = 1000'}]},{no:'2',raw:'平角',kid:'90',right:'180',lost:2,unit:'4a3',point:'角',ask:{type:'choice',q:'平角是多少度？',opts:['90 度','180 度','360 度'],a:'180 度',why:'平角 = 180 度'},similar:[{type:'tf',q:'平角比直角大',opts:['对','错'],a:'对',why:'180 > 90'}]}]});(await import('/js/app.js')).go('study');await S(500);q('.sh-paper');await S(500)`,
   kidlose: `const B=await import('/js/battle.js');const T=await import('/js/store.js');T.addEvent({type:'task',key:'water',label:'浇花',sun:5});B.runBattle({deck:B.deckPool(T.derive()).slice(0,5),st:T.battleStatus(T.derive())});for(let i=0;i<60&&!window.__battle;i++)await S(100);const b=window.__battle;for(let i=0;i<4000&&!b.state.finished;i++){const s=b.state;if(s.placing)b.slot(0);else if(s.pendingPicks&&document.querySelector('#bt-overlay .bt-opt'))b.pick(0);else if(s.paused){(document.querySelector('[data-a="introok"]')||document.querySelector('.modal-bg .m-x')||document.querySelector('#bt-overlay [data-a="foeok"]'))?.click();b.hold(false)}b.clearPlants();b.run(500);if(i%5===0)await S(0)}for(let i=0;i<60&&!document.querySelector('.br-tip');i++){document.querySelector('#bt-overlay [data-a="next"]')?.click();await S(100)}document.querySelectorAll('.modal-bg').forEach(x=>x.remove());await S(600)`,
   kiddigest: `${KZ}const A=await import('/js/app.js');for(let i=0;i<3;i++){const p=Z.completeTask(Z.activeTasks()[i].key,{approved:false});const id=(p.ev||p).id;if(i<2)Z.approve(id);else Z.reject(id)}Z.addGrowth('自己收拾了书包');A.go('home');await S(900)`,
   kidtour1: `(await import('/js/app.js')).openTour(true)`, kidtour3: `(await import('/js/app.js')).openTour(true);await S(200);q('[data-gd=next]');await S(150);q('[data-gd=next]')`,
@@ -267,7 +269,7 @@ const VIEWS = [
   { key: '建档', w: 390, h: 844, nav: 91, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
   { key: '建档矮屏', w: 360, h: 640, nav: 64, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
 ];
-const ALLV = VIEWS[0];
+const ALLV = VIEWS[0]; const KIDV = VIEWS.find((v) => v.key === '平常');
 
 // ---------- 在页面里量 ----------
 function probe(minTap) {
@@ -433,7 +435,7 @@ window.tapT=(s)=>{const b=[...document.querySelectorAll('#view button')].find(x=
 
 // --size=853x867,768x1024：换成这几种屏幕看（平板、电脑窗口），截图名字前面带尺寸
 const size = args.find((a) => a.startsWith('--size='))?.slice(7);
-if (size) VIEWS.splice(0, VIEWS.length, ...size.split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { ...ALLV, key: s, w, h, split: size.includes(",") ? 1 : 3 }; }));
+if (size) VIEWS.splice(0, VIEWS.length, ...size.split(',').flatMap((s) => { const [w, h] = s.split('x').map(Number); const v = { key: s, w, h, split: size.includes(',') ? 1 : 3 }; return [{ ...ALLV, ...v }, ...(only.some((k) => KID_PAGES[k]) ? [{ ...KIDV, ...v }] : [])]; }));
 const found = new Map(); const total = { pages: 0, texts: 0, btns: 0 };
 const note = (view, page, x) => { const k = `${x.kind}|${x.sel}`; if (!found.has(k)) found.set(k, { ...x, n: 0, at: new Set() }); const f = found.get(k); f.n++; f.at.add(`${page}（${view}）`); };
 
