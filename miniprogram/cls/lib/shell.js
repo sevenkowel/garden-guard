@@ -13,7 +13,7 @@ import { progressOf, saveStep } from '../../web/class-progress.js';
 
 const LOAD = { field: () => require.async('./field.js'), angle: () => require.async('./angle.js'), window: () => require.async('./window.js'), river: () => require.async('./river.js'), melon: () => require.async('./melon.js'),
   // 一、二、三、五年级的动手课（2026-12-28）
-  ten: () => require.async('./ten.js'), pay: () => require.async('./pay.js'), ruler: () => require.async('./ruler.js'), times: () => require.async('./times.js') };
+  ten: () => require.async('./ten.js'), pay: () => require.async('./pay.js'), ruler: () => require.async('./ruler.js'), times: () => require.async('./times.js'), walk: () => require.async('./walk.js'), cake: () => require.async('./cake.js') };
 
 const F = '"PingFang SC","Microsoft YaHei",sans-serif';
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
