@@ -29,6 +29,13 @@ for (const u of units) {
   for (const p of u.points || []) take(p);
   for (const p of u.steps?.items || []) take(p); // 难点讲解一步一步读（2.32）
 }
+// 小节课（12-28）：一、二年级和好奇屋，屏幕上会自动读的都算；专门课（ten、pay、ruler、times）没有教案表，直接从代码里找中文
+{
+  const { LESSONS, CURIO } = await import(path.join(root, 'public/js/lessons.js')); const { courseOf } = await import(path.join(root, 'public/js/cls/courses.js')); const n0 = texts.size;
+  const zh = (x, k = '') => { if (typeof x === 'string') { if (/[\u4e00-\u9fff]/.test(x) && k !== 'pic' && k !== 'audio') take(x); } else if (Array.isArray(x)) x.forEach((y) => zh(y, k)); else if (x && typeof x === 'object') for (const [n, y] of Object.entries(x)) zh(y, n); };
+  for (const l of [...LESSONS.filter((x) => x.grade <= 2), ...CURIO]) { zh([l.got, l.ask]); const c = courseOf(l.id); if (c) zh(c); else { const f = path.join(root, `public/js/cls/${l.id}.js`); if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').replace(/^\/\/.*$/gm, '').matchAll(/'([^'\n]*[\u4e00-\u9fff][^'\n]*)'/g)) take(m[1]); } }
+  take('先想想，猜错也没关系'); console.log(`其中小节课新加 ${texts.size - n0} 段`);
+}
 for (let n = 0; n <= 1000; n++) nums.add(`n${n}`);
 for (const k of ['u千', 'u万', 'u点']) nums.add(k);
 for (const t of Object.values(PY_SAY)) texts.add(t);

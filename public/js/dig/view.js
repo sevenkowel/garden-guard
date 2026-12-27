@@ -2,7 +2,7 @@
 import { gl, stat, mul, T, Sc, RX, RY, RZ, chain, I, clamp, lerp, hex, uni, noCut, newMesh, put, make, draw, B, cube, box, face, extrude, textTex, facing, bill, flat, ground, text, textW, solidCell, WHITE4, M4, poolOn, poolOff } from './gl.js'; import { G } from './guide.js'; import { palModels, drawPal } from './pals.js';
 import { PIX } from './art.js'; import { W, END, HP, land, deck, rails, chunks, dset, rebuildChunk, builds, RIDES, rideAt, PLATES, at, hg, placeOf, layerOf, LAYERS } from './map.js'; import { models, COLOR as C } from './models.js';
 import { MARKS, byId, wp, BOARD, WARPS, SHOP } from './marks.js'; import { Q, plats, platOn, stoneAt, ready, allDone, seatOf, shopAt, shopText, warpOn, trainOn } from './quest.js'; import { foes, shots, floats } from './foes.js'; import { STOPS } from './marks2.js'; import { critters } from './critters.js';
-import { S, NM, MT, MATS, TOOLS, FLING, PLOT, plot, plotDirty, pads, trees, rocks, gems, pets, balls, roots, parts, pops, fly, lack, inPlot, nextFling, orbsOf, orbMat, under, burst, pk } from './play.js';
+import { S, NM, MT, MATS, TOOLS, FLING, PLOT, plot, plotDirty, solid, pads, trees, rocks, gems, pets, balls, roots, parts, pops, fly, lack, inPlot, nextFling, orbsOf, orbMat, under, burst, pk } from './play.js';
 let F, IT, L = 0, floorY = 0; let sunM, cloudM, M, PM, items, dynM, starM, birdM, markM, lblM, sprM, plotM, skyM, gridM, orbM, BT; const WH = [1, 1, 1], SHADOW = [0.05, 0.1, 0.04];
 export function initView(tex) { BT = tex; M = models(); PM = palModels(); ({ F, I: IT } = critters()); items = PIX.slice(0, 33).map((q) => extrude(q, q.n > 24 ? 0.2 : 0.16)); dynM = newMesh(); starM = newMesh(); birdM = newMesh(); lblM = newMesh(); markM = extrude(ARROW, 0.24); sprM = newMesh(); plotM = newMesh(); plotDirty.v = true;
   sunM = make(() => box(-7.5, -7.5, -0.5, 15, 15, 1, WH, null, 63)); cloudM = CLOUD.map((L) => make(() => { for (const [x, z, w, d] of L) box(x - w / 2, 0, z - d / 2, w, 1.8, d, [0.93, 0.96, 1], WH, 63); }));
@@ -39,17 +39,31 @@ const AIR = [[0.5, 0.85, 0.3], [0.8, 0.95, 1], [0.95, 0.95, 0.8], [1, 0.86, 0.55
 // 三片新地图的天色：[东西的颜色, 天边, 头顶]。海底蓝绿、上面亮；冰雪国跟着白天黑夜走、冷一点；月亮上一直有星星
 const SKY3 = [[0.7, 0.88, 1.06], [0.1, 0.42, 0.56], [0.42, 0.86, 0.92]], SKY5 = [[1, 0.99, 1.08], [0.13, 0.11, 0.26], [0.03, 0.03, 0.1]], AUR = [[0.86, 0.94, 1.14], [0.2, 0.32, 0.56], [0.06, 0.1, 0.3]]; let aur = 0, FOG = null;
 const wrap = (v, n) => ((v % n) + n) % n;
+// 墙挡住镜头时怎么化：在屋里、洞里（头顶有东西、旁边至少两面墙，或者三面都是墙；只站在屋檐下不算），身后的全化掉，不然什么都看不见；在外面，墙是实心的，真的挡住小园丁了才在他身上开一个小洞、留一层纱，墙根也留着，走到跟前看得出被拦住了。
+// 背对着墙往前走、墙又真的挡着时，洞慢慢张大，看得见前面的路。wide：洞张开多少（0 小洞，1 全开）；veiled：小园丁有没有被挡住
+let veiled = 0, veilTo = 0, wide = 0, wideTo = 0, wideT = 0; const wall = (x, y, k) => solid(Math.floor(x), Math.floor(y), Math.floor(k));
+function indoor() {
+  let top = false; for (let y = 2; y < 13 && !top; y++) top = wall(S.x, S.y + y, S.k); const far1 = top ? 9 : 5;
+  let n = 0; for (let i = 0; i < 4; i++) for (let d = 1; d < far1; d++) if (wall(S.x + (i < 2 ? (i ? d : -d) : 0), S.y + 1.2, S.k + (i > 1 ? (i > 2 ? d : -d) : 0))) { n++; break; } return n > (top ? 1 : 2);
+}
+const hidden = () => { for (let i = -1; i < 2; i++) { const X = S.x + cA * 0.3 * i, K = S.k - sA * 0.3 * i, x = eye[0] - X, y = eye[1] - S.y - 0.9, k = -eye[2] - K; for (let t = 0.04; t < 0.7; t += 0.05) if (wall(X + x * t, S.y + 0.9 + y * t, K + k * t)) return true; } return false; };
+function hole(w, h, dt) {
+  const all = S.ride || S.jump || cam.h > 0.3; wideT -= dt; if (wideT < 0) { wideT = 0.12; veilTo = hidden() ? 1 : 0; wideTo = all || indoor() || (veilTo && Math.cos(S.a - S.va) > 0.3) ? 1 : 0; }
+  const e = 1 - Math.pow(0.9, Math.min(3, dt * 60)); wide = lerp(wide, all ? 1 : wideTo, e); veiled = lerp(veiled, veilTo, e); const y = S.y - (S.lift || 0) + 0.9, q = Math.max(1, VP[3] * S.x + VP[7] * y - VP[11] * S.k + VP[15]), X = (VP[0] * S.x + VP[4] * y - VP[8] * S.k + VP[12]) / q, Y = (VP[1] * S.x + VP[5] * y - VP[9] * S.k + VP[13]) / q;
+  uni.o((X + 1) * w / 2, (Y + 1) * h / 2, 1.9 * cam.t * h / 2 / q + wide * wide * (w + h) * 2, Math.max(wide, veiled * 0.8)); return wide > 0.5 ? -99 : Math.min(S.y, floorY === null ? S.y : floorY) - (S.lift || 0) + 0.45;
+}
 export function frame(w, h, dt = 1 / 60) {
   poolOn(); gl.viewport(0, 0, w, h); L = layerOf(S.k); floorY = S.air ? under(S.x, S.y, S.k, 26) : S.y; look(w / h, dt); let [tint, low, top, night] = today(); if (L === 2) { night = false; tint = [1.02, 1, 1.08]; low = [0.13, 0.11, 0.22]; top = [0.06, 0.05, 0.13]; } else if (L === 3) { night = false; [tint, low, top] = SKY3; } else if (L === 5) { night = true; [tint, low, top] = SKY5; } else if (L === 4) { const near2a = Q('aurora').done && Math.hypot(byId.aurora.c[0] - S.x, byId.aurora.c[2] - S.k) < 34; aur = lerp(aur, near2a ? 1 : 0, Math.min(1, dt * 1.2)); tint = mix(mix(tint, [0.96, 1, 1.08], 0.6), AUR[0], aur); low = mix(mix(low, [0.8, 0.9, 1], 0.45), AUR[1], aur); top = mix(mix(top, [0.45, 0.7, 0.96], 0.3), AUR[2], aur); if (aur > 0.5) night = true; } const high = S.ride && (S.ride.id === 'balloon' || (RIDES[S.ride.id].fly && S.ride.id !== 'slide' && S.ride.id !== 'giant')); far = high ? (S.ride.id === 'balloon' ? 92 : 76) : L === 1 ? 84 : L === 2 ? 56 : L === 3 ? 60 : L === 5 ? 74 : 64 + clamp(cam.y - 8, 0, 20); const D = dset[L]; stat.draws = stat.tris = 0; for (let n = 0; n < 4 && D.size; n++) rebuildChunk(D.values().next().value); if (plotDirty.v) rebuildPlot();
   gl.clearColor(low[0], low[1], low[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, BT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); noCut(); uni.g(low); uni.q(WH); uni.f(900, 999); uni.v(I); uni.e([0, 0, 0]);
   for (let i = 0; i < 6; i++) { const q = Math.pow(i / 5, 0.8); draw(skyM, chain(T(0, 0.1 + i * 0.15 + skyO, 0), Sc(1, i < 5 ? 0.075 : 20, 1), T(0, 1, 0)), [...mix(low, top, q), 1]); }
   uni.v(VP); uni.e(eye); if (L < 2 || L > 3) heaven(tint, low, night); if (L === 1) sea(tint); if (!night && !L) draw(M.rainbow, T(32, eye[1] * 0.4 - 26, Math.min(-END - 10, eye[2] - 95)), WHITE4); gl.enable(gl.DEPTH_TEST);
   FOG = [tint, far]; uni.q(tint); uni.f(far * 0.42, far); for (const c of land) if (c.L === L && seen(c.x, c.k, 11.5)) draw(c.m);
-  // 下面这些挡住镜头时会抖动着化掉
-  const s = sA, c0 = cA, back = 0.2 + cam.h * 3.4 + cam.w * 6; if (high) noCut(); else uni.n(-s, c0, -s * S.x - c0 * S.k + back, L === 1 ? S.y + 0.6 : -99);
+  // 下面这些挡住镜头时会抖动着化掉（怎么化看 hole）
+  const foot = hole(w, h, dt);
+  const s = sA, c0 = cA, back = 0.2 + cam.h * 3.4 + cam.w * 6; if (high) noCut(); else uni.n(-s, c0, -s * S.x - c0 * S.k + back, L === 1 ? S.y + 0.6 : foot);
   for (const c of chunks.values()) if (c.n && c.L === L && seen(c.x, c.k, 6)) draw(c); if (!L) for (const c of deck) if (seen(c.x, c.k, 13)) draw(c.m); if (!L) for (const n in builds) { const b = builds[n]; if (b.n && seen(b.x, b.k, 12)) { draw(b.m); if (b.hub && b.n === b.l.length) for (let i = 0; i < 4; i++) draw(M.blade, chain(T(b.hub[0], b.hub[1], -b.hub[2] + 0.2), RZ(S.t * 0.8 + i * 1.5708))); } } if (plot.size && !L) draw(plotM); if (!high) uni.n(-s, c0, -s * S.x - c0 * S.k + back, S.y - (S.lift || 0) + 0.35); marks();
   if (!L) for (const r of rocks) if (r.hp > 0 && seen(r.x, r.k, 3)) draw(M.rock[r.t], chain(T(r.x + Math.sin(r.sh * 60) * r.sh * 0.2, 0, -r.k), Sc(1.05 + 0.3 * r.hp / r.max))); if (!L) for (const t of trees) if (t.s > 0.03 && seen(t.x, t.k, 2)) draw(M.tree, chain(T(t.x, 0, -t.k), RZ(Math.sin(t.sh * 40) * t.sh * 0.3), Sc(t.s * 0.85), T(-0.5, 0, -0.5))); noCut(); if (!L) for (const c of rails) if (seen(c.x, c.k, 13)) draw(c.m);
-  if (!S.ride && !S.jump) uni.n(-s, c0, -s * S.x - c0 * S.k + back2); if (!L) things(); quests(); critter(); noCut(); pals(); if (!cam.near && (!S.warp || S.warp.t < 1 || !S.warp.wait)) hero(); draw(put(dynM, dynamic)); if (!L && seen(PLOT.x, PLOT.k, 6)) draw(gridM);
+  uni.o(0, 0, 1e5, 1); if (!S.ride && !S.jump) uni.n(-s, c0, -s * S.x - c0 * S.k + back2); if (!L) things(); quests(); critter(); noCut(); pals(); if (!cam.near && (!S.warp || S.warp.t < 1 || !S.warp.wait)) hero(); draw(put(dynM, dynamic)); if (!L && seen(PLOT.x, PLOT.k, 6)) draw(gridM);
   gl.bindTexture(gl.TEXTURE_2D, textTex()); solidCell(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); uni.f(900, 999); uni.q(WH); put(sprM, sprites); gl.bindTexture(gl.TEXTURE_2D, textTex()); draw(sprM); gl.bindTexture(gl.TEXTURE_2D, BT); glow(); gl.depthMask(true); beacon(); if (S.ink > 0) inky(); if (S.warp) veil(); gl.disable(gl.BLEND); poolOff();
 }
 // 抬头看得见的：方块云慢慢飘，太阳跟着时间下山，晚上换成月亮和一圈星星，几只小鸟绕着飞

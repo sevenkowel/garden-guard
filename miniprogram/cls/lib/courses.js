@@ -1,7 +1,15 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 四年级小节课。每份教案都有不同的随堂、课后、隔天题。相同的知识点用不同情境或数值验证。
 // 选项中首个为答案，呈现前打乱。纯数据便于离线验证，也供今日复习调用。
-const courses = {};
+import { shuffled } from './plan.js';
+import { G1 } from './g1.js';
+import { G2 } from './g2.js';
+import { G3 } from './g3.js';
+import { G5 } from './g5.js';
+import { CURIOS } from './curio.js';
+export { shuffled };
+// 一、二、三、五年级和后来加的好奇屋问题各一个文件（2026-12-28），这里只剩四年级
+const courses = { ...G1, ...G2, ...G3, ...G5, ...CURIOS }; delete courses.extra;
 const number = (q, a, why) => ({ type: 'num', q, a, why });
 const pick = (q, a, b, c, why) => ({ type: 'choice', q, a, opts: [a, b, c], why });
 function lesson(id, opener, clues, rule, mistake, correction, distractor, practice) {
@@ -196,22 +204,17 @@ const extras = {
   window: [pick('我们来擦课桌吧。Let’s ___ the desk.', 'clean','open','close','clean 表示擦干净，desk 是课桌。'),pick('我们来开门吧。Let’s ___ the door.', 'open','clean','close','open 是打开。')],
   river: [pick('“露似真珠月似弓”中的“弓”写出了什么？','月亮弯弯的形状','露水闪光','江水很深','诗人用弓比喻月亮。'),pick('哪两个字让你看出太阳快落山了？','残阳','真珠','瑟瑟','残阳指快落山的太阳。')],
 };
+// 专门课（一节一个文件的）课后换题答错时的提示
+const extraHint = {};
+for (const [id, [hint, ...list]] of Object.entries({ ...G1.extra, ...G2.extra, ...G3.extra, ...G5.extra })) { extras[id] = list; extraHint[id] = hint; }
 export const courseOf = id => courses[id];
 export function challenge(id, later = false) {
   const course = courses[id];
   const item = course ? course.practice[later ? 2 : 1] : extras[id]?.[later ? 1 : 0];
   if (!item) return null;
-  const q = { ...item, hint: course?.rule, transfer: id };
+  const q = { ...item, q: item.pic ? `${item.pic}<br>${item.q}` : item.q, hint: course?.rule || extraHint[id], transfer: id }; delete q.pic;
   if (q.voice) q.say = '/sprites/voice/en/' + q.voice.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '.m4a';
   if (id === 'field') q.hint = later ? '把 31 行分成 30 行和 1 行。3 在十位，代表 30 行。' : '23 行可以先算 20 行，再算 3 行。';
   if (q.opts) q.opts = shuffled(q.opts);
   return q;
-}
-export function shuffled(list) {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }

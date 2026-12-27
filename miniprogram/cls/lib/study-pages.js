@@ -10,7 +10,7 @@ import { confetti } from '../../web/fx.js';
 import { podiumHtml } from '../../web/podium.js';
 import { withLoad } from '../../web/loading.js';
 import { progressOf } from '../../web/class-progress.js';
-import { LESSONS, CURIO, lessonsOf, lessonById } from '../../web/lessons.js';
+import { LESSONS, CURIO, lessonsOf, lessonById, thumb, askArt } from '../../web/lessons.js';
 import { playVoice } from '../../web/platform.js';
 import { worth } from '../../web/today.js';
 import { gainHtml } from './gains.js';
@@ -59,6 +59,7 @@ export function setStudySec(k) { studySec = SUBJ_NAME[k] ? k : ''; if (studySec)
 const nowUnit = (k) => { const p = studyPos(k); const l = LEARN.unitsOf(k, p.grade, p.book); return l.find((u) => u.n === p.n) || l[0] || null; };
 const uName = (u) => `${u.n && !/^Unit /.test(u.name) ? `${u.n}. ` : ''}${esc(u.name)}`;
 const lessonDone = id => S.derive().lessons.filter(l => l.cls === id || l.curio === id);
+const FIRST = { 1: 'ten', 2: 'times', 3: 'walk', 4: 'field', 5: 'hundred' };
 // 中断的课优先。随后照顾上次没独立完成的、当前进度和还没试过的课。
 function todayLesson(d, progress) {
   const all = LESSONS.filter(x => x.grade === S.gradeNum());
@@ -76,7 +77,8 @@ function todayLesson(d, progress) {
   const current = fresh.filter(l => nowUnit(l.subj)?.id === l.unit);
   const manual = current.find(l => studyPos(l.subj).set);
   if (manual) return manual;
-  if (!d.lessons.some(l => l.cls) && fresh.some(l => l.id === 'field')) return lessonById('field');
+  const first = fresh.find(l => l.id === FIRST[l.grade]); // 第一次来，先学一节能动手的
+  if (first && !d.lessons.some(l => l.cls)) return first;
   const list = current.length ? current : fresh;
   if (list.length) return list[Number(d.day.slice(-2)) % list.length];
   return available.sort((a, b) => d.math.units[a.unit].lessonDay.localeCompare(d.math.units[b.unit].lessonDay))[0];
@@ -99,10 +101,12 @@ export function openLessonPage(id, after, step = null) {
       after?.();
     } });
   };
-  return withLoad('study', () => require.async('./shell.js'), { title: l.name, imgs: () => [`/sprites/${l.art}.webp`],
+  return withLoad('study', () => require.async('./shell.js'), { title: l.name, imgs: () => [`/sprites/${askArt(l)}.webp`],
     open: x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }) })
     .catch(() => null);
 }
+// 好奇屋分几类：从哪一个问题起，换成哪个小标题（顺序跟着 lessons.js 的 CURIO）
+const CURIO_SET = { melon: '动手试一试', goose: '我们的身体', spider: '动物', sunfl: '植物', thunder: '天气和太空', oilfire: '遇到危险怎么办', wall: '世界那么大' };
 function learningGarden(after) {
   const d = S.derive();
   const done = [...new Set(d.lessons.map(l => l.cls).filter(Boolean).reverse())].map(lessonById).filter(Boolean);
@@ -114,14 +118,14 @@ function learningGarden(after) {
       check ? '换题' + t[check] : '', recall ? '隔天' + t[recall] : '', u?.due ? '该复习了' : ''].filter(Boolean).join(' · ');
   };
   openPage('我的学习花园', () => `<div class="ms-book">学过 ${done.length} 节 · 点一下可以再学</div>
-    ${done.length ? done.map(l => `<button class="ms-guide ms-les" data-lesson="${l.id}"><img class="ms-les-pic" src="/sprites/${l.art}.webp" alt=""><span><b>${esc(l.name)}</b><small>${result(l)}</small></span></button>`).join('') : '<p class="cl-zh">学完一节互动课，这里就会记下你的进步。</p>'}
-    <div class="ms-book">好奇屋 · 选一个问题</div>${CURIO.map(lessonRow).join('')}`,
+    ${done.length ? done.map(l => `<button class="ms-guide ms-les" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="${thumb(l)}" alt=""><span><b>${esc(l.name)}</b><small>${result(l)}</small></span></button>`).join('') : '<p class="cl-zh">学完一节互动课，这里就会记下你的进步。</p>'}
+    ${CURIO.map(l => (CURIO_SET[l.id] ? `<div class="ms-book">好奇屋 · ${CURIO_SET[l.id]}</div>` : '') + lessonRow(l)).join('')}`,
     (b, rd) => { if (b.dataset.lesson) { openLessonPage(b.dataset.lesson, () => { rd(); after?.(); }); return true; } return false; });
 }
 const lessonRow = l => {
   const step = progressOf(S.currentKid())[l.id];
   const done = lessonDone(l.id).length;
-  return `<button class="ms-guide ms-les ${done ? 'done' : ''}" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="/sprites/${l.art}.webp" alt="" draggable="false">
+  return `<button class="ms-guide ms-les ${done ? 'done' : ''}" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="${thumb(l)}" alt="" draggable="false">
       <span><small>小节课 · 约 ${l.mins} 分钟${step ? ' · 继续第 ' + (step.i + 1) + ' 步' : done ? ' · 学过了' : ''}</small><b>${esc(l.name)}</b><em>${esc(l.sub)} ›</em></span></button>`;
 };
 function hallHtml() {
