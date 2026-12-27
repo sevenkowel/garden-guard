@@ -102,6 +102,8 @@ export function openLessonPage(id, after, step = null) {
     .then(x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }))
     .catch(() => toast('没加载出来，看看网络再试一次'));
 }
+// 好奇屋分几类：从哪一个问题起，换成哪个小标题（顺序跟着 lessons.js 的 CURIO）
+const CURIO_SET = { melon: '动手试一试', goose: '我们的身体', spider: '动物', sunfl: '植物', thunder: '天气和太空', oilfire: '遇到危险怎么办', wall: '世界那么大' };
 function learningGarden(after) {
   const d = S.derive();
   const done = [...new Set(d.lessons.map(l => l.cls).filter(Boolean).reverse())].map(lessonById).filter(Boolean);
@@ -114,7 +116,7 @@ function learningGarden(after) {
   };
   openPage('我的学习花园', () => `<div class="ms-book">学过 ${done.length} 节 · 点一下可以再学</div>
     ${done.length ? done.map(l => `<button class="ms-guide ms-les" data-lesson="${l.id}"><img class="ms-les-pic" src="/sprites/${l.art}.webp" alt=""><span><b>${esc(l.name)}</b><small>${result(l)}</small></span></button>`).join('') : '<p class="cl-zh">学完一节互动课，这里就会记下你的进步。</p>'}
-    <div class="ms-book">好奇屋 · 选一个问题</div>${CURIO.map(lessonRow).join('')}`,
+    ${CURIO.map(l => (CURIO_SET[l.id] ? `<div class="ms-book">好奇屋 · ${CURIO_SET[l.id]}</div>` : '') + lessonRow(l)).join('')}`,
     (b, rd) => { if (b.dataset.lesson) { openLessonPage(b.dataset.lesson, () => { rd(); after?.(); }); return true; } return false; });
 }
 const lessonRow = l => {

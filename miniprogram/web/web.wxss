@@ -5160,7 +5160,7 @@ page { background: #377062; }
 .tl-vrow{ display: flex; justify-content: flex-end; }
 .tl-vc{ width: 38px; height: 42px; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; color: var(--ink); }
 .tl-vc.op{ color: var(--ink-soft); }
-.tl-vc.mark{ height: 18px; font-size: 14px; color: #e8590c; }
+.tl-vc.mark{ height: 18px; font-size: 14px; color: #b84300; }
 .tl-vc.fill{ margin: 2px 1px; width: 36px; height: 40px; border-radius: 8px; background: #fffdf6; box-shadow: inset 0 0 0 2px #d8c9a6; }
 .tl-vc.fill.cur{ background: #e8f2ff; box-shadow: inset 0 0 0 3px #3b82c4; }
 .tl-vc.fill.ok{ background: #e8f5e9; box-shadow: inset 0 0 0 2px #a5d6a7; color: #2e7d32; }
@@ -5980,6 +5980,7 @@ page { background: #377062; }
 .st-road .t-li{ border-width: 13px 12px 12px; border-image-width: 15px; padding: 0 2px; }
 .ms-book{ display: flex; align-items: center; gap: 6px; margin: 18px 4px 6px; font-family: var(--game-font); font-weight: 400; font-size: 18px; color: #fff;
   text-shadow: 0 2px 0 #5c3514, 1px 0 0 #5c3514, -1px 0 0 #5c3514, 0 -1px 0 #5c3514; }
+.cp-page .ms-book{ color: #5a3717; text-shadow: none; }
 .ms-book .t-em{ margin-left: 2px; padding: 1px 10px 2px; border-radius: 99px; background: linear-gradient(#ffe48a, #f0a800); box-shadow: inset 0 -2px 0 rgba(150, 80, 0, .35), 0 0 0 2px #b9741a;
   font-family: var(--game-font); font-size: 13px; font-weight: 400; color: #6b3a05; text-shadow: none; }
 .ms-list{ gap: 4px; }

@@ -23,6 +23,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LESSONS, CURIO } from '../public/js/lessons.js';
+import { GUIDES } from '../public/js/learn/guides.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -231,6 +232,8 @@ for (const l of [...LESSONS, ...CURIO]) {
   for (let i = 0; i < n; i++) { (all && !all.includes(i + 1) ? LES_MORE : PAGES)[`les_${k}_${i + 1}`] = open(i); for (const [c, h] of Object.entries(V)) LES_MORE[`les_${k}_${i + 1}${c}`] = open(i, `${h}await S(900)`); }
   (all ? LES_MORE : PAGES)[`les_${k}_end`] = open(n - 1, 'Q.K.next();await S(400)');
 }
+// 难点讲解：guide_<单元> 一直讲到最后；平常查这三个，别的点名才查
+for (const id of Object.keys(GUIDES)) (['1b6', '2a7', '3a4'].includes(id) ? PAGES : LES_MORE)[`guide_${id}`] = `const L=await import('/js/study.js');await L.loadLearn();go('study','math');await S(700);const C=await import('/js/cls/study-pages.js');const G=(await import('/js/learn/guides.js')).GUIDES['${id}'];C.openUnit('${id}');await S(500);q('[data-guide]');await S(400);for(let i=0;i<24&&!document.querySelector('[data-gdone]');i++){const o=[...document.querySelectorAll('[data-gopt]')].find((b)=>G[2].some((a)=>a[2][0]===b.textContent.trim()));if(o)o.click();else q('[data-gnext]');await S(120)}await S(300)`;
 Object.assign(PAGES, LES_MORE);
 // 家长中心：只给 Wiki 的「家长怎么用」配图，点名才跑（--shots pctoday pccards pczombie pcweek pctasks pcsettings），平常不查
 const PC_PAGES = Object.fromEntries([['today', 'today'], ['act', 'cards'], ['act', 'zombie'], ['week', 'week'], ['tasks', 'tasks'], ['set', 'settings']].map(([sec, tab]) => [`pc${tab}`, `const Q=await import('/js/store.js');const {TASKS}=await import('/js/data.js');for(const k of ['hw_math',...TASKS.slice(0,3).map((x)=>x.key)]){try{Q.completeTask(k,{approved:false})}catch{}}(await import('/js/learn/parent.js')).openParent();await S(700);q('.pc-sheet [data-sec="${sec}"]');await S(400);document.querySelector('.pc-sheet [data-tab="${tab}"]')?.click();await S(500)`]));

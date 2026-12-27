@@ -13,7 +13,6 @@ export const MATH5 = [
   {
     id: '5a1', book: '上', n: 1, name: '小数乘法', icon: 'target',
     points: ['先按整数乘法算出积，再看因数一共有几位小数，就从积的右边起数出几位，点上小数点。', '积的小数位数不够，要在前面用 0 补足。', '一个数乘大于 1 的数，积比原来的数大；乘小于 1 的数，积比原来小。'],
-    steps: { title: '算 2.4 × 0.3', items: ['先不看小数点：24 × 3 = 72。', '2.4 有一位小数，0.3 有一位小数，一共两位。', '从 72 的右边数出两位，点上小数点：0.72。'] },
     gens: [
       () => { const a = d1(11, 99); const b = ri(2, 9); return num(`${a} × ${b} = ？`, dec(a * b, 2), `先算 ${Math.round(a * 10)} × ${b} = ${Math.round(a * 10) * b}，再点上 1 位小数`); },
       () => { const a = d1(11, 99); const b = ri(1, 9) / 10; const p = Math.round(a * 10) * Math.round(b * 10); return num(`${a} × ${b} = ？`, dec(p / 100, 2), `先算 ${Math.round(a * 10)} × ${Math.round(b * 10)} = ${p}，因数一共两位小数，从右数出两位${p % 10 ? '' : '，末尾的 0 可以去掉'}`); },
@@ -61,7 +60,6 @@ export const MATH5 = [
   {
     id: '5a5', book: '上', n: 5, name: '简易方程', icon: 'scroll',
     points: ['含有未知数的等式叫方程。', '解方程：等式两边同时加、减、乘、除同一个数（0 除外），等式不变。', '用字母表示数：比如 a × 4 可以写成 4a。'],
-    steps: { title: '解方程 3x + 5 = 26', items: ['两边同时减 5：3x = 21。', '两边同时除以 3：x = 7。', '检验：3 × 7 + 5 = 26，对了。'] },
     gens: [
       () => { const x = ri(2, 30); const a = ri(3, 40); return num(`x + ${a} = ${x + a}，x = ？`, x, `两边同时减 ${a}`); },
       () => { const x = ri(2, 20); const a = ri(2, 9); return num(`${a}x = ${a * x}，x = ？`, x, `两边同时除以 ${a}`); },
