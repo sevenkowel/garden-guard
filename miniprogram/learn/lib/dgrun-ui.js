@@ -68,7 +68,7 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
 
   // 要先下好的（12-27）：这一间要出来的怪、一动手就看得见的特效；同一处别的怪、Boss 等露出来以后再下
   const both = (u) => [u, poseB(u)].filter(Boolean); const soon = () => [...g.waves.flat(), ...g.spawns.map((o) => o.e), ...g.foes].flatMap((e) => both(e.img));
-  st.fresh(mode === 'tower' ? 'tower' : 'dg', { need: [...new Set([...soon(), ...pimg, ...pimgB, ...fxAll(['fx_dust', 'fx_poof', 'fx_impact', 'fx_slash', 'fx_star_bolt', 'fx_sun_hit', ...(g.w.fx ? [g.w.fx] : [])])])].filter((u) => typeof u === 'string') });
+  st.fresh(mode === 'tower' ? 'tower' : 'dg', { need: [...new Set([...soon(), ...pimg, ...pimgB, ...fxAll(['fx_dust', 'fx_poof', 'fx_impact', 'fx_slash', 'fx_sun_hit', ...new Set(Object.values(SHOT).map((s) => s.i))])])].filter((u) => typeof u === 'string') });
   st.later([...(g.theme.mobs || []), g.theme.boss].filter(Boolean).flatMap((m) => both(m[1])));
 
   // ---------- 规则那边发生了什么 → 特效和声音 ----------
