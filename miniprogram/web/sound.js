@@ -380,16 +380,27 @@ export function playTune(file, len, rate = 1) {
     if (tunes.size > 3) tunes.delete(tunes.keys().next().value); tunes.set(file, b); go(b);
   });
 }
+// 12-27 地图音乐解码以后一首约 16MB，以前放过的都留着，逛遍各张地图要占 140 多 MB：只留正在放的和上一首（来回切不用重新下、重新解码），
+// 别的放掉，再用到时重新取（文件在离线缓存里，很快）。和上面 tunes「最多 4 首」是一个意思；音效不动
+let bgmKept = [];
+function keepBgm(file) {
+  bgmKept = [file, ...bgmKept.filter((f) => f !== file)].slice(0, 2);
+  for (const k of [...buffers.keys()]) if (k.startsWith('bgm/') && !bgmKept.includes(k)) buffers.delete(k);
+}
 export function startBgm(name) {
   const a = ac();
   if (!a) return;
   if (bgmWant === name && (music || seq)) return; // 已经在放这首
   haltMusic(); bgmWant = name;
   const file = BGM_FILES.includes(name) ? `bgm/${name}.mp3` : null;
+  if (file) keepBgm(file);
   if (file && buffers.has(file)) { loopBuf(a, buffers.get(file)); return; }
   if (SONGS[name]) startSynth(a, SONGS[name]);
   else startMusic();
-  if (file) want(file, true).then((b) => { if (b && bgmWant === name) { haltMusic(); bgmWant = name; loopBuf(a, b); } });
+  if (file) want(file, true).then((b) => {
+    if (!bgmKept.includes(file)) buffers.delete(file); // 下好的时候已经又换过两首了：不留
+    if (b && bgmWant === name) { haltMusic(); bgmWant = name; loopBuf(a, b); }
+  });
 }
 
 

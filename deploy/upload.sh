@@ -18,8 +18,16 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SUDO="sudo"
 [[ "$TARGET" == root@* ]] && SUDO=""
 
+# 12-27 网页版先压缩再传（scripts/pack-web.mjs → dist/public，脚本和样式小三成；仓库里的 public/ 不动）
+echo "==> 压缩网页版"
+[[ -d "$ROOT/scripts/mini-test/node_modules/esbuild" ]] || npm ci --prefix "$ROOT/scripts/mini-test" >/dev/null || { echo "✗ 压缩工具没装上：npm ci --prefix scripts/mini-test"; exit 1; }
+node "$ROOT/scripts/pack-web.mjs" "$ROOT/dist/public" || { echo "✗ 网页版压缩没过，什么都没传"; exit 1; }
+
 echo "==> 上传代码"
-rsync -az --delete --exclude '/.git' --exclude '/.github' --exclude data --exclude cloud-backups --exclude '旧数据备份' --exclude art-inbox --exclude '.DS_Store' --exclude '.tts-key' --exclude '.ark-key' --exclude 'public/_mock' --exclude 'dev-qr.png' --exclude='/--purged' --exclude node_modules "$ROOT/" "$TARGET:garden-guard-src/"
+# 分两次传：第一次是 public 以外的（和以前一样，只是跳过 public 和 dist；被跳过的文件夹 --delete 不会去删服务器上的），
+# 第二次把压缩好的 dist/public 传成服务器上的 public。两次都不碰 data
+rsync -az --delete --exclude '/.git' --exclude '/.github' --exclude data --exclude cloud-backups --exclude '旧数据备份' --exclude art-inbox --exclude '.DS_Store' --exclude '.tts-key' --exclude '.ark-key' --exclude '/deploy/.host' --exclude '/public' --exclude '/dist' --exclude 'dev-qr.png' --exclude='/--purged' --exclude node_modules "$ROOT/" "$TARGET:garden-guard-src/"
+rsync -az --delete --exclude data --exclude '.DS_Store' --exclude '/_mock' "$ROOT/dist/public/" "$TARGET:garden-guard-src/public/"
 
 if [[ "$MODE" == "--install" ]]; then
   DOMAIN="${3:-}"
