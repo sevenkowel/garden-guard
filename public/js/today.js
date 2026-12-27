@@ -4,6 +4,13 @@ import * as S from './store.js';
 import { LESSON } from './data.js';
 import { isDev } from './platform.js';
 
+// 学完一组换来的东西（2.30）：学之前拍一张（worth），学完再拍一张，差多少就换来多少。钥匙、局数都是从记录里推出来的，这里不另算规则
+const miniPass = (d) => Math.min(d.events.filter((e) => e.day === d.day && ((e.type === 'lesson' && !e.raid && !e.side && !e.sprint && (e.total || 0) >= 5 && (e.correct || 0) >= LESSON.pass) || e.key === 'mg:pass')).length, d.gateOpen ? 3 : 1); // 小游戏屋今天能玩几局，和 play/rules.js 一样（test-today.mjs 会对）
+const cards = (d) => (d.events.some((e) => e.key === 'eco:start') ? Math.min(2, new Set(d.events.filter((e) => e.type === 'lesson' && e.day === d.day && !e.raid && !e.review && !e.side && !e.sprint && e.correct >= LESSON.pass).map((e) => e.unit)).size) : 0); // 门禁卡一天最多 2 张，开过花园行动才有
+export const worth = (d = S.derive()) => ({ key: d.keysToday, battle: S.battleStatus(d).unlocked, big: tickets(d).open, mini: miniPass(d), card: cards(d) });
+const GAIN = [['key', '学习钥匙', '把'], ['battle', '每日对战', '局'], ['big', '花园行动这些大游戏', '局'], ['mini', '小游戏屋', '局'], ['card', '门禁卡', '张']];
+export function gained(was, now = worth()) { return GAIN.filter(([k]) => now[k] > was[k]).map(([k, name, unit]) => ({ k, text: `${name} +${now[k] - was[k]} ${unit}` })); }
+
 // 今天点了「先记下」、还等着爸爸妈妈确认的
 export const waitToday = (d) => d.pending.filter((p) => p.day === d.day);
 export const classOpen = (d) => S.mathOn(d.kid) && d.math.leftToday > 0; // 课堂今天还有有奖的组：做完马上算数，不用等确认

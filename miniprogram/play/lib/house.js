@@ -134,5 +134,5 @@ export async function start(k, lv, opt = {}, redraw = () => page?.redraw?.()) {
   try {
     const mod = await withLoad('play', LOAD[k], { title: g.name, sub: g.sub, pic: `/sprites/${STAND[k][1]}.webp`, imgs: (x) => [...imgs, ...(x?.IMGS || []), ...(x?.need?.(lv, opt) || [])] }); if (k === 'bridge') opt = { ...opt, book: await require.async('./bridge-book.js') }; if (!opt.keep) goGame(k, { lv });
     return await openGame(g, mod, { lv, opt: { ...opt, raceOf: opt.two || own ? null : (n) => raceOf(k, n), easy: (S.gradeNum() || 4) <= 2, look: S.genderOf() === 'girl' ? 'girl' : 'boy' }, onLevel: (r) => { if (r.quit) return null; const t = r.t + had / 1000; had = 0; return endGame(k, { ...r, t, ...(own ? { gear: true } : {}) }); }, onClose: () => redraw() });
-  } catch (e) { console.error(e); toast('没加载出来，等一下再试'); return null; } finally { busy = false; }
+  } catch (e) { if (!e?.quit) console.error(e); return null; } finally { busy = false; }
 }

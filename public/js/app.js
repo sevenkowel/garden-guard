@@ -4,38 +4,38 @@ import * as S from './store.js';
 import { plantSvg, zombieSvg, sunSvg, bossSvg, seedSvg, medalSvg, tierCoinSvg, skinPreview, canWear, SKIN_OWNER, rarityTag, ztypeSvg, registerSkins, timeOfDay, yardSkySvg, cloudSvg, butterflySvg, uiIcon, gameIcon, taskIcon, starImg, rewardImgUrl, badgeIcon, artIcon, wearIcons, SEG_TRACK, segOn, pill3 } from './art.js';
 import { sfx, preload as preloadSound, isMuted, setMuted, soundPrefs, setSoundPrefs, VOL_STEPS, SHK_STEPS } from './sound.js';
 // 几个点开的弹框：选计划、运动记录、背包、全家榜、日历：在分包里（cls/pages.js），点开才加载
-const loadPages = () => withLoad('page', () => import('./cls/pages.js'), { mini: true }).catch(() => { toast('没加载出来，看看网络再试一次'); return null; });
+const loadPages = () => withLoad('page', () => import('./cls/pages.js'), { mini: true }).catch(() => null);
 const openPlanPicker = (...a) => loadPages().then((m) => m?.openPlanPicker(...a));
 const openSportLog = (...a) => loadPages().then((m) => m?.openSportLog(...a));
 const openBag = (...a) => loadPages().then((m) => m?.openBag(...a));
 const openFamilyBoard = (...a) => loadPages().then((m) => m?.openFamilyBoard(...a));
 const openCalendar = (...a) => loadPages().then((m) => m?.openCalendar(...a));
 // 第一次打开的注册流程：在分包里（learn/onboard.js），点开才加载
-const loadOnboard = () => withLoad('boot', () => import('./learn/onboard.js'), { delay: 0 }).catch(() => { toast('没加载出来，看看网络再试一次'); return null; });
+const loadOnboard = () => withLoad('boot', () => import('./learn/onboard.js'), { delay: 0, must: true }); // 第一次打开还没有别的页面可退：没下到就只有一个大的「再试一次」
 const onboarding = (...a) => loadOnboard().then((m) => m?.onboarding(...a));
 // 植物卡片详情（信息、升级、升星、觉醒、换皮肤）：在分包里（learn/card.js），点开才加载
-const loadCard = () => withLoad('page', () => import('./learn/card.js'), { mini: true, title: '翻开卡片' }).catch(() => { toast('没加载出来，看看网络再试一次'); return null; });
+const loadCard = () => withLoad('page', () => import('./learn/card.js'), { mini: true, title: '翻开卡片' }).catch(() => null);
 export const openCard = (...a) => S.loadWardrobe().catch(() => {}).then(loadCard).then((m) => m?.openCard(...a));
 // 实验室在分包里（learn/lab.js，2026-12-11 主包减肥）：第一次打开实验室 / 送种子时才加载
 S.setBodyLookup((k) => PLANT_ART[k]?.body); // 坩埚试组合按植物身体花种子（以前在 lab.js 里设，lab 挪进分包后放这里）
 let LABM = null; let labLoading = null;
 function loadLab() {
   if (LABM) return Promise.resolve(LABM);
-  labLoading ||= import('./learn/lab.js').then((m) => { LABM = m; return m; }).catch(() => { labLoading = null; toast('实验室没加载出来，看看网络再试一次'); return null; });
+  labLoading ||= withLoad('lab', () => import('./learn/lab.js'), { quiet: true }).then((m) => { LABM = m; return m; }).catch(() => { labLoading = null; if (tab === 'plants' && plantMode === 'lab') go('plants'); return null; });
   return labLoading;
 }
 // 自走棋大厅（2026-12-12 主包减肥）：learn/chess.js 在分包里，第一次点开才加载
 let CHESS = null; let chessLoading = null;
 function chessHubHtml(d) {
   if (CHESS) return CHESS.chessHubHtml(d);
-  chessLoading ||= import('./learn/chess.js').then((m) => { CHESS = m; render(); }).catch(() => { chessLoading = null; toast('自走棋没加载出来，看看网络再试一次'); });
+  chessLoading ||= withLoad('chess', () => import('./learn/chess.js'), { quiet: true }).then((m) => { CHESS = m; render(); }).catch(() => { chessLoading = null; go('sport'); });
   return loadBlock('chess');
 }
 // 家长中心在分包里（learn/parent.js，2026-12-03 主包减肥）：第一次点开时才加载
 let PARENT = null;
 const isParentOpen = () => !!PARENT && PARENT.isParentOpen();
 async function openParent() {
-  try { PARENT ||= await withLoad('parent', () => import('./learn/parent.js')); } catch (e) { toast('家长中心没加载出来，看看网络再试一次'); return; }
+  try { PARENT ||= await withLoad('parent', () => import('./learn/parent.js')); } catch { return; }
   PARENT.openParent();
 }
 import { worldListHtml, advNow, worldPageHtml, setWorld, openLevel, openPlantPicker, mainPlant, pickMode, modeOf, modeIc, starSum, worldStars } from './adventure.js';
@@ -49,7 +49,7 @@ import { patchInto } from './patch.js';
 import { elementsOf } from './traits.js';
 import { NEWS, freshNews, newsHtml } from './changelog.js';
 import { waitToday, playState, playedToday, nextStep, classOpen as classOpenNow } from './today.js';
-import { raidState, openReview, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
+import { openReview, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
 import { dungeonHubHtml, onDungeonClick, heroImg } from './dungeon.js';
 import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF } from './monsters.js';
 import { THEMES } from './dgcore.js';
@@ -1066,7 +1066,7 @@ const teamReadyCount = (d) => (d.team ? d.team.now.ready.length + (d.team.last?.
 // full：整屏场景，自己排满、不滚动（榜单、全家宝箱）
 // right：顶栏右边的 html（阳光数）
 // foot：返回底栏的 html（主按钮固定在页面底部，内容再长也不用滚到底才看见）
-const playHouse = (f, a) => withLoad('play', () => import('./play/house.js')).then((x) => (a ? x[f](a) : x[f]()), (e) => { console.error(e); toast('没加载出来，看看网络再试一次'); });
+const playHouse = (f, a) => withLoad('play', () => import('./play/house.js')).then((x) => (a ? x[f](a) : x[f]()), () => null);
 export function openPage(title, draw, onClick, { foot, footCls = '', full, right } = {}) {
   const html = () => `
     <header class="cp-top">${TOP_BG}
@@ -1105,8 +1105,8 @@ export function openPage(title, draw, onClick, { foot, footCls = '', full, right
 
 // 派遣页挪到分包 learn/expedition.js（12-15 主包减肥），这里只留游戏页上那一行和加载函数
 setTimeout(() => import('./learn/mv-text.js').catch(() => {}), 3000); // 12-20 新招式说明（卡片详情用）
-const startEx = (ex) => withLoad('sport', () => import('./learn/exercise.js'), { title: EXERCISES[ex]?.label, imgs: () => ['/sprites/adventure/house_day.webp', `/sprites/adventure/train_${window.innerWidth > window.innerHeight ? 'wide' : 'tall'}.webp`] }).then((m) => m.startExercise(ex), () => toast('没加载出来，看看网络再试一次'));
-export const openExpeditions = () => withLoad('exp', () => import('./learn/expedition.js')).then((x) => x.openExpeditions(), () => toast('派遣没加载出来，看看网络再试一次'));
+const startEx = (ex) => withLoad('sport', () => import('./learn/exercise.js'), { title: EXERCISES[ex]?.label, imgs: () => ['/sprites/adventure/house_day.webp', `/sprites/adventure/train_${window.innerWidth > window.innerHeight ? 'wide' : 'tall'}.webp`] }).then((m) => m.startExercise(ex), () => null);
+export const openExpeditions = () => withLoad('exp', () => import('./learn/expedition.js')).then((x) => x.openExpeditions(), () => null);
 const leftText = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} 小时${m % 60 ? ` ${m % 60} 分` : ''}` : `${m} 分钟`; };
 // 游戏大厅最下面一条：几队在外面、回来了没有（12-13 从卡册挪过来）
 function expRowHtml(d) {
@@ -1118,7 +1118,9 @@ function expRowHtml(d) {
 }
 
 
-// ---------- 我的家：今天的花园 + 今天的数字 + 计划 ----------
+// ---------- 今天的菜地：今天的花园 + 今天的数字 + 计划 ----------
+// 作业连胜断了：不说「断了」，告诉 TA 最长的记着呢（2.30）
+const streakNote = (d) => (!d.streak && d.bestStreak > 1 ? `最长 ${d.bestStreak} 天记着呢，今天重新开始` : '');
 function homePageHtml(d) {
   const mins = Math.min(d.minutesLeft, Math.floor(d.balance / S.settings().rate));
   // 木头记分牌（第 13 轮）：4 个数字放进 4 个凹槽，下面一行小图标 + 名字
@@ -1135,7 +1137,7 @@ function homePageHtml(d) {
     <div class="hp-stats"><img class="hp-stats-bg" src="/sprites/garden/hp_stats.webp" alt="" draggable="false">
       ${tiles.map(([, , v], i) => `<b class="hp-sock s${i + 1} ${String(v).length > 3 ? 'long' : ''}">${Number(v) >= 10000 ? `${Math.floor(v / 10000)}万+` : v}</b>`).join('')}</div>
     <div class="hp-stats-lbl">${tiles.map(([ic, lb], i) => `<span class="l${i + 1}">${ic}${lb}</span>`).join('')}</div>
-    ${d.beans ? `<div class="hp-beans">${uiIcon('shield', 18)} 冰冻豆 ×${d.beans}：漏一天也能保住连胜</div>` : ''}
+    ${streakNote(d) ? `<div class="hp-beans">${gameIcon('badge_streak3', '', 18)} ${streakNote(d)}</div>` : ''}${d.beans ? `<div class="hp-beans">${uiIcon('shield', 18)} 冰冻豆 ×${d.beans}：漏一天也能保住连胜</div>` : ''}
     ${zombiePanel(d)}${planCard(d)}${pendingHtml}
   </div>`;
 }
@@ -1501,7 +1503,7 @@ function taskTodayHtml(d, active) {
       <div class="tk-rows">${habits.map((t) => habitRow(t, d)).join('')}</div></div>` : '';
   // 作业还没写完：单独一张卡
   const hw = !d.gateOpen && !planKeys.includes('hw_all') && active.find((t) => t.key === 'hw_all');
-  const hwHtml = hw ? `<div class="ui-card tk-cat tk-one"><div class="tk-cat-head">${uiIcon('pencil', 26)}<b>先写作业</b><span class="muted">写完，游戏全开</span></div><div class="tk-rows">${taskRow(hw, d)}</div></div>` : '';
+  const hwHtml = hw ? `<div class="ui-card tk-cat tk-one"><div class="tk-cat-head">${uiIcon('pencil', 26)}<b>先写作业</b><span class="muted">${streakNote(d) || '写完，游戏全开'}</span></div><div class="tk-rows">${taskRow(hw, d)}</div></div>` : '';
   // 常做的：最近 14 天做得最多、今天还能做的 4 件
   const freq = d.freqTasks.map((k) => active.find((t) => t.key === k)).filter((t) => t && t !== hw && !planKeys.includes(t.key) && !d.graduated.has(t.key)
     && !(showSurprise && t.key === sp.key) && !(ft && t.key === ft.key) && d.periodCount(t) < t.max).slice(0, 4);
@@ -1797,7 +1799,7 @@ function shopBack() { if (shopSec === 'skin' && skinTheme) { skinTheme = ''; sub
 
 // ---------- 阳光银行（12-26，存钱罐 + 零花钱）：页面在分包 cls/bank-page.js ----------
 let BANKM = null;
-const openBankPage = (first) => withLoad('bank', () => import('./cls/bank-page.js').then((x) => (BANKM = x)), { imgs: () => BANKM.bankImgs() }).then(() => BANKM.openBank(first, render), (e) => { console.error(e); toast('没加载出来，看看网络再试一次'); });
+const openBankPage = (first) => withLoad('bank', () => import('./cls/bank-page.js').then((x) => (BANKM = x)), { imgs: () => BANKM.bankImgs() }).then(() => BANKM.openBank(first, render), () => null);
 
 // 我的兑换券：等兑现的在上面，兑现过的在下面
 // 第 13 轮：券是 3 段图拼的（左边券根、中间拉伸、右边撕口）；兑现过的盖圆印章；顶上一块木牌写两种各几张
@@ -2354,7 +2356,7 @@ function zombieDexHtml(d) {
 function openZombie(id) {
   const d = S.derive();
   const it = zombieDex(d).flatMap((g) => g.items).find((x) => x.id === id);
-  if (it) withLoad('page', () => import('./learn/mobdex.js'), { mini: true, title: '翻开图鉴' }).then((x) => x.openDex(id, it, d), () => toast('没加载出来，看看网络再试一次'));
+  if (it) withLoad('page', () => import('./learn/mobdex.js'), { mini: true, title: '翻开图鉴' }).then((x) => x.openDex(id, it, d), () => null);
 }
 
 // 没解锁的植物从哪来、做到哪了：short 写在小卡上，其余给「怎么得到」（learn/card.js 的 openLocked）用。
@@ -2984,7 +2986,7 @@ function openXmas() {
   withLoad('page', () => import('./learn/xmas.js'), { mini: true }).then((X) => {
     const m = bmModal('圣诞平安活动', X.xmasHtml());
     m.el.addEventListener('click', (e) => { const c = e.target.closest('[data-card]'); if (c) { m.close(); openCard(c.dataset.card); } });
-  }, () => toast('活动没加载出来，看看网络再试一次'));
+  }, () => null);
 }
 function openLevelRoad() {
   withLoad('road', () => import('./learn/lvroad.js')).then((R) => {
@@ -2994,7 +2996,7 @@ function openLevelRoad() {
       return false;
     });
     setTimeout(() => document.querySelector('.lr2-here')?.scrollIntoView?.({ block: 'center' }), 80);
-  }, () => toast('等级之路没加载出来，看看网络再试一次'));
+  }, () => null);
 }
 
 // 名片上的称号牌：自己选的称号按它的档；用等级称号时按等级（10 / 20 / 40 级换档）
@@ -3693,7 +3695,7 @@ const TOUR = [
   ['bag', '我的背包', '档案 → 我的背包：每样东西从哪来、干什么用'],
 ];
 // ---------- 「怎么玩」四步图解（learn/howto.js）：对战、一起守、冒险、地下城、棋局共用 ----------
-export const openHow = (kind, o) => withLoad('page', () => import('./learn/howto.js'), { mini: true, title: '怎么玩' }).then((x) => x.openHow(kind, o), () => toast('没加载出来，看看网络再试一次'));
+export const openHow = (kind, o) => withLoad('page', () => import('./learn/howto.js'), { mini: true, title: '怎么玩' }).then((x) => x.openHow(kind, o), () => null);
 const howShown = new Set(); // 这次打开已经弹过的
 // 第一次玩自动弹一次。ok()：过一会儿再看是不是还在那一页；over：本来就要盖在弹框上面（对战的出战页）
 export function howOnce(kind, ok, over = false) {

@@ -2,11 +2,11 @@
 import { fileURLToPath } from 'node:url';
 const mem = new Map(); globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k), key: (i) => [...mem.keys()][i], get length() { return mem.size; } };
 globalThis.location ||= { search: '', origin: 'http://x', href: 'http://x/' }; globalThis.window ||= globalThis; globalThis.addEventListener ||= () => {}; globalThis.fetch = () => Promise.reject(new Error('自测不联网')); globalThis.document ||= { addEventListener() {}, querySelector: () => null, visibilityState: 'visible' };
-const J = fileURLToPath(new URL('../public/js/', import.meta.url)); const S = await import(`${J}store.js`); const T = await import(`${J}today.js`); const B = await import(`${J}learn/raid-base.js`); const D = await import(`${J}data.js`);
+const J = fileURLToPath(new URL('../public/js/', import.meta.url)); const S = await import(`${J}store.js`); const T = await import(`${J}today.js`); const B = await import(`${J}learn/raid-base.js`); const D = await import(`${J}data.js`); const R = await import(`${J}play/rules.js`);
 let bad = 0; let n = 0; const ok = (c, t) => { n++; if (!c) { bad++; console.log('✗', t); } };
 const kid = (name, grade = '四年级', old = true) => { S.addKid({ nickname: name, grade }); const id = S.kids().slice(-1)[0].id; S.setCurrentKid(id); if (old) S.setProfile({ createdAt: Date.now() - 5 * 864e5 }); return id; };
 const d = () => S.derive(); const st = (k) => T.playState(k, d());
-const study = (o = {}) => S.addEvent({ type: 'lesson', unit: '4a1', name: '单元', subj: 'math', correct: 5, total: 5, ru: {}, sun: 4, ...o });
+const study = (o = {}) => S.addEvent({ type: 'lesson', unit: '4a1', name: '单元', subj: 'math', cat: 'study', correct: 5, total: 5, ru: {}, sun: 4, ...o });
 const same = (why) => { const b = B.base(); const t = T.tickets(d()); ok(b.left === Math.min(t.left, b.left) && (b.left > 0) === (t.left > 0) && t.open === b.tk.open, `${why}：大厅的门票和花园行动里算的一样（${t.left} / ${b.left}）`); };
 
 // 建档当天
@@ -26,7 +26,7 @@ const hw = S.completeTask('hw_all', { approved: false }); ok(T.nextStep(d(), { p
 S.setPlan(S.activeTasks().filter((t) => (t.freq || 'day') === 'day' && t.key !== 'hw_all').slice(0, 3).map((t) => t.key)); const step = () => T.nextStep(d(), { planSize: 3, jackMax: 3 });
 ok(step().go === 'tasks:today' && /做/.test(step().label), `有计划没做完：${step().label}`); for (const k of d().todayPlan.keys) if (!d().todayEarnings.some((e) => e.key === k)) S.completeTask(k, { approved: true });
 ok(step().act === 'review', `计划做完：${step().label}`); S.addEvent({ type: 'lesson', review: true, unit: 'review', subj: 'math', correct: 5, total: 5, ru: {}, sun: 3 }); ok(step().go === 'study', `复习完：${step().label}`);
-study(); same('课堂过关'); ok(d().keysLeft >= 1 && st('chess').ok, '课堂过关一组给钥匙，棋局能玩'); ok(step().act === 'battle', `学过一组：${step().label}`);
+const was = T.worth(d()); study(); { const g = T.gained(was, T.worth(d())).map((x) => x.text).join('，'); ok(/学习钥匙 \+1 把/.test(g) && /大游戏 \+1 局/.test(g) && /小游戏屋 \+1 局/.test(g), `过关一组换来：${g}`); ok(T.worth(d()).mini === R.playState().left + R.playState().used, '小游戏屋的局数和它自己算的一样'); } same('课堂过关'); ok(d().keysLeft >= 1 && st('chess').ok, '课堂过关一组给钥匙，棋局能玩'); ok(step().act === 'battle', `学过一组：${step().label}`);
 for (const l of ['label']) ok(!/→/.test(step()[l]) && step()[l].length <= 14, '大按钮的字放得下、不写路线');
 // 今天玩完了
 while (S.battleStatus(d()).left > 0 && S.battleStatus(d()).left < 90) S.addEvent({ type: 'battle', waves: 3, sun: 0 }); ok(st('battle').done && st('battle').text === '今天玩完了', '打完了：今天玩完了'); ok(T.playedToday('battle', d()), '记得今天玩过');

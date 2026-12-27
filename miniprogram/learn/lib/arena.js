@@ -4187,7 +4187,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     paused = true; sfx.tap();
     const resume = () => { paused = overlayOpen(); last = performance.now(); };
     let q;
-    try { q = await gameSprintQ(); } catch (e) { resume(); toast('题目没加载出来，等一下再试'); return; }
+    try { q = await gameSprintQ(); } catch { resume(); toast('题目没加载出来', '', { action: '再试一次', onAction: () => $('#bt-calc').click(), ms: 6000 }); return; }
     runQuiz([q], { title: '口算炮台：算对就开炮', onDone: (r) => {
       if (finished) return;
       if (r.correct >= 1) {

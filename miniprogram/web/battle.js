@@ -17,7 +17,7 @@ import { playState } from './today.js';
 import { makeParticles } from './scene.js';
 import { cardTile, emptyCard, resultPanel, rqOf, qCard, patchHtml, patchOne } from './kit.js';
 import { deEmoji } from './emoji.js';
-import { startLoad } from './loading.js';
+import { startLoad, withLoad } from './loading.js';
 import { isMini } from './platform.js';
 const coopRun = (fn) => require.async('../cls/lib/coop.js').then(fn).catch((e) => toast(`⚠️ ${e?.message || '没连上，再点一次'}`)); // 合作对战在分包里（12-26 主包减肥）
 import { BATTLE_MAPS, MAP_ORDER, DUAL, mapOf } from './maps.js';
@@ -716,7 +716,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
     if (b.dataset.day) { sfx.tap(); openMapInfo(Number(b.dataset.day)); return; }
     if (b.dataset.a === 'up') { openUpgradeList(redraw); return; }
     if (b.dataset.a === 'help') { sfx.tap(); openHelp(); return; }
-    if (b.dataset.a === 'cskin') { sfx.tap(); require.async('../learn/lib/cannon.js').then((x) => x.openCannonSkins(redraw), () => toast('没加载出来，看看网络再试一次')); return; }
+    if (b.dataset.a === 'cskin') { sfx.tap(); withLoad('battle', () => require.async('../learn/lib/cannon.js'), { quiet: true }).then((x) => x.openCannonSkins(redraw), () => null); return; }
     if (b.dataset.a === 'bonds') { sfx.tap(); openBondList(deck); return; }
     if (b.dataset.a === 'quiz') { sfx.tap(); openBattleQuiz((r) => { if (r.correct >= 3) { m.close(); openBattle({ join, onDone }); } }); return; }
     if (b.dataset.a === 'pick') { sfx.tap(); openPicker(); return; }
@@ -770,6 +770,6 @@ export function awTrial(d = S.derive()) {
 export function runBattle(opts) {
   // 单人局的加载页由出战页开（要等战场摆好才关掉出战页）；一起守、试放大招从这里开
   const ld = opts.progress ? null : startLoad('battle', { pic: plantArt(opts.deck[0], 148), ...(opts.demo ? { sub: opts.sample ? '试穿新衣' : '看它放大招' } : {}) }); if (ld) opts.progress = ld.set;
-  const r = require.async('../learn/lib/arena.js').then((m) => { opts.progress?.(0.3); return m.runBattle(opts); }, () => toast('对战没加载出来，看看网络再试一次'));
+  const r = withLoad('battle', () => require.async('../learn/lib/arena.js'), { quiet: true }).then((m) => { opts.progress?.(0.3); return m.runBattle(opts); }, () => undefined);
   if (ld) r.then((x) => x?.ready).finally(() => ld.done()); return r;
 }

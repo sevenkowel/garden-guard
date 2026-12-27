@@ -9,7 +9,7 @@ export function checkAnswer(q, input) {
 // 课本没加载出来（没网、分包没下好）时垫底的题：简单的乘法口算，护盾 / 对战答题不至于卡住
 const fallbackQuiz = (n) => Array.from({ length: n }, () => { const a = 2 + Math.floor(Math.random() * 8); const b = 2 + Math.floor(Math.random() * 8); return { q: `${a} × ${b} = ？`, type: 'num', a: a * b, why: `${a} × ${b} = ${a * b}` }; });
 import * as S from './store.js';
-import { modal, toast, esc, go } from './app.js';
+import { modal, toast, esc, go, confirmBox } from './app.js';
 import { sfx } from './sound.js';
 import { LESSON } from './data.js';
 import { withLoad, loadBlock, waitImgs } from './loading.js';
@@ -174,7 +174,7 @@ export async function learnQuiz(n = 1, kid = S.currentKid()) {
 let pages = null; let pending = null; let studySec = ''; let subj = 'math';
 const loadPages = () => {
   if (pages) return Promise.resolve(pages);
-  if (!pending) pending = Promise.all([loadLearn(), import('./cls/study-pages.js')]).then(([book, views]) => {
+  if (!pending) pending = withLoad('study', () => Promise.all([loadLearn(), import('./cls/study-pages.js')]), { quiet: true }).then(([book, views]) => {
     views.initStudy(book);
     views.setStudySec(studySec);
     pages = views; return views;
@@ -187,7 +187,7 @@ export function setStudySec(k) {
   if (studySec) subj = studySec;
   pages?.setStudySec(studySec);
 }
-const unavailable = () => toast('课本没加载出来，等一下再试');
+const unavailable = () => { go('home'); }; // 课本没下到、孩子选了先不去：回花园，别停在一直转圈的页面上
 export function studyTabHtml() {
   if (pages) return pages.studyTabHtml();
   if (!pending) {
@@ -199,7 +199,7 @@ export function studyTabHtml() {
 export const onStudyClick = (b, rd) => pages?.onStudyClick(b, rd) || false;
 const withPages = fn => {
   const kid = S.currentKid();
-  return loadPages().then(v => kid === S.currentKid() && fn(v), unavailable);
+  return loadPages().then(v => kid === S.currentKid() && fn(v), () => null);
 };
 export const openLessonPage = (...args) => withPages(v => v.openLessonPage(...args));
 export const openStudyAt = (...args) => withPages(v => v.openStudyAt(...args));
@@ -209,8 +209,6 @@ const basicQ = w => !!w.type;
 // 花园行动（12-22）：数学、英语、语文学过的单元出题，本身在 learn/raid.js；先选课堂里正在看的那一科
 let raidOpening = false;
 // 入口在「游戏 → 冒险」最上面（12-23 从课堂搬过来）
-// 游戏大厅海报上的一句话
-export const raidState = (d) => (d.papers.some((p) => !p.done) ? '有张卷子能补分' : d.math.raidToday ? '搜物资，去撤离' : '今天第一局有阳光');
 export function raidPacks() {
   const get = (k) => learnedUnits(k).map((id) => LEARN.unitById(id)).filter(Boolean);
   const eng = get('eng').filter((u) => u.words?.length && !u.groups);
@@ -223,20 +221,20 @@ export async function openRaidGame(rd, from = null) {
     const { openRaid } = await withLoad('raid', async () => { await loadLearn(); return import('./learn/raid.js'); }, { ms: 3000, imgs: () => ['/sprites/base/home_scene_wide.webp', '/sprites/lobby/raid.webp'] });
     const packs = raidPacks(); const sub = [subj, 'math', 'eng', 'chn'].find((k) => packs[k]?.length); if (!sub) { toast('先去课堂学一个单元，再来行动'); return; }
     openRaid({ packs, subj: S.derive().papers.some((p) => !p.done) ? 'paper' : sub, grade: kidGrade(), zh: { can: canZh, say: zhSay }, from: await at, onClose: rd, goClass: (id) => goLearn(id, rd) });
-  } catch (e) { console.error(e); toast('没加载出来，等一下再试'); } finally { raidOpening = false; }
+  } catch (e) { if (!e?.quit) console.error(e); } finally { raidOpening = false; }
 }
 // 青青世界（12-26）：局数、进度在 learn/dig-gate.js，玩的部分在 js/dig/
-export const openDigGame = (rd) => withLoad('dig', () => loadLearn().then(() => import('./learn/dig-gate.js'))).then((x) => x.openGate(rd)).catch((e) => { console.error(e); toast('没加载出来，等一下再试'); });
+export const openDigGame = (rd) => withLoad('dig', () => loadLearn().then(() => import('./learn/dig-gate.js'))).then((x) => x.openGate(rd)).catch(() => null);
 // 小芽大进化（12-26）：局数在 evo/gate.js
-export const openEvoGame = (rd) => withLoad('evo', () => loadLearn().then(() => import('./evo/gate.js')).then((x) => x.openGate(rd))).catch((e) => { console.error(e); toast('没加载出来，等一下再试'); });
+export const openEvoGame = (rd) => withLoad('evo', () => loadLearn().then(() => import('./evo/gate.js')).then((x) => x.openGate(rd))).catch(() => null);
 // 木剑传说（12-26）：局数、存档在 tale/gate.js
-export const openTaleGame = (rd) => withLoad('tale', () => loadLearn().then(() => Promise.all([import('./tale/gate.js'), import('./play/man.js').catch(() => null), import('./play/pup.js').catch(() => null)]))).then(([x, man, pup]) => x.openGate(rd, { man, pup })).catch((e) => { console.error(e); toast('没加载出来，等一下再试'); });
+export const openTaleGame = (rd) => withLoad('tale', () => loadLearn().then(() => Promise.all([import('./tale/gate.js'), import('./play/man.js').catch(() => null), import('./play/pup.js').catch(() => null)]))).then(([x, man, pup]) => x.openGate(rd, { man, pup })).catch(() => null);
 // 带去学：单元编号，或 wrong 错题本、review 今日复习、class 课堂、task 任务、workshop 花园工坊（花园行动和工坊的「去…」按钮用）
 export async function goLearn(to, after) {
   if (to === 'task') go('tasks'); else if (to === 'class') go('study'); else if (to === 'workshop') openWorkshop(after);
   else if (to === 'review') openReview(after); else if (to === 'wrong') { if (S.derive().math.mistakes.some((w) => !w.fixedToday)) { await withPages(v => v.openMistakes(after)); } else openReview(after); } else { await withPages(v => v.openUnit(to, after)); }
 }
-export const openWorkshop = (after) => withLoad('workshop', () => loadLearn().then(() => import('./learn/workshop.js'))).then((x) => x.openWorkshop({ after, raid: () => openRaidGame(after) }), (e) => { console.error(e); toast('没加载出来，等一下再试'); });
+export const openWorkshop = (after) => withLoad('workshop', () => loadLearn().then(() => import('./learn/workshop.js'))).then((x) => x.openWorkshop({ after, raid: () => openRaidGame(after) }), () => null);
 // 今日复习：错题本里的（最多 2 道）+ 该复习的单元（最久没碰的在前，每个单元 1 题）+ 学过的单元里补满
 // 每天第一次过关给阳光和灵感；答过的单元记下来，下次隔更久再问
 // 混着出一组：错题本 2 道、该复习的单元、学过的单元（今日复习、小游戏屋换局都用它）
@@ -263,7 +261,7 @@ export function mixSet(n, courses = null) {
 }
 // 小游戏屋：做一组题换一局（12-25）。不给阳光，对错照样进错题本和复习计划；done(null) 是中途不做了
 export async function playQuiz(done, title = '做一组题，玩一局') {
-  try { await loadLearn(); } catch (e) { toast('课本没加载出来，等一下再试'); done(null); return; }
+  try { await withLoad('study', loadLearn, { quiet: true }); } catch { done(null); return; }
   const qs = mixSet(5);
   runQuiz(qs, { title, again: true, onDone: (res) => {
     const ru = {}; for (const a of res.answered) { if (!a.q.unit || a.q.unit === 'review' || !qs.includes(a.q)) continue; const x = (ru[a.q.unit] ||= [0, 0]); x[1]++; if (a.ok) x[0]++; }
@@ -405,12 +403,19 @@ export function runQuiz(qs0, { title = '练习', onDone, again = false } = {}) {
     if (q.say) setTimeout(() => { if (!ended && qs[i] === q) playVoice(q.say); }, 350);
     draw();
   };
+  // 叉：已经做过题了先问一句，免得手一滑白做（一题没做的直接关）
+  let asking = false;
+  const askQuit = async () => {
+    if (asking) return; const n = res.answered.length; if (!n && !shown && !tried) { m.close(); return; }
+    asking = true; const left = Math.max(1, qs.length - i - (shown ? 1 : 0)); const stay = await confirmBox({ title: '先停在这里吗？', body: `再做 ${left} 题就做完这一组了`, ok: '接着做', cancel: '先停下' }); asking = false;
+    if (!stay && !ended) m.close();
+  };
   const submit = (val) => finish(checkAnswer(qs[i], val), val);
   draw();
   m.el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
-    if (b.dataset.quit) { m.close(); return; }
+    if (b.dataset.quit) { askQuit(); return; }
     if (b.dataset.again) { again1 = true; sfx.tap(); draw(); return; }
     if (b.dataset.say) { playVoice(b.dataset.say); return; }
     if (b.dataset.zsay) { zhSay(b.dataset.zsay); return; }

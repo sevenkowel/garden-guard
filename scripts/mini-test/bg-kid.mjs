@@ -19,6 +19,16 @@ try {
   // 大厅：一张大的，其余小的；张数跟着名单走
   A.go('sport'); await until(() => m.$('.gh-c')); const cards = m.$$('.gh-c'); ok(m.$$('.gh-c.big').length === 1 && cards[0].className.includes('big'), `大厅 ${cards.length} 张海报，第一张最大`); ok(A.lobbyOrder(S.derive()).length === cards.length - 1, '名单里有几个就画几张');
   ok(!m.$$('.gh-c').some((c) => /钥匙 \d 把|不限局数|做完 1 个任务就能打/.test(c.textContent)), '能不能玩只有两种说法');
+  // 答题页的叉：做过题了先问一句
+  const L = m.load('web/study.js'); let quit = 0; L.runQuiz([{ type: 'choice', q: '哪个是声母？', opts: ['o', 'ao', 'ang', 'f'], a: 'f' }, { type: 'tf', q: '3 比 5 大', opts: ['对', '错'], a: '错' }], { title: '拼音', onDone: (r) => { if (r.quit) quit++; } });
+  await tap('[data-opt="f"]'); await tap('.nq [data-quit]'); ok(!!(await until(() => /先停在这里吗/.test(top()?.textContent || ''))) && !quit, '点叉先问一句'); await m.tap(top().querySelector('[data-a="yes"]')); await sleep(300); ok(!!m.$('.nq') && !quit, '「接着做」留在这一题');
+  await tap('.nq [data-quit]'); await until(() => /先停在这里吗/.test(top()?.textContent || '')); await m.tap(top().querySelector('[data-a="no"]')); ok(!!(await until(() => quit === 1 && !m.$('.nq'))), '「先停下」才关');
+
+  // 没下到：写清楚，能再试一次
+  const W = m.load('web/loading.js'); let n = 0; const got = W.withLoad('battle', () => (++n < 2 ? Promise.reject(new Error('自测：没下到')) : Promise.resolve('好了')), { delay: 0 }); ok(!!(await until(() => /没加载出来/.test(txt('.ld')))), '没下到：加载页上写「没加载出来」'); await tap('.ld [data-ld="1"]'); ok(await got === '好了' && n === 2, '点「再试一次」就重新下');
+  let out = ''; W.withLoad('page', () => Promise.reject(new Error('自测：没下到')), { quiet: true }).catch((e) => { out = e.quit ? '先不去' : '别的'; }); await tap('.ld:not(.ld-out) [data-ld="0"]'); ok(!!(await until(() => out === '先不去')), '点「先不去了」就回到原来那页');
+  await until(() => !m.$('.ld')); W.withLoad('boot', () => new Promise((_, no) => { setTimeout(() => no(new Error('自测：没下到')), 30); }), { delay: 0, must: true }); ok(!!(await until(() => m.$('.ld:not(.ld-out) [data-ld="1"]'))) && !m.$('.ld:not(.ld-out) [data-ld="0"]'), '第一次建档没下到：只有一个大的「再试一次」'); m.$$('.ld').forEach((x) => x.remove());
+  m.errors.splice(0, m.errors.length, ...m.errors.filter((e) => !/自测：没下到/.test(e))); // 上面几样是故意弄坏的，不算
   m.report(ok);
 } catch (e) { ok(false, e.stack || String(e)); }
 console.log(bad ? `✗ ${bad} 项没过` : '全部通过'); process.exit(bad ? 1 : 0);

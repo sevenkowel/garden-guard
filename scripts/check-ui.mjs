@@ -238,6 +238,13 @@ const KID_PAGES = {
   kidwaitbattle: `tabTo('sport');await S(300);q('[data-act=battle]');await S(900)`,
   kidtalk: `(await import('/js/app.js')).openConfess();await S(300);q('.wh-talk')`,
   kidtalklist: `${KZ}Z.sayTalk('今天有点难过，想让你陪陪我');(await import('/js/app.js')).openConfess('list')`,
+  kidresult: `${KZ}const L=await import('/js/study.js');const B=await L.loadLearn();const u=B.unitsOf('math',2,'a')[0];const CP=await import('/js/cls/study-pages.js');CP.initStudy(B);CP.openUnit(u.id);await S(500);q('[data-go-practice]');for(let i=0;i<90&&!document.querySelector('.ms-result');i++){const n=document.querySelector('.nq [data-next]');if(n){n.click();await S(40);continue}window.__ans?.();const a=document.querySelector('.nq [data-again]');if(a)a.click();const o=document.querySelector('.nq [data-opt]:not([disabled])');if(o)o.click();else{document.querySelector('.nq [data-k="1"]')?.click();document.querySelector('.nq [data-submit]')?.click()}await S(40)}`,
+  kidgain: `${KZ}const T=await import('/js/today.js');const w=T.worth();const G=await import('/js/cls/gains.js');Z.addEvent({type:'lesson',unit:'2a1',name:'长度',subj:'math',cat:'study',correct:5,total:5,ru:{},sun:12});const A=await import('/js/app.js');A.modal('<div class="ms-result"><b>答对 5 / 5</b>'+G.gainHtml(w)+'</div>',{className:'ms-result-modal'})`,
+  kidquit: `(await import('/js/study.js')).runQuiz([{type:'choice',q:'哪个是声母？',opts:['o','ao','ang','f'],a:'f'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'拼音'});await S(400);q('[data-opt=f]');await S(100);q('[data-quit]')`,
+  kidfail: `document.querySelectorAll('.ld').forEach(x=>x.remove());(await import('/js/loading.js')).withLoad('battle',()=>Promise.reject(new Error('自测：没下到'))).catch(()=>{});await S(300)`,
+  kidfailmini: `document.querySelectorAll('.ld').forEach(x=>x.remove());(await import('/js/loading.js')).withLoad('page',()=>Promise.reject(new Error('自测：没下到')),{mini:true}).catch(()=>{});await S(300)`,
+  kidfailboot: `document.querySelectorAll('.ld').forEach(x=>x.remove());(await import('/js/loading.js')).withLoad('boot',()=>Promise.reject(new Error('自测：没下到')),{delay:0,must:true}).catch(()=>{});await S(300)`,
+  kidstudy: `document.querySelectorAll('.ld').forEach(x=>x.remove());tabTo('study');await S(900)`,
   kidlobbydone: `${KZ}for(const p of Z.derive().pending)Z.approve(p.id);while(Z.battleStatus().left>0)Z.addEvent({type:'battle',waves:3,sun:0});tabTo('sport')`,
 };
 Object.assign(PAGES, KID_PAGES);
