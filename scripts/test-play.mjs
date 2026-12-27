@@ -20,7 +20,7 @@ export const GROUPS = {
 };
 const SKIP = { 'bg-lib': '公用的工具', 'bg-planeview': '只拍照，给人看的', 'bg-playlv': '只拍照，给人看的' };
 // 别的分支正在加的自测：先在这里占好位置，文件还没合并进来就先跳过（会提示），到了自动跑
-const LATER = new Set(['bg-whole']);
+const LATER = new Set(); // 文件还没到的自测先写这里，到了就删掉
 const all = fs.readdirSync(DIR).filter((f) => /^bg.*\.mjs$/.test(f)).map((f) => f.slice(0, -4)); const known = new Set([...Object.values(GROUPS).flat().map((n) => n.split(' ')[0]), ...Object.keys(SKIP)]);
 const lost = [...all.filter((f) => !known.has(f)).map((f) => `${f} 没写进任何一组`), ...[...known].filter((f) => !all.includes(f) && !LATER.has(f)).map((f) => `${f} 的文件没有了`)];
 const here = (n) => all.includes(n.split(' ')[0]); // LATER 里的文件到了没有

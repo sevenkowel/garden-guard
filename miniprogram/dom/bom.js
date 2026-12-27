@@ -157,7 +157,7 @@ const navigator = {
 const location = {
   href: BASE, origin: apiBase, protocol: apiBase.split(':')[0] + ':', host: apiBase.replace(/^https?:\/\//, ''),
   hostname: apiBase.replace(/^https?:\/\//, '').split(':')[0], pathname: '/', search: '', hash: '',
-  reload() { wx.reLaunch({ url: '/pages/index/index' }); },
+  reload() { wx.reLaunch({ url: '/pages/web/web' }); },
   assign() {}, replace() {},
 };
 

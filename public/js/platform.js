@@ -29,6 +29,8 @@ export function onStorageChange(key, fn) {
 // 能不能开摄像头识别动作
 // 是不是在小程序里（画布是原生层：弹层打开时画布不显示，要拿截图垫在后面）
 export const isMini = false;
+// 撒彩带的片数（fx.js）：网页版照原样；小程序里每片是一个真节点，要减量
+export const fxScale = 1; export const fxMax = 999;
 export const rectNow = async (el) => el?.getBoundingClientRect?.() || null; // 现在量元素在屏幕上的位置（小程序里要问页面，所以是异步的）
 export const capsule = () => null; // 小程序右上角胶囊按钮和状态栏的位置（整屏游戏要躲开）；网页版没有
 export const landEdges = () => null; // 真横屏时要让开的边（只有小程序有）

@@ -13,6 +13,12 @@
   "style": "v2",
   "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json",
+  "preloadRule": {
+    "pages/web/web": {
+      "network": "all",
+      "packages": ["learn"]
+    }
+  },
   "subpackages": [
     {
       "root": "learn",

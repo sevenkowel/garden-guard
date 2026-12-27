@@ -1381,6 +1381,8 @@ button, a, input, select, label, .pinpad button { touch-action: manipulation; }
 
 /* ================= 界面特效 ================= */
 #fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 400; overflow: hidden; }
+/* 一批彩带 / 一圈小东西装在一个盒子里（fx.js，12-27）：盒子铺满特效层，里面每一片的位置和以前直接放在特效层里一样 */
+.fx-batch { position: absolute; inset: 0; }
 .confetti { position: absolute; top: -20px; width: 10px; height: 14px; border-radius: 2px; animation: confettiFall linear forwards; }
 .confetti.s1 { width: 8px; height: 8px; border-radius: 50%; }
 .confetti.s2 { width: 14px; height: 6px; }

@@ -268,11 +268,13 @@ export function askGender(after) {
   });
 }
 
-export function confirmBox({ title, body = '', ok = '确定', cancel = '算了', danger = false }) {
+// 标题当普通文字放（12-27）：里面的昵称、任务名、装备名自动转义，调用的地方不用再 esc；确实要放标签的传 titleHtml。
+// body 还是 HTML（很多地方要换行、加粗），里面的名字调用的地方自己 esc
+export function confirmBox({ title = '', titleHtml = null, body = '', ok = '确定', cancel = '算了', danger = false }) {
   return new Promise((resolve) => {
     let answered = false;
     const m = modal(`
-      <h3>${title}</h3>
+      <h3>${titleHtml ?? esc(title)}</h3>
       ${body ? `<div class="muted" style="margin:6px 0 4px">${body}</div>` : ''}
       <div class="row even-btns" style="margin-top:16px"><button class="btn ghost" data-a="no">${esc(cancel)}</button><button class="btn ${danger ? 'red' : ''}" data-a="yes">${esc(ok)}</button></div>`,
     { dismissible: false, onClose: () => { if (!answered) resolve(false); } });
@@ -3574,7 +3576,14 @@ async function onPick(id) {
 }
 
 // ---------- 在 app 里玩了多久（2026-12-02）：每 5 秒看一眼开着哪个游戏画面，换了或关了就记一条 ----------
-const PLAY_SEL = [['chess', '.chs'], ['dungeon', '.dgf'], ['dungeon', '.dg-mapv'], ['battle', '.battle-arena'], ['adventure', '.adv-arena']]; // 一个选择器一条（小程序的迷你 DOM 不认逗号）
+// 12-27：这几个游戏画面都是直接挂在 body 下面的一整层，所以只看 body 的那几个孩子有没有这个类名就行。
+// 以前是 5 次 document.querySelector，小程序的迷你 DOM 里每次都要把整页九百来个节点走一遍，每 5 秒一轮、永不停
+const PLAY_CLS = [['chess', 'chs'], ['dungeon', 'dgf'], ['dungeon', 'dg-mapv'], ['battle', 'battle-arena'], ['adventure', 'adv-arena']];
+function playingNow() {
+  const layers = document.body.children;
+  for (const [mode, cls] of PLAY_CLS) for (let i = 0; i < layers.length; i++) if (layers[i].classList.contains(cls)) return mode;
+  return null;
+}
 let playMode = null; let playSec = 0;
 function flushPlay() {
   if (playMode && playSec) { try { S.logPlay(playMode, playSec); } catch { /* 记不上就算了 */ } }
@@ -3582,7 +3591,7 @@ function flushPlay() {
 }
 setInterval(() => {
   if (document.hidden) return;
-  const now = (PLAY_SEL.find(([, sel]) => document.querySelector(sel)) || [null])[0];
+  const now = playingNow();
   if (now !== playMode) flushPlay();
   if (now) { playMode = now; playSec += 5; }
 }, 5000);
@@ -3610,7 +3619,11 @@ function waitPage() {
   if (v.querySelector('.ld-in-page')) return; // 代码还没到，等它到了再看图
   pageLoad(`${tab}/${sub}`, kind, v, '.hm-scene img, .rm img, .lb-bg, .wl-bg, .dg-tw4bg');
 }
+// 12-27：连着记几条（一局打完记成绩、阳光、打开标记、勋章……）只重画一次。以前每记一条就马上重画一遍，记录多了手机上会卡
+let renderDue = false; // 有记录变了，还没重画
+const soon = typeof queueMicrotask === 'function' ? (fn) => queueMicrotask(fn) : (fn) => Promise.resolve().then(fn); // 小程序里老一点的基础库没有 queueMicrotask
 export function render() {
+  renderDue = false; // 这一次画的就是最新的，等着的那次不用再画
   if (!S.profile() || !S.settings().pinHash) { lastRenderTab = null; onboarding(); return; }
   const pk = picking();
   $('#view').classList.toggle('pk-mode', pk); // 选人页铺满整屏（不留页面边距）
@@ -3817,12 +3830,17 @@ $('#view').addEventListener('click', async (e) => {
 
 // 12-13：对战、冒险、运动关卡进行中（全屏盖着）存了数据，先不重画后面的整页（小程序里整页重算 + setData 会卡一下对战），打完再画
 let renderLater = 0;
-S.subscribe(() => {
+// 记完马上要看页面上新内容的地方用这个：有还没画的，现在就画（没有就什么都不做）
+export function flushRender() {
+  if (!renderDue) return;
+  renderDue = false;
   if (!(S.profile() && S.settings().pinHash)) return;
   if (document.body.dataset.exercising !== '1') { render(); return; }
   if (renderLater) return;
   renderLater = setInterval(() => { if (document.body.dataset.exercising === '1') return; clearInterval(renderLater); renderLater = 0; render(); }, 800);
-});
+}
+// 记录变了：先记着，手上这段代码跑完再画一次（同一段里记了几条、或者后面自己又调了 render，都只画一次）
+S.subscribe(() => { if (renderDue) return; renderDue = true; soon(flushRender); });
 // 兄弟合作对战：有人邀请自己时，页面顶上出一条横幅；点「一起打」先选卡组再加入
 const coopWatch = () => require.async('../cls/lib/coop.js').then((m) => m.startCoopWatch((room, done) => openBattle({ join: room, onDone: done }))).catch(() => setTimeout(coopWatch, 60000)); // 分包没下到就过一分钟再试
 setTimeout(coopWatch, 3000);
