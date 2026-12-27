@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 小芽大进化的图（12-26，任务单 55）：python3 -W ignore scripts/ship-evo.py。画好的在 art-inbox/2026-12-26-play4/evo_*.png，没到的先用现成素材拼一张顶着
+# 万象进化的图（12-26，任务单 55）：python3 -W ignore scripts/ship-evo.py。画好的在 art-inbox/2026-12-26-play4/evo_*.png，没到的先用现成素材拼一张顶着
 from PIL import Image, ImageDraw, ImageFilter
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
