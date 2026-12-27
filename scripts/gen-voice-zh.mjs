@@ -1,14 +1,16 @@
 // 生成课堂中文读题的读音（2026-12-08）：public/sprites/voice/zh/<段>.m4a，再写 public/js/learn/zh-voice-list.js
 // 读哪些：一、二年级数学和语文的每个出题器跑很多遍，收集题目里的文字段（learn/zhvoice.js 的拆法）；数字 0～1000；
 // 拼音单元的声母 / 韵母 / 音节（用一个同音的字读）；一、二年级生字（「天，天空」）。已经有的跳过
-// 用法：node scripts/gen-voice-zh.mjs [每个出题器跑几遍，默认 400] [--dry]
+// 用法：node scripts/gen-voice-zh.mjs [每个出题器跑几遍，默认 200] [--dry] [--prune]
+// 失败的、读得不好的单独补录：--only=居住,一百三十二（别整个重跑，会又抽到新的说法）
+// 遍数越多，抽到的说法越多、越贵（12-27：200 遍 1.2 元，400 遍 1.7 元，1000 遍 2.8 元），报价和真的录要用同一个遍数
 // 2026-12-13 起用豆包语音合成 3.0（云端，scripts/doubao-tts.mjs；以前是 macOS 的 Tingting，太机械）；文字或声音变了才重新生成（zh/index.json 记着）
 // 每段去掉头尾静音，一段段接着放时不拖拍
 import fs from 'node:fs';
 import path from 'node:path';
 import { root, voiceId, billChars, yuan, runAll, loadIndex, saveIndex } from './doubao-tts.mjs';
-const DRY = process.argv.includes('--dry');
-const N = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) || 400);
+const DRY = process.argv.includes('--dry'); const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7); const PRUNE = !ONLY && process.argv.includes('--prune');
+const N = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) || 200);
 // 读题老师的声音（12-13 从候选里挑的）
 const VOICE = { vid: voiceId('female_xiaoxue'), speed: 0.95, instr: '亲切的小学老师给一二年级小朋友读题，吐字清楚，语速适中，自然温柔，不要播音腔' };
 const J = (f) => import(path.join(root, 'public/js/learn', f));
@@ -33,6 +35,7 @@ for (const t of Object.values(PY_SAY)) texts.add(t);
 for (const t of ZH_EXTRA) texts.add(t);
 for (const t of [...Object.values(LOW_HINT), LOW_TELL, '应该是']) take(t); // 答错的提示、讲解（2.32）
 for (const k of ['1a', '1b', '2a', '2b']) for (const [c, , ws] of CHARS[k] || []) texts.add(`${c}，${ws[0]}的${c}`);
+if (ONLY) { texts.clear(); nums.clear(); ONLY.split(',').forEach((t) => texts.add(t)); }
 console.log(`文字段 ${texts.size} 个，数字 ${nums.size} 个`);
 
 const out = path.join(root, 'public/sprites/voice/zh');
@@ -42,18 +45,19 @@ const add = (key, say) => {
   const name = `${key}.m4a`; const dst = path.join(out, name);
   const sig = `${VOICE.vid}|${VOICE.speed}|${VOICE.instr}|${say}`;
   keep[name] = sig;
-  if (idx[name] !== sig || !fs.existsSync(dst)) jobs.push({ name, text: say, v: VOICE, dst, sig });
+  if (ONLY || idx[name] !== sig || !fs.existsSync(dst)) jobs.push({ name, text: say, v: VOICE, dst, sig });
 };
 const NUM_SAY = { 'u千': '千', 'u万': '万', 'u点': '点' };
 for (const k of nums) add(k, NUM_SAY[k] || k.slice(1));
 for (const t of texts) add(`t${Z.zhKey(t)}`, t);
 const bill = jobs.reduce((a, j) => a + billChars(j.text), 0);
+console.log(`旧的录音里这次没抽到的 ${Object.keys(idx).filter((k) => !keep[k]).length} 段`);
 console.log(`中文读音：要生成 ${jobs.length} 个，约 ${bill} 计费字符，约 ${yuan(bill)} 元`);
 if (DRY) process.exit(0);
 const r = await runAll(jobs, { kbps: 32, trim: true, done: (j) => { idx[j.name] = j.sig; if (Object.keys(idx).length % 200 === 0) saveIndex(out, idx); } });
-// 这次没收集到的旧段删掉（列表里也没有，不会去放）
-for (const f of fs.readdirSync(out)) if (f !== 'index.json' && !keep[f]) fs.unlinkSync(path.join(out, f));
-saveIndex(out, Object.fromEntries(Object.entries(idx).filter(([k]) => keep[k])));
-const keys = [...nums, ...[...texts].map((t) => `t${Z.zhKey(t)}`)].filter((k) => fs.existsSync(path.join(out, `${k}.m4a`))).sort();
+// 题目是随机出的，这次没抽到的旧段不等于没用了，照样留着；真要清理才加 --prune
+if (PRUNE) for (const f of fs.readdirSync(out)) if (f !== 'index.json' && !keep[f]) { fs.unlinkSync(path.join(out, f)); delete idx[f]; }
+saveIndex(out, Object.fromEntries(Object.entries(idx).filter(([k]) => fs.existsSync(path.join(out, k)))));
+const keys = fs.readdirSync(out).filter((f) => f.endsWith('.m4a')).map((f) => f.slice(0, -4)).sort();
 fs.writeFileSync(path.join(root, 'public/js/learn/zh-voice-list.js'), `// 生成过的中文读音段（scripts/gen-voice-zh.mjs 自动写，不要手改）\nexport const ZH_LIST = '${keys.join(' ')}';\n`);
 console.log(`中文读音：成功 ${r.ok} 个，失败 ${r.fail} 个，一共 ${keys.length} 段`);
