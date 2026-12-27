@@ -18,9 +18,9 @@ dig() { local out="$1" f; rm -rf "$out"; mkdir -p "$out"; for f in "$ROOT"/publi
 
 if [[ "${1:-}" == "--check" ]]; then
   TMP="$(mktemp -d)"; build "$TMP" >/dev/null
-  mv "$TMP/__learn" "$TMP.learn"; mv "$TMP/__play" "$TMP.play"; mv "$TMP/__cls" "$TMP.cls"; mv "$TMP/__tale" "$TMP.tale"; mv "$TMP/__evo" "$TMP.evo"; dig "$TMP.dig"
-  if diff -rq "$TMP" "$ROOT/miniprogram/web" >/dev/null 2>&1 && diff -rq "$TMP.learn" "$ROOT/miniprogram/learn/lib" >/dev/null 2>&1 && diff -rq "$TMP.play" "$ROOT/miniprogram/play/lib" >/dev/null 2>&1 && diff -rq "$TMP.cls" "$ROOT/miniprogram/cls/lib" >/dev/null 2>&1 && diff -rq "$TMP.tale" "$ROOT/miniprogram/tale/lib" >/dev/null 2>&1 && diff -rq "$TMP.evo" "$ROOT/miniprogram/evo/lib" >/dev/null 2>&1 && diff -rq "$TMP.dig" "$ROOT/miniprogram/dig/lib" >/dev/null 2>&1; then echo "✓ 小程序里的网页代码和 public/ 一致"; rm -rf "$TMP" "$TMP.learn" "$TMP.play" "$TMP.cls" "$TMP.tale" "$TMP.evo" "$TMP.dig"; exit 0; fi
-  echo "✗ 小程序里的网页代码过期了，请运行 ./scripts/sync-core.sh"; rm -rf "$TMP" "$TMP.learn" "$TMP.play" "$TMP.cls" "$TMP.tale" "$TMP.evo" "$TMP.dig"; exit 1
+  mv "$TMP/__learn" "$TMP.learn"; mv "$TMP/__play" "$TMP.play"; mv "$TMP/__cls" "$TMP.cls"; mv "$TMP/__tale" "$TMP.tale"; mv "$TMP/__evo" "$TMP.evo"; mv "$TMP/__dun" "$TMP.dun"; dig "$TMP.dig"
+  if diff -rq "$TMP" "$ROOT/miniprogram/web" >/dev/null 2>&1 && diff -rq "$TMP.learn" "$ROOT/miniprogram/learn/lib" >/dev/null 2>&1 && diff -rq "$TMP.play" "$ROOT/miniprogram/play/lib" >/dev/null 2>&1 && diff -rq "$TMP.cls" "$ROOT/miniprogram/cls/lib" >/dev/null 2>&1 && diff -rq "$TMP.tale" "$ROOT/miniprogram/tale/lib" >/dev/null 2>&1 && diff -rq "$TMP.evo" "$ROOT/miniprogram/evo/lib" >/dev/null 2>&1 && diff -rq "$TMP.dun" "$ROOT/miniprogram/dun/lib" >/dev/null 2>&1 && diff -rq "$TMP.dig" "$ROOT/miniprogram/dig/lib" >/dev/null 2>&1; then echo "✓ 小程序里的网页代码和 public/ 一致"; rm -rf "$TMP" "$TMP.learn" "$TMP.play" "$TMP.cls" "$TMP.tale" "$TMP.evo" "$TMP.dun" "$TMP.dig"; exit 0; fi
+  echo "✗ 小程序里的网页代码过期了，请运行 ./scripts/sync-core.sh"; rm -rf "$TMP" "$TMP.learn" "$TMP.play" "$TMP.cls" "$TMP.tale" "$TMP.evo" "$TMP.dun" "$TMP.dig"; exit 1
 fi
 rm -rf "$ROOT/miniprogram/web"
 build "$ROOT/miniprogram/web"
@@ -36,9 +36,12 @@ mv "$ROOT/miniprogram/web/__cls" "$ROOT/miniprogram/cls/lib"
 # 木剑传说（分包 tale）
 rm -rf "$ROOT/miniprogram/tale/lib"; mkdir -p "$ROOT/miniprogram/tale"
 mv "$ROOT/miniprogram/web/__tale" "$ROOT/miniprogram/tale/lib"
-# 小芽大进化（分包 evo）
+# 万象进化（分包 evo）
 rm -rf "$ROOT/miniprogram/evo/lib"; mkdir -p "$ROOT/miniprogram/evo"
 mv "$ROOT/miniprogram/web/__evo" "$ROOT/miniprogram/evo/lib"
+# 新地下城（分包 dun）
+rm -rf "$ROOT/miniprogram/dun/lib"; mkdir -p "$ROOT/miniprogram/dun"
+mv "$ROOT/miniprogram/web/__dun" "$ROOT/miniprogram/dun/lib"
 dig "$ROOT/miniprogram/dig/lib"
 node "$ROOT/scripts/gen-tree-wxml.mjs" >/dev/null
 echo "✓ 已同步网页代码到 miniprogram/web/"
