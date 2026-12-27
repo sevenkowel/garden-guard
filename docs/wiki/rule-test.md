@@ -25,7 +25,7 @@ sub: 改完跑哪个命令
 | 地下城、爬塔 | `sim-dgrun.mjs` 看难度，`bg-dgman.mjs`、`bg-dgmob.mjs` 看主角和怪的动作 |
 | 棋局 | `sim-chess.mjs` 看难度，`bg-chessfx.mjs` 看技能大小 |
 | 木剑传说 | `test-tale.mjs`、`bg-tale.mjs` |
-| 小芽大进化 | `test-evo.mjs`、`bg-evo.mjs`、`bg-evogate.mjs`；调难度 `sim-evo.mjs` |
+| 万象进化 | `test-evo.mjs`、`bg-evo.mjs`、`bg-evogate.mjs`；调难度 `sim-evo.mjs` |
 | 青青世界 | `bg-dig.mjs` 查门口和存档，`dig-view.mjs` 查镜头和地图，3D 画面要自己看 |
 | 花园工坊、派遣 | `test-workshop.mjs`、`bg-exped.mjs` |
 | 小游戏 | `bg-play.mjs`、`bg-play2.mjs`、`bg-playboss.mjs`、`bg-stick.mjs`、`bg-rank.mjs` |
