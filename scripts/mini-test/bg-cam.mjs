@@ -148,8 +148,8 @@ if (!part || part === 'fold') {
   runLevel(lv, { manual: false }); ok(await until(() => st.wide() > 200, 2500) && m.$('.adv-arena .arena-main').classList.contains('cam-on'), `接近正方形的屏幕：画面宽 ${st.wide()}`);
   ok(await until(() => /手也要进画面/.test(say(cue())), 3000), '头顶不够：提示手也要进画面');
   ok(await until(() => cue().classList.contains('count'), 14000), '退不了的，偶尔丢一帧也能开始'); st.pose = () => body('jack', 0);
-  await until(() => !cue().classList.contains('count'), 6000); st.move('squat'); await until(() => /没有僵尸/.test(say(cue())), 6000); st.pose = () => body('jack', 0);
-  await until(() => !/没有僵尸/.test(say(cue())), 5000); ok(!/站好别动/.test(say(cue())), `提示过期后不会又冒出「站好别动」：${say(cue(), '（空）')}`);
+  await until(() => !cue().classList.contains('count'), 6000); st.move('squat'); await until(() => /没有怪物/.test(say(cue())), 6000); st.pose = () => body('jack', 0);
+  await until(() => !/没有怪物/.test(say(cue())), 5000); ok(!/站好别动/.test(say(cue())), `提示过期后不会又冒出「站好别动」：${say(cue(), '（空）')}`);
   clean(m); stop(); // 这关还没解锁，不点退出（退出要存成绩）
 }
 console.log(bad ? `✗ ${bad} 处不对` : '✓ 摄像头进游戏：都对');

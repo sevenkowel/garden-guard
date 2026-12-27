@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """坦克、坦克 Boss、三种炸弹（12-26，任务单 41）：art-inbox/2026-12-26-gear/<名字>.png → public/sprites/play/<名字>.webp，切完再跑 ship-play.py 登记
 python3 scripts/ship-gear.py [名字…]
-  tank_me 4 格（豌豆、辣椒、坚果、星星），tank_boss 6 格（bosses.js 的顺序），bomb_kind 3 格（樱桃、火龙果、冰莓），pac_king 5 格（五个大鬼王，没到就用普通小鬼放大）；都是一行排开，坦克炮口朝上
+  tank_me 4 格（豌豆、辣椒、坚果、星星），tank_boss 6 格（bosses.js 的顺序），bomb_kind 3 格（樱桃、火龙果、冰莓），pac_king 5 格（五个大虫王，没到就用普通小虫放大）；都是一行排开，坦克炮口朝上
   原图没到的，用现有的图换个颜色顶着"""
 import os, sys, importlib.util
 import numpy as np

@@ -20,9 +20,9 @@ try {
   good(await go('游戏大厅', () => m.tap('#tabbar [data-tab="sport"]')));
   good(await go('小游戏屋', () => { H.openFor('tank'); L.coverTill('play'); }));
   { // 画布游戏：加载页盖着时，手机上那层画布是空的（有的手机画布盖在所有东西上面）
-    const p = go('坦克大战', () => H.start('tank', 1, {}, () => {})); let dirty = false; let looked = 0; const t = Date.now();
+    const p = go('花盆守卫队', () => H.start('tank', 1, {}, () => {})); let dirty = false; let looked = 0; const t = Date.now();
     while (Date.now() - t < 14000) { await sleep(30); const cv = m.$('canvas.da-cv'); if (cv && !L.covered()) break; if (cv && P.cover.up) { const c = [...m.page.canvases.values()].find((e) => e.el === cv); if (c && c.last >= 0) dirty = true; if (c) looked++; } }
-    const r = await p; good(r); ok(!dirty && looked > 3, `坦克大战：加载页盖着的时候，画布没有盖上来（看了 ${looked} 次）`); r.x?.st?.stop?.(); r.x?.quit?.();
+    const r = await p; good(r); ok(!dirty && looked > 3, `花盆守卫队：加载页盖着的时候，画布没有盖上来（看了 ${looked} 次）`); r.x?.st?.stop?.(); r.x?.quit?.();
   }
   const twice = [...times].filter(([, n]) => n > 1); ok(times.size > 40 && !twice.length, `一共下了 ${times.size} 张图，没有一张下两遍${twice.length ? `：${twice.slice(0, 4).map(([u, n]) => `${u.split('/sprites/').pop()} ${n} 遍`).join('、')}` : ''}`);
   { // 没下到、再试一次、先不去：外面还盖着一张时也不乱；打开时才断的一样能重试；收完不留尾巴

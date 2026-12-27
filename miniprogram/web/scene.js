@@ -58,7 +58,7 @@ export function paintYard(ctx, o) {
     // 每一路之间一点点阴影
     ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(houseW, top + row * laneH, w, 3);
   }
-  // 右边的人行道：僵尸从街上走过来
+  // 右边的人行道：怪物从街上走过来
   if (!o.img) {
   const sideW = c * 0.55;
   const sx = w - sideW;
@@ -101,7 +101,7 @@ export function paintYard(ctx, o) {
   }
 }
 
-// 冒险竖屏战场（2026-12-01）：世界的竖版底图往下接着铺，三列路各压一层淡淡的割草条纹，最下面一排木篱笆 + 小屋门（僵尸要啃的家）
+// 冒险竖屏战场（2026-12-01）：世界的竖版底图往下接着铺，三列路各压一层淡淡的割草条纹，最下面一排木篱笆 + 小屋门（怪物要啃的家）
 // o = { w, h, top, fieldH, lanes, cell, world, img（竖版图，没加载好是 null）, houseH }
 // 画好的家门口（日常运动、冒险共用）：铺满宽度，底边贴着 y；屏幕很宽时压扁一点，别挡住植物
 export function drawHouse(ctx, img, w, y, maxH = 1e9) {
@@ -216,7 +216,7 @@ export function makeParticles() {
         list.push({ kind: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.1, life: 0, max: 380 + Math.random() * 200, color, r: 2 + Math.random() * 2.5 });
       }
     },
-    // 烟：僵尸倒下时冒出一团
+    // 烟：怪物倒下时冒出一团
     smoke(x, y, n = 6) {
       n = Math.min(n, 200 - list.length);
       for (let i = 0; i < n; i++) list.push({ kind: 'smoke', x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 20, vx: (Math.random() - 0.5) * 0.05, vy: -0.03 - Math.random() * 0.04, life: 0, max: 700 + Math.random() * 300, r: 8 + Math.random() * 10 });

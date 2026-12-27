@@ -1,5 +1,5 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-// 坦克大战的装备（12-26）：坦克、炮弹、守花盆的伙伴、配件。怎么得到、升级都在 gear.js，这里只有名单
+// 花盆守卫队的装备（12-26）：坦克、炮弹、守花盆的伙伴、配件。怎么得到、升级都在 gear.js，这里只有名单
 //   lives 几条命，v 跑多快，armor 每条命多挨几下，p0 出场火力几级；sk 绝招。炮弹 need 过第几关送，cell 用 plane_shot 第几格
 export const TANKS = [
   { id: 'p0', n: '豌豆坦克', lives: 3, v: 84, armor: 0, p0: 1, skill: 'volley', say: '什么都会一点', sk: '四面一起开炮，连打三轮', cost: 0 },
@@ -17,7 +17,7 @@ export const SHELLS = [
 ];
 export const GUARDS = [
   { id: 'w0', n: '豌豆守卫', img: 'pea', say: '守在花盆边上开火', cost: 1, cd: 1500, d: 0.5 },
-  { id: 'w1', n: '寒冰守卫', img: 'ice_pea', say: '打中的都变慢', cost: 2, cd: 1700, d: 0.4, slow: 1500 },
+  { id: 'w1', n: '冰霜守卫', img: 'ice_pea', say: '打中的都变慢', cost: 2, cd: 1700, d: 0.4, slow: 1500 },
   { id: 'w2', n: '坚果修墙工', img: 'nut', say: '隔一阵把花盆的墙补好', cost: 2, fix: 15000 },
   { id: 'w3', n: '星星守卫', img: 'star', say: '一次打两辆，打得更远', cost: 3, cd: 1500, d: 0.6, two: true },
 ];
@@ -29,7 +29,7 @@ export const MODS = [
   { id: 'm4', n: '绝招弹匣', say: '绝招多放一次', cost: 3, img: 'raid/mod_mag' },
 ];
 export const TANK = {
-  code: 'tk', name: '坦克大战', room: '车库', start: { p: 'p0', g: 'g0', w: '' }, get: '造', part: '零件在打坦克的时候得',
+  code: 'tk', name: '花盆守卫队', room: '车库', start: { p: 'p0', g: 'g0', w: '' }, get: '造', part: '零件在打坦克的时候得',
   kinds: [{ k: 'p', n: '坦克', list: TANKS, max: 8, up: (l) => 5 + l * 3 }, { k: 'g', n: '炮弹', list: SHELLS, max: 6, up: (l) => 6 + l * 3 }, { k: 'w', n: '守卫', list: GUARDS, max: 5, up: (l) => 5 + l * 4, none: true }, { k: 'm', n: '配件', list: MODS, once: true }],
   more: (o, l) => [`绝招：${o.sk}`, l >= 3 ? '绝招能放两次' : '升到 3 级，绝招能放两次'],
   std: (lv) => { const g = SHELLS.filter((x) => x.need < lv).pop(); const L = { p0: Math.min(8, 1 + Math.floor(lv / 8)), [g.id]: Math.min(6, 1 + Math.floor(lv / 10)), w0: Math.min(5, 1 + Math.floor(lv / 14)) }; return { fit: { p: 'p0', g: g.id, w: lv > 5 ? 'w0' : '' }, own: ['p0', g.id, ...(lv > 15 ? ['m0'] : [])], L }; },

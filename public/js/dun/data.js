@@ -13,7 +13,7 @@ export const REG = {
   s: { n: '云上古城', bg: ['s1', 's2', 's_boss'], weak: 'dark', tr: 'fast', say: '城里的钟不走了，守城的石像自己动了起来', set: '凌云' },
   w: { n: '巨鲸之背', bg: ['w1', 'w2', 'w_boss'], weak: 'light', tr: 'many', say: '大鲸鱼背上长出了一座岛，岛上有人在喊救命', set: '深潮' },
   i: { n: '冰火山脉', bg: ['i1', 'i2', 'i_boss'], weak: 'ice', tr: 'chill', say: '一半是冰一半是火，两边的怪都不好惹', set: '双极' },
-  z: { n: '僵尸王城', bg: ['z1', 'z2', 'z_boss'], weak: 'light', tr: 'rise', say: '雾就是从这里来的，僵尸王坐在最里面', set: '弑王' },
+  z: { n: '怪物王城', bg: ['z1', 'z2', 'z_boss'], weak: 'light', tr: 'rise', say: '雾就是从这里来的，大雾之王坐在最里面', set: '弑王' },
 }; export const REGS = Object.keys(REG);
 // 小怪：每个地方四种，打法一样、样子和脾气不一样
 export const FOES = { f: { grunt: '尖帽小鬼', stump: '树桩守卫', shaman: '蘑菇巫师', bee: '刺刺蜂' }, s: { grunt: '齿轮小兵', stump: '石像守卫', shaman: '钟楼法师', bee: '发条鸟' }, w: { grunt: '小海盗', stump: '龟壳卫士', shaman: '水母巫师', bee: '飞鱼' }, i: { grunt: '雪地小妖', stump: '熔岩石人', shaman: '霜火法师', bee: '冰晶蝠' }, z: { grunt: '骷髅小兵', stump: '黑甲卫兵', shaman: '墓地巫师', bee: '幽灵灯' } };
@@ -34,7 +34,7 @@ export const BOSS = {
   i_twin: { n: '冰火双角兽', t: '冰火山脉的主人', mv: ['dash', 'beam', 'roots'], p2: ['waves', 'rain'], p3: ['leap', 'spin'], fx: 'fire', fx2: 'ice', hp: 1.35, sp: 1.25, h: 246, c: ['#ffb07a', '#5a8ae0'] },
   z_gate: { n: '锁门将军', t: '城门的看守', mv: ['sweep', 'dash', 'waves'], p2: ['leap'], p3: ['summon'], fx: 'claw', hp: 1.25, sp: 1.15, h: 236, c: ['#cfc4e8', '#5a4a8a'] },
   z_bell: { n: '丧钟修女', t: '钟塔的主人', mv: ['orbs', 'beam', 'summon'], p2: ['pull', 'rain'], p3: ['spin'], fx: 'claw', hp: 1.25, sp: 1, h: 230, c: ['#e6c8ff', '#8a4ac8'] },
-  z_king: { n: '僵尸王', t: '大雾的源头', mv: ['sweep', 'slam', 'roots', 'orbs'], p2: ['dash', 'summon', 'beam'], p3: ['rain', 'spin', 'pull'], fx: 'claw', hp: 1.6, sp: 1.15, h: 262, c: ['#d08bff', '#6a1fb0'] },
+  z_king: { n: '大雾之王', t: '大雾的源头', mv: ['sweep', 'slam', 'roots', 'orbs'], p2: ['dash', 'summon', 'beam'], p3: ['rain', 'spin', 'pull'], fx: 'claw', hp: 1.6, sp: 1.15, h: 262, c: ['#d08bff', '#6a1fb0'] },
 };
 // 十五个副本：先打过前一个（普通）才开下一个；勇士要先打过这里的普通，王者要先打过勇士
 const D = (id, n, boss, lv) => ({ id, reg: id[0], n, boss, lv }); export const DUN = [

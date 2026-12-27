@@ -134,7 +134,7 @@ function calendarPageHtml(d, v) {
     if (!off && st) { mSun += st.sun || 0; mPlants += st.items.length; if (st.hw) mHw++; }
     cells.push(`<button class="cal-cell v2 ${off ? 'off' : ''} ${st?.hw ? 'hw' : ''} ${day === today ? 'today' : ''} ${day === v.sel ? 'sel' : ''}" ${off ? 'disabled' : `data-cal="${day}"`}>
       ${day === today ? `<img class="cal-ring" src="${CAL_DIR}cal_today.webp" alt="">` : ''}
-      ${off ? `<img class="cal-soil" src="${CAL_DIR}cal_soil.webp" alt="">` : calCell(d, day, st)}<span class="cal-n">${n}</span>${!off && st?.zombies ? `<img class="cal-zh" src="${CAL_DIR}cal_zombie.webp" alt="">` : ''}</button>`);
+      ${off ? `<img class="cal-soil" src="${CAL_DIR}cal_soil.webp" alt="">` : calCell(d, day, st)}<span class="cal-n">${n}</span>${!off && st?.zombies ? `<img class="cal-zh" src="${CAL_DIR}cal_habit.webp" alt="">` : ''}</button>`);
   }
   while (cells.length % 7) cells.push('<span class="cal-cell blank"></span>');
   // 选中那天的记录
@@ -151,10 +151,10 @@ function calendarPageHtml(d, v) {
       <span class="cd-chip sun">${sunSvg(18)} +${st?.sun || 0}</span>
       <span class="cd-chip">${gameIcon('badge_first_plant', '🌱', 18)} 种了 ${items.length} 株</span>
       ${st?.hw ? `<span class="cd-chip gold">${gameIcon('task_hw_all', '🏁', 18)} 作业全部写完</span>` : ''}
-      ${zs.length ? `<span class="cd-chip red">${uiIcon('zombie', 18)} 僵尸 ${zs.length}</span>` : ''}
+      ${zs.length ? `<span class="cd-chip red">${uiIcon('zombie', 18)} 捣蛋虫 ${zs.length}</span>` : ''}
     </div>
     ${items.length ? `<div class="cd-list">${items.map((e) => `<div class="cd-row">${plantSvg(CATEGORIES[e.cat]?.plant || 'nut', 34)}<span>${esc(e.label)}${e.habit ? ' <span class="chip">好习惯</span>' : ''}</span><b class="plus">+${e.sun}</b></div>`).join('')}</div>` : ''}
-    ${zs.length ? `<div class="cd-sub">来过的僵尸</div><div class="cd-list">${zs.map((z) => `<div class="cd-row z">${zombieSvg(z.key, 34)}<span>${esc(z.zombie || '僵尸')}</span><small>${z.confessed ? '自己坦白' : z.redeemedBy ? '已赶走' : z.expired ? '已离开' : '还在草坪上'}</small></div>`).join('')}</div>` : ''}
+    ${zs.length ? `<div class="cd-sub">来过的捣蛋虫</div><div class="cd-list">${zs.map((z) => `<div class="cd-row z">${zombieSvg(z.key, 34)}<span>${esc(z.zombie || '捣蛋虫')}</span><small>${z.confessed ? '自己坦白' : z.redeemedBy ? '已赶走' : z.expired ? '已离开' : '还在草坪上'}</small></div>`).join('')}</div>` : ''}
     ${notes.length ? `<div class="cd-sub">爸爸妈妈记下的成长</div><div class="cd-list">${notes.map((g) => `<div class="cd-row note"><span class="cd-gi">${esc(g.icon || '🌟')}</span><span>${esc(g.note)}</span></div>`).join('')}</div>` : ''}`}
   </div>`;
   return `<div class="cal-page">
@@ -168,7 +168,7 @@ function calendarPageHtml(d, v) {
       <div class="cal-sum"><span>${gameIcon('badge_first_plant', '🌱', 18)} ${mPlants} 株</span><span>${gameIcon('task_hw_all', '🏁', 18)} 作业写完 ${mHw} 天</span><span>${sunSvg(18)} ${mSun}</span></div>
       <div class="cal-week">${['一', '二', '三', '四', '五', '六', '日'].map((w) => `<span>${w}</span>`).join('')}</div>
       <div class="cal-month">${cells.join('')}</div>
-      <div class="cal-legend"><span><img class="lg-img" src="${CAL_DIR}cal_pot_gold.webp" alt="">作业全部写完</span><span><img class="lg-img" src="${CAL_DIR}cal_zombie.webp" alt="">来了僵尸</span>${v.ym !== nowYm || v.sel !== today ? '<button class="cal-today" data-caltoday>回到今天</button>' : ''}</div>`}
+      <div class="cal-legend"><span><img class="lg-img" src="${CAL_DIR}cal_pot_gold.webp" alt="">作业全部写完</span><span><img class="lg-img" src="${CAL_DIR}cal_habit.webp" alt="">来了捣蛋虫</span>${v.ym !== nowYm || v.sel !== today ? '<button class="cal-today" data-caltoday>回到今天</button>' : ''}</div>`}
     </div>
     ${detail}
   </div>`;

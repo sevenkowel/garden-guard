@@ -76,7 +76,7 @@ def page(meta):
         rows.append(r)
     open(f'{W}/新旧对比.html', 'w').write(open(f'{ROOT}/scripts/compare-redo.html').read().replace('/*DATA*/', 'const R=' + json.dumps(rows, ensure_ascii=False) + ';')); print('页面', len(rows))
 def redo2():
-    NM = dict(re.findall(r'(\w+)=(\S+)', 'duo_snow_apple=白雪毒苹果 duo_lychee=冰火荔枝 duo_passion=雷毒百香果 duo_haw_stick=酸酸糖葫芦 spore_pea=孢子几维鸟 big_sun=聚光橙 fire_pea=火焰豆 timer_pea=计时豆 triple_pea=三发豆 double_pea=双发豆 fx_sk_sweep=横扫旋风 sskill_soul=灵魂技能图标 skill_whirl=旋风斩图标'))
+    NM = dict(re.findall(r'(\w+)=(\S+)', 'duo_snow_apple=白雪毒苹果 duo_lychee=冰火荔枝 duo_passion=雷毒百香果 duo_haw_stick=酸酸糖葫芦 spore_pea=孢子几维鸟 big_sun=聚光橙 fire_pea=火焰豆 timer_pea=计时豆 triple_pea=三胞豆 double_pea=双胞豆 fx_sk_sweep=横扫旋风 sskill_soul=灵魂技能图标 skill_whirl=旋风斩图标'))
     os.makedirs(OUT, exist_ok=True); D = 'art-inbox/2026-12-25-redo2'
     with ProcessPoolExecutor(8) as p: rs = list(p.map(job, [(15 if k.startswith('fx_') else 17 if 'skill' in k else 10, k, f'{D}/{k}.png') for k in NM]))
     rows = [{'k': k, 't': m.get('t'), 'n': NM[k], 'o': (old(k) or [''])[0] if not glob.glob(f'{W}/new/{k}*.webp') else ''} for k, m in rs]; print('重画', len(rows), [m['err'] for _, m in rs if m.get('err')])

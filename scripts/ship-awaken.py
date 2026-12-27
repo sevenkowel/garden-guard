@@ -4,7 +4,6 @@
 原图（codex 出，art-inbox/2026-12-22-awaken/）：
   awaken_<植物>.png  白底，左边平时的样子、右边出招的样子
   ult_<植物>.png     黑底，大招用的大图
-  skin_goku_fire_pea.png  皮肤试样，只有两个姿势，另外修成三个（skin_goku_fire.py）
 原图（art-inbox/2026-12-23-skin/）：
   skin_<皮肤>_<植物>.png  白底，左中右三个姿势：平时、蓄力、出手 → public/sprites/skins/<皮肤>_<植物>_{idle,charge,breath}.webp
 大招图的底色自己认：黑底、白底都行
@@ -24,6 +23,7 @@ SRC = 'art-inbox/2026-12-22-awaken'
 SKIN = 'art-inbox/2026-12-23-skin'
 REDO = {'awaken_duo_passion': 'art-inbox/2026-12-25-redo4'}  # 后来重画的：原图在别的文件夹（旧原图留着不动）
 OUT = 'public/sprites/awaken'
+KEEP_SKIN = ('ninja_', 'dino_', 'bamboo_hat_', 'swordsman_', 'delta_')  # 别的旧皮肤 12-27 彻底下架了，原图还在也不切
 SIZE = 448          # 平时那张的边长
 FOOT = 0.85         # 脚底在图里的高度（和植物图一样）
 GLOW = {'archmage'}  # 整张都是光的：按亮度变透明；别的只把外面的黑底去掉
@@ -35,15 +35,6 @@ KEEP = {
     'awaken_duo_passion': [(455, 300), (195, 310), (365, 410), (1405, 325), (1185, 325), (410, 160), (1390, 160)],
     'awaken_fruit_cannon': [(1147, 540)],
     'awaken_grape_gatling': [(1122, 226), (603, 231), (1528, 231), (194, 249), (1056, 389), (1033, 563), (1645, 572), (128, 579), (724, 580), (615, 717), (1530, 719), (217, 721)],
-    'skin_fenghuang_phoenix': [(1392, 466)],
-    'skin_goku_blue_ice_pea': [(1448, 449)],
-    'skin_goku_ssj_sun_pea': [(1434, 536), (794, 573)],
-    'skin_hulu2_popcorn': [(1477, 530), (332, 534), (885, 547)],
-    'skin_ironman_rocket': [(1217, 589), (215, 636), (795, 636), (1433, 636)],
-    'skin_light_eyes_star': [(158, 394), (1328, 396), (733, 390)],
-    'skin_mecha_full_tall_nut': [(238, 450), (1448, 513), (773, 518)],
-    'skin_orb_space_rocket': [(88, 316)],
-    'skin_zeta_focus_star': [(317, 443)],
 }
 DIG = {'awaken_duo_passion': [(496, 587), (241, 603)]}  # 太小、自动认不出的空隙：点名挖
 SOLID = set('cherry rocket wisdom_star pineapple_bomb fruit_cannon volcano_nut duo_pepper'.split())  # 大招图里面全是实心的：只去外面的底
@@ -134,7 +125,7 @@ def one(f):
             a[lab != 1 + int(np.argmax(ndimage.sum(a[..., 3] > 30, lab, range(1, n + 1))))] = 0; s = Image.fromarray(a); s = s.crop(s.getbbox()); s.thumbnail((200, 200), Image.LANCZOS)
             q = f'{OUT}/ult_corn_s.webp'; s.save(q, quality=82, method=6); res.append((q, s))
         return res
-    if kind == 'skin' and key != 'goku_fire_pea':
+    if kind == 'skin':
         try: ps = halves(unwhite(rgb, KEEP.get(f[:-4], ())), 3)
         except ValueError as e: print('!!', f, e); return []
         ys, xs = np.where(ps[0][..., 3] > 40); s = min(SIZE * 0.8 / (ys.max() - ys.min() + 1), SIZE * 0.94 / (xs.max() - xs.min() + 1)); res = []
@@ -142,12 +133,7 @@ def one(f):
         return res
     a, b = halves(unwhite(rgb, KEEP.get(f[:-4], ()), dig=DIG.get(f[:-4], ()))); ys, xs = np.where(a[..., 3] > 40)
     s = min(SIZE * 0.8 / (ys.max() - ys.min() + 1), SIZE * 0.94 / (xs.max() - xs.min() + 1))
-    pre = f'{OUT}/{key}' if kind == 'awaken' else f'public/sprites/skins/{key}'; res = []
-    if key == 'goku_fire_pea':  # 皮肤是三个姿势：_idle 平时、_charge 蓄力、_breath 出手张嘴（修图见 skin_goku_fire.py）
-        from skin_goku_fire import poses
-        qs = poses(frame(a, s, SIZE, False), frame(b, s, None, False))
-        for t, q in zip(('idle', 'charge', 'breath'), qs): q.save(f'{pre}_{t}.webp', quality=86, method=6); res.append((f'{pre}_{t}.webp', q))
-        return res
+    pre = f'{OUT}/{key}'; res = []
     for im, t, side in ((a, 'a', SIZE), (b, 'b', None)):
         q = frame(im, s, side, key in FLY and t == 'b'); q.save(f'{pre}_{t}.webp', quality=84, method=6); res.append((f'{pre}_{t}.webp', q))
     return res
@@ -156,7 +142,7 @@ def one(f):
 def main():
     args = sys.argv[1:]; sheet = None
     if '--sheet' in args: i = args.index('--sheet'); sheet = args[i + 1]; del args[i:i + 2]
-    fs = [f for f in sorted(os.listdir(SRC)) + (sorted(os.listdir(SKIN)) if os.path.isdir(SKIN) else []) if f.endswith('.png') and f.split('_')[0] in ('awaken', 'ult', 'skin') and (not args or f[:-4].partition('_')[2] in args)]
+    fs = [f for f in sorted(os.listdir(SRC)) + (sorted(os.listdir(SKIN)) if os.path.isdir(SKIN) else []) if f.endswith('.png') and f.split('_')[0] in ('awaken', 'ult', 'skin') and (not f.startswith('skin_') or f[5:].startswith(KEEP_SKIN)) and (not args or f[:-4].partition('_')[2] in args)]
     with Pool(6) as pool: out = [x for r in pool.map(one, fs) for x in r]
     for p, im in out: print(p, im.size, f'{os.path.getsize(p) // 1024}KB')
     if sheet and out:

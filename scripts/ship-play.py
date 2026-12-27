@@ -27,12 +27,13 @@ def load(name):
     s = importlib.util.spec_from_file_location(name, f'{R}/scripts/{name}.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
 
 
+AT = lambda n: f'{SRC}/play_{n}.png'; AS = lambda n: n  # 原图在哪、存成什么名字（ship-own.py 借这里切图时会换掉）
 def save(im, n, q=88):
-    p = f'{OUT}/{n}.webp'; im.save(p, quality=q, method=6); os.chmod(p, 0o644); return f'{n} {im.size} {os.path.getsize(p) // 1024}KB'
+    p = f'{OUT}/{AS(n)}.webp'; im.save(p, quality=q, method=6); os.chmod(p, 0o644); return f'{n} {im.size} {os.path.getsize(p) // 1024}KB'
 
 
 def one(n):
-    im = Image.open(f'{SRC}/play_{n}.png').convert('RGB')
+    im = Image.open(AT(n)).convert('RGB')
     if n.startswith('board_'):  # 棋盘：四个圆角外面的白底抠掉，再裁到木框边
         AW = load('ship-awaken'); SH = load('ship-sport'); a = np.asarray(AW.unwhite(np.asarray(im), solid=True)); ys, xs = np.nonzero(a[..., 3] > 30); c = Image.fromarray(a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); w = FULL[n]; return save(SH.shrink(c, (w, round(w * (1 if n == 'board_go' else 9 / 8)))), n)
     if n == 'plane_bg': im = im.crop((0, round(im.height * 0.14), im.width, round(im.height * 0.86)))  # 上下两头发白，裁掉

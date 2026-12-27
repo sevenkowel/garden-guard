@@ -53,7 +53,7 @@ import { waitToday, playState, shown, playedToday, nextStep, classOpen as classO
 import { openReview, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, openDunGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
 import { dungeonHubHtml, onDungeonClick, heroImg } from './dungeon.js';
 import { enter, near, startClock } from './playtime.js';
-import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF } from './monsters.js';
+import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF, ownName } from './monsters.js';
 import { THEMES } from './dgcore.js';
 const MOB_ARCH = { walk: '普通', tough: '皮厚', fast: '跑得快', fly: '会飞' };
 import { PLANT_ART, TOP_BG, slice3, poseHtml, moodHtml } from './art.js';
@@ -557,8 +557,8 @@ function collectCelebrations() {
     const t = S.findTask(key) || { label: key };
     items.push({ icon: plantSvg('gold', 140), title: `「${esc(t.label)}」毕业啦！🎓`, body: '它已经是你的好习惯了。以后自己一键打卡就行，不用等爸爸妈妈输密码。', sound: 'win' });
   }
-  // 僵尸来了：让孩子清清楚楚看到为什么、扣了多少、有什么后果、怎么赶走
-  // 第一次用这个版本的设备（seen.zombies 还没有）不补弹旧僵尸
+  // 捣蛋虫来了：让孩子清清楚楚看到为什么、扣了多少、有什么后果、怎么赶走
+  // 第一次用这个版本的设备（seen.zombies 还没有）不补弹旧捣蛋虫
   if (seen.zombies) {
     for (const z of d.zombies.filter((x) => !x.confessed && !x.expired && !x.redeemedBy && !seen.zombies.includes(x.id))) {
       const def = ZOMBIES.find((x) => x.key === z.key);
@@ -589,7 +589,7 @@ function collectCelebrations() {
     const w = S.weekStats(d, lw);
     if (w.tasks > 0) {
       const hl = weekHighlights(w, S.weekStats(d, S.addDays(lw, -7)));
-      items.push({ icon: gameIcon('pop_week', '📅', 120), title: '上周回顾', mini: `${w.tasks} 个任务，作业写完 ${w.hwDays} 天`, body: `完成 <b>${w.tasks}</b> 个任务 · 作业写完 <b>${w.hwDays}</b> 天 · 运动 <b>${w.sport}</b> 次 · 僵尸 <b>${w.zombies}</b> 只${hl.length ? `<ul class="wk-hl" style="text-align:left">${hl.slice(0, 5).map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}`, sound: 'levelup', ok: '新的一周，加油！' });
+      items.push({ icon: gameIcon('pop_week', '📅', 120), title: '上周回顾', mini: `${w.tasks} 个任务，作业写完 ${w.hwDays} 天`, body: `完成 <b>${w.tasks}</b> 个任务 · 作业写完 <b>${w.hwDays}</b> 天 · 运动 <b>${w.sport}</b> 次 · 捣蛋虫 <b>${w.zombies}</b> 只${hl.length ? `<ul class="wk-hl" style="text-align:left">${hl.slice(0, 5).map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}`, sound: 'levelup', ok: '新的一周，加油！' });
     }
   }
   for (const g of d.giftsIn.filter((x) => !seen.gifts?.includes(x.id))) {
@@ -664,7 +664,7 @@ function runCelebrations() {
   const i = celebrateQueue.findIndex((x) => !x.kid || x.kid === S.currentKid());
   if (i < 0) return;
   celebrating = true;
-  // 2.33：一次攒了 3 条以上，合成一张「这段时间的消息」；僵尸、夸夸卡、悄悄话回复还是一条一条弹
+  // 2.33：一次攒了 3 条以上，合成一张「这段时间的消息」；捣蛋虫、夸夸卡、悄悄话回复还是一条一条弹
   const mine = celebrateQueue.filter((x) => !x.kid || x.kid === S.currentKid()); const pack = mine.filter((x) => !x.solo);
   if (mine.length > 3 && pack.length > 1 && !celebrateQueue[i].solo) { for (const x of pack) celebrateQueue.splice(celebrateQueue.indexOf(x), 1); showDigest(pack); return; }
   const [it] = celebrateQueue.splice(i, 1);
@@ -933,7 +933,7 @@ export function go(t, sec = '') { // 'tasks:study' 这种写法 = 直接进那�
 // 首页大按钮带去哪：规则在 today.js 的 nextStep
 const primaryAction = (d) => nextStep(d, { planSize: PLAN_SIZE, jackMax: EXERCISES.jack.max, bossOpen: !d.boss && bossChoices(d).some((c) => c.ok) });
 
-// 今天的菜地（2026-12-04 第 13 轮）：画好的菜地图，植物按透视种在 5 垄土上（后面一垄小、前面一垄大），僵尸站在右边石板路
+// 今天的菜地（2026-12-04 第 13 轮）：画好的菜地图，植物按透视种在 5 垄土上（后面一垄小、前面一垄大），捣蛋虫站在右边石板路
 const PLOT_ROWS = 5;
 const PLOT_Z = [[0.9, 0.44], [0.935, 0.57], [0.905, 0.7], [0.82, 0.86], [0.97, 0.84]];
 function lawnHtml(d) {
@@ -965,7 +965,7 @@ function lawnHtml(d) {
   return `
     <div class="lawn-wrap">
       <div class="lawn-title">${uiIcon('home', 26)} 今天的花园 <span class="spacer"></span>
-        ${d.activeZombies.length ? `<span class="chip red">${uiIcon('zombie', 16)} ${d.activeZombies.length} 只僵尸</span>` : `<span class="chip green">${uiIcon('shield', 16)} 没有僵尸</span>`}
+        ${d.activeZombies.length ? `<span class="chip red">${uiIcon('zombie', 16)} ${d.activeZombies.length} 只捣蛋虫</span>` : `<span class="chip green">${uiIcon('shield', 16)} 没有捣蛋虫</span>`}
       </div>
       <div class="plot2 tod-${tod}">
         <img class="plot2-bg" src="/sprites/garden/plot_${tod === 'night' ? 'night' : 'day'}.webp" alt="" draggable="false">
@@ -976,7 +976,7 @@ function lawnHtml(d) {
     </div>`;
 }
 
-// 一只僵尸带来的后果（写给孩子看）：扣的阳光另外写，这里只剩少玩几分钟一样
+// 一只捣蛋虫带来的后果（写给孩子看）：扣的阳光另外写，这里只剩少玩几分钟一样
 function zombieEffects(z) {
   const out = [];
   if (z.confessed) return out;
@@ -990,7 +990,7 @@ function zombiePanel(d) {
   const lost = d.activeZombies.reduce((a, z) => a + (z.sun || 0), 0);
   return `
     <div class="panel">
-      <b>🧟 草坪上的僵尸（${d.activeZombies.length}）</b>
+      <b>🧟 草坪上的捣蛋虫（${d.activeZombies.length}）</b>
       <div class="z-summary">${lost ? `<span>☀️ 被扣了 <b>${lost}</b> 阳光</span>` : ''}${d.zombieCut ? `<span>🎮 今天游戏时间 <b>-${d.zombieCut}</b> 分钟</span>` : ''}<span>⏳ 赶走能拿回一半</span></div>
       <div class="muted" style="margin-top:4px">做完赶走任务，它就走啦</div>
       <div class="plist" style="margin-top:10px">
@@ -1042,7 +1042,7 @@ function bossChoices(d) {
 function meNumsHtml(d) {
   const it = [
     [uiIcon('coins', 22), d.totalEarned, '累计赚到'], [gameIcon('badge_streak3', '', 24), `${d.streak}<small>天</small>`, '作业连胜'],
-    [uiIcon('shield', 22), `${d.cleanDays}<small>天</small>`, '没有僵尸'], [uiIcon('target', 22), d.plansDone, '计划达成'],
+    [uiIcon('shield', 22), `${d.cleanDays}<small>天</small>`, '没有捣蛋虫'], [uiIcon('target', 22), d.plansDone, '计划达成'],
     [gameIcon('badge_boss1', '', 24), d.bossesDefeated, '打倒 Boss'], [starImg(22), d.advStars, '冒险星星'],
     [uiIcon('sword', 22), d.stats.raidsWon, '对战通关'], [uiIcon('cards', 22), [...d.activated].filter((k) => !PLANTS[k]?.gp).length, '植物伙伴'],
   ];
@@ -1283,7 +1283,7 @@ function baseMapHtml(d, lay) {
   const labels = Object.entries(L.items).map(([k, [x0, y0, x1, y1]]) => `<div class="hm-lb ${lbCls(k)}" style="left:${(x0 + x1) / 2}%;top:${y1}%">
       <span class="bm-sign big"><img class="bm-sign-bg" src="${BASE_DIR}ui_sign_big.webp" alt="" data-fill><span class="bm-sign-t">${BASE_BLD[k].name}</span></span>
       ${dot[k] ? `<i class="bm-dot">${dot[k]}</i>` : ''}${tag[k] ? `<span class="bm-tag">${tag[k]}</span>` : ''}</div>`).join('');
-  // 动态内容：菜地里今天种的植物（+ 没赶走的僵尸）、石门前的本周 Boss、领奖台上本周冠军
+  // 动态内容：菜地里今天种的植物（+ 没赶走的捣蛋虫）、石门前的本周 Boss、领奖台上本周冠军
   let live = '';
   const ps = d.todayEarnings.slice(0, 8).map((e) => CATEGORIES[e.cat]?.plant || 'nut');
   if (ps.length) live += `<div class="hm-soil" style="${pctBox(L.soil)}">${ps.map((pk) => `<i>${plantSvg(pk, 40, false, S.skinOf(pk))}</i>`).join('')}</div>`;
@@ -1586,7 +1586,7 @@ export const posterHtml = (cls, src, attrs, name, sub, tag = '', more = '') => `
 const LOBBY = [
   ['battle', 'lobby/battle', 'data-act="battle"', '每日对战', '种下植物，守住花园'],
   ['dig', 'lobby/dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子'],
-  ['adv', 'lobby/adv', 'data-sportsec="adv"', '冒险', '动起来，打僵尸'],
+  ['adv', 'lobby/adv', 'data-sportsec="adv"', '冒险', '动起来，打怪物'],
   ['raid', 'lobby/raid', 'data-raid="1"', '花园行动', '搜物资，去撤离'],
   ['dg', 'lobby/dg', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
   ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
@@ -1812,7 +1812,7 @@ function rewardsHtml(d) {
       <div class="shop-grid">${shown.map(card).join('')}${gameCard}</div>`;
 }
 const shopZombie = (d) => `${d.zombieCut ? `<div class="z-ribbon">${zombieSvg(d.badZombies[0].key, 40)}
-      <span><b>草坪上还有 ${d.badZombies.length} 只僵尸</b>${d.zombieCut ? ` · 今天游戏少 ${d.zombieCut} 分钟` : ''}</span>
+      <span><b>草坪上还有 ${d.badZombies.length} 只捣蛋虫</b>${d.zombieCut ? ` · 今天游戏少 ${d.zombieCut} 分钟` : ''}</span>
       <button class="btn small" data-bm="garden">去赶走</button></div>` : ''}`;
 
 // ---------- 商店大厅（2026-12-25）：一屏六张海报，点进去各是一页；左上角返回大厅 ----------
@@ -2318,9 +2318,9 @@ function plantsBody() {
   return LABM.labHtml(d);
 }
 
-// ---------- 僵尸图鉴：花园僵尸 / 地下城·棋局怪物 / 冒险 Boss / 地下城 Boss / 每周 Boss / 坏习惯僵尸，数据都从已有记录算出来 ----------
+// ---------- 怪物图鉴：花园怪物 / 地下城·棋局怪物 / 冒险 Boss / 地下城 Boss / 每周 Boss / 坏习惯捣蛋虫，数据都从已有记录算出来 ----------
 // 2026-12-01：加上公共怪物库（monsters.js）里地下城、爬塔、棋局、每日对战遇到过的怪
-// 每日对战每一波出哪些僵尸（battle.js 的 waveList），打到第几波就算见过哪些
+// 每日对战每一波出哪些怪物（battle.js 的 waveList），打到第几波就算见过哪些
 const BATTLE_SEEN = [[1, 'normal'], [2, 'cone'], [3, 'pole'], [4, 'balloon'], [6, 'bucket'], [6, 'bat']];
 function zombieDex(d) {
   const seenTypes = new Set(LEVELS.filter((l) => l.id in d.adv).flatMap((l) => l.waves.map(([t]) => t)));
@@ -2332,7 +2332,7 @@ function zombieDex(d) {
   for (const b of d.bosses) if (b.defeated) weeklyDown[b.look || b.key] = (weeklyDown[b.look || b.key] || 0) + 1;
   const all = d.testAll; // 测试模式领了体验包：图鉴全部点亮
   return [
-    { key: 'adv', name: '花园僵尸', items: BASE_Z.map((t) => {
+    { key: 'adv', name: '花园怪物', items: BASE_Z.map((t) => {
       const first = LEVELS.find((l) => l.waves.some(([x]) => x === t));
       const on = all || seenTypes.has(t);
       return { id: `adv:${t}`, on, rar: ZOMBIE_RARITY[t], name: ZTYPES[t].name, art: (n) => ztypeSvg(t, n),
@@ -2349,7 +2349,7 @@ function zombieDex(d) {
     // 12-13 怪物精修：地下城怪按主题排；每日对战每张图的「地头怪」单独一组；卡上写打倒几只，点开是分包里的大卡（learn/mobdex.js）
     ...[['mob', '地下城怪物', (m) => m.theme], ['local', '地头怪', (m) => m.map]].map(([key, name, pick]) => ({ key, name, items: Object.values(MOBS).filter(pick).map((m) => {
       const on = all || md.seen.has(m.key); const n = md.kills?.[m.key] || 0;
-      const place = m.theme ? THEMES.find((t) => t.key === m.theme).name : mapOf(m.map)?.name || '';
+      const place = m.theme ? ownName(THEMES.find((t) => t.key === m.theme).name) : mapOf(m.map)?.name || '';
       return { id: `mob:${m.key}`, on, mob: true, rar: MOB_TRAIT_OF[m.key] ? (MOB_AFFIX_OF[m.key]?.length ? '史诗' : '稀有') : '普通', name: m.name,
         art: (sz) => `<img class="zombie-img" src="${m.img}" width="${sz}" height="${sz}" alt="" draggable="false">`,
         sub: on ? (n ? `打倒 ${n} 只` : `${place} · ${MOB_ARCH[m.arch]}`) : `去「${place}」能遇到` };
@@ -2367,7 +2367,7 @@ function zombieDex(d) {
       id: `week:${b.key}:${v.look}`, on: all || !!weeklyDown[v.look], rar: ZOMBIE_RARITY[b.key], name: v.name, art: (n) => bossSvg(b.key, n, v.look), big: true,
       sub: weeklyDown[v.look] ? `打倒 ${weeklyDown[v.look]} 次` : '还没打倒',
     }))) },
-    { key: 'habit', name: '坏习惯僵尸', items: ZOMBIES.map((z) => {
+    { key: 'habit', name: '坏习惯捣蛋虫', items: ZOMBIES.map((z) => {
       const n = d.zombies.filter((x) => x.key === z.key && x.redeemedBy).length;
       return { id: `habit:${z.key}`, on: true, name: z.zombie, art: (sz) => zombieSvg(z.key, sz), sub: n ? `赶走了 ${n} 只` : '还没赶走过' };
     }) },
@@ -2517,7 +2517,7 @@ function showcaseHtml(show, tier) {
 
 // ---------- 📅 每周回顾 / 🌟 成长记录 ----------
 
-// 和上周比：多了还是少了（lessIsBetter：僵尸、游戏时间这类少一点更好）
+// 和上周比：多了还是少了（lessIsBetter：捣蛋虫、游戏时间这类少一点更好）
 function trend(now, last, lessIsBetter = false) {
   if (now === last) return '<span class="tr same">和上周一样</span>';
   const up = now > last;
@@ -2533,9 +2533,9 @@ export function weekHighlights(w, last) {
   if (w.process >= 3) out.push(`🌱 专注、自己检查这些「好方法」做了 <b>${w.process}</b> 次`);
   if (w.sport >= 3) out.push(`🏃 运动了 <b>${w.sport}</b> 次`);
   if (w.family >= 2) out.push(`👨‍👩‍👦 陪家人 <b>${w.family}</b> 次`);
-  if (w.zombies === 0 && w.tasks > 0) out.push('🛡️ 一整周<b>没有僵尸</b>！');
-  else if (w.zombies < last.zombies) out.push(`🧟 僵尸比上周少了 ${last.zombies - w.zombies} 只`);
-  if (w.redeemed) out.push(`🙌 赶走了 ${w.redeemed} 只僵尸，知错能改`);
+  if (w.zombies === 0 && w.tasks > 0) out.push('🛡️ 一整周<b>没有捣蛋虫</b>！');
+  else if (w.zombies < last.zombies) out.push(`🧟 捣蛋虫比上周少了 ${last.zombies - w.zombies} 只`);
+  if (w.redeemed) out.push(`🙌 赶走了 ${w.redeemed} 只捣蛋虫，知错能改`);
   if (w.confessed) out.push(`🙋 主动坦白 ${w.confessed} 次，很勇敢`);
   for (const sk of w.skills) out.push(`✨ 学会了：${esc(sk)}`);
   if (w.boss) out.push(`👑 打倒了 Boss「${esc(w.boss.def.name)}」`);
@@ -2600,7 +2600,7 @@ function openWeekBook(ws) {
     ${weekFlowHtml(w) || `<div class="wr-empty">${emptySprout(64)}这周还没赚到阳光</div>`}
     <div class="wr-minis v2">
       <span>${uiIcon('spark', 20)}<small>用心做</small><b>${w.process}</b></span>
-      <span>${uiIcon('zombie', 20)}<small>僵尸</small><b>${w.zombies}</b></span>
+      <span>${uiIcon('zombie', 20)}<small>捣蛋虫</small><b>${w.zombies}</b></span>
       <span>${uiIcon('gamepad', 20)}<small>游戏</small><b>${w.gameMin}<em>分钟</em></b></span>
     </div>
     ${hl.length ? `<div class="wr-hl v3"><div class="wr-hl-t">${starImg(18)} 这周最棒的</div>${hl.map((x) => `<div class="wr-hl-i">${stripEmoji(x)}</div>`).join('')}</div>` : ''}
@@ -2639,7 +2639,7 @@ function openWeekReview(ws) {
     <h3>📅 ${ws.slice(5).replace('-', '月')}日这一周</h3>
     <div class="wk-big">
       <div><b>${w.tasks}</b><span>完成任务</span></div><div><b>${w.hwDays}</b><span>天写完作业</span></div>
-      <div><b>${w.sport}</b><span>次运动</span></div><div><b>${w.zombies}</b><span>只僵尸</span></div>
+      <div><b>${w.sport}</b><span>次运动</span></div><div><b>${w.zombies}</b><span>只捣蛋虫</span></div>
     </div>
     ${hl.length ? `<div class="h2" style="margin:12px 0 6px">${starImg(20)} 这周最棒的</div><ul class="wk-hl">${hl.map((x) => `<li>${x}</li>`).join('')}</ul>` : '<div class="muted">这周没有记录</div>'}
     ${w.top.length ? `<div class="muted" style="margin-top:8px">做得最多的：${w.top.map((t) => `${esc(t.label)}（${t.n} 次）`).join('、')}</div>` : ''}
@@ -2742,7 +2742,7 @@ function talkHtml(d) {
   const row = (act, src, name, sub) => `<button class="ui-card me-say" data-act="${act}"><img src="/sprites/${src}.webp" alt="" draggable="false"><span><b>${name}</b><small>${sub}</small></span><i>›</i></button>`;
   return `<div class="me-says">${row('confess', 'ui/wh_envelope', '说出来', '开心、难过、做错事都行')}${row('whisper', 'ui/wh_mailbox', '看回复', n ? `爸爸妈妈回了 ${n} 次` : '爸爸妈妈的话在这里')}</div>${zombieRecordHtml(d)}`;
 }
-// 档案页：坏习惯记录（僵尸来过几次、扣了多少、赶走了几只），让孩子看到自己的变化
+// 档案页：坏习惯记录（捣蛋虫来过几次、扣了多少、赶走了几只），让孩子看到自己的变化
 function zombieRecordHtml(d) {
   const all = d.zombies.filter((z) => !z.talk).reverse(); // 「只是想说说」不是坏习惯，不列在这里
   const weekStart = S.addDays(d.day, -6);
@@ -2757,10 +2757,10 @@ function zombieRecordHtml(d) {
   const record = d.cleanDays > 0 && d.cleanDays >= (d.stats.bestClean || 0);
   return `
     <div class="ui-card zr-card">
-        <div class="tk-cat-head">${uiIcon('zombie', 28)}<b>坏习惯记录</b><span class="muted">僵尸不是你，是坏习惯</span></div>
+        <div class="tk-cat-head">${uiIcon('zombie', 28)}<b>坏习惯记录</b><span class="muted">捣蛋虫不是你，是坏习惯</span></div>
         <div class="zr-hero ${d.cleanDays >= 7 ? 'good' : ''}">
           <img class="zr-shield" src="/sprites/ui/clean_shield.webp" alt="" draggable="false">
-          <div class="zr-hmain"><div class="zr-hnum"><b>${d.cleanDays}</b> 天没有僵尸</div>
+          <div class="zr-hmain"><div class="zr-hnum"><b>${d.cleanDays}</b> 天没有捣蛋虫</div>
             <div class="zr-hbar"><i style="width:${Math.round((d.cleanDays / best) * 100)}%"></i></div>
             <small>${record ? '正在创造自己的最长纪录！' : `最长纪录 ${d.stats.bestClean} 天`}</small></div>
         </div>
@@ -2774,7 +2774,7 @@ function zombieRecordHtml(d) {
             <div class="zr-main"><div class="zr-top"><b>${esc(z.zombie)}</b><span>${Number(z.day.slice(5, 7))}月${Number(z.day.slice(8))}日</span>${z.confessed ? '<span class="tk-tag green">自己坦白</span>' : z.sun ? `<span class="tk-tag warn">-${z.sun} 阳光</span>` : ''}</div>
               ${z.note ? `<div class="zr-note">${z.confessed ? '我说' : '原因'}：${esc(z.note)}</div>` : ''}${z.reply ? `<div class="zr-reply">爸爸妈妈：${esc(z.reply.note)}</div>` : ''}</div>
             ${status(z)}</div>`).join('')}</div>`
-          : `<div class="zr-empty">${uiIcon('plants', 26)} 还没有僵尸来过，继续保持！</div>`}
+          : `<div class="zr-empty">${uiIcon('plants', 26)} 还没有捣蛋虫来过，继续保持！</div>`}
       </div>`;
 }
 
@@ -2852,17 +2852,17 @@ export function ruleValues(kid) {
   const s = S.settings(kid);
   return { rate: s.rate, dailyCap: s.dailyCap, preGateCap: s.preGateCap, penaltyCap: s.penaltyCap, zombieCapCut: s.zombieCapCut, zombieCutMax: s.zombieCutMax, familyNight: Number(s.familyNight) };
 }
-// pic 是配图（/sprites/ 下面）；pg 是第一次建档时翻到第几页读：1 赚阳光、2 赶僵尸、3 说实话和商量
+// pic 是配图（/sprites/ 下面）；pg 是第一次建档时翻到第几页读：1 赚阳光、2 赶捣蛋虫、3 说实话和商量
 export function ruleList(v) {
   const nights = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
   return [
     { keys: ['rate'], pic: 'icons/res_sun', pg: 1, text: `做任务赚阳光，<b>${v.rate} 阳光换 1 分钟</b>游戏。` },
     { keys: ['dailyCap', 'preGateCap'], pic: 'icons/task_writing', pg: 1, text: `作业全部写完，每天最多换 <b>${v.dailyCap} 分钟</b>；没写完最多 <b>${v.preGateCap} 分钟</b>。` },
     { keys: [], pic: 'ui/nav_tasks', pg: 1, text: '做完的任务要爸爸妈妈确认，<b>说到做到</b>，不能乱点。' },
-    { keys: ['penaltyCap'], pic: 'garden/cal_zombie', pg: 2, text: `做了不好的事，会来一只僵尸、扣一些阳光，<b>每天最多扣 ${v.penaltyCap} 阳光</b>。僵尸不是你，是坏习惯。` },
-    ...(v.zombieCapCut > 0 && v.zombieCutMax > 0 ? [{ keys: ['zombieCapCut', 'zombieCutMax'], pic: 'ui/goal_timer', pg: 2, text: `僵尸还没赶走时，一只让这天少玩 <b>${Math.min(v.zombieCapCut, v.zombieCutMax)} 分钟</b>，<b>最多少 ${v.zombieCutMax} 分钟</b>。对战、Boss 和商店都不受影响。` }] : []),
+    { keys: ['penaltyCap'], pic: 'garden/cal_habit', pg: 2, text: `做了不好的事，会来一只捣蛋虫、扣一些阳光，<b>每天最多扣 ${v.penaltyCap} 阳光</b>。捣蛋虫不是你，是坏习惯。` },
+    ...(v.zombieCapCut > 0 && v.zombieCutMax > 0 ? [{ keys: ['zombieCapCut', 'zombieCutMax'], pic: 'ui/goal_timer', pg: 2, text: `捣蛋虫还没赶走时，一只让这天少玩 <b>${Math.min(v.zombieCapCut, v.zombieCutMax)} 分钟</b>，<b>最多少 ${v.zombieCutMax} 分钟</b>。对战、Boss 和商店都不受影响。` }] : []),
     { keys: [], pic: 'icons/badge_honest', pg: 3, text: '<b>自己坦白的不扣阳光</b>，也不会少玩。说实话最勇敢！' },
-    { keys: [], pic: 'icons/ui_block', pg: 2, text: '每只僵尸都有赶走办法，<b>3 天内做到就能赶走</b>，还能拿回一半阳光。' },
+    { keys: [], pic: 'icons/ui_block', pg: 2, text: '每只捣蛋虫都有赶走办法，<b>3 天内做到就能赶走</b>，还能拿回一半阳光。' },
     ...(v.familyNight >= 0 ? [{ keys: ['familyNight'], pic: 'icons/cat_family', pg: 3, text: `每${nights[v.familyNight]}是<b>家庭游戏夜</b>，和爸爸妈妈一起玩，不用阳光。` }] : []),
     { keys: [], pic: 'ui/wh_envelope', pg: 3, text: '觉得哪条不合理，<b>可以提出来</b>，每周日我们一起商量。' },
   ];

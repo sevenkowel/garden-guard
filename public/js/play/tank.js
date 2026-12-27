@@ -1,4 +1,4 @@
-// 坦克大战（12-25）：12×12 大格，每大格分成 4 小格（砖一小块一小块打掉）。守住花盆，打光所有僵尸坦克
+// 花盆守卫队（12-25）：12×12 大格，每大格分成 4 小格（砖一小块一小块打掉）。守住花盆，打光所有怪物坦克
 //   12-26 加的：四辆坦克、六种炮弹、守花盆的伙伴、配件（名单 tank-fit.js，规则 gear.js，车库页 hangar.js），六种大 Boss（tank-boss.js）
 import { FX, PL, DIR, rng, W, soft } from './kit.js';
 import { outfit, giftAt, GEAR } from './gear.js';

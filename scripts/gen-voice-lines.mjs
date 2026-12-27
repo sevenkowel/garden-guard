@@ -14,7 +14,7 @@ const ONLY = (args[args.indexOf('--only') + 1] || '').split(',').filter((x) => a
 // lines.js 引了 sound.js、platform.js（要浏览器），这里只要数据：去掉 import 再加载
 const src = fs.readFileSync(path.join(root, 'public/js/learn/lines.js'), 'utf8').replace(/^import .*$/mg, '');
 const { SKIN_LINES } = await import('../public/js/learn/skin-lines.js');
-const { PLANT_LINES, BOSS_LINES, MOB_LINES } = await import(`data:text/javascript,${encodeURIComponent(src)}`);
+const { PLANT_LINES, BOSS_LINES, MOB_LINES, voiceFile } = await import(`data:text/javascript,${encodeURIComponent(src)}`);
 
 // ---------- 声音：每一类给 1～3 个豆包 3.0 官方音色（音色列表：docs.volcengine.com/docs/doubao-voice/voice-list-3-0-1；没用模仿动画角色的音色），speed / pitch 是这一类的基准 ----------
 // instr：给豆包的语气说明（voice_settings.instructions）
@@ -103,10 +103,10 @@ const BOSS_CAST = { // [嗓子, 音高, 语速, 音效, 开口前, 性格]
   hanba: ['male_yizhipiannan', -2, 1.08, 'none', 'shouting', '热浪里走出来的魔将，暴躁傲慢，看不起所有人'],
   yinggou: ['male_m191', -5, 0.95, 'big', 'laughs', '好战的古代武将，狂妄豪横，越打越兴奋'],
   jiangchen: ['male_yizhipiannan', -6, 0.78, 'cave', 'sighs', '活了几万年的老祖宗，苍老浑厚，慢条斯理'],
-  redking: ['male_taocheng', -8, 1.0, 'big', 'shouting', '粗野的岩石怪兽，扯着嗓子吼'],
-  baltan: ['male_taocheng', 2, 1.04, 'robot', 'laughs', '外星来的疯狂科学家，得意地大笑'],
-  gomora: ['male_yangguangqingnian', -4, 1.05, 'cave', 'exhales sharply', '莽撞冲动，像公牛一样喘着粗气'],
-  zetton: ['male_xuanyijieshuo', -7, 0.8, 'ghost', '', '没有感情的黑暗魔王，每个字都像判决'],
+  stonefist: ['male_taocheng', -8, 1.0, 'big', 'shouting', '粗野的岩石怪兽，扯着嗓子吼'],
+  clipper: ['male_taocheng', 2, 1.04, 'robot', 'laughs', '拿着大钳子的坏蛋，得意地大笑'],
+  curlhorn: ['male_yangguangqingnian', -4, 1.05, 'cave', 'exhales sharply', '莽撞冲动，像公牛一样喘着粗气'],
+  bluemail: ['male_xuanyijieshuo', -7, 0.8, 'ghost', '', '没有感情的蓝甲大王，每个字都像判决'],
   nightcap: ['male_shenyeboke', 1, 0.76, 'ghost', 'yawns', '像在催眠，越说越慢，迷迷糊糊又让人发毛'],
   snail: ['male_youyoujunzi', -3, 0.72, 'none', 'sighs', '懒洋洋地拖长音，什么都不急，暗暗得意'],
   pillow: ['male_ruyayichen', -1, 0.82, 'none', 'yawns', '慵懒软绵绵的大叔，哄人睡觉，温柔里藏着坏'],
@@ -168,6 +168,7 @@ for (const [k, L] of Object.entries(SKIN_LINES)) for (const kind of ['in', 'sk',
 for (const [k, L] of Object.entries(MOB_LINES)) for (const kind of ['in', 'sk']) (L[kind] || []).forEach((t, i) => jobs.push({ name: `m_${k}_${kind}${i}`, id: `m:${k}`, kind, text: t }));
 for (const [k, L] of Object.entries(BOSS_LINES)) for (const kind of ['in', 'half']) (L[kind] || []).forEach((t, i) => jobs.push({ name: `b_${k}_${kind}${i}`, id: `b:${k}`, kind, text: t }));
 
+for (const j of jobs) j.name = voiceFile(j.name); // 换了声音要换文件名：在 lines.js 的 NEW_VOICE 里写一行
 const out = path.join(root, 'public/sprites/voice/line');
 fs.mkdirSync(out, { recursive: true });
 const idxFile = path.join(out, 'index.json');
@@ -191,8 +192,8 @@ if (DRY || noVoice.length) {
 for (const j of todo) j.dst = path.join(out, `${j.name}.mp3`);
 let saved = 0;
 const { ok, fail } = await runAll(todo, { workers: 4, kbps: 32, done: (j) => { done[j.name] = j.sig; if (++saved % 50 === 0) fs.writeFileSync(idxFile, JSON.stringify(done)); } });
-// 台词删掉了的、旧版的文件（m4a）也删掉
-for (const f of fs.readdirSync(out)) {
+// 台词删掉了的、旧版的文件（m4a）也删掉；只补录几句（--only）时不动别的文件
+for (const f of ONLY.length ? [] : fs.readdirSync(out)) {
   if (f === 'index.json') continue;
   const name = f.replace(/\.mp3$/, '');
   if (!f.endsWith('.mp3') || !keep[name]) fs.unlinkSync(path.join(out, f));

@@ -1,4 +1,5 @@
 // 小游戏屋（12-25，方案见 docs/design/2026-12-25-小游戏屋方案.md）：挑一个想玩的 → 课堂过关几组题就开 → 做一组题玩一局。规则在 rules.js，画布外壳在 kit.js
+import { ownArt } from '../redraw.js';
 import * as S from '../store.js';
 import { enter } from '../playtime.js';
 import { sfx } from '../sound.js';
@@ -21,7 +22,7 @@ const LOAD = { tank: () => import('./tank.js'), snow: () => import('./snow.js'),
 // 海报没到之前先用这些顶着：[底色, 图]
 const STAND = { gold: ['#c98a45', 'zombies/mon_mole_a'], bubble: ['#6cb8e8', 'plants/pea'], box: ['#b98d5b', 'plants/nut'], xq: ['#b8553a', 'plants/scholar_pea'], five: ['#8f7bc4', 'plants/cactus_nut'], tank: ['#7c9a4e', 'plants/tank_pea'], snow: ['#7fa8d6', 'plants/ice_pea'], bomb: ['#8fc25c', 'plants/cherry'], run: ['#8fae5a', 'plants/pea'], mush: ['#e8b06a', 'plants/pea'], plane: ['#7fb8e0', 'plants/pea'], pac: ['#f0c04a', 'plants/pea'], brick2: ['#9ccbe6', 'plants/pea'], slice: ['#c98a45', 'plants/pea'], snake: ['#8fc25c', 'plants/pea'], road: ['#9ab86a', 'plants/pea'], link: ['#d8a868', 'plants/pea'], match: ['#a8d4e8', 'plants/pea'], sudoku: ['#c98a45', 'plants/scholar_pea'], go: ['#8f7bc4', 'plants/scholar_pea'], jungle: ['#7fb45a', 'plants/pea'], tower: ['#7fa8d6', 'plants/sprout'], moto: ['#8fae5a', 'plants/pea'], race: ['#7fb8e0', 'plants/pea'], hill: ['#c98a45', 'plants/pea'], duo: ['#c9745a', 'plants/fire_pea'], dig: ['#a9743c', 'plants/nut'], bridge: ['#5fb0e0', 'play/hill'], pipe: ['#6fae8c', 'bank/pot'], jump: ['#7ab8e0', 'plants/clover'], high: ['#d98a5a', 'base/b_house'] };
 const RIVAL = ['刚学会的', '学了一阵的', '认真下的', '很会算的', '最厉害的'];
-const pic = (g) => (HAVE.has(g) ? `<img class="lb-bg" data-fill="cover" src="/sprites/play/${g}.webp" alt="" draggable="false">` : `<span class="ph-st" style="background:${STAND[g][0]}"><img src="/sprites/${STAND[g][1]}.webp" alt="" draggable="false"></span>`);
+const pic = (g) => (HAVE.has(g) ? `<img class="lb-bg" data-fill="cover" src="${ownArt(`/sprites/play/${g}.webp`)}" alt="" draggable="false">` : `<span class="ph-st" style="background:${STAND[g][0]}"><img src="${ownArt(`/sprites/${STAND[g][1]}.webp`)}" alt="" draggable="false"></span>`);
 const leftText = (p) => (p.free ? '不限局数' : p.left ? `还能玩 ${p.left} 局` : { done: '今天玩够了，明天再来', homework: '作业写完再玩', quiz: '做一组题，玩一局' }[p.why]);
 
 function posterOf(g, p, B) {
@@ -127,13 +128,13 @@ const keepKey = (k) => `mg_keep_${S.currentKid()}_${k}`;
 function keepOf(k) { if (!GAME[k].keep) return null; try { const x = JSON.parse(localStorage.getItem(keepKey(k)) || 'null'); return x && x.lv <= GAME[k].levels ? x : null; } catch { return null; } }
 const saveKeep = (k, x) => { try { if (x) localStorage.setItem(keepKey(k), JSON.stringify(x)); else localStorage.removeItem(keepKey(k)); } catch { /* 存不下就不能接着打，不影响这一局 */ } };
 // 局里的追赶条要追谁：这一关被别的孩子占着才有（kit.js 的 drawRace）
-const headOf = (id) => `/sprites/plants/${S.profile(id)?.avatar || 'pea'}.webp`;
+const headOf = (id) => ownArt(`/sprites/plants/${S.profile(id)?.avatar || 'pea'}.webp`);
 const raceOf = (k, lv) => { const B = board(); const o = B.kids.length > 1 ? B.own[`${k}:${lv}`] : null; const me = S.currentKid(); return o && o.id !== me ? { name: [...(S.kidName(o.id) || '')].slice(0, 5).join(''), s: o.s, t: Number.isFinite(o.t) ? o.t : 0, img: headOf(o.id), me: headOf(me) } : null; };
 // 开一局：先下好代码和图，再扣一局
 export async function start(k, lv, opt = {}, redraw = () => page?.redraw?.()) {
   if (busy || !enter('mini', k, GAME[k].name)) return null; busy = true; let paid = false; let had = opt.keep?.time || 0; const g = GAME[k]; // had：上次爬掉的时间，也算进用时
   const imgs = artOf(k); const own = (!!GEAR[k] || !!g.rnd) && !opt.fair; if (g.keep) { if (!opt.keep) saveKeep(k, null); opt = { ...opt, save: (x) => saveKeep(k, x) }; } if (GEAR[k]) opt = { ...opt, fit: gearState(k), best: playState().best[k] || 0 };
   try {
-    return await withLoad('play', async () => { if (k === 'bridge') opt = { ...opt, book: await import('./bridge-book.js') }; return LOAD[k](); }, { title: g.name, sub: g.sub, pic: `/sprites/${STAND[k][1]}.webp`, imgs: (x) => [...imgs, ...(x?.IMGS || []), ...(x?.need?.(lv, opt) || [])], open: (mod) => { if (!opt.keep && !paid) goGame(k, { lv }); paid = true; return openGame(g, mod, { lv, opt: { ...opt, raceOf: opt.two || own ? null : (n) => raceOf(k, n), easy: (S.gradeNum() || 4) <= 2, look: S.genderOf() === 'girl' ? 'girl' : 'boy' }, onLevel: (r) => { if (r.quit) return null; const t = r.t + had / 1000; had = 0; return endGame(k, { ...r, t, ...(own ? { gear: true } : {}) }); }, onClose: () => redraw() }); } });
+    return await withLoad('play', async () => { if (k === 'bridge') opt = { ...opt, book: await import('./bridge-book.js') }; return LOAD[k](); }, { title: g.name, sub: g.sub, pic: ownArt(`/sprites/${STAND[k][1]}.webp`), imgs: (x) => [...imgs, ...(x?.IMGS || []), ...(x?.need?.(lv, opt) || [])], open: (mod) => { if (!opt.keep && !paid) goGame(k, { lv }); paid = true; return openGame(g, mod, { lv, opt: { ...opt, raceOf: opt.two || own ? null : (n) => raceOf(k, n), easy: (S.gradeNum() || 4) <= 2, look: S.genderOf() === 'girl' ? 'girl' : 'boy' }, onLevel: (r) => { if (r.quit) return null; const t = r.t + had / 1000; had = 0; return endGame(k, { ...r, t, ...(own ? { gear: true } : {}) }); }, onClose: () => redraw() }); } });
   } catch (e) { if (!e?.quit) console.error(e); return null; } finally { busy = false; }
 }

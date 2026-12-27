@@ -11,7 +11,7 @@ export function initCannon(BF) {
 
   // ---- 口算炮、阳光冲击的大动画（2026-12-11 孩子反馈：点了以后只闪一下，没感觉） ----
   // 口算炮：家门口升起一门大炮，炮管转向目标，一颗颗打出去（连对越多炮弹越多），炮弹落地炸开才掉血
-  // 阳光冲击：天上降下一个大太阳，光芒转起来，几道光柱同时打到画面里每只僵尸身上
+  // 阳光冲击：天上降下一个大太阳，光芒转起来，几道光柱同时打到画面里每只怪物身上
   const CANNON_N = 4;
   // 12-15 孩子反馈太快：每发之前先蓄力（炮口光球越聚越大、能量往里吸、炮管抖），再打出去；激光蓄得更久，打出一道粗激光
   const C_LASER = CSK === 'laser';
@@ -68,7 +68,7 @@ export function initCannon(BF) {
     for (const v of volleys) {
       v.t += ms;
       if (v.kind === 'cannon') {
-        // 炮管慢慢转向下一颗要打的僵尸
+        // 炮管慢慢转向下一颗要打的怪物
         const ni = v.targets.findIndex((z, i) => !v.shells[i]);
         const next = ni >= 0 ? v.targets[ni] : null;
         const aimZ = next && !next.dead ? next : (ni >= 0 ? frontFoes()[0] : v.shells.filter(Boolean).slice(-1)[0]?.z);
@@ -242,7 +242,7 @@ export function initCannon(BF) {
     // 蓄力：越来越亮、轻轻抖
     const chg = t > 420 && t < 720 ? (t - 420) / 300 : 0;
     const jx = chg ? Math.sin(now / 25) * BF.unit * 0.006 * chg : 0; sy += chg ? Math.cos(now / 31) * BF.unit * 0.005 * chg : 0;
-    // 光柱：从太阳长到每只僵尸身上，打中以后变粗再散掉（图是竖的，底部最亮那头对着僵尸）
+    // 光柱：从太阳长到每只怪物身上，打中以后变粗再散掉（图是竖的，底部最亮那头对着怪物）
     const beam = sprite('fx_sun_beam');
     const list = v.hit || (t > 520 ? frontFoes().map((z) => ({ z, at: zPos(z) })) : []);
     if (t > 520) {

@@ -247,7 +247,7 @@ function toneRaw(freq, dur = 0.12, { type = 'sine', vol = 0.12, at = 0, slide = 
   o.stop(t + dur + 0.02);
 }
 
-// 僵尸说话太频繁会吵，限制间隔
+// 怪物说话太频繁会吵，限制间隔
 let lastGroan = 0;
 
 // 手机震动反馈（安卓支持；iPhone 浏览器不支持，会自动忽略）。12-16：跟着设置里的「震动」走（关了不震，档位越低震得越短）
@@ -288,7 +288,7 @@ export const sfx = {
   zombieDown: () => play('zdie', { vol: 0.5, jitter: 0.08 }) || tone(300, 0.25, { type: 'sawtooth', vol: 0.08, slide: -220 }),
   chomp: () => play('chomp', { vol: 0.5, jitter: 0.1 }),
   rep: () => tone(880, 0.06, { type: 'triangle', vol: 0.08 }),
-  // 僵尸低吼：放慢一点更低沉
+  // 怪物低吼：放慢一点更低沉
   groan: (force = false) => {
     const now = performance.now();
     if (!force && now - lastGroan < 2500) return;

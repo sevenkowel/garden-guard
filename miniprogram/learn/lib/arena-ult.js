@@ -327,7 +327,7 @@ export function initUlt(BF) {
   }
   // 大图一次缩到很小（384 → 几十像素）画布只按相邻 4 个点取色，边缘会有锯齿、发糊（12-12 小坚果）。
   // 先一半一半地缩好存一份（每次缩一半，取色不会漏），画的时候再缩 1.5～3 倍；按图和档位存着，不会每帧重做
-  // 12-25：以前缩到「刚好够大」（128 画成 123），等于糊了两遍，僵尸最明显；现在至少留 1.5 倍（SPARE），边缘清楚两成多
+  // 12-25：以前缩到「刚好够大」（128 画成 123），等于糊了两遍，怪物最明显；现在至少留 1.5 倍（SPARE），边缘清楚两成多
   const SPARE = 1.5;
   const shrunk = new Map();
   function crisp(img, px) {
@@ -401,7 +401,7 @@ export function initUlt(BF) {
       const leapU = k.leapAt && BF.clock - k.leapAt < 320 ? (BF.clock - k.leapAt) / 320 : 1; // 跳到下一只头上
       const lift = (k.fly ? BF.unit * (0.15 + 0.02 * Math.sin(now / 300 + k.born)) : 0) + (1 - fallE) * BF.unit * 0.9 + (leapU < 1 ? Math.sin(leapU * Math.PI) * BF.unit * 0.09 : X.mv === 'hop' ? Math.abs(Math.sin(now / 160 + k.born)) * BF.unit * 0.03 : 0);
       const blink = warn ? 0.55 + 0.45 * Math.cos((KID_WARN - left) / (left < 1000 ? 70 : 130)) : 1;
-      const sz = BF.unit * 0.13 * Math.min(2.2, (X.sz || 1) * KID_GROW[modOf(k.p.key).giant || 0]) * (k.mini ? 0.75 : 1) * (1 + 0.05 * (k.grow || 0)) * (0.6 + 0.4 * pop) * (k.gone && k.hp <= 0 ? 1 + 0.4 * (1 - fade) : 1); // 12-17：个头 × 巨大化最多 1.5 倍（城墙坚果巨大化后太大）
+      const sz = BF.unit * 0.13 * Math.min(2.2, (X.sz || 1) * KID_GROW[modOf(k.p.key).giant || 0]) * (k.mini ? 0.75 : 1) * (1 + 0.05 * (k.grow || 0)) * (0.6 + 0.4 * pop) * (k.gone && k.hp <= 0 ? 1 + 0.4 * (1 - fade) : 1); // 12-17：个头 × 巨大化最多 1.5 倍（松果城墙巨大化后太大）
       const moving = !k.gone && BF.clock - k.holdAt > 150;
       const hop = moving && !k.fly ? Math.abs(Math.sin(BF.clock / 130 + k.born)) * BF.unit * 0.014 : 0; // 飞的不颠（12-19：以前飞的也一步一颠，像在地上走）
       const hurtK = BF.clock - k.hitAt < 140 ? Math.sin(now / 22) * BF.unit * 0.004 : 0;

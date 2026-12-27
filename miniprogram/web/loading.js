@@ -8,6 +8,7 @@ import { window, document, Image, getComputedStyle } from '../dom/globals.js';
 // 三种样子：整屏（进游戏、进大页面）、mini（弹框类：只有中间一块，后面的页面不变色）、loadBlock（页面里那一块还没好时放着）
 
 import { cover, isMini } from './platform.js';
+import { ownArt } from './redraw.js';
 
 const P = '/sprites/'; export const LIMIT = 8000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,7 +38,7 @@ export const LOADS = {
 };
 const wideNow = () => window.innerWidth > window.innerHeight;
 const inner = (kind, { pic, title, sub } = {}, w = 6) => {
-  const [t, s, p] = LOADS[kind] || LOADS.page; const who = pic || p;
+  const [t, s, p] = LOADS[kind] || LOADS.page; const who = ownArt(pic || p);
   return `<div class="ld-box"><div class="ld-who"><img class="ld-stage" src="${P}ui/ob_stage.webp" alt="" draggable="false"><div class="ld-pl">${who.startsWith('<') ? who : `<img src="${who}" alt="" data-fill="contain" draggable="false">`}</div></div>
     <div class="ld-sign"><img class="ld-sign-bg" data-fill src="${P}base/ui_sign_big.webp" alt="" draggable="false"><b class="ld-t">${title || t}</b><span class="ld-s">${sub || s}</span></div>
     <div class="ld-bar"><img class="ld-trough" data-fill src="${P}ui/tg_track.webp" alt="" draggable="false"><span class="ld-in"><span class="ld-fill" style="width:${w}%"></span></span></div></div>`;
@@ -59,7 +60,7 @@ export function waitImgs(urls, { ms = LIMIT, onStep } = {}) {
     for (const u of list) {
       const im = new Image(); let hit = false;
       const one = (good) => { if (hit) return; hit = true; if (good) got.add(u); n++; onStep?.(n / list.length); if (n === list.length) { clearTimeout(timer); ok(); } };
-      im.onload = () => one(true); im.onerror = () => one(false); im.src = u; if (im.complete && im.width > 0) one(true);
+      im.onload = () => one(true); im.onerror = () => one(false); im.src = ownArt(u); if (im.complete && im.width > 0) one(true);
     }
   });
 }

@@ -1,5 +1,5 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-// 挖洞淘金（12-26 用户点头，方案 docs/design/2026-12-26-小游戏第二辑方案.md）：把金子全拿到，出口的门就开；左右各能挖一个坑，坏蛋掉进去就出不来，自己也能从坑里往下跳
+// 坚果挖洞（12-26 用户点头，方案 docs/design/2026-12-26-小游戏第二辑方案.md）：把金子全拿到，出口的门就开；左右各能挖一个坑，坏蛋掉进去就出不来，自己也能从坑里往下跳
 //   一格一格走，路在 dig-lv.js（每关都算过拿得全）；坑过几秒会长回来。碰到坏蛋掉一颗心、回到原地，拿到的金子还在
 import { FX } from './kit.js'; import { makePup, pupSrc } from './pup.js'; import { build, moves, COL, ROW } from './dig-lv.js';
 const { min, max, abs, floor, sin, hypot, random } = Math; const PLAY = (n) => `/sprites/play/${n}.webp`; const HEART = FX('ui_heart'); const SHOVEL = '/sprites/bank/dig.webp'; const DX = [1, 0, -1, 0]; const DY = [0, 1, 0, -1]; const VP = 5; const VF = 8; const SEE0 = 6;

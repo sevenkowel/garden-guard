@@ -19,6 +19,7 @@
 //   输入框不齐 能打字的框、答题的答案框和数字键和规矩不一样
 //   字号太杂 一页里用了 12 档以上字号
 //   报错     页面脚本报错、图片打不开
+//   老图     已经重画过的角色，还有地方在拿老样子的图（public/js/redraw.js）
 //   node scripts/check-ui.mjs --stats       全站盘点：每种按钮、输入框、小零件长什么样、在哪几页
 // 画在画布里的（对战战场、花园行动）量不到，还是要看截图。
 import { spawn } from 'node:child_process';
@@ -52,8 +53,8 @@ const FAM = `${RANK}{const D=864e5,n=Date.now(),id=(w)=>Z.kids().find(k=>k.nickn
 // 旧皮肤（12-26 下架）：造几件买过的，看「一件换一件」
 // 穿上新皮肤（12-26）：买几件、穿上，看卡面、名字、舞台有没有跟着换
 const WEARSK = `{const Z=await import('/js/store.js');const {SKIN_OWNER}=await import('/js/art.js');for(const k of ['trex','nezha','sscout','pcaptain','mthunder','icequeen']){const o=SKIN_OWNER[k];if(!Z.derive().skinsOwned.has(k))Z.addEvent({type:'skin',key:k,sun:0,label:'自测'});if(Z.derive().unlockedPlants.has(o)){if(!Z.derive().activated.has(o))Z.activateCard(o);Z.equipSkin(o,k);}}}`;
-const OLDSK = `{const Z=await import('/js/store.js');if(!Z.oldSkins().length)for(const k of ['goku','ironman','delta_scout','hat','piccolo'])Z.addEvent({type:'skin',key:k,sun:0,label:'自测'})}`;
-// 档案（12-26）：给自己造一周的任务（不含今天，僵尸也是 5 天前的，免得挡住后面的页面）、两只僵尸（一只有回复）、夸夸卡、成长、花销，展示柜摆两枚
+const OLDSK = `{const Z=await import('/js/store.js');if(!Z.oldSkins().length)for(const k of ['delta_ace','delta_medic','delta_scout','shades','ninja'])Z.addEvent({type:'skin',key:k,sun:0,label:'自测'})}`;
+// 档案（12-26）：给自己造一周的任务（不含今天，怪物也是 5 天前的，免得挡住后面的页面）、两只怪物（一只有回复）、夸夸卡、成长、花销，展示柜摆两枚
 // 阳光银行：小猪里 120、一盆熟了、一盆长到一半、攒了 7 元
 const BANKD = `{const Z=await import('/js/store.js');const D=864e5,n=Date.now();const at=(i,o)=>Z.addEvent({sun:0,label:'t',ts:n-i*D,day:Z.dayOf(n-i*D),...o});if(!Z.derive().piggy.total){at(9,{type:'bonus',key:'x',sun:3000});at(4,{type:'piggy',amount:120});at(8,{type:'bank',op:'plant',slot:0,n:100,t:7,r:15});at(5,{type:'bank',op:'plant',slot:1,n:120,t:14,r:40});Z.redeemMoney(4,true);Z.setMoneyGoal({label:'足球',yuan:30})}}document.querySelectorAll('.modal-bg').forEach((x)=>x.remove());`;
 const MEDATA = `{const Z=await import('/js/store.js');const D=864e5,n=Date.now();if(!Z.derive().zombies.length){const {ZOMBIES}=await import('/js/data.js');const t=Z.activeTasks().slice(0,7);for(let i=1;i<6;i++)for(let j=0;j<=i%3+1;j++)Z.addEvent({type:'task',key:j?t[(i+j)%7].key:'hw_all',label:j?t[(i+j)%7].label:'作业全部写完',sun:20,ts:n-i*D,day:Z.dayOf(n-i*D)});const zb=(z,o)=>Z.addEvent({type:'zombie',key:z.key,label:z.label,zombie:z.zombie,sun:0,ts:n-5*D,day:Z.dayOf(n-5*D),...o});const c=zb(ZOMBIES[0],{note:'我今天没忍住，下次会先想一想',confessed:true});Z.replyConfess(c.id,'谢谢你告诉我们，我们一起想办法');zb(ZOMBIES[1],{sun:5,note:'吃饭的时候一直玩'});Z.addGrowth('第一次自己骑车上坡');Z.addEvent({type:'spend',kind:'game',label:'换 20 分钟游戏时间',sun:40});Z.setProfile({showcase:Z.derive().badges.slice(0,2)});await S(400)}for(let i=0;i<5;i++){await S(150);document.querySelectorAll('.modal-bg').forEach((x)=>x.remove())}}`;
@@ -474,7 +475,7 @@ const root = await conn((await (await fetch(`http://127.0.0.1:${cport}/json/vers
 
 // 假存档：全解锁用「体验包」；新孩子什么都没有
 const now = Date.now(); const day = new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10); /* 和游戏一样按这台机器的时区算：GitHub 是伦敦时间，写死 +8 的话北京 0～8 点就对不上（12-27） */
-const { NEWS } = await import('../public/js/changelog.js');
+const { NEWS } = await import('../public/js/changelog.js'); const { ownArt } = await import('../public/js/redraw.js');
 function seed(v) {
   if (v.fresh) return 'if(!sessionStorage.s){sessionStorage.s=1;localStorage.clear()}';
   const values = { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, familyNight: 5 };
@@ -507,6 +508,7 @@ async function run(v, pages) {
   const js = async (e) => { const r = await t.cmd('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); last = r.exceptionDetails?.exception?.description || ''; return r.result?.value; };
   t.on((d) => {
     if (d.method === 'Runtime.exceptionThrown') note(v.key, page, { kind: '报错', sel: (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).split('\n').slice(0, 2).join(' '), val: '', text: '' });
+    if (d.method === 'Network.requestWillBeSent') { const u = new URL(d.params.request.url).pathname; if (u.startsWith('/sprites/') && ownArt(u) !== u) note(v.key, page, { kind: '老图', sel: `还在用 ${u}`, val: '换成 redraw.js 的 ownArt(地址)', text: '' }); }
     if (d.method === 'Network.responseReceived' && d.params.response.status >= 400 && !/\/api\//.test(d.params.response.url)) note(v.key, page, { kind: '报错', sel: `打不开 ${decodeURI(new URL(d.params.response.url).pathname)}`, val: d.params.response.status, text: '' });
   });
   await Promise.all(['Page', 'Runtime', 'Network'].map((x) => t.cmd(`${x}.enable`)));
@@ -597,7 +599,7 @@ if (SELF) {
   for (const [k, n] of want) console.log(`${miss.some((m) => m[1] === n) ? '✗ 没抓到' : '✓ 抓到了'} ${k}（${n}）`);
   stop(); await sleep(300); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); process.exit(miss.length ? 1 : 0);
 }
-const KINDS = ['报错', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮', '输入框不齐', '按钮不齐', '字号太杂'];
+const KINDS = ['报错', '老图', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮', '输入框不齐', '按钮不齐', '字号太杂'];
 if (STATS) { console.log('—— 全站盘点：输入框、按钮、小零件各有几种样子 ——'); for (const [k, at] of [...inv].sort((a, b) => a[0].localeCompare(b[0], 'zh'))) console.log(`  ${k} × ${at.size} 页（${[...at].slice(0, 3).join(' ')}）`); stat.sort((a, b) => b[0] - a[0]); console.log('字号档数最多的 25 页：' + stat.slice(0, 25).map(([n, k]) => `${k} ${n}`).join('、')); const h = {}; for (const [n] of stat) h[n] = (h[n] || 0) + 1; console.log('档数分布：' + Object.entries(h).map(([k, n]) => `${k}档×${n}`).join(' ')); }
 const why = (x) => ALLOW.find(([k, s]) => k === x.kind && x.sel.includes(s));
 let fail = 0; let kept = 0;

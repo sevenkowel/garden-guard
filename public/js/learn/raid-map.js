@@ -119,11 +119,11 @@ export function rollItems(kind, luck = 0, lv = 0) {
 // 敌人：hp 要打几发，sp 每秒走多远，see 看多远
 export const REDS = ['star', 'egg', 'cup'];
 export const FOES = {
-  normal: { name: '普通僵尸', img: '/sprites/battle/zombie_normal.webp', hp: 7, sp: 52, dmg: 13, see: 215, w: 62 },
-  cone: { name: '路障僵尸', img: '/sprites/battle/zombie_cone.webp', hp: 10, sp: 48, dmg: 15, see: 215, w: 64 },
-  bucket: { name: '铁桶僵尸', img: '/sprites/battle/zombie_bucket.webp', hp: 17, sp: 44, dmg: 20, see: 205, w: 66 },
-  pole: { name: '飞毛腿僵尸', img: '/sprites/battle/zombie_pole.webp', hp: 8, sp: 96, dmg: 13, see: 250, w: 64 },
-  bat: { name: '蝙蝠僵尸', img: '/sprites/battle/zombie_bat.webp', hp: 6, sp: 104, dmg: 11, see: 270, w: 64, fly: true },
+  normal: { name: '乱头怪', img: '/sprites/battle/zombie_normal.webp', hp: 7, sp: 52, dmg: 13, see: 215, w: 62 },
+  cone: { name: '尖帽怪', img: '/sprites/battle/zombie_cone.webp', hp: 10, sp: 48, dmg: 15, see: 215, w: 64 },
+  bucket: { name: '铁头怪', img: '/sprites/battle/zombie_bucket.webp', hp: 17, sp: 44, dmg: 20, see: 205, w: 66 },
+  pole: { name: '飞毛腿怪', img: '/sprites/battle/zombie_pole.webp', hp: 8, sp: 96, dmg: 13, see: 250, w: 64 },
+  bat: { name: '扑翅怪', img: '/sprites/battle/zombie_bat.webp', hp: 6, sp: 104, dmg: 11, see: 270, w: 64, fly: true },
   squirrel: { name: '松鼠射手', img: '/sprites/dungeon/mob_meadow_squirrel.webp', hp: 9, sp: 54, dmg: 13, see: 290, w: 60, range: 235, left: true },
   snowman: { name: '坏雪人', img: '/sprites/dungeon/mob_ice_snowman.webp', hp: 8, sp: 50, dmg: 13, see: 215, w: 64 },
   hedgehog: { name: '冰刺猬', img: '/sprites/dungeon/mob_ice_hedgehog.webp', hp: 11, sp: 56, dmg: 15, see: 215, w: 66 },

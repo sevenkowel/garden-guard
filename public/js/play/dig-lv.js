@@ -1,4 +1,4 @@
-// 挖洞淘金的 50 关（12-26）：五层楼，梯子、单杠连着，随机摆好以后算一遍「每块金子都拿得到、拿完还回得来」才算数。怎么玩在 dig.js
+// 坚果挖洞的 50 关（12-26）：五层楼，梯子、单杠连着，随机摆好以后算一遍「每块金子都拿得到、拿完还回得来」才算数。怎么玩在 dig.js
 //   B 能挖的土  S 石头  H 梯子  - 单杠  F 假地板（踩上去会掉）  D 锁着的门  K 钥匙  G 金子  E 出口  空格是空的
 import { rng, soft } from './kit.js';
 const { floor, min, max } = Math; export const COL = 12; export const ROW = 16; const FL = [3, 6, 9, 12]; const id = (x, y) => y * COL + x;
