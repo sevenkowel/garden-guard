@@ -7,7 +7,7 @@
 import json, os, sys
 from collections import deque
 from PIL import Image, ImageDraw
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from evoline_auto import auto, spin, SPIN, HUE, L as AUTO
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from evoline_auto import auto, spin, SPIN, HUE, L as AUTO; from evo_dye import DYE, paint
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'; SRC = R + 'art-inbox/2026-12-27-evoA/'; OUT = R + 'public/sprites/evo/'; src = lambda line, n: f"{R + 'art-inbox/2026-12-27-evoA2/' if line == 'seed' else SRC}{line}_{n}.png"
 # 每个阶段：y 两条横线，x 三排各自的竖线；fig 是整体放大多少；parts：名字 → (第几排, 第几个, k, 关节 a, 关节 b, 别的点…)
 LINE = {}
@@ -51,6 +51,8 @@ def skin(im, boxes=None):  # 脸和手的肤色在哪（0～1）：暖色、不�
     for x, y, w, q in (boxes or [])[:3]:  # 张开的嘴：脸右下角、挨着皮肤的红色
         z = np.zeros(m.shape, bool); z[y + round(q * .6):y + q, x + round(w * .64):x + w] = True; m |= z & near & ((h < 16) | (h > 335)) & (s > 60) & (a > 60)
     return nd.gaussian_filter(m.astype(float), .7)
+def recolor(im, line, t, parts=None, sk=None):  # 变异的样子：豆豆、坚果、火焰、刀剑、家人按材料分开配色（evo_dye.py），别的线还是转色相
+    return paint(im, f'{line}4{t}', skin(im, sk), parts) if f'{line}4{t}' in DYE else dye(im, HUE[line]['ab'.index(t)], sk)
 def dye(im, deg, boxes=None):  # 换色：只转色相，黑线、白光、灰的不动，脸和手的肤色也不动
     import numpy as np; r, g, b, a = im.split(); h, s, v = Image.merge('RGB', (r, g, b)).convert('HSV').split(); h = Image.fromarray(((np.asarray(h).astype(int) + round(deg * 256 / 360)) % 256).astype('uint8')); o = np.asarray(Image.merge('HSV', (h, s, v)).convert('RGB')).astype(float); k = skin(im, boxes)[..., None]
     o = Image.fromarray((o * (1 - k) + np.asarray(im.convert('RGB')) * k).astype('uint8')); o.putalpha(a); return o
@@ -79,10 +81,10 @@ def run(line):
             at[name] = (x, y); x += p.width + 4; h = max(h, p.height)
         sheet = Image.new('RGBA', (W, y + h))
         for name, (x, y) in at.items(): sheet.alpha_composite(got[name][0], (x, y))
-        sheet.save(f'{OUT}rig_{line}{n}.webp', quality=88, method=6); sk = [(*at[q], *got[q][0].size) for q in ('head', 'head2', 'head3', 'fist')]; [dye(sheet, d, sk).save(f'{OUT}rig_{line}4{t}.webp', quality=86, method=6) for t, d in zip('ab', HUE[line]) if n == 4]; data[f'{line}{n}'] = {q: [*at[q], *got[q][0].size, *[v for p in got[q][1] for v in p]] for q in got}
+        sheet.save(f'{OUT}rig_{line}{n}.webp', quality=88, method=6); sk = [(*at[q], *got[q][0].size) for q in ('head', 'head2', 'head3', 'fist')]; [recolor(sheet, line, t, {q: (*at[q], *got[q][0].size) for q in got}, sk).save(f'{OUT}rig_{line}4{t}.webp', quality=86, method=6) for t in 'ab' if n == 4]; data[f'{line}{n}'] = {q: [*at[q], *got[q][0].size, *[v for p in got[q][1] for v in p]] for q in got}
         if line == 'seed': print('小芽的站姿整图另跑 rig-still.mjs'); continue
         b = stand(line, n); b = b.crop(b.getchannel('A').point(lambda v: 255 if v > 30 else 0).getbbox()); s = min((430 if n > 1 else 390) / b.height, 505 / b.width); b = b.resize((round(b.width * s), round(b.height * s)), Image.LANCZOS)
-        q = Image.new('RGBA', (512, 512)); q.alpha_composite(b, ((512 - b.width) // 2, 435 - b.height)); q.save(f'{OUT}{line}{n}.webp', quality=88, method=6); [dye(q, d).save(f'{OUT}{line}4{t}.webp', quality=86, method=6) for t, d in zip('ab', HUE[line]) if n == 4]; print(line, n, sheet.size, os.path.getsize(f'{OUT}rig_{line}{n}.webp') // 1024, 'KB', os.path.getsize(f'{OUT}{line}{n}.webp') // 1024, 'KB')
+        q = Image.new('RGBA', (512, 512)); q.alpha_composite(b, ((512 - b.width) // 2, 435 - b.height)); q.save(f'{OUT}{line}{n}.webp', quality=88, method=6); [recolor(q, line, t).save(f'{OUT}{line}4{t}.webp', quality=86, method=6) for t in 'ab' if n == 4]; print(line, n, sheet.size, os.path.getsize(f'{OUT}rig_{line}{n}.webp') // 1024, 'KB', os.path.getsize(f'{OUT}{line}{n}.webp') // 1024, 'KB')
     return data
 if __name__ == '__main__':  # 几条线分头切，关节表最后一次写（别同时开几个这个脚本，会互相覆盖）
     from multiprocessing import Pool; todo = sys.argv[1:] or [*LINE, *AUTO]

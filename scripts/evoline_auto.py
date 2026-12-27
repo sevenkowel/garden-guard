@@ -20,8 +20,9 @@ L = {
 for q in L.values(): q.update(back=BK, bh=[95, 130, 360, 300], at=[(-16, 4), (-20, 6)])
 ERASE = {}; KEEP = {f'{l}{n}' for l in L for n in (1, 2, 3, 4)}
 FIX = {}
+NECK = {'nut4': {'head': (0, .625, .81), 'head2': (0, .615, .8), 'head3': (0, .61, .8)}, 'nut3': {'torso': (1, .578, .135)}}  # 脖子的接点（第几个点、占这个零件宽高的几成）：鬃毛尖、毛领比脖子还低还高，自动会认错，头就往前栽（12-27 用户：「头都掉了」）
 # 两种变异换的颜色：色相转多少度（觉醒那套换色，A / B 一眼分得开）
-HUE = {'seed': (0, 0), 'pea': (150, -75), 'blade': (165, -42), 'star': (120, -110), 'nut': (160, -40), 'fire': (185, -70), 'mush': (110, -90), 'sun': (170, -45), 'ice': (75, 150), 'fam': (170, -70)}
+HUE = {'seed': (0, 0), 'star': (120, -110), 'mush': (110, -90), 'sun': (170, -45), 'ice': (75, 150)}
 def ball(m, dt, d):  # 往 d 这个方向最突出的那一头，贴着头的最大的圆：圆心和半径
     ys, xs = np.nonzero(m); p = xs * d[0] + ys * d[1]; e = np.percentile(p, 99.97); r = dt[ys, xs]; ok = np.abs(e - p - r) < 3
     i = np.argmax(np.where(ok, r, -1)); return (float(xs[i]), float(ys[i])), float(r[i])
@@ -77,5 +78,6 @@ def auto(line, n, im):
         if name == 'uarm' and f'{line}{n}' not in KEEP:  # 肩头那颗球只是用来认关节的，擦掉，不然肩甲上多一颗珠子
             A = ball(s, dt, np.subtract(p[0], p[1]) / d2(p[0], p[1]))[0] if name not in fx else p[0]; r = float(dt[int(A[1]), int(A[0])]); Y, X = np.ogrid[:s.shape[0], :s.shape[1]]; m = m & ~((X - A[0]) ** 2 + (Y - A[1]) ** 2 < (r + im.width * .007) ** 2)
             lab, q = nd.label(m); m = lab == 1 + int(np.argmax(nd.sum(m, lab, range(1, q + 1))))
+        if name in NECK.get(f'{line}{n}', {}): i, fx_, fy = NECK[f'{line}{n}'][name]; p[i] = B(fx_, fy)  # 只挪接点，零件大小不变
         res[name] = (m, k, p, off)
     return res
