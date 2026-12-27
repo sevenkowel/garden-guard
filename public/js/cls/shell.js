@@ -11,7 +11,7 @@ import { progressOf, saveStep } from '../class-progress.js';
 
 const LOAD = { field: () => import('./field.js'), angle: () => import('./angle.js'), window: () => import('./window.js'), river: () => import('./river.js'), melon: () => import('./melon.js'),
   // 一、二、三、五年级的动手课（2026-12-28）
-  ten: () => import('./ten.js'), pay: () => import('./pay.js'), ruler: () => import('./ruler.js'), times: () => import('./times.js'), walk: () => import('./walk.js'), cake: () => import('./cake.js') };
+  ten: () => import('./ten.js'), pay: () => import('./pay.js'), ruler: () => import('./ruler.js'), times: () => import('./times.js'), walk: () => import('./walk.js'), cake: () => import('./cake.js'), hundred: () => import('./hundred.js'), cut: () => import('./cut.js') };
 
 const F = '"PingFang SC","Microsoft YaHei",sans-serif';
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
