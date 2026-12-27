@@ -17,7 +17,7 @@ SCALE = {'grunt': .72, 'stump': .72, 'shaman': .8, 'bee': 1, 'boss': .8}  # 老�
 # 手改：{怪: {件: dict(p=[第几个关节, 往右几成, 往下几成]…, k=再放大几倍, wx=再宽几倍, ankle=脚腕在几成高)}}；几成是这一件自己的框（原图朝左）
 FIX = {}
 def op(n):
-    p = f'{A}{n}.png'
+    p = f'{A}{n}.png'; q = S.ART + f'/2026-12-27-dgplain/{n}.png'; p = q if os.path.exists(q) else p  # 朴素的装备图标（12-27 重画）
     return Image.open(p).convert('RGBA') if os.path.exists(p) else None
 def comps(im):  # 一块一块：[(框, 编号们)]，碎块归给最近的大块
     a = np.array(im.getchannel('A')); lab, n = nd.label(a > 24, np.ones((3, 3))); ob = nd.find_objects(lab); size = nd.sum(np.ones_like(lab), lab, range(1, n + 1)); big = [i for i in range(n) if size[i] > im.width * im.height * .0022]

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""新地下城的图（12-27）：python3 -W ignore scripts/ship-dun.py [fig|key|fx|scene|red|orange|plain …]，不写就全做（约 20 秒）
+"""新地下城的图（12-27）：python3 -W ignore scripts/ship-dun.py [fig|sword|key|fx|scene|red|orange|plain …]，不写就全做（约 20 秒）
 从 art-inbox/2026-12-27-dgstep1（人、怪、大王）和 dgstep2（场景、按键、掉落）切成 public/sprites/dun/*.webp，零件位置和关节写进 public/js/dun/parts.js（别手改）。
 关节坐标就是原图里的像素，看着接头量的；k 是这一件照标准像该缩多少；怪的原图朝左，切的时候翻成朝右，程序里一律按朝右算。
 原图不在仓库里：默认找这个目录的 art-inbox，也可以用环境变量 DUN_ART 指"""
@@ -88,18 +88,29 @@ def tall(got):
         if n not in got: continue
         p, P = got[n]; p = p.resize((round(p.width * zx), round(p.height * zy)), Image.LANCZOS); P = [round(v * (zy if i % 2 else zx), 1) for i, v in enumerate(P)]; P[1] = round(P[1] + p.height * dn, 1); got[n] = (p, P)
     return got
-def figs():
+# 剑客的腿（12-27，用户：腿太细，不协调）：上粗下细，顺着骨头往两边撑。{件: (关节上头宽几倍, 下头宽几倍)}
+LEG = {'thigh': (1.46, 1.3), 'calf': (1.36, 1.16), 'foot': (1.12, 1.12)}
+def thick(got):
+    for n, (z0, z1) in LEG.items():
+        p, P = got[n]; a = np.array(p).astype(float); a[..., :3] *= a[..., 3:] / 255; h, w = a.shape[:2]; m = int(w * .3) + 2; W = w + m * 2; X = np.arange(W) - m; out = np.zeros((h, W, 4))
+        for y in range(h):
+            u = min(1, max(0, (y - P[1]) / (P[3] - P[1]))); cx = P[0] + (P[2] - P[0]) * u if n != 'foot' else P[0]; z = z0 + (z1 - z0) * u; q = cx + (X - cx) / z
+            for k in range(4): out[y, :, k] = np.interp(q, np.arange(w), a[y, :, k], left=0, right=0)
+        out[..., :3] = np.where(out[..., 3:] > 0, out[..., :3] * 255 / np.maximum(out[..., 3:], 1), 0); got[n] = (Image.fromarray(np.clip(out, 0, 255).astype('uint8')), [round(v + (0 if i % 2 else m), 1) for i, v in enumerate(P)])
+        if n == 'foot': got[n][1][2] = round(P[0] + (P[2] - P[0]) * z0 + m, 1)
+    return got
+def figs(only=None):
     o = {}
     for f, S in FIG.items():
+        if only and f != only: continue
         got = {}
         for n, (sheet, r, pts, k, *more) in S['parts'].items(): got[n] = piece(load(sheet), r, pts, k * S['fig'], S['mir'], **(more[0] if more else {}))
-        if f == 'sword': tall(got)
+        if f == 'sword': thick(tall(got))
         o[f] = pack(got, f, 1100 if f in ('sword', 'boss') else 760)
     return {'FIG': o}
 # 关键姿势：框、站的地方（两脚中间的地面，跳起来的写身子底下）、放大多少（和零件人一样高）
 KEY = {
- 'swordkey': (0, .40, [('sword_key1', (8, 487, 553, 475), (330, 948), 2.5), ('sword_key1', (563, 153, 523, 801), (850, 938), 2.3), ('sword_key1', (974, 53, 543, 753), (1330, 900), 2.3), ('sword_key2', (4, 331, 323, 336), (170, 662), 3.3), ('sword_key2', (305, 393, 598, 266), (470, 655), 3.3), ('sword_key2', (756, 288, 408, 391), (1050, 672), 3.2), ('sword_key2', (1191, 294, 477, 382), (1365, 670), 3.2),
-  ('sword_key3', (5, 400, 491, 400), (272, 793), 2.85), ('sword_key3', (507, 228, 548, 571), (760, 793), 2.75), ('sword_key3', (1002, 371, 515, 428), (1350, 793), 2.85)])}  # 大王的大动作在 ship-dunboss.py
+}  # 剑客不用整张的（12-27）；大王的大动作在 ship-dunboss.py
 def keys():
     o = {}
     for f, (mir, fig, l) in KEY.items(): o[f] = pack({str(i): piece(load(s), r, [pt], fig * k, mir, one=1) for i, (s, r, pt, k) in enumerate(l)}, f, 1500)
@@ -133,7 +144,7 @@ def fx():
     for n, s, r, rows, m in FX2:
         im = load(s, A2)
         if im: ys = rowcut(im, rows); strip(n, im, ys[r], ys[r + 1], gaps(im, 4, ys[r], ys[r + 1]), m, 300)
-    for n, m, h in (('burst', 'c', 330), ('pillar', 'b', 420), ('ice', 'b', 380), ('evil', 'c', 340), ('rage', 'b', 380)):
+    for n, m, h in (('burst', 'c', 330), ('pillar', 'b', 420), ('ice', 'b', 380), ('rage', 'b', 380)):
         im = load('fx_' + n, A3)
         if im and n == 'ice':  # 第二根冰的尖伸进第三格：按一块一块的中心分格，先挪开再切
             xs = [0, *gaps(im, 4, int(im.height * .8), im.height), im.width]; a = np.array(im); lab, k = nd.label(a[..., 3] > 14, np.ones((3, 3))); ob = nd.find_objects(lab); T = Image.new('RGBA', (im.width * 4, im.height))
@@ -229,5 +240,7 @@ def scene():
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); f = R + 'public/js/dun/parts.js'; old = json.loads(open(f, encoding='utf8').read().split('ART = ')[1].rstrip().rstrip(';')) if os.path.exists(f) else {}
     todo = sys.argv[1:] or ['fig', 'key', 'fx', 'scene']
-    for n in todo: r = {'fig': figs, 'key': keys, 'fx': fx, 'scene': scene, 'red': red, 'orange': orange, 'plain': plain}[n]() or {}; r = {**r, 'FIG': {**old.get('FIG', {}), **r['FIG']}} if 'FIG' in r else r; old.update(r)  # 别的脚本切的人和怪留着
-    if not set(todo) <= {'red', 'orange', 'plain'}: open(f, 'w', encoding='utf8').write('// 自动生成（scripts/ship-dun.py），别手改。每件：在大图里的 x y 宽 高，再接着是关节点（一对一对，离这件左上角多远）\nexport const ART = ' + json.dumps(old, separators=(',', ':')) + ';\n')
+    for n in todo: r = {'fig': figs, 'sword': lambda: figs('sword'), 'key': keys, 'fx': fx, 'scene': scene, 'red': red, 'orange': orange, 'plain': plain}[n]() or {}; r = {**r, 'FIG': {**old.get('FIG', {}), **r['FIG']}} if 'FIG' in r else r; old.update(r)  # 别的脚本切的人和怪留着
+    for n in ('fx_slash', 'fx_slash3', 'fx_draw', 'fx_end', 'fx_fall', 'fx_pillar', 'fx_wave'):  # 12-27 剑客特效重做后不用了；重切别的时带出来的也删掉
+        if os.path.exists(f'{OUT}{n}.webp'): os.remove(f'{OUT}{n}.webp')
+    if not set(todo) <= {'red', 'orange', 'plain'}: open(f, 'w', encoding='utf8').write('// 自动生成（scripts/ship-dun.py、ship-dunall.py、ship-duncls.py），别手改。每件：在大图里的 x y 宽 高，再接着是关节点（一对一对，离这件左上角多远）\nexport const ART = {' + ',\n'.join(json.dumps(k) + ':' + json.dumps(v, separators=(',', ':')) for k, v in old.items()) + '};\n')
