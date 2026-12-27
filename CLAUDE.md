@@ -326,17 +326,18 @@
   · 图：`python3 -W ignore scripts/ship-evo.py` 从 `art-inbox/2026-12-26-play4/evo_*.png` 切（任务单 55，12-26 全部接入；`evo_ground2`、`evo_ground3` 留给第二版的地图），没到的先拼一张顶着
   · 12-26 真机上只剩草地：手机的 `ctx.canvas` 是锁死的，`miniprogram/dom/bom.js` 的画布外壳要包在空对象外面，别直接包 ctx（电脑、开发者工具上看不出来；`bg-lib.mjs` 的假画布现在也锁上了）。画布游戏出错时，手机开发版会在屏幕底下显示红条写原因（`raid-ui.js` 的 `oops`），孩子的版本不显示
   · 自测 `test-evo.mjs`（3 秒，在 `check.sh` 里；加参数 `1` 打印打到第几局有什么）、`mini-test/bg-evo.mjs [种子]`（真的打一整局再进副本；`SHOT=1` 存图、`MS=1` 量一帧多久、`LV=5` 难度）、`bg-evoui.mjs [page|ask|line|dun]`（每一页、每种弹框、每条线、每个副本）、`bg-evogate.mjs`（局数、记录）
-- 2026-12-27 新地下城「迷雾森林·林间小道」（`public/js/dun/`，小程序单独的分包 `dun`）：横着打的动作游戏，五间 + 树心守卫，一趟约 3 分钟。**用户定：旧地下城永远保留，这是另外加的一个，别拿它替换、别删旧的**。还在试玩，入口只在 `?nosync` / 开发版的游戏大厅，直达 `?nosync&dun=1`（`dun=5` 是大王那间）。不算局数、不写孩子的记录，装备只在这次打开里算
-  · 规则 `core.js`（只算数，Node 里能跑），画面 `view.js`（按 `g.ev` 里的事件放特效、声音、震屏），骨架 `rig.js`，姿势 `acts.js`，会飞的 `bee.js`，装备 `gear.js`，声音 `snd.js`
-  · 技能照《地下城与勇士》剑士的核心招做（用户定），人物、图、声音都是自己的：上挑斩 `s1`、三段斩 `s2`（连按三下）、幻影剑舞 `s3`、崩山裂地斩 `s4`、冰刃波动斩 `s5`（冻住）、邪光斩 `s6`、狂暴双刀 `s7`（12 秒）、大招万刃归锋 `ult`（攒满气）。冷却、按键、效果的表在 `docs/wiki/dun.md`，改了数字要一起改
-  · **颜色（用户说过）：主角特效用蓝白、紫、金，不要默认绿色**；怪的刀光是橙红的 `slash2`，别混
-  · **走、跑、跳要像真人（用户嫌过机械，12-27 重写）**：步子在 `acts.js` 的 `gait` / `step`，一圈走多远 = 踩地时脚退的距离 ÷ 踩地占几成，改了要跑 `node scripts/mini-test/dun-gait.mjs`（1 秒，踩住的脚滑过 22% 就报）；胳膊和腿反着摆、肩和胯反着拧（`tw` / `hw`），上身慢半拍
-  · **后跳 `back`**（用户说是核心）：普攻随时、技能收招时都能断掉去后跳；空中按攻击是后跳斩 `bcut`，落地接突刺、技能。数字在 `core.js` 的 `BACK`；新加的招要留一段能按 `tryBack` 的时间
-  · 手感数字都在 `core.js` 开头：顿帧 `HOLD`、招 `MV`、冷却 `CD`、剑舞 `FLURRY`、双刀 `RAGE`、大招 `ULT`、怪 `FOE`；震屏、镜头一推在 `view.js` 的 `EV`；震动三档在 `snd.js`（轻 14 / 中 42 / 重 80 毫秒）
-  · 加一招：`core.js` 的 `MV`、`CD`、`SKILL`（特别的打法在 `stepHero` 加一段，`trySkill` 的名单和 `g.cd` 也要加）→ `acts.js` 姿势 → `view.js` 的 `EV`、`BTN`（按键 `KEYS`，新图 `IMGS`）→ `snd.js` 的 `S` → `bg-dun.mjs` 两处名单
-  · 图：`python3 -W ignore scripts/ship-dun.py fig|key|fx|scene`（一次写一样，每样约 20～55 秒，**别同时跑**，都写 `parts.js`）从 `art-inbox/2026-12-27-dgstep1|2|3/` 切；`dgstep3` 是打击感和大招（任务单 65），切出 `fx_line|burst|pillar|crack|end|ice|iceblock|evil|rage`，`fx_slash3`（双刀的刀光）由 `fx_slash` 换色
-  · 声音：`python3 scripts/dun-sfx.py` 现算的原创声音 → `public/audio/dun2/`（旧的 `audio/dun` 已删；换了声音要换文件名）
-  · 看动作（先 `PORT=8788 node server.js`）：`node scripts/mini-test/dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开，`dun-play.mjs [从第几间]` 真 Chrome 里用假手指打一趟。自测 `bg-dun.mjs`（约 30 秒，手快、手慢两种假人 + 每招每怪都按一遍）
+- 2026-12-27 新地下城（`public/js/dun/`，小程序单独的分包 `dun`；接口说明 `docs/design/2026-12-27-新地下城接口.md`）：横着打的动作游戏，三个职业（剑客、枪手、术士）× 5 个地方 15 处副本 × 3 档难度，有小镇、装备、技能树、任务、成就。**用户定：旧地下城永远保留，这是另外加的一个，别拿它替换、别删旧的**；玩法拿不准就参考《地下城与勇士》，人物、图、声音都要自己做。还在试玩，入口只在 `?nosync` / 开发版的游戏大厅；直达 `?nosync&dun=1`（到镇上），`dun=s2&diff=1&room=6&cls=gun` 直接打一处
+  · 只算数的（Node 里能跑）：内容表 `data.js`、装备任务成就 `items.js`、局外成长 `meta.js`（全从 `dn:*` 事件推，两台设备重复按不多扣；事件写 `c` 是哪个职业，没写的是剑客）、一局 `core.js`、大王的招 `boss.js`、枪手和术士的招 `cls.js`。画面：`view.js`（按 `g.ev` 的事件放特效、声音、震屏）、骨架 `rig.js`、姿势 `acts.js` + `acts2.js`（枪手术士）、镇上 `town.js`、各页 `pages.js`、公用的板子按钮 `ui.js`、门口 `gate.js`、声音 `snd.js`
+  · **颜色（用户说过）：主角特效不要默认绿色**；怪的刀光是橙红的，敌人的子弹粉红加白边
+  · **走、跑、跳要像真人，不能像木偶（用户说过三次）**：膝盖弯多少照真人走路跑步的数据，步子在 `acts.js` 的 `gait` / `step`；肩、胯反着拧，胳膊、上身慢半拍，零件接缝有弯曲的皮（`rig.js`）。改了跑 `dun-gait.mjs`（1 秒，踩住的脚滑过 22% 就报）
+  · **后跳 `back`**（用户说是核心）：普攻随时、技能收招时都能断掉去后跳；新加的招要留一段能按 `tryBack` 的时间
+  · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
+  · 改数字以后看难度：`sim-dun.mjs [f1,s2…] [难度] [几局]`（`CLS=gun|mage` 换职业，`SLOW=1` 手慢的孩子）、`sim-dun-life.mjs`（从 1 级真的打到通关）。普通难度手慢的也要过得去；远程两个挨打少疼一点（`cls.js` 的 `take`）才和剑客一样难
+  · 加一个职业：`cls.js` 的 `CLS` 加一行（名字、技能的字、武器）和一套招 → `acts2.js` 的 `LOOP` / `ACTS` → `ship-duncls.py` 切图 → `view.js` 的 `HERO2` → `snd.js` 的 `C` → `bg-dun.mjs` 的 `CS`
+  · 图（都写 `parts.js`，**切图脚本别同时跑**）：剑客 `ship-dun.py`、地图怪大王装备镇上 `ship-dunall.py`、枪手术士 `ship-duncls.py [fig|wp|fx|icon|ult] [gun|mage]`；原图在 `art-inbox/2026-12-27-dgstep*/`、`dgall`、`dgcls`。`ic_*`、`btn`、`*_icon` 都是一行排开。图一共约 30MB，按地方下，只下这一处用得到的
+  · 声音：`python3 scripts/dun-sfx.py [名字…]` 现算的原创声音（换了声音要换文件名）
+  · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王
+  · 自测：`test-dun.mjs`（3 秒，在 `check.sh` 里，查内容表、成长、每个按钮）、`bg-dun.mjs [种子] [段]`（九段，假小程序里真的点）。技能的表在 `docs/wiki/dun.md`，改了名字、冷却要一起改
 - 2026-12-26 旧特效、旧装备、青青世界地图底重画（任务单 54，21 张全部接入）：`python3 -W ignore scripts/ship-fill.py [名字…]`（特效 8、装备 10，几张一起切）；地图底三张在 `scripts/dig-map.py`。这 8 个特效都是四格（登记在 `FXF`），小游戏的 `K.fx` 现在也会按进度换格（`kit.js` 的 `frame`）
 - 2026-12-26 小游戏限定植物（方案 `docs/design/2026-12-26-小游戏限定植物方案.md`，31 株一次做完）：表在 `data.js` 的 `GAME_PLANTS`（一行一株：游戏、名字、品质、身体、元素、颜色、关、局、一句话、绝招），键是 `gp_<游戏>`，第 2 株加 `2`，总局数那株 `gp_all`（1000 局，拿到就觉醒）
   · 规则在 `store.js` 的 derive：`d.mg = { go 各游戏局数, lv 过到第几关, all 总局数, got 真拿到的 }`；试玩账号全解锁，界面上看进度一律用 `d.mg.got`，别用 `unlockedPlants`。拿到第 1 株以后每多过 10 关送 5 个碎片。限定、隐藏、平安果都不算进收集百分比
