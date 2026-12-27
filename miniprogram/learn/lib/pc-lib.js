@@ -77,7 +77,7 @@ ACT['ck-off'] = async () => {
 const lead = (t) => (t.process ? 2 : t.cat === 'study' ? 1 : 0);
 PAGE.focus = { title: '本周主攻', draw() {
   const kid = pageKid(); const cur = S.focusTask(kid); const l = S.activeTasks(kid).filter((t) => (t.freq || 'day') === 'day' && t.key !== 'hw_all').sort((a, b) => lead(b) - lead(a)); const f = P.seg.focus || 'heart'; const show = l.filter((t) => (lead(t) === 2) === (f === 'heart')).slice(0, 30);
-  return `${kidChips()}${cur ? card(`<div class="pa-row"><span class="pa-ic">${taskIcon(S.findTask(cur), 30)}</span>${main(esc(S.findTask(cur).label), `这周的主攻。看到${nameOf(kid)}做到了，可以直接帮忙记一次`)}</div><div class="pa-two"><button class="btn ghost" data-a="fo-off">不设了</button><button class="btn" data-a="fo-log">帮${nameOf(kid)}记一次</button></div>`) : note('选一个想重点练的习惯：这周它的阳光加倍，排在任务页最上面。下周一自动清空')}
+  return `${kidChips()}${cur ? card(`<div class="pa-row"><span class="pa-ic">${taskIcon(S.findTask(cur), 30)}</span>${main(esc(S.findTask(cur).label), `这周的主攻。看到${nameOf(kid)}做到了，可以直接帮忙记一次`)}</div><div class="pa-two"><button class="btn ghost" data-a="fo-off">不设了</button><button class="btn" data-a="fo-log">帮孩子记一次</button></div>`) : note('选一个想重点练的习惯：这周它的阳光加倍，排在任务页最上面。下周一自动清空')}
     ${seg('focus', [['heart', '用心做的'], ['more', '别的']], f)}${card(show.map((t) => `<button class="pa-row pa-tap ${t.key === cur ? 'on' : ''}" data-a="fo" data-key="${t.key}"><span class="pa-ic">${taskIcon(t, 26)}</span>${main(esc(t.label), CATEGORIES[t.cat]?.name || '')}${t.key === cur ? '<span class="pa-v">这周</span>' : ''}</button>`).join('') || none('没有'))}`;
 } };
 ACT.fo = (b) => { S.setFocusTask(pageKid(), b.dataset.key); sfx.confirm(); toast(`${nameOf(pageKid())}这周主攻「${esc(S.findTask(b.dataset.key).label)}」`); };
