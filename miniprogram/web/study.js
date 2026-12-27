@@ -227,8 +227,10 @@ export async function openRaidGame(rd, from = null) {
 }
 // 青青世界（12-26）：局数、进度在 learn/dig-gate.js，玩的部分在 js/dig/
 export const openDigGame = (rd) => withLoad('dig', () => loadLearn().then(() => require.async('../learn/lib/dig-gate.js'))).then((x) => x.openGate(rd)).catch(() => null);
-// 小芽大进化（12-26）：局数在 evo/gate.js
+// 万象进化（12-26）：局数在 evo/gate.js
 export const openEvoGame = (rd) => withLoad('evo', () => loadLearn().then(() => require.async('../evo/lib/gate.js')).then((x) => x.openGate(rd))).catch(() => null);
+// 新地下城（12-27 试玩，只在测试版看得到入口）
+export const openDunGame = (rd, more = {}) => withLoad('dun', () => require.async('../dun/lib/gate.js').then((x) => x.openGate(rd, more))).catch(() => null);
 // 木剑传说（12-26）：局数、存档在 tale/gate.js
 export const openTaleGame = (rd) => withLoad('tale', () => loadLearn().then(() => Promise.all([require.async('../tale/lib/gate.js'), require.async('../play/lib/man.js').catch(() => null), require.async('../play/lib/pup.js').catch(() => null)]))).then(([x, man, pup]) => x.openGate(rd, { man, pup })).catch(() => null);
 // 带去学：单元编号，或 wrong 错题本、review 今日复习、class 课堂、task 任务、workshop 花园工坊（花园行动和工坊的「去…」按钮用）

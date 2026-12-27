@@ -12133,3 +12133,6 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 .cw-fence .cw-cells span { flex-basis: 30px; }
 .cw-cells.alt span { background: #ffdf9c; border-color: #9f672c; }
 .cw-replay:disabled { background: #eee2cd; color: #745237; }
+/* 12-27 新地下城的试玩入口（只有测试版看得到）：游戏大厅里横着一整条 */
+.lb-dun .lb-sh { background: linear-gradient(90deg, rgba(8, 50, 40, .78), rgba(8, 50, 40, .3) 45%, rgba(8, 50, 40, 0) 65%); }
+.lb-dun .lb-bg { object-position: 50% 12%; }

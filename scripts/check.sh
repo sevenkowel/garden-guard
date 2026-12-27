@@ -32,7 +32,8 @@ run 用心闯塔 node scripts/test-tower.mjs
 run 造桥 node scripts/test-bridge.mjs
 run 冒险新关卡 node scripts/test-adv2.mjs
 run 木剑传说 node scripts/test-tale.mjs
-run 小芽大进化 node scripts/test-evo.mjs
+run 万象进化 node scripts/test-evo.mjs
+run 新地下城 node scripts/test-dun.mjs
 run 增量同步 node scripts/test-sync.mjs
 run 本机存储 node scripts/test-bigstore.mjs
 run 今天能做什么 node scripts/test-today.mjs

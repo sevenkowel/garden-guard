@@ -21,7 +21,7 @@ S.takeBack(ev.id); ok(!T.waitToday(d()).length && st('battle').step === 'pencil'
 let err = ''; const done = S.completeTask(t1.key, { approved: true }); try { S.takeBack((done.ev || done).id); } catch (e) { err = e.message; } ok(err && d().todayEarnings.length === 1, '爸妈确认过的不能自己撤回');
 ok(st('battle').ok && st('battle').left === 1, '做完 1 个能打 1 局'); same('做完一个任务');
 // 作业先记下 → 确认
-const hw = S.completeTask('hw_all', { approved: false }); ok(T.nextStep(d(), { planSize: 3, jackMax: 3 }).act === 'plan', '作业记下了，大按钮不再催作业'); S.approve((hw.ev || hw).id); ok(d().gateOpen && st('battle').left === 2, '作业写完 2 局'); same('作业写完');
+const hw = S.completeTask('hw_all', { approved: false }); ok(T.nextStep(d(), { planSize: 3, jackMax: 3 }).act === 'plan', '作业记下了，大按钮不再催作业'); S.approve((hw.ev || hw).id); ok(d().gateOpen && st('battle').left === 2, '作业写完 2 局'); same('作业写完'); { const l0 = T.tickets(d()).left; S.addEvent({ type: 'rdup', key: 'dn:go', label: '自测', sun: 0 }); ok(T.tickets(d()).left === l0 - 1, '新地下城打一趟，几个大游戏合用的少一局'); same('打了一趟新地下城'); }
 // 大按钮一路往下
 S.setPlan(S.activeTasks().filter((t) => (t.freq || 'day') === 'day' && t.key !== 'hw_all').slice(0, 3).map((t) => t.key)); const step = () => T.nextStep(d(), { planSize: 3, jackMax: 3 });
 ok(step().go === 'tasks:today' && /做/.test(step().label), `有计划没做完：${step().label}`); for (const k of d().todayPlan.keys) if (!d().todayEarnings.some((e) => e.key === k)) S.completeTask(k, { approved: true });
@@ -30,7 +30,7 @@ const was = T.worth(d()); study(); { const g = T.gained(was, T.worth(d())).map((
 for (const l of ['label']) ok(!/→/.test(step()[l]) && step()[l].length <= 14, '大按钮的字放得下、不写路线');
 // 今天玩完了
 while (S.battleStatus(d()).left > 0 && S.battleStatus(d()).left < 90) S.addEvent({ type: 'battle', waves: 3, sun: 0 }); ok(st('battle').done && st('battle').text === '今天玩完了', '打完了：今天玩完了'); ok(T.playedToday('battle', d()), '记得今天玩过');
-for (const k of ['battle', 'adv', 'raid', 'dg', 'chess', 'dig', 'tale', 'evo']) { const p = st(k); ok(p.text && (p.ok || p.done || p.go), `${k} 有一句话，差一步的带得过去`); }
+for (const k of ['battle', 'adv', 'raid', 'dg', 'chess', 'dig', 'tale', 'evo', 'dun']) { const p = st(k); ok(p.text && (p.ok || p.done || p.go), `${k} 有一句话，差一步的带得过去`); }
 // 悄悄话「只是想说说」
 kid('丙'); const sun = d().balance; const cut = d().todayPenalty; S.sayTalk('今天有点难过'); const z = d().zombies.find((x) => x.talk);
 ok(z && z.note === '今天有点难过' && z.confessed, '寄得出去，家长那边看得到'); ok(d().balance === sun && d().todayPenalty === cut && !d().activeZombies.length, '不生成僵尸、不扣阳光、不减时间'); ok(d().stats.confessions === 0, '不算认错的次数');

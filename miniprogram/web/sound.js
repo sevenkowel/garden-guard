@@ -251,7 +251,7 @@ function toneRaw(freq, dur = 0.12, { type = 'sine', vol = 0.12, at = 0, slide = 
 let lastGroan = 0;
 
 // 手机震动反馈（安卓支持；iPhone 浏览器不支持，会自动忽略）。12-16：跟着设置里的「震动」走（关了不震，档位越低震得越短）
-function buzz(pattern) {
+export function buzz(pattern) {
   // 用户还没点过屏幕时浏览器不让震动（会在控制台报错），先跳过
   const k = shakeK();
   if (!k || navigator.userActivation?.hasBeenActive === false) return;
@@ -344,6 +344,9 @@ function haltMusic() {
   music = null;
   clearInterval(seq); seq = 0;
 }
+// 先把音乐压低一会儿，让大招、重击的声音出来（k 剩几成，ms 多久）
+let duckT = 0;
+export function duck(k, ms) { if (!musicGain) return; const base = () => (prefs().music ? MUSIC_BASE * VOL[prefs().mv - 1] : 0); musicGain.gain.value = base() * k; clearTimeout(duckT); duckT = setTimeout(() => { if (musicGain) musicGain.gain.value = base(); }, ms); }
 export function stopMusic() { bgmWant = null; haltMusic(); }
 function loopBuf(a, buf) {
   music = a.createBufferSource();

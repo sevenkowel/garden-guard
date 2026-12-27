@@ -49,13 +49,13 @@ import { patchInto } from './patch.js';
 import { elementsOf } from './traits.js';
 import { NEWS, freshNews, newsHtml } from './changelog.js';
 import { waitToday, playState, playedToday, nextStep, classOpen as classOpenNow } from './today.js';
-import { openReview, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
+import { openReview, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, openDunGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
 import { dungeonHubHtml, onDungeonClick, heroImg } from './dungeon.js';
 import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF } from './monsters.js';
 import { THEMES } from './dgcore.js';
 const MOB_ARCH = { walk: '普通', tough: '皮厚', fast: '跑得快', fly: '会飞' };
 import { PLANT_ART, TOP_BG, slice3, poseHtml, moodHtml } from './art.js';
-import { canCamera, envName, isTest, isDev, isMini, openMotionLab } from './platform.js';
+import { canCamera, envName, isTest, isDev, isMini, openMotionLab, query } from './platform.js';
 import './wake.js';
 import { confetti, burst, floatText, flash, centerOf } from './fx.js';
 
@@ -1545,7 +1545,7 @@ export function fmtAmount(n) {
 // 12-24 改成游戏大厅：一屏六张海报（每个游戏一张，谁也不套着谁），点进去是它自己的一页，左上角返回大厅
 let sportSec = ''; // '' 大厅 | adv 冒险 | dg 地下城 | chess 棋局
 let advWorld = null;
-const LB_CLS = { battle: 'lb-battle', adv: 'lb-adv', raid: 'lb-raid', dig: 'lb-dig', tale: 'lb-tale', evo: 'lb-evo', dg: 'lb-dg', chess: 'lb-chess' }; // 类名要写全，小程序转样式时才认得
+const LB_CLS = { battle: 'lb-battle', adv: 'lb-adv', raid: 'lb-raid', dig: 'lb-dig', tale: 'lb-tale', evo: 'lb-evo', dun: 'lb-dun', dg: 'lb-dg', chess: 'lb-chess' }; // 类名要写全，小程序转样式时才认得
 // 海报 /sprites/lobby/<名字>.webp，scripts/ship-lobby.py 切；商店大厅也用这种海报
 export const posterHtml = (cls, src, attrs, name, sub, tag = '', more = '') => `<button class="lb-c ${cls}" ${attrs}><img class="lb-bg" data-fill="cover" src="/sprites/${src}.webp" alt="" draggable="false">${more}<i class="lb-sh"></i><span class="lb-t"><b>${name}</b><small>${sub}</small></span>${tag ? `<em class="lb-tag">${tag}</em>` : ''}</button>`;
 // 大厅里有哪些游戏：加新游戏就在这里加一行（名字 key、海报、打开它的属性、标题、一句话）；张数、谁大谁小都是现排的，别写死
@@ -1557,7 +1557,8 @@ const LOBBY = [
   ['dg', 'lobby/dg', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
   ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
   ['tale', 'tale/poster', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
-  ['evo', 'evo/poster', 'data-evo="1"', '小芽大进化', '打得越多，变得越厉害'],
+  ['evo', 'evo/poster_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
+  ...(NO_SYNC || isDev ? [['dun', 'dun/poster', 'data-dun="1"', '新地下城（试玩）', '迷雾森林·林间小道']] : []), // 只在测试版有
 ];
 // 排队：今天能玩、还没玩的 → 能玩的 → 还差一步的 → 今天玩完的（变淡）。最前面那张最大（2.33）
 export function lobbyOrder(d) {
@@ -3791,6 +3792,7 @@ $('#view').addEventListener('click', async (e) => {
   else if (b.dataset.sportsec) go('sport', b.dataset.sportsec);
   else if (b.dataset.dig) { sfx.tap(); openDigGame(render); }
   else if (b.dataset.tale) { sfx.tap(); openTaleGame(render); }
+  else if (b.dataset.dun) { sfx.tap(); openDunGame(render, { from: b }); }
   else if (b.dataset.evo) { sfx.tap(); openEvoGame(render); }
   else if (b.dataset.raid) { sfx.tap(); openRaidGame(render, b); }
   else if (b.dataset.openworld) openWorld(b.dataset.openworld);
@@ -3869,6 +3871,7 @@ setTimeout(coopWatch, 3000);
 narrow.addEventListener('change', () => { if (S.profile() && tab === 'home') render(); });
 wide.addEventListener('change', () => { if (S.profile() && (picking() || (tab === 'sport' && advWorld))) render(); });
 render(); document.getElementById('boot')?.remove(); setTimeout(warmLoad, 1200);
+if (isTest && query('dun')) openDunGame(render, { dun: query('dun'), diff: +query('diff') || 0, room: (+query('room') || 1) - 1, cls: query('cls') || '' }); // 直接打开新地下城：?nosync&dun=1 到镇上，加 cls=gun 换枪手（mage 术士）；dun=f3&diff=1&room=6 直接打那一处的第 6 间
 // 浏览器要求有一次点击后才能放声音：第一次点屏幕时加载音效
 document.addEventListener('pointerdown', () => preloadSound(), { once: true });
 S.onSync(() => firstConnect());

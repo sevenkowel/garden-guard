@@ -37,7 +37,7 @@ function key(d) {
 }
 // 花园行动、青青世界、木剑、进化：几个大游戏合用的门票，规则和 learn/raid-base.js 的 ticketOf 一样（test-today.mjs 会对）
 export function tickets(d) {
-  const used = d.lessons.filter((l) => l.raid && l.day === d.day && !l.free).length + d.events.filter((e) => ['dig:go', 'tale:go', 'evo:go'].includes(e.key) && e.day === d.day).length;
+  const used = d.lessons.filter((l) => l.raid && l.day === d.day && !l.free).length + d.events.filter((e) => ['dig:go', 'tale:go', 'evo:go', 'dn:go'].includes(e.key) && e.day === d.day).length;
   const need = [[d.todayEarnings.length > 0, 'pencil', '还差 1 个任务', 'tasks:today'], [d.gateOpen, 'pencil', '还差作业写完', 'tasks:study'],
     [d.lessons.some((l) => l.day === d.day && !l.raid && !l.review && !l.side && !l.sprint && (l.correct || 0) >= LESSON.pass), 'book', '还差课堂一组', 'study']];
   const open = d.testAll || isDev ? 99 : need.filter((x) => x[0]).length;
@@ -56,7 +56,7 @@ function big(d, save) {
 export function playState(k, d = S.derive()) {
   if (k === 'battle') return battle(d);
   if (k === 'dg' || k === 'chess') return key(d);
-  if (k === 'raid' || k === 'evo') return big(d);
+  if (k === 'raid' || k === 'evo' || k === 'dun') return big(d);
   if (k === 'dig' || k === 'tale') return big(d, k);
   return { ...PLAY, left: 99, text: '能玩' }; // 冒险：动起来就能玩，不限局
 }
@@ -67,6 +67,7 @@ export function playedToday(k, d = S.derive()) {
   if (k === 'raid') return d.lessons.some((l) => l.raid && l.day === d.day);
   if (k === 'dg') return d.dg.runsToday > 0;
   if (k === 'chess') return d.chess.today > 0;
+  if (k === 'dun') return d.events.some((e) => e.key === 'dn:go' && e.day === d.day);
   return d.events.some((e) => e.key === `${k}:go` && e.day === d.day);
 }
 
