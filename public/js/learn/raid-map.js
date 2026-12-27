@@ -78,6 +78,7 @@ export const BOX = {
   // 12-25 随机探索：空地和奇遇给的箱子（raid-spots.js）
   find: { name: '藏着的宝箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open.webp`, w: 54, n: [2, 2], q: [0, 14, 40, 34, 11, 1] },
   basket: { name: '野餐篮', img: '/sprites/battle/fx_picnic_basket.webp', open: '/sprites/battle/fx_picnic_basket.webp', w: 48, n: [2, 2], q: [46, 36, 14, 4, 0, 0] },
+  watch: { name: '守夜宝箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open.webp`, w: 56, n: [3, 3], q: [0, 12, 38, 35, 13, 2] }, // 守住一夜给的（raid-camp.js）
   sack: { name: '背包怪的包', img: `${IC}task_bag.webp`, open: `${IC}task_bag.webp`, w: 44, n: [3, 3], q: [0, 26, 40, 27, 6.5, 0.5] },
   star: { name: '流星石', img: '/sprites/raid/star_rock.webp', open: '/sprites/raid/star_rock.webp', w: 64, n: [2, 2], q: [0, 0, 28, 50, 20, 2] },
   body: { name: '战利品袋', img: '/sprites/skins/fx_delta_drop.webp', open: '/sprites/skins/fx_delta_drop.webp', w: 34, n: [1, 1], q: [46, 34, 15, 4, 1, 0] },
