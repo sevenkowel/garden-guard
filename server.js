@@ -686,6 +686,7 @@ async function handle(req, res) {
   if (url.pathname.startsWith('/api/paper/')) {
     let out;
     try { out = await PAPER.handle(req.method, url.pathname.slice(11), { raw: (limit) => readBody(req, { raw: true, limit }), json: async () => JSON.parse(await readBody(req, { limit: 64 * 1024 })), query: url.searchParams }); } catch (err) { out = [400, { ok: false, error: err.message === '数据太大' ? '照片太大了' : '请求不对' }]; }
+    if (url.pathname === '/api/paper/state') out[1].locked = !!KEY_DIGEST; // 忘了家长密码时用：能走到这里又带着密钥，就是输对了；没设密钥的家没法这样验
     return send(res, ...out);
   }
 

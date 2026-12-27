@@ -514,3 +514,5 @@ export function snapUrl(dataUrl) {
   while (snapFiles.length > 3) { try { fs.unlinkSync(snapFiles.shift()); } catch (e) { /* 已经没了 */ } }
   return file;
 }
+// 把一段文字放进剪贴板（家长中心「复制成文字」）
+export function copyText(text) { return new Promise((ok) => wx.setClipboardData({ data: text, success: () => ok(true), fail: () => ok(false) })); }

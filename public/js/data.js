@@ -520,11 +520,22 @@ export const DEFAULT_SETTINGS = {
   familyNight: 5, // 家庭游戏夜：0=周日 … 6=周六，-1=不设
   zombieCapCut: 10, // 草坪上每只没赶走的僵尸，让当天能换的游戏时间少几分钟（0 = 不减）
   zombieCutMax: 20, // 因为僵尸，每天最多少换几分钟（不管来了几只）
-  zombieBlockShop: true, // 草坪上有没赶走的僵尸时，商店里的奖励、皮肤、心愿都不能兑换（阳光照常攒）
+  zombieBlockShop: true, // 不用了（2.33：僵尸不再锁商店，家长中心也没有这个开关）。键留着，老数据要能读
   taskSun: {}, // 家长自定义：{ taskKey: 阳光 }
-  teamGoal: 0, // 兄弟合力目标：每周全家一起完成几个任务（0 = 按孩子数，每人 TEAM_GOAL.perKid 个）
+  teamGoal: 0, // 兄弟合力目标：每周全家一起完成几件，任务、课堂过关一组都算一件（0 = 按孩子数，每人 TEAM_GOAL.perKid 件）
+  // App 里每天玩多久（12-28）：和上面「阳光换游戏时间」分开算；只管整屏游戏（PLAYS），课堂、任务、日常运动不算
+  appCapOn: true, appCap: 40, appCapRest: 90, // 上学的日子、周末和休息日各几分钟
+  gameSun: 100, // 游戏里发的阳光按百分之几给（0～200）
+  rankOff: false, // 这个孩子不参加排行榜
+  playOff: {}, // 关掉的玩法：{ 玩法: true }，名单是 PLAYS
+  miniSet: {}, // 小游戏屋单独开、关过的：{ 游戏: true / false }，没写的就是开着（默认全摆出来）
   pinHash: null,
 };
+// 整屏游戏的名单（12-28）：计时、每天上限、玩法开关都用它。加新的整屏游戏：这里加一行，进游戏前过一下 playtime.js 的 enter()
+export const PLAYS = [
+  { key: 'battle', name: '每日对战', pic: 'lobby/battle' }, { key: 'dig', name: '青青世界', pic: 'lobby/dig' }, { key: 'adventure', name: '冒险', pic: 'lobby/adv' }, { key: 'raid', name: '花园行动', pic: 'lobby/raid' },
+  { key: 'dungeon', name: '地下城', pic: 'lobby/dg' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' },
+];
 
 export const STARTER_GIFT = 20;
 export const GIFT_DAILY = 5; // 每天最多送出几颗种子
@@ -652,7 +663,8 @@ export const GAME_PLANT = Object.fromEntries(GAME_PLANTS.map((g) => [g.key, g]))
 export const GP_SHARD = { every: 10, n: 5 }; // 拿到这个游戏的第 1 株以后，每多过 10 关送它 5 个碎片
 export const HIDDEN = new Set(HIDDEN_PLANTS.map((h) => h.key));
 // 可以给每个孩子单独设置的项（年龄不同，规则可以不同）
-export const KID_FIELDS = ['rate', 'dailyCap', 'preGateCap', 'hwEarlyHour', 'hwEarlySun', 'moneyRate', 'moneyWeekCap', 'piggyRate', 'piggyCap', 'bankOn', 'bankDay', 'bankDayCap', 'bank3', 'bank7', 'bank14', 'bankMax', 'mathClass', 'studyAt', 'penaltyCap', 'zombieCapCut', 'zombieCutMax', 'zombieBlockShop', 'enabledTasks', 'taskSun'];
+export const KID_FIELDS = ['rate', 'dailyCap', 'preGateCap', 'hwEarlyHour', 'hwEarlySun', 'moneyRate', 'moneyWeekCap', 'piggyRate', 'piggyCap', 'bankOn', 'bankDay', 'bankDayCap', 'bank3', 'bank7', 'bank14', 'bankMax', 'mathClass', 'studyAt', 'penaltyCap', 'zombieCapCut', 'zombieCutMax', 'enabledTasks', 'taskSun', 'appCapOn', 'appCap', 'appCapRest', 'gameSun', 'rankOff', 'playOff', 'miniSet'];
+export const MAP_FIELDS = ['taskSun', 'enabledTasks', 'playOff', 'miniSet']; // 这几项是一张表，孩子单独调的只盖住动过的那几格
 export const PLAN_BONUS = 10;
 export const PLAN_SIZE = 3;
 

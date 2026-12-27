@@ -50,8 +50,8 @@ process.env.ARK_BASE = `http://127.0.0.1:${srv.address().port}`; process.env.ARK
 console.warn = () => {}; console.log = () => {};
 
 // ---------- 服务器接口 ----------
-const dir = path.join(os.tmpdir(), 'gg-paper-test'); fs.mkdirSync(dir, { recursive: true }); const before = fs.readdirSync(dir).length;
-const api = createRequire(import.meta.url)(`${D}paper-ai.js`)({ dataDir: dir, root: dir });
+const dir = path.join(os.tmpdir(), 'gg-paper-test'); fs.mkdirSync(dir, { recursive: true }); const before = (fs.rmSync(path.join(dir, 'day.json'), { force: true }), fs.readdirSync(dir).length);
+const api = createRequire(import.meta.url)(`${D}paper-ai.js`)({ dataDir: dir, root: dir, dayFile: path.join(dir, 'day.json') });
 const img = (buf) => api.handle('POST', 'img', { raw: async () => buf });
 const read = (body) => api.handle('POST', 'read', { json: async () => body });
 const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]); const units = [{ id: '4a4', name: '三位数乘两位数' }];
@@ -74,13 +74,16 @@ ok(r?.items[1].askOk === false && !r.items[1].sure, '原题答案对不上要标
 ok(r?.items[1].unit === '', '单元编号不认识的清空');
 ok(j.cost > 0, '算出花了多少');
 ok((await read({ imgs: [a.id], units }))[0] === 400, '认完的照片要丢掉');
-ok(fs.readdirSync(dir).length === before, '照片不能写到硬盘上');
+ok(fs.readdirSync(dir).filter((x) => x !== 'day.json').length === before, '照片不能写到硬盘上');
+{ const s = (await api.handle('GET', 'state', {}))[1]; ok(s.left === 19 && s.max === 20 && s.month === 1 && s.yuan > 0, `次数和本月累计 ${JSON.stringify(s)}`); const again = createRequire(import.meta.url)(`${D}paper-ai.js`)({ dataDir: dir, root: dir, dayFile: path.join(dir, 'day.json') }); const s2 = (await again.handle('GET', 'state', {}))[1]; ok(s2.month === 1 && s2.left === 19 && s2.yuan === s.yuan, '服务重启以后，本月累计还在'); }
 ok(early >= 1 && early <= 2, `一开始不能一下子全发出去（第一个还没回就发了 ${early} 个）`);
 const once = async () => { const [, x] = await img(jpg); const [, y] = await img(jpg); return wait((await read({ imgs: [x.id], head: y.id, units }))[1].job); };
 burst = 7; const j3 = await once(); ok(j3.state === 'ok' && j3.result.items.length === 3 && burst === 0, `被拦了几次，自己等一等能认完（${j3.error || '成了'}）`);
 for (const [code, word] of [['ModelNotOpen', '开通'], ['SetLimitExceeded', '安心体验'], ['QuotaExceeded', '额度'], ['AccountOverdueError', '欠费']]) { fail = code; const c0 = calls; const x = await once(); ok(x.state === 'err' && x.error.includes(word) && calls - c0 <= 3, `${code} 要说清楚，也别一直试（${x.error}，试了 ${calls - c0} 次）`); }
 fail = 'ServerOverloaded'; { const x = await once(); ok(x.state === 'err' && x.error.includes('过几分钟'), `一直忙要说清楚（${x.error}）`); } fail = '';
 { const left = (await api.handle('GET', 'state', {}))[1].left; fail = 'ServerOverloaded'; await once(); fail = ''; ok((await api.handle('GET', 'state', {}))[1].left === left, '没认成的不算次数'); }
+{ // 旧的次数文件没有本月那几格，也能接着用
+  const f = path.join(dir, 'old.json'); fs.writeFileSync(f, JSON.stringify({ d: new Date().toDateString(), n: 4 })); const o = createRequire(import.meta.url)(`${D}paper-ai.js`)({ dataDir: dir, root: dir, dayFile: f }); const s = (await o.handle('GET', 'state', {}))[1]; ok(s.left === 16 && s.month === 0 && s.yuan === 0, '旧的次数文件接着用'); fs.rmSync(f); }
 let last;
 for (let i = 0; i < 25; i++) { const [, x] = await img(jpg); last = await read({ imgs: [x.id], units }); if (last[1].job) await wait(last[1].job); }
 ok(last[0] === 429, '每天有次数上限'); srv.close();
