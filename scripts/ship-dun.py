@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""新地下城的图（12-27）：python3 -W ignore scripts/ship-dun.py [fig|key|fx|scene …]，不写就全做（约 20 秒）
+"""新地下城的图（12-27）：python3 -W ignore scripts/ship-dun.py [fig|sword|key|fx|scene|red|orange|plain …]，不写就全做（约 20 秒）
 从 art-inbox/2026-12-27-dgstep1（人、怪、大王）和 dgstep2（场景、按键、掉落）切成 public/sprites/dun/*.webp，零件位置和关节写进 public/js/dun/parts.js（别手改）。
 关节坐标就是原图里的像素，看着接头量的；k 是这一件照标准像该缩多少；怪的原图朝左，切的时候翻成朝右，程序里一律按朝右算。
 原图不在仓库里：默认找这个目录的 art-inbox，也可以用环境变量 DUN_ART 指"""
@@ -81,18 +81,36 @@ def pack(got, name, W=1000, q=90):  # 一排排摆进一张大图
         at[n] = (x, y); x += p.width + 10; h = max(h, p.height)
     S = Image.new('RGBA', (W, y + h)); [S.alpha_composite(got[n][0], at[n]) for n in got]; S.save(f'{OUT}{name}.webp', quality=q, method=6); print(name, S.size, os.path.getsize(f'{OUT}{name}.webp') // 1024, 'KB')
     return {n: [*at[n], *got[n][0].size, *got[n][1]] for n in got}
-def figs():
+# 三个主角的身材（12-27，用户：没脖子、腿缩着）：照标准像，头小一点、腿长一截；脖子的转轴往下挪，头就抬起来露出脖子。{件: (宽几倍, 高几倍, 转轴往下挪几成)}
+TALL = {**{f'head{i}': (.88, .88, .2) for i in ('', 2, 3, 4, 5, 6)}, 'thigh': (1.04, 1.26, 0), 'calf': (1.04, 1.26, 0), 'scarf': (.9, .78, -.32), 'tail': (.92, .92, 0)}
+def tall(got):
+    for n, (zx, zy, dn) in TALL.items():
+        if n not in got: continue
+        p, P = got[n]; p = p.resize((round(p.width * zx), round(p.height * zy)), Image.LANCZOS); P = [round(v * (zy if i % 2 else zx), 1) for i, v in enumerate(P)]; P[1] = round(P[1] + p.height * dn, 1); got[n] = (p, P)
+    return got
+# 剑客的腿（12-27，用户：腿太细，不协调）：上粗下细，顺着骨头往两边撑。{件: (关节上头宽几倍, 下头宽几倍)}
+LEG = {'thigh': (1.46, 1.3), 'calf': (1.36, 1.16), 'foot': (1.12, 1.12)}
+def thick(got):
+    for n, (z0, z1) in LEG.items():
+        p, P = got[n]; a = np.array(p).astype(float); a[..., :3] *= a[..., 3:] / 255; h, w = a.shape[:2]; m = int(w * .3) + 2; W = w + m * 2; X = np.arange(W) - m; out = np.zeros((h, W, 4))
+        for y in range(h):
+            u = min(1, max(0, (y - P[1]) / (P[3] - P[1]))); cx = P[0] + (P[2] - P[0]) * u if n != 'foot' else P[0]; z = z0 + (z1 - z0) * u; q = cx + (X - cx) / z
+            for k in range(4): out[y, :, k] = np.interp(q, np.arange(w), a[y, :, k], left=0, right=0)
+        out[..., :3] = np.where(out[..., 3:] > 0, out[..., :3] * 255 / np.maximum(out[..., 3:], 1), 0); got[n] = (Image.fromarray(np.clip(out, 0, 255).astype('uint8')), [round(v + (0 if i % 2 else m), 1) for i, v in enumerate(P)])
+        if n == 'foot': got[n][1][2] = round(P[0] + (P[2] - P[0]) * z0 + m, 1)
+    return got
+def figs(only=None):
     o = {}
     for f, S in FIG.items():
+        if only and f != only: continue
         got = {}
         for n, (sheet, r, pts, k, *more) in S['parts'].items(): got[n] = piece(load(sheet), r, pts, k * S['fig'], S['mir'], **(more[0] if more else {}))
+        if f == 'sword': thick(tall(got))
         o[f] = pack(got, f, 1100 if f in ('sword', 'boss') else 760)
     return {'FIG': o}
 # 关键姿势：框、站的地方（两脚中间的地面，跳起来的写身子底下）、放大多少（和零件人一样高）
 KEY = {
- 'swordkey': (0, .40, [('sword_key1', (8, 487, 553, 475), (330, 948), 2.5), ('sword_key1', (563, 153, 523, 801), (850, 938), 2.3), ('sword_key1', (974, 53, 543, 753), (1330, 900), 2.3), ('sword_key2', (4, 331, 323, 336), (170, 662), 3.3), ('sword_key2', (305, 393, 598, 266), (470, 655), 3.3), ('sword_key2', (756, 288, 408, 391), (1050, 672), 3.2), ('sword_key2', (1191, 294, 477, 382), (1365, 670), 3.2),
-  ('sword_key3', (5, 400, 491, 400), (272, 793), 2.85), ('sword_key3', (507, 228, 548, 571), (760, 793), 2.75), ('sword_key3', (1002, 371, 515, 428), (1350, 793), 2.85)]),
- 'bosskey': (1, 1.05, [('boss_key', (14, 20, 592, 854), (260, 868), 1.52), ('boss_key', (511, 256, 591, 608), (800, 858), 1.52), ('boss_key', (1094, 206, 563, 672), (1390, 872), 1.52)])}
+}  # 剑客不用整张的（12-27）；大王的大动作在 ship-dunboss.py
 def keys():
     o = {}
     for f, (mir, fig, l) in KEY.items(): o[f] = pack({str(i): piece(load(s), r, [pt], fig * k, mir, one=1) for i, (s, r, pt, k) in enumerate(l)}, f, 1500)
@@ -126,7 +144,7 @@ def fx():
     for n, s, r, rows, m in FX2:
         im = load(s, A2)
         if im: ys = rowcut(im, rows); strip(n, im, ys[r], ys[r + 1], gaps(im, 4, ys[r], ys[r + 1]), m, 300)
-    for n, m, h in (('burst', 'c', 330), ('pillar', 'b', 420), ('ice', 'b', 380), ('evil', 'c', 340), ('rage', 'b', 380)):
+    for n, m, h in (('burst', 'c', 330), ('pillar', 'b', 420), ('ice', 'b', 380), ('rage', 'b', 380)):
         im = load('fx_' + n, A3)
         if im and n == 'ice':  # 第二根冰的尖伸进第三格：按一块一块的中心分格，先挪开再切
             xs = [0, *gaps(im, 4, int(im.height * .8), im.height), im.width]; a = np.array(im); lab, k = nd.label(a[..., 3] > 14, np.ones((3, 3))); ob = nd.find_objects(lab); T = Image.new('RGBA', (im.width * 4, im.height))
@@ -157,9 +175,45 @@ def grid(im, c, r):  # 几行几列的图，一件件抠出来
     return out
 def fitin(p, s): z = s / max(p.size); q = p.resize((round(p.width * z), round(p.height * z)), Image.LANCZOS); S = Image.new('RGBA', (s, s)); S.alpha_composite(q, ((s - q.width) // 2, (s - q.height) // 2)); return S
 def calm(im, b, s): return IE.Brightness(IE.Color(im).enhance(s)).enhance(b)  # 背景退后一点，人才跳得出来
+def red():
+    """双刀（12-27，照血气那种深红）：刀光、横扫、身上的气都从现成的换色，不另外出图"""
+    for a0, b0 in (('fx_slash', 'fx_rslash'), ('fx_spin', 'fx_rspin'), ('fx_rage', 'fx_raura')):
+        a = np.array(Image.open(f'{OUT}{a0}.webp').convert('RGBA')).astype(float); r, g, b = (a[..., i].copy() for i in range(3))
+        v = np.clip((r * .3 + g * .5 + b * .2) / 255, 0, 1)
+        for k, q in enumerate(([36, 112, 196, 246, 255], [0, 2, 10, 44, 190], [12, 20, 38, 66, 190])): a[..., k] = np.interp(v, [0, .28, .52, .78, 1], q)
+        sv(Image.fromarray(a.astype('uint8')), b0)
+
+def orange():
+    """大王转圈的刀光（12-27）：和怪的刀光 fx_slash2 一样的橙红，别和剑客的蓝光混"""
+    a = np.array(Image.open(f'{OUT}fx_spin.webp').convert('RGBA')).astype(float); r, g, b = (a[..., i].copy() for i in range(3)); a[..., 0] = np.maximum(r, b); a[..., 1] = r * .75 + g * .15; a[..., 2] = r * .9; sv(Image.fromarray(a.astype('uint8')), 'fx_spin2')
+
+def plain():
+    """普攻用的（12-27，用户定：刚开始就是普通的黄铜子弹，开了技能才有特效）：黄铜子弹、小光球、淡白的刀风。每张只有一格"""
+    from PIL import ImageDraw as ID, ImageFilter as IF
+    K = 4; W, H0 = 150 * K, 40 * K; cy = H0 // 2
+    def tail(x0, x1, half, col, top):  # 后面拖的一小道，越远越淡
+        a = np.zeros((H0, W, 4), 'uint8'); X = np.arange(W); u = np.clip((X - x0) / (x1 - x0), 0, 1) * (X <= x1); y = np.abs(np.arange(H0) - cy)[:, None]; a[..., :3] = col; a[..., 3] = np.clip(1 - y / np.maximum(half * u, .01), 0, 1) * u ** 1.6 * top; return Image.fromarray(a)
+    S = tail(6 * K, 104 * K, 5 * K, (255, 236, 190), 120)
+    x0, x1, r = 92 * K, 144 * K, 9 * K; nose = [(x1 - 22 * K + i * K * 22 / 20, r * (1 - (i / 20) ** 2.2)) for i in range(21)]
+    pts = lambda g: [(x0 - g, cy - r - g)] + [(x + g * (i / 20), cy - h - g * .9) for i, (x, h) in enumerate(nose)] + [(x + g * (i / 20), cy + h + g * .9) for i, (x, h) in reversed(list(enumerate(nose)))] + [(x0 - g, cy + r + g)]
+    ID.Draw(S).polygon(pts(1.7 * K), fill=(74, 40, 12, 255)); m = Image.new('L', S.size, 0); ID.Draw(m).polygon(pts(0), fill=255)
+    v = np.clip((np.arange(H0) - (cy - r)) / (2 * r), 0, 1); a = np.zeros((H0, W, 4), 'uint8'); a[..., 3] = 255
+    for k, (case, tip) in enumerate((([176, 255, 232, 188, 118], [150, 246, 206, 150, 92]), ([120, 240, 178, 126, 70], [78, 190, 122, 78, 42]), ([40, 176, 74, 40, 20], [40, 150, 70, 38, 20]))):
+        a[:, :, k] = np.interp(v, [0, .26, .5, .78, 1], case)[:, None]; a[:, x1 - 24 * K:, k] = np.interp(v, [0, .26, .5, .78, 1], tip)[:, None]
+    S.paste(Image.fromarray(a), (0, 0), m); d = ID.Draw(S); d.line([(x1 - 24 * K, cy - r), (x1 - 24 * K, cy + r)], fill=(96, 54, 18, 255), width=int(1.4 * K)); d.line([(x0 + 6 * K, cy - r), (x0 + 6 * K, cy + r)], fill=(120, 74, 24, 255), width=int(1.4 * K))
+    sv(S.resize((W // 2, H0 // 2), Image.LANCZOS), 'fx_brass', 92)
+    S = tail(20 * K, 122 * K, 11 * K, (206, 190, 246), 170); X, Y = np.meshgrid(np.arange(W), np.arange(H0)); q = np.hypot(X - 124 * K, Y - cy) / (14 * K); a = np.zeros((H0, W, 4), 'uint8')
+    for k, c in enumerate(([255, 246, 206, 150, 110], [255, 240, 186, 116, 78], [255, 255, 246, 214, 176])): a[..., k] = np.interp(q, [0, .35, .65, .9, 1], c)
+    a[..., 3] = np.clip((1 - q) * 9, 0, 1) * 255; S.alpha_composite(Image.fromarray(a)); sv(S.resize((W // 2, H0 // 2), Image.LANCZOS), 'fx_mote', 92)
+    for a0, b0 in (('fx_slash', 'fx_swish'), ('fx_spin', 'fx_swirl'), ('fx_thrust', 'fx_poke')):  # 只要最细的那一格，蓝的洗成淡白
+        im = Image.open(f'{OUT}{a0}.webp').convert('RGBA'); a = np.array(im.crop((0, 0, im.width // 4, im.height))).astype(float); v = np.clip((a[..., 0] * .3 + a[..., 1] * .5 + a[..., 2] * .2) / 255, 0, 1)
+        for k, q in enumerate(([150, 206, 255], [164, 216, 255], [182, 228, 255])): a[..., k] = np.interp(v, [0, .5, 1], q)
+        a[..., 3] *= np.interp(v, [0, .3, .8], [.25, .6, .95]); sv(Image.fromarray(a.astype('uint8')), b0)
+
 def scene():
     o = {}
     a = np.array(Image.open(f'{OUT}fx_slash.webp').convert('RGBA')).astype(float); r, g = a[..., 0].copy(), a[..., 1].copy(); b = a[..., 2].copy(); a[..., 0] = np.maximum(r, b); a[..., 1] = r * .75 + g * .15; a[..., 2] = r * .9; sv(Image.fromarray(a.astype('uint8')), 'fx_slash2'); v = np.clip((r * .3 + g * .5 + b * .2) / 255, 0, 1); [a.__setitem__((..., k), np.interp(v, [0, .3, .5, .72, 1], q)) for k, q in enumerate(([52, 120, 226, 255, 255], [8, 24, 120, 214, 252], [96, 190, 90, 70, 225]))]; sv(Image.fromarray(a.astype('uint8')), 'fx_slash3')  # 怪的刀光是橙红的，和自己的分开
+    red(); orange(); plain()
     im = load('ult_full', A3)
     if im: im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 14 else 0).getbbox()); sv(im.resize((1300, round(im.height * 1300 / im.width)), Image.LANCZOS), 'ult_full', 86)
     for n, w in (('bg_far', 1400), ('bg_cave_far', 1400), ('bg_boss', 1680), ('boss_card', 1280), ('poster', 1280)):
@@ -186,5 +240,7 @@ def scene():
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); f = R + 'public/js/dun/parts.js'; old = json.loads(open(f, encoding='utf8').read().split('ART = ')[1].rstrip().rstrip(';')) if os.path.exists(f) else {}
     todo = sys.argv[1:] or ['fig', 'key', 'fx', 'scene']
-    for n in todo: r = {'fig': figs, 'key': keys, 'fx': fx, 'scene': scene}[n](); old.update(r or {})
-    open(f, 'w', encoding='utf8').write('// 自动生成（scripts/ship-dun.py），别手改。每件：在大图里的 x y 宽 高，再接着是关节点（一对一对，离这件左上角多远）\nexport const ART = ' + json.dumps(old, separators=(',', ':')) + ';\n')
+    for n in todo: r = {'fig': figs, 'sword': lambda: figs('sword'), 'key': keys, 'fx': fx, 'scene': scene, 'red': red, 'orange': orange, 'plain': plain}[n]() or {}; r = {**r, 'FIG': {**old.get('FIG', {}), **r['FIG']}} if 'FIG' in r else r; old.update(r)  # 别的脚本切的人和怪留着
+    for n in ('fx_slash', 'fx_slash3', 'fx_draw', 'fx_end', 'fx_fall', 'fx_pillar', 'fx_wave'):  # 12-27 剑客特效重做后不用了；重切别的时带出来的也删掉
+        if os.path.exists(f'{OUT}{n}.webp'): os.remove(f'{OUT}{n}.webp')
+    if not set(todo) <= {'red', 'orange', 'plain'}: open(f, 'w', encoding='utf8').write('// 自动生成（scripts/ship-dun.py、ship-dunall.py、ship-duncls.py），别手改。每件：在大图里的 x y 宽 高，再接着是关节点（一对一对，离这件左上角多远）\nexport const ART = {' + ',\n'.join(json.dumps(k) + ':' + json.dumps(v, separators=(',', ':')) for k, v in old.items()) + '};\n')

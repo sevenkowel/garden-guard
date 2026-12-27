@@ -16,7 +16,7 @@ if (bad.length) { console.error(`✗ 有不能公开的内容，没有发：\n${
 const cp = (f, dir) => { fs.mkdirSync(`${OUT}/${dir}`, { recursive: true }); fs.copyFileSync(`${W}/${dir}/${f}`, `${OUT}/${dir}/${f}`); };
 const shots = new Set([...D.pages, ...D.adv].map((p) => p.f).filter(Boolean)); for (const m of data.matchAll(/@SH@([^"\\]+)/g)) shots.add(decodeURIComponent(m[1]));
 for (const f of shots) cp(f, 'shots'); for (const c of D.cards) cp(c.f, 'cards');
-const clips = new Set(D.plants.flatMap((p) => [p.atk?.id, p.ult?.clip?.id]).filter(Boolean)); for (const c of clips) cp(`${c}.webp`, 'clips');
+const clips = new Set(D.plants.flatMap((p) => [p.atk?.id, p.ult?.clip?.id]).filter(Boolean)); for (const f of fs.readdirSync(`${W}/clips`).filter((x) => /^dun_.*\.webp$/.test(x))) clips.add(f.slice(0, -5)); for (const c of clips) cp(`${c}.webp`, 'clips');
 for (const a of D.app) fs.copyFileSync(`${ROOT}/public/${a.p}`, `${OUT}/${a.p}`);
 html = html.replaceAll('../../', './').replace('src="data.js"', `src="data.js?v=${Date.now().toString(36)}"`); fs.writeFileSync(`${OUT}/index.html`, html); fs.writeFileSync(`${OUT}/data.js`, data); fs.writeFileSync(`${OUT}/robots.txt`, 'User-agent: *\nDisallow: /\n');
 console.log(`截图 ${shots.size}，卡片 ${D.cards.length}，动效 ${clips.size}，名字查了 ${names.size} 个`);
