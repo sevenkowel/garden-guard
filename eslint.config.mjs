@@ -22,7 +22,7 @@ const rules = {
 const wx = on(['wx', 'App', 'Page', 'Component', 'getApp', 'getCurrentPages', 'require', 'module', 'exports', 'console', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'globalThis', 'performance' /* 有的手机没有，用之前都先 typeof 过 */]);
 
 export default [
-  { ignores: ['**/node_modules/**', 'dist/**', 'miniprogram/web/**', 'miniprogram/*/lib/**', 'public/vendor/**', 'public/_mock/**', 'scripts/mini-test/**', 'scripts/archive/**', 'data/**', 'cloud-backups/**', 'art-inbox/**', 'docs/**'] },
+  { ignores: ['**/node_modules/**', 'dist/**', '.claude/**' /* AI 工具自己建的临时文件夹 */, 'miniprogram/web/**', 'miniprogram/*/lib/**', 'public/vendor/**', 'public/_mock/**', 'scripts/mini-test/**', 'scripts/archive/**', 'data/**', 'cloud-backups/**', 'art-inbox/**', 'docs/**'] },
   { linterOptions: { reportUnusedDisableDirectives: 'off' }, languageOptions: { ecmaVersion: 'latest', sourceType: 'module' }, rules },
   // 网页版
   { files: ['public/js/**/*.js'], languageOptions: { globals: { ...globals.browser, wx: 'readonly' /* 只用来认「现在是不是在小程序里」，都先 typeof 过 */ } } },
