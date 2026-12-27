@@ -1,0 +1,24 @@
+# 花园保卫战 · systemd 服务：开机自动启动，崩溃自动重启
+[Unit]
+Description=Garden Guard family habit game
+After=network.target
+
+[Service]
+Type=simple
+User=gardenguard
+Group=gardenguard
+EnvironmentFile=/etc/garden-guard.env
+WorkingDirectory=/opt/garden-guard
+ExecStart=/usr/local/bin/node /opt/garden-guard/server.js
+Restart=always
+RestartSec=3
+
+# 安全加固：程序只能写自己的数据目录
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/garden-guard
+
+[Install]
+WantedBy=multi-user.target

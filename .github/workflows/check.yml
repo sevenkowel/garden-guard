@@ -1,0 +1,52 @@
+# 自动检查（12-26）：每次往 PR 里推代码、合并进 main 都会跑，有一项红的就不能合并、不能发布。流程见 docs/发布流程.md
+name: check
+run-name: 自动检查 · ${{ github.event.pull_request.title || github.event.head_commit.message }}
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+# 用北京时间，和孩子的手机一样：不然北京 0 点到 8 点之间「今天」差一天，开战说明会弹出来挡住对战，自测白白不过（12-27）
+env:
+  TZ: Asia/Shanghai
+# 同一个 PR 又推了新的，前一次就不用跑完了（免费的时间有限）
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    name: 快检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: scripts/mini-test/package-lock.json }
+      - run: npm ci --prefix scripts/mini-test
+      - run: ./scripts/check.sh
+  ui:
+    name: 界面检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - run: CHROME="$(command -v google-chrome)" node scripts/check-ui.mjs
+  play:
+    name: 试玩 ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [alone, play, boss, battle, adv, pages]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: scripts/mini-test/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk ffmpeg
+      - run: npm ci --prefix scripts/mini-test
+      - run: node scripts/test-play.mjs ${{ matrix.group }}

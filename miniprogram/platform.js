@@ -1,0 +1,382 @@
+// 平台层（小程序版）：和 public/js/platform.js 接口一样，用 wx.* 实现
+// 核心代码 core/store.js、core/art.js 只通过这里和微信打交道
+
+// 开发者工具里连本机测试服务器（garden-guard-miniapp 目录运行 PORT=8788 node server.js），开发时不碰孩子的真实数据；
+// 手机上（体验版）连正式服务器
+const IN_DEVTOOLS = (() => {
+  try { if (wx.getDeviceInfo && wx.getDeviceInfo().platform === 'devtools') return true; } catch (e) { /* 老基础库没有 */ }
+  try { return wx.getSystemInfoSync().platform === 'devtools'; } catch (e) { return false; }
+})();
+const BASE = IN_DEVTOOLS ? 'http://localhost:8788' : 'https://mylearing.site';
+
+import { bigGet, bigSet } from './bigstore.js';
+import { NEXT } from './next-list.js';
+
+const ENV = (() => { try { return wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) { return ''; } })();
+export function query() { return null; }
+// 手机上的开发版（2026-12-07）= 测试模式：数据单独存一份在手机上，不和服务器同步，和体验版、家里的真实数据隔开
+// （第一次打开时从家里拷一份当起点，设置里能重新拷；开发者工具连本机测试服务器，不算测试模式）
+export const isTest = ENV === 'develop' && !IN_DEVTOOLS;
+// 开发环境（开发者工具、手机开发版）：每日对战不限局数，方便反复测
+export const isDev = ENV === 'develop';
+export const apiBase = BASE;
+
+// 一个键最多 1MB：大的字符串（全家的记录）拆成几段存，见 bigstore.js
+export function storageGet(key) { return bigGet(key); }
+export function storageSet(key, val) { return bigSet(key, val); }
+
+// 小程序只有一个窗口，不需要
+export function onStorageChange() {}
+
+export function deviceKind() { return '小程序'; }
+
+// 和网页版一样返回 { status, ok, body, header(name) }
+export function request(path, { method = 'GET', headers = {}, body, timeout = 8000 } = {}) {
+  return new Promise((resolve, reject) => {
+    wx.request({
+      url: BASE + path,
+      method,
+      header: headers,
+      data: body,
+      timeout,
+      dataType: 'text',
+      responseType: 'text',
+      success(res) {
+        let data = {};
+        try { data = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {}); } catch (e) { data = {}; }
+        const h = res.header || {};
+        const header = (n) => h[n] ?? h[n.toLowerCase()] ?? null;
+        resolve({ status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 300, body: data, header });
+      },
+      fail(err) { reject(new Error(err.errMsg || '网络不通')); },
+    });
+  });
+}
+
+export function onResume(fn) {
+  wx.onAppShow(() => fn());
+  wx.onNetworkStatusChange((r) => { if (r.isConnected) fn(); });
+}
+
+export async function persistStorage() { return true; }
+
+// SVG 字符串 → <image> 能用的地址（植物、勋章图案直接复用网页版画法）
+// 小程序里不能用摄像头识别动作（MediaPipe 跑不了），只给手动计数
+// 是不是在小程序里（画布是原生层：弹层打开时画布不显示，要拿截图垫在后面）
+export const isMini = true;
+// 设置里显示是哪一版（开发版 / 体验版 / 正式版），方便看手机上跑的是不是最新的
+// 现在量一个元素在屏幕上的位置：量不到、0.3 秒还没回来就给 null
+export const rectNow = (el) => new Promise((ok) => {
+  if (!el || el._ri === undefined) { ok(null); return; } setTimeout(() => ok(null), 300);
+  try { wx.createSelectorQuery().select(`#n${el._ri}`).boundingClientRect().exec((r) => ok((r && r[0]) || null)); } catch { ok(null); }
+});
+// 微信胶囊按钮和状态栏的位置（花园行动横屏整屏，要躲开）：{ top, bottom, left, right, bar 状态栏多高 }
+export function capsule() {
+  let bar = 44; let r = null;
+  try { bar = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).statusBarHeight || 0; r = wx.getMenuButtonBoundingClientRect(); } catch (e) { /* 拿不到就用估计值 */ }
+  return r && r.height && r.left > 0 ? { top: r.top, bottom: r.top + r.height, left: r.left, right: r.right, bar } : { top: bar + 6, bottom: bar + 38, left: 280, right: 380, bar };
+}
+// 真横屏（12-26 用户定）：同一页里把手机转成横屏（web.wxml 的 page-orientation），状态栏没了，胶囊在横屏的右上角。返回转成了没有，转不了的手机以后不再试
+//   land.hold：横着的时候，后面的页面仍按竖屏的尺寸算（bom.js、web.js 都不更新），转回来一点不变；land.sy：转回来要滚到哪
+export const land = { hold: false, no: false, sy: 0, size: null, n: 0 };
+const winNow = () => (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync());
+export function setLand(on) {
+  const pg = camHub.page; if (!pg || (on ? land.no : !land.hold)) return Promise.resolve(false);
+  if (on && !land.hold) { land.sy = pg.scrollTop || 0; land.hold = true; } land.size = null; const n = ++land.n; const t0 = Date.now();
+  const turned = () => [land.size, winNow()].some((s) => s && (s.windowWidth > s.windowHeight) === on);
+  return new Promise((ok) => {
+    const end = (yes) => {
+      if (n !== land.n) { ok(false); return; }
+      if (on && !yes) { land.no = true; pg.setData({ ori: 'portrait' }); }
+      if (!on || !yes) { land.hold = false; wx.pageScrollTo({ scrollTop: land.sy, duration: 0 }); }
+      setTimeout(() => pg.measure(() => ok(yes)), 40);
+    };
+    const look = () => { if (n !== land.n || Date.now() - t0 > 1500) end(false); else if (turned()) end(true); else setTimeout(look, 30); };
+    pg.setData({ ori: on ? 'landscape' : 'portrait' }); setTimeout(look, 30);
+  });
+}
+// 横屏时两边要让开的：胶囊按钮、刘海（挖孔）。刚转过去时胶囊的位置可能还是竖屏的，对不上就估一个
+export function landEdges(w) {
+  let c = null; let s = null; try { c = wx.getMenuButtonBoundingClientRect(); s = winNow().safeArea; } catch (e) { /* 用估计值 */ }
+  if (!c || !c.height || c.left < w / 2 || c.right > w) c = { left: w - 111, right: w - 24, bottom: 40 };
+  const ok = s && s.right - s.left > s.bottom - s.top; const l = ok ? s.left : 44; const r = ok ? Math.max(0, w - s.right) : 0; // 苹果两边留一样宽，其实只有左边有刘海
+  return { l, r: l > 0 && Math.abs(l - r) < 3 ? 0 : r, left: c.left, right: c.right, bottom: c.bottom };
+}
+export const envName = (() => {
+  if (isTest) return '开发版 · 测试数据（只在这台手机上）';
+  return { develop: '开发版', trial: '体验版', release: '正式版' }[ENV] || '';
+})();
+// 摄像头识别动作（2026-12-23 起冒险、日常运动能用）：微信自带的人体识别，只有手机、平板有；开发者工具、电脑版微信认不了人
+const PLAT = (() => { try { return ((wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()).platform || '').toLowerCase(); } catch (e) { return ''; } })();
+export const canCamera = !!PLAT && !/devtools|windows|mac/.test(PLAT); // 微信版本太低、手机不支持的，打开时 engine.js 会说清楚
+// 手动计数（12-24 用户要求去掉）：手机上没有了，只在开发者工具里留着，不然没法试玩
+export const canManual = /devtools/.test(PLAT);
+// <camera> 单独放在 pages/web/web.wxml 末尾（一页只能有一个，跟着树重画会重装）：谁在用（learn/motion/cam.js）、放哪儿，都从这里过
+export const camHub = {
+  page: null, user: null, now: null,
+  use(u) { this.user = u; },
+  show(v) { this.now = v; if (this.page) this.page.setData({ camv: v }); },
+  canvas(fn) { wx.createSelectorQuery().select('#camsk').fields({ node: true }).exec((r) => fn(r && r[0] && r[0].node)); },
+};
+// 动作识别试验页（12-23，只在开发版的设置里有入口）：微信自带的人体识别数得准不准，准了再把 canCamera 打开
+export const openMotionLab = ENV === 'develop' ? () => wx.navigateTo({ url: '/learn/motion/motion', fail: (e) => wx.showToast({ title: `打不开：${e.errMsg}`, icon: 'none' }) }) : null;
+// 青青世界（12-26）：真 3D 挖墙，单独一页、单独一个分包 dig；o 是 learn/dig-gate.js 给的进度、局数
+export const openDig = (o) => { getApp().dig = o; wx.navigateTo({ url: '/dig/game/game', fail: (e) => wx.showToast({ title: `打不开：${e.errMsg}`, icon: 'none' }) }); };
+
+export function svgSrc(svg) {
+  if (!/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  const bytes = [];
+  for (const ch of svg) {
+    let c = ch.codePointAt(0);
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+    else if (c < 0x10000) bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return 'data:image/svg+xml;base64,' + wx.arrayBufferToBase64(new Uint8Array(bytes).buffer);
+}
+
+// 家庭密钥（网页版 store.js 存在这个键里）：小程序没有 cookie，访问服务器上的文件要带上它
+export function familyKeyHeader() {
+  const k = storageGet('garden-guard-family-key');
+  return k ? { 'X-Family-Key': k } : {};
+}
+
+// SVG 写成本地文件，页面里只传一个短路径（不把几十 KB 的 base64 塞进 setData）
+// 文件名是按内容算的，所以以前打开时写过的还能用：启动时看一眼文件夹里有哪些，有的就不再写（以前每次打开都把图标重写一遍）
+const svgWritten = new Set();
+try {
+  const names = wx.getFileSystemManager().readdirSync(wx.env.USER_DATA_PATH).filter((f) => f.startsWith('svg-') && f.endsWith('.svg'));
+  // 攒太多了（换过很多版）：清掉重来
+  if (names.length > 3000) { for (const f of names) { try { wx.getFileSystemManager().unlinkSync(`${wx.env.USER_DATA_PATH}/${f}`); } catch (e) { /* 删不掉就留着 */ } } }
+  else for (const f of names) svgWritten.add(f.slice(4, -4));
+} catch (e) { /* 列不出来就照旧每个都写 */ }
+export const svgStat = { n: 0, ms: 0, bytes: 0 }; // 这次打开写了几个 SVG 文件、花了几毫秒（性能记录用）
+export function svgFile(svg, key) {
+  if (!/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  const file = `${wx.env.USER_DATA_PATH}/svg-${key}.svg`;
+  if (svgWritten.has(key)) return file;
+  try {
+    const t0 = Date.now();
+    wx.getFileSystemManager().writeFileSync(file, svg, 'utf8');
+    svgStat.n++; svgStat.ms += Date.now() - t0; svgStat.bytes += svg.length;
+    svgWritten.add(key);
+    return file;
+  } catch (e) {
+    return svgSrc(svg); // 写文件失败（空间满了等）就退回 base64
+  }
+}
+
+// 服务器上的图片 → <image> 能用的地址
+// · /sprites/ 下的通用美术（植物、图标、僵尸……）是公开的：
+//   第一次见到的图直接用网络地址（多张并行加载），同时在后台存一份到手机上；下次打开小程序就用手机上的文件，立刻显示。
+//   同一次打开里，一张图用哪个地址定下来就不再换（换地址会让已经显示的图重新加载、闪一下）。
+//   美术换了图：服务器的素材版本号（/sprites/_v.json）变了，就拿一次每张图的指纹清单（/sprites/_m.json），只扔掉指纹变了的图（12-15 起；以前版本号一变全部重下）
+//   网络地址都带上 ?v=版本号：微信自己也有 HTTP 缓存，不带版本号的话「重新下载」可能拿到的还是缓存里的旧图，
+//   而且会被当成新版本存下来、一直不换（12-12 发 2.0.22 时觉醒图就这样卡在旧图）。存下来的文件记的是下载时地址里的版本号
+// · 家长上传的图片（/img/，按内容起名、永远不变）要带密钥：下载到本地文件长期留着，下次打开直接用
+const remote = new Map();
+const fs = wx.getFileSystemManager();
+const keyOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h.toString(36) + s.length.toString(36); };
+
+// 2.0.23 起换了目录和存储键（sp2）：以前存的有一部分是旧图冒充新版本的，全部作废重新下载一次；旧目录后台删掉
+const SP_DIR = `${wx.env.USER_DATA_PATH}/sp2`;
+const SP_KEY = 'garden-guard-sprite-cache2';
+setTimeout(() => {
+  try { wx.removeStorageSync('garden-guard-sprite-cache'); } catch (e) { /* 没有就算了 */ }
+  try { fs.rmdirSync(`${wx.env.USER_DATA_PATH}/sp`, true); } catch (e) { /* 没有就算了 */ }
+}, 5000);
+// files：图片路径 → '版本号:指纹'（还没对过清单的只有版本号）；v：现在用的版本号；有效 = 记的版本号等于 v
+const spIndex = (() => { const x = storageGet(SP_KEY); return x && typeof x === 'object' && x.files ? x : { v: '', files: {} }; })();
+const spChoice = new Map(); // 这次打开里每张图定下来的地址
+let spSaveTimer = 0;
+const spSave = () => { clearTimeout(spSaveTimer); spSaveTimer = setTimeout(() => storageSet(SP_KEY, spIndex), 1500); };
+try { fs.mkdirSync(SP_DIR, true); } catch (e) { /* 已经有了 */ }
+const spFile = (rel) => `${SP_DIR}/${rel.replace(/[^\w.-]/g, '_')}`;
+const spOk = (rel) => { const x = spIndex.files[rel]; return !!x && (x.split(':')[0] === spIndex.v || !spIndex.v); };
+const spBare = () => Object.keys(spIndex.files).some((k) => !spIndex.files[k].includes(':'));
+// 对清单：指纹没变的改记成新版本号，变了的、删了的扔掉；没指纹的只有版本号和清单一样才留（就是这一版下的）
+let spMan = null;
+function spApply(m) {
+  spMan = m;
+  const fl = spIndex.files;
+  for (const rel of Object.keys(fl)) {
+    const [tv, th] = fl[rel].split(':');
+    const h = m.f[rel];
+    if (h && (th ? th === h : tv === m.v)) fl[rel] = `${m.v}:${h}`;
+    else { delete fl[rel]; if (!h) { try { fs.unlinkSync(spFile(rel)); } catch (e) { /* 没有就算了 */ } } } // 变了的不删文件（这次打开里可能正显示着），下次下载直接覆盖
+  }
+  spIndex.v = m.v; spSave();
+}
+let spManT = 0;
+function spFetchMan() {
+  wx.request({ url: `${BASE}/sprites/_m.json`, dataType: 'json', success: (r) => { const m = r.statusCode === 200 && r.data; if (m && m.v && m.f) spApply(m); } });
+}
+// 问一下服务器现在的素材版本：变了（或者有还没对过清单的图）就拿清单来对（这次打开里已经显示的不动）
+wx.request({
+  url: `${BASE}/sprites/_v.json`, dataType: 'json',
+  success: (r) => { const v = r.statusCode === 200 && r.data && r.data.v; if (v && (v !== spIndex.v || spBare())) spFetchMan(); },
+});
+// 后台下载排队（最多同时 3 张，别和页面上正在显示的图抢网速）
+const spQueue = [];
+let spBusy = 0;
+function spPump() {
+  while (spBusy < 3 && spQueue.length) {
+    const { url, rel, file, ver } = spQueue.shift();
+    spBusy++;
+    wx.downloadFile({
+      url, filePath: file,
+      success: (r) => { if (r.statusCode === 200) { spIndex.files[rel] = spMan && ver === spMan.v && spMan.f[rel] ? `${ver}:${spMan.f[rel]}` : ver || '?'; spSave(); } },
+      // 这一批下完了还有没指纹的：过一会儿拿清单补上（不然下次换版本时会被当成旧图扔掉）
+      complete: () => { spBusy--; spPump(); if (!spBusy && !spQueue.length && spBare()) { clearTimeout(spManT); spManT = setTimeout(spFetchMan, 20000); } },
+    });
+  }
+}
+const spVerUrl = (url, ver) => (ver ? `${url.split('?')[0]}?v=${ver}` : url);
+function spriteSrc(url) {
+  const got = spChoice.get(url);
+  if (got) return got;
+  let rel = url.slice(url.indexOf('/sprites/') + 9).split('?')[0]; const key = url;
+  if (isTest && NEXT.has(rel)) { url = url.replace('/sprites/', '/sprites/_next/'); rel = `_next/${rel}`; } // 开发版：还没发布的同名新图放在旁边，不盖掉体验版正在用的
+  const file = spFile(rel);
+  let src = url;
+  if (spOk(rel)) {
+    try { fs.accessSync(file); src = file; } catch (e) { delete spIndex.files[rel]; }
+  }
+  if (src === url) {
+    const v = spIndex.v;
+    src = spVerUrl(url, v);
+    spQueue.push({ url: src, rel, file, ver: v });
+    setTimeout(spPump, 800);
+  }
+  spChoice.set(key, src);
+  return src;
+}
+
+// 游戏字体（站酷快乐体）：小程序里用拆好的两个小包（scripts/font-subset.py），不再每次打开都下 872KB 的整套字体
+// · 界面包（约 176KB，界面上所有的字）先加载；扩展包（约 276KB，其余常用字，家长写的任务名、昵称）晚一点再加载
+// · 第一次从网络加载，同时存到手机上；以后直接从手机读，转成 data URL 交给 loadFontFace，不用等网络
+//   字体文件放在 /sprites/fonts/ 下，跟着素材版本号走：换了字体，下次打开会重新下载
+export function loadGameFonts() {
+  const load = (family, rel) => {
+    const url = `${BASE}/sprites/${rel}`;
+    const file = spFile(rel);
+    let source = '';
+    if (spOk(rel)) {
+      try { source = `url("data:font/woff2;base64,${fs.readFileSync(file, 'base64')}")`; } catch (e) { delete spIndex.files[rel]; }
+    }
+    if (!source) {
+      source = `url("${spVerUrl(url, spIndex.v)}")`;
+      spQueue.push({ url: spVerUrl(url, spIndex.v), rel, file, ver: spIndex.v });
+      setTimeout(spPump, 3000);
+    }
+    try { wx.loadFontFace({ family, source, global: true, scopes: ['webview', 'native'], fail: () => {} }); } catch (e) { /* 加载不了就用系统字体 */ }
+  };
+  load('GG Kuaile', 'fonts/kuaile-ui.woff2');
+  setTimeout(() => load('GG Kuaile Ext', 'fonts/kuaile-ext.woff2'), 2500);
+}
+
+export function remoteImage(url, onReady) {
+  if (url.includes('/sprites/')) return spriteSrc(url);
+  const hit = remote.get(url);
+  if (hit && hit.path) return hit.path;
+  if (hit) return '';
+  // 以前存过的（上传图片按内容起名，内容不会变，存下来就一直能用）
+  const ext = (url.match(/\.(png|webp|jpe?g|gif)(?:$|\?)/i) || [, 'img'])[1];
+  const file = /\/img\//.test(url) ? `${wx.env.USER_DATA_PATH}/img-${keyOf(url)}.${ext}` : '';
+  if (file) {
+    try { fs.accessSync(file); remote.set(url, { path: file }); return file; } catch (e) { /* 还没存过 */ }
+  }
+  remote.set(url, { path: '' });
+  wx.downloadFile({
+    url, header: familyKeyHeader(), ...(file ? { filePath: file } : {}),
+    success: (r) => {
+      if (r.statusCode !== 200) { remote.delete(url); if (file) { try { fs.unlinkSync(file); } catch (e) { /* 没写成 */ } } return; }
+      remote.set(url, { path: file || r.tempFilePath });
+      onReady();
+    },
+    fail: () => { remote.delete(url); }, // 下次重画时再试
+  });
+  return '';
+}
+
+// 放一段语音（课堂英语单词、句子的读音，2026-12-02）：音频文件在服务器 /sprites/voice/ 下；同一时间只放一段
+// 先用 downloadFile 下到手机上再放（和图片走同一个合法域名；直接给网络地址，有的手机放不出来），下过的记住临时路径
+// 每次新建一个播放器（旧的销毁）；苹果手机静音键开着也要能听到；放不出来弹一句原因（方便排查）
+let voice = null; let voiceOpt = false;
+const voiceFiles = new Map();
+const voiceFail = (msg) => { try { wx.showToast({ title: `读音放不出来：${String(msg || '').slice(0, 30)}`, icon: 'none', duration: 2500 }); } catch (e) { /* */ } };
+function playLocal(path) {
+  try {
+    if (!voiceOpt && wx.setInnerAudioOption) { voiceOpt = true; wx.setInnerAudioOption({ obeyMuteSwitch: false, mixWithOther: true, fail: () => {} }); }
+    if (voice) { try { voice.destroy(); } catch (e) { /* 已经没了 */ } }
+    const v = wx.createInnerAudioContext();
+    voice = v;
+    v.onError((err) => voiceFail(err && (err.errMsg || err.errCode)));
+    v.src = path;
+    v.play();
+  } catch (e) { voiceFail(e && e.message); }
+}
+// 一串读音接着放（2026-12-08 中文读题）：先全部下到手机上，再一段接一段放；新的一串打断旧的
+let seqId = 0;
+const fetchVoice = (url) => new Promise((ok) => {
+  const full = /^https?:/.test(url) ? url : BASE + url;
+  const hit = voiceFiles.get(full);
+  if (hit) { ok(hit); return; }
+  wx.downloadFile({ url: full, success: (r) => { if (r.statusCode === 200 && r.tempFilePath) { voiceFiles.set(full, r.tempFilePath); ok(r.tempFilePath); } else ok(null); }, fail: () => ok(null) });
+});
+// 先下到手机上，用到时马上能放（运动时的语音提醒 learn/camsay.js）
+export function preloadVoice(urls) { urls.forEach(fetchVoice); }
+// quiet：台词（learn/lines.js）放不出来就算了，不弹提示
+export function playVoiceSeq(urls, quiet = false) {
+  const my = ++seqId;
+  Promise.all(urls.map(fetchVoice)).then((paths) => {
+    if (my !== seqId) return;
+    const list = paths.filter(Boolean);
+    if (!list.length) { if (!quiet) voiceFail('没下载到'); return; }
+    const next = () => {
+      if (my !== seqId || !list.length) return;
+      try {
+        if (!voiceOpt && wx.setInnerAudioOption) { voiceOpt = true; wx.setInnerAudioOption({ obeyMuteSwitch: false, mixWithOther: true, fail: () => {} }); }
+        if (voice) { try { voice.destroy(); } catch (e) { /* */ } }
+        const v = wx.createInnerAudioContext();
+        voice = v;
+        v.onEnded(next);
+        v.onError(() => next());
+        v.src = list.shift();
+        v.play();
+      } catch (e) { /* */ }
+    };
+    next();
+  });
+}
+// 小程序没有自带朗读
+export function speakText() { return false; }
+export const canSpeak = () => false;
+export function playVoice(url) {
+  seqId++;
+  const full = /^https?:/.test(url) ? url : BASE + url;
+  const hit = voiceFiles.get(full);
+  if (hit) { playLocal(hit); return; }
+  wx.downloadFile({
+    url: full,
+    success: (r) => { if (r.statusCode === 200 && r.tempFilePath) { voiceFiles.set(full, r.tempFilePath); playLocal(r.tempFilePath); } else voiceFail(`下载 ${r.statusCode}`); },
+    fail: (e) => voiceFail(e && e.errMsg),
+  });
+}
+
+// 对战选卡时垫在后面的战场截图（2026-12-12 夜，性能）：以前把整张图的 data: 地址（100～270KB）塞进 setData 传给页面，
+// 现在写成本机临时文件只传路径。文件名每次换（同名的图片组件会用旧的缓存），只留最近 3 张；上次打开剩下的第一次用时清掉
+const snapFiles = [];
+let snapN = 0;
+export function snapUrl(dataUrl) {
+  const i = dataUrl.indexOf(',');
+  if (i < 0 || !dataUrl.startsWith('data:image/')) return dataUrl;
+  const dir = wx.env.USER_DATA_PATH;
+  if (!snapN) { try { for (const f of fs.readdirSync(dir)) if (f.startsWith('snap-')) fs.unlinkSync(`${dir}/${f}`); } catch (e) { /* 清不掉就算了 */ } }
+  const file = `${dir}/snap-${++snapN}.${dataUrl.startsWith('data:image/png') ? 'png' : 'jpg'}`;
+  try { fs.writeFileSync(file, dataUrl.slice(i + 1), 'base64'); } catch (e) { return dataUrl; }
+  snapFiles.push(file);
+  while (snapFiles.length > 3) { try { fs.unlinkSync(snapFiles.shift()); } catch (e) { /* 已经没了 */ } }
+  return file;
+}

@@ -1,0 +1,114 @@
+// 平台层（网页版）：核心代码（store.js / art.js）只通过这里碰浏览器
+// 小程序里有一份同样接口的 miniprogram/platform.js，用 wx.* 实现
+
+const params = new URLSearchParams(location.search);
+
+// 地址带 ?xxx 的参数（?nosync 测试模式、?tod= 预览时段）
+export function query(name) {
+  return params.get(name);
+}
+export const isTest = params.has('nosync');
+// 开发环境：每日对战不限局数（网页版就是测试模式；小程序里还包括开发者工具）
+export const isDev = isTest;
+
+// 服务器地址：网页版和网站同源，直接用相对路径
+export const apiBase = '';
+
+export function storageGet(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+export function storageSet(key, val) {
+  try { localStorage.setItem(key, val); return true; } catch { return false; }
+}
+
+// 同一台设备上另一个窗口改了存储
+export function onStorageChange(key, fn) {
+  window.addEventListener('storage', (e) => { if (e.key === key && e.newValue) fn(e.newValue); });
+}
+
+// 能不能开摄像头识别动作
+// 是不是在小程序里（画布是原生层：弹层打开时画布不显示，要拿截图垫在后面）
+export const isMini = false;
+export const rectNow = async (el) => el?.getBoundingClientRect?.() || null; // 现在量元素在屏幕上的位置（小程序里要问页面，所以是异步的）
+export const capsule = () => null; // 小程序右上角胶囊按钮和状态栏的位置（整屏游戏要躲开）；网页版没有
+export const landEdges = () => null; // 真横屏时要让开的边（只有小程序有）
+export const setLand = async () => false; // 把手机真的转成横屏（只有小程序能，花园行动用）；网页版不转
+export const envName = '网页版'; // 设置里显示：网页版 / 小程序开发版 / 体验版 / 正式版
+export const canCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+export const canManual = true; // 能不能自己点按钮计数（小程序 12-24 起去掉了，都用摄像头数）
+
+export const openMotionLab = null; // 动作识别试验页只有小程序开发版有
+export const openDig = (o) => import('./dig/web.js').then((m) => m.openWeb(o)); // 青青世界：网页版盖一层，小程序单独开一页
+
+export function deviceKind() {
+  return /Android|iPad|Tablet|Mobile/i.test(navigator.userAgent) ? '平板' : '电脑';
+}
+
+// 发请求，返回 { status, ok, body, header(name) }；body 已经按 JSON 解析（解析不了是 {}）
+export async function request(path, { method = 'GET', headers = {}, body, timeout = 8000 } = {}) {
+  const res = await fetch(apiBase + path, { method, headers, body, signal: AbortSignal.timeout(timeout) });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, ok: res.ok, body: data, header: (n) => res.headers.get(n) };
+}
+
+// 网络恢复、回到前台时
+export function onResume(fn) {
+  window.addEventListener('online', fn);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fn(); });
+}
+
+export async function persistStorage() {
+  try { return await navigator.storage?.persist?.(); } catch { return false; }
+}
+
+// 放一段语音（课堂英语单词、句子的读音，2026-12-02）：同一时间只放一段，新的打断旧的
+let voiceEl = null;
+export function playVoice(url) {
+  try {
+    seqId++; window.speechSynthesis?.cancel();
+    if (!voiceEl) voiceEl = new Audio();
+    voiceEl.onended = null;
+    voiceEl.pause();
+    voiceEl.src = url;
+    voiceEl.currentTime = 0;
+    const p = voiceEl.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) { /* 放不出来就算了 */ }
+}
+// 先下好，用到时马上能放（运动时的语音提醒 learn/camsay.js）
+export function preloadVoice(urls) { for (const u of urls) fetch(u).catch(() => {}); }
+// 一串读音接着放（2026-12-08 中文读题：文字段 + 数字拼起来）；新的一串打断旧的
+let seqId = 0;
+export function playVoiceSeq(urls) {
+  const my = ++seqId;
+  try { window.speechSynthesis?.cancel(); } catch (e) { /* */ }
+  const list = urls.slice();
+  // 先把后面几段都预读上，接得紧一点
+  for (const u of list.slice(1)) { try { const a = new Audio(); a.preload = 'auto'; a.src = u; } catch (e) { /* */ } }
+  const next = () => {
+    if (my !== seqId || !list.length) return;
+    try {
+      if (!voiceEl) voiceEl = new Audio();
+      voiceEl.onended = next;
+      voiceEl.pause(); voiceEl.src = list.shift(); voiceEl.currentTime = 0;
+      const p = voiceEl.play(); if (p && p.catch) p.catch(() => {});
+    } catch (e) { /* */ }
+  };
+  next();
+}
+// 浏览器自带的朗读（没有录好的读音时网页版用）；读不了返回 false
+export function speakText(text, lang = 'zh-CN') {
+  try {
+    const ss = window.speechSynthesis;
+    if (!ss || typeof SpeechSynthesisUtterance === 'undefined') return false;
+    ++seqId; if (voiceEl) voiceEl.pause();
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = 0.9;
+    ss.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+export const canSpeak = () => typeof window !== 'undefined' && !!window.speechSynthesis;
+
+// 对战选卡时垫的战场截图：网页版直接用 data: 地址（小程序里写成临时文件，见 miniprogram/platform.js）
+export function snapUrl(dataUrl) { return dataUrl; }

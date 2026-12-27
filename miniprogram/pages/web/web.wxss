@@ -1,0 +1,127 @@
+@import "../../web/web.wxss";
+
+/* 启动画面：代码还在加载、第一屏还没画出来时先显示；样子和加载页一样（web.wxss 的 .ld，来自 public/styles.css） */
+.ld-pli { width: 100%; height: 100%; }
+.ld { z-index: 1200; }
+
+/* ---------- 自己画的导航栏（app.json: navigationStyle custom） ----------
+   --nav-h 整条高度（含状态栏）、--nav-top / --nav-bar 微信胶囊按钮的上边和高度、--nav-right 给胶囊让出的宽度；
+   都由 dom/bom.js 的 calcNav 算好放在最外层。页面内容整体往下让出 --nav-h。 */
+.t-html { padding-top: var(--nav-h); }
+.t-html .t-body { min-height: calc(100vh - var(--nav-h)); }
+.navbar { position: fixed; left: 0; top: 0; right: 0; height: var(--nav-h); box-sizing: border-box; z-index: 20; background: linear-gradient(var(--wood-light), var(--wood)); border-bottom: 4px solid var(--wood-dark); box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
+.navbar { background: #a8683a; border-bottom: 0; }
+.nb { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.t-html .id-topbar .tp-bg { display: none; }
+/* 页面底图 #page-bg 是 body 里 z-index:-1 的图：网页版 body 的底色画在整个画布上不挡它，小程序里 body 只是个普通节点，它的底色会盖住图，所以去掉（page 本身还有同色的底兜底） */
+.t-html .t-body { background: none; }
+.navbar-title { position: absolute; left: 0; right: 0; top: var(--nav-top); height: var(--nav-bar); line-height: var(--nav-bar); text-align: center; color: #fff; font-size: 17px; font-weight: 700; }
+
+/* 顶栏放进导航栏那一行：和胶囊按钮一样高，等级那行不显示（档案里有） */
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar { position: fixed; left: 0; right: 0; top: var(--nav-top); height: var(--nav-bar); box-sizing: border-box; z-index: 21; padding: 0 var(--nav-right) 0 10px; align-items: center; gap: 6px; background: none; border: 0; box-shadow: none; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .who { gap: 6px; height: var(--nav-bar); align-items: center; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .who .avatar { width: var(--nav-bar); height: var(--nav-bar); box-sizing: border-box; border-width: 2px; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 0; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .who .avatar .t-svg { width: 24px !important; height: auto !important; margin: 0 !important; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .who.can-switch .avatar::after { right: -4px; bottom: -4px; width: 13px; height: 13px; font-size: 9px; border-width: 1px; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .who .name { font-size: 15px; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .who .lv, .t-html .id-topbar.id-topbar.id-topbar.id-topbar .lvbar { display: none; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .sunbox { height: var(--nav-bar); box-sizing: border-box; gap: 3px; padding: 0 11px 0 4px; font-size: 17px; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .sb-slot .p3l, .t-html .id-topbar.id-topbar.id-topbar.id-topbar .sb-slot .p3r { width: calc(var(--nav-bar) / 2); }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .sb-slot .p3m { left: calc(var(--nav-bar) / 2 - 1px); width: calc(100% - var(--nav-bar) + 2px); }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .sunbox { align-items: center; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .sunbox .t-svg { width: 20px !important; height: 20px !important; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .icon-btn { width: var(--nav-bar); height: var(--nav-bar); min-height: 0; box-sizing: border-box; padding: 0; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .icon-btn { display: flex; align-items: center; justify-content: center; }
+.t-html .id-topbar.id-topbar.id-topbar.id-topbar .icon-btn .ui-ic { width: 20px !important; height: 20px !important; }
+
+/* 贴着屏幕顶的东西都让到导航栏下面 */
+.t-html .id-storage-warn.id-storage-warn.id-storage-warn.id-storage-warn { top: var(--nav-h); }
+.t-html .id-toast-root.id-toast-root.id-toast-root.id-toast-root { top: calc(var(--nav-h) + 12px); }
+.t-html .id-view.id-view.id-view.id-view.sub-mode .sub-top { top: calc(var(--nav-h) + 6px); }
+.t-html .coop-banner { top: calc(var(--nav-h) + 8px); }
+.t-html .arena { top: var(--nav-h); }
+.t-html .rd-arena { top: 0; z-index: 70; } /* 花园行动（12-22）横屏整屏玩：盖住顶栏；转过来以后微信胶囊在左上角，界面自己躲开（raid-ui.js 的 TL） */
+.t-html .pl-arena { z-index: 110; } /* 小游戏是从「小游戏屋」那一页（弹出页，100）里开的，要盖在它上面，不然开了也看不见 */
+.t-html .modal-bg { padding-top: calc(var(--nav-h) + 8px); }
+.t-html .modal { max-height: calc(100vh - var(--nav-h) - 24px - env(safe-area-inset-bottom)); }
+.t-html .modal.pc-sheet { height: calc(100vh - var(--nav-h) - 24px); max-height: none; }
+.t-html .picker { min-height: calc(100vh - var(--nav-h)); }
+.t-html .home-grid .lawn-wrap { max-width: calc((100vh - var(--nav-h) - 230px) * 1.55 + 28px); }
+.t-html .rm.rm { top: calc(var(--nav-h) - 4px); } /* 收藏屋铺满 */
+.t-html .hm-scene { --hm-top: var(--nav-h); } /* 首页整屏花园（12-13）：小程序的顶栏在导航栏里，画从导航栏下面开始 */
+.t-html .wm.land .wm-path { height: clamp(280px, calc(100vh - var(--nav-h) - 400px), 520px); }
+@media (min-width: 641px) { .t-html .id-timer-chip.id-timer-chip.id-timer-chip.id-timer-chip { top: calc(var(--nav-h) + 12px); } }
+@media (max-width: 640px) {
+  .t-html .modal-bg:has(.pc-sheet) { padding: var(--nav-h) 0 0; }
+  .t-html .modal.pc-sheet { height: calc(100vh - var(--nav-h)); }
+}
+
+/* 整屏子页面（家庭榜、今天的菜地、月历……）、家长中心、冒险关卡页：
+   它们自己的标题行放进导航栏那一行（返回 / 标题在左，右边让给微信胶囊），不再上下两条 */
+.t-html .modal-bg.cp-bg, .t-html .modal-bg.pc-bg { padding: 0; }
+.t-html .modal-bg.cp-bg .modal.cp-page { height: 100vh; max-height: none; }
+.t-html .cp-page .cp-top { display: flex; align-items: center; gap: 8px; height: var(--nav-h); box-sizing: border-box; padding: var(--nav-top) var(--nav-right) calc(var(--nav-h) - var(--nav-top) - var(--nav-bar)) 10px; }
+.t-html .cp-page .cp-back { height: var(--nav-bar); min-height: 0; padding: 0 12px 0 8px; font-size: 15px; display: flex; align-items: center; }
+.t-html .cp-page .cp-name { flex: 1; min-width: 0; max-width: none; font-size: 17px; }
+/* 植物详情页的舞台：小程序顶上的导航更高，舞台矮一点，下面的内容才放得下 */
+.t-html .cp-page .cp-body.pd { --sh: max(39.5vh, calc(100vh - 540px)); }
+@media (max-height: 700px) { .t-html .cp-page .cp-body.pd { --sh: 29vh; } }
+
+.t-html .modal-bg.pc-bg .modal.pc-sheet { height: 100vh; max-height: none; border: 0; border-radius: 0; }
+.t-html .pc-sheet .pc-top { height: var(--nav-h); box-sizing: border-box; padding: var(--nav-top) var(--nav-right) calc(var(--nav-h) - var(--nav-top) - var(--nav-bar)) 12px; }
+.t-html .pc-sheet .pc-kidbtn { min-height: 0; height: var(--nav-bar); }
+
+.t-html .id-view.id-view.id-view.id-view.sub-mode .sub-top { position: fixed; top: 0; left: 0; right: 0; z-index: 22; display: flex; align-items: center; gap: 8px; height: var(--nav-h); box-sizing: border-box; margin: 0; border-radius: 0; box-shadow: none; padding: var(--nav-top) var(--nav-right) calc(var(--nav-h) - var(--nav-top) - var(--nav-bar)) 10px; }
+.t-html .id-view.id-view.id-view.id-view.sub-mode .sub-top { background: #a0633a; } /* 木板图还没到时别露出后面的小程序标题 */
+.t-html .id-view.id-view.id-view.id-view.sub-mode { padding-top: 12px; } /* 返回栏固定在上面，第一张卡别贴着它 */
+.t-html .id-view.id-view.id-view.id-view.sub-mode .sub-back { height: var(--nav-bar); min-height: 0; display: flex; align-items: center; }
+.t-html .id-view.id-view.id-view.id-view.sub-mode .sub-top > .t-b { flex: 1; min-width: 0; font-size: 17px; }
+/* 地下城战斗画面（2.0）：顶栏让出微信胶囊，逃跑按钮放在胶囊左边 */
+.t-html .dgf .dgf-top { height: var(--nav-h); box-sizing: border-box; padding: var(--nav-top) var(--nav-right) calc(var(--nav-h) - var(--nav-top) - var(--nav-bar)) 12px; }
+/* 花园棋局（2.0）：顶栏让出微信胶囊。一行放不下：胶囊那一行放「离开」+ 回合 + 血，金币 / 人口 / 胜挪到第二行 */
+.t-html .chs .chs-top { height: auto; flex-wrap: wrap; row-gap: 6px; box-sizing: border-box; padding: var(--nav-top) var(--nav-right) 8px 12px; }
+.t-html .chs .chs-top .chs-tg { height: var(--nav-bar); }
+.t-html .chs .chs-top .chs-quit { order: -1; margin-left: 0; height: var(--nav-bar); min-height: 0; padding: 0 12px 0 8px; font-size: 15px; display: flex; align-items: center; }
+.t-html .dgf .dgf-top .top-back { height: var(--nav-bar); min-height: 0; padding: 0 12px 0 8px; font-size: 15px; display: flex; align-items: center; }
+.t-html .chs .chs-top .chs-tg2 { order: 2; flex-basis: 100%; height: auto; }
+/* 每日对战 / 夜袭 / 一起守园：不再在导航栏下面多一层，对战顶栏直接放进微信胶囊那一行（盖住头像、阳光那条导航栏）。
+   挤得下：退出 + 两行小标题 + 心（两排，每排 5 颗）；地图名、大图标收起来 */
+.t-html .battle-arena { top: 0; z-index: 60; }
+.t-html .battle-arena .arena-top { height: var(--nav-h); box-sizing: border-box; gap: 8px; padding: var(--nav-top) var(--nav-right) calc(var(--nav-h) - var(--nav-top) - var(--nav-bar)) 10px; align-items: center; }
+.t-html .battle-arena .arena-top .top-back { height: var(--nav-bar); min-height: 0; padding: 0 12px 0 8px; font-size: 15px; display: flex; align-items: center; }
+.t-html .battle-arena .arena-top .bt-ico, .t-html .battle-arena .arena-top .bt-mapname { display: none; }
+.t-html .battle-arena .arena-title { display: flex; flex-direction: column; justify-content: center; height: var(--nav-bar); line-height: 1.15; }
+.t-html .battle-arena .arena-title .bt-tname { font-size: 14px !important; }
+.t-html .battle-arena .arena-title .bt-wave { font-size: 11px !important; opacity: .9; }
+.t-html .battle-arena .hearts { flex-wrap: wrap; justify-content: flex-end; max-width: 72px; row-gap: 1px; }
+.t-html .battle-arena .bt-heart { width: 14px; height: 14px; }
+/* 一起守园多一个队友：放不下，顶栏长高一行 */
+.t-html .battle-arena.coop .arena-top { height: auto; flex-wrap: wrap; }
+/* 冒险关卡（2026-12-01）、日常运动（12-23）：和每日对战一样，顶栏放进微信胶囊那一行 */
+.t-html .adv-arena, .t-html .ex-arena { top: 0; z-index: 60; }
+.t-html .adv-arena .arena-top, .t-html .ex-arena .arena-top { height: var(--nav-h); box-sizing: border-box; gap: 8px; padding: var(--nav-top) var(--nav-right) calc(var(--nav-h) - var(--nav-top) - var(--nav-bar)) 10px; align-items: center; }
+.t-html .adv-arena .arena-top .top-back, .t-html .ex-arena .arena-top .top-back { height: var(--nav-bar); min-height: 0; padding: 0 12px 0 8px; font-size: 15px; display: flex; align-items: center; }
+.t-html .adv-arena .arena-top .adv-ico, .t-html .adv-arena .arena-mode, .t-html .ex-arena .arena-top .adv-ico { display: none; }
+.t-html .adv-arena .arena-title, .t-html .ex-arena .arena-title { display: flex; flex-direction: column; justify-content: center; height: var(--nav-bar); line-height: 1.15; }
+.t-html .adv-arena .arena-title .bt-tname, .t-html .ex-arena .arena-title .bt-tname { font-size: 14px !important; }
+.t-html .adv-arena .arena-title .bt-wave, .t-html .ex-arena .arena-title .bt-wave { font-size: 11px !important; opacity: .9; }
+.t-html .ex-arena .arena-top .count { font-size: 26px; } .t-html .ex-arena .arena-title { min-width: 0; } .t-html .ex-arena .arena-title .bt-wave { font-size: 12px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-html .adv-arena .hearts { font-size: 13px; letter-spacing: 0; }
+
+/* 棋局对局页两行顶栏（2026-12-01）：第 1 行「离开」+ 回合在微信胶囊那一排 */
+.t-html .chs .chs-hud { padding: var(--nav-top) 12px 10px 12px; }
+.t-html .chs .chs-hud1 { height: var(--nav-bar); min-height: 0; padding-right: calc(var(--nav-right) - 12px); }
+.t-html .chs .chs-quit { height: var(--nav-bar); }
+/* 出图木框弹框（关卡详情等，2026-12-03）：木框包住全部内容，内容区高度让出导航栏 */
+.t-html .modal.art-panel { max-height: none; }
+.t-html .lv-modal .lv-in { max-height: calc(100vh - var(--nav-h) - 40px - env(safe-area-inset-bottom)); }
+
+/* 花园首页（12-12）：小程序的导航栏比网页版顶栏高，地图再让出一点，「今天要做」才不被底部菜单压住 */
+.t-html .hm-page { --hm-rest: 468px; }
+
+/* 摄像头画面（12-23）：冒险、日常运动用摄像头数动作时，浮在战场上面（.adv-arena 是 60）。边框颜色：橙 = 看不全人，绿 = 看见了 */
+.camw { position: fixed; z-index: 61; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 4px solid #ffb020; background: #2c1a0c; }
+.camw.ok { border-color: #4caf50; }
+.camf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.camt { position: absolute; left: 0; right: 0; bottom: 14px; width: max-content; margin: 0 auto; padding: 4px 20px 6px; border-radius: 99px; background: #3e1f00; color: #ffd33f; font-family: var(--game-font); font-size: 30px; line-height: 1.3; }
+.ex-arena .arena-main.cam-on > .t-canvas.game, .adv-arena .arena-main.cam-on > .t-canvas.game { bottom: var(--pad) !important; } /* 底下是操作台：摄像头小窗和次数 */

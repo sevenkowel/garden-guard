@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>样稿对比</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fffcf3;color:#3a2a14;font:15px/1.6 "PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1180px;margin:auto;padding:22px 20px 60px}
+h1{font-size:25px;margin:0 0 4px;color:#7a4b22}h2{font-size:19px;margin:30px 0 8px;color:#7a4b22}p{margin:4px 0 10px;max-width:70ch}.soft{color:#74553a;font-size:13px}
+canvas{display:block;width:100%;border-radius:12px;background:#8fc068}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px}.c{background:#fff;border:1px solid #e2cf9f;border-radius:14px;padding:10px 12px 12px}.c b{display:block;margin-bottom:6px}
+.lab{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:13px;color:#74553a;padding-top:5px}button{font:inherit;border:1px solid #e2cf9f;background:#fff;border-radius:8px;padding:4px 14px;cursor:pointer}button.on{background:#2e7d32;color:#fff;border-color:#2e7d32}</style></head><body><main>
+<h1>样稿对比：6 只怪 + 4 个技能</h1><p class="soft">图还没有接进游戏，这里是摆在每日对战的草地地图上看效果。怪每秒换一次姿势（平时、出招），现在的怪只有一张图。</p>
+<h2>一、摆在同一张战场上</h2><p><button data-z="1" class="on">放大看</button> <button data-z="0">手机上的大小</button></p><canvas id="f"></canvas>
+<h2>二、技能，左边是现在的，右边是新的</h2><div class="g" id="x"></div>
+</main><script>/*DATA*/
+const im={};const all=Object.entries(I).map(([k,s])=>new Promise(r=>{const i=im[k]=new Image();i.onload=i.onerror=r;i.src=s}));let zoom=1;
+const D=Math.max(2,devicePixelRatio||1);const setup=(c,w,h)=>{c.width=w*D;c.height=h*D;const g=c.getContext('2d');g.setTransform(D,0,0,D,0,0);g.imageSmoothingQuality='high';return g};
+const strip=(g,w,y,h)=>{const m=im.bg;const k=m.width/w;g.save();g.beginPath();g.rect(0,y,w,h);g.clip();g.drawImage(m,0,476-h*k,m.width,h*k,0,y,w,h);g.restore()};
+// 图里脚底到底边留了多少空（旧图留得多），画的时候往下补上
+const PAD={};const pad=k=>{if(PAD[k]!=null)return PAD[k];const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im[k],0,0,128,128);const d=g.getImageData(0,0,128,128).data;let y=127;for(;y>0;y--){let n=0;for(let x=30;x<98;x++)if(d[(y*128+x)*4+3]>150)n++;if(n>5)break}return PAD[k]=(127-y)/128};
+const say=(g,t,x,y,f,al)=>{g.font=f;g.textAlign=al;g.lineJoin='round';g.lineWidth=4;g.strokeStyle='rgba(255,252,243,.92)';g.strokeText(t,x,y);g.fillStyle='#2e200c';g.fillText(t,x,y)};
+const foot=(g,k,x,y,s,t)=>{const i=im[k];g.fillStyle='rgba(40,30,10,.22)';g.beginPath();g.ellipse(x,y-2,s*.3,s*.07,0,0,7);g.fill();const b=Math.sin(t/170)*.018;g.save();g.translate(x,y);g.rotate(Math.sin(t/340)*.02);g.scale(1-b,1+b);g.drawImage(i,-s/2,-s*(1-pad(k)),s,s);g.restore()};
+function field(t){const c=f,w=zoom?1140:760;const S=zoom?150:74,B=zoom?200:112;const h=zoom?760:400;if(c._k!==zoom){c._g=setup(c,w,h);c._k=zoom;c.style.maxWidth=w+'px'}const g=c._g;const p=Math.floor(t/900)%2?'b':'a';const rh=h/3;const F='"PingFang SC",sans-serif';const cx=[.1,.255,.41,.565,.735,.9];
+ [['现在','_o'],['新样稿','_'+p],['冒险新怪','_r'+p]].forEach(([n,x],r)=>{strip(g,w,r*rh,rh);const y=(r+1)*rh-(zoom?34:20);
+ FOE.forEach(([k,nm,boss,rn],i)=>foot(g,k+x,w*cx[i],y,boss?B:S,t+i*200));
+ FOE.forEach(([k,nm,boss,rn],i)=>say(g,r===2?rn:nm,w*cx[i],y+(zoom?24:15),`${zoom?14:12}px ${F}`,'center'));say(g,n,10,r*rh+(zoom?28:20),`700 ${zoom?18:14}px ${F}`,'left');if(r){g.fillStyle='#fffcf3';g.fillRect(0,r*rh-2,w,4)}})}
+// 技能：一半旧、一半新，真的射出去打中
+const FX=[['豌豆弹（冒险，做一次开合跳射一颗）','pea',(g,a,x,y)=>{g.fillStyle='#7ccf3a';g.strokeStyle='#3f7d1a';g.lineWidth=2;g.beginPath();g.arc(x,y,9,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(x-3,y-3,2.5,0,7);g.fill()},null,'fx_adv_pea'],
+['火弹和命中（所有火属性植物）','fire','ofires','ofireh','fx_el_fire'],['冰弹和命中（所有冰属性植物）','ice','oices','oiceh','fx_el_ice'],['太阳花的光环','sunflower','oaura',null,'fx_aura_sun_single']];
+const box=FX.map(([n])=>{const d=document.createElement('div');d.className='c';d.innerHTML=`<b>${n}</b><canvas></canvas><div class="lab"><span>现在</span><span>新样稿</span></div>`;x.append(d);return d.querySelector('canvas')});
+const cell=(g,k,i,x,y,s)=>{const m=im[k];g.drawImage(m,i*320,0,320,320,x-s/2,y-s/2,s,s)};
+function skill(t,q){const c=box[q],w=520,h=q===3?240:240;const g=c._g||(c._g=setup(c,w,h));const [,pl,os,oh,nw]=FX[q];g.fillStyle='#93c466';g.fillRect(0,0,w,h);const T=t%1500;
+ for(const side of [0,1]){const X=side*w/2;g.save();g.beginPath();g.rect(X,0,w/2,h);g.clip();g.fillStyle=side?'#a0cf73':'#8dbf62';g.fillRect(X,0,w/2,h);
+ if(q===3){const cx=X+130,cy=172;g.save();if(side){g.globalAlpha=.86+.1*Math.sin(t/520);g.translate(cx,cy-16);g.scale(1,.5);g.rotate(t/2600);g.drawImage(im[nw],-66,-66,132,132)}else{g.globalAlpha=.75+.2*Math.sin(t/300);g.translate(cx,cy);g.drawImage(im[os],-62,-31,124,62)}g.restore();g.drawImage(im[pl],cx-58,cy-108,116,116)}
+ else{const px=X+46,zx=X+196,y=132;const kick=T<120?Math.sin(T/120*Math.PI)*8:0;g.drawImage(im[pl],px-42-kick,y-50,84,84);const hit=T-620;const sh=hit>0&&hit<140?6*Math.sin(hit/14):0;
+ foot(g,'zombie_normal_'+(side?'a':'o'),zx+sh,y+54,104,t);
+ if(T>=90&&T<620){const u=(T-90)/530;const bx=px+36+(zx-12-px-36)*u;if(side)cell(g,nw,Math.floor(T/80)%2,bx-14,y-6,104);else if(typeof os==='function')os(g,0,bx,y-6);else g.drawImage(im[os],bx-24,y-30,48,48)}
+ if(hit>=0&&hit<420){if(side){const k=hit<150?2:3;g.globalAlpha=k===3?1-(hit-150)/270:1;const s=(k===2?118+hit*.18:145+(hit-150)*.1);cell(g,nw,k,zx-10,y-6,s)}else if(oh&&hit<300){g.globalAlpha=1-hit/300;const s=50+hit*.12;g.drawImage(im[oh],zx-10-s/2,y-6-s/2,s,s)}else if(!oh&&hit<250){g.globalAlpha=1-hit/250;g.fillStyle='#8bd44a';for(let i=0;i<8;i++){const a=i*.785,r=8+hit*.12;g.beginPath();g.arc(zx-10+Math.cos(a)*r,y-6+Math.sin(a)*r,3,0,7);g.fill()}}}}
+ g.restore()}g.fillStyle='#fffcf3';g.fillRect(w/2-2,0,4,h)}
+window.frame=(t)=>{field(t);FX.forEach((_,i)=>skill(t,i))};
+document.onclick=(e)=>{const b=e.target.closest('[data-z]');if(!b)return;zoom=+b.dataset.z;document.querySelectorAll('[data-z]').forEach(v=>v.classList.toggle('on',v===b));if(window.still)frame(still)};
+Promise.all(all).then(()=>{window.ready=1;const go=(t)=>{if(!window.still)frame(t);requestAnimationFrame(go)};requestAnimationFrame(go)});
+</script></body></html>

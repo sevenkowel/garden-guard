@@ -1,0 +1,29 @@
+// 派遣：node scripts/mini-test/bg-exped.mjs（约 8 秒）。派出去 → 场景里干活 → 点植物说话 → 到时间自动换成回来 → 领东西；五个地方都画一遍
+import { boot, sleep, testState } from './bg-lib.mjs';
+let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };
+const m = await boot({ storage: testState() });
+try {
+  const S = m.load('web/store.js'); const { PLANTS, EXP_SPOTS, EXP_RARITY } = m.load('web/data.js'); const X = m.load('learn/lib/expedition.js');
+  const tap = async (q, w = 260) => { await m.tap(q); await sleep(w); };
+  const pops = async () => { for (let i = 0; i < 8; i++) { const b = [...m.$$('.modal-bg')].pop(); if (!b) return; await m.tap(b.querySelector('[data-a="ok"], .m-x, button')); await sleep(420); } };
+  await sleep(600); await pops();
+  X.openExpeditions(); await sleep(400);
+  ok(!m.$('.xw') && !!m.$('[data-spot="forest"]'), '没派的时候：只有「去哪儿打工」');
+  await tap('[data-spot="forest"]'); if (!m.$('.exp-cand .in-deck')) await tap('[data-ek]'); await tap('[data-ex-go]', 400);
+  const n = S.derive().expeditions[0]?.keys.length;
+  ok(n > 0 && m.$$('.xw-p').length === n && m.$$('.xw-fx').length === n, `派出去：场景里 ${n} 株在干活`); ok(/后回来/.test(m.$('.xw-left')?.textContent), `倒计时「${m.$('.xw-left')?.textContent}」`);
+  await tap('.xw-p', 200); ok(!!m.$('.xw-say')?.textContent, `点植物会说话「${m.$('.xw-say')?.textContent}」`);
+  if (n === S.derive().unlockedPlants.size) { await tap('[data-spot="river"]'); ok(!!m.$('.exp-none') && !m.$('[data-ex-go]') && m.$$('[data-xnext]').length === 3, `没人能派：说清楚谁几点回来，推荐 ${m.$$('.exp-next b').map((x) => x.textContent).join('、')}`);
+    await tap('[data-xnext]', 500); ok(!!m.$('.lk-how'), '点推荐的：打开「怎么得到」'); await tap('[data-lkgo]', 600); ok(!m.$('.exp-none') && !m.$('.lk-how'), '点「去…」：派遣页关掉，直接到那里'); X.openExpeditions(); await sleep(300); }
+  await tap('[data-a="back"]', 400);
+  // 每个地方都来一队，三株站满
+  const ks = Object.keys(PLANTS).filter((k) => EXP_RARITY[PLANTS[k].rarity]); let i = 0;
+  for (const spot of Object.keys(EXP_SPOTS)) S.addEvent({ type: 'expedition', spot, keys: [ks[i++ * 7], ks[i * 7 + 3], ks[i * 7 + 5]], end: Date.now() + 36e5, label: '自测', sun: 0 });
+  S.addEvent({ type: 'expedition', spot: 'mine', keys: [ks[90]], end: Date.now() - 1000, label: '自测', sun: 0 });
+  X.openExpeditions(); await sleep(500);
+  ok(Object.values(EXP_SPOTS).every((sp) => m.$$('.xw-name').some((x) => x.textContent === sp.name)), '五个地方都有自己的场景'); ok(m.$$('.xw-p').length === n + 16, `一共 ${m.$$('.xw-p').length} 株`);
+  ok(m.$$('.xw.back').length === 1 && !!m.$('.xw.back .xw-box.shut') && !m.$('.xw.back .xw-fx'), '回来的那队：守着箱子，不再干活');
+  await tap('.xw.back [data-claim]', 400); await tap('.exr-modal [data-a="open"]', 600); await tap('.exr-modal [data-a="ok"]', 500); ok(!m.$('.xw.back') && !m.$('.exr-modal'), '领完东西，这一队收起来');
+  m.report(ok);
+} catch (e) { ok(false, e.stack || String(e)); }
+console.log(bad ? `✗ ${bad} 项没过` : '全部通过'); process.exit(bad ? 1 : 0);

@@ -1,0 +1,47 @@
+# 小程序自动化测试
+
+用微信开发者工具 + miniprogram-automator，在开发者工具里自动点、截图。
+
+准备（一次）：
+
+```bash
+cd scripts/mini-test && npm install
+```
+
+- 开发者工具「设置 → 安全设置 → 服务端口」要开着。
+- 本机测试服务器要开着（项目根目录 `PORT=8788 node server.js`），不然图片出不来。
+- 跑之前先关掉开发者工具：`pkill -9 -f "wechatwebdevtools.app/Contents"`（脚本会自己打开一个带自动化端口的）。
+
+跑：
+
+```bash
+node scripts/mini-test/battle.js      # 对战：开局 → 快进到第 5 波 Boss → 截图 + 画布自检记录
+node scripts/mini-test/adventure.js   # 冒险：开第 3 关 → 手动计数 → 截图
+node scripts/mini-test/stats.js       # 对战：左边「数据」按钮、长按植物详情
+node scripts/mini-test/stats-chess.js # 棋局：长按卡、打的时候「数据」、回合结算（测试账号今天要有学习钥匙）
+```
+
+截图在 `scripts/mini-test/out/<流程名>/`（不进仓库）。
+
+写新流程：照着 `battle.js` 抄，`lib.js` 里有
+
+- `open(名字)`：打开开发者工具，返回 `{ mp, page, run, get, call, shot, tapSel, closeModals, wait }`
+  - `run(代码)`：在迷你 DOM 里跑网页代码（`document`、`window`、`$`、`btn('按钮文字')` 可以直接用）
+  - `get(表达式)`：同上，带回结果
+  - `shot(名字, 等多久)`：截图
+- `startBattle(t)`：测试模式开一局对战（不检查每日次数），`window.__battle` 可以快进
+- `advance(t, 条件)`：快进对战到条件成立（选卡、选坑、怪物提示、知识护盾自动处理）
+
+注意：测试局如果打完了会照常结算，记在本机测试服务器的测试账号上（不影响家里的真实数据）。
+
+## 后台自测（2026-12-22，不开微信开发者工具）
+
+- `node scripts/mini-test/bg.mjs`：首页 → 课堂 → 花园行动，两根手指一起按（约 13 秒）
+- `node scripts/mini-test/bg-battle.mjs`：快进打一局对战
+- `node scripts/mini-test/bg-ults.mjs [植物…]`：觉醒大招各放一遍，看伤害和报错，截图 `out/ults/`（全部约 45 秒）
+- `node scripts/mini-test/bg-cam.mjs [adv|ex|side|manual|fold]`：假摄像头 + 假人体识别，真的玩一关冒险、一次日常运动（五段可以同时跑，最长约 45 秒）
+- `node scripts/mini-test/bg-skins.mjs`：82 件系列皮肤穿到主人身上打几下，截图 `out/skins/`（约 15 秒）
+
+`bg-lib.mjs` 在 Node 里造一个假的 `wx`，直接跑 `miniprogram/` 的代码，图片从 `public/` 读，`/api` 当作没网。
+能查代码报错、引用、点击、多指触摸、缺图，画布会真的画出来（截图 `out/bg-*.jpg`）。
+**查不了**真实排版（wxss）、微信自己的限制、声音、手机性能：发布前还是要开一次开发者工具或真机。

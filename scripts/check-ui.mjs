@@ -1,0 +1,516 @@
+// 界面自动检查（12-23）：发布前跑一遍，约 1 分钟。node scripts/check-ui.mjs
+//   node scripts/check-ui.mjs home shop     只查这几页（名字见下面 PAGES）
+//   node scripts/check-ui.mjs --selftest     自检：故意放进 7 种坏东西，看是不是都抓得到（改了这个脚本要跑）
+//   node scripts/check-ui.mjs --slow        故意放慢网速，看每个入口的加载页（约 40 秒，只跑这一项）
+//   node scripts/check-ui.mjs --shots       顺便把每页截图存到 scripts/mini-test/out/ui/
+// 自己起一个空数据的本机服务（不碰 data/），用无界面浏览器点开每一页，量这几样：
+//   字太小   小于 12 像素（小卡片上的植物名字 11）
+//   字太淡   和底色的对比小于 4.5（没解锁的灰底、停用的按钮 3）；底是图片的量不了，不算
+//   难点中   手指能点到的范围小于 44×44（360 宽的窄屏放宽到 40）
+//   木框套   木框里面又有木框
+//   超出屏幕 右边超出屏幕
+//   要滚动   建档那几屏（.ob-page）一屏放不下；收藏大厅里的东西（.rm-o）被屋子切掉
+//   点击跑偏 按钮用 ::after 扩大的点击范围铺到了别处
+//   卡片挤   同一列里上下两张纸卡隔不到 6 像素，看着像粘在一起
+//   没对齐   弹框的叉和标题那一行不在一条线上
+//   方按钮   直角的纯色块按钮，或者 .btn 的手绘图被盖掉了
+//   报错     页面脚本报错、图片打不开
+// 画在画布里的（对战战场、花园行动）量不到，还是要看截图。
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const args = process.argv.slice(2);
+const SHOTS = args.includes('--shots') ? path.join(ROOT, 'scripts/mini-test/out/ui') : '';
+const SELF = args.includes('--selftest');
+const only = SELF ? ['home'] : args.filter((a) => !a.startsWith('--'));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// 看过、决定留着的：[哪一项, 选择器里包含, 为什么]。加的时候一定写原因
+const ALLOW = [
+  ['字太淡', '.brw-tip > b', '开锅那一下提示正在淡出，截图正好拍在半路；平时是 6 以上'],
+  ['字太小', '.tl-svg', '量角器的两圈刻度，18 个数挤在半圈里，再大就叠在一起；小节课里另有放大镜'],
+  ['字太小', '.zcard > .rtag', '怪物卡角上的 SSR / UR，字母放 12 会顶出圆边；颜色也能分清'],
+];
+
+// ---------- 要查的页面：名字 → 怎么走到那里（在页面里执行） ----------
+// tabTo 底栏、go 二级页、tapT 点文字开头是…的按钮、q 点选择器、S 等毫秒
+const CARD_MAX = `const Z=await import('/js/store.js');const W=await import('/js/art.js');const k='ice_dragon';for(let l=(Z.derive().plantLevels[k]||1)+1;l<=20;l++)Z.addEvent({type:'upgrade',key:k,level:l,sun:0,label:'自测'});for(let i=(Z.derive().stars[k]||0)+1;i<=5;i++)Z.addEvent({type:'star',key:k,star:i,sun:0,shards:0,label:'自测'});Z.derive().awakened.has(k)||Z.addEvent({type:'awaken',key:k,sun:0,seeds:0,label:'自测'});const sk=Z.skinList().find(x=>(W.SKIN_OWNER||{})[x.key]===k);if(sk&&!Z.derive().skinsOwned.has(sk.key))Z.buySkin(sk.key);if(sk)Z.equipSkin(k,sk.key);`;
+// 小游戏排行榜（12-26）：造两个兄弟和一批成绩，只造一次
+const RANK = `const Z=await import('/js/store.js');if(!Z.kids().some(k=>k.nickname==='小满')){const me=Z.currentKid();const a=Z.addKid({nickname:'小满',avatar:'nut',grade:'三年级'});const b=Z.addKid({nickname:'豆豆小队长',avatar:'sunflower',grade:'一年级'});let t=Date.now()-9e6;const e=(kid,g,lv,score,s)=>Z.addEvent({type:'rdup',key:'mg:end:'+g,kid,lv,score,t:s,win:true,sun:0,label:'自测',ts:t+=1000});for(let i=1;i<=12;i++)e(me,'slice',i,1000+i*90,60);for(let i=1;i<=9;i++)e(a,'slice',i,i%3?2400:500,60);for(let i=1;i<=7;i++)e(b,'tank',i,1000,80);for(let i=1;i<=4;i++)e(a,'tank',i,1000,60);for(let i=1;i<=6;i++)e(b,'match',i,900,60);e(me,'five',1,100,70);e(a,'five',1,100,50);e(b,'xq',2,100,300);for(const k of ['slice','tank','match'])Z.addEvent({type:'rdup',key:'mg:pick:'+k,kid:a,sun:0,label:'自测',ts:t+=1000}),[1,2,3].forEach(()=>Z.addEvent({type:'rdup',key:'mg:pass',kid:a,correct:5,total:5,sun:0,label:'自测',ts:t+=1000}))}const H=await import('/js/play/house.js');`;
+// 家庭榜：再给每个孩子一点这周的作业、对战、升级（刚过零点或周一时，昨天的会落到上周，不影响看排版）
+const FAM = `${RANK}{const D=864e5,n=Date.now(),id=(w)=>Z.kids().find(k=>k.nickname===w).id,me=Z.currentKid(),a=id('小满'),b=id('豆豆小队长');if(!Z.derive(a).battles.length){const ev=(o)=>Z.addEvent({sun:0,label:'自测',...o});for(let i=0;i<4;i++)ev({type:'task',key:'hw_all',kid:a,ts:n-i*D});for(let i=0;i<2;i++)ev({type:'task',key:'hw_all',kid:me,ts:n-i*D});for(const [k,w] of [[me,24],[a,18],[b,31]])ev({type:'battle',kid:k,wave:w,won:true,ts:n});for(let i=0;i<14;i++)ev({type:'task',key:'water',kid:[me,a,b][i%3],ts:n});ev({type:'upgrade',key:'pea',level:2,kid:me,ts:n});ev({type:'lesson',raid:true,kid:me,unit:'raid',correct:3,total:3,wrong:[],keep:['egg'],ts:n})}}const F=await import('/js/cls/pages.js');`;
+// 旧皮肤（12-26 下架）：造几件买过的，看「一件换一件」
+// 穿上新皮肤（12-26）：买几件、穿上，看卡面、名字、舞台有没有跟着换
+const WEARSK = `{const Z=await import('/js/store.js');const {SKIN_OWNER}=await import('/js/art.js');for(const k of ['trex','nezha','sscout','pcaptain','mthunder','icequeen']){const o=SKIN_OWNER[k];if(!Z.derive().skinsOwned.has(k))Z.addEvent({type:'skin',key:k,sun:0,label:'自测'});if(Z.derive().unlockedPlants.has(o)){if(!Z.derive().activated.has(o))Z.activateCard(o);Z.equipSkin(o,k);}}}`;
+const OLDSK = `{const Z=await import('/js/store.js');if(!Z.oldSkins().length)for(const k of ['goku','ironman','delta_scout','hat','piccolo'])Z.addEvent({type:'skin',key:k,sun:0,label:'自测'})}`;
+// 档案（12-26）：给自己造一周的任务（不含今天，僵尸也是 5 天前的，免得挡住后面的页面）、两只僵尸（一只有回复）、夸夸卡、成长、花销，展示柜摆两枚
+// 阳光银行：小猪里 120、一盆熟了、一盆长到一半、攒了 7 元
+const BANKD = `{const Z=await import('/js/store.js');const D=864e5,n=Date.now();const at=(i,o)=>Z.addEvent({sun:0,label:'t',ts:n-i*D,day:Z.dayOf(n-i*D),...o});if(!Z.derive().piggy.total){at(9,{type:'bonus',key:'x',sun:3000});at(4,{type:'piggy',amount:120});at(8,{type:'bank',op:'plant',slot:0,n:100,t:7,r:15});at(5,{type:'bank',op:'plant',slot:1,n:120,t:14,r:40});Z.redeemMoney(4,true);Z.setMoneyGoal({label:'足球',yuan:30})}}document.querySelectorAll('.modal-bg').forEach((x)=>x.remove());`;
+const MEDATA = `{const Z=await import('/js/store.js');const D=864e5,n=Date.now();if(!Z.derive().zombies.length){const {ZOMBIES}=await import('/js/data.js');const t=Z.activeTasks().slice(0,7);for(let i=1;i<6;i++)for(let j=0;j<=i%3+1;j++)Z.addEvent({type:'task',key:j?t[(i+j)%7].key:'hw_all',label:j?t[(i+j)%7].label:'作业全部写完',sun:20,ts:n-i*D,day:Z.dayOf(n-i*D)});const zb=(z,o)=>Z.addEvent({type:'zombie',key:z.key,label:z.label,zombie:z.zombie,sun:0,ts:n-5*D,day:Z.dayOf(n-5*D),...o});const c=zb(ZOMBIES[0],{note:'我今天没忍住，下次会先想一想',confessed:true});Z.replyConfess(c.id,'谢谢你告诉我们，我们一起想办法');zb(ZOMBIES[1],{sun:5,note:'吃饭的时候一直玩'});Z.addGrowth('第一次自己骑车上坡');Z.addEvent({type:'spend',kind:'game',label:'换 20 分钟游戏时间',sun:40});Z.setProfile({showcase:Z.derive().badges.slice(0,2)});await S(400)}for(let i=0;i<5;i++){await S(150);document.querySelectorAll('.modal-bg').forEach((x)=>x.remove())}}`;
+const PAGES = {
+  home: `tabTo('home')`,
+  garden: `tabTo('home');await S(200);q('[data-bm=garden]')`,
+  bossinfo: `tabTo('home');await S(200);q('[data-bm=bossinfo]')`,
+  team: `tabTo('home');await S(200);q('[data-bm=podium]')`,
+  workshop: `tabTo('home');await S(200);q('[data-bm=workshop]');await S(700)`,
+  tasks: `tabTo('tasks')`,
+  taskday: `tabTo('tasks');await S(300);q('[data-tasksec=today]')`,
+  taskcat: `tabTo('tasks');await S(300);q('[data-tasksec=home]')`,
+  study: `tabTo('study');await S(900)`,
+  studygarden: `tabTo('study');await S(900);q('[data-garden]')`,
+  studybars: `const L=await import('/js/study.js');const M=await import('/js/learn/math4.js');
+    L.runQuiz([{type:'num',q:M.barsHtml([['二班',30],['一班',31],['三班',48]],'本')+'三班比二班多几本？',a:18}],{title:'条形统计图'});
+    await S(450);const bars=[...document.querySelectorAll('.nq .mq-bar > i')].map(i=>i.getBoundingClientRect().width);
+    if(!bars[0]||Math.abs(bars[2]/bars[0]-1.6)>.01||Math.abs(bars[1]/bars[0]-31/30)>.01)throw Error('条形比例不对 '+bars)`,
+  studybarwide: `const L=await import('/js/study.js');const M=await import('/js/learn/math4.js');
+    L.runQuiz([{type:'num',q:M.barsHtml([['一月',1200],['二月',3000]],'本')+'二月多了多少本？',a:1800}],{title:'条形统计图'});
+    await S(450);const rows=[...document.querySelectorAll('.nq .mq-bar')];
+    if(rows.length!==2 || rows.some(r=>r.querySelector('b').scrollWidth>r.querySelector('b').clientWidth+1)
+      || Math.abs(rows[1].querySelector('i').getBoundingClientRect().width/rows[0].querySelector('i').getBoundingClientRect().width-2.5)>.01) throw Error('四位数条形图')`,
+  studydoctor: `const L=await import('/js/study.js');const B=await L.loadLearn();const gen=B.unitById('e4a6').gens[2];
+    let t;for(let i=0;i<300;i++){t=gen();if(t.focus[0]==='doctor')break}
+    if(t.focus[0]!=='doctor') throw Error('未生成医生题');
+    L.runQuiz([t],{title:'职业'});await S(400);q('[data-opt]:not([data-opt="医生"])')`,
+  studymath: `go('study','math');await S(900)`,
+  studychn: `go('study','chn');await S(900)`,
+  studyles: `const L=await import('/js/study.js');await L.loadLearn();go('study','math');await S(900);q('[data-unit="4a4"]')`,
+  studyguide: `const L=await import('/js/study.js');await L.loadLearn();go('study','math');await S(900);q('[data-unit="4a4"]');await S(700);q('[data-guide]');await S(500);for(let i=0;i<8&&!document.querySelector('[data-gopt]');i++){q('[data-gnext]');await S(300)}await S(400)`,
+  studyrules: `go('study','math');await S(900);q('[data-rules]')`,
+  quiz: `tabTo('study');await S(900);(await import('/js/study.js')).runQuiz([{type:'choice',q:'哪个是声母?',opts:['o','ao','ang','f'],a:'f'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'拼音'});await S(400)`,
+  quizok: `(await import('/js/study.js')).runQuiz([{type:'choice',q:'哪个是声母？',opts:['o','ao','ang','f'],a:'f'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'拼音'});await S(400);q('[data-opt=ao]');await S(200);q('[data-opt=o]')`,
+  quiztry: `const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([{type:'choice',q:'<small class="lq-zh">用英语怎么说？</small>我们来擦窗户吧。',unit:'e4a1',opts:["Let's open the window.","Let's clean the window.","Let's clean the door.","Let's clean the desk."],a:"Let's clean the window.",mean:{"Let's open the window.":'我们来打开窗户吧'},hint:'窗户你已经找对了，再找找「擦」是哪个词。'},{type:'tf',q:'1',opts:['对','错'],a:'对'}],{title:'Unit 1'});await S(500);q('[data-opt="Let\\'s open the window."]')`,
+  quizyes: `const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([{type:'choice',q:'<small class="lq-zh">用英语怎么说？</small>我们来擦窗户吧。',unit:'e4a1',opts:["Let's open the window.","Let's clean the window.","Let's clean the door.","Let's clean the desk."],a:"Let's clean the window.",parts:[["Let's",'我们来…吧'],['clean','擦、打扫',1],['the window','窗户']],more:"想说「擦黑板」，只换最后一个词：Let's clean the blackboard."},{type:'tf',q:'1',opts:['对','错'],a:'对'}],{title:'Unit 1'});await S(500);q('[data-opt="Let\\'s clean the window."]')`,
+  quiznum: `(await import('/js/study.js')).runQuiz([{type:'num',q:'李叔叔家有一块长方形菜地，长 145 米，宽 23 米。这块菜地的面积是多少平方米？',a:3335,why:'长 × 宽：145 × 23 = 3335'},{type:'tf',q:'1',opts:['对','错'],a:'对'}],{title:'三位数乘两位数'});await S(400);q('[data-k="3"]');q('[data-k="7"]')`,
+  quiznumno: `(await import('/js/study.js')).runQuiz([{type:'num',q:'李叔叔家有一块长方形菜地，长 145 米，宽 23 米。这块菜地的面积是多少平方米？',a:3335,why:'长 × 宽：145 × 23 = 3335'},{type:'tf',q:'1',opts:['对','错'],a:'对'}],{title:'三位数乘两位数'});await S(400);q('[data-k="7"]');q('[data-submit]');await S(200);q('[data-again]');await S(200);q('[data-k="8"]');q('[data-submit]')`,
+  quizorder: `const U=await import('/js/learn/util.js');const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([U.order('把词排成一句话：我们来擦窗户吧。',["Let's",'clean','the','window'],'',{sep:' '}),U.match('把量词和事物连起来',[['一头','牛'],['一匹','马'],['一条','鱼'],['一棵','树']],'')],{title:'排一排'});await S(400);q('[data-qxtok="1"]')`,
+  quizmatch: `const U=await import('/js/learn/util.js');const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([U.match('把量词和事物连起来',[['一头','牛'],['一匹','马'],['一条','鱼'],['一棵','树']],'')],{title:'连一连'});await S(400);q('[data-qxl="1"]')`,
+  quizangle: `const U=await import('/js/learn/tools.js');const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([U.TOOL_GENS['4a3'][0]()],{title:'角的度量'})`,
+  quizlong: `(await import('/js/study.js')).runQuiz([{type:'choice',q:'「强壮」是什么意思？',opts:['身体结实，很有力气','跑得很快的样子','个子长得特别高，比班里别的同学都要高出一大截','很会唱歌'],a:'身体结实，很有力气'}],{title:'词语：第三单元'});await S(400);q('[data-opt=很会唱歌]');await S(200);q('[data-opt=跑得很快的样子]')`,
+  quizsay: `const U=await import('/js/learn/util.js');(await import('/js/study.js')).runQuiz([{type:'choice',q:U.sayBtn('apple')+' 听到的是哪个单词？',opts:['apple','banana','orange','pear'],a:'apple'}],{title:'Unit 1：水果'});await S(400)`,
+  quizsay2: `const U=await import('/js/learn/util.js');(await import('/js/study.js')).runQuiz([{type:'choice',q:'apple '+U.sayBtn('apple','')+' 是什么意思？',opts:['苹果','香蕉','橘子','梨'],a:'苹果'}],{title:'Unit 1：水果'});await S(400)`,
+  unit: `go('study','math');await S(900);q('.ms-list [data-unit]');await S(500);document.querySelector('.ms-ksay')?.scrollIntoView({block:'center'})`,
+  quiznum: `(await import('/js/study.js')).runQuiz([{type:'num',q:'25 × 4 = ？',a:100}],{title:'乘法'});await S(400)`,
+  loadfull: `tabTo('sport');(await import('/js/loading.js')).startLoad('battle',{pic:'/sprites/plants/frost_nut.webp'});await S(500)`,
+  loaddg: `(await import('/js/loading.js')).startLoad('dg',{title:'蘑菇地窖'});await S(500)`,
+  loadmini: `tabTo('shop');(await import('/js/loading.js')).startLoad('page',{mini:true,title:'翻开卡片'});await S(500)`,
+  loadblock: `tabTo('study');await S(400);document.querySelector('#view').innerHTML=(await import('/js/loading.js')).loadBlock('study');await S(300)`,
+  lobby: `tabTo('sport')`,
+  adv: `tabTo('sport');await S(300);q('[data-sportsec=adv]')`,
+  world: `tabTo('sport');await S(300);q('[data-sportsec=adv]');await S(300);q('[data-openworld=day]')`,
+  advhard: `tabTo('sport');await S(300);q('[data-sportsec=adv]');await S(300);q('.adv-modes [data-advmode=hard]')`,
+  worldnm: `tabTo('sport');await S(300);q('[data-sportsec=adv]');await S(300);q('.adv-modes [data-advmode=nm]');await S(300);q('[data-openworld=night]')`,
+  pick: `(await import('/js/adventure.js')).openPlantPicker();await S(500)`,
+  lv: `(await import('/js/adventure.js')).openLevel((await import('/js/data.js')).LEVELS.find((l) => l.moves.length > 2).id);await S(400)`,
+  exstart: `(await import('/js/learn/exercise.js')).startExercise('squat');await S(500)`,
+  exwin: `(await import('/js/learn/exercise.js')).startExercise('mini');await S(400);q('[data-a=manual]');await S(4600);for(let i=0;i<40&&!document.querySelector('.modal-bg');i++){document.querySelector('#ex-tap')?.click();await S(document.querySelector('.rest')?1000:260)}await S(300);[...document.querySelectorAll('.modal-bg button')].find((b)=>/先记下/.test(b.textContent)).click();await S(900)`,
+  sportlog: `tabTo('tasks');await S(300);q('[data-tasksec=sport]');await S(300);document.querySelector('.sp-move').scrollIntoView({block:'start'})`,
+  dg: `tabTo('sport');await S(300);q('[data-sportsec=dg]')`,
+  tower: `tabTo('sport');await S(300);q('[data-sportsec=dg]');await S(300);q('[data-dgpick=tower]')`,
+  chess: `tabTo('sport');await S(300);q('[data-sportsec=chess]');await S(900)`,
+  battle: `(await import('/js/battle.js')).openBattle();await S(900)`,
+  water: `const Z=await import('/js/store.js');for(const k of ['fountain','tower','dock'])Z.addEvent({type:'rdup',key:'work:'+k,use:{},label:'自测',sun:0});(await import('/js/battle.js')).openBattle();await S(900);[...document.querySelectorAll('.modal-bg button')].find((x)=>x.textContent.includes('开始对战')).click();await S(3500);for(let i=0;i<30;i++){const b=window.__battle;if(b.state.placing)b.slot(0);else if(b.state.pendingPicks)b.pick(0);else if(!b.state.paused)break;await S(150)}await S(900)`,
+  works: `const Z=await import('/js/store.js');for(const k of ['fountain','tower','dock'])Z.addEvent({type:'rdup',key:'work:'+k,use:{},label:'自测',sun:0});tabTo('home');await S(400)`,
+  playgo: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=snow]');await S(400)`,
+  play: `(await import('/js/play/house.js')).openHouse();await S(500)`,
+  playpick: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=xq]');await S(300);document.querySelector('.ph-one [data-a=pick]')?.click();await S(300);document.querySelector('.ph-one [data-a=two]')?.click();await S(200)`,
+  playrank: `${RANK}H.openRank();await S(400)`, rankopen: `${RANK}H.openRank();await S(400);q('[data-rktab=open]');await S(500)`, ranklv: `${RANK}H.openRank();await S(400);q('[data-rktab=lv]');await S(500)`,
+  arena: `${FAM}{const W=Z.arenaWeek(Z.derive().day);Z.kids().slice(0,4).forEach((k,i)=>i!==1&&Z.addEvent({type:'lesson',arena:true,side:true,week:W,kid:k.id,unit:'arena',correct:9-i*2,total:10,wrong:[],sun:0,label:'自测',ts:Date.now()+i}))}tabTo('study');await S(500);q('[data-arena]');await S(500)`,
+  ranklist: `${RANK}H.openRank();await S(300);q('[data-rklist=small]');await S(400)`, rankbig: `${RANK}H.openRank();await S(300);q('[data-rklist=big]');await S(400)`,
+  longzero: `${RANK}const NM=['假孩子小满','Christopher','名字刚好有十二个字的孩子','假孩子豆豆'];const OLD=Z.kids().map(k=>[k.id,k.nickname]);OLD.forEach(([id],i)=>Z.setProfile({nickname:NM[i%4]},{kid:id}));const F=await import('/js/cls/pages.js');F.openFamilyBoard();await S(700);OLD.forEach(([id,n])=>Z.setProfile({nickname:n},{kid:id}))`, longwave: `${FAM}const NM=['假孩子小满','Christopher','名字刚好有十二个字的孩子','假孩子豆豆'];const OLD=Z.kids().map(k=>[k.id,k.nickname]);OLD.forEach(([id],i)=>Z.setProfile({nickname:NM[i%4]},{kid:id}));F.openFamilyBoard();await S(300);q('[data-fbtab=wave]');await S(600);OLD.forEach(([id,n])=>Z.setProfile({nickname:n},{kid:id}))`, longteam: `${FAM}const NM=['假孩子小满','Christopher','名字刚好有十二个字的孩子','假孩子豆豆'];const OLD=Z.kids().map(k=>[k.id,k.nickname]);OLD.forEach(([id],i)=>Z.setProfile({nickname:NM[i%4]},{kid:id}));F.openFamilyBoard('team');await S(700);OLD.forEach(([id,n])=>Z.setProfile({nickname:n},{kid:id}))`,
+  team3: `${FAM}{const x=Z.kids().find(k=>k.nickname==='小测')||Z.kids()[1];Z.setProfile({deleted:true},{kid:x.id});F.openFamilyBoard('team');await S(700);Z.setProfile({deleted:false},{kid:x.id})}`, teamold: `${FAM}{const ks=Z.kids(),t=Date.now()-7*864e5;for(let i=0;i<45;i++)Z.addEvent({type:'task',key:'water',kid:ks[i%ks.length].id,sun:0,label:'自测',ts:t+i,day:new Date(t+288e5).toISOString().slice(0,10)})}F.openFamilyBoard('team');await S(700)`,
+  teamopen: `${FAM}{const g=Z.derive().team.now,ks=Z.kids(),n=Date.now();for(let i=g.total;i<g.tiers[0].need;i++)Z.addEvent({type:'task',key:'water',kid:ks[i%ks.length].id,sun:0,label:'自测',ts:n+i})}F.openFamilyBoard('team');await S(700)`,
+  famzero: `${RANK}const F=await import('/js/cls/pages.js');F.openFamilyBoard();await S(700)`, famcrown: `${FAM}F.openFamilyBoard();await S(700)`, famhw: `${FAM}F.openFamilyBoard();await S(300);q('[data-fbtab=hw]');await S(600)`, famwave: `${FAM}F.openFamilyBoard();await S(300);q('[data-fbtab=wave]');await S(600)`, famteam: `${FAM}F.openFamilyBoard('team');await S(700)`,
+  playtower: `${RANK}H.openFor('tower');await S(500)`, playtop: `${RANK}H.openHouse();await S(500)`, playown: `${RANK}H.openHouse();await S(500);q('[data-mg=slice]');await S(300);document.querySelector('.ph-one [data-a=less]')?.click();await S(200);document.querySelector('.ph-one [data-n="2"]')?.click();await S(200)`,
+  gmoto: `(await import('/js/play/hangar.js')).openGear('moto');await S(500)`,  gmotog: `(await import('/js/play/hangar.js')).openGear('moto');await S(500);q('[data-tab=g]');await S(300)`,  gmotom: `(await import('/js/play/hangar.js')).openGear('moto');await S(500);q('[data-tab=m]');await S(300)`,  gracem: `(await import('/js/play/hangar.js')).openGear('race');await S(500);q('[data-tab=m]');await S(300)`,  grace: `(await import('/js/play/hangar.js')).openGear('race');await S(500)`,  ghill: `(await import('/js/play/hangar.js')).openGear('hill');await S(500)`,  ghillm: `(await import('/js/play/hangar.js')).openGear('hill');await S(500);q('[data-tab=m]');await S(300)`,  oneduo: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=duo]');await S(400)`,  onerace: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=race]');await S(400)`,  onejump: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=jump]');await S(400)`, onedig: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=dig]');await S(400)`, onepipe: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=pipe]');await S(400)`,  onehigh: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=high]');await S(400)`,
+  hangar: `(await import('/js/play/hangar.js')).openGear('plane');await S(500)`, garage: `(await import('/js/play/hangar.js')).openGear('tank');await S(500)`, garageg: `(await import('/js/play/hangar.js')).openGear('tank');await S(400);q('[data-tab=g]');await S(300)`, armory: `(await import('/js/play/hangar.js')).openGear('run');await S(500)`, armoryw: `(await import('/js/play/hangar.js')).openGear('run');await S(400);q('[data-tab=w]');await S(300)`, playfair: `${RANK}(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=tank]');await S(400);q('[data-a=fair]');await S(300)`, hangarg: `(await import('/js/play/hangar.js')).openGear('plane');await S(400);q('[data-tab=g]');await S(200);q('[data-id=g10]');await S(300)`, planeone: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=plane]');await S(400)`,
+  // 局里点「做一组题」：答题页要真的在最上面、点得到（12-26 手机上被游戏盖住，只有声音），做完游戏要移回来
+  evoquiz: `const top=(s)=>{const e=[...document.querySelectorAll(s)].pop();if(!e)throw new Error('没有 '+s);const r=e.getBoundingClientRect();const x=document.elementFromPoint(r.left+r.width/2,Math.min(innerHeight-2,r.top+Math.min(r.height/2,20)));if(!x||!(e===x||e.contains(x)))throw new Error('被盖住了 '+s+'，最上面是 '+(x&&x.className))};const L=await import('/js/study.js');await L.loadLearn();const G=await import('/js/evo/gate.js');await G.openGate(()=>{});await S(900);const X=window.__evo;top('.pl-arena canvas');X.ask();X.ask();await S(1200);if(document.querySelectorAll('.modal.nq').length!==1)throw new Error('答题页开了 '+document.querySelectorAll('.modal.nq').length+' 个');top('.modal.nq .cp-back');top('.modal.nq .nq-q');q('.modal.nq [data-quit]');await S(500);top('.pl-arena canvas');X.ask();await S(1200)`,
+  talequiz: `const top=(s)=>{const e=[...document.querySelectorAll(s)].pop();if(!e)throw new Error('没有 '+s);const r=e.getBoundingClientRect();const x=document.elementFromPoint(r.left+r.width/2,Math.min(innerHeight-2,r.top+Math.min(r.height/2,20)));if(!x||!(e===x||e.contains(x)))throw new Error('被盖住了 '+s+'，最上面是 '+(x&&x.className))};const L=await import('/js/study.js');await L.loadLearn();const G=await import('/js/tale/gate.js');await G.openGate(()=>{});await S(900);const X=window.__tale;top('.pl-arena canvas');X.ask();X.ask();await S(1200);if(document.querySelectorAll('.modal.nq').length!==1)throw new Error('答题页开了 '+document.querySelectorAll('.modal.nq').length+' 个');top('.modal.nq .cp-back');top('.modal.nq .nq-q');q('.modal.nq [data-quit]');await S(500);top('.pl-arena canvas');X.ask();await S(1200)`,
+  bridgequiz: `const top=(s)=>{const e=[...document.querySelectorAll(s)].pop();if(!e)throw new Error('没有 '+s);const r=e.getBoundingClientRect();const x=document.elementFromPoint(r.left+r.width/2,Math.min(innerHeight-2,r.top+Math.min(r.height/2,20)));if(!x||!(e===x||e.contains(x)))throw new Error('被盖住了 '+s+'，最上面是 '+(x&&x.className))};const L=await import('/js/study.js');await L.loadLearn();const X=await (await import('/js/play/house.js')).start('bridge',7,{},()=>{});await S(600);top('.pl-arena canvas');const D=X.g.dbg;D.openLook();D.look=0;D.study();D.study();await S(1200);if(document.querySelectorAll('.modal.nq').length!==1)throw new Error('答题页开了 '+document.querySelectorAll('.modal.nq').length+' 个');top('.modal.nq .cp-back');top('.modal.nq .nq-q');q('.modal.nq [data-quit]');await S(500);top('.pl-arena canvas');if(X.K.wait)throw new Error('关了答题页，游戏没接着走');D.study();await S(900)`,
+  onebridge: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=bridge]');await S(400)`, bridgebook: `{const Z=await import('/js/store.js');const P=(await import('/js/play/bridge-plan.js')).PLANS;for(const l of [2,5,12,17])Z.addEvent({type:'rdup',key:'mg:end:bridge',lv:l,win:true,score:950,b:P[l][2][3],star:3,label:'自测',sun:0});Z.addEvent({type:'rdup',key:'mg:plan:bridge',lv:5,n:0,label:'自测',sun:0})}(await import('/js/play/bridge-book.js')).openBook();await S(500)`, bridgeone: `{const Z=await import('/js/store.js');const P=(await import('/js/play/bridge-plan.js')).PLANS;for(const l of [2,5,12,17])Z.addEvent({type:'rdup',key:'mg:end:bridge',lv:l,win:true,score:950,b:P[l][2][3],star:3,label:'自测',sun:0});Z.addEvent({type:'rdup',key:'mg:plan:bridge',lv:5,n:0,label:'自测',sun:0})}(await import('/js/play/bridge-book.js')).openBook();await S(400);q('[data-bb="5"]');await S(400)`,
+  playlv: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=tank]');await S(300);document.querySelector('.ph-one [data-a=more]')?.click();await S(300)`,
+  playboss: `${RANK}H.openHouse();await S(500);q('[data-mg=tank]');await S(300);while(!document.querySelector('.ph-one [data-n="5"]'))document.querySelector('.ph-one [data-a=less]').click();q('.ph-one [data-n="5"]');await S(300)`,
+  exppick: `(await import('/js/learn/expedition.js')).openExpeditions();await S(500);document.querySelector('[data-spot=forest]').click();await S(300);if(!document.querySelector('.exp-cand .in-deck'))document.querySelector('[data-ek]').click();await S(300)`,
+  expnone: `const Z=await import('/js/store.js');Z.derive().expeditions.length||Z.addEvent({type:'expedition',spot:'river',keys:['pea'],end:Date.now()+72e5,label:'自测',sun:0});(await import('/js/learn/expedition.js')).openExpeditions();await S(500);document.querySelector('[data-spot=forest]').click();await S(500)`,
+  exped: `const Z=await import('/js/store.js');for(const k of ['fountain','tower','dock'])Z.addEvent({type:'rdup',key:'work:'+k,use:{},label:'自测',sun:0});for(const [spot,h] of [['mine',2],['river',-1]])Z.derive().expeditions.some(e=>e.spot===spot)||Z.addEvent({type:'expedition',spot,keys:spot==='mine'?['nut','cherry','ice_pea']:['pea','sunflower'],end:Date.now()+h*36e5,label:'自测',sun:0});(await import('/js/learn/expedition.js')).openExpeditions();await S(600)`,
+  how: `(await import('/js/app.js')).openHow('battle');await S(300);q('.hw-more')`,
+  room: `go('plants')`,
+  plants: `go('plants');await S(300);tapT('我的伙伴')`,
+  lab: `go('plants');await S(300);tapT('实验室');await S(500)`,
+  bankfull: `${BANKD}{const Z=await import('/js/store.js');if(!Z.derive().piggy.slots[2])Z.bankPlant(2,200,14)}go('shop','bank')`,
+  labhot: `go('plants');await S(300);tapT('实验室');await S(500);const put=async(k)=>{const c=document.querySelector('[data-tpk="'+k+'"]');if(!c.classList.contains('sel'))c.click();await S(260)};await put('fire_pea');await put('ice_pea');await S(300)`, labcold: `go('plants');await S(300);tapT('实验室');await S(500);const put=async(k)=>{const c=document.querySelector('[data-tpk="'+k+'"]');if(!c.classList.contains('sel'))c.click();await S(260)};await put('pea');await put('nut');await S(300)`,
+  labbrew1: `go('plants');await S(300);tapT('实验室');await S(500);const L=await import('/js/learn/lab-brew.js');L.brew({ks:['fire_pea','ice_pea'],rar:'史诗'});await S(1350)`,
+  labbrew2: `go('plants');await S(300);tapT('实验室');await S(500);const L=await import('/js/learn/lab-brew.js');L.brew({ks:['fire_pea','ice_pea'],rar:'史诗'});await S(2350)`,
+  labbrew3: `go('plants');await S(300);tapT('实验室');await S(500);const L=await import('/js/learn/lab-brew.js');L.brew({ks:['fire_pea','ice_pea'],rar:'史诗'});await S(3330)`,
+  labbrew4: `go('plants');await S(300);tapT('实验室');await S(500);const L=await import('/js/learn/lab-brew.js');L.brew({ks:['fire_pea','ice_pea'],rar:null});await S(3330)`,
+// 坩埚房（12-26）：放两株 → 开锅中 → 没成功 → 成功；新孩子放不了第二株的退回只放一株
+  labput: `go('plants');await S(300);tapT('实验室');await S(500);const put=async(k)=>{const c=document.querySelector('[data-tpk="'+k+'"]');if(!c.classList.contains('sel'))c.click();await S(260)};await put('cherry');await put('fire_pea')`,
+  labbrew: `go('plants');await S(300);tapT('实验室');await S(500);const put=async(k)=>{const c=document.querySelector('[data-tpk="'+k+'"]');if(!c.classList.contains('sel'))c.click();await S(260)};await put('cherry');await put('fire_pea');q('[data-labgo]');await S(1500)`,
+  labfail: `go('plants');await S(300);tapT('实验室');await S(500);const put=async(k)=>{const c=document.querySelector('[data-tpk="'+k+'"]');if(!c.classList.contains('sel'))c.click();await S(260)};await put('cherry');await put('fire_pea');q('[data-labgo]');for(let i=0;i<40&&!document.querySelector('.lr-modal');i++)await S(200)`,
+  labwin: `go('plants');await S(300);tapT('实验室');await S(500);const put=async(k)=>{const c=document.querySelector('[data-tpk="'+k+'"]');if(!c.classList.contains('sel'))c.click();await S(260)};const L=await import('/js/learn/lab.js');L.playReveal({ks:['fire_pea','ice_pea'],key:'steam_pea',cost:{pea:10},book:['配方书','31 / 80'],skip:true});await S(2200)`,
+  labfound: `go('plants');await S(300);tapT('实验室');await S(500);const put=async(k)=>{const c=document.querySelector('[data-tpk="'+k+'"]');if(!c.classList.contains('sel'))c.click();await S(260)};const L=await import('/js/learn/lab-brew.js');const A=await import('/js/art.js');const r=(k)=>'<span class="lr-ring"><img class="lr-rimg" src="/sprites/lab/lab_ing_ring.webp"><span class="lr-rp">'+A.plantSvg(k,46)+'</span></span>';L.showResult({kind:'found',stage:'l',art:'<img class="lr-book" src="/sprites/room/door_book.webp">',title:'发现新配方！',left:['融合要花','<span>'+A.seedSvg('pea',24)+'10</span>'],right:['会得到','一株新植物'],mid:'<div class="lr-eq">'+r('fire_pea')+'<img class="lr-plus" src="/sprites/lab/lab_ing_plus.webp">'+r('ice_pea')+'</div>',say:'本周神秘配方！灵感 +5、碎片 +10',sub:'配方记在配方书里了，随时能来',btns:[['等等再说'],['马上融合',null,true]]});await S(500)`,
+  labbook: `go('plants');await S(300);tapT('实验室');await S(500);q('[data-labsec=book]')`,
+  labhidden: `go('plants');await S(300);tapT('实验室');await S(500);q('[data-labsec=hidden]')`,
+  labduo: `go('plants');await S(300);tapT('实验室');await S(500);q('[data-labsec=duo]')`,
+  labshiny: `go('plants');await S(300);tapT('实验室');await S(500);q('[data-labsec=shiny]')`,
+  hidm: `go('plants');await S(300);tapT('实验室');await S(500);q('[data-labsec=hidden]');await S(300);document.querySelector('.lab-hc').click();await S(400)`,
+  duom: `go('plants');await S(300);tapT('实验室');await S(500);q('[data-labsec=duo]');await S(300);document.querySelector('.lab-hc').click();await S(400)`,
+  shinym: `go('plants');await S(300);tapT('实验室');await S(500);const St=await import('/js/store.js');St.derive().lab.shiny.has('hug_pea')||St.addEvent({type:'lab_shiny',r:'hug_pea',cost:{},shiny:true,sun:0,label:'t'});q('[data-labsec=shiny]');await S(300);document.querySelector('.lab-hc').click();await S(400)`,
+  dex: `go('plants');await S(300);tapT('怪物图鉴')`,
+  shop: `tabTo('shop')`,
+  shopreward: `go('shop','reward')`, bank: `${BANKD}go('shop','bank');await S(900)`, banknew: `go('shop','bank');await S(700)`, bankpig: `${BANKD}go('shop','bank');await S(700);q('[data-pig]');await S(300)`, bankplant: `${BANKD}go('shop','bank');await S(700);q('[data-pot="2"]');await S(300)`, bankpot: `${BANKD}go('shop','bank');await S(700);q('[data-pot="1"]');await S(300)`, bankhar: `${BANKD}go('shop','bank');await S(700);q('[data-pot="0"]');await S(1600)`, bankbook: `${BANKD}go('shop','bank');await S(700);q('[data-book]');await S(300)`,
+  money: `${BANKD}go('shop','money');await S(900)`, moneymax: `${BANKD}{const Z=await import('/js/store.js');Z.setScopedSettings('',{moneyWeekCap:20});Z.setScopedSettings(Z.currentKid(),{moneyWeekCap:20})}go('shop','money');await S(900);const b=document.querySelectorAll('.bk-chip');b[b.length-1].click();await S(200)`, moneygoal: `${BANKD}go('shop','money');await S(900);q('[data-goal]');await S(300)`, moneyuse: `${BANKD}go('shop','money');await S(900);q('[data-use]');await S(300)`, coupon: `go('shop','coupon')`,
+  skinshop: `go('shop','skin')`, skintheme: `go('shop','skin');await S(300);q('[data-skintheme=sea]')`, skintheme2: `go('shop','skin');await S(600);q('[data-skintheme=sunwing]')`, skintheme3: `go('shop','skin');await S(600);q('[data-skintheme=jadesword]')`, skinown: `C.openCard('pea',{tab:'skin',tryOn:'starship'})`,
+  skinold: `${OLDSK}go('shop','skin')`, skinswaps: `${OLDSK}go('shop','skin');await S(300);q('[data-skintheme=west]')`,
+  skinswap: `${OLDSK}(await import('/js/app.js')).onBuySkin('dasheng')`,
+  wish: `go('shop','wish')`,
+  me: `go('me')`, mesex: `{const Z=await import('/js/store.js');Z.setProfile({gender:'',nickname:'花园小队长'})}go('me')`, mefull: `${MEDATA}go('me');for(let i=0;i<6;i++){await S(200);document.querySelectorAll('.modal-bg').forEach((x)=>x.remove())}`,
+  mweek: `${MEDATA}go('me','week')`, grow: `${MEDATA}go('me','grow')`, mtalk: `${MEDATA}go('me','talk')`, rec: `${MEDATA}go('me','ledger')`,
+  melook: `go('me');await S(300);q('.me-face')`, metitle: `go('me');await S(300);q('.me-title')`,
+  rules: `go('me');await S(300);q('[data-act=rules]')`,
+  badges: `go('badges')`,
+  badge: `go('badges');await S(300);q('.medal-card.got')`,
+  shelf: `go('badges');await S(300);q('.medal-card.got');await S(300);q('[data-a=show]');await S(200);document.querySelector('.modal-bg').click();await S(400);go('me');await S(300);`,
+  settings: `document.querySelector('#settings-btn').click()`,
+  cardinfo: `C.openCard('ice_dragon',{tab:'info'})`,
+  // 没得到的植物「怎么得到」：秘境、双生、配方、每周 Boss、勋章、任务各一种（全解锁时也能这样打开）
+  lkhid: `go('plants');await S(300);tapT('我的伙伴');await S(400);{const b=document.createElement('button');b.dataset.dexplant='pumpkin_knight';document.querySelector('#view').append(b);b.click();b.remove()}await S(400)`,
+  lkduo: `go('plants');await S(300);tapT('我的伙伴');await S(400);{const b=document.createElement('button');b.dataset.dexplant='duo_mint';document.querySelector('#view').append(b);b.click();b.remove()}await S(400)`,
+  lkboss: `go('plants');await S(300);tapT('我的伙伴');await S(400);{const b=document.createElement('button');b.dataset.dexplant='corn';document.querySelector('#view').append(b);b.click();b.remove()}await S(400)`,
+  lkbadge: `go('plants');await S(300);tapT('我的伙伴');await S(400);{const b=document.createElement('button');b.dataset.dexplant='rocket';document.querySelector('#view').append(b);b.click();b.remove()}await S(400)`,
+  lkcat: `go('plants');await S(300);tapT('我的伙伴');await S(400);{const b=document.createElement('button');b.dataset.dexplant='broom';document.querySelector('#view').append(b);b.click();b.remove()}await S(400)`,
+  cardup: `C.openCard('popcorn_dragon',{tab:'up'})`,
+  cardstar: `C.openCard('ice_dragon',{tab:'star'})`,
+  cardawaken: `C.openCard('ice_dragon',{tab:'awaken'})`,
+  cardskin: `C.openCard('candy_pea',{tab:'skin'})`,
+  cardskin3: `C.openCard('fire_pea',{tab:'skin'});await S(400);document.querySelectorAll('.sk-tile')[1].click()`, cardskin3b: `C.openCard('nut',{tab:'skin'});await S(400);document.querySelectorAll('.sk-tile')[1].click()`, // 12-26 新皮肤：徽章、本事
+  // 详情页的几种状态（12-26 重排）：没得到、从弹框里打开（走不开）、试穿中、满级满星觉醒又穿着皮肤（会写数据，放在后面）
+  cardlock: `const Z=await import('/js/store.js');const {PLANTS}=await import('/js/data.js');C.openCard(Object.keys(PLANTS).find(k=>!Z.derive().unlockedPlants.has(k))||'pumpkin_knight')`,
+  wearlist: `${WEARSK}go('plants');await S(300);tapT('我的伙伴');tapT('坚果');await S(2600);document.querySelectorAll('.modal-bg').forEach((x)=>x.remove());document.querySelector('[data-card=nut]')?.scrollIntoView({block:'center'})`, wearcard: `${WEARSK}C.openCard('nut')`, wearup: `${WEARSK}C.openCard('nut',{tab:'up'})`, wearskin: `${WEARSK}C.openCard('nut',{tab:'skin'})`,
+  wearturn2: `{const Z=await import('/js/store.js');if(!Z.derive().skinsOwned.has('fireworkblade'))Z.addEvent({type:'skin',key:'fireworkblade',sun:0,label:'自测'});Z.equipSkin('duo_kumquat',null);}C.openCard('duo_kumquat',{tab:'skin'});await S(500);[...document.querySelectorAll('.sk-tile')].find(x=>x.dataset.try==='fireworkblade').click();await S(300);q('[data-wear=fireworkblade]');await S(1000)`,
+  wearturn: `${WEARSK}{const Z=await import('/js/store.js');Z.equipSkin('nut',null);}C.openCard('nut',{tab:'skin'});await S(400);[...document.querySelectorAll('.sk-tile')].find(x=>x.dataset.try==='trex').click();await S(200);q('[data-wear=trex]');await S(500)`,
+  cardtry: `C.openCard('candy_pea',{tab:'skin'});await S(400);document.querySelectorAll('.sk-tile')[1].click()`,
+  cardshop: `C.openCard('pea',{tab:'skin'})`, // 没有皮肤的植物：带去皮肤大厅
+  cardin: `C.openCard('pea');await S(400);C.openCard('ice_dragon',{tab:'awaken'})`,
+  cardmax: `${CARD_MAX}C.openCard('ice_dragon')`,
+  cardmaxup: `${CARD_MAX}C.openCard('ice_dragon',{tab:'up'})`,
+  cardmaxstar: `${CARD_MAX}C.openCard('ice_dragon',{tab:'star'})`,
+  cardmaxawaken: `${CARD_MAX}C.openCard('ice_dragon',{tab:'awaken'})`,
+  cardmaxskin: `${CARD_MAX}C.openCard('ice_dragon',{tab:'skin'})`,
+  // 选好了计划、有本周主攻；三件全做完（会写数据，放在最后）
+  taskplan: `const st=await import('/js/store.js');const k=st.activeTasks().filter(t=>t.key!=='hw_all'&&(t.freq||'day')==='day').map(t=>t.key);st.setPlan(k.slice(0,3));st.setFocusTask(st.currentKid(),k[5]);tabTo('tasks');await S(300);q('[data-tasksec=today]')`,
+  taskwon: `const st=await import('/js/store.js');const k=st.activeTasks().filter(t=>t.key!=='hw_all'&&(t.freq||'day')==='day').map(t=>t.key);st.setPlan(k.slice(0,3));k.slice(0,3).forEach(x=>st.completeTask(x,{approved:true}));tabTo('tasks');await S(300);q('[data-tasksec=today]');await S(900);for(let i=0;i<9;i++){const b=document.querySelector('[data-a=ok]');if(b)b.click();await S(450)}`,
+};
+// 第一次建档的四屏（没有档案才走得到，单独一组；按顺序从头走到指定的那一屏）
+const OB_GO = `const until=async(s)=>{for(let i=0;i<60&&!document.querySelector(s);i++)await S(50);if(!document.querySelector(s))throw new Error('等不到 '+s)};
+const pin=async(t)=>{for(const n of t){q('.ob-pin [data-n="'+n+'"]');await S(30)}await S(350)};
+while(document.querySelector('#back')){q('#back');await S(60)}await until('#f-nick');
+const name=async()=>{document.querySelector('#f-nick').value='豆豆小队长最厉害的那个';q('[data-av=nut]')};const who=async()=>{await name();q('#next');await until('.ob-grades')};
+const pass=async()=>{await who();q('[data-g=girl]');q('[data-grade=三年级]');q('#next');await until('.ob-pin')};const pact=async()=>{await pass();await pin('1357');await pin('1357');await until('.ob-rules')};`;
+const OB_PAGES = {
+  ob1: `${OB_GO}await name()`, ob2: `${OB_GO}await who()`, ob3: `${OB_GO}await pass();await pin('13')`, ob3b: `${OB_GO}await pass();await pin('1357')`,
+  ob4: `${OB_GO}await pact()`, ob4b: `${OB_GO}await pact();q('#next')`, ob4c: `${OB_GO}await pact();q('#next');q('#next');q('#kid-ok')`,
+};
+Object.assign(PAGES, OB_PAGES);
+// 小节课（12-26）：每一步一页，les_<课>_<第几步>；后面加 w 是做错一次、d 是做到半路、s 是做对了出讲解（这三种点名才查）；les_<课>_end 是学完
+const LES = { '4a7': 5, e4a6: 5, c4a7: 5, fence: 5, field: 7, angle: 7, window: 7, river: 7, melon: 6 }; const LES_MORE = {};
+for (const [k, n] of Object.entries(LES)) {
+  const open = (i, more = '') => `const L=await import('/js/study.js');await L.loadLearn();const C=await import('/js/cls/shell.js');const Q=await C.openLesson('${k}',{step:${i}});await S(500);${more}`;
+  for (let i = 0; i < n; i++) { PAGES[`les_${k}_${i + 1}`] = open(i); for (const [c, h] of [['w', 'wrong'], ['d', 'demo'], ['s', 'solve']]) LES_MORE[`les_${k}_${i + 1}${c}`] = open(i, `Q.h.${h}?.();await S(900)`); }
+  PAGES[`les_${k}_end`] = open(n - 1, 'Q.K.next();await S(400)');
+}
+Object.assign(PAGES, LES_MORE);
+// 家长中心：只给 Wiki 的「家长怎么用」配图，点名才跑（--shots pctoday pccards pczombie pcweek pctasks pcsettings），平常不查
+const PC_PAGES = Object.fromEntries([['today', 'today'], ['act', 'cards'], ['act', 'zombie'], ['week', 'week'], ['tasks', 'tasks'], ['set', 'settings']].map(([sec, tab]) => [`pc${tab}`, `const Q=await import('/js/store.js');const {TASKS}=await import('/js/data.js');for(const k of ['hw_math',...TASKS.slice(0,3).map((x)=>x.key)]){try{Q.completeTask(k,{approved:false})}catch{}}(await import('/js/learn/parent.js')).openParent();await S(700);q('.pc-sheet [data-sec="${sec}"]');await S(400);document.querySelector('.pc-sheet [data-tab="${tab}"]')?.click();await S(500)`]));
+Object.assign(PAGES, PC_PAGES);
+const BASIC = ['les_4a7_4', 'les_c4a7_5', 'les_e4a6_2', 'les_field_6', 'les_4a7_end', 'studybars', 'studybarwide', 'studydoctor', 'home', 'tasks', 'study', 'studymath', 'studychn', 'studyrules', 'unit', 'lobby', 'adv', 'advhard', 'world', 'pick', 'dg', 'chess', 'battle', 'water', 'room', 'plants', 'lab', 'dex', 'shop', 'shopreward', 'bank', 'bankpig', 'bankplant', 'bankpot', 'bankhar', 'bankbook', 'money', 'moneygoal', 'moneyuse', 'me', 'mweek', 'grow', 'mtalk', 'rec', 'badges', 'cardinfo', 'cardup', 'exppick', 'expnone'];
+// 三种看法：全解锁的四年级、窄屏、刚建档的一年级（没解锁的样子）
+const VIEWS = [
+  { key: '全解锁', w: 390, h: 844, grade: '四年级', full: true, pages: Object.keys(PAGES).filter((k) => !OB_PAGES[k] && (!LES_MORE[k] || only.includes(k)) && (!PC_PAGES[k] || only.includes(k)) && k !== 'expnone'), split: 5 },
+  { key: '窄屏', w: 360, h: 640, grade: '四年级', full: true, pages: BASIC, split: 2, tap: 40 },
+  { key: '新孩子', w: 390, h: 844, grade: '一年级', full: false, pages: BASIC, split: 2 },
+  // nav：小程序顶上那条导航栏占掉的高度
+  { key: '建档', w: 390, h: 844, nav: 91, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
+  { key: '建档矮屏', w: 360, h: 640, nav: 64, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
+];
+const ALLV = VIEWS[0];
+
+// ---------- 在页面里量 ----------
+function probe(minTap) {
+  const top = [...document.querySelectorAll('.modal-bg')].pop() || document.querySelector('#app') || document.body;
+  const out = [];
+  const add = (kind, sel, val, text) => out.push({ kind, sel, val, text: (text || '').trim().replace(/\s+/g, ' ').slice(0, 12) });
+  const cls = (e) => (typeof e.className === 'string' ? e.className : e.className?.baseVal || '').trim().split(/\s+/)[0];
+  const name = (e) => { const me = cls(e) ? `.${cls(e)}` : e.id ? `#${e.id}` : e.tagName.toLowerCase(); const p = e.parentElement; return `${p && cls(p) ? `.${cls(p)} > ` : ''}${me}`; };
+  const rgb = (s) => { const m = s.match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 0]; };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  let texts = 0; let btns = 0;
+
+  // 字：大小和深浅
+  const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT); const seen = new Set();
+  while (walk.nextNode()) {
+    const t = walk.currentNode.textContent.trim(); const e = walk.currentNode.parentElement;
+    if (!t || seen.has(e)) continue;
+    seen.add(e);
+    const r = e.getBoundingClientRect(); const c = getComputedStyle(e);
+    if (r.width < 2 || r.height < 2 || c.visibility === 'hidden') continue;
+    texts++;
+    const fs = parseFloat(c.fontSize);
+    if (fs > 0 && fs < (e.closest('.ck-mini,.nl5,.nl6') ? 11 : 12)) add('字太小', name(e), fs, t);
+    let op = 1; let bg = null; const layers = []; // 半透明的底一层层叠起来算
+    for (let x = e; x && x !== document.body; x = x.parentElement) {
+      const s = getComputedStyle(x); op *= Number(s.opacity);
+      if (bg) continue;
+      // 底是图片的量不了：自己的背景图、边框图、::before 的图，或者垫在下面的 <img>
+      if (s.backgroundImage !== 'none' || s.borderImageSource !== 'none' || getComputedStyle(x, '::before').backgroundImage !== 'none') { bg = 'img'; continue; }
+      const cx = r.left + r.width / 2; const cy = r.top + r.height / 2;
+      if ([...x.children].some((i) => { if (i.tagName !== 'IMG' && !i.querySelector?.(':scope > img')) return false; if (i.contains(e)) return false; const q = i.getBoundingClientRect(); return getComputedStyle(i).position === 'absolute' && q.left <= cx && q.right >= cx && q.top <= cy && q.bottom >= cy; })) { bg = 'img'; continue; }
+      const b = rgb(s.backgroundColor);
+      if (b[3] === undefined || b[3] >= 1) bg = b.slice(0, 3); else if (b[3] > 0) layers.unshift(b);
+    }
+    if (bg && bg !== 'img') for (const l of layers) bg = bg.map((v, i) => l[i] * l[3] + v * (1 - l[3]));
+    if (!bg || bg === 'img' || c.textShadow !== 'none' || (c.webkitTextStrokeWidth && c.webkitTextStrokeWidth !== '0px')) continue;
+    const f = rgb(c.color); const a = (f[3] === undefined ? 1 : f[3]) * op;
+    const l1 = lum([0, 1, 2].map((i) => f[i] * a + bg[i] * (1 - a))); const l2 = lum(bg);
+    const cr = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    if (cr < (e.closest('.locked,.lock,.off,[disabled]') ? 3 : 4.45)) add('字太淡', name(e), `${cr.toFixed(2)}（字 ${c.color} 底 ${bg.map(Math.round)}）`, t);
+  }
+
+  // 木框：谁套着谁
+  const WOOD = /panel9|shop_frame_wood/;
+  const wood = (e) => WOOD.test(getComputedStyle(e).borderImageSource) || [...e.children].some((c) => c.classList.contains('fr9') || (c.tagName === 'IMG' && WOOD.test(c.getAttribute('src') || '')));
+  for (const e of top.querySelectorAll('*')) {
+    const r = e.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8 || !wood(e)) continue;
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (wood(p)) { add('木框套', `${name(p)} 里的 ${name(e)}`, '', e.textContent); break; }
+  }
+
+  // 弹框的叉和标题那一行要在一条线上（标题只有一行时才算）
+  const mx = top.querySelector('.modal > .m-x'); const hd = mx?.nextElementSibling;
+  if (hd) {
+    const x = mx.getBoundingClientRect(); const h = hd.getBoundingClientRect(); const off = Math.round((x.top + x.bottom - h.top - h.bottom) / 2);
+    // 居中的一整块（里面有图），右边单独给叉留了空，看着就偏左
+    const hs = getComputedStyle(hd); const lean = parseFloat(hs.paddingRight) - parseFloat(hs.paddingLeft);
+    if (h.height > 120 && hs.textAlign === 'center' && lean > 12) add('没对齐', `${name(hd)} 整块偏左`, `右边多空了 ${Math.round(lean)} 像素`, hd.textContent);
+    if (h.height > 10 && h.height <= 56 && getComputedStyle(hd).display === 'flex' && h.right > x.left && Math.abs(off) > 3) add('没对齐', `${name(hd)} 和 .m-x`, `叉${off > 0 ? '低' : '高'}了 ${Math.abs(off)} 像素`, hd.textContent);
+  }
+
+  // 纸卡：同一列里上下两张挨得太近，看着像粘在一起
+  const paper = (e) => /paper_(row|card)/.test(getComputedStyle(e).borderImageSource);
+  for (const e of top.querySelectorAll('*')) {
+    let n = e.nextElementSibling; if (!n || !paper(e)) continue;
+    const r = e.getBoundingClientRect(); if (r.height < 8) continue;
+    for (; n; n = n.nextElementSibling) {
+      if (!paper(n)) continue;
+      const q = n.getBoundingClientRect(); if (q.height < 8 || q.top < r.top + r.height / 2 || q.left >= r.right || q.right <= r.left) continue;
+      if (q.top - r.bottom < 6) add('卡片挤', name(e), `只隔 ${Math.round(q.top - r.bottom)} 像素`, e.textContent);
+      break;
+    }
+  }
+
+  // 超出屏幕（能左右滑的那几排不算）
+  const scrolls = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (/auto|scroll|hidden|clip/.test(o.overflowX) && p.getBoundingClientRect().right <= innerWidth + 2) return true; } return false; };
+  for (const e of top.querySelectorAll('*')) {
+    const r = e.getBoundingClientRect();
+    if (r.width > 4 && r.height > 4 && r.right > innerWidth + 2 && r.left < innerWidth && !e.closest('svg') && !scrolls(e)) add('超出屏幕', name(e), `${Math.round(r.right - innerWidth)} 像素`, e.textContent);
+  }
+
+  for (const e of top.querySelectorAll('.rm-o')) { const r = e.getBoundingClientRect(); const o = e.closest('.rm').getBoundingClientRect(); const d = Math.max(r.bottom - o.bottom, o.top - r.top, r.right - o.right, o.left - r.left); if (d > 1) add('要滚动', name(e), `被屋子切掉 ${Math.round(d)} 像素`, e.textContent); }
+  for (const e of top.querySelectorAll('.ob-page')) if (e.scrollHeight > e.clientHeight + 1) add('要滚动', name(e), `多 ${e.scrollHeight - e.clientHeight} 像素`, e.textContent);
+
+  // 按钮：从中心往四边一格一格试，看手指能点到多大
+  for (const b of top.querySelectorAll('button,[role=button],select,input')) {
+    const r = b.getBoundingClientRect();
+    if (r.width < 3 || r.height < 3) continue;
+    btns++;
+    const z = getComputedStyle(b, '::after');
+    // 直角、纯色或渐变的大块按钮：别的按钮都是手绘图或圆角，混进来一眼就看出来
+    const c = getComputedStyle(b); const flat = rgb(c.backgroundColor)[3] !== 0 || /gradient/.test(c.backgroundImage);
+    if (r.width >= 64 && r.height >= 30 && flat && !/url/.test(c.backgroundImage) && c.borderImageSource === 'none' && parseFloat(c.borderTopLeftRadius) < 8 && !b.matches('input,select') && ![...b.children].some((i) => i.tagName === 'IMG' && i.getBoundingClientRect().width > r.width * .8)) add('方按钮', name(b), `圆角 ${parseFloat(c.borderTopLeftRadius)}`, b.textContent);
+    // 该用手绘图的 .btn 被别的样式把图盖掉了
+    if (b.classList.contains('btn') && !b.matches('.link,.red') && !/url/.test(c.backgroundImage) && c.borderImageSource === 'none' && !b.closest('.pc-open,.pc-sheet')) add('方按钮', name(b), `没用手绘按钮图（${b.className.slice(0, 40)}）`, b.textContent);
+    if (z.content !== 'none' && z.position === 'absolute' && getComputedStyle(b).position === 'static') add('点击跑偏', name(b), '按钮不是 relative', b.textContent);
+    if (b.disabled || (r.width >= minTap && r.height >= minTap)) continue;
+    b.scrollIntoView({ block: 'center', inline: 'center' });
+    const q = b.getBoundingClientRect(); const cx = q.left + q.width / 2; const cy = q.top + q.height / 2;
+    const hit = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && (e === b || b.contains(e)); };
+    if (!hit(cx, cy)) continue; // 被别的东西盖着，这时候本来就点不到
+    const span = (dx, dy) => { let n = 0; while (n < 30 && hit(cx + dx * (n + 1), cy + dy * (n + 1))) n++; return n; };
+    const w = span(-1, 0) + span(1, 0) + 1; const h = span(0, -1) + span(0, 1) + 1;
+    if (w < minTap - 1 || h < minTap - 1) add('难点中', name(b), `${w}×${h}`, b.textContent || b.getAttribute('aria-label'));
+  }
+  return { out, texts, btns };
+}
+
+// 自检用的坏东西：每种一个
+const BROKEN = `const d=document.createElement('div');d.style.cssText='position:fixed;left:10px;top:100px;width:300px;height:300px;z-index:99;background:#fff';
+d.innerHTML='<button class="t-square" style="width:90px;height:44px;border:0;border-radius:0;background:#866">x</button><div class="modal" style="position:relative"><button class="m-x" style="top:60px;right:0">x</button><div class="t-head" style="display:flex;height:30px">x</div></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><p class="t-small" style="font-size:9px;color:#000">太小的字</p><p class="t-pale" style="font-size:14px;color:#ccc">太淡的字</p><button class="t-tap" style="width:20px;height:20px;padding:0;min-height:0"></button><div class="t-wood" style="width:90px;height:60px;border:9px solid;border-image:url(/sprites/ui/panel9.webp) 30"><div class="t-wood2" style="width:40px;height:30px;border:5px solid;border-image:url(/sprites/ui/panel9.webp) 30"></div></div><div class="t-wide" style="width:600px;height:9px"></div><style>.t-spill::after{content:"";position:absolute;inset:-5px}</style><div style="position:relative;width:80px;height:60px"><button class="t-spill" style="position:static;width:60px;height:50px">按</button></div><img src="/sprites/没有这张图.webp">';
+document.body.querySelector('#view').append(d);setTimeout(()=>{throw new Error('自检报错')},0)`;
+
+// ---------- 起服务、起浏览器 ----------
+const freePort = () => new Promise((ok) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+function findChrome() {
+  const dir = `${os.homedir()}/Library/Caches/ms-playwright`;
+  const list = [process.env.CHROME];
+  if (fs.existsSync(dir)) for (const d of fs.readdirSync(dir).filter((x) => x.startsWith('chromium_headless_shell')).sort().reverse()) for (const s of ['chrome-mac', 'chrome-headless-shell-mac-arm64', 'chrome-mac-arm64']) list.push(`${dir}/${d}/${s}/headless_shell`, `${dir}/${d}/${s}/chrome-headless-shell`);
+  list.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+  return list.find((p) => p && fs.existsSync(p));
+}
+const chrome = findChrome();
+if (!chrome) { console.log('✗ 没找到浏览器：装 Chrome，或者用 CHROME=路径 指定'); process.exit(1); }
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-ui-'));
+const port = await freePort(); const cport = await freePort();
+const srv = spawn(process.execPath, ['server.js'], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, PORT: port, HOST: '127.0.0.1', DATA_DIR: path.join(tmp, 'data'), FAMILY_KEY: '' } });
+const br = spawn(chrome, ['--headless', `--remote-debugging-port=${cport}`, `--user-data-dir=${path.join(tmp, 'prof')}`, '--hide-scrollbars', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const stop = () => { srv.kill(); br.kill(); };
+process.on('exit', stop); process.on('SIGINT', () => process.exit(1));
+const up = async (u) => { for (let i = 0; i < 100; i++) { try { await fetch(u); return true; } catch { await sleep(100); } } return false; };
+if (!(await up(`http://127.0.0.1:${port}/`)) || !(await up(`http://127.0.0.1:${cport}/json/version`))) { console.log('✗ 本机服务或浏览器没起来'); process.exit(1); }
+
+function conn(url) {
+  return new Promise((ok, no) => {
+    const ws = new WebSocket(url); let id = 0; const wait = new Map(); const on = [];
+    ws.onerror = no;
+    ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { wait.get(d.id)?.(d.result || {}); wait.delete(d.id); } else on.forEach((f) => f(d)); };
+    ws.onopen = () => ok({ on: (f) => on.push(f), cmd: (method, params = {}) => new Promise((r) => { const i = ++id; wait.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); setTimeout(() => { if (wait.delete(i)) r({}); }, 20000); }) });
+  });
+}
+const root = await conn((await (await fetch(`http://127.0.0.1:${cport}/json/version`)).json()).webSocketDebuggerUrl);
+
+// 假存档：全解锁用「体验包」；新孩子什么都没有
+const now = Date.now(); const day = new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10); /* 和游戏一样按这台机器的时区算：GitHub 是伦敦时间，写死 +8 的话北京 0～8 点就对不上（12-27） */
+const { NEWS } = await import('../public/js/changelog.js');
+function seed(v) {
+  if (v.fresh) return 'if(!sessionStorage.s){sessionStorage.s=1;localStorage.clear()}';
+  const values = { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, zombieBlockShop: true, familyNight: 5 };
+  const kid = (nickname, avatar) => ({ createdAt: now - 9e8, nickname, avatar, birthday: '', grade: v.grade, gender: 'boy', agreedRules: { values, at: now }, updatedAt: now, battleDeck: ['pea'] });
+  const events = v.full ? [{ id: 'a', ts: now - 36e5, day, device: '自测', kid: 'k1', sun: 99999, type: 'testpack', label: '体验包' }] : [];
+  const state = { version: 1, profile: null, kids: { k1: kid('测试豆', 'pea'), k2: kid('小测', 'sunflower') }, settings: { _at: { pinHash: 1 }, pinHash: '3daef02a', updatedAt: 1 }, events };
+  const guides = ['tour20', 'tasks', 'shop', 'plants', 'me', 'lab', 'battle', 'dg', 'chess', 'study', 'sport', 'how_battle', 'how_coop', 'how_adv', 'how_dg', 'how_chess'];
+  return `if(!sessionStorage.s){sessionStorage.s=1;localStorage.clear();localStorage.setItem('garden-guard-test-state-v1',${JSON.stringify(JSON.stringify(state))});for(const n of ['garden-guard-test','garden-guard']){localStorage.setItem(n+'-guide-k1',${JSON.stringify(JSON.stringify(guides))});localStorage.setItem(n+'-kid','k1');localStorage.setItem(n+'-news',${JSON.stringify(NEWS[0].id)})}{const d=new Date();localStorage.setItem('gg-bt-intro-k1',d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate())}}`;
+}
+// GitHub 的机器慢（12-26）：等的时间都翻倍
+const K = process.env.CI ? 2 : 1;
+const HELP = `(async()=>{window.S=(n)=>new Promise(r=>setTimeout(r,n*${K}));window.C=await import('/js/learn/card.js');
+window.closeAll=async()=>{for(let i=0;i<12;i++){const m=[...document.querySelectorAll('.modal-bg')].pop();if(!m)break;(m.querySelector('.cp-back,[data-a="ok"],[data-a="no"],[data-h="ok"],.m-x')||m.querySelector('button'))?.click();await S(330)}};
+window.q=(s)=>{const e=document.querySelector(s);if(!e)throw new Error('找不到 '+s);e.click()};window.tabTo=(k)=>q('#tabbar [data-tab="'+k+'"]');
+window.go=(k,sec)=>{const b=document.createElement('button');if(sec)b.dataset[{study:'studysec',me:'mesec'}[k]||'shopsec']=sec;else b.dataset.go=k;document.querySelector('#view').append(b);b.click();b.remove()};
+window.tapT=(s)=>{const b=[...document.querySelectorAll('#view button')].find(x=>x.textContent.trim().startsWith(s));if(!b)throw new Error('找不到按钮「'+s+'」');b.click()};return 1})()`;
+
+// --size=853x867,768x1024：换成这几种屏幕看（平板、电脑窗口），截图名字前面带尺寸
+const size = args.find((a) => a.startsWith('--size='))?.slice(7);
+if (size) VIEWS.splice(0, VIEWS.length, ...size.split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { ...ALLV, key: s, w, h, split: size.includes(",") ? 1 : 3 }; }));
+const found = new Map(); const total = { pages: 0, texts: 0, btns: 0 };
+const note = (view, page, x) => { const k = `${x.kind}|${x.sel}`; if (!found.has(k)) found.set(k, { ...x, n: 0, at: new Set() }); const f = found.get(k); f.n++; f.at.add(`${page}（${view}）`); };
+
+async function run(v, pages) {
+  const { browserContextId } = await root.cmd('Target.createBrowserContext');
+  const { targetId } = await root.cmd('Target.createTarget', { url: 'about:blank', browserContextId });
+  const t = await conn(`ws://127.0.0.1:${cport}/devtools/page/${targetId}`);
+  let page = '打开'; let last = '';
+  const js = async (e) => { const r = await t.cmd('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); last = r.exceptionDetails?.exception?.description || ''; return r.result?.value; };
+  t.on((d) => {
+    if (d.method === 'Runtime.exceptionThrown') note(v.key, page, { kind: '报错', sel: (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).split('\n').slice(0, 2).join(' '), val: '', text: '' });
+    if (d.method === 'Network.responseReceived' && d.params.response.status >= 400 && !/\/api\//.test(d.params.response.url)) note(v.key, page, { kind: '报错', sel: `打不开 ${decodeURI(new URL(d.params.response.url).pathname)}`, val: d.params.response.status, text: '' });
+  });
+  await Promise.all(['Page', 'Runtime', 'Network'].map((x) => t.cmd(`${x}.enable`)));
+  await t.cmd('Emulation.setDeviceMetricsOverride', { width: v.w, height: v.h, deviceScaleFactor: SHOTS ? 2 : 1, mobile: true });
+  await t.cmd('Page.addScriptToEvaluateOnNewDocument', { source: seed(v) });
+  // 打开网页、关掉开头的弹框；记下这时 body 里有哪几块
+  const open = async () => {
+    await t.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/?nosync` });
+    for (let i = 0; i < 80 && !(await js(`!!document.querySelector('${v.fresh ? '#f-nick' : '.pk-card,#tabbar button'}')`)); i++) await sleep(100);
+    await js(`document.querySelector('.pk-card')?.click()`); await sleep(900); await js(HELP); if (v.nav) await js(`document.documentElement.style.setProperty('--nav-h', '${v.nav}px')`); await js('closeAll()'); await sleep(500); await js('closeAll()');
+    await js(`window.__base=new Set(document.body.children)`);
+  };
+  // 运动、对战这些是整屏盖上去的，closeAll 关不掉；不清掉，后面几页量到的都是它（12-25 才发现）
+  const covered = `[...document.body.children].some((x)=>!window.__base.has(x)&&!x.matches('.confetti,.toast,.modal-bg,script,style')&&x.getBoundingClientRect().height>innerHeight*.7)`;
+  await open();
+  for (const k of pages) {
+    page = k; await js('closeAll()'); if (await js(covered)) await open();
+    const err = await js(`(async()=>{try{${PAGES[k]};${SELF ? BROKEN : ''};return ''}catch(e){return String(e.message||e)}})()`);
+    if (err !== '') { note(v.key, k, { kind: '报错', sel: `走不到这一页：${err || last || '没有回应'}`, val: '', text: '' }); continue; }
+    await sleep(850 * K);
+    // 弹框还在放大、淡入时量，字色和大小都不准：等会结束的动画都放完
+    await js(`Promise.race([Promise.all(document.getAnimations().filter((a)=>Number.isFinite(a.effect?.getComputedTiming().endTime)&&a.playState==='running').map((a)=>a.finished.catch(()=>0))).then(()=>1),new Promise((r)=>setTimeout(r,4000))])`);
+    await js(`document.querySelectorAll('.confetti,.toast').forEach((x) => x.remove())`);
+    if (SHOTS) { const s = await t.cmd('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); if (s.data) fs.writeFileSync(path.join(SHOTS, `${v.key}-${k}.jpg`), Buffer.from(s.data, 'base64')); }
+    const r = await js(`(${probe})(${v.tap || 44})`);
+    if (!r) { note(v.key, k, { kind: '报错', sel: `没量成：${last || '超时'}`, val: '', text: '' }); continue; }
+    total.pages++; total.texts += r.texts; total.btns += r.btns;
+    for (const x of r.out) note(v.key, k, x);
+  }
+  await root.cmd('Target.disposeBrowserContext', { browserContextId });
+}
+
+// --slow[=毫秒]：故意让分包代码和图片都慢一拍（默认 700），看每个入口等的时候有没有加载页、会不会收不掉；截图 out/ui/slow-<入口>-1|2.jpg（等的时候 / 开了以后）
+const SLOW = {
+  boot: '', battle: `q('.modal-bg [data-a=go]')`,
+  adv: `(await import('/js/adventure.js')).runLevel((await import('/js/data.js')).LEVELS[0],{manual:true,mode:'normal'})`, sport: `const b=document.createElement('button');b.dataset.ex='jack';document.querySelector('#view').append(b);b.click()`,
+  dg: `window.__openRun({mode:'dungeon',theme:'ice'})`, raid: `(await import('/js/study.js')).openRaidGame(()=>{})`, workshop: `(await import('/js/study.js')).openWorkshop(()=>{})`,
+  shop: `q('[data-tab=shop]')`, lobby: `q('[data-tab=sport]')`, study: `q('[data-tab=study]')`, room: `q('[data-bm=cards]')`, how: `(await import('/js/app.js')).openHow('adv')`,
+};
+async function slowRun(ms, names) {
+  const dir = path.join(ROOT, 'scripts/mini-test/out/ui'); fs.mkdirSync(dir, { recursive: true }); const V = VIEWS[0]; let bad = 0;
+  const one = async (k) => {
+    const { browserContextId } = await root.cmd('Target.createBrowserContext'); const { targetId } = await root.cmd('Target.createTarget', { url: 'about:blank', browserContextId });
+    const t = await conn(`ws://127.0.0.1:${cport}/devtools/page/${targetId}`); const errs = []; let lag = 0;
+    const js = async (e) => (await t.cmd('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true })).result?.value;
+    t.on((d) => { if (d.method === 'Fetch.requestPaused') setTimeout(() => t.cmd('Fetch.continueRequest', { requestId: d.params.requestId }), lag); if (d.method === 'Runtime.exceptionThrown') errs.push((d.params.exceptionDetails.exception?.description || '').slice(0, 160)); });
+    for (const x of ['Page', 'Runtime', 'Network']) await t.cmd(`${x}.enable`);
+    await t.cmd('Emulation.setDeviceMetricsOverride', { width: V.w, height: V.h, deviceScaleFactor: 1, mobile: true }); await t.cmd('Page.addScriptToEvaluateOnNewDocument', { source: seed(V) });
+    const shot = async (n) => { const s = await t.cmd('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); if (s.data) fs.writeFileSync(path.join(dir, `slow-${k}-${n}.jpg`), Buffer.from(s.data, 'base64')); };
+    await t.cmd('Fetch.enable', { patterns: [{ urlPattern: '*/js/learn/*' }, { urlPattern: '*/sprites/*' }] }); if (!SLOW[k]) lag = ms;
+    await t.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/?nosync` });
+    if (SLOW[k]) { // 先正常开门、加载页自己的图下好（平时第一秒多就下了），再开始慢
+      for (let i = 0; i < 80 && !(await js(`!!document.querySelector('.pk-card,#tabbar button')`)); i++) await sleep(100);
+      await js(`document.querySelector('.pk-card')?.click()`); await sleep(2600); await js(`window.S=(n)=>new Promise(r=>setTimeout(r,n));window.q=(s)=>{const e=document.querySelector(s);if(!e)throw new Error('找不到 '+s);e.click()};document.querySelectorAll('.modal-bg').forEach(m=>(m.querySelector('.m-x,[data-a="ok"],[data-h="ok"]')||m.querySelector('button'))?.click())`); await sleep(500);
+      if (k === 'battle') await js(`(async()=>{q('[data-tab=sport]');await S(1200);q('[data-act=battle]');await S(900)})()`); // 走到出战页，只慢「开始」这一下
+      lag = ms; const e = await js(`(async()=>{window.__e='';(async()=>{${SLOW[k]}})().catch(e=>{window.__e=String(e)});await S(60);return window.__e})()`); if (e) errs.push(e);
+    }
+    const at = `(()=>{const l=[...document.querySelectorAll('.ld:not(.ld-out),.ld-in-page')].pop();return l?l.textContent.trim().replace(/\\s+/g,' '):''})()`;
+    const t1 = Date.now(); let see = 0; let txt = ''; let off = 0; let snap = false;
+    while (Date.now() - t1 < 15000) {
+      const x = await js(at); const n = Date.now() - t1; if (x) { txt = x; if (!see) see = n || 1; off = 0; if (!snap && n - see > 350) { snap = true; await shot(1); } } else if (see) { off ||= n; if (n - off > 700) break; } else if (n > 5000) break; await sleep(50);
+    }
+    await shot(2); const err = await js('window.__e||""'); if (err) errs.push(err); const good = see && off && !errs.length; if (!good) bad++;
+    console.log(`${good ? '✓' : '✗'} ${k}：${see ? `${see} 毫秒出现「${txt}」，${off ? `${off} 毫秒收掉` : '一直没收掉'}` : '没有加载页'}${errs.length ? `；报错 ${errs[0]}` : ''}`);
+    await root.cmd('Target.disposeBrowserContext', { browserContextId });
+  };
+  const q = [...names]; await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) await one(q.shift()); })); return bad;
+}
+const slow = args.find((a) => a.startsWith('--slow'));
+if (slow) { const n = await slowRun(Number(slow.split('=')[1]) || 700, only.length ? only : Object.keys(SLOW)); console.log(n ? `✗ ${n} 个入口有问题` : '✓ 每个入口等的时候都有加载页'); process.exit(n ? 1 : 0); }
+
+const t0 = Date.now();
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const bad = only.filter((k) => !PAGES[k]);
+if (bad.length) { console.log(`✗ 没有这一页：${bad.join('、')}。能查的：${Object.keys(PAGES).join(' ')}`); process.exit(1); }
+const jobs = [];
+for (const v of VIEWS) { const list = v.pages.filter((k) => !only.length || only.includes(k)); for (let i = 0; i < v.split; i++) { const part = list.filter((_, j) => j % v.split === i); if (part.length) jobs.push(run(v, part)); } }
+await Promise.all(jobs);
+
+// ---------- 结果 ----------
+if (SELF) {
+  const want = [['报错', '自检报错'], ['报错', '没有这张图'], ['字太小', 't-small'], ['字太淡', 't-pale'], ['难点中', 't-tap'], ['木框套', 't-wood2'], ['超出屏幕', 't-wide'], ['点击跑偏', 't-spill'], ['卡片挤', 't-paper'], ['没对齐', 't-head'], ['方按钮', 't-square']];
+  const miss = want.filter(([k, n]) => ![...found.values()].some((x) => x.kind === k && x.sel.includes(n)));
+  for (const [k, n] of want) console.log(`${miss.some((m) => m[1] === n) ? '✗ 没抓到' : '✓ 抓到了'} ${k}（${n}）`);
+  stop(); await sleep(300); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); process.exit(miss.length ? 1 : 0);
+}
+const KINDS = ['报错', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮'];
+const why = (x) => ALLOW.find(([k, s]) => k === x.kind && x.sel.includes(s));
+let fail = 0; let kept = 0;
+for (const kind of KINDS) {
+  const all = [...found.values()].filter((x) => x.kind === kind); const list = all.filter((x) => !why(x)); kept += all.length - list.length; fail += list.length;
+  console.log(`${list.length ? '✗' : '✓'} ${kind}：${list.length ? `${list.length} 种` : '没有'}`);
+  for (const x of list.sort((a, b) => b.n - a.n)) console.log(`    ${x.sel}${x.val !== '' ? ` = ${x.val}` : ''}${x.text ? ` 「${x.text}」` : ''} × ${x.n}，在 ${[...x.at].slice(0, 3).join('、')}${x.at.size > 3 ? ` 等 ${x.at.size} 处` : ''}`);
+}
+console.log(`${fail ? '✗ 有问题' : '✓ 界面检查通过'}：看了 ${total.pages} 页次、${total.texts} 处字、${total.btns} 个按钮，${kept ? `另有 ${kept} 种已确认留着，` : ''}用时 ${Math.round((Date.now() - t0) / 1000)} 秒`);
+stop(); await sleep(300);
+fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+process.exit(fail ? 1 : 0);

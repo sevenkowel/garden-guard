@@ -1,0 +1,300 @@
+<!-- 自动生成：scripts/gen-tree-wxml.mjs，不要手改 -->
+<template name="F">
+<view wx:if="{{item.n==='br'}}" class="n t-br"></view>
+<input wx:elif="{{item.n==='in'}}" class="{{item.c}}" style="{{item.s}}" type="{{item.ty}}" password="{{item.pw}}" value="{{item.v}}" placeholder="{{item.ph}}" maxlength="{{item.ml}}" disabled="{{item.d}}" focus="{{item.f}}" id="n{{item.i}}" data-i="{{item.i}}" bindinput="inp" bindblur="chg" bindconfirm="chg"/>
+<textarea wx:elif="{{item.n==='ta'}}" class="{{item.c}}" style="{{item.s}}" value="{{item.v}}" placeholder="{{item.ph}}" maxlength="{{item.ml}}" id="n{{item.i}}" data-i="{{item.i}}" bindinput="inp" bindblur="chg"/>
+<view wx:elif="{{item.n==='cb'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"></view>
+<picker wx:elif="{{item.n==='pk'}}" range="{{item.r}}" value="{{item.x}}" disabled="{{item.d}}" data-i="{{item.i}}" bindchange="pick"><view class="{{item.c}}" style="{{item.s}}">{{item.r[item.x]}}</view></picker>
+<picker wx:elif="{{item.n==='dt'}}" mode="date" value="{{item.v}}" data-i="{{item.i}}" bindchange="date"><view class="{{item.c}}" style="{{item.s}}">{{item.v||item.ph}}</view></picker>
+<view wx:elif="{{item.n==='fi'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap">选择文件</view>
+<canvas wx:elif="{{item.n==='cv'}}" type="2d" id="cv{{item.i}}" class="{{item.c}}" style="{{item.s}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"></canvas>
+<canvas wx:elif="{{item.n==='ct'}}" type="2d" id="cv{{item.i}}" class="{{item.c}}" style="{{item.s}}" data-i="{{item.i}}" catchtouchstart="mt" catchtouchmove="mt" catchtouchend="mt" catchtouchcancel="mt"></canvas>
+</template>
+<template name="L0"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L1" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L1" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L1" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L1"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L2" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L2" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L2" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L2"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L3" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L3" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L3" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L3"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L4" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L4" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L4" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L4"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L5" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L5" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L5" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L5"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L6" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L6" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L6" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L6"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L7" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L7" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L7" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L7"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L8" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L8" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L8" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L8"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L9" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L9" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L9" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L9"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L10" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L10" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L10" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L10"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L11" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L11" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L11" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L11"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L12" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L12" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L12" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L12"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L13" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L13" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L13" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L13"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L14" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L14" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L14" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L14"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L15" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L15" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L15" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L15"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L16" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L16" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L16" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L16"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L17" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L17" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L17" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L17"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L18" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L18" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L18" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L18"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L19" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L19" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L19" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L19"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L20" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L20" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L20" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L20"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L21" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L21" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L21" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L21"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L22" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L22" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L22" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L22"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L23" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L23" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L23" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L23"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L24" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L24" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L24" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L24"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L25" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L25" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L25" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L25"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L26" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L26" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L26" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L26"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L27" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L27" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L27" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L27"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L28" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L28" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L28" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L28"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L29" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L29" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L29" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L29"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L30" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L30" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L30" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L30"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><template is="L31" data="{{k:item.k,img}}"/></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"><template is="L31" data="{{k:item.k,img}}"/></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"><template is="L31" data="{{k:item.k,img}}"/></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>
+<template name="L31"><block wx:for="{{k}}" wx:key="i">
+<text wx:if="{{item.n==='x'}}" class="n t-text">{{item.t}}</text>
+<view wx:elif="{{item.n==='v'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"></view>
+<image wx:elif="{{item.n==='g'}}" class="{{item.c}}" style="{{item.s}}" src="{{img[item.p]}}" mode="widthFix" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<image wx:elif="{{item.n==='im'}}" class="{{item.c}}" style="{{item.s}}" src="{{item.src}}" mode="{{item.m||'widthFix'}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp"/>
+<view wx:elif="{{item.n==='bt'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap" bindlongpress="lp" hover-class="{{item.h||'none'}}" hover-stay-time="80"><view class="bi"></view></view>
+<scroll-view wx:elif="{{item.n==='hs'}}" scroll-x enhanced show-scrollbar="{{false}}" id="hs{{item.i}}" class="hsv"><view class="{{item.c}} hsi" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"></view></scroll-view>
+<template wx:else is="F" data="{{item}}"/>
+</block></template>

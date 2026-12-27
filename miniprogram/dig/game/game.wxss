@@ -1,0 +1,118 @@
+page { background: #377062; overflow: hidden; }
+.dig { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; background: #8fd0f5; color: #4d331c; font-size: 15px; font-weight: 600; }
+.cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.top { position: absolute; display: flex; align-items: center; height: 32px; pointer-events: none; }
+.back { position: relative; flex: none; width: 40px; height: 40px; margin-right: 12px; pointer-events: auto; }
+.back::after { content: ''; position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; }
+.bk { width: 40px; height: 40px; display: block; }
+.sp { flex: 1; }
+.pill { background: #fff8e4; border-radius: 11px; box-shadow: 0 0 0 2px #8a5a2c; white-space: nowrap; }
+.tray { flex: none; display: flex; padding: 0 5px 0 2px; margin-right: 8px; }
+.mat { flex: none; display: flex; align-items: center; height: 28px; padding: 0 5px 0 3px; font-size: 14px; }
+.ic { flex: none; width: 21px; height: 21px; margin-right: 4px; border-radius: 4px; image-rendering: pixelated; }
+/* 顶上正中间：现在做什么（大字）、怎么做（小字）、做到哪儿了 */
+.goal { position: absolute; left: 50%; display: flex; align-items: center; min-width: 176px; height: 46px; padding: 0 14px 0 6px; box-sizing: border-box; border-radius: 14px; background: #fff8e4; box-shadow: 0 0 0 2px #8a5a2c, 0 4px 10px rgba(60, 36, 12, .22); white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+.gi { flex: none; width: 34px; height: 34px; margin-right: 9px; border-radius: 7px; }
+.gt { position: relative; flex: 1; }
+.g1 { font-size: 17px; line-height: 21px; color: #4d331c; }
+.g2 { font-size: 12px; line-height: 15px; color: #74553a; }
+.gp { height: 4px; margin: 1px 0 1px; border-radius: 2px; background: #e6d3a8; overflow: hidden; }
+.gp view { height: 4px; border-radius: 2px; background: #4c9a2a; }
+.ga { animation: ga .45s; }
+.gb { animation: gb .45s; }
+@keyframes ga { 0% { transform: translateX(-50%) scale(.86); } 55% { transform: translateX(-50%) scale(1.1); } 100% { transform: translateX(-50%) scale(1); } }
+@keyframes gb { 0% { transform: translateX(-50%) scale(.86); } 55% { transform: translateX(-50%) scale(1.1); } 100% { transform: translateX(-50%) scale(1); } }
+.ask { position: absolute; height: 30px; line-height: 30px; padding: 0 13px; font-size: 14px; pointer-events: none; }
+/* 现在该做的动作：贴着要按的那个键 */
+.tip { position: absolute; height: 34px; line-height: 34px; padding: 0 14px; border-radius: 12px; font-size: 16px; color: #4d331c; background: #ffd45c; box-shadow: 0 0 0 2px #8a5a2c; white-space: nowrap; pointer-events: none; }
+.tl { bottom: 146px; }
+.tr { bottom: 126px; }
+.hit { animation: hit .7s infinite; }
+@keyframes hit { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+/* 天黑了：这一局结束，自己点了才走，不会突然退出去 */
+.over { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+.ov { padding: 22px 34px 24px; border-radius: 20px; text-align: center; background: #fff8e4; box-shadow: 0 0 0 3px #8a5a2c, 0 8px 24px rgba(40, 24, 8, .35); }
+.o1 { font-size: 23px; line-height: 32px; color: #4d331c; }
+.o2 { margin: 4px 0 16px; font-size: 14px; line-height: 20px; color: #74553a; }
+.ob { display: flex; justify-content: center; }
+.ob .off { min-width: 130px; margin: 0 7px; }
+.ob .no { color: #4d331c; background: #f3dfb2; box-shadow: 0 0 0 2px #8a5a2c; }
+.old { position: absolute; left: 60px; right: 60px; bottom: 14px; text-align: center; font-size: 12px; line-height: 17px; color: #fff3cf; }
+.hint { position: absolute; bottom: 124px; height: 28px; line-height: 28px; padding: 0 13px; font-size: 13px; pointer-events: none; }
+.joy { position: absolute; bottom: 30px; width: 104px; height: 104px; border-radius: 50%; box-sizing: border-box; border: 4px solid #fff8e4; pointer-events: none; }
+.joy.dim { opacity: .55; }
+.knob { position: absolute; left: 25px; top: 25px; width: 46px; height: 46px; border-radius: 50%; background: #fff8e4; box-shadow: 0 3px 0 #8a5a2c; }
+.row { position: absolute; bottom: 30px; display: flex; align-items: center; }
+.off { min-width: 84px; height: 48px; line-height: 48px; padding: 0 16px; box-sizing: border-box; border-radius: 14px; text-align: center; font-size: 17px; color: #fff; background: #4c9a2a; box-shadow: 0 0 0 2px #2f6e1a; }
+.pk { width: 48px; height: 48px; margin-left: 8px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fff8e4; box-shadow: 0 0 0 2px #8a5a2c; }
+.pk.on { box-shadow: 0 0 0 4px #ffb01f; transform: translateY(-4px); }
+.pi { width: 34px; height: 34px; border-radius: 6px; image-rendering: pixelated; }
+.load { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #377062; }
+.ld-t2 { margin-bottom: 18px; padding: 0 30px; text-align: center; font-size: 26px; color: #fff3cf; }
+/* 和别处同一个加载页（web.wxml 的 .ld-boot、public/js/loading.js），改样子要一起改 */
+.ld-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.ld-who { position: relative; width: 170px; height: 116px; }
+.ld-st { position: absolute; left: 0; bottom: 0; width: 170px; }
+.ld-pl { position: absolute; left: 41px; top: 0; width: 88px; height: 88px; }
+.ld-sign { position: relative; width: 268px; height: 92px; margin: 4px 0 12px; text-align: center; }
+.ld-sb { position: absolute; left: 0; top: 0; width: 268px; height: 92px; }
+.ld-t { position: relative; padding-top: 16px; font-size: 25px; line-height: 32px; color: #5a3517; }
+.ld-s { position: relative; font-size: 14px; line-height: 20px; color: #74553a; }
+.ld-b { position: relative; width: 240px; height: 16px; padding: 3px; box-sizing: border-box; border-radius: 8px; background: #4a2b14; }
+.ld-i { height: 10px; border-radius: 5px; background: #ffc93d; }
+.nar .back { margin-right: 8px; }
+.nar .mat { padding: 0 3px 0 2px; font-size: 12px; }
+.nar .ic { width: 18px; height: 18px; margin-right: 2px; }
+/* 跳跃键 */
+.jump { position: absolute; bottom: 26px; width: 88px; height: 88px; }
+.jm { width: 88px; height: 88px; display: block; }
+.row.by { bottom: 44px; }
+/* 地图：左边一列五片（从高到低），右边铺满选中的那一片，不能滑 */
+.map { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #2c2140; }
+.pg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; }
+.pg[hidden] { display: none; }
+.bd { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; overflow: hidden; }
+.bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.bg.low { top: auto; bottom: 0; } /* 大地那条很扁：贴着底放，草地和小路露得出来 */
+.ln { position: relative; flex: none; width: 20px; padding: 0 5px; text-align: center; font-size: 18px; line-height: 22px; color: #fff; text-shadow: 0 0 3px #3a2413, 0 0 3px #3a2413, 0 2px 2px #3a2413; }
+.ms { position: relative; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; }
+.mk { width: 104px; box-sizing: border-box; padding: 0 3px; margin: 4px 0; text-align: center; }
+.duo .mk { width: 16.66%; max-width: 108px; }
+.one .mk { width: 144px; margin: 8px 4px; }
+.mi { display: block; width: 66px; height: 66px; margin: 0 auto -9px; }
+.one .mi { width: 116px; height: 116px; margin-bottom: -12px; }
+.mn { position: relative; padding: 2px 0 3px; border-radius: 9px; background: #fff8e4; box-shadow: 0 0 0 2px #8a5a2c; font-size: 13px; line-height: 17px; white-space: nowrap; }
+.one .mn { font-size: 16px; line-height: 20px; }
+.nr .duo .mn { font-size: 12px; }
+.nr .one .mk { width: 112px; margin: 8px 3px; }
+.nr .one .mi { width: 98px; height: 98px; }
+.mt { font-size: 12px; line-height: 15px; color: #74553a; }
+.done .mt { color: #2f6e1a; }
+.now .mn { background: #ffe9a8; }
+.far .mi { filter: grayscale(1); }
+.sd { position: absolute; bottom: 12px; width: 108px; display: flex; flex-direction: column; }
+.mx { margin: 0 0 8px; }
+.wt { position: relative; flex: 1 1 0; min-height: 44px; margin-bottom: 8px; border-radius: 12px; overflow: hidden; background: #2c2140; box-shadow: 0 0 0 2px #6b4020; display: flex; align-items: center; justify-content: center; }
+.wt.on { box-shadow: 0 0 0 3px #ffd45c, 0 0 0 5px #6b4020; }
+.wn { position: relative; text-align: center; font-size: 16px; line-height: 20px; color: #fff; text-shadow: 0 0 3px #3a2413, 0 0 3px #3a2413, 0 1px 2px #3a2413; }
+.wg { font-size: 13px; line-height: 16px; }
+/* 镜头：拉近、拉远、锁住 */
+.zm { position: absolute; border-radius: 15px; background: #fff8e4; box-shadow: 0 0 0 2px #8a5a2c; overflow: hidden; }
+.zb { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #ecd9ae; }
+.zi { width: 30px; height: 30px; }
+.zb.no .zi { opacity: .35; }
+.zb.on { background: #ffd45c; }
+/* 声音大小（地图页那一列最底下）：四格，点一下多一格 */
+.vo { flex: none; display: flex; align-items: flex-end; justify-content: center; height: 44px; box-sizing: border-box; padding: 0 0 13px; border-radius: 22px; background: #fff8e4; box-shadow: 0 0 0 2px #8a5a2c; }
+.vi { width: 28px; height: 22px; margin: 0 4px -3px 0; }
+.v1, .v2, .v3, .v4 { width: 6px; margin-left: 3px; border-radius: 2px; background: #dcc79a; }
+.v1 { height: 8px; }
+.v2 { height: 12px; }
+.v3 { height: 16px; }
+.v4 { height: 20px; }
+.vo .on { background: #4c9a2a; }
+.vo.no .vi { opacity: .45; }
+/* 还去不了的：晃一晃，看清缺什么 */
+.shk { animation: shk .45s; }
+.shk .mn { background: #ffe9a8; }
+@keyframes shk { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }

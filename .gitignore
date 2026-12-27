@@ -1,0 +1,30 @@
+# 孩子的真实记录、上传的图片、备份：只留在自己电脑和服务器上，不进代码仓库
+data/
+cloud-backups/
+旧数据备份/
+*.env
+.DS_Store
+node_modules/
+
+# 微信开发者工具的个人本地设置
+project.private.config.json
+
+# 美术原图（AI 出的图、对比图）放 garden-guard/art-inbox，不进仓库
+art-inbox/
+
+# 小程序自动化测试的截图
+scripts/mini-test/out/
+.tts-key
+.ark-key
+
+# 密钥、证书（带点不带点的都算）；服务器地址（deploy/.host 里一行 ubuntu@服务器IP，见 deploy/host.sh）
+ark-key
+tts-key
+*.pem
+*.p12
+deploy/.host
+
+# 本机试听页、开发版二维码、样式清理清单：不进仓库
+public/_mock/
+dev-qr.png
+/--purged/

@@ -1,0 +1,391 @@
+# 花园保卫战 / 小园丁习惯打卡
+
+家庭内部使用的习惯养成游戏。两个入口：
+
+- **H5 网页版**：`public/`，平板和电脑用，部署到云服务器
+- **微信小程序**：`miniprogram/`（在 `miniapp/2.0` 分支开发，目录 `../garden-guard-miniapp`），个人主体，只用体验版
+
+两边用同一个服务器接口 `/api/sync`，同一份数据。
+
+## 小程序怎么复用网页版：同一份代码
+
+小程序里运行的就是网页版前端本身：
+- `miniprogram/dom/`：迷你浏览器环境（DOM、事件、选择器、window / document / localStorage / fetch / 画布 / 声音）
+- `miniprogram/pages/web/`：唯一的页面，把迷你 DOM 树渲染成小程序节点，把点击、输入转成网页事件
+- `miniprogram/web/`：`./scripts/sync-core.sh` 从 `public/js` + `public/styles.css` 生成，**不要手改**
+- `miniprogram/platform.js`：存储 / 网络的小程序实现（网页版是 `public/js/platform.js`）
+
+## 改功能时的规则
+
+1. **只改 `public/` 里的网页代码**，改完运行 `./scripts/sync-core.sh`，小程序就同步了（提交前也可以用 `--check` 检查）。
+2. 网页代码里别用迷你 DOM 不支持的东西：内联 SVG 会变成图片（里面的 CSS 动画没了）；
+   `getBoundingClientRect` / `offsetWidth` 在小程序里是渲染后量到的值，第一次可能是估计值，按尺寸循环的代码要防 0；
+   动态 `import()`、`import.meta` 只能用同步脚本里已经处理过的写法。
+   画布在微信开发者工具（可能还有部分手机）里是原生层，盖在所有元素上面：画布上面别叠必须看见的按钮；
+   结果面板 / 倒数 / 弹框打开时 `miniprogram/dom/render.js` 会先不画画布（`canvasCovered`）。
+   给 SVG 内部上色的样式（`fill` / `stroke` 等）会被塞进转成图片的 SVG 里（`miniprogram/web/svg-css.js`）。
+3. `store.js`、`art.js` 只通过 `platform.js` 碰浏览器存储 / 网络；平台能力差异也放 `platform.js`（如 `canCamera`）。
+4. 改完两边都要测：H5 用 `?nosync` 测试模式；小程序用微信开发者工具（开发者工具里连本机测试服务器 8788）。
+   命令行编译检查（开发者工具「设置 → 安全设置 → 服务端口」要开着）：
+   `./scripts/mini-qr.sh`（先压缩打包再预览，二维码存成 `dev-qr.png`）
+   样式里别用 `a > b ~ b` 这种选择器，小程序不认，整个会白屏（`scripts/test-wxss.sh`，在 `check.sh` 里）。
+   报样式错误时，用本地编译器看行号：`cd miniprogram && /Applications/wechatwebdevtools.app/Contents/Resources/app.asar.unpacked/node_modules/wcc-exec/wcsc -db -pc 1 web/web.wxss > /dev/null`
+
+## 课堂内容（learn/ 分包，2026-12-02）
+
+- 小程序主包上限 2MB（2026-12-03 减肥后 1.81MB）：新的大块内容放 `public/js/learn/`，同步后进小程序分包 `miniprogram/learn/lib/`（`app.json` 的 `subpackages`，`learn/stub` 是占位页）。
+- 主包里只能用 `import('./learn/xxx.js')` 这一种写法按需加载（`scripts/sync-web.mjs` 换成 `require.async`）；learn 里引主包模块写 `'../xxx.js'`。
+- 数学 1～5 年级（四年级在主包 `math4.js`）、英语（1～2 年级新起点、3～5 年级 PEP）、语文（古诗、词语；`scripts/gen_chinese.py` 生成 `chinese-data.js`）。
+- 英语读音：`node scripts/gen-voice.mjs` 生成到 `public/sprites/voice/en/`，和别的图一样要传服务器。
+- 语音一律用豆包语音合成 3.0（云端，2026-12-13 起，不再用 macOS 自带声音）：公用模块 `scripts/doubao-tts.mjs`，API Key 存 `garden-guard/.tts-key`（不进仓库）；
+  英语 Tina老师、中文读题儿童绘本、植物台词按角色分音色（`scripts/gen-voice-lines.mjs`）。**每个 Boss 单独定声音**（12-24，同一个文件的 `BOSS_CAST`：嗓子、音高、语速、音效、开口前的动作、性格），别再归成一类；`python3 scripts/check-boss-voice.py` 量哪两个听着像。脚本加 `--dry` 先看要生成多少、花多少钱（1.5 元 / 万字符，汉字算 2 个）。
+- 课堂奖励（2026-12-03，`data.js` 的 `LESSON` / `SUBJ_SEED`）：有奖励的一组给阳光 + 灵感 + 这一科的种子（数学豌豆、英语星星、语文向日葵），单元第一次 3 星给万能碎片；
+  「今日复习」每天一次（`store.js` 的 `recordReview`，题目从错题本、该复习的单元、学过的单元里出，间隔见 `LESSON.gaps`）。实验室试错的灵感上限降到每天 3 点。
+- 第二步（2026-12-03）：语文生字（`chinese-data.js` 的 `CHARS`）和专项 `chinese2.js`（反义词、近义词、量词、多音字、形近字、成语）；英语字母和自然拼读 `phonics.js`；
+  数学专项和口算题库 `mathx.js`、限时口算界面 `sprint.js`；新题型排序 / 连线在 `qx.js`（出题用 `util.js` 的 `order()` / `match()`，`study.js` 的 `runQuiz` 碰到就交给它画）。
+  出题自测 `node scripts/test-learn.mjs`：把所有出题器跑几百遍查格式（选项里有答案、不重复、连线左右不重复），改了题库要跑一遍。
+- 主包减肥和性能（2026-12-03）：
+  · 家长中心 `learn/parent.js`、四年级数学 `learn/math4.js` 也挪进了分包（`app.js` 第一次点开家长中心时才 `import('./learn/parent.js')`）。
+  · `scripts/build-mini-css.mjs` 转样式时：网页代码、小程序代码里都找不到的类，对应的选择器不放进 `web.wxss`（`--purged` 能列出来；`public/styles.css` 不动）；
+    「> .bi { display: contents }」只给写在 `<button class="…">` 上的类出。所以**按钮的类名要直接写在模板里**（`class="${变量}"` 整个是变量的认不出来）。
+  · 本机存储一个键最多 1MB：`miniprogram/bigstore.js` 把大字符串拆成几段存（`node scripts/test-bigstore.mjs` 自测）。
+  · 图标 SVG 文件按内容起名，启动时列一次文件夹，以前写过的不再重写（`platform.js` 的 `svgFile`；改了写文件的处理方式要换文件名前缀）。
+  · 开发者工具控制台里 `getApp().perf` 能看：启动加载耗时、最近每次重画的耗时、这次打开写了几个 SVG。
+- **预览、上传都要先打包**（2026-12-26 主包减肥，主包 2046KB → 1585KB，上限 2048KB）：出开发二维码用 `./scripts/mini-qr.sh`，只看大小用 `node scripts/pack-mini.mjs --check`（在 `check.sh` 里，估得比微信多一点点）。
+  · 打包 `scripts/pack-mini.mjs`：把 `miniprogram/` 复制到临时文件夹压缩，仓库里的不动、照样看得懂。直接拿仓库文件夹预览也能用，只是大 190KB 左右。
+  · 微信自己的压缩越压越大：把新写法转成老写法，又给每条动画、弹性布局抄一份 iOS 8 的前缀。所以打包时关掉它的转换；`web.wxss` 第一行 `/* autoprefixer: off */` 不能删（`build-mini-css.mjs`），真要前缀的在那里的 `prefix()` 加。
+  · 微信里两个文件互相引用时，拿到的是最早那个 `exports`，不能换成新对象（`scripts/mini-cjs.mjs`）；后台自测的加载器也照这样做。
+  · 用压缩好的那份跑试玩：`node scripts/pack-mini.mjs /tmp/pack`，再 `MINI_DIR=/tmp/pack/miniprogram node scripts/test-play.mjs`。升级 esbuild 以后要跑一遍。
+- 2026-12-26 主包、learn 分包一度快满了（当天压缩打包后各剩约 460KB、280KB）：合作对战 `coop.js`、旧更新说明 `news-old.js` 挪到了 `public/js/cls/`（还很空，约 90KB），再减肥也往那里挪；12-26 晚 learn 又超了（2061KB），`pages.js`、`bank-page.js` 也挪了过去；`miniprogram/` 下新建的文件夹要在 `app.json` 的 `subpackages` 登记，不然算进主包。
+- 2026-12-07 再减肥（主包 2,064KB → 1,947KB，上限 2,097KB）：对战本身 `runBattle` 挪到 `learn/arena.js`、冒险关卡本身 `runLevel` 挪到 `learn/adv-run.js`，
+  `battle.js` / `adventure.js` 里留同名的加载函数（点开始时才 `import`）。样式 `web.wxss` 拆不进分包（一个页面只能用一份），减肥只能从代码下手。
+- 2026-12-12 夜再减肥 + 性能（主包 2,093KB → 2,040KB）：自走棋大厅挪到 `learn/chess.js`（`app.js` 第一次点「棋局」才 `import`）。
+  · 小程序 `requestAnimationFrame`（`miniprogram/dom/bom.js` 的 `flushRaf`）排成一队，由画布自己的刷新带着跑（封顶 60 帧），切后台不跑。
+  · 存储：`store.js` 的 `save()` 合并写（`persistSoon`，切后台 / 关页面前 `flushSave`）；`bigstore.js` 只重写变了的段（自测 `node scripts/test-bigstore.mjs`）。
+  · 增量同步：服务器给记录编号 `sq`，`/api/sync` 带 `incr: 1` 时只回 `since` 之后的（自测 `node scripts/test-sync.mjs`）；不带的老客户端照旧整份。
+  · 网页版 `sw.js`：脚本、样式同一版本内缓存优先，服务器发 `sw.js` 时自动把代码指纹拼进 CACHE（`server.js` 的 `codeVersion`）。
+- 2026-12-22 全项目整理：
+  · **提交、发布前跑 `./scripts/check.sh`**（约 5 秒：离线清单、名字和导入、出题、增量同步、本机存储、小程序一致、小程序引用；「名字和导入」要先在 `scripts/mini-test` 里 `npm install`，没装会跳过）。
+  · 新加 `public/js/` 或 `learn/` 文件，要加进 `public/sw.js` 的 CORE，不然断网打不开（`test-offline.mjs` 会报）。
+  · 对战拆成 `learn/arena.js`（主循环）+ 9 个 `arena-*.js`（mush 蘑菇、flower 花、moves 招式、kids 小坚果、foedraw 画怪、ult 觉醒大招、cannon 炮、pick 选卡、end 结算）。
+    每个文件导出 `initX(BF)`；`BF` 是共用变量：不变的在开头解构，会变的一律写 `BF.xxx`（解构出来就不更新了）。
+  · 卡片详情 `learn/card.js`、注册流程 `learn/onboard.js`、选计划 / 运动 / 背包 / 全家榜 / 月历 `cls/pages.js` 从 `app.js` 挪进分包，`app.js` 里留同名加载函数（返回 Promise）。
+  · 异地备份：launchd 每天 20:30 和登录时跑 `deploy/pull-backup.sh`，日志 `cloud-backups/pull.log`。
+- 2026-12-22 花园行动（课堂三科都有入口的搜打撤小游戏，2.18.0 发布）：`learn/raid.js`（大厅、收藏、结算）、`raid-game.js`（一局）、`raid-ui.js`（横屏画布、手指、画界面的小工具）、`raid-map.js`（地图、箱子、怪、战利品数值）、`raid-q.js`（出题）。
+  · 出题：英语用词库现出（`engAsker`），数学、语文用课堂单元的出题器（`bankAsker`，带图的题、连线、教具不出；`plainQ` 是筛选规则）；数学有数字键盘。自测 `node scripts/test-raid.mjs`（在 `check.sh` 里）。
+  · 整屏玩：`web.wxss` 里 `.rd-arena` 盖住顶栏，`platform.js` 的 `capsule()` 给胶囊按钮和状态栏的位置，界面自己躲开。
+  · 界面全画在一张画布里（小程序手机真的转成横屏，见下面「手机真的转成横屏」）；小程序的画布写 `data-touch`，页面把每根手指发成 `mtouch` 事件（`pages/web/web.js` 的 `mt`）。
+  · **局里不弹题**（12-24 第四版，方案 `docs/design/2026-12-24-花园行动寓教于乐方案.md`）：出发前是装备台（`raid-game.js` 的 `DESK` / `drawDesk`），想拿哪件点哪件、答对拿走，最多 3 题，一题不答也能出发。局里的学习是地图上看得见的东西（`scenes`，一局最多一个英语、一个数学）：对讲机报一个词，去开挂着它的箱子；岔路口两扇石门，走得数对的那扇后面是宝箱。不停、不罚、不说「错了」，不理它照样玩；题由 `raid-q.js` 的 `scene()` 出，自测在 `test-raid.mjs` 和 `bg.mjs`。再加新的学习也要守这几条。入口在游戏大厅（`app.js` 的 `lobbyHtml`，打开用 `study.js` 的 `openRaidGame`）。记成 `lesson` 事件带 `raid: true`（`store.recordRaid`）：每天第一局答对 2 题给奖（`LESSON.raid`），不占每天有奖的 3 组；价值只是记录，不能花。
+- 2026-12-22 花园行动第二版（2.19.0）：局外养成 `learn/raid-base.js`（特勤处、枪、配件、补给、契约、大红保底、自动难度、兄弟背包、行动榜；全部从事件推出来，不存额外状态），界面 `learn/raid-hub.js`。
+  · 花物资记成 `rdup` 事件（`key` 是 `st:bench` / `gun:smg` / `mod:mag` / `team:<周一>`，`use` 花掉的、`pay` 得到的）；局里的结果都在 `lesson` 事件里（`recordRaid` 的 `more`：`con` 契约、`pay` 报酬、`help` 帮谁带回背包、`free` 练习局…）。
+  · 每天前 3 局算数，之后是练习局（物资不入库、没契约）。不做抽奖、不收阳光、不做「不登录就亏」。
+  · 两张图都在 `raid-map.js` 的 `MAPS`，箱子和怪每局随机挑位置（`layBoxes` / `layFoes`）。改难度：`raid-base.js` 的 `easeOf`（撤出就变难、倒下就变容易，目标约七成撤出）。
+  · 图在 `public/sprites/raid/`（12-22 出齐 18 张：枪、配件、特勤处设施、密匣、空投箱、手雷、雪地；提示词见 `docs/design/2026-12-22-花园行动第二版出图提示词.md`）。
+  · 干员手里的枪：`opImg(干员, 枪)` → `op_<干员>_<枪>.webp`，由 `python3 scripts/raid-op-guns.py` 用枪图合成；加新枪要重跑（12-25 起底图换成双手空着的新干员）。雪夜基地的房子、松树是 `sn_*.webp`（从 `art-inbox/battle_maps2/bg2_snow.png` 抠的，其余是盖好雪的现成图），手机上不再现场刷白。
+  · 自测 `node scripts/test-raid-base.mjs`（在 `check.sh` 里，会打印升级节奏）。
+- 2026-12-22 花园行动第三版（2.20.0，方案见 `docs/design/2026-12-22-花园行动完整方案（三角洲×课堂）.md`）：
+  · 答题面板 `raid-ask.js`（判对错、拆开算、草稿纸）、竖式 `raid-calc.js`；答错一次给提示再试，错两次才算错；练熟的题型才会在应急换弹里考。
+  · 行动币和装备 `raid-eco.js`：护甲、子弹、难度（普通 / 机密 / 绝密，要战备值）、部门任务（一科一个部门，学 → 练 → 守）、生产工时、门禁卡、理赔；全部从事件推出来。行动币只在行动里用，不和阳光互换。
+  · 局外页面 `raid-pages.js`（军需处、部门、选图、配装、整理、理赔）；一页从 y 往下铺时，左边用 `st.X0(y)`，不会被微信胶囊压住。
+  · 走路图 `raid-walk.js` 画、`raid-art.js` 登记，由 `python3 scripts/raid-walk.py --write` 从 `art-inbox/2026-12-22-walk/` 切出来：干员每把枪一张 `walk_<干员>_<枪>.webp`（6 格），怪 `walk_<怪>.webp`（4 格）；没图的退回老晃法。新图放进去重跑就行。
+  · 课堂过关给门禁卡（一天最多 2 张）在 `study.js` 的 `raidCard`；部门页点任务直接去课堂单元（`goClass`）。
+  · 横竖屏过渡（12-25 第五版，用户定，`raid-ui.js` 的 `S.swing`）：点到的那张卡片自己长大、转 90° 变成横屏（约 0.5 秒），离开时收缩、转回那张卡片（约 0.45 秒）。卡片里海报 → 大厅背景 → 按钮和字，两边的字不同时出现。卡片从 `openRaidGame(重画, 元素)` 传进来，没传就从屏幕中间长。大厅的底图、压暗要画得比屏幕大（`bg`）。从大厅关、去课堂都走 `raid.js` 的 `leave`，自测用的 `close` 是立刻关。整页滚动条已经不显示（`styles.css` 开头），别再放出来：它占 15px，进出全屏时一收一放，页面和画布都会闪一下。
+  · **小程序里是手机真的转成横屏**（12-26 用户定：横屏后不该有状态栏，胶囊要在横屏右上角）：`platform.js` 的 `setLand` 改 `web.wxml` 里 `<page-meta>` 的 `page-orientation`，同一页里切。顺序是卡片直着长大铺满 → 手机转 → 按钮和字出来，离开反过来（`raid-ui.js` 的 `tr.flat` / `goLand`）；转不了的手机 1.5 秒后退回「画面转 90°」，网页竖着看也还是老办法。
+    横着时 `land.hold` 是 true，后面的页面照旧按竖屏算（`bom.js`、`web.js` 都不更新），滚动位置回来再放好。界面：最上面一排靠右的东西让到 `st.TR`（胶囊左边），胶囊以下贴到 `st.R`，左边 `st.L` 让开刘海；最底下 20 像素有系统横线，别放字。
+    自测 `node scripts/mini-test/bg-land.mjs`（约 10 秒，两种手机都走）；真实排版 `node scripts/mini-test/land.js`（先开 8788，约 40 秒）。假微信环境 `bg-lib.mjs` 也会跟着转，横屏后手指坐标就是画面坐标。
+  · 局内压在地图上的字（`raid-game.js` 的 `drawHud`）：最小 12，**不能直接用绿字写在草地上**；提示用 `hint()`（深色底条 + 白字，只让绿条闪），成片的字先垫 `shade()`。自动检查量不到画布，改完看 `mini-test/out/bg-hud.jpg`、`bg-snow.jpg`。
+- 2026-12-22～23 觉醒重做（54 株全部做完）：每株一个大招，不再按属性共用。
+  · 名字和说明在 `learn/ult-info.js` 的 `ULTS`；效果在 `learn/arena-ultk.js`（第一批 6 株）和 `learn/arena-ultk2.js`（其余 48 株，开头有现成的小工具：沿路跑 `runner`、天上掉 `fall` / `drawFall`、推着走 `carry`、全场打 `all`）。凤凰果的火蛋（`BF.ultGuard`）、守护者的小坚果打不倒（`BF.kidGodUntil`）在 `arena.js` / `arena-kids.js` 里生效。
+  · 新觉醒图：`art.js` 的 `AWAKEN2` 登记，`/sprites/awaken/<植物>_a.webp`（平时）、`_b.webp`（出招）、`ult_<植物>.webp`（大招图）；原图放 `art-inbox/2026-12-22-awaken/`，跑 `python3 scripts/ship-awaken.py <植物>` 切图抠底。右边圆头像的脸位置在 `arena-ult.js` 的 `AW2_FACE`。重画的原图放别的文件夹时登记在脚本的 `REDO`，要点名挖的小空隙写 `DIG`。
+  · 系列皮肤 82 件（2026-12-23 全部重画）：植物保留本身，穿上衣服；每件一株主人（`art.js` 的 `SKIN_OWNER`），图 `/sprites/skins/<皮肤>_<植物>_idle|charge|breath.webp`（平时、蓄力、出手），原图放 `art-inbox/2026-12-23-skin/`，跑 `python3 scripts/ship-awaken.py <皮肤>_<植物>`（不写参数会全部重切，要 2 分钟）。有属性的植物弹道用自己的，没属性的用这个系列的；喷火的两株嘴的位置在 `arena.js` 的 `MOUTH2`。日常装扮 13 件没动。
+  · 出招节奏：`arena.js` 的 `windUp`（快出手了先蓄力）、`awBusy`（出手那下到收回、一直在喷时用出招图）；**姿势要赶在子弹飞出去之前**。觉醒的光、台子、爆光按元素用 4 种颜色（`ult-info.js` 的 `AW_ART`，图由 `scripts/tint-awaken.py` 换色），别再用紫色那张。
+  · 穿着的皮肤用 `S.wornSkin`，露出来的样子用 `S.skinOf`（觉醒后孩子能选「露觉醒的样子」，存 `profile.awLook`）。
+  · 试放大招：`runBattle({ demo: 植物 })`，不算局、不记成绩；今天体验觉醒：`battle.js` 的 `awTrial`，每天一张。
+- 2026-12-22 试卷错题（先只开数学，2.18.0 发布；服务器密钥在 /var/lib/garden-guard/ark-key）：家长中心「周报」传照片（`learn/paper.js`）→ 服务器 `paper-ai.js`（`/api/paper/img|read|job`，方舟看图模型）→ 家长核对 → `paper` 事件 → 花园行动「试卷」页签专练（`raid-q.js` 的 `paperAsker`）→ `lesson` 事件带 `paper` / `pr`。
+  · 识别：手机上把每页切块（横的 2×2、竖的上下两块）再传；每块关掉深度思考、逐题抄，同时认 3 遍投票；再出同类题；再不看答案算两遍，对不上的扔。整张一次认会想 4 分钟还出不来，别改回去。真卷子试下来约 40 秒、5 毛钱。
+  · 请求慢慢加（12-24，`paper-ai.js` 的 `START` / `POOL`）：先同时发 2 个，成一个多放一个；一上来就发 12 个会被方舟当成「突然猛增」拦下来（429，付费的也一样）。被拦了自动等着再试（翻倍等，最多 6 次）；额度到了、欠费、没开通分开说清楚（`why`），没成的不算当天次数。
+  · 补分：`store.js` 的 `papersOf`，一道错题在两个不同的日子都答对就补回它扣的分；专练的对错不进错题本。
+  · 照片只在内存里，不写硬盘；传之前家长点一下盖住姓名。密钥：环境变量 `ARK_KEY` 或数据目录的 `ark-key`（本机用 `.ark-key`），没有就关着；每天最多 20 次；换模型用 `PAPER_MODEL`。自测 `node scripts/test-paper.mjs`（假识别服务，不花钱）。
+- 2026-12-23 木框规则（`styles.css` 末尾「木框只留给外框」那一段）：木框只用在弹框外框、一页里最主要的一两块、商店货架、战场提示牌，**一处只能有一层**。
+  列表的行、一排小格用纸卡；已经在木框里的小块只垫浅底；数字、标签用小药丸；价格写在按钮上（`.ab-cost`），不单独做牌子。新类名加进那一段的三组选择器里就行。纸卡的边是手绘图 `ui/paper_row`（行、小格）和 `ui/paper_card`（带叶子，单独的大卡），`python3 scripts/ship-paper-card.py` 出的，中间透明，底色用 `--pc`。
+- 2026-12-23 游戏字体的数字换成自己画的圆头数字（0～9、`Lv . / + - × % : ,` 和 Boss）：`python3 scripts/game-digits.py && python3 scripts/font-subset.py`。
+  网页版字体「存过就不再下」（`sw.js` 的 `isHeavy`），所以改了字形**要换文件名**（现在是 `public/fonts/kuaile2.woff2`，`styles.css`、`sw.js`、`server.js` 三处一起改）；小程序的两个包在 `public/sprites/fonts/`，传上服务器后手机自动更新。
+- 2026-12-23 看得清、点得准（`styles.css` 末尾同名那一段）：字最小 12px（小卡片植物名 11，五个字的用 `kit.js` 的 `cardName` 短名）；说明小字用 `#74553a`；没解锁用灰底 + 锁，不调半透明。
+  手指点到的范围至少 44：把按钮类名加进那一段，用 `::after` 往外撑；**按钮自己必须是 relative / absolute**，否则 `::after` 会铺满整个弹框，点哪儿都算点它。弹框底栏的底色用 `--mbg`。
+- 2026-12-23 首页分主次（`app.js` 的 `baseMapHtml` / `homeDot`）：作业没写完时菜地外面一圈暖光（`.hm-veil`）、牌子大一号，别的牌子稍暗但**照样能点，不锁不藏**；**别给整个画面盖半透明深色，会灰蒙蒙的**（12-25 用户否掉），夜晚用夜景图 `base/home_night*.webp`，白天的画换了就重跑 `python3 scripts/night-home.py`；写完全亮，今天还没打过对战时牌子轻晃（`.hm-swing`）。
+  红点排队「等级奖励 → 新卡 → 全家宝箱」，一次只亮一个，首页再加红点要排进 `homeDot`，别另外画。一、二年级（`homeEasy`）牌子字大一档，状态条只留「还能玩几分钟」。
+- 2026-12-23 「怎么玩」四步图解（`learn/howto.js`）：对战、一起守、冒险、地下城、棋局共用，一步一张图 + 一个词 + 最多 12 个字，细规则收在「更多规则」。
+  打开用 `app.js` 的 `openHow(玩法)`，按钮写 `data-how="玩法"`；没玩过的孩子第一次进去自动弹一次（`howOnce`，看过记 `how_<玩法>`）。
+  图在 `public/sprites/howto/<玩法><1-4>.webp`（480×320），由 `python3 scripts/howto-scenes.py` 用现成素材拼；想换哪张，放同名图就行（别再重跑那一张）。
+- 2026-12-23 界面自动检查 `scripts/check-ui.mjs`（约 20 秒，`./scripts/check.sh --ui` 会一起跑）：自己起空数据的本机服务，点开 29 个页面、三种看法（全解锁 / 360 窄屏 / 刚建档的一年级），量字号、对比、点击范围、木框套木框、超出屏幕、报错。
+  加了新页面，在 `PAGES` 里加一行怎么走过去；确认要留着的例外写进 `ALLOW` 并写原因；`--shots` 存每页截图到 `mini-test/out/ui/`；改了这个脚本跑一遍 `--selftest`。画布里的（对战战场、花园行动）和底是图片的字量不到，还是要看截图。
+- 2026-12-23 地下城、爬塔重做成动作玩法（旧的回合制 `dg-fight.js`、`dgturn.js` 已删）：规则 `learn/dgrun.js`（纯计算）、画面 `learn/dgrun-ui.js`（整趟一张竖画布，三选一、商人、石碑、暂停都画在里面，**不弹网页弹框**）、祝福 `learn/dgbless.js`。
+  调难度：`dgrun.js` 的 `ATK` / `HPK`，跑 `node scripts/sim-dgrun.mjs [趟数] [反应毫秒] [走神比例]` 看通关率。规则发给画面的事件用 `ev` 当名字（`k` 留给内容）。出怪是「影子变大 → 从天上落下」，只有会钻地的怪才有土堆。
+  大招、技能、掉落的光、旋转的人（12-24 接入，codex 画的 52 张）：`python3 scripts/ship-dgfx.py [名字…]` 从 `art-inbox/2026-12-23-dungeon/` 切成一行 4 格（起手、爆发、散开、收尾），画面里用 `show(图名, x, y, 宽, 毫秒, {…})` 放；要落地才掉血的（重击、彗星、破甲）规则先发 `fall` 再延时打。新武器要配 `hero/spin_<男女>_<武器>.webp`。自动开一趟（?nosync）：`window.__openRun({ mode: 'dungeon', theme: 'ice' })`。
+- 2026-12-24 运动和冒险界面（方案 `docs/design/2026-12-24-运动和冒险界面改版方案.md`，21 张图是任务单 6）：`python3 scripts/ship-sport.py [名字…]` 从 `art-inbox/2026-12-24-sport/` 切。围起来的白底（辫子、手指缝）要在脚本的 `HOLES` 里点名才挖，毛巾、袜子不会被挖掉。
+  示范动作一张图横着 4 格（站好、一半、到位、收回），用 `art.js` 的 `poseHtml(动作, 性别)`；表情 `moodHtml(0 加油 / 1 喝水 / 2 胜利 / 3 请退后, 性别)`；大小由外面的 `--mh` 定。画布上用 `adventure.js` 的 `drawMove`。日常运动时操作台上的小人跟着孩子做（`camplay.js` 的 `follow`）。
+  日常运动竖屏从上往下走（`exercise.js` 的 `P()`，和冒险一样），横屏还是从左到右，道的位置对准图上的白线；家门口 `house_<世界>.webp` 用 `scene.js` 的 `drawHouse`。操作台的木板、相框、开始前的小人是 `camplay.js` 的 `camParts()`，计分牌在 `padTile`。
+  做错动作不弹字，该做的小人闪两下加语音（`adv-run.js` 的 `poke`）。「怎么站」三格图：两种动作加起来不到 45 次时自动摆出来，以后点按钮看。
+- 2026-12-24 游戏大厅（方案 `docs/design/2026-12-24-游戏大厅改版方案.md`）：「游戏」点进来是一屏海报（`app.js` 的 `lobbyHtml`），没有页签了；`sportSec` 空的是大厅，`adv` / `dg` / `chess` 各是一页，用 `go('sport', 'dg')` 直接进，返回都走 `leaveWorld`（世界地图 → 冒险 → 大厅）。加新游戏就加一张海报，别往别的游戏页里塞。
+  海报图 `public/sprites/lobby/<battle|adv|raid|dg|chess>.webp`，由 `python3 scripts/ship-lobby.py` 从 `art-inbox/2026-12-24-lobby/` 切；左上角要留空放标题，左下角盖小标签。
+  分段条、底栏的三段木条由 `python3 scripts/ship-woodbars.py` 从原图切，中段是整条压窄的，接缝才对得上，别再从中间挖一块。
+- 2026-12-24 成就勋章：172 枚每枚一张整图 `/sprites/medal/<成就 key>.webp`，`python3 scripts/ship-medal.py [图号]` 从 `art-inbox/2026-12-23-medal/` 切；画法 `art.js` 的 `medalSvg(b, 拿到没, 大小)`。加新成就要配图，`scripts/test-medal.mjs`（在 `check.sh` 里）会查。
+- 2026-12-23 棋局战斗换成画布 `learn/chess-view.js`（布阵、商店还是网页元素）：点头像放大招、浇水、落雷，规则在 `chesscore.js` 的 `handPlay` / `tapUlt` / `help`；难度是 `HAND`，跑 `node scripts/sim-chess.mjs`。地下城和棋局共用的画图小工具在 `learn/cv-kit.js`。
+  特效按格子定大小（`cell()`）：打一个的不超过一格半，打一圈的三格；别用又细又长的图，会冲过好几排。自测 `node scripts/mini-test/bg-chessfx.mjs`（约 15 秒，量每个技能占几格）。
+- 2026-12-24 每日对战：怪先快步走进来（`arena.js` 的 `entering`，这时打不到、不掉血），整个身子连血条都露出来才开打，记在 `z.inn`；新招式、新技能挑目标一律用 `seen(z)`。自测 `node scripts/mini-test/bg-enter.mjs`（七张图，约 30 秒）。觉醒植物脚下不再放法阵圆片，只有一点贴地的柔光。
+- 2026-12-24 冒险第二次改版（方案 `docs/design/2026-12-24-冒险改版方案.md`）：难度在冒险页顶上选（`adventure.js` 的 `curMode`，五张地图一起换），关卡页里不能切；普通 50 关全过才开困难，困难 50 关全过才开噩梦（`store.js` 的 `advModeOpen` / `advUnlocked`）。
+  自测 `node scripts/mini-test/bg-adv.mjs`。两页底下共用固定的一条 `advDock`（出战植物 + 开打）；出战植物和地图别再长成一个样。底条是浮在导航栏上面的纸卡，别再铺木条图（边框和泥土会压着字）。
+  · 困难 / 噩梦各有自己的 5 张地图、30 种小怪、10 个 Boss、四个新动作（12-24 晚接入）：`data.js` 的 `ADV2` / `ADV_PLAN` 登记，`modeLevel(关, 难度)` 把普通关换成这个难度的关，图没到齐的（`ADV_READY` 里没有）自动用原来的。次数、血量、节奏在 `adventure.js` 的 `newScale`（按动作累不累算，护盾、帮手要多做的已经算在总数里）。
+  · 图：`python3 scripts/ship-adv2.py [名字…]` 从 `art-inbox/2026-12-24-adv2/` 切；怪和 Boss 都是两张（`_a` 平时、`_b` 出招）；横屏用 `<难度>_<世界>_wide`。
+  · 长得像的动作不能放一关（抬膝和碰膝、深蹲和蹲起、举手和蹲起）。一关只有一种动作时语音教练完整教，混着几种时只说换什么。噩梦 45 秒以上的关中途歇 20 秒。自测 `test-adv2.mjs`（在 `check.sh` 里）、`mini-test/bg-adv2.mjs`（真打几关 + 图鉴 40 只详情）。
+  · 关卡弹框（`openLevel`，12-24 简化）：动作卡最大，卡底下画它打哪种怪（`moveOf`，出怪也用它）；星星条件、奖励是小字，一件事只说一次，别再往里加块。375×760 要一屏放得下。
+  · 图鉴：`adv_hard` / `adv_nm` 两组，详情在 `learn/mobdex.js`，台词在 `learn/lines.js`（`adv_<怪>`、Boss 直接用名字）。
+- 2026-12-26 实验室「坩埚房」（方案 `docs/design/2026-12-26-实验室重做方案.md`，代替 12-25 的融合动画）：主页是整屏一间屋子（`lab.js` 的 `labHtml`，`.rm.lbr`，不能滑），上面大锅、底座、四个入口，下面植物盘 `trayHtml`；点卡片放上去、再点拿回来，不再弹选植物的框。
+  · 温度只分冷、暖、烫（`heatNow`），「正好是配方」和「差一株」都写很烫，**不提前剧透**。
+  · 开锅 `lab-brew.js` 的 `brew()`（整屏，点锅加火，不点也会自己开，约 4 秒）；揭晓 `playReveal` → `showWin`，四种 `kind`：普通、秘境（蛋裂开）、双生（对撞）、闪光（星圈 + 盖章）。剪影只盖植物那一层，别给外层加 `brightness(0)`。
+  · **不管成没成都弹框，写清「花掉了 / 拿到了」**（`showResult`：没成功、发现新配方、已经有了、种子不够、这次没闪光）；数字从事件的返回值里取，别另算。开出新配方先问再扣种子（多数配方融合比试一次贵）。
+  · 点开双生、秘境、闪光的大卡（`luxCard`）和列表用同一张细框 `cards/cq_*`；用户嫌大框 `lab/card_duo` 那几张太复杂太亮，别再用，也别往卡框上叠碎片、闪动的特效。
+  · 图是任务单 31（12 张，12-26 已接入）：`python3 -W ignore scripts/ship-lab.py` 从 `art-inbox/2026-12-26-lab/` 切成 `lab/room_*`；五张锅同一个框，哪种温度用哪张锅、多大的火写在 `lab.js` 的 `POT` / `FIRE`，开锅时盖着盖子烧。横竖屏切换时换背景在 `app.js` 的 `resize`，收藏屋和实验室各用各的。自测 `node scripts/mini-test/bg-fuse.mjs`（约 40 秒，每种结果真的走一遍）；小程序真实排版 `REUSE=1 node scripts/mini-test/lab3.js`（先开 8788）。
+- 2026-12-25 花园工坊 + 局里掉枪（方案 `docs/design/2026-12-25-花园飞轮方案.md`）：作品 = 行动里带出来的材料 + 学会的本领，缺一样都建不成；不加新货币、不抽奖。
+  · 规则 `learn/wk.js`（`WORKS` 六件作品、`works()` 从事件推进度，事件 `wk:start` / `pick:` / `work:`），页面 `learn/workshop.js`；要去学哪一样一律走 `study.js` 的 `goLearn`。单元表拆到 `learn/units.js`，规则文件只引它，别引 `learn/index.js`（会带出整套界面，Node 里测不了）。
+  · 特制枪在 `raid-base.js` 的 `SGUNS`，长在普通枪上（`baseOf`），取枪一律用 `gunOf`；局里捡到的是样枪，带出来再学会本领才归自己。普通枪只这局用，自己的枪永远不丢。
+  · 门票 `ticketOf`：做 1 个任务开第 1 局、作业写完开第 2 局、课堂过关一组开第 3 局。
+  · 改了枪的伤害、掉落，跑 `node scripts/mini-test/bg-gun.mjs`（约 15 秒，量特制枪和普通枪差多少、一局掉几把，截图 `bg-gun-*.jpg`）；改了作品要的东西，跑 `node scripts/test-workshop.mjs`（在 `check.sh` 里，会打印几天做好一件）。
+  · 图是任务单 14（12-25 接入）：建筑 `base/b_workshop|fountain|lookout|dock`、枪 `raid/gun_fire|ice|bolt`，干员拿特制枪的样子也有了。
+- 2026-12-25 花园行动地图放大 + 每局随机探索（方案 `docs/design/2026-12-25-花园行动地图和随机探索方案.md`）：地图 2080×2600（`raid-map.js` 的 `W` / `H`），限时 8 分钟、低年级 10 分钟；每局随机一处「半路小门」一直开着，有怪守着。
+  · 随机的东西都在 `learn/raid-spots.js`：八种空地每局抽五种（位置是地图的 `sites`）、六种奇遇抽两件、四种天气。对局文件里叫 `wild`（`SP` 是局里会掉的特制枪，别混）。规矩：不出题、不弹框、不停下来，给什么动手前就看得见，没碰上的不提。
+  · 名字、图、一句话说明登记在 `raid-map.js` 的 `FINDS`（14 格）；碰到过记在 `lesson` 事件的 `found`，第一次发现给 `FIND_COIN` 行动币，练习局不算。收集册是大厅的「探索」（`raid-pages.js` 的 `finds`）。
+  · 池塘、流星石两张图由 `python3 scripts/raid-spot-art.py` 用现成图改出来。
+  · 改了地图、怪、空地规则跑两样：`node scripts/sim-raid.mjs [局数]`（假人自动打几百局，看撤离率、有没有走不到的地方，约 1 分钟；`--js 旧代码的 public/js` 可以和旧的比）、`node scripts/mini-test/bg-spots.mjs`（每种都玩一遍，约 10 秒，截图 `out/bg-spot-*.jpg`）。
+- **题目不打断正在玩的游戏**（2026-12-23 用户定）：题只放在出发前，或者孩子自己走进去 / 点开的地方；开打前也不弹说明框。
+- 小园丁 Wiki（2026-12-26 从素材库 wiki 扩成完整说明书）：使用说明、每个功能、31 个小游戏、素材玩法、规范、全部素材。外网看 `https://mylearing.site/wiki/`（不用登录），本机看 `public/_mock/wiki/index.html`（双击就能开）。
+  · 文章在 `docs/wiki/*.md`，一个小游戏一篇 `docs/wiki/games/<key>.md`，格式和规矩见 `docs/wiki/写法.md`。数字、名单、Boss、装备、限定植物、音乐尽量由 `scripts/wiki-docs.mjs` 从代码里现读，不手抄。**加了新功能、新小游戏、改了规则，要顺手改对应的一篇。**
+  · 重新生成 `node scripts/wiki.mjs`（约 3 秒，最后一行「文章里要改的」会报没写的游戏、少的截图）→ 整站检查 `node scripts/test-wiki.mjs`（约 15 秒：坏链接、少图、手机上超出屏幕）→ 发布 `./deploy/wiki.sh ubuntu@服务器`（约 30 秒，只传变了的；改了网址设置才加 `--setup`）。
+  · 发布的是单独的 `/opt/garden-wiki`，和游戏互不影响。**谁有网址谁能看**：`scripts/wiki-site.mjs` 发布前会查服务器地址、密钥、邮箱、手机号、孩子名字，查到就不发；截图只用自测的假名字画面，开发者工具截的（`out/land/`、`out/bank/`）不能用。
+  · 截图：`node scripts/check-ui.mjs --shots [页名]` 重拍，文章里写 `shot:页名`；家长中心的六张要点名才拍（`pctoday pccards pczombie pcweek pctasks pcsettings`）。
+  · 动效 `node scripts/wiki-clips.mjs [atk|ult] [植物…]`（全部约 4 分钟，平常只录改过的），成品卡片 `node scripts/wiki-cards.mjs [哪几类]`（约 30 秒，加新卡在 `JOBS` 里加一段）。
+  评审结论写在 `scripts/wiki-review.mjs`，页面在 `scripts/wiki-page.html`。用户在页面里标的问题会复制成一段文字发过来，按里面的文件路径找图。
+  新旧对比页 `public/_mock/wiki/新旧对比.html`：`python3 scripts/compare-redo.py [名字…]`（全部约 20 秒，只改页面写 `page`）。哪些白是画的、哪些是空隙，记在 `scripts/redo-keep.json`，接进游戏切图时也要用，不然眼白会变透明。
+  重画的那批单独一页 `重画对比.html`：`python3 scripts/compare-redo.py redo2`（要保留的白记成「<图名>@2」；自动认不出、要点名挖掉的空隙记成「<图名>@dig」）。
+- 2026-12-25 codex 重画的约 390 张接进游戏：`python3 scripts/ship-1225.py [名字…]`（植物、怪、特效、卡框、图标；`WAIT` 里的是还没点头的重画，写了名字才切），重新设计的六株用哪个方向写在 `PICK`（原图 `art-inbox/2026-12-25-redo4/<植物>_A|B.png`，B 都没用上，可以留给新植物），干员和走路图用 `raid-op-guns.py`、`raid-walk.py --write`。
+  · 每株植物、每只怪两张：同名是平时，`<名字>_b.webp` 是出招。取图用 `art.js` 的 `poseB` / `plantImageB`，画的时候按两张图宽度的比例放大（脚都在 85% 高）；没有出招图的写进 `NO_POSE_B`。自测 `node scripts/mini-test/bg-pose.mjs`。
+  · 分格的特效登记在 `art.js` 的 `FXF`：同名是最亮的一格，`_f0…` 按先后。对战用 `fxAt(名字, 进度)`，地下城、棋局用 `cv-kit.js` 的 `fxf`，花园行动用 `frm`。子弹的头一律朝右，不是方的，按图的比例画，别再转半圈。
+  · 卡框：窗口、名牌的位置是百分比，写在 `styles.css` 末尾「codex 重画的卡框」那一段的变量里（`--wt --wb --wx --pt --ph`…）；实验室的卡走 `lab.js` 的 `labCard` / `labBan`。觉醒的光是竖着的火苗形，只呼吸，不旋转。
+  · 干员双手是空的，枪合成上去：枪的扳机位置在 `raid-walk.py` 的 `GUNS`（两个脚本共用），手的位置在各自的 `HAND`；加新枪两个都重跑。
+- 2026-12-25 卡片只留一个角：左上一个盾牌，颜色是品质、数字是等级（`kit.js` 的 `lvShield`，卡册 `plantCard` 和小卡 `cardTile` 共用），星星只画拿到的，没解锁的不放角标、留一点卡框颜色。右上角别再加品质字母；写着品质的地方在详情页标题和抽到新卡时。传说的盾牌是 `cards/card_rq_ssr2.webp`。
+- 2026-12-25 第一次建档改成四屏（`learn/onboard.js`，示意图 `docs/design/2026-12-25-建档流程新版示意.jpg`）：起名字选伙伴 → 男孩女孩、年级（必选）、生日 → 家长密码（键盘在页面上，输两遍）→ 约定翻 3 页，最后一页才有手印。
+  一屏只做一件事，**不许滚动**，要在 360×640 的小程序里放得下（`check-ui.mjs` 的「要滚动」会报）。约定每条的配图和放在第几页写在 `app.js` 的 `ruleList`（`pic` / `pg`），加新的一条要一起写。
+  自测 `node scripts/mini-test/bg-onboard.mjs`（约 10 秒，从头走到进花园）；看小程序真实排版用 `node scripts/mini-test/onboard.js`（要开开发者工具，不写数据）。
+- 2026-12-25 圆按钮一套：返回 `ui_back`、关闭 `ui_close`、回顶 `ui_top`、读一读 `ui_say`（`python3 scripts/say-button.py` 出）都是木头圆钮 + 奶白图案，新的圆按钮照这个来，别用纯色圆圈配细线。大按钮一律用 `.btn`（绿）/ `.btn.sun`（黄）/ `.btn.ghost`（奶白）的手绘图，**别再给它另写 background、box-shadow**（会变成直角色块或露出方边；`check-ui.mjs` 的「方按钮」会报）。弹框的叉和标题行要在一条线上（`check-ui.mjs` 的「没对齐」会报）。
+- 2026-12-25 收藏大厅：`go('plants')` 先进一间屋子（`app.js` 的 `roomHtml`，图登记在 `ROOM`），「我的伙伴」（原来叫卡册）、实验室、「怪物图鉴」各开一页；**给孩子看的字里，孩子拥有的植物那一页叫「我的伙伴」，怪一律写「怪物图鉴」，不再写卡册、僵尸图鉴**。直达写 `go('plants', 'cards' | 'lab' | 'zombie')`；实验室的配方、秘境、双生、闪光也各是一页（`lab.js` 的 `labSec` / `setLabSec`）。返回一律走 `plantsBack`，一层一层退。自测 `node scripts/mini-test/bg-room.mjs`（约 10 秒）。图是任务单 24（12-25 晚接入）：`python3 scripts/ship-room.py` 从 `art-inbox/2026-12-25-room/` 切到 `sprites/room/`（背景横竖两张、三样大物件、实验室四个入口 `door_*`）；三样东西的位置从地面往上量（`.rm-cards` 等），矮屏、横屏各有一段。
+  · **列表里安静，点开才华丽**（用户定：满屏稀有卡太刺眼）：列表的卡框用 `cards/cq_*`（普通几档由 `python3 scripts/quiet-cards.py` 从 `card_*` 把窗口调浅，位置不变；秘境、双生、闪光的 `cq_sec_e|sec_l|duo|shiny` 是画好的，由 `ship-room.py` 切），不放光效、不放动画；点开的详情也用这张细框、只是大一号（12-26 用户嫌大框太复杂），热闹留给身后的星空和融合动画。
+  · 屋子铺满整屏、不能滑（用户定）：`.rm` 是 fixed，上下塞进两条木板底下；小程序靠 `web.js` 的 `lock`（`<page-meta>` 关掉整页滚动），花园首页也走这条，以后再有整屏的页面把类名加进去。数字角标挂在自己的牌子上，别挂在物件上。
+- 2026-12-25 顶栏：一整块干净的木板 `ui/topwood`（没有叶子、没有花边），阳光和设置放在刻进去的凹槽里（`ui/slot_*`），都由 `python3 scripts/ship-topbar.py` 出；首页顶栏、分页返回栏、弹出页的顶、小程序导航栏同一张图。别再往上放叶子，也别给阳光、设置另垫浅色底。旧图 `ui/bar_top_*` 先别删，线上的 2.25.0 还在用。看小程序真实排版：`node scripts/mini-test/topbar.js`（约 30 秒，开发者工具已经开着就加 `REUSE=1`）。
+- 2026-12-25 页面底图换成深青绿的「林荫」（用户从三版里选的，原来的浅草绿太浅，和奶白卡片混成一片）：`ui/page_shade`（竖）/ `page_shade_wide`（横），由 `python3 scripts/page-bg.py` 出，垫底的纯色是 `#377062`（`styles.css` 的 body、小程序 page 和 `backgroundColor` 都一样）。**直接写在底图上的字用浅色 `#fff3cf`**，类名列在 `styles.css`「页面底图「林荫」」那一段，新加这种字要加进去（`check-ui.mjs` 的「字太淡」现在量得到）。旧的 `page_grass` 别删，花园行动的地面和线上 2.25.0 在用。
+- 2026-12-25 首页各种宽度：场景宽高比 1.28 以上用横版画，手机用竖版画，中间的（竖着的平板、窄一点的窗口）用竖版画、两边接 `base/home_side`（夜里 `home_night_side`），由 `python3 scripts/home-sides.py` 拼（约 5 秒，夜景一起出；有整张画好的放 `art-inbox/2026-12-25-home/home_side.png` 再跑）。白天的画换了要重跑。别再在底下垫同一张画。各种屏幕一次看全：`node scripts/check-ui.mjs --shots --size=853x867,768x1024,1000x800 home`（截图名字前面带尺寸，别的页也能这样看）。
+- 2026-12-26 平板布局（用户逐页看过）：横着、宽不到 1212 时首页「今天要做」是一条矮的，放在底部正中间（用户定），别挡温室和领奖台；更宽的还是左下角两行那块；活动按钮横屏贴右上角，别放顶上中间。收藏屋横屏三样东西要留空、也别压到两边货架。实验室的配方、秘境、双生、闪光在 641 以上和「我的伙伴」同一种排法（没有底板，卡片至少 150 宽）。看平板：`node scripts/check-ui.mjs --shots --size=853x700,912x800,1024x670,1180x820,768x1024 home room labduo labbook`。
+- 2026-12-26 榜单重做（用户嫌家庭榜「所有东西都堆在了一起」）：`js/podium.js` 的 `podiumHtml` 是公用的整屏领奖台，家庭榜（`cls/pages.js` 的 `familyHtml`）、小游戏榜（`play/rank.js`）、知识擂台（`study.js` 的 `arenaHtml`）共用。**一屏只比一样，不放表格、不滚动**：上面挑比什么，中间台子（得 0 的不上台，站在草地上等；并列不戴王冠），底下一条「离前一名还差多少 + 直接去做的按钮」，最下面是别的入口，各开一页。
+  · 全家宝箱（兄弟合力目标）单独一页（`openTeam`），不和排名放一起；「每个小游戏」「大游戏」各一页，一个游戏一张卡，只写玩过的孩子。加新的比法：在 `FB_ROWS` 加一行（最多再加一个，标签一排放 6 个就挤了）。
+  · 整屏不滚动的弹出页用 `openPage(…, { full: true })`。台面高度写在 `podium.js` 的 `SPOT`，换台子图要重量。
+  · 图：`python3 -W ignore scripts/ship-rank.py`；图是任务单 39 的 7 张（`art-inbox/2026-12-26-rank/`），全部已接入：家庭榜和小游戏榜用颁奖花园 `bg`，全家宝箱用藏宝山坡 `team`，知识擂台用露天课堂 `arena`，各有横竖两张。自测在 `bg-rank.mjs`，看画面 `node scripts/check-ui.mjs --shots --size=390x844,360x640,1180x820 famcrown famhw famwave famzero famteam playrank ranklist rankbig`。
+- 2026-12-26 植物详情页重排（`learn/card.js` 的 `cdPage`，样式 `.pd-*`；示意图 `docs/design/2026-12-26-植物详情页新布局示意.png`）：五页共用一个骨架——上面舞台（换页时不重建，植物不动位置）、中间内容、底下固定按钮条（左边「现在 → 之后」，右边大按钮，花费写在按钮上）。**不用红丝带，每页的主按钮只能放在按钮条里**；加新的一页就交出 `{bg, art, tl, tr, top, body, note, gain, btn}` 这几块。
+  · 用户嫌过「下面太空」「没按钮的底条占地方」：**没有按钮可按就整条不出现**（`btn` 给空），「满级了 / 满星了」写在标题右边；高屏手机的舞台按剩下的高度长高（`--sh`），台阶、列表自己撑满。改完要看满级、满星、已觉醒、没皮肤这几种（`cardmax*`），再看 430×932。
+  · 皮肤页（用户：选中以后只剩一条缝能滚）：竖屏时皮肤卡一排左右滑，每张都要露全；底条只留一行（左边技能、右边按钮），暴击和伤害放在舞台脚边两侧（`.pd-perk`）。选中的那张自己浮起来、大一号，别再套黄框；价格只写在按钮上，卡片上不写。点植物、点台词气泡都会换一句并播放。
+  · 差东西时按钮带孩子过去（`lackBtn` / `goGet`），不放灰按钮；从选卡、对战里打开的走不开（`st.free` 是 false），只写差多少。横着的平板左边舞台、右边内容，成长路五条全列出来（`.pd-mlist`）。
+  · 舞台背景按元素各一张（任务单 30，`art-inbox/2026-12-26-stage/`）：图切到 `cards/stage_<元素>.webp` 后把元素写进 `STAGE_HAVE`；没到的用 `ui/ob_bg`。升星台阶的石柱也在这张单里，现在是临时色块（`.pd-step i`）。
+  · 自测 `node scripts/mini-test/bg-card.mjs`（约 10 秒，151 株每页都打开、按钮真点）；各种状态的截图：`node scripts/check-ui.mjs --shots --size=390x844,360x640,1180x820 cardinfo cardup cardstar cardawaken cardskin cardtry cardin cardmaxup cardmaxstar cardmaxawaken`；小程序真实排版 `node scripts/mini-test/card.js`。
+- 2026-12-26 皮肤整体重做（方案 `docs/design/2026-12-26-皮肤重做方案.md`，先做了 3 件：齐天大圣 / 霸王龙 / 星月魔女）：新皮肤带 `theme`，名单在 `data.js` 的 `SKIN_V3`，主题和本事的字在 `SKIN_THEMES`。**没有品质、不加暴击和伤害**，每个主题一个看得见的本事，跟着「穿着的皮肤」走（觉醒后露哪个样子都放）；人物和名字都要自己设计。
+  · 本事：每日对战 `learn/arena-skin.js`（怪进射程 5 秒放第一次，以后每 36 秒，强弱算法写在文件开头），冒险在 `adv-run.js` 的 `useTheme`（一关最多 2 次，清怪快的孩子也保证看得到一次）。
+  · 图：`python3 scripts/ship-skin3.py [名字…]` 从 `art-inbox/2026-12-26-skin/` 切：两张样子 `_idle` / `_breath`（没有蓄力那张）、子弹和打中 `fx_<皮肤>_shot|hit`、主题特效 `fx_theme_<主题>`、徽章 `badge_<主题>`；眼白、牙、火花被挖掉的在 `scripts/skin3-keep.json` 里点名（69 处）。12-26 上午 78 张到齐，36 件全部放出来（`SKIN_V3_READY` = 全部；以后加新的、图没到就先从里面去掉）。六张主题海报 `poster_<主题>.png` 用 `python3 scripts/ship-skin3.py posters` 出成 `skins/theme_<主题>.webp`。
+  · 36 件都登记在 `data.js` 那张表里（一行一件，带主人）；坚果类派小兵，名单 `SKIN_V3_KIDS`，图 `kid_<皮肤>` / `_b`。六个主题的本事都写好了：机甲、特战、海盗除了攒时间还要等时机（怪走过半路 / 3 只怪 / 打倒 10 只）。
+    顺路滚、钻地、雷球、回旋镖这些特殊打法也会换成皮肤的子弹（`arena-moves.js` 的 `v3Shot`），新写打法要记得接。
+  · 皮肤大厅（`app.js` 的 `skinShopHtml` / `skinThemeHtml`）：六张主题海报，点进去一页六件，每件底下就是价格按钮；旧皮肤（没有 `theme` 的）全部下架，已经有的照样能穿，也能一件换一件（`store.js` 的 `swapSkin`，记成 `skin` 事件带 `from`，两台设备同时换只算先到的）。集齐一个主题给称号 `set_th_<主题>`；旧系列的勋章拿到过的还在，没拿到的不再列。自测 `bg-skinhall.mjs`（约 8 秒）。
+  · 植物专属的 18 个主题、154 件（`cls/wardrobe.js`，在分包里，启动后才下到）：12-27 用户定**和六个老主题平铺在一起，点进去、点一件都是同一种页面**，不单独做入口、不另做弹框（原来的「植物专属衣橱」已删）。主题号 = 第一件的代号（`themeDef.key`），`app.js` 的 `skinThemes()` 把两批合起来。海报 `python3 scripts/skin-posters.py`（用场景和角色拼，画好的放 `art-inbox/2026-12-27-skin/`）；卡面是镂空的框 `cards/fo_*`（`python3 scripts/skin-frames-open.py`）后面垫这件的场景。截图 `check-ui.mjs --shots skinshop skintheme skintheme2 skinown`。
+  · 台词（用户要的，每件一套）：`learn/skin-lines.js` 的 `SKIN_LINES`，出场 3 句、放本事 2 句、胜利 2 句，不超过 16 个字；取的时候还是 `plantLine(植物, 场合)`，露着新皮肤就自动说皮肤的。声音一件一件定在 `gen-voice-lines.mjs` 的 `SKIN_CAST`，改了词要重跑配音。对战里在真的放本事那一下才喊（`arena-skin.js`），不在第 6 下乱喊。
+  · 穿上以后整张卡换样子（用户要的）：名字、卡面风景、详情页舞台一起换，入口是 `kit.js` 的 `lookOf(植物)`，画卡片一律走它；实验室植物盘传 `plain: true` 不变，不然对不上配方。卡面 `cards/th_<主题>_<品质>[_s]`、舞台 `cards/stage_th_<主题>` 由 `python3 scripts/skin-frames.py` 从主题海报没有人的那一角裁出来，卡框换了要重跑。穿上那一下翻出新卡（`card.js` 的 `turnCard`），自己收走，不用点。露觉醒的样子时卡和台词都是原来的。自测 `bg-skinlook.mjs`（约 6 秒），截图 `check-ui.mjs --shots wearlist wearcard wearskin wearturn`。
+  · 自测 `node scripts/mini-test/bg-skin3.mjs`（约 50 秒，六个本事，截图 `out/skin3/`）；加 `all`（约 15 秒）每件穿一遍，查子弹 / 小兵真的画出来了；没到的图自动用现成的顶着。
+- 2026-12-25 图片卡片的立体边（用户：只有下边有阴影，不立体）：海报、地图条、顶图、横幅都是四边一圈——深棕细描边 + 奶油薄边（上亮下暗）+ 柔和投影，写在 `styles.css`「图片卡片的立体边」那一段；新的图片卡把类名加进那几组，**别再写 `0 4px 0` 这种只垫一条底边的影子**。
+- 2026-12-25 商店大厅（`app.js` 的 `shopView` / `SHOP_SEC`）：点进来是五张海报（和游戏大厅同一个画法 `posterHtml`），换奖励、阳光银行、券包、心愿、皮肤各是一页，没有页签了；直接进写 `go('shop', 'reward')` 或按钮上 `data-shopsec="reward"`，返回走 `shopBack` 先回大厅。
+  海报是 `python3 scripts/shop-hall.py [名字…]` 用现成素材拼的 `sprites/shop/hall_*.webp`；想换整张画好的，放 `art-inbox/2026-12-25-shop/shop_<名字>.png` 再跑。海报压深只压标题那一角，别盖满整张。自测 `node scripts/mini-test/bg-shop.mjs`（约 20 秒，银行和零花钱也在里面真的点一遍）。
+- 2026-12-26 阳光银行（方案 `docs/design/2026-12-26-阳光银行方案.md`，存钱罐 + 零花钱合成一处，让孩子学理财）：页面 `cls/bank-page.js`（整屏、不滚动，`go('shop', 'bank' | 'money')`），规则 `js/bank.js`（纯计算，从 `piggy` / `bank` 事件按先后推，两台设备重复收、重复挖不会多给）。
+  · 小猪 = 活期：每天长 `bankDay`%、最多 `bankDayCap`，要点一下收，7 天不来就不再攒。花盆 = 定期：3 / 7 / 14 天，中途挖只拿回本金；三盆一共最多种 `bankMax`。**只会多、不会亏**，提前挖的代价是没有利息。2026-12-21（`BANK_FROM`）以前的老存钱罐还按每周利息算。改了利率跑 `node scripts/test-bank.mjs`（在 `check.sh` 里，会打印一周多发多少阳光）。
+  · 换零花钱：换多少、「先攒着」还是「现在要」都由孩子定；攒着的是 `purse`（爸妈替 TA 收着），`purse` 事件用掉才出券。每周上限没换完的留 4 周（`moneyLeft`）。每个孩子可以单独调（家长中心「规则」）。
+  · 图是任务单 44，原图放 `art-inbox/2026-12-26-bank/`，`python3 -W ignore scripts/ship-bank.py` 切进 `sprites/bank/`（花四个阶段裁同一个框、茎底对齐；茎叶之间夹的白底在 `HOLES` 里点名挖）。背景、花盆、三种花、小猪（用户 12-26 选了 A 瓷器小猪）、小猪两个表情（`pig_eat` 存进去时张嘴、`pig_full` 一共存到 500）、商店海报（`shop-hall.py bank`）12-26 全部接完；`ART` 里删掉名字就退回旧图。空盆里插一把小铲子（`bank/dig`，`ship-bank.py dig` 用现成的铲子和花盆的土拼的；用户嫌原来的绿色加号不好看）。花站在盆里的泥土上、画在花盆前面（放后面的话刚种的小苗会被盆沿挡住）。勋章 4 枚 `bank_*`（`ship-medal.py 48`，条件在 `data.js`，自测在 `test-medal.mjs`）。
+  · 这一页的教训：图片高度跟着宽度走的，别写 `data-fill`（小程序里会变成 0 高）；按钮里有图的要写 `> .bi { display: contents }`；重画以后马上量位置不准，先量好再重画。
+  · 看画面 `node scripts/check-ui.mjs --shots --size=390x844,360x640,1180x820 bank banknew bankpig bankplant bankpot bankhar bankbook bankfull money moneymax moneygoal moneyuse`，小程序真实排版 `REUSE=1 node scripts/mini-test/bank.js`（先开 8788，会在开发者工具里真的存一次）。
+  · 货架卡的木框是 `.sc-frame`（`sf-wood|silver|gold`，九宫格，木头约 12px），**别再把整张框图拉满卡片**，木头会跟着变粗。
+- 2026-12-25 任务大厅（`app.js` 的 `tasksView` / `TASK_SEC`，和商店、课堂同一种海报）：最上面「今天要做」（计划、先写作业、主攻、惊喜、好习惯、常做的，天天用的都在这一页），下面六张，相近的两类任务合成一张（生活 + 家务、亲子 + 品格、兴趣 + 技能、自律 + 荣誉）；没有分类条了。直接进写 `go('tasks', 'study')`、按钮上 `data-tasksec="study"` 或 `data-go="tasks:study"`（`go` 认「页:子页」这种写法，别的页也能用），返回走 `tasksBack`。加新的任务分类要放进 `TASK_SEC` 的某一张里。「今天要做」里每一块都是同一种白卡片（`.ui-card.tk-cat`：图标 + 标题 + 小字，下面一行行纸卡），用户嫌木框、金底、白卡混着不统一，别再给哪一块单独套框；只有一行的加 `tk-one`（宽屏铺满）。
+  海报是 `python3 scripts/task-hall.py [名字…]` 用现成素材拼的 `sprites/tasks/hall_*.webp`；整张画好的（任务单 29）放 `art-inbox/2026-12-25-task/task_<名字>.png` 再跑就换上。自测 `node scripts/mini-test/bg-task.mjs`（约 8 秒）。
+- 2026-12-26 档案大厅（`app.js` 的 `meView` / `ME_SEC`，用户嫌原来「风格乱七八糟、功能堆在一起」）：名片 + 「我的成就」长海报（架子上是孩子自己挑的 3 枚）+ 这一周、成长册、悄悄话、阳光账本四张海报 + 背包、约定、更新三个小按钮；没有页签了。直接进写 `go('me', 'week|grow|talk|ledger')` 或按钮上 `data-mesec="week"`，返回走 `meBack`。
+  **一样东西只放一处**：怪物图鉴在收藏屋、换衣服在商店的皮肤、收藏进度在各自那页，别再放回来；换名字、头像、称号、头像框都在「换样子」一个弹框（`openTitlePicker`，三个页签）。子页里只用白卡片。
+  海报和名片底图是 `python3 scripts/me-hall.py [名字…]` 拼的 `sprites/me/hall_*.webp`；任务单 43 的 6 张 12-26 已接入（`art-inbox/2026-12-26-me/`），取图的哪一块写在脚本的 `BOX`（主角要在中线右边，不然手机上贴到小字）。自测 `node scripts/mini-test/bg-me.mjs`（约 8 秒），截图 `check-ui.mjs --shots --size=390x844,360x640,1180x820,768x1024 me mesex mefull mweek grow mtalk rec melook metitle`，小程序真实排版 `node scripts/mini-test/me.js`。
+- 2026-12-25 课堂大厅（`study.js` 的 `hallHtml` / `subjPage`，和商店、游戏同一种海报）：数学、英语、语文、今日复习、口算、错题本各一张，家里有两个以上孩子多一张知识擂台，周末多一张错题巨尸；没有页签了。一科一页：顶上「正在学」，下面单元列表，右上角小礼物点开是奖励规则和课堂勋章。直接进写 `go('study', 'math')` 或按钮上 `data-studysec="math"`，返回走 `studyBack`。加新的学习入口就加一张海报，别再往三科页面里塞。
+  海报是 `python3 scripts/study-hall.py [名字…]` 用现成素材拼的 `sprites/study/hall_*.webp`；整张画好的（任务单 25）放 `art-inbox/2026-12-25-study/study_<名字>.png` 再跑一遍就换上。自测 `node scripts/mini-test/bg-study.mjs`（约 8 秒）。
+- 2026-12-26 课堂重做的样板（方案 `docs/design/2026-12-26-课堂重做方案.md`，先做 5 节，孩子试过再铺开）：
+  · 答题页（`study.js` 的 `runQuiz`，样式 `.nq-*`）：整屏一页，白纸条选项，底下弹讲解。**选项别再用木纹、挂坠**（用户嫌挤字）。讲解要说清「你选的这个差在哪」：出题时给 `hints`（选错的 → 提示）、`parts`（一句话拆成几块）；填数题由 `learn/diag.js` 找出是哪一步错的。
+    错选项：英语句子 `learn/eng-near.js`（只差一个词的近似句）、语文易混字 `learn/zh-near.js`。加新句子要在 `eng-near.js` 配 3 句，`test-learn.mjs` 会查。
+  · 小节课 `public/js/cls/`（小程序是单独的分包 `cls`，同步到 `miniprogram/cls/lib/`，别手改）：名单 `lessons.js`（主包），壳子 `cls/shell.js`，一节一个文件，导出 `STEPS`（一步一个函数，用 `K` 里的画布、选一选、数字键盘、讲解）。加一节：名单加一行、写文件、`shell.js` 的 `LOAD`、`sw.js` 的 CORE、`check-ui.mjs` 的 `LES`。
+    规矩：**先猜或先动手，再讲道理**；每节最后「当小老师」给伙伴纠错；做错不说「错了」，说差在哪；结尾「回家考考爸爸妈妈」。画布不叠按钮，都排在画布下面。
+    记录是 `lesson` 事件带 `cls`：占每天有奖的一组，同一节当天再学减半，不给单元的星。好奇屋（课外科学，不分年级）用 `store.recordCurio`：每天第一个问题给 2 点灵感，不占那 3 组；写进去的事实要先查证。
+    大厅最上面「今天这一节」现在只有四年级有（`LESSONS` 的 `grade`）。
+  · 图：任务单 42 的 8 张 12-26 已接入（`art-inbox/2026-12-26-cls/`，`python3 -W ignore scripts/cls-art.py`）；拿抹布的手 `cls/cloth` 是从「擦桌子」图标剪的。换图要一起对位置：教室改 `cls/window.js` 的 `SPOT` 和 `GLASS`（四样东西、窗玻璃），江面改 `cls/river.js` 的 `HZ`（水天相接的线），实验桌改 `cls/melon.js` 的 `tankBack`。
+  · 自测：`node scripts/mini-test/bg-lesson.mjs [课]`（约 20 秒，真的点、真的拖一遍再查奖励）；截图 `check-ui.mjs --shots --size=390x844 les_field_2 les_field_2w …`（后面加 w 做错、d 半路、s 讲解）；真实排版 `REUSE=1 node scripts/mini-test/lesson.js`（先开 8788）。
+- 2026-12-25 每日对战宽屏铺满：地图是 9:16 竖图，平板、电脑上两边接画好的风景 `battle/bg3_<图>_side.webp`（左右各半张，只有屏幕比地图宽才加载；路、坑位、难度都不变），由 `python3 scripts/battle-sides.py [图…]` 用地图自己的地面、边上的树和第 2 版地图里的摆件拼；有整张画好的放 `art-inbox/battle_maps3/side_<图>.png` 再跑。两边别再糊掉、压暗。换了地图底图要重跑。自测 `node scripts/mini-test/bg-wide.mjs [宽x高]`（约 10 秒，截图 `out/bg-wide-*.jpg`）。
+- 2026-12-25 公用加载页（`js/loading.js`，用户定：全局同一个样子，只换角色和文案）：花园背景 + 石台上的角色 + 木牌（一个词 + 一句话）+ 木槽进度条。**新的入口别再干等或另写「加载中」**：
+  · 打开一页 / 一个游戏：`withLoad('名字', () => import('./learn/xx.js'), { imgs: () => [要等的图] })`，文案和角色登记在 `LOADS`；很快就好（0.16 秒内）的不出现，不会闪；图最多等 6 秒，坏图不卡人。弹框类加 `mini: true`（一张小纸卡）。页面里的一块用 `loadBlock('名字')`。
+  · 图多的几页（花园、收藏屋、各个大厅、冒险地图）第一次进来等图齐了一起露出来（`app.js` 的 `waitPage` → `pageLoad`）。
+  · 启动画面有两份静态的：网页 `index.html` 的 `#boot`、小程序 `web.wxml` 的 `.ld-boot`，改样子要一起改；样式都是 `styles.css` 末尾的 `.ld*`。花园行动自己的横竖屏过渡没动，加载页在它前面。
+  · 自测 `node scripts/check-ui.mjs --slow [入口…]`（约 25 秒，故意放慢网速，截图 `out/ui/slow-*.jpg`）；小程序真实排版 `node scripts/mini-test/load.js`。
+- 2026-12-25 没得到的植物「怎么得到」（`learn/card.js` 的 `LOCK` / `openLocked`，数据是 `app.js` 的 `plantProgress`）：一句话 + 画出来的线索 + 进度 + 一个直接过去的按钮（`lockGo`），不写「收藏 → 实验室 → …」这种路。
+- 2026-12-25 小卡：宽不到 120 的用 `cards/*_s.webp`（名牌高一些，字不会溢出；`python3 scripts/mini-frames.py` 出，大框换了要重跑）。选卡的格子不满一排时居中（`styles.css` 的「选卡的格子」那一段，新格子加进选择器）。
+- 2026-12-25 小游戏屋（方案 `docs/design/2026-12-25-小游戏屋方案.md`，21 个游戏全部做完）：`public/js/play/`，小程序是单独的分包 `play`（同步到 `miniprogram/play/lib/`，别手改）。入口在游戏大厅最下面一条的右半边。
+  · 规矩（用户定）：学习解锁，解锁后做一组题玩一局；题只在进游戏前做。规则全在 `rules.js`（几组解锁、一天几局、给几点阳光；事件是 `rdup`，`key` 以 `mg:` 开头），换局的题是 `study.js` 的 `playQuiz`。
+  · 加一个游戏：`rules.js` 的 `GAMES` 加一行，写 `play/<名字>.js`（导出 `make(K, 关, {easy, two})`，`K` 是 `kit.js` 的画布外壳：标题、暂停、结果、摇杆都有了；`IMGS` 是要先下的图；格子棋的盘面用 `board.js`，横着跑的用 `side.js`），`house.js` 的 `LOAD` / `STAND` 登记，`sw.js` 的 CORE 加文件。
+  · 图：`python3 scripts/ship-play.py`（约 5 秒，只切新到的）从 `art-inbox/2026-12-25-play/` 切到 `sprites/play/`，顺手登记进 `play/art.js` 的 `HAVE`；没到的用现成图顶着。推箱子关卡是 `node scripts/gen-box.mjs` 出的，每关都验过有解。
+  · 自测：`node scripts/mini-test/bg-play.mjs [游戏…]`（每个自动玩到赢和输，全部约 40 秒，`SIZE=360x640` 换小屏）、`bg-playquiz.mjs`（做题换局、一天上限）、`play.js`（开发者工具里从小游戏屋点进游戏，看真实层级，约 40 秒）、`bg-playsim.mjs gold|bubble|match|pac|road`（假人试难度，改了关卡参数要跑）。改完画面两种高度都要看：矮屏上棋盘、摇杆最容易挤。
+  · 声音只用 `sound.js` 里有的名字，写错了会整局卡住；这几个文件一行很长，别在行中间写 `//`，后面会全被注释掉。
+  · 棋类两个人面对面下：上下各一块牌子 + 一排按钮，上面那份倒过来（`board.js` 的 `twoSides`，四种棋共用），各管各的：轮到谁谁能落子，刚走完的那边才能悔，认输点两下。自测 `bg-play.mjs two`。
+  · 关卡（12-26 从 360 关加到 920 关）：旧关的样子一格都不能动（进度跟着关号走），新关只往后加；每 10 关一段，换地形或规矩，名字在 `rules.js` 的 `zones`；难度用 `kit.js` 的 `soft` 慢慢爬，不靠越来越快。推箱子加关：在 `gen-box.mjs` 的 `PLAN` 后面添，只算新的。改完拍一遍 `node scripts/mini-test/bg-playlv.mjs [游戏…]`（约 20 秒，`SIZE=360x640` 看矮屏），横着跑的两个要用 `bg-play.mjs runlv` / `mushlv` 让假人走到底。试玩模式（开发版、体验包）能直接挑任何一关。
+  · 摇杆（12-26，`kit.js`）：中心跟着手指走，换方向只看手指最近挪的二十来个像素；按格子走的游戏用 `K.d4()` / `K.d4b()`，别自己从 `K.joy` 算。吃豆豆过了路口小半格内再推也拐得过去。自测 `bg-play.mjs pac`（假手指真的推摇杆）。
+  · 切水果（12-26 用户嫌太简单，重做计分）：过关看分数不看个数；整个 10、半个 15、四分之一 20，最多 8 小块；一刀好几个另外加分（`slice.js` 的 `bonus`，只数不同的水果，碎块不算），停住、掉头、绕圈都算下一刀。**一局固定一分钟以上，够分了也不提前结束**（用户嫌「还没玩就结束了」），越往后越快，最后 9 秒水果雨；5 颗心，漏掉扣 1、炸弹扣 2、一刀 4 个补 1，难度靠目标分，别靠炸弹堆（会早早出局，又变短）。改了目标分、节奏跑 `bg-playsim.mjs slice [关,关]`（四种玩法的假人，不画画面，`EASY=1` 量低年级）。声音是 `python3 scripts/slice-sfx.py` 现算的原创声音（`public/audio/play/sl_*.mp3`，`--look 图.png` 画波形），小游戏自己的声音用 `sound.js` 的 `preClip` / `clip`，进了游戏才下。
+  · 排行榜（12-26，用户定的规则）：三张榜——解锁几个、过了几关、占领几关；一关里分最高的人占领它，同分比用时短（`mg:end` 记录的 `t`，秒），还一样先到先得，没过关和两个人下的不算。算法是 `rules.js` 的 `board()` / `lost()`，页面 `play/rank.js`；入口在小游戏屋顶上一条（关被抢走时变成「谁抢走了你几关」）和家庭榜底下。海报、挑关的格子上有占领者头像，过关面板说「占领了 / 抢下了 / 再多几分就抢到」。家里只有一个孩子时全都不出现。`endGame` 返回 `{ sun, own }`。新游戏只要 `K.end` 报 `score` 就自动进榜；分数人人一样的靠用时分高下。大游戏的进度只列着比，不算进总数。自测 `node scripts/mini-test/bg-rank.mjs`（约 5 秒），界面 `check-ui.mjs playrank rankopen ranklv playtop playown`。
+  · 大 Boss 标记（12-26）：`rules.js` 的 `GAMES` 写 `boss: 每几关一个`，挑关的格子自动换成红边、红字、浅红底（`.ph-n.bs`），**不贴角标**（用户嫌和占领者头像挤）；选中哪关，格子下面写那一关的介绍（`house.js` 的 `info`：大 Boss 叫什么、谁占着）。加新的 Boss 游戏在 `house.js` 的 `BOSS` 写名字。只标大 Boss，每关末尾的小头目不标。
+  · 花园突击队的 Boss（12-26 用户定：每关都有 Boss，每 5 关一个超级大 Boss，难度靠它跳一级）：`play/run-boss.js`，平常的关是小头目（血少、两样招），第 5、10…50 关是十个大 Boss（31 关起是 12-26 加的）（各有自己的招，打到一半发怒，掉一颗心和一个炸弹）。改了招、血量跑 `bg-playsim.mjs run [关,关]`（会躲的假人只打 Boss 那段，约 20 秒 3 关，`EASY=1` 量低年级；小头目该掉 0～1 颗心，大 Boss 7～14 颗）和 `bg-play.mjs runboss`（每样招都放一遍）；走到底是 `bg-play.mjs runlv`。
+  · 局里的追赶条（12-26 用户要的，`kit.js` 的 `drawRace`）：这一关被别的孩子占着时，顶上木板加高一截，自己的头像往 TA 那边跑，写着还差多少；超过了变橙色、喊一声。自己占着、没人占、两个人下的没有。**新游戏要交 `now()`**：数字 = 现在几分，`{ time: 1 }` = 分数人人一样、比谁快，`{ less, of }` = 越少越好（推箱子）；分数要和 `K.end` 报的同一个算法。自测 `node scripts/mini-test/bg-race.mjs`（21 个都开一遍，约 20 秒，`SIZE=360x640` 看矮屏）。
+  · 圆按键一律画图标，**不写汉字**（12-26 用户定）：`K.pads` 里写 `icon`（`pad_icon` 第几格：跳、打、扔、推、开炮、炸弹）加一张顶着用的 `img` / `cell`。专门画的图标和四色底座（任务单 38）已接入。
+  · 音乐和音效（12-26 用户定：每个游戏有自己的，每一关还要有区别）：21 个游戏各三首曲子 + 一套打击音效，有大 Boss 的七个另有一首 Boss 曲。全部是 `python3 scripts/play-tunes.py [游戏…]`（全部约 8 秒，`--check` 只查谱子）自己作曲现算的，**别用原版游戏的旋律和录音**（有版权）。谱子、乐器、鼓点、音效配方都在脚本开头。
+    第几关放哪首在 `play/tune.js` 的 `tuneOf`：三首轮着来，每 10 关换个调、越往后越快；进下一关、出结果时音乐会停，放这个游戏自己的过关声。游戏里照旧写 `K.sfx.名字()`，`SE` 里有同名的就用自己的，没有的用公用的。**换了声音要换文件名**（线上同名的不会重传）。
+    新游戏：脚本的 `G` 写四句旋律、`SE` 写音效再跑。自测 `node scripts/mini-test/bg-tune.mjs`（约 15 秒），试听页 `python3 scripts/play-listen.py` → `public/_mock/小游戏试听.html`。
+  · 领奖台的类名是 `fp1`～`fp3`，别写回 `p3`（和按钮底图撞名，第三名会消失）。
+  · 花园突击队的连跳（12-26）：跳一次 3 格，空中再按一次翻身，一共 5 格多，连点快慢一样高（`run.js` 的 `HIGH`）。自测 `bg-play.mjs run`。
+  · 蘑菇跑跑的跳（12-26）：轻点矮跳、按住 4.2 格、空中再按一次连跳；最高的砖顶离地 4 格，新加的东西别放到连跳也够不着的地方。自测在 `bg-play.mjs mush`（量三种跳多高、砖顶的火花拿不拿得到）。
+  · 勋章 16 枚 `mg_*`（`data.js`，统计在 `store.js` 的 `mgOpen` 那一段；打开游戏由 `rules.js` 的 `markOpen` 记）。图现在是用旧牌子拼的，正式的是任务单 33：放 `art-inbox/2026-12-26-medal/`，跑 `python3 scripts/ship-medal.py 44 45 46 47`。
+  · 飞机大战（12-26 整个重做，用户定）：50 关 = 10 个地方 × 5 关，**关关有 Boss**（每 5 关一个大 Boss），一关 1 分 40 秒到 2 分半；关卡在 `plane-lv.js`，装备名单在 `plane-fit.js`，升级、图纸的规则在 `gear.js`，机库页 `hangar.js`（这两个和坦克、突击队共用），打的部分 `plane.js`。
+    零件在打的时候捡，用来升级（输了也留着）；图纸靠学习（课堂过关一组、机库里做一组题各一张），用来造飞机、僚机、配件；主炮过了某一关就送。都不花阳光。飞机 3 级学会变形。
+    Boss：血分 8 层 / 12 层，显示的数 ×100；打中亮圈、晕着的时候伤害翻倍；蓄力放大招时打亮圈能打断；大 Boss 掉一段血开护盾，破了会晕。**敌人的子弹一律粉红圆球加白边，自己的子弹不许用粉红、不许是圆球**（用户嫌分不清）。
+    激光（主炮、僚机、机器人肩上）都是**一段一段往上飞**，不许一根线一直亮着（用户：看着没伤害）；打中要有火花、数字、声音。`DPS=1 node scripts/mini-test/bg-planesim.mjs` 量每种主炮、僚机每秒打多少。
+    改了关卡、血、装备跑 `node scripts/mini-test/bg-planesim.mjs [关,关] [主炮] [僚机]`（两种假人，`NEW=1` 是什么都不升级，`WHY=1` 看被什么打中）、`bg-play.mjs plane`，画面看 `bg-planeview.mjs`（18 张，`SIZE=360x640` 看矮屏）。
+    图：`python3 -W ignore scripts/ship-plane.py [sky|me|elite|shot|ball|bot|wing]`，再跑 `ship-play.py` 登记；地图是冒险的竖图接成上下连着的（`sky_*`）。另外 5 架飞机、6 个机器人、子弹、僚机是任务单 37（13 张，`art-inbox/2026-12-26-plane/`，12-26 全部接入）；机器人三格照原图位置切（换姿势头脚不跳），胳膊缝里的白底点名写在 `DIG`（`bot --holes` 会列出来）。
+  · 装备和大 Boss 分三档做（12-26 用户点头）：飞机、坦克、突击队四层都有（装备、升级、伙伴、大 Boss）；雪球、炸弹人、蘑菇、吃豆豆只有大 Boss（炸弹人多三种炸弹）；其余 14 个不加。
+    装备规则 `gear.js`（零件各用各的，**图纸三个游戏共用**，都从 `mg:<pl|tk|rn>-*` 事件推），名单 `tank-fit.js` / `run-fit.js` / `plane-fit.js`，页面 `hangar.js` 的 `openGear(游戏)`。
+    **占领要公平（用户定）**：挑关页「用我的装备 / 抢占领」（家里两个孩子以上才有），抢占领时大家用 `std(关)` 那一套；用自己装备打的记录带 `gear: true`，算过关、不算占领，局里也没有追赶条。装备只让人打得更爽，前面的关不升级也要过得去。
+    大 Boss 名单在 `bosses.js`（`do` 是会的招），打法在 `tank-boss.js`、`snow-boss.js`、`mush-boss.js`、`run-boss.js`，炸弹人和吃豆豆写在自己的文件里。坦克大 Boss 的炮弹打不碎花盆，来的时候掉一颗心；蘑菇的 Boss 被踩后跳到另一头。
+    自测 `bg-playboss.mjs [tank|run|snow|bomb|mush|pac|gear]`（每个大 Boss 每样招都放一遍再打倒，几样一起跑约 40 秒）；难度假人 `bg-playsim.mjs tank|run [关,关]`、`mushboss`、`pacboss`（`EASY=1` 低年级，`WHY=1` 看怎么掉的命）。假人比孩子笨，坦克打赢一半左右就合适。
+    图是任务单 41（4 张，`art-inbox/2026-12-26-gear/`）：`python3 scripts/ship-gear.py` 再 `ship-play.py`；没到的用换了颜色的现成图顶着。
+  · 别替孩子过关（用户定）：不做「打不中就自动碎一块」这类帮忙，难度靠速度和关卡调。
+  · 整屏游戏如果是从弹出页（`openPage`，层级 100）里开的，`pages/web/web.wxss` 里要给它单独写更高的层级（那里的 `.rd-arena` 只有 70，网页版是 110，网页上看不出来）。
+- 2026-12-26 用心闯塔（小游戏屋，方案 `docs/design/2026-12-26-用心闯塔方案.md`，先做 15 座）：怪头上几颗心打它就掉几颗，剑和盾让全塔的怪都好打；三层一段、第 10 层大王，上一个平台碰一次奇遇，半路再有一件突然的事（**只有好事**）
+  · 规则 `play/tower-core.js`（只算数，Node 里能跑）、画面 `play/tower.js`、塔 `play/tower-lv.js`。塔是 `node scripts/gen-tower.mjs [第几座…]` 摆的（约 45 秒，手里东西最少的时候也验过有路），别手改；改了规则、奇遇要重摆，再跑 `node scripts/test-tower.mjs`（2 秒，在 `check.sh` 里）
+  · 平常每次奇遇不一样，抢占领时大家碰到的一样（种子就是关号）；三年级以上直接从第 7 座开始（`rules.js` 的 `from`）；每上一个平台存一次，关掉以后能「接着爬」，不再花一局（`rules.js` 的 `keep`，存在这台机器上，`house.js` 的 `keepOf`）。以后的游戏写这几个字段就有同样的功能
+  · 图先用现成的：`python3 scripts/tower-art.py` 裁的，画好的放 `art-inbox/2026-12-26-tower/<名字>.png` 再跑就换上。许愿井、泉水现在共用喷泉那张图
+  · 自测 `node scripts/mini-test/bg-tower.mjs`（约 25 秒，真的点着爬 15 座，每种奇遇点一遍；`SHOTS=1 SIZE=360x640` 看矮屏），截图 `out/tower-*.jpg`
+- 2026-12-26 主角动作（方案 `docs/design/2026-12-26-主角动作重做方案.md`，闯塔、地下城、爬塔、木剑传说、雪球兄弟、冰火兄弟、推箱子、挖洞、过马路、往上跳都换了）：人是零件拼的，关节每一帧现算，不再是几张整图换来换去。
+  · 零件：`python3 -W ignore scripts/hero-parts.py [看]`（约 30 秒）从地下城的旋转图剪出头（6 种表情）、身子、胳膊、腿、背面、武器 → `sprites/hero/`，位置写进 `play/man-parts.js`（别手改）。切割线都在脚本的 `C` / `B` 里。正式零件是任务单 52，到了只改切法，动作不用动。
+  · 动作：`play/man.js` 的 `ACT`，一个动作一个「毫秒 → 关节角度」的函数；`makeMan().draw(K, { look, wear, x, y, h, face, act, t, key, now })`，`act` 或 `key` 换了自动过渡。跑、爬按**走了多少路**算步子（`p`），脚才不打滑；脚踩地由程序算。小程序画布没有 `ctx.filter`，远的那条胳膊腿是切图时就压暗的。
+  · 小角色（坚果、小鸡、雪球兄弟、辣椒、冰豌豆、走地图的男孩女孩）用另一套简单的：`python3 -W ignore scripts/pup-parts.py [名字] [看]`（约 3 秒）从原图上剪 → `sprites/hero/pup_*.webp` + `play/pup-parts.js`（别手改），动作在 `play/pup.js`；`makePup().draw(K, { who, v: 's 侧 | f 正 | b 背', act, t, p, … })`。
+  · 两套都是零件没下好就返回 false，由游戏自己画老图。`learn/`、`tale/` 分包不能直接引 `play/`：由主包（`dungeon.js`、`study.js`）一起 import 再传进去。
+  · 花园行动的干员没拆零件：`raid-walk.js` 的 `drawBent` 只把上半身绕腰转，弯多少在 `bend`（换弹、扔雷、打药、搜箱子、挨打、开枪）。再加动作写在这里。
+  · 看动作：`node scripts/mini-test/pup-look.mjs nut,chick s run,push`、`raid-look.mjs [干员] [枪]`（各 1 秒）、`tale-look.mjs [boy|girl]`（10 秒）、`bg-dgman.mjs`（地下城，六种武器，约 40 秒）。
+  · 闯塔里做什么动作写在 `tower.js` 的 `step`（`v.do`）；砍中后停一小下（`hold`），一刀的总时间没变。
+  · 自测 `node scripts/mini-test/bg-man.mjs [boy|girl] [剑数盾数]`（约 20 秒：每个动作都出现过、没有乱跳，截图 `out/man/`）；单看一个动作：开着 8787 跑 `node public/_mock/主角动作/man-shot.mjs "act=run,fin&look=girl&wear=set_frost" 输出.jpg`。
+- 2026-12-26 青青世界（`public/js/dig/`，真 3D，小程序单独的分包 `dig`：共用的规则同步到 `miniprogram/dig/lib/`，界面网页版是 `web.js`、小程序是 `miniprogram/dig/game/`，**改界面两边都要改**）：
+  · 镜头（用户要的）：右边一竖条三个按钮 拉近 / 拉远 / 锁住，两指捏、电脑滚轮和 `+ - L` 也行。`view.js` 的 `zoomTo`（`NEAR`～`FAR`）、`lockView`，跟着存档走。左下角是摇杆，第二根手指落在那里不算捏。
+  · 地图（用户嫌翻页、点「更多」才看得到海洋）：左边竖着五片——星际月球、天上、地上（大地 + 冰雪国）、海洋、地下，右边整页是那一片。分法在 `quest.js` 的 `WORLDS`，加新世界加一行，别再翻页。
+  · 自测 `node scripts/mini-test/dig-view.mjs [--shots]`（约 12 秒，四种屏幕，假手指真的捏）、`dig-marks.mjs`（24 座地标真的走到，要先跑 `public/_mock/方块花园3D/build.py`）、`bg-dig.mjs`；小程序真实排版 `node scripts/mini-test/digmini.js`（先开 8788；画布会盖住截图，脚本截按钮和地图时把它挪开）。页面里的方法别起名叫 `view`，和小程序自带的撞名。
+- 2026-12-26 小游戏第二辑（方案 `docs/design/2026-12-26-小游戏第二辑方案.md`，8 个全部做完）：花园摩托 `moto`、极速赛车 `race`、登山越野车 `hill`、冰火兄弟 `duo`、挖洞淘金 `dig`、接水管 `pipe`、一路往上跳 `jump`、盖高楼 `high`
+  · 摩托、赛车共用 `play/track.js`（从车后往前看的路，十个地方 = 五处白天 + 四处夜里 + 车队老家）；关卡在 `*-lv.js`，车和装备名单 `*-fit.js`，车库还是 `hangar.js` 的 `openGear('moto|race|hill')`；摩托的大 Boss 在 `moto-boss.js`，赛车的车王在 `race-lv.js` 的 `KINGS`。手机竖着玩，平板横着时画面自动铺满（`rules.js` 写 `wide: true`）
+  · 一路往上跳的冰台子 3.2 秒后长回来，不会走进死路；盖高楼的镜头跟着楼走，镜头没到位时不让放下一层
+  · 自测 `node scripts/mini-test/bg-play2.mjs <游戏> 关,关`（假人真的玩；`N` 几局、`SHOT=1` 截图到 `out/play2/`、`SIZE=360x640`、`EASY=1`、`LAZY=1` 什么都不按、`WHY=1`）。改了赛车跑 30、43、45、50，车王关假人赢一半左右就合适；挖洞的假人胆小，偶尔不敢过去会报「卡住了」，`LEFT=1` 看剩哪几块金子
+  · **摇杆、圆按键要用真手指测**：`node scripts/mini-test/bg-stick.mjs`（约 20 秒）。假人是直接塞方向的，挖洞淘金的方向编号错位（`K.d4()` 是 0 上 1 右 2 下 3 左）就漏过去了；新加用摇杆的游戏把名字写进它第一段。挖洞：掉进底下的坑，推哪边就从哪边爬出来；坑长回来时人在里面一定扣心或顶上来，不会被封住；坏蛋溜达到一个地方会歇一会儿（`NAP`），别去掉，不然必经的梯子一直有怪
+  · 电脑键盘：游戏自己的按键写在 `make` 返回的 `keys`（`{ 按键 id: [键盘键] }`）
+  · 图：没到的先由 `python3 -W ignore scripts/play2-stand.py [名字开头]` 用现成图顶着，已经换成正式图的记在 `scripts/play2-real.txt`（不会再被盖回去）。摩托、赛车、路边、远景：`python3 -W ignore scripts/ship-road.py [名字…]` 从 `art-inbox/2026-12-26-road/` 切，再跑 `ship-play.py` 登记；车按轮子对齐，分界线自动找最宽的空白（认错了再写进 `CUT`），轮子中心、换顺序写在 `MID` / `PICK`；白手套、雪、脸留住写 `KEEP`，胳膊缝、星星圈挖掉写 `DROP`（`ship-road.py holes` 列出挖了哪些）。每个地方的地面颜色、摆件大小在 `track.js`（白天 `DAY`、夜里 `NIGHT`），要和远景图最底下那条颜色一样，不然中间有一道缝
+  · 样稿 6 张 + 任务单 48 的 37 张（摩托、赛车全套、按键图案 `pad_icon2`、配件 `road_part`）12-26 全部接入；圆按键 `icon` 写 10 以上就是 `pad_icon2`（出拳、漂移、喷火、油门、刹车、往左挖、往右挖、重来）。任务单 51（8 株限定植物、4 枚勋章）和任务单 50 的 22 张（挖洞、水管、往上跳、盖高楼）12-26 晚也接了，`dig_me`、`jump_me` 用零件小人，不再出；任务单 49（越野车、冰火兄弟）的图还没接
+  · 任务单 50 的图：`python3 -W ignore scripts/ship-play3.py [名字…]`（约 6 秒）再 `ship-play.py`。四通左半边照右边镜像，竖管挪回正中，蓝、橙水管由灰的换色；往上跳的台子按脚踩的那条线对齐（`SURF`，格子 170 高里的 60）；木乃伊爬梯、爬绳两格是手工描的轮廓（`EDGE`）。海报主角在上半截的（`jump`、`high`）详情页加 `up` 类，从顶上开始露
+  · 限定植物的一句话招式说明从 `data.js` 挪到了 `learn/mv-text.js`（给主包省地方），加新株两边都要写
+- 2026-12-26 造桥（小游戏屋，方案 `docs/design/2026-12-26-造桥小游戏方案.md`，先做 20 关）：规则 `play/bridge-core.js`（只算数；**里面别用 hypot、sin**，各家手机末位不一样，同一座桥会有的手机塌有的不塌），画面 `bridge.js`，关 `bridge-lv.js` 是 `node scripts/gen-bridge.mjs [关…]` 出的（全部约 40 秒，程序先搭一座省料的桥，再按它定给几根），别手改
+  · 改了木头的结实程度、重量、车重要重新出关，再跑 `node scripts/test-bridge.mjs`（在 `check.sh` 里：标准桥过得去、只铺路会塌）和 `node scripts/mini-test/bg-bridge.mjs [关,关]`（约 5 秒，假手指一根一根拖；`SHOT=1` 存图到 `out/bridge/`）
+  · 钉在别的木条中间也算钉牢（12-27，孩子把木棍顶在两格长的路板正中间，一开车就掉）：`bridge-core.js` 的 `bolt`，路板、木棍是直的一整根，绳子分成几段；同一段不许叠着放（`over`），不然长板错开一叠就不用搭三角形了
+  · 从整屏游戏里打开答题页（`playQuiz`），答题页的层级比游戏低，要先把游戏挪开（造桥 `K.away`，小芽、木剑的 `ask`）；自测 `check-ui.mjs bridgequiz evoquiz talequiz`
+  · 看搭法（12-26 用户要的）：塌过一次才有按钮，孩子自己点，不自动弹；做一组题对 3 道看一种，**不换局数**；讲「为什么这么搭」（橙色在顶、蓝色在拉），再照着影子自己搭，不替孩子搭好。看过「最省的」要比它更省才能占领（`mg:end` 记录带 `seen`），过关和阳光照给。三种搭法和讲解在 `play/bridge-plan.js`（人写的，备选桥用 `node scripts/gen-bridge-plan.mjs [关,关]` 找，约 1 分钟），改了桥要重对讲解；重新出关以后也要重找
+  · 「我的桥」图册、做题和记录在 `play/bridge-book.js`：过关记录带 `b`（桥）和 `star`，看过哪种是 `mg:plan:bridge`。3 枚勋章 `mg_brg5` / `mg_brg20` / `mg_brg3s` 的图是任务单 60（12-27 接入，`ship-medal.py 50`；原图右下角还有一枚木拱桥，用户选了大吊桥，那枚留着备用）
+  · 图：`python3 -W ignore scripts/bridge-art.py` 从 `art-inbox/2026-12-26-play4/`（任务单 55）切，12-26 全部接入；后 30 关的钢梁、石墩已经留了格子
+- 2026-12-26 小芽大进化（`public/js/evo/`，小程序单独的分包 `evo`，方案 `docs/design/2026-12-26-小芽大进化方案.md`，第一版一张图、三条线）：规则 `core.js`（只算数，Node 里能跑）、画面 `view.js`、门口 `gate.js`（局数和花园行动等三个合用，打满 30 秒才算；成绩是 `rdup` 事件 `evo:end`）
+  · **难度靠假人定**：改了怪、血、攻击、出怪表（`PLAN`）跑 `node scripts/sim-evo.mjs [每样几局]`（几秒；三种手 × 早锁晚锁，一般的手赢六七成合适；`CAP=80` 看手机减怪以后）。锁不锁定都要赢得了
+  · 同屏最多 150 只，全靠把每种怪每一格先缩成小图存着（`view.js` 的 `tiny`），画怪一律走它；手机一直不到 25 帧时自动减到 80 只
+  · 翻牌、锁定时整局停住；局里不出题，题只在出发页
+  · 图：`python3 -W ignore scripts/ship-evo.py` 从 `art-inbox/2026-12-26-play4/evo_*.png` 切（任务单 55，12-26 全部接入；`evo_ground2`、`evo_ground3` 留给第二版的地图），没到的先拼一张顶着
+  · 12-26 真机上只剩草地：手机的 `ctx.canvas` 是锁死的，`miniprogram/dom/bom.js` 的画布外壳要包在空对象外面，别直接包 ctx（电脑、开发者工具上看不出来；`bg-lib.mjs` 的假画布现在也锁上了）。画布游戏出错时，手机开发版会在屏幕底下显示红条写原因（`raid-ui.js` 的 `oops`），孩子的版本不显示
+  · 自测 `test-evo.mjs`（2 秒，在 `check.sh` 里）、`mini-test/bg-evo.mjs [种子]`（约 5 秒，假手指真的打一整局；`SHOT=1` 存图到 `out/evo/`、`MS=1` 量一帧多久）、`bg-evogate.mjs`（局数、记录）
+- 2026-12-26 旧特效、旧装备、青青世界地图底重画（任务单 54，21 张全部接入）：`python3 -W ignore scripts/ship-fill.py [名字…]`（特效 8、装备 10，几张一起切）；地图底三张在 `scripts/dig-map.py`。这 8 个特效都是四格（登记在 `FXF`），小游戏的 `K.fx` 现在也会按进度换格（`kit.js` 的 `frame`）
+- 2026-12-26 小游戏限定植物（方案 `docs/design/2026-12-26-小游戏限定植物方案.md`，31 株一次做完）：表在 `data.js` 的 `GAME_PLANTS`（一行一株：游戏、名字、品质、身体、元素、颜色、关、局、一句话、绝招），键是 `gp_<游戏>`，第 2 株加 `2`，总局数那株 `gp_all`（1000 局，拿到就觉醒）
+  · 规则在 `store.js` 的 derive：`d.mg = { go 各游戏局数, lv 过到第几关, all 总局数, got 真拿到的 }`；试玩账号全解锁，界面上看进度一律用 `d.mg.got`，别用 `unlockedPlants`。拿到第 1 株以后每多过 10 关送 5 个碎片。限定、隐藏、平安果都不算进收集百分比
+  · 界面：小游戏屋顶上一张卡三行（排行榜、总局数那株、下一枚勋章，`.ph-sum`，三行同一种排法，加新的也放进去，别再各起一条；`<button class="…">` 直接写，别用变量拼标签，不然小程序里图和字会散开）、每个游戏小页一条（`play/house.js`）、选中送植物的那关多一句；没拿到的卡写条件和进度，按钮直接去那个游戏；玩完回到页面才弹，局里不弹。「我的伙伴」分类叫「限定」（`famfilter.js` 的 `gp`）
+  · 打法 `learn/arena-game.js`（`initGame`，伤害系数 `MV_K`），觉醒大招 `learn/arena-ultg.js`；自测 `node scripts/mini-test/bg-gameplants.mjs [植物…]`（约 1 分钟，截图在 `out/gp/`）
+  · 图：任务单 40 的 51 张（`art-inbox/2026-12-26-gameplants/`）12-26 全部接入，`python3 -W ignore scripts/ship-gameplants.py [名字…]`（全部约 30 秒）切；眼白、白头巾记在脚本的 `KEEP`，小空隙记在 `DIG`，透明的、自己很暗的大招图记在 `GLOW`、`DARK`。再加新株：切完把名字写进 `art.js` 的 `GP_IMG` / `GP_AWK`，脸的位置写进 `arena-ult.js` 的 `AW2_FACE`
+- 2026-12-25 派遣页：派出去的植物在场景里干活（`learn/expedition.js` 的 `WORK`：每个地方三个站位、拿什么工具、敲在哪儿、东西飞进哪儿，都是场景图上的百分比）；加新地方要在这里配一份。植物图都朝左，往右干活的翻过来；一下 1.8 秒，几样动画时长要一致才对得上。
+  每 30 秒只改倒计时，不整页重画（动画会断）。自测 `node scripts/mini-test/bg-exped.mjs`（约 8 秒）。
+- 小程序后台自测（不开开发者工具）：`node scripts/mini-test/bg.mjs`、`bg-battle.mjs`，能查什么见那里的 README。
+  大招和皮肤：`bg-ults.mjs [植物…]`（54 个大招各放一遍，看伤害、报错，截图在 `out/ults/`，约 45 秒）、`bg-skins.mjs`（82 件皮肤都穿上打几下，约 15 秒）。
+- 自动化测试：`scripts/mini-test/`（`npm install` 一次，`node scripts/mini-test/battle.js`），说明见那里的 README。
+- 对战画布自检（`pages/web/web.js` 的 `checkCanvas`）：画布和战场区域位置对不上就重放画布，记录在 `getApp().perf.cvFix`。
+- 学习加强（2026-12-08，方案见 `docs/design/2026-12-07-学习加强方案和roadmap.md`）：
+  · 错题本：课堂、复习、游戏里（`learnQuiz` 出的题带 `src: 'game'`，`runQuiz` 做完调 `store.recordGameQuiz`）做错的都进；要在**两个不同的日子**各对一次才划掉（`mfix` 事件带 `v: 2`，又错了记 `miss`）。
+  · 复习间隔看对错（`derive` 里 `math.units[].step`）；当天同一单元第二次起奖励减半，正在学的单元 ×1.5（`recordLesson` 的 `hot`）。
+  · `runQuiz`：答错先给提示再试一次（第一次对才算分），`again: true` 时答错的题末尾加练一道同类题；一、二年级自动读题。
+  · 中文读题：`learn/zhvoice.js` 把题目拆成文字段 + 数字，`node scripts/gen-voice-zh.mjs` 用豆包生成到 `public/sprites/voice/zh/`（要传服务器），
+    生成过的段记在 `learn/zh-voice-list.js`；没录全的网页版用浏览器朗读，小程序就不读。改了一、二年级的题目要重跑一次。
+  · 教具题型在 `learn/tools.js`（量角器、钟面、计数器、竖式、方格、拼字、听音排句），全部是点按操作，不用拖。
+  · 兄弟知识擂台的宝箱按自己答对几题给（`data.js` 的 `ARENA.boxes`：木 / 银 / 金），冠军只拿奖杯，不另给奖（年级高的孩子不会把奖全拿走）；答完当场开箱（和派遣开箱同一套样式 `exr-*`）。
+  · 兄弟知识擂台、错题巨尸记成 `lesson` 事件带 `side: true`（不算单元、不占每天有奖次数）；家长中心「学习周报」在 `learn/parent.js` 的 `mathReportHtml`；对战底栏「口算炮」在 `learn/arena.js`（对战本身在分包里）。
+
+## 分支和目录
+
+- `main`（目录 `garden-guard/`）：线上版本，只收合并过来的 PR。
+- `miniapp/2.0`（目录 `../garden-guard-miniapp/`）：2.0 大版本开发（对战羁绊、卡牌成长、数学小课堂、零花钱、地下城 + 爬塔、自走棋），
+  计划见 `docs/design/2026-11-29-2.0全部任务计划.md`，出图见 `docs/design/2026-11-29-2.0出图提示词.md`。小程序版本号从 2.0.0 开始。
+- `miniapp/1.1`：1.x 线上版本的小程序分支，停在 1.4.1，只修线上 bug（修完合进 `main`，再 `git merge` 进 `miniapp/2.0`）。
+- 部署脚本 `deploy/upload.sh` 会上传**当前目录**的内容，不认分支，所以平时只用 `deploy/release.sh` 发布，它会确认是 main、没有漏提交的。
+
+## 发布
+
+- 别的 AI 工具读的是 `AGENTS.md`（一页短的）：流程、要先问用户的事、不能碰的文件变了，那边也要改。别把它写长，Codex 默认只读 32KB。
+- **流程（2026-12-26 用户定，全文 `docs/发布流程.md`）**：分支 → PR → GitHub 自动检查 → 手机开发版试玩 → 用户说「合并」才合并 → 用户说「发布」才跑 `./deploy/release.sh 版本号 --go`（不写 `--go` 只检查）。**不直接提交、推送到 main**（推送有拦截，新电脑跑一次 `./scripts/install-hooks.sh`）。「合并」「发布」每次都要用户亲口说。
+  · 发布命令只发 main 上检查过的代码，顺序是服务器 → 小程序上传 → 打版本号；发错了 `./deploy/release.sh --back` 换回上一版。体验版还是用户自己在微信后台选。`upload.sh` 不再单独用。
+  · **每次 main 正式发布，都要更新 Wiki 并发到外网**（2026-12-27 用户定，跟着「发布」走，不用另外问）：文章在发布前改好进 PR，发布成功后在 main 主目录重新生成、检查、`./deploy/wiki.sh`，步骤见 `docs/发布流程.md`。
+  · 自动检查是 `.github/workflows/check.yml`；加了新的 `bg-xxx.mjs`，要写进 `scripts/test-play.mjs` 的 `GROUPS` 或 `SKIP`，不然会报错。
+    GitHub 的机器慢好几倍：自测别「等 0.4 秒就看」，要等到东西出现（最多等几秒）；没过的会自动单独再跑一次，写着「第二次才过」的要去改。一个自测超过一分钟就拆开。
+- 发布前先跑 `./scripts/check.sh --ui` 和 `scripts/mini-test/` 的 `bg*.mjs`，都没有 ✗ 再发。
+- 更新说明：这次有孩子能感觉到的新功能，就在 `public/js/changelog.js` 的 `NEWS` 最上面加一条（id 用这次的小程序版本号，date 用发布日期，每条一句孩子看得懂的话）。
+  孩子打开时会弹一次「小园丁更新啦」，档案页「更新说明」里能看到全部历史。只修 bug 的版本不用加
+- 只传图给手机开发版试（不部署）：`python3 scripts/ship-sprites.py`（约 10 秒，`--dry` 只看）。新名字的图直接传；和线上同名的传到 `/sprites/_next/`，名单在 `miniprogram/next-list.js`，只有手机开发版去那里拿，孩子的体验版不受影响。**别再直接 rsync 盖同名图**：线上代码是旧的，走路图、子弹、卡框会切歪。样式里写死的图走不了这条路，换图要换名字（如 `ui/zcard2_*`）。正式部署前先 `--clear` 清空名单（部署会把 `_next` 清掉）。
+- 发布前把 `public/sw.js` 里的 `CACHE` 版本号加一（`release.sh` 会查）。
+- 小程序：微信开发者工具打开仓库根目录 `garden-guard-miniapp/`（AppID wxdf6bd0d1898a1782，配置里已指向 `miniprogram/`）→ 上传 → 后台设为体验版（不需要审核）。
+  开发者工具里小程序连本机测试服务器 `http://localhost:8788`（在本目录运行 `PORT=8788 node server.js`，数据在本目录 data/，和真实数据分开）；
+  手机上连 `https://mylearing.site`（注意拼写少一个 n）。ICP 备案已通过，小程序后台已把它加进 request / downloadFile 合法域名。
+  手机上的体验版和正式数据是同一份：本机有没同步过的旧数据时，第一次连上会先问「用家里的数据 / 两份合并」，不会直接合并（`store.js` 的 `firstSync`）。
+  **手机上的开发版是测试模式**（2026-12-07，`miniprogram/platform.js` 的 `isTest`）：数据单独存一份在手机上、不同步，和体验版隔开；
+  第一次打开从家里拷一份当起点（只读），设置里能「从家里拷数据」重拷、「体验包」全解锁；合作对战关掉（房间在正式服务器上）。
+  开发环境（开发者工具、手机开发版）每日对战不限局数（`isDev`）。
+
+## 差异清单（小程序里和网页版不一样的地方）
+
+- 导航栏：小程序自己画（`app.json` 的 `navigationStyle: custom`），顶栏的头像 / 阳光 / 设置放进微信标题那一行，不显示等级；
+  尺寸由 `miniprogram/dom/bom.js` 的 `calcNav` 算成 `--nav-h` 等变量，样式在 `miniprogram/pages/web/web.wxss` 末尾。
+  新加贴着屏幕顶的固定 / 吸顶元素时，要在那里补一条让出 `--nav-h` 的规则
+- 屏幕方向：小程序平时只有竖屏（`app.json` 的 `pageOrientation: portrait`），花园行动里会真的转成横屏（`setLand`）；网页版平板、电脑横竖都行
+- 摄像头识别动作：网页版用 MediaPipe（`learn/cam.js`），小程序用微信自带的人体识别（`miniprogram/learn/motion/cam.js` + `engine.js`，同步时 `lib/cam.js` 指过去），接口一样；冒险和日常运动共用流程 `learn/camplay.js`（2026-12-23 在试验页真机试过，开合跳、深蹲、举手都准；游戏里还没在真机上玩过）。
+  · 小程序的 `<camera>` 不在迷你 DOM 里，单独放在 `pages/web/web.wxml` 末尾，由 `platform.js` 的 `camHub` 管（一页只能有一个）；开发者工具、电脑版微信里 `canCamera` 是 false。
+  · **手机小程序没有手动计数**（2026-12-24 用户要求去掉，`platform.js` 的 `canManual`）：打不开摄像头就说清楚、让去开权限；网页版还留着，开发者工具里也留着，方便试玩。
+  · 竖屏时摄像头画面分三种大小（12-23 第二版，`camplay.js` 的 `camBox`）：开始前 `big` 铺满宽度、玩的时候 `small` 缩进底下操作台（`.cam-pad`，次数和动作图也在这里）、走出画面 `lost` 放大到战场中间。战场不给摄像头让地方，左右铺满；横屏（只有网页版）还是右下角小窗。
+    画布可能盖在摄像头上面：游戏每帧画完要调 `play.veil(ctx, w, h)`，它在画布上给放大的画面挖洞。画面刚变大小的头 2 秒不判「画面断了」，断画面也不放大，免得来回跳。
+  · 提醒用说的（`learn/camsay.js` 的 `camSay('back')`，一共 115 句，体育老师的声音）：改了词跑 `node scripts/gen-voice-cam.mjs`，把 `public/sprites/voice/cam/` 传服务器。新提示先想能不能说，别再给字单独留一条。
+  · 自测 `node scripts/mini-test/bg-cam.mjs [adv|ex|side|manual|fold]`（假摄像头，真的玩一关）。
+  · 动作识别试验页（2026-12-23）：`miniprogram/learn/motion/`，只在**开发版**的「设置」里有入口（`platform.js` 的 `openMotionLab`）。用微信自带的人体识别（前置 `<camera>` 取画面 → `VKSession.detectBody`），看数得准不准、快不快；和游戏共用 `engine.js`。
+    计数规则 `public/js/learn/pose.js` 网页版和试验页共用；试验流程和结论在 `motion/bench.js`。自测 `test-pose.mjs`、`test-motion-page.mjs`（都在 `check.sh` 里）；真机录的动作数据用 `node scripts/test-pose.mjs --replay 文件` 重放调规则。
+    12-24 加了冒险困难 / 噩梦要用的四个新动作 `knee` 高抬腿、`side` 侧弓步、`cross` 手碰膝、`rise` 蹲起举手：冒险困难 / 噩梦在用。12-24 晚真机（Redmi）试过：高抬腿、侧弓步、手碰膝 10 个数到 10 个。都用肩到髋的长度当尺子；左右腿偶尔会认反，所以直接换腿要看两帧。一关混着几种动作时（抬膝和碰膝、深蹲和蹲起举手长得像），`makeMultiCounter` 分不开，所以关卡里不把它们放一起。
+    深蹲、蹲起举手 12-24 晚重写（`pose.js` 的 `squat`）：真机上一蹲下去就看不清腿（「看得见」只有 42%），一个都数不到。现在看胯和肩膀降了多少，不看膝盖角度（正面并着腿蹲看不出弯），蹲下去看不清也接着数；结果表下面会写哪个部位看不清。重写以后真机试过，深蹲、蹲起举手都很准。
+  · 语音教练（12-24）：`learn/camcoach.js` 决定什么时候说哪句（准备 → 三二一 → 往下蹲 → 没到位的提醒 → 很好，起来 → 完成几次），词在 `camsay.js` 的 `COACH_LINES`。日常运动和试验页都用；冒险一关混着几种动作时只说换什么动作。孩子做得快就只报数，不插话。
+    隐私指引里写了「画面只在手机上处理，不上传、不保存」：这个目录里不许出现联网、存文件、写剪切板的代码（自测会查）。开发者工具里认不了人，只能看样子。
+- 系统通知：小程序里没有，按钮还在但不出声（「读给我听」的小喇叭 2026-11-22 已从两边删掉）
+- 导出备份：网页版是下载文件，小程序里是复制到剪贴板
+- 安卓返回键：网页版先关弹框；小程序里会直接退出页面

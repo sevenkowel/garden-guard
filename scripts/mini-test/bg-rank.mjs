@@ -1,0 +1,34 @@
+// 小游戏排行榜：node scripts/mini-test/bg-rank.mjs（约 10 秒）。三个孩子的假成绩 → 三张榜、占领的规则、被抢走的提醒、过关后说的话、真的打一关
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { boot, sleep, testState } from './bg-lib.mjs';
+let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };
+const m = await boot({ storage: testState() });
+try {
+  const S = m.load('web/store.js'); const R = m.load('play/lib/rules.js'); const H = m.load('play/lib/house.js'); await sleep(500); m.$$('.modal-bg').forEach((x) => x.remove());
+  ok(!R.board().rank.flag[0].n && R.endGame('slice', { lv: 1, win: true, score: 900, t: 60 }).own === null, '只有一个孩子：不说占领');
+  { // 大 Boss 标记和游戏里真的出 Boss 的关对得上
+    const src = (g) => readFileSync(new URL(`../../public/js/play/${g}.js`, import.meta.url), 'utf8'); const no = ['tank', 'snow', 'bomb'].filter((g) => !new RegExp(`boss = lv % ${R.GAME[g].boss} === 0`).test(src(g))); const P = m.load('play/lib/plane-lv.js'); for (let i = 1; i <= R.GAME.plane.levels; i++) if (!!P.build(i).end !== R.bossOf('plane', i)) { no.push(`plane${i}`); }
+    if (m.load('play/lib/run-boss.js').EVERY !== R.GAME.run.boss) no.push('run'); for (const g of R.GAMES) if (!g.boss && /\bboss = lv/.test(src(g.key))) no.push(`${g.key} 没标`); ok(!no.length, `Boss 关的标记和游戏对得上${no.length ? `：${no.join('、')}` : ''}`); }
+  const me = S.currentKid(); const a = S.addKid({ nickname: '小满', avatar: 'nut', grade: '三年级' }); const b = S.addKid({ nickname: '名字特别长的弟弟', avatar: 'sunflower', grade: '一年级' }); let now = Date.now() - 1e6; { const e = S.derive().events.filter((x) => x.key === 'mg:end:slice').pop(); e.ts = now - 1000; }
+  const put = (kid, g, lv, score, t, o = {}) => S.addEvent({ type: 'rdup', key: `mg:end:${g}`, kid, lv, score, win: true, sun: 0, ts: now += 1000, ...(t ? { t } : {}), ...o }); const own = (id) => R.board().own[id]?.id;
+  put(a, 'slice', 1, 900, 50); ok(own('slice:1') === a, '同分：用时短的占领'); put(b, 'slice', 1, 1200, 80); ok(own('slice:1') === b, '分高的抢走'); put(a, 'slice', 1, 5000, 9, { win: false }); put(a, 'five', 3, 100, 9, { two: true }); ok(own('slice:1') === b && !own('five:3'), '没过关的、两个人下的不算');
+  put(b, 'tank', 1, 1000); put(a, 'tank', 1, 1000); ok(own('tank:1') === b, '以前的老记录一样多：先拿到的守住'); put(a, 'tank', 1, 1000, 70); ok(own('tank:1') === a, '老记录没用时：新打出来有用时的能抢');
+  put(a, 'tank', 2, 1200, 60); put(a, 'tank', 2, 800, 30); const B = R.board(); const k = (id) => B.kids.find((x) => x.id === id); ok(k(a).lv === 3 && k(a).flag === 2 && B.king.tank === a, `同一关打几次只算一关（过 ${k(a).lv} 关，占 ${k(a).flag} 关）`); ok(B.rank.flag.map((r) => r.place).join() === '1,2,3', '占领榜排好了');
+  const L = R.lost(); ok(L.length === 1 && L[0].id === b && L[0].g === 'slice', '我的关被抢走了会提醒');
+  S.addEvent({ type: 'lesson', kid: b, unit: '1a1', correct: 5, total: 5, sun: 0, wrong: [], label: '自测', ts: now += 1000 }); S.addEvent({ type: 'rdup', key: 'mg:pick:slice', kid: b, sun: 0, ts: now += 1000 }); ok(R.board().rank.open[0].id === b && R.board().rank.open[1].place === 2, '解锁榜：答题打开的才算');
+  let r = R.endGame('slice', { lv: 1, win: true, score: 1100, t: 60 }); ok(!r.own.mine && /再多 101 分/.test(r.own.text), `没抢到：「${r.own.text}」`); ok(!R.lost().length, '自己又玩过了：提醒收起来'); r = R.endGame('slice', { lv: 1, win: true, score: 1300, t: 60 }); ok(r.own.mine && /抢下/.test(r.own.text), `抢到了：「${r.own.text}」`);
+  r = R.endGame('slice', { lv: 1, win: true, score: 1400, t: 60 }); ok(/纪录/.test(r.own.text), `「${r.own.text}」`); r = R.endGame('slice', { lv: 1, win: true, score: 100, t: 60 }); ok(/还是你的/.test(r.own.text), `「${r.own.text}」`); r = R.endGame('slice', { lv: 2, win: true, score: 100, t: 60 }); ok(/^占领了/.test(r.own.text), `「${r.own.text}」`); r = R.endGame('tank', { lv: 1, win: true, score: 1000, t: 90 }); ok(/更快/.test(r.own.text), `同分：「${r.own.text}」`); ok(R.endGame('slice', { lv: 3, win: false, score: 5 }).own === null, '没过关不说占领');
+  // 榜单页、入口、真的打完一关
+  H.openHouse(); await sleep(400); ok(!!m.$('.ph-rk') && m.$$('.ph-king').length > 0, '小游戏屋有排行榜入口，海报上有占领者'); await m.tap('[data-mgrank]'); await sleep(300); ok(m.$$('.pz-p').length + m.$$('.pz-k').length === 3, `整屏领奖台：台上 ${m.$$('.pz-p').length} 个，台下等着 ${m.$$('.pz-k').length} 个`);
+  for (const [t, re] of [['open', /就超过|第一/], ['lv', /就超过|第一/], ['flag', /就超过|第一/]]) { await m.tap(`[data-rktab="${t}"]`); await sleep(150); const n = m.$$('.pz-p').length; ok(n > 0 && re.test(m.$('.pz-tip b').textContent), `${t} 榜：台上 ${n} 个，「${m.$('.pz-tip b').textContent}」`); }
+  await m.tap('[data-rklist="big"]'); await sleep(200); ok(m.$$('.rl').length === 6, '大游戏一页 6 张卡'); m.$$('.modal-bg').pop().remove(); await m.tap('[data-rklist="small"]'); await sleep(250); ok(m.$$('.rl').length >= 2 && m.$$('.rl-k.top').length > 0, `每个小游戏：${m.$$('.rl').length} 张卡，领先的有金底`);
+  { // 家庭榜：一次比一样，全家宝箱单独一页，真的开一个
+    const P = m.load('cls/lib/pages.js'); P.openFamilyBoard(); await sleep(250); const seen = []; for (const t of ['hw', 'streak', 'wave', 'ups', 'crown']) { await m.tap(`[data-fbtab="${t}"]`); await sleep(120); const pz = m.$$('.pz').pop(); seen.push(`${t} ${pz.querySelectorAll('.pz-p').length}+${pz.querySelectorAll('.pz-k').length}`); if (pz.querySelectorAll('.pz-p').length + pz.querySelectorAll('.pz-k').length !== 3) ok(false, `${t} 人数不对`); } ok(true, `家庭榜五样都能切（台上+台下）：${seen.join('、')}`);
+    const need = S.derive().team.now.tiers[0].need; for (let i = 0; i < need; i++) S.addEvent({ type: 'task', key: 'water', kid: [me, a, b][i % 3], sun: 0, label: '自测', ts: Date.now() }); await m.tap('[data-fbteam]'); await sleep(250); ok(m.$$('.tz-c.ready').length === 1 && m.$$('.tz-r').length === 2, '攒够了：第 1 个箱子亮起来'); await m.tap('.tz-c.ready'); await sleep(250); ok(!m.$('.tz-c.ready') && S.derive().team.now.tiers[0].opened, '点一下就开了'); m.$$('.modal-bg').slice(-2).forEach((x) => x.remove()); }
+  R.pickGame('slice'); R.passSet({ correct: 5, total: 5 });
+  await m.tap('[data-rkg="slice"]'); await sleep(250); ok(/你占着第/.test(m.$('.ph-info')?.textContent) || /还没人占领/.test(m.$('.ph-info')?.textContent), `点一行打开那个游戏：「${m.$('.ph-info')?.textContent}」`); ok(m.$$('.ph-own').length >= 2, '挑关的格子上有占领者'); m.$$('.modal-bg').forEach((x) => x.remove());
+  const X = await H.start('box', 1); X.st.hold = true; for (let i = 0; i < 40; i++) X.st.render(50); const cv = m.$('canvas.da-cv'); X.K?.end?.({ win: true, score: 900 }); await sleep(50); if (!X.over) ok(true, '（推箱子没有直接结束的口子，跳过画面）'); else { for (let i = 0; i < 20; i++) X.st.render(50); m.shot(cv, fileURLToPath(new URL('./out/bg-rank-end.jpg', import.meta.url))); const e = S.derive().events.filter((x) => x.key === 'mg:end:box').pop(); ok(e?.t > 1 && e.t < 3 && X.over.own?.mine, `结果面板：「${X.over.own?.text}」，记下用时 ${e?.t} 秒`); }
+  X.close(); ok(!m.errors.length, m.errors.length ? m.errors.slice(0, 3).join(' | ') : '没有报错');
+} catch (e) { console.log(`✗ ${e.stack}`); bad++; }
+console.log(bad ? `✗ ${bad} 项没过` : '全部通过'); process.exit(bad ? 1 : 0);

@@ -1,0 +1,32 @@
+// 坦克大战的六种大 Boss（12-26 用户点头）：每 5 关一个，轮着来；第二轮（35 关起）血更多、出招更快
+//   共同的规矩：头上冒星星（open > 0）的时候打它伤害翻倍，每种 Boss 露出破绽的时机不一样；掉到一半血发怒，出招更快
+//   招：tri 三管齐射 · burst 连射 · charge 直线冲，撞墙会晕 · mortar 往圈里砸火箭 · call 叫帮手，帮手在时它挨打减半 · freeze 冰弹，打中你变慢 · cross 四面开炮 · vanish 隐身换地方
+import { FX, DIR, W, soft } from './kit.js';
+import { bossAt } from './bosses.js';
+const { min, max, abs, floor, sin, PI, random, round } = Math;
+const NAME = { charge: '要冲过来了，快让开！', mortar: '离开圈！', vanish: '它藏起来了', call: '先打它的帮手' };
+export function bornBoss(lv, easy) { const D = bossAt('tank', lv); const L = soft(lv, 20); const hp = round((11 + L * 1.1) * (lv < 11 ? 0.72 : 1) * (easy ? 0.7 : 1)); return { k: 'boss', D, lv, easy, x: 180, y: 27, d: 2, s: 50, hp, max: hp, cd: 900, turn: 700, boss: true, in: 500, st: 'idle', t: 0, i: -1, n: 0, open: 0, rage: false, marks: [], fast: D.round ? 0.88 : lv < 11 ? 1.25 : 1 }; }
+// 打中 Boss 掉多少：露破绽翻倍，帮手还在就减半，隐身时打不到
+export const bossHit = (B, d, foes) => { if (B.st === 'vanish' && B.t < 2600) return 0; const r = B.open > 0 ? d * 2 : foes.some((f) => f.extra) ? d * 0.5 : d; B.hp -= r; B.hurt = 120; return r; };
+export function stepBoss(B, dt, E) {
+  const { K, m, C, me, go, block, shoot, boom, hurtMe } = E; const fast = B.fast * (B.rage ? 0.72 : 1) * (B.easy ? 1.3 : 1); B.t += dt; B.open -= dt; const set = (st) => { B.st = st; B.t = 0; B.n = 0; };
+  if (!B.rage && B.hp < B.max / 2 && B.hp > 0) { B.rage = true; B.open = 0; K.fx({ i: FX('bn_boss_rage'), x: W / 2, y: E.Y0() + 150, s: 260, s0: 0.7, s1: 1, T: 1300 }); K.shake(8); K.sfx.boss?.(); }
+  const face = () => { const T = me || { x: 180, y: 345 }; const dx = T.x - B.x; const dy = T.y - B.y; B.d = abs(dx) > abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0; };
+  const cross = (v = 150) => { const d = B.d; for (let i = 0; i < 4; i++) { B.d = i; shoot(B, v); } B.d = d; K.sfx.shoot(); };
+  if (B.st === 'idle') {
+    if (B.open > 1000) return; /* 晕着不动 */ B.cd -= dt; B.turn -= dt; const moved = go(B, 34, dt); if (!moved || B.turn <= 0) { B.turn = 500 + random() * 1000; if (random() < 0.75) face(); else B.d = floor(random() * 4); if (B.y > 190 && B.d === 2) B.d = 0; }
+    if (B.cd <= 0) { B.cd = 1500 * fast; shoot(B, 150); } if (B.t > 2300 * fast) { B.i = (B.i + 1) % B.D.do.length; const a = B.D.do[B.i]; if (a === 'call' && E.foes.some((f) => f.extra)) { set('idle'); return; } face(); set(a); if (NAME[a]) K.say(NAME[a], 1300); }
+  } else if (B.st === 'tri') { if (B.t > 450 && B.n < (B.rage ? 2 : 1) && B.t > 450 + B.n * 420) { B.n++; for (const o of B.lv < 11 ? [9, -9] : [0, 16, -16]) shoot(B, 150, o); K.sfx.shoot(); } if (B.t > 1300) { B.open = 1500; set('idle'); } } else if (B.st === 'burst') { if (B.t > 360 + B.n * 230 && B.n < (B.rage ? 6 : 4)) { if (B.n % 2 === 0) face(); B.n++; shoot(B, 155); K.sfx.shoot(); } if (B.t > 2100) { B.open = 1700; set('idle'); } } else if (B.st === 'charge') {
+    if (B.t < 800) return; const [a, b] = DIR[B.d]; for (let o = -24; o <= 24; o += 8) for (const q of [18, 30]) { const X = floor((B.x + a * q - b * o) / C); const Y = floor((B.y + b * q + a * o) / C); if ((m[Y]?.[X] === 1 || m[Y]?.[X] === 2) && !(Y > 20 && X > 9 && X < 14)) { m[Y][X] = 0; K.fx({ i: FX('fx_dust'), x: E.X0 + X * C + 7, y: E.Y0() + Y * C + 7, s: 30, T: 260 }); } }
+    if (me && abs(me.x - B.x) < 40 && abs(me.y - B.y) < 40) hurtMe(); if (block(B, B.x + a * 5, B.y + b * 5) || B.t > 2600) { K.shake(10); K.sfx.hit(); B.open = 2400; set('idle'); } else go(B, 235, dt);
+  } else if (B.st === 'mortar') { const n = B.rage ? 3 : 2; if (B.n < n && B.t > 250 + B.n * 1550) { B.n++; const T = me || { x: 180, y: 250 }; const put = (x, y) => B.marks.push({ x: max(20, min(340, x)), y: max(20, min(340, y)), t: B.easy ? 1650 : 1400 }); put(T.x, T.y); for (let i = 0; i < (B.rage ? 2 : 1); i++) put(T.x + (random() - 0.5) * 170, T.y + (random() - 0.5) * 150); K.sfx.shoot(); } if (B.n >= n && !B.marks.length) { B.open = 2300; set('idle'); } } else if (B.st === 'call') { if (!B.n && B.t > 500) { B.n = 1; for (const o of [-1, 1]) { const x = B.x < 90 ? B.x + 40 + (o + 1) * 17 : B.x > 270 ? B.x - 40 - (o + 1) * 17 : B.x + o * 42; E.add({ k: B.D.round ? 'e4' : 'e2', x, y: B.y, extra: 1 }); } K.sfx.boss?.(); } if (B.t > 1000) set('idle'); } else if (B.st === 'freeze') { if (B.t > 400 + B.n * 520 && B.n < (B.rage ? 4 : 3)) { face(); B.n++; shoot(B, 185, 0, 1, { ice: 1 }); shoot(B, 185, 14, 1, { ice: 1 }); K.sfx.shoot(); } if (B.t > 2300) set('idle'); } else if (B.st === 'cross') { if (B.t > 500 + B.n * 460 && B.n < (B.rage ? 3 : 2)) { B.n++; cross(); } if (B.t > 1700) { B.open = 1700; set('idle'); } } else if (B.st === 'vanish') { if (B.t < 2600) { B.turn -= dt; if (!go(B, 82, dt) || B.turn <= 0) { B.turn = 420; if (random() < 0.7) face(); else B.d = floor(random() * 4); if (B.y > 190 && B.d === 2) B.d = 0; } } else if (!B.n) { B.n = 1; cross(165); K.shake(5); } else if (B.t > 3000) { B.open = 1900; set('idle'); } }
+  if (B.D.do.includes('call')) { const on = E.foes.some((f) => f.extra); if (B.help && !on) B.open = 2600; B.help = on; }
+  for (const o of B.marks) if ((o.t -= dt) <= 0) { o.dead = 1; boom(o.x, o.y, 76); if (me && abs(me.x - o.x) < 29 && abs(me.y - o.y) < 29) hurtMe(); for (let y = floor((o.y - 26) / C); y <= floor((o.y + 26) / C); y++) for (let x = floor((o.x - 26) / C); x <= floor((o.x + 26) / C); x++) if (m[y]?.[x] === 1 && !(y > 20 && x > 9 && x < 14)) m[y][x] = 0; } B.marks = B.marks.filter((o) => !o.dead);
+}
+export function drawBoss(B, E) {
+  const { K, X0 } = E; const y0 = E.Y0(); const hid = B.st === 'vanish' && B.t < 2600 && B.t > 200; const x = X0 + B.x + (B.st === 'charge' && B.t < 800 ? sin(K.T / 16) * 2.5 : 0); const y = y0 + B.y; for (const o of B.marks) K.pic(FX('fx_warn_ring'), X0 + o.x, y0 + o.y, 62, { a: 0.6 + 0.4 * sin(K.T / 70) });
+  if (!hid) K.shadow(x, y + 18, 27, 0.25); K.cell('tank_boss', B.D.i, 6, 1, x, y, 64 * (B.rage ? 1.08 : 1), { rot: (B.d * PI) / 2, a: hid ? 0.12 : B.in > 0 ? 0.5 : B.hurt > 0 ? 0.6 : 1 }); if (hid && floor(K.T / 170) % 3 === 0) K.pic(FX('fx_dust'), x, y + 14, 34, { a: 0.35 });
+  if (E.foes.some((f) => f.extra)) K.pic(FX('fx_shield_bubble'), x, y, 76, { a: 0.7 }); if (B.open > 0) K.pic(FX('emo_dizzy'), x, y - 34, 40, { rot: sin(K.T / 120) * 0.2 });
+}
+// 上面一条大血条，露破绽时变黄
+export function barBoss(B, K, y) { const { ctx } = K; K.rr(60, y, W - 120, 13, 6.5); ctx.fillStyle = '#4a2c10'; ctx.fill(); if (B.hp > 0) { K.rr(62, y + 2, max(9, ((W - 124) * B.hp) / B.max), 9, 4.5); ctx.fillStyle = B.open > 0 ? '#ffd23f' : B.rage ? '#ff7a1a' : '#e2553a'; ctx.fill(); } }

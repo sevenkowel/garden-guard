@@ -1,0 +1,17 @@
+// 画布小工具：地下城（dgrun-ui.js）和棋局战斗（chess-view.js）共用。st 是 raid-ui.js 的 makeStage
+const { min, max } = Math;
+import { FXF, fxFrame } from '../art.js';
+export function cvKit(st) {
+  const { ctx, rr } = st;
+  // 分几格的特效：给路径和进度，返回该画的那一格（没下好就还是原来那张）
+  const fxName = /\/battle\/(fx_[a-z_]+)\.webp$/;
+  const fxf = (src, u) => { const n = FXF[fxName.exec(src)?.[1]]; if (!n) return src; for (let i = 0; i < n; i++) st.img(src.replace('.webp', `_f${i}.webp`)); const f = src.replace('.webp', `_f${fxFrame(n, u)}.webp`); return st.ok(st.img(f)) ? f : src; };
+  const pic = (src, x, y, w, h = null, { flip = false, rot = 0, a = 1, lit = 0, add: ad = 0, sx = 1, sy = 1 } = {}) => { const i = typeof src === 'string' ? st.img(src) : src; if (!st.ok(i)) return; const hh = h ?? (w * i.height) / i.width; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale((flip ? -1 : 1) * sx, sy); ctx.globalAlpha *= a; if (ad) ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(i, -w / 2, -hh / 2, w, hh); if (lit > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = lit; ctx.drawImage(i, -w / 2, -hh / 2, w, hh); } ctx.restore(); };
+  // 站在地上的：y 是脚；图按身高摆，底边落在脚下
+  // o.b：出招图（没下好就还用原来那张）；画布大一圈，按同样的比例放，脚（85% 高）对齐
+  const stand = (src, x, y, s, o = {}) => { const a = typeof src === 'string' ? st.img(src) : src; if (!st.ok(a)) return; const b = o.b && (typeof o.b === 'string' ? st.img(o.b) : o.b); const i = b && st.ok(b) ? b : a; const q = s / max(a.width, a.height); const w = i.width * q; const h = i.height * q; ctx.save(); ctx.translate(x, y + s * 0.06 + 0.15 * (h - a.height * q)); if (o.rot) ctx.rotate(o.rot); ctx.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1); ctx.globalAlpha *= o.a ?? 1; ctx.drawImage(i, -w / 2, -h, w, h); if (o.lit > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = o.lit; ctx.drawImage(i, -w / 2, -h, w, h); } ctx.restore(); };
+  const shadow = (x, y, w, a = 0.28) => { ctx.fillStyle = `rgba(30,14,6,${a})`; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.36, 0, 0, 6.29); ctx.fill(); };
+  const pill = (x, y, w, h, c = 'rgba(28,16,8,.72)') => { rr(x, y, w, h, h / 2); ctx.fillStyle = c; ctx.fill(); };
+  const bar = (x, y, w, h, v, c, lag = v, sd = 0) => { rr(x - 2, y - 2, w + 4, h + 4, (h + 4) / 2); ctx.fillStyle = 'rgba(24,12,6,.82)'; ctx.fill(); const f = (r, col) => { if (r <= 0.005) return; rr(x, y, max(h, w * min(1, r)), h, h / 2); ctx.fillStyle = col; ctx.fill(); }; f(lag, '#ffe6b0'); f(v, c); if (sd > 0) { ctx.globalAlpha = 0.85; rr(x, y, max(h, w * min(1, sd)), h * 0.42, h * 0.2); ctx.fillStyle = '#8fd3ff'; ctx.fill(); ctx.globalAlpha = 1; } };
+  return { pic, stand, shadow, pill, bar, fxf };
+}

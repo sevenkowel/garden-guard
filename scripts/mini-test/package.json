@@ -1,0 +1,14 @@
+{
+  "name": "garden-guard-mini-test",
+  "private": true,
+  "description": "小程序自动化测试（微信开发者工具 + miniprogram-automator），用法见 README.md",
+  "dependencies": {
+    "miniprogram-automator": "^0.12.1"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "acorn": "^8.19.2",
+    "esbuild": "^0.28.2",
+    "eslint-scope": "^9.1.3"
+  }
+}

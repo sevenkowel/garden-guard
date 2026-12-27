@@ -1,0 +1,11 @@
+# 花园保卫战 · Caddy：自动申请和续期 HTTPS 证书，并转发到本机的 Node 程序
+__DOMAIN__ {
+	# 同一台服务器上其他项目挂在本域名下的路径（例如勇士与地下城的 /wd/），由各自的安装脚本写进这个目录
+	import /etc/caddy/paths/__DOMAIN__/*.caddy
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8787
+}

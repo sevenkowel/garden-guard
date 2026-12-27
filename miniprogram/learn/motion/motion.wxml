@@ -1,0 +1,57 @@
+<!-- 动作识别试验（2026-12-23）：见 motion.js -->
+<view class="wrap">
+  <view class="stage" style="width:{{boxW}}px;height:{{boxH}}px">
+    <camera wx:if="{{cam && camOn}}" class="fill" device-position="front" flash="off" resolution="medium" frame-size="{{size}}" bindinitdone="camReady" binderror="camError" bindstop="camStop"></camera>
+    <canvas id="skel" type="2d" class="fill"></canvas>
+    <view wx:if="{{!cam}}" class="cover">
+      <view class="cv-t">{{err ? err : '看看这台手机数动作准不准'}}</view>
+      <view class="cv-s">{{err ? errTip : '画面只在手机上识别，不上传、不保存'}}</view>
+      <button wx:if="{{needSet}}" class="btn big" bindtap="openSet">{{needSet === 'sys' ? '去手机设置里打开' : '去打开摄像头权限'}}</button>
+      <button wx:else class="btn big" bindtap="open" disabled="{{opening}}">{{opening ? '正在打开…' : err ? '再试一次' : '打开摄像头'}}</button>
+    </view>
+    <block wx:else>
+      <view wx:if="{{phase === 'ready'}}" class="num">{{cd}}</view>
+      <view wx:elif="{{phase === 'go'}}" class="num">{{count}}</view>
+      <view class="say {{warn ? 'warn' : ''}}">{{hint}}</view>
+    </block>
+  </view>
+
+  <view wx:if="{{running}}" class="row"><button class="btn gray" bindtap="cancel">停下，不算这次</button></view>
+
+  <view wx:if="{{last && !running}}" class="card">
+    <view class="c-t">{{last.name}}：数到 {{last.count}} 个 <text class="tag t{{last.ok}}">{{last.text}}</text></view>
+    <view class="step"><text>实际做了</text><button class="sq" bindtap="real" data-d="-1">−</button><text class="n">{{last.real}}</text><button class="sq" bindtap="real" data-d="1">＋</button><text>个</text></view>
+  </view>
+
+  <block wx:if="{{cam && !running}}">
+    <view class="card">
+      <view class="tabs"><view wx:for="{{moves}}" wx:key="key" class="tab {{mode === item.key ? 'on' : ''}}" bindtap="pick" data-k="{{item.key}}">{{item.name}}</view></view>
+      <view class="tip">{{tip}}</view>
+      <button class="btn big" bindtap="go" disabled="{{!vkOk || !live}}">{{vkOk && live ? '开始，做 10 个' : '正在准备…'}}</button>
+      <view class="tip">手机竖着立稳，人退到 2 米左右。看到全身后自动倒数 3、2、1。</view>
+    </view>
+  </block>
+
+  <view wx:if="{{rows.length}}" class="card">
+    <view class="c-t">结果（截图发给我就行）</view>
+    <view class="tr th"><text>动作</text><text>实际</text><text>数到</text><text>每秒认</text><text>看得见</text><text>设置</text><text>结论</text></view>
+    <view wx:for="{{rows}}" wx:key="id" class="tr {{index === sel && rows.length > 1 ? 'sel' : ''}}" bindtap="choose" data-i="{{index}}"><text>{{item.name}}</text><text>{{item.real}}</text><text>{{item.count}}</text><text>{{item.fps}}</text><text>{{item.seen}}%</text><text>{{item.set}}</text><text class="t{{item.ok}}">{{item.text}}</text></view>
+    <view wx:if="{{rows.length > 1}}" class="tip">点一行，可以改它的「实际」</view>
+    <view wx:if="{{last}}" class="info">{{last.name}}：{{last.why}}</view>
+    <view class="info">{{info}}</view>
+  </view>
+
+  <view class="card">
+    <view class="more" bindtap="toggle">{{open ? '收起' : '更多（数得不准时用）'}}</view>
+    <block wx:if="{{open}}">
+      <view class="set"><text>摄像头画面大小{{frame ? '（现在 ' + frame + '）' : ''}}</text><button class="mini" bindtap="setSize">{{sizeName}}</button></view>
+      <view class="set"><text>多清楚才算看见</text><button class="mini" bindtap="setSeen">{{seenName}}</button></view>
+      <view class="info">{{info}}</view>
+      <view class="info">{{logs}}</view>
+      <block wx:if="{{data}}">
+        <view class="tip">动作数据：只有手脚的位置，没有画面。长按下面的字，全选、拷贝，再发给我。</view>
+        <text class="data" user-select="{{true}}">{{data}}</text>
+      </block>
+    </block>
+  </view>
+</view>

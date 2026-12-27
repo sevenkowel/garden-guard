@@ -1,0 +1,55 @@
+{
+  "pages": [
+    "pages/web/web"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTitleText": "小园丁习惯打卡",
+    "navigationBarBackgroundColor": "#7a4b22",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#377062",
+    "pageOrientation": "portrait"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json",
+  "subpackages": [
+    {
+      "root": "learn",
+      "pages": [
+        "stub/stub",
+        "motion/motion"
+      ]
+    },
+    {
+      "root": "play",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "cls",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "tale",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "evo",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "dig",
+      "pages": [
+        "game/game"
+      ]
+    }
+  ]
+}

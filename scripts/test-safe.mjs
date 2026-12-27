@@ -1,0 +1,68 @@
+// 不该进仓库的东西（12-26，在 check.sh 里）：密钥、孩子的数据、太大的文件。只看 git 管着的和准备提交的
+// 12-27 为了以后公开仓库补的：方舟 / 豆包密钥的样子、Bearer 后面跟着的长串、服务器的公网 IP、本机的 /Users/名字/ 路径
+// node scripts/test-safe.mjs（报出来的只有「哪个文件第几行、像什么」，不把密钥本身打出来）
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const ROOT = fileURLToPath(new URL('../', import.meta.url)); const bad = [];
+const files = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\0').filter(Boolean);
+
+// 一、名字就不对的文件：密钥文件、孩子的数据、导出的记录、本机设置、服务器地址
+const NAME = /(^|\/)(\.?tts-key|\.?ark-key|\.env|state\.json|dev-qr\.png|开发二维码\.png|id_(rsa|ed25519|ecdsa|dsa)|private\..*\.key|project\.private\.config\.json|[^/]*\.(pem|p12|pfx|csv))$|^(data|cloud-backups|旧数据备份|art-inbox)\/|^deploy\/\.host$/;
+
+// 二、内容里像密钥、像服务器地址、像本机路径的
+// 生成的那份网页代码（miniprogram/web、lib）和别人的库（vendor）也查密钥，但不查 IP 和路径：里面的数字串、版本号太多
+const KEY = [
+  ['私钥', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  ['GitHub 令牌', /\bgh[pousr]_[A-Za-z0-9]{30,}/], ['GitHub 令牌', /\bgithub_pat_\w{30,}/],
+  ['云平台密钥（AKIA / AKLT）', /\bAKIA[A-Z0-9]{16}\b/], ['云平台密钥（AKIA / AKLT）', /\bAKLT[A-Za-z0-9]{20,}/],
+  ['sk- 开头的密钥', /\bsk-[A-Za-z0-9_-]{24,}/],
+  // 方舟的 API Key：paper-ai.js、gen-bgm.mjs 认的都是 ark-…（自测里用的 ark-test-0 这种短的不算）
+  ['方舟密钥（ark-…）', /\bark-[A-Za-z0-9-]{20,}/],
+  // 豆包配音的 API Key 放在 X-Api-Key 头里（doubao-tts.mjs）：后面直接写着一长串的才算，写 key() / 变量的不算
+  ['豆包密钥（X-Api-Key 后面写死的）', /x-api-key['"]?\s*[:=]\s*['"`][A-Za-z0-9._-]{16,}['"`]/i],
+  ['写死的密钥（api_key / secret / token = 一长串）', /\b(?:api[_-]?key|app[_-]?secret|secret[_-]?key|access[_-]?token)['"]?\s*[:=]\s*['"`][A-Za-z0-9._-]{24,}['"`]/i],
+  // Bearer 后面是真的一长串（写 ${KEY} 这种变量的不算）
+  ['Bearer 后面的令牌', /\bBearer\s+[A-Za-z0-9._~+/-]{20,}/],
+  ['家庭密钥', /FAMILY_KEY=[A-Za-z0-9]{8,}/],
+];
+// 公网 IP：四段都在 0～255；前后不能再连着数字和点（版本号 1.2.3.4.5、小数）；内网、本机、文档里举例用的网段不算
+const IP = /(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.]|\w)/g;
+const publicIp = (a, b, c, d) => {
+  if ([a, b, c, d].some((n) => n > 255) || a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if ((a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127)) return false;
+  if ((a === 192 && b === 0 && c === 2) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113)) return false; // 文档举例专用
+  if (new Set([a, b, c, d]).size === 1 || `${a}.${b}.${c}.${d}` === '8.8.4.4') return false; // 1.1.1.1、8.8.8.8、114.114.114.114 这类公共 DNS
+  return true;
+};
+// 版本号长得也像 IP：前面紧挨着 v、「版本」、version、浏览器名字加斜杠（Chrome/…）的不算
+const versionLike = (s, i) => /(?:\bv|版本\s*|version[\s/:=]*|(?:chrome|safari|firefox|applewebkit|edg|mozilla|node|micromessenger)\/)$/i.test(s.slice(Math.max(0, i - 16), i));
+// 本机路径：/Users/名字/（苹果电脑的个人文件夹，名字多半就是真名的拼音）。Shared、举例用的名字不算
+const HOME = /\/Users\/(?!Shared\/|you\/|me\/|name\/|username\/|xxx\/)[A-Za-z0-9._-]+\//;
+
+const TEXT = /\.(m?js|cjs|json|md|sh|py|html|css|ya?ml|txt|plist|service|wxml|wxss|wxs|template|csv|xml|command|bat|toml|svg|webmanifest|conf|ini|cfg)$/i;
+const isText = (f) => TEXT.test(f) || !path.basename(f).includes('.') || /(^|\/)\.[A-Za-z][\w.-]*$/.test(f); // 没有扩展名的、点开头的（.gitignore 这类）也查
+const GENERATED = /^(miniprogram\/web\/|miniprogram\/[^/]+\/lib\/|public\/vendor\/|scripts\/mini-test\/node_modules\/)/;
+const NOT_IP = /^scripts\/play-tunes\.py$/; // 里面是简谱（一串带点的数字），不是地址
+const lineOf = (s, i) => s.slice(0, i).split('\n').length;
+
+for (const f of files) {
+  const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue; const n = fs.statSync(p).size;
+  if (NAME.test(f)) bad.push(`${f} 不能进仓库`);
+  if (n > 20e6) bad.push(`${f} 太大（${Math.round(n / 1e6)}MB）`);
+  if (n >= 5e6 || !isText(f)) continue;
+  const s = fs.readFileSync(p, 'utf8');
+  for (const [what, r] of KEY) { const m = r.exec(s); if (m) bad.push(`${f}:${lineOf(s, m.index)} 里像是有密钥（${what}）`); }
+  if (GENERATED.test(f)) continue;
+  for (const m of NOT_IP.test(f) ? [] : s.matchAll(IP)) {
+    if (publicIp(...m.slice(1, 5).map(Number)) && !versionLike(s, m.index)) { bad.push(`${f}:${lineOf(s, m.index)} 里有公网 IP（文档里举例请写「服务器IP」，脚本读 deploy/.host）`); break; }
+  }
+  const h = HOME.exec(s); if (h) bad.push(`${f}:${lineOf(s, h.index)} 里有本机路径 /Users/…/（换成相对路径或环境变量）`);
+}
+// 本机存着的密钥，一个字都不能出现在别的文件里（GitHub 上没有这两个文件，跳过）
+for (const k of ['.tts-key', '.ark-key']) {
+  const p = path.join(ROOT, k); if (!fs.existsSync(p)) continue; const v = fs.readFileSync(p, 'utf8').trim(); if (v.length < 12) continue;
+  // 文件里可能是整段示例代码：整段比一遍，再把里面每一串 20 个字以上的单独比一遍
+  const parts = [...new Set([v, ...(v.match(/[A-Za-z0-9_-]{20,}/g) || [])])];
+  for (const f of files) { const q = path.join(ROOT, f); if (!isText(f) || !fs.existsSync(q) || fs.statSync(q).size >= 5e6) continue; const s = fs.readFileSync(q, 'utf8'); if (parts.some((x) => s.includes(x))) bad.push(`${f} 里写了 ${k}`); }
+}
+if (bad.length) { console.log(bad.map((x) => `✗ ${x}`).join('\n')); process.exit(1); }
+console.log(`✓ 没有密钥、孩子的数据、服务器地址、本机路径：查了 ${files.length} 个文件`);

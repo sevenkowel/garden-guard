@@ -1,0 +1,55 @@
+<page-meta page-style="overflow:hidden;background:#377062" />
+<view class="dig" catchtouchstart="ts" catchtouchmove="tm" catchtouchend="te" catchtouchcancel="te">
+  <canvas type="webgl" id="cv" class="cv" style="{{cvs}}" disable-scroll="{{true}}"></canvas>
+  <block wx:if="{{ready}}">
+    <view class="top {{nar ? 'nar' : ''}}" style="left:{{L}}px;top:{{T}}px;right:{{R}}px">
+      <view class="back" catchtouchstart="tapBack"><image src="/dig/img/back.png" class="bk" /></view>
+      <view wx:if="{{h.map}}" class="back" catchtouchstart="openMap"><image src="/dig/img/map.png" class="bk" /></view>
+      <view wx:if="{{h.mats.length}}" class="pill tray"><view wx:for="{{h.mats}}" wx:key="m" class="mat"><image src="/dig/img/b_{{item.m}}.png" class="ic" /><text>{{item.n}}</text></view></view>
+      <view class="sp"></view>
+      <view class="pill tray"><view class="mat"><image src="/dig/img/gem.png" class="ic" /><text>{{h.gem}}</text></view><view class="mat"><image src="/dig/img/paw.png" class="ic" /><text>{{h.pet}}</text></view></view>
+    </view>
+    <view class="zm" style="right:{{L > 20 ? 36 : 18}}px;top:{{T + 48}}px"><view class="zb {{h.zi ? '' : 'no'}}" catchtouchstart="tapView" catchtouchmove="noop" catchtouchend="noop" data-z="-1"><image src="/dig/img/near.png" class="zi" /></view><view class="zb {{h.zo ? '' : 'no'}}" catchtouchstart="tapView" catchtouchmove="noop" catchtouchend="noop" data-z="1"><image src="/dig/img/far.png" class="zi" /></view><view class="zb {{h.lk ? 'on' : ''}}" catchtouchstart="tapView" catchtouchmove="noop" catchtouchend="noop" data-z="0"><image src="/dig/img/{{h.lk ? 'lock' : 'unlock'}}.png" class="zi" /></view></view>
+    <view class="goal {{gk ? 'ga' : 'gb'}}" style="top:{{T + 36}}px"><image src="/dig/img/{{h.gi}}.png" class="gi" /><view class="gt"><view class="g1">{{h.goal}}</view><view class="g2">{{h.gs}}</view><view wx:if="{{h.gp >= 0}}" class="gp"><view style="width:{{h.gp}}%"></view></view></view></view>
+    <view wx:if="{{ask}}" class="pill ask" style="left:{{L}}px;top:{{T + 44}}px">再点一下返回键，就回花园</view>
+    <view wx:if="{{h.tip && h.tip.t}}" class="tip {{h.tip.l ? 'tl' : 'tr'}}" style="{{h.tip.l ? 'left:' + (L + 14) : 'right:' + (L > 20 ? 36 : 18)}}px">{{h.tip.t}}</view>
+    <view wx:if="{{h.look && !(h.tip && !h.tip.l)}}" class="pill hint" style="right:{{L > 20 ? 36 : 18}}px">右边滑一滑，转着看</view>
+    <view class="joy {{h.plot ? 'dim' : ''}} {{h.tip && h.tip.l ? 'hit' : ''}}" style="left:{{L + 18}}px"><view class="knob" style="transform:translate({{jx}}px,{{jy}}px)"></view></view>
+    <view wx:if="{{h.jump}}" class="jump {{h.tip && h.tip.hit ? 'hit' : ''}}" style="right:{{L > 20 ? 36 : 18}}px" catchtouchstart="jd" catchtouchmove="noop" catchtouchend="ju" catchtouchcancel="ju"><image src="/dig/img/jump.png" class="jm" /></view>
+    <view class="row {{h.plot ? '' : 'by'}}" style="right:{{(L > 20 ? 36 : 18) + (h.plot ? 0 : h.go === 'home' ? 160 : 116)}}px">
+      <view wx:if="{{h.act}}" class="off" catchtouchstart="act">{{h.act}}</view>
+      <block wx:if="{{h.plot}}">
+        <view wx:for="{{picks}}" wx:key="*this" class="pk {{h.pick === item ? 'on' : ''}}" catchtouchstart="pick" data-p="{{item}}"><image src="/dig/img/{{item === 'dig' ? 'dig' : 'b_' + item}}.png" class="pi" /></view>
+      </block>
+    </view>
+    <view wx:if="{{map}}" class="map {{nar ? 'nr' : ''}}" catchtouchstart="noop" catchtouchmove="noop" catchtouchend="noop">
+      <view wx:for="{{map}}" wx:for-item="w" wx:for-index="wi" wx:key="n" class="pg {{w.bs.length === 1 ? 'one' : 'duo'}}" hidden="{{wi !== wn}}">
+        <view wx:for="{{w.bs}}" wx:key="b" class="bd" style="padding-left:{{L + 122}}px;padding-right:{{L}}px">
+          <image src="/dig/img/mb_{{item.b}}.png" class="bg {{land && item.b === 'land' ? 'low' : ''}}" mode="{{land && item.b === 'land' ? 'widthFix' : 'aspectFill'}}" />
+          <view wx:if="{{item.t}}" class="ln">{{item.t}}</view>
+          <view class="ms">
+            <view wx:for="{{item.l}}" wx:for-item="m" wx:key="id" class="mk {{m.s}} {{sk === m.id ? 'shk' : ''}}" data-m="{{m.id}}" data-s="{{m.s}}" catchtouchstart="b0" catchtouchend="b1" data-f="tapMark"><image src="/dig/img/m_{{m.id}}.png" class="mi" /><view class="mn">{{m.n}}<view class="mt">{{m.t}}</view></view></view>
+          </view>
+        </view>
+      </view>
+      <view class="sd" style="left:{{L}}px;top:{{T}}px">
+        <view class="back mx" catchtouchstart="shutMap"><image src="/dig/img/back.png" class="bk" /></view>
+        <view wx:for="{{map}}" wx:for-item="w" wx:for-index="wi" wx:key="n" class="wt {{wi === wn ? 'on' : ''}}" catchtouchstart="tapWorld" data-w="{{wi}}"><image src="/dig/img/mb_{{w.b}}.png" class="bg" mode="aspectFill" /><view class="wn">{{w.n}}<view class="wg">{{w.here ? '你在这儿' : w.got + '/' + w.all}}</view></view></view>
+        <view class="vo {{vl ? '' : 'no'}}" catchtouchstart="vol"><image src="/dig/img/say.png" class="vi" mode="aspectFit" /><view class="v1 {{vl > 0 ? 'on' : ''}}"></view><view class="v2 {{vl > 1 ? 'on' : ''}}"></view><view class="v3 {{vl > 2 ? 'on' : ''}}"></view><view class="v4 {{vl > 3 ? 'on' : ''}}"></view></view>
+      </view>
+    </view>
+  </block>
+  <view wx:if="{{end}}" class="over" catchtouchstart="noop" catchtouchmove="noop" catchtouchend="noop"><view class="ov"><view class="o1">{{end.t}}</view><view class="o2">{{end.s}}</view><view class="ob"><view wx:if="{{end.no}}" class="off no" catchtouchstart="b0" catchtouchend="b1" data-f="stay">{{end.no}}</view><view class="off" catchtouchstart="b0" catchtouchend="b1" data-f="goHome">{{end.ok}}</view></view></view></view>
+  <view wx:if="{{!ready}}" class="load">
+    <block wx:if="{{pic}}">
+      <image class="ld-bg" src="{{pic}}base/bg_landscape.webp" mode="aspectFill" />
+      <view class="ld-who"><image class="ld-st" src="{{pic}}ui/ob_stage.webp" mode="widthFix" /><image class="ld-pl" src="{{pic}}icons/eq_weapon_hammer.webp" mode="aspectFit" /></view>
+      <view class="ld-sign"><image class="ld-sb" src="{{pic}}base/ui_sign_big.webp" /><view class="ld-t">{{err ? '没有打开' : '青青世界'}}</view><view class="ld-s">{{err || tip}}</view></view>
+    </block>
+    <view wx:else class="ld-t2">{{err || '青青世界'}}</view>
+    <view wx:if="{{!err}}" class="ld-b"><view class="ld-i" style="width:{{p}}%"></view></view>
+    <view wx:else class="off" catchtouchstart="b0" catchtouchend="b1" data-f="goHome">回花园</view>
+    <view wx:if="{{old}}" class="old">{{old}}</view>
+  </view>
+</view>
+<page-container show="{{guard}}" overlay="{{false}}" duration="{{0}}" custom-style="height:0;width:0;overflow:hidden;background:transparent" bindafterleave="held"></page-container>

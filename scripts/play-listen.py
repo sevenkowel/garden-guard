@@ -1,0 +1,21 @@
+# -*- coding: utf-8 -*-
+"""小游戏音乐、音效的试听页：python3 scripts/play-listen.py → public/_mock/小游戏试听.html（本机打开，不进仓库）"""
+import re,json,os
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'; s=open(R+'public/js/play/tune.js',encoding='utf-8').read(); g=lambda k: json.loads(re.search(rf'export const {k} = (.*?);\n',s)[1]); T,S=g('TUNE'),g('SE')
+N=re.findall(r"key: '(\w+)', name: '([^']+)'",open(R+'public/js/play/rules.js',encoding='utf-8').read())
+Z=dict(shoot='发射',shoot_rifle='连发枪',shoot_shotgun='散弹枪',shoot_fire='喷火枪',hit='打中',pop='跳 / 弹',boom='爆炸',levelup='得到宝贝',boss='Boss 来了',win='过关',lose='没过关',flip='空中翻身',swing='扔出去',zombieDown='打倒怪',coin='得分',wrong='受伤 / 不行',clang='打在铁上',roar='Boss 吼',freeze='冻住',fire='喷火',plant='落子 / 放下',tap='点一下',crit='暴击',heal='加命',slam='砸地',thunder='打雷',alarm='警报',drop='放钩子',chomp='咬一口',step='走一步',confirm='推到位',tick='提示')
+P=dict(pac=dict(tap='吃豆子',zombieDown='吃掉小鬼',levelup='吃到大力豆',coin='吃到水果'),mush=dict(zombieDown='踩怪',levelup='变大 / 到旗子',hit='顶碎砖'),road=dict(pop='跳一格',levelup='到家'),gold=dict(hit='抓到了',pop='小东西',levelup='大金块'),bubble=dict(tap='粘住',pop='消掉'),brick2=dict(tap='木板接球',pop='砖碎了'),link=dict(tap='点牌',coin='连上'),match=dict(coin='消掉',shoot='整行消',levelup='做出特殊果'),tank=dict(pop='砖碎了'),bomb=dict(plant='放炸弹'),box=dict(hit='推箱子'),xq=dict(hit='吃子',crit='将军'),jungle=dict(hit='吃子'),go=dict(coin='提子'))
+c=''
+for k,n in N:
+    b=''.join(f'<button data-m="play/bgm/{k}_{"123b"[i]}.mp3" data-l="{l}">{["第 1、4、7 关","第 2、5、8 关","第 3、6、9 关","大 Boss 关"][i]}</button>' for i,l in enumerate(T[k]) if l)
+    e=''.join(f'<button class="s" data-s="{" ".join(f"play/{k}_{q}{i+1 if v[2]>1 else str()}.mp3" for i in range(v[2]))}" data-v="{v[0]}">{P.get(k,{}).get(q) or Z.get(q,q)}</button>' for q,v in S[k].items())
+    if k=='slice': e+=''.join(f'<button class="s" data-s="play/sl_{q}.mp3" data-v=".6">{w}</button>' for q,w in (('cut1','切开'),('combo2','一刀两个'),('combo3','一刀三个'),('combo5','一刀五个'),('bomb','碰炸弹')))
+    c+=f'<section><img src="../sprites/play/{k}.webp" alt=""><div><h2>{n}</h2><p class="m">{b}</p><p>{e}</p></div></section>'
+h=f'''<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小游戏音乐试听</title><style>
+body{{margin:0;padding:20px;background:#377062;font:15px/1.5 "PingFang SC",sans-serif;color:#5b3a1a}}h1{{color:#fff3cf;font-size:24px;margin:0 0 4px}}.t{{color:#fff3cf;margin:0 0 16px}}main{{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}}section{{display:flex;gap:14px;background:#fffaf0;border-radius:16px;padding:12px}}img{{width:96px;height:96px;border-radius:12px;object-fit:cover;flex:none}}h2{{margin:0 0 6px;font-size:18px}}p{{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px}}button{{font:inherit;font-size:13px;border:0;border-radius:99px;padding:6px 12px;background:#ffd659;color:#5b3a1a;cursor:pointer}}button.s{{background:#e3f0c4}}button.on{{background:#cf4a32;color:#fff}}@media(max-width:460px){{main{{grid-template-columns:1fr}}}}</style>
+<h1>小游戏音乐试听</h1><p class="t">黄的是背景音乐，再点一下停；绿的是打击音效，放着音乐时也能点。后面的关还会换调、变快。</p><main>{c}</main><script>
+let A,cur,node;const B={{}};const get=async f=>B[f]||(B[f]=await A.decodeAudioData(await(await fetch('../audio/'+f)).arrayBuffer()));const at={{}};
+document.onclick=async e=>{{const b=e.target.closest('button');if(!b)return;A=A||new AudioContext();A.resume();if(b.dataset.s){{const l=b.dataset.s.split(' ');const i=at[b.dataset.s]=((at[b.dataset.s]??-1)+1)%l.length;const x=A.createBufferSource(),g=A.createGain();x.buffer=await get(l[i]);g.gain.value=+b.dataset.v;x.connect(g).connect(A.destination);x.start();return}}
+const was=cur;if(node){{node.stop();node=null}}if(cur)cur.classList.remove('on');cur=null;if(was===b)return;cur=b;b.classList.add('on');const d=await get(b.dataset.m);if(cur!==b)return;const L=+b.dataset.l,n=Math.round(L*d.sampleRate),o=Math.round(d.sampleRate/4),c=A.createBuffer(1,n,d.sampleRate);c.getChannelData(0).set(d.getChannelData(0).subarray(o,o+n));node=A.createBufferSource();const g=A.createGain();g.gain.value=.4;node.buffer=c;node.loop=true;node.connect(g).connect(A.destination);node.start()}};
+</script></html>'''
+os.makedirs(R+'public/_mock',exist_ok=True); open(R+'public/_mock/小游戏试听.html','w',encoding='utf-8').write(h); print(len(h))

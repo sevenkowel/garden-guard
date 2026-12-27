@@ -1,0 +1,69 @@
+// ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
+// 花园突击队的 Boss（12-26 用户定：每关都有 Boss，每 5 关一个超级大 Boss，难度靠它跳一级）
+//   平常的关：小头目，个头小、血少、两样招；每 5 关：超级大 Boss（十个都不一样，31～50 关是 12-26 加的四个），三四样招，打到一半发怒（换样子、出招更快、一次更多）
+//   招：lob 抛一串 · saw 高低飞轮（低的跳、高的蹲）· dash 冲过来 · stomp 跳起来砸地（看地上的圈躲开，再跳过两边的浪）· rain 天上掉石头（看圈）· fan 对着人散开打 · call 叫帮手 · bolt 闪电一道一道劈过来（跟着空隙走）· boom 回旋镖，低着飞过来、高着飞回去
+import { FX, W, soft } from './kit.js';
+const { min, max, abs, round, floor, sin, cos, atan2 } = Math; const Z = (n) => `/sprites/zombies/boss_${n}.webp`; const G = 1500;
+export const EVERY = 5;
+const MINI = [
+  { n: '电视巨尸', img: ['tv', 'tv_b'], pat: ['lob', 'saw'] }, { n: '蜗牛巨尸', img: ['snail', 'snail_b'], pat: ['dash', 'lob'], w: 150 },
+  { n: '零食巨尸', img: ['chips', 'chips_b'], pat: ['lob', 'rain'] }, { n: '手机巨尸', img: ['phone', 'phone_b'], pat: ['fan', 'saw'] }, { n: '枕头巨尸', img: ['pillow', 'pillow_b'], pat: ['saw', 'dash'] },
+];
+const MINI2 = [{ n: '旱魃', img: ['hanba', 'hanba_b'], pat: ['fan', 'dash'], w: 144 }, { n: '钳子星人', img: ['baltan', 'baltan_b'], pat: ['boom', 'saw'], w: 144 }, { n: '睡帽巨尸', img: ['nightcap', 'nightcap_b'], pat: ['lob', 'bolt'] }];
+const SUPER = [
+  { n: '割草战车', src: 'run_boss', pat: ['lob', 'saw', 'dash'], w: 224 },
+  { n: '角龙怪兽', img: ['gomora', 'gomora_b'], pat: ['dash', 'rain', 'stomp'], w: 238 },
+  { n: '岩石巨兽', img: ['redking', 'redking_b'], pat: ['stomp', 'rain', 'saw'], w: 232 },
+  { n: '海怪僵尸王', img: ['kraken', 'kraken_b'], pat: ['lob', 'call', 'fan', 'call'], w: 214 },
+  { n: '火山双头龙', img: ['twin_dragon_a', 'twin_dragon_b'], pat: ['fan', 'rain', 'dash', 'stomp'], w: 262, foot: 0.979 },
+  { n: '星核机甲王', img: ['core_mech_a', 'core_mech_b'], pat: ['saw', 'stomp', 'fan', 'rain', 'call'], w: 262, foot: 0.979 },
+  { n: '红月狼王', img: ['wolf_king_a', 'wolf_king_b'], pat: ['boom', 'dash', 'call', 'stomp'], w: 226, foot: 0.979 },
+  { n: '雷公稻草王', img: ['scarecrow_king_a', 'scarecrow_king_b'], pat: ['bolt', 'fan', 'saw', 'bolt'], w: 236, foot: 0.979 },
+  { n: '沙暴法老', img: ['sand_pharaoh_a', 'sand_pharaoh_b'], pat: ['boom', 'fan', 'call', 'rain'], w: 232, foot: 0.979 },
+  { n: '黑角魔王', img: ['zetton', 'zetton_b'], pat: ['bolt', 'dash', 'boom', 'stomp', 'fan'], w: 250 },
+];
+export const isSuper = (lv) => lv % EVERY === 0;
+export const defOf = (lv) => (isSuper(lv) ? SUPER[(lv / EVERY - 1) % SUPER.length] : (lv > 30 ? MINI2 : MINI)[(lv - 1 - floor(lv / EVERY)) % (lv > 30 ? MINI2 : MINI).length]);
+export const picsOf = (lv) => { const d = defOf(lv); return [...(d.img || []).map(Z), ...(isSuper(lv) ? ['bn_boss', 'bn_boss_rage'] : []).map(FX), FX('fx_warn_ring'), FX('fx_boulder'), FX('fx_dust'), ...(d.pat.includes('bolt') ? [FX('fx_sky_bolt')] : [])]; };
+export function born(lv, easy, at) {
+  const d = defOf(lv); const big = isSuper(lv); const HD = soft(lv, 10, 0.4); const hp = round((big ? 108 + HD * 7.5 : 34 + HD * 6) * (lv > 30 && big ? 0.84 : 1) * (easy ? 0.7 : 1)); const w = d.w || 132;
+  return { d, big, n: d.n, hp, max: hp, x: at + 260, y: 0, vy: 0, w, h: w * (d.src ? 0.56 : 0.86), hx: at + (big ? 50 : 28), min: at - 60, t: 0, hurt: 0, st: 'in', i: -1, k: 0, rage: false, easy, HD, marks: [], safe: 0 };
+}
+export const inside = (B, x, y, pad = 0) => abs(x - B.x) < B.w * 0.38 + pad && y > B.y - B.h - pad && y < B.y + 6 + pad;
+// 扣血；发怒那一下打不动
+export const hitBoss = (B, d) => { if (B.safe > 0) return false; B.hp -= d; B.hurt = 70; return true; };
+// 走回去的时候不撞人（12-26 量过：砸完地往回走最容易冤枉挨一下）。走一步。E：{ K, me, cam, bul(o), clear(), gift(), foe(k, x), hurt(), sx, sy }
+export function step(B, dt, E) {
+  const { K, me } = E; const q = dt / 1000; B.t += dt; B.hurt -= dt; B.safe -= dt; const fast = B.rage ? 0.75 : 1; const go = (st) => { B.st = st; B.t = 0; B.k = 0; };
+  if (B.big && !B.rage && B.hp <= B.max / 2 && B.st !== 'in' && B.y === 0) { B.rage = true; B.safe = 1100; B.marks = []; go('rage'); E.clear(); E.gift(); K.shake(10); K.sfx.roar?.(); K.fx({ i: FX('bn_boss_rage'), x: W / 2, y: K.y0 + 150, s: 300, s0: 0.7, s1: 1, T: 1100 }); }
+  if (B.st === 'in') { B.x -= 110 * q; if (B.x <= B.hx) { B.x = B.hx; go('idle'); } }
+  else if (B.st === 'rage') { if (B.t > 1100) go('idle'); }
+  else if (B.st === 'idle') { if (B.t > (B.big ? (B.easy ? 1500 : 1180) : B.easy ? 1900 : 1500) * fast) { B.i = (B.i + 1) % B.d.pat.length; go(B.d.pat[B.i]); if (B.st === 'dash') go('warn'); } }
+  else if (B.st === 'lob') { const n = B.big ? (B.rage ? 6 : 5) : 3; if (B.t > 260 * (B.k + 1)) { B.k++; E.bul({ x: B.x - B.w * 0.3, y: -B.h * 0.8, vx: -(60 + B.k * (B.big ? 38 : 52)), vy: -210, g: 620, r: 9, k: 2 }); K.sfx.swing(); if (B.k >= n) go('idle'); } }
+  else if (B.st === 'saw') { const n = B.big ? (B.rage ? 4 : 3) : 2; if (B.t > (B.big ? 430 : 620) * (B.k + 1)) { B.k++; E.bul({ x: B.x - B.w * 0.4, y: B.k % 2 ? -14 : -62, vx: -((B.big ? 190 : 165) + B.HD * 5) * (B.rage ? 1.15 : 1), vy: 0, r: 13, k: 3 }); K.sfx.clang?.(); if (B.k >= n) go('idle'); } }
+  else if (B.st === 'fan') { const n = B.big ? (B.rage ? 3 : 2) : 1; if (B.t > 420 + 820 * B.k) { B.k++; const x = B.x - B.w * 0.36; const y = -B.h * 0.5; const a = atan2(me.y - 26 - y, me.x - x); const m = B.big && B.rage ? 2 : 1; for (let i = -m; i <= m; i++) E.bul({ x, y, vx: cos(a + i * 0.3) * 165, vy: sin(a + i * 0.3) * 165, r: 8, k: 0 }); K.sfx.shoot(); if (B.k >= n) go('idle'); } }
+  else if (B.st === 'warn') { if (B.t > 850 * (B.rage ? 0.8 : 1)) go('dash'); }
+  else if (B.st === 'dash') { B.x -= (B.rage ? 320 : B.big ? 270 : 230) * q; if (B.x < B.min) go('back'); }
+  else if (B.st === 'back') { B.x += 140 * q; if (B.x >= B.hx) { B.x = B.hx; go('idle'); } }
+  else if (B.st === 'stomp') { // 先蹲一下 → 跳到圈里 → 砸出两道贴地的浪
+    if (B.k === 0) { B.k = 1; B.to = max(E.cam + 140, min(B.hx, me.x)); B.marks = [{ x: B.to, s: B.w * 0.8 }]; K.sfx.roar?.(); }
+    if (B.k === 1 && B.t > 520) { B.k = 2; B.vy = -700; B.v = (B.to - B.x) / (1400 / G); }
+    if (B.k === 2) { B.vy += G * q; B.y += B.vy * q; B.x += B.v * q; if (B.y >= 0 && B.vy > 0) { B.y = 0; B.x = B.to; B.marks = []; K.shake(11); K.sfx.boom(); K.fx({ i: FX('fx_dust'), x: E.sx(B.x), y: E.sy(-12), s: 150, T: 420 }); for (const s of [-1, 1]) for (let i = 0; i < (B.rage ? 2 : 1); i++) E.bul({ x: B.x + s * (B.w * 0.3 - i * 70), y: -9, vx: s * 215, vy: 0, r: 13, k: 4 }); go('back'); } }
+  } else if (B.st === 'rain') { const n = B.big ? (B.rage ? 3 : 2) : 1; if (B.k < n && B.t > B.k * 1250) { B.k++; const cols = [30, 78, 126, 174, 222].map((v) => E.cam + v); const near = cols.reduce((a, c) => (abs(c - me.x) < abs(a - me.x) ? c : a)); const rest = cols.filter((c) => c !== near).sort(() => Math.random() - 0.5).slice(0, B.HD > 9 || B.rage ? 2 : 1); for (const x of [near, ...rest]) B.marks.push({ x, s: 52, t: B.easy ? 1250 : 1080 }); K.sfx.swing(); } if (B.k >= n && !B.marks.length) go('idle'); }
+  else if (B.st === 'call') { if (!B.k && B.t > 500) { B.k = 1; for (let i = 0; i < (B.rage ? 3 : 2); i++) E.foe(i % 2, B.x - 30 + i * 46); K.sfx.roar?.(); } if (B.t > 1100) go('idle'); }
+  else if (B.st === 'bolt') { // 五道闪电从一头劈到另一头，圈先亮，跟着劈完的那边走就没事
+    if (!B.k) { B.k = 1; const cols = [28, 78, 128, 178, 228].map((v) => E.cam + v); if (me.x < E.cam + 128) cols.reverse(); cols.forEach((x, i) => B.marks.push({ x, s: 54, t: (B.easy ? 1000 : 850) + i * (B.rage ? 380 : 450), bolt: 1 })); if (B.rage) cols.slice(0, 2).forEach((x, i) => B.marks.push({ x, s: 54, t: 3400 + i * 450, bolt: 1 })); K.sfx.roar?.(); } if (B.k && !B.marks.length) go('idle'); }
+  else if (B.st === 'boom') { const n = B.big ? 2 : 1; if (B.t > 300 + 1250 * B.k && B.k < n) { B.k++; E.bul({ x: B.x - B.w * 0.36, y: -15, vx: -250, vy: 0, r: 14, k: 6, to: E.cam + 20 }); K.sfx.swing(); } if (B.t > 300 + 1250 * n + 900) go('idle'); }
+  for (const m of B.marks) if (m.t != null && (m.t -= dt) <= 0) { m.dead = 1; if (m.bolt) { K.fx({ i: FX('fx_sky_bolt'), x: E.sx(m.x), y: E.sy(-110), s: 110, s0: 1, s1: 1, T: 260 }); K.sfx.boom(); if (abs(me.x - m.x) < 21 && me.y > -260) E.hurt(); } else E.bul({ x: m.x, y: -430, vx: 0, vy: 620, r: 15, k: 5 }); } B.marks = B.marks.filter((m) => !m.dead);
+  if (B.st !== 'back' && inside(B, me.x, me.y - 14, 2)) { E.hurt(); me.vx = -260; }
+}
+export function draw(B, E) {
+  const { K } = E; const x = E.sx(B.x); for (const m of B.marks) K.pic(FX('fx_warn_ring'), E.sx(m.x), E.sy(-2), m.s, { sy: 0.42, a: 0.65 + 0.35 * sin(K.T / 70) });
+  K.shadow(x, E.sy(0), B.w * (B.y < -20 ? 0.34 : 0.42), 0.25); const act = !/idle|in|back/.test(B.st) || B.rage; const shake = B.st === 'warn' || B.st === 'rage' ? sin(K.T / 18) * 3 : B.hurt > 0 ? 2 : 0; const crouch = B.st === 'stomp' && B.k < 2 ? 0.9 : 1; const src = B.d.src ? K.src(B.d.src) : Z(B.d.img[act ? 1 : 0]); const i = K.img(src); const j = B.d.src ? i : K.img(Z(B.d.img[0]));
+  const w = B.w * (act && j.width ? i.width / j.width : 1) * (B.rage ? 1.07 : 1); K.pic(src, x + shake, E.sy(B.y + 2), w, { foot: B.d.src ? 1 : B.d.foot || 0.85, sy: crouch * (1 + sin(K.T / 260) * 0.012) });
+}
+// 血条和名字：大 Boss 的血条中间有一道，打到那儿它会发怒
+export function bar(B, K) {
+  const { ctx } = K; const y = K.y0 + 46; const x = B.big ? 40 : 90; const w = W - x * 2; const h = B.big ? 16 : 12; K.rr(x, y, w, h, h / 2); ctx.fillStyle = '#4a2c10'; ctx.fill(); if (B.hp > 0) { K.rr(x + 2, y + 2, max(10, (w - 4) * (B.hp / B.max)), h - 4, h / 2 - 2); ctx.fillStyle = B.rage ? '#ff7a1a' : '#e2553a'; ctx.fill(); }
+  if (B.big) { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(W / 2 - 1, y + 2, 2, h - 4); } K.tx(B.n, W / 2, y + h + 13, B.big ? 18 : 15, '#fff', 'center', { line: '#4a2c10', lw: 4 }); if (B.st === 'warn') K.tx('要冲过来了，往后退！', W / 2, y + h + 44, 21, '#fff', 'center', { line: '#a8281a', lw: 5 }); else if (B.st === 'stomp' && B.k) K.tx('离开圈，再跳过浪！', W / 2, y + h + 44, 21, '#fff', 'center', { line: '#a8281a', lw: 5 });
+}
