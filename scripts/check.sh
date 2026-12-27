@@ -25,6 +25,7 @@ run 花园行动出题 node scripts/test-raid.mjs
 run 花园行动局外 node scripts/test-raid-base.mjs
 run 花园工坊 node scripts/test-workshop.mjs
 run 阳光银行 node scripts/test-bank.mjs
+run 家长中心 node scripts/test-parent.mjs
 run 试卷错题 node scripts/test-paper.mjs
 run 动作计数 node scripts/test-pose.mjs
 run 动作试验页 node scripts/test-motion-page.mjs

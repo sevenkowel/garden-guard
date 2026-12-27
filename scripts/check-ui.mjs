@@ -230,15 +230,32 @@ for (const [k, n] of Object.entries(LES)) {
   PAGES[`les_${k}_end`] = open(n - 1, 'Q.K.next();await S(400)');
 }
 Object.assign(PAGES, LES_MORE);
-// 家长中心：只给 Wiki 的「家长怎么用」配图，点名才跑（--shots pctoday pccards pczombie pcweek pctasks pcsettings），平常不查
-const PC_PAGES = Object.fromEntries([['today', 'today'], ['act', 'cards'], ['act', 'zombie'], ['week', 'week'], ['tasks', 'tasks'], ['set', 'settings']].map(([sec, tab]) => [`pc${tab}`, `const Q=await import('/js/store.js');const {TASKS}=await import('/js/data.js');for(const k of ['hw_math',...TASKS.slice(0,3).map((x)=>x.key)]){try{Q.completeTask(k,{approved:false})}catch{}}(await import('/js/learn/parent.js')).openParent();await S(700);q('.pc-sheet [data-sec="${sec}"]');await S(400);document.querySelector('.pc-sheet [data-tab="${tab}"]')?.click();await S(500)`]));
+// 家长中心（12-28 重做）：每一页都查。PCD 造几天的记录（只造一次）；PC(页, 参数, 分段) 打开并走到那一页
+const PCD = `const Z=await import('/js/store.js');const D=await import('/js/data.js');if(!window.__pcd){window.__pcd=1;const me=Z.currentKid();const n=Date.now(),H=36e5;const at=(i,o)=>Z.addEvent({sun:0,label:'自测',ts:n-i*864e5-H,day:Z.dayOf(n-i*864e5-H),...o});
+const T=Z.activeTasks().slice(0,9);for(let i=1;i<6;i++)for(const t of T.slice(0,3+i%3))at(i,{type:'task',key:t.key,cat:t.cat,label:t.label,sun:5});
+const un=(await import('/js/learn/index.js')).SUBJECTS.flatMap(x=>x.units.slice(0,3));un.forEach((u,i)=>at(i%5,{type:'lesson',unit:u.id,name:u.name,total:5,correct:5-i%4,label:'课堂',wrong:i%4?[{q:'7 × 8 = ?',a:'56',pick:'54'}]:[]}));
+for(const [m,x] of [['battle',9],['raid',6],['dungeon',5],['mini',7],['adventure',4]]){at(0,{type:'play',mode:m,sec:x*60});at(2,{type:'play',mode:m,sec:x*90})}
+for(const k of ['k1','k2']){Z.setCurrentKid(k,{remember:false});for(const t of ['hw_math',...T.slice(0,3).map(x=>x.key)])try{Z.completeTask(t,{approved:false})}catch{}try{Z.confess(D.ZOMBIES[2].key,'我今天把杯子打碎了')}catch{}try{Z.makeWish('想去动物园')}catch{}}
+Z.setCurrentKid(me,{remember:false});at(1,{type:'zombie',key:D.ZOMBIES[0].key,label:D.ZOMBIES[0].label,zombie:D.ZOMBIES[0].zombie,sun:5,note:'自测'});at(1,{type:'spend',kind:'reward',label:'看一场电影',sun:200});Z.sendCard('今天你自己收拾了书桌',5);Z.addGrowth('第一次自己骑车去上学','🚲')}`;
+const PC = (page, a = null, seg = '', more = '') => `${PCD};(await import('/js/learn/parent.js')).openParent();const pk=await import('/js/learn/pc-kit.js');${seg ? `pk.P.seg['${seg.split(':')[0]}']='${seg.split(':')[1]}';` : ''}${page === 'today' ? '' : `pk.H.go('${page}',${JSON.stringify(a)});`}await S(400);${more}`;
+const PC_PAGES = {
+  pctoday: PC('today'), pctodo: PC('todo', 'wait'), pcno: PC('todo', 'wait', '', `q('.pc-sheet [data-a="no"]')`), pcwish: PC('todo', 'wish'), pcsay: PC('todo', 'say'), pcday: PC('day', 'k1'),
+  pcact: PC('act'), pccards: PC('cards'), pccardlog: PC('cardlog'), pczombie: PC('zombie'), pcredeem: PC('redeem'), pcwhisper: PC('whisper'), pcgrowth: PC('growth'),
+  pcweek: PC('week'), pcstudy: PC('week', null, 'week:study'), pcplay: PC('week', null, 'week:play'), pcpaper: PC('week', null, 'week:paper', 'await S(500)'), pcledger: PC('week', null, 'week:sun'), pcwrongs: PC('wrongs'), pcunits: PC('units'), pcnear: PC('near'),
+  pclib: PC('lib'), pctasks: PC('tasks'), pctaskcat: PC('tasks', 'life'), pccheck: PC('check'), pcfocus: PC('focus'), pcshop: PC('shop'), pcshopcat: PC('shop', 'toy'), pcskins: PC('skins'), pcskinset: PC('skins', Object.keys((await import('../public/js/data.js')).SKIN_THEMES)[0]),
+  pcset: PC('set'), pcsettings: PC('rules'), pcapp: PC('r_app'), pcplays: PC('r_plays'), pcmini: PC('r_mini', null, '', 'await S(500)'), pcgsun: PC('r_sun'), pctime: PC('r_time'), pchw: PC('r_hw'), pcclass: PC('r_class'), pcmoney: PC('r_money'), pcbank: PC('r_bank'), pczrule: PC('r_zombie'),
+  pckids: PC('kids'), pckid: PC('kid', 'k2'), pcdata: PC('data'), pckey: PC('key'), pcguide: PC('guide'), pctrouble: PC('guide', 'trouble'), pcprivacy: PC('guide', 'privacy'), pctune: PC('guide', 'tune'),
+  // 从里面打开的小框
+  pinforgot: `(await import('/js/app.js')).askPin({title:'进入家长中心'});await S(200);for(let i=0;i<2;i++){for(const c of '9999')[...document.querySelectorAll('.modal-bg:last-child button')].find(x=>x.textContent.trim()===c).click();await S(500)}q('.pin-forgot')`,
+  pcwho: PC('today', null, '', `q('.pc-kidbtn')`), pcftask: PC('tasks', null, '', `q('[data-a="task-new"]')`), pcfsun: PC('tasks', 'life', '', `q('.pc-sheet [data-a="task"]')`), pcfreward: PC('shop', null, '', `q('[data-a="reward-new"]')`), pcfwish: PC('todo', 'wish', '', `q('.pc-sheet [data-a="wish"]')`), pcfsay: PC('todo', 'say', '', `q('.pc-sheet [data-a="whisper"]')`), pcfzombie: PC('zombie', null, '', `q('.pc-sheet .pa-cell:not([disabled])')`), pcfgrow: PC('growth', null, '', `q('.pc-sheet [data-a="grow"]')`), pcfskin: PC('skins', null, '', `q('[data-a="skin-new"]')`), pcfkid: PC('kid', 'k2', '', `q('[data-a="kid-edit"]')`), pcstudyat: PC('r_class', null, '', `q('[data-a="study-at"]');await S(500)`),
+};
 Object.assign(PAGES, PC_PAGES);
 const BASIC = ['les_4a7_4', 'les_c4a7_5', 'les_e4a6_2', 'les_field_6', 'les_4a7_end', 'studybars', 'studybarwide', 'studydoctor', 'home', 'tasks', 'study', 'studymath', 'studychn', 'studyrules', 'unit', 'lobby', 'adv', 'advhard', 'world', 'pick', 'dg', 'chess', 'battle', 'water', 'room', 'plants', 'lab', 'dex', 'shop', 'shopreward', 'bank', 'bankpig', 'bankplant', 'bankpot', 'bankhar', 'bankbook', 'money', 'moneygoal', 'moneyuse', 'me', 'mweek', 'grow', 'mtalk', 'rec', 'badges', 'cardinfo', 'cardup', 'exppick', 'expnone'];
 // 三种看法：全解锁的四年级、窄屏、刚建档的一年级（没解锁的样子）
 const VIEWS = [
-  { key: '全解锁', w: 390, h: 844, grade: '四年级', full: true, pages: Object.keys(PAGES).filter((k) => !OB_PAGES[k] && (!LES_MORE[k] || only.includes(k)) && (!PC_PAGES[k] || only.includes(k)) && k !== 'expnone'), split: 5 },
-  { key: '窄屏', w: 360, h: 640, grade: '四年级', full: true, pages: BASIC, split: 2, tap: 40 },
-  { key: '新孩子', w: 390, h: 844, grade: '一年级', full: false, pages: BASIC, split: 2 },
+  { key: '全解锁', w: 390, h: 844, grade: '四年级', full: true, pages: Object.keys(PAGES).filter((k) => !OB_PAGES[k] && (!LES_MORE[k] || only.includes(k)) && k !== 'expnone'), split: 5 },
+  { key: '窄屏', w: 360, h: 640, grade: '四年级', full: true, pages: [...BASIC, ...Object.keys(PC_PAGES)], split: 2, tap: 40 },
+  { key: '新孩子', w: 390, h: 844, grade: '一年级', full: false, pages: [...BASIC, 'pctoday', 'pccheck', 'pcweek', 'pcstudy'], split: 2 },
   // nav：小程序顶上那条导航栏占掉的高度
   { key: '建档', w: 390, h: 844, nav: 91, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
   { key: '建档矮屏', w: 360, h: 640, nav: 64, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
@@ -439,7 +456,7 @@ function seed(v) {
 // GitHub 的机器慢（12-26）：等的时间都翻倍
 const K = process.env.CI ? 2 : 1;
 const HELP = `(async()=>{window.S=(n)=>new Promise(r=>setTimeout(r,n*${K}));window.C=await import('/js/learn/card.js');
-window.closeAll=async()=>{for(let i=0;i<12;i++){const m=[...document.querySelectorAll('.modal-bg')].pop();if(!m)break;(m.querySelector('.cp-back,[data-a="ok"],[data-a="no"],[data-h="ok"],.m-x')||m.querySelector('button'))?.click();await S(330)}};
+window.closeAll=async()=>{for(let i=0;i<12;i++){const m=[...document.querySelectorAll('.modal-bg')].pop();if(!m)break;(m.querySelector('.cp-back,[data-a="close"],[data-r="no"],[data-a="ok"],[data-a="no"],[data-h="ok"],.m-x')||m.querySelector('button'))?.click();await S(330)}};
 window.q=(s)=>{const e=document.querySelector(s);if(!e)throw new Error('找不到 '+s);e.click()};window.tabTo=(k)=>q('#tabbar [data-tab="'+k+'"]');
 window.go=(k,sec)=>{const b=document.createElement('button');if(sec)b.dataset[{study:'studysec',me:'mesec'}[k]||'shopsec']=sec;else b.dataset.go=k;document.querySelector('#view').append(b);b.click();b.remove()};
 window.tapT=(s)=>{const b=[...document.querySelectorAll('#view button')].find(x=>x.textContent.trim().startsWith(s));if(!b)throw new Error('找不到按钮「'+s+'」');b.click()};return 1})()`;

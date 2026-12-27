@@ -9,7 +9,7 @@ import {
   DEFAULT_SETTINGS, ZOMBIE_DAYS, STARTER_GIFT, PLAN_BONUS, levelInfo, levelPack, LV_CHESTS, LV_RETRO, LV_FRAMES, ACH_FRAMES,
   BOSSES, XMAS, GRAD_WINDOW, GRAD_DAYS, HABIT_SUN, WISH_MAX, FUSIONS, SEED_TYPES,
   SURPRISE_MULT, FOCUS_MULT, SPORTS, sportSun, SKINS, SKIN_V3, SKIN_V3_READY, SKIN_THEMES, SKIN_SERIES, SKIN_RARITY_PERK, SKIN_SKILLS, BOSS_VARIANTS, LEVELS, WORLDS, ADV_MODES, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, RAID_HOUR, RAID_REWARD, TITLES, FRAMES,
-  GIFT_DAILY, KID_FIELDS, BATTLE, TEAM_GOAL, LAB, BODY_SEED, KNOWN_FUSIONS, HIDDEN_PLANTS, HIDDEN, GAME_PLANTS, GP_SHARD,
+  GIFT_DAILY, KID_FIELDS, MAP_FIELDS, PLAYS, BATTLE, TEAM_GOAL, LAB, BODY_SEED, KNOWN_FUSIONS, HIDDEN_PLANTS, HIDDEN, GAME_PLANTS, GP_SHARD,
   MAX_STAR, STAR_COST, TALENT_LVS, TALENT_RESET, AWAKEN, EXPEDITION, TROPHY, EXP_SPOTS, EXP_RARITY, GRASS_DAY, LESSON, KEYS, SUBJ_SEED, subjOfUnit, MATH_UNITS_BY_GRADE, ARENA, arenaBox, MBOSS,
 } from './data.js';
 import { makeBank, moneyLeft, TERMS, POT_MIN } from './bank.js';
@@ -180,11 +180,12 @@ export function getRaw() {
 // 单独设置为 null 表示「跟全家一样」
 export function settings(kid = currentKid()) {
   const s = state.settings || {};
-  const out = { ...DEFAULT_SETTINGS, ...s, taskSun: { ...(s.taskSun || {}) }, enabledTasks: { ...(s.enabledTasks || {}) } };
+  const out = { ...DEFAULT_SETTINGS, ...s };
+  for (const f of MAP_FIELDS) out[f] = { ...(s[f] || {}) };
   for (const f of KID_FIELDS) {
     const v = s[`${f}@${kid}`];
     if (v == null) continue;
-    out[f] = (f === 'taskSun' || f === 'enabledTasks') ? { ...out[f], ...v } : v;
+    out[f] = MAP_FIELDS.includes(f) ? { ...out[f], ...v } : v;
   }
   return out;
 }
@@ -207,7 +208,7 @@ export function setScopedSettings(scope, patch) {
 }
 
 // 某一项开关 / 阳光：全家统一时还要清掉每个孩子在这一项上的单独值
-function setScopedEntry(scope, field, key, value) {
+export function setScopedEntry(scope, field, key, value) {
   const s = state.settings || {};
   if (scope === 'all' || kids().length < 2) {
     const patch = { [field]: { ...(s[field] || {}), [key]: value } };
@@ -220,6 +221,16 @@ function setScopedEntry(scope, field, key, value) {
     setSettings({ [`${field}@${scope}`]: { ...(s[`${field}@${scope}`] || {}), [key]: value } });
   }
 }
+
+// 改「全家」会盖掉哪几个孩子单独调过的（家长中心改之前先问一句）；表里的一格写 key
+export function overriddenBy(field, key = null) {
+  const s = state.settings || {};
+  return kids().filter((k) => { const v = s[`${field}@${k.id}`]; return v != null && (key == null || (typeof v === 'object' && key in v)); }).map((k) => k.id);
+}
+// 这个孩子单独调过的全部不要了，跟全家一样
+export function clearOverrides(kid) { setSettings(Object.fromEntries(kidOverrides(kid).map((f) => [`${f}@${kid}`, null]))); }
+export const setPlayOff = (mode, off, scope = 'all') => setScopedEntry(scope, 'playOff', mode, !!off);
+export const setMiniOn = (g, on, scope = 'all') => setScopedEntry(scope, 'miniSet', g, !!on);
 
 // ---------- 孩子档案 ----------
 
@@ -393,11 +404,16 @@ export function taskUsage(kid = currentKid(), days = 30) {
 // 最近 days 天被家长说「这次不算」几次（防乱点：太多的话提交前多问一句）
 export function recentRejects(kid = currentKid(), days = 30) {
   const from = addDays(dayOf(), -(days - 1));
-  return usable(state.events).filter((e) => e.type === 'reject' && kidOf(e) === kid && e.day >= from).length;
+  // 点错了的（slip）、家长撤销了的都不算
+  return [...derive(kid).verdict.values()].filter((e) => e.type === 'reject' && !e.slip && kidOf(e) === kid && e.day >= from).length;
 }
 export const REJECT_WARN = 5;
 export function setTaskEnabled(key, on, scope = 'all') {
   setScopedEntry(scope, 'enabledTasks', key, !!on);
+}
+// 一次开、关一批（任务体检）：只存一次、只重画一次
+export function setTasksEnabled(keys, on, scope = 'all') {
+  const f = scope === 'all' || kids().length < 2 ? 'enabledTasks' : `enabledTasks@${scope}`; setSettings({ [f]: { ...((state.settings || {})[f] || {}), ...Object.fromEntries(keys.map((k) => [k, !!on])) } });
 }
 export function setTaskSun(key, sun, scope = 'all') {
   setScopedEntry(scope, 'taskSun', key, Math.max(0, Math.round(Number(sun) || 0)));
@@ -514,9 +530,10 @@ export function approve(ref) {
   return addEvent({ type: 'approve', ref, label: ev?.label, sun: ev?.sun || 0, ...refKid(ev) });
 }
 
-export function reject(ref) {
+// slip：孩子是点错了，不是没做到（不记进「被说不算」的次数）
+export function reject(ref, { slip = false } = {}) {
   const ev = usable(state.events).find((e) => e.id === ref);
-  return addEvent({ type: 'reject', ref, label: ev?.label, ...refKid(ev) });
+  return addEvent({ type: 'reject', ref, label: ev?.label, ...(slip ? { slip: true } : {}), ...refKid(ev) });
 }
 
 export function finishExercise(mode, reps, sun, { pending = false } = {}) {
@@ -739,7 +756,7 @@ export function recordArena({ correct, total, streak }) {
 }
 // 一周的擂台成绩：每个孩子一条 { kid, name, correct, total, rate, streak }，排好名次（正确率 → 连对 → 先比完的）
 export function arenaBoard(week = arenaWeek()) {
-  return kids().map((k) => { const l = derive(k.id).lessons.find((x) => x.arena && x.week === week); return l ? { kid: k.id, name: k.nickname, correct: l.correct, total: l.total, rate: l.total ? l.correct / l.total : 0, streak: l.streak || 0, ts: l.ts } : null; })
+  return rankKids().map((k) => { const l = derive(k.id).lessons.find((x) => x.arena && x.week === week); return l ? { kid: k.id, name: k.nickname, correct: l.correct, total: l.total, rate: l.total ? l.correct / l.total : 0, streak: l.streak || 0, ts: l.ts } : null; })
     .filter(Boolean).sort((a, b) => b.rate - a.rate || b.streak - a.streak || a.ts - b.ts);
 }
 // 错题大王：每周六、日出现；血 = 这周进错题本的题数（MBOSS.minHp～maxHp，不够 minHp 道就不出来）；每答对一道错题打掉 1 格
@@ -858,7 +875,7 @@ export function dgFinishRun({ mode, theme = '', cleared = false, reached = 0, it
     keep = sorted.slice(0, Math.max(0, room));
     for (const it of sorted.slice(Math.max(0, room))) stones += SALVAGE[it.rar];
   }
-  return addEvent({ type: 'dg_run', mode, theme, cleared, reached, mk: cleanMk(mk), items: keep, stones, xp: Math.round(xp), sun: Math.round(sun), spent: Math.round(spent), salvaged, kills, bless, ...(nohit ? { nohit: 1 } : {}),
+  return addEvent({ type: 'dg_run', mode, theme, cleared, reached, mk: cleanMk(mk), items: keep, stones, xp: Math.round(xp), sun: gameSunOf(sun), spent: Math.round(spent), salvaged, kills, bless, ...(nohit ? { nohit: 1 } : {}),
     label: label || (mode === 'tower' ? `爬塔：到第 ${reached} 层` : `地下城：${cleared ? '通关' : `到第 ${reached} 层`}`) });
 }
 
@@ -869,8 +886,8 @@ export function chessFinish({ wins = 0, rounds = 0, hp = 0, star3 = 0, boards = 
   if (d.keysLeft <= 0) fail('今天的学习钥匙用完了，做学习任务能拿钥匙');
   wins = Math.max(0, Math.min(CH.rounds, Math.round(wins)));
   const weekSun = WEEK_TIERS.filter(([w]) => wins >= w && d.chess.weekBest < w).reduce((a, [, n]) => a + n, 0);
-  return addEvent({ type: 'chess', wins, rounds, hp, star3, quit, mk: cleanMk(mk), boards: boards.map((b) => b || null), rank: rankGain(wins), weekSun,
-    sun: gameSun(wins) + weekSun, label: `花园棋局：赢了 ${wins} 回合` });
+  return addEvent({ type: 'chess', wins, rounds, hp, star3, quit, mk: cleanMk(mk), boards: boards.map((b) => b || null), rank: rankGain(wins), weekSun: gameSunOf(weekSun),
+    sun: gameSunOf(gameSun(wins)) + gameSunOf(weekSun), label: `花园棋局：赢了 ${wins} 回合` });
 }
 
 // ---------- 零花钱：阳光换人民币，每周有额度，没换的留到下周；换完先攒着（keep，爸妈替孩子收着）或者现在就要（变成券） ----------
@@ -1283,7 +1300,7 @@ export function weekStats(d, ws) {
     family: earn.filter((e) => e.cat === 'family').length,
     sun: d.ledger.filter((e) => inW(e) && e.delta > 0).reduce((a, e) => a + e.delta, 0),
     gameMin: d.ledger.filter((e) => inW(e) && e.kind === 'game').reduce((a, e) => a + (e.minutes || 0), 0),
-    // 在 app 里玩游戏的分钟数（对战、冒险、地下城、棋局），appBy 是每种玩法几分钟
+    // 在 app 里玩游戏的分钟数，appBy 是每种玩法几分钟
     appMin: Math.round((d.plays || []).filter(inW).reduce((a, e) => a + (e.sec || 0), 0) / 60),
     appBy: (d.plays || []).filter(inW).reduce((o, e) => { o[e.mode] = (o[e.mode] || 0) + (e.sec || 0) / 60; return o; }, {}),
     // 阳光去哪了（每周回顾的「取舍」那一栏）：游戏里（升级、升星、皮肤……）/ 换游戏时间 / 现实奖励（商店、心愿、合买）
@@ -1506,7 +1523,7 @@ export function claimExpedition(ref) {
 export function familyBoard() {
   const today = dayOf();
   const ws = weekStart(today);
-  return kids().map((k) => {
+  return rankKids().map((k) => {
     const d = derive(k.id);
     // 本周作业完成率：本周到今天为止该写作业的天数（休息日不算；今天还没写完也先不算）里写完了几天
     let need = 0; let done = 0;
@@ -1666,7 +1683,7 @@ export function finishBattle({ wave, won, night, quit = false, cards = [], coop 
   // 星数（挑战等级用）、本局 MVP（卡片上记当过几次 MVP）
   stars = won ? Math.max(1, Math.min(3, Math.round(Number(stars) || 1))) : 0;
   mvp = PLANTS[mvp] && keys.includes(mvp) ? mvp : '';
-  return addEvent({ type: 'battle', ...(!quit ? { played: keys } : {}), mk: cleanMk(mk), label: grass ? `${label}（草根日 ×2）` : label, wave, won, night, seeds: firstWin ? BATTLE.winSeeds : 0, shards, sun: (battleReward(wave, won, night, map) + coopSun) * (grass ? 2 : 1), ...(map ? { map } : {}), ...(stars ? { stars } : {}), ...(calc > 0 ? { calc: Math.min(99, Math.round(calc)) } : {}), ...(mvp ? { mvp } : {}), ...(bonds.length ? { bonds } : {}), ...(Object.keys(kl).length ? { kills: kl } : {}), ...(grass ? { grass: true } : {}), ...(looks.length ? { looks } : {}),
+  return addEvent({ type: 'battle', ...(!quit ? { played: keys } : {}), mk: cleanMk(mk), label: grass ? `${label}（草根日 ×2）` : label, wave, won, night, seeds: firstWin ? BATTLE.winSeeds : 0, shards, sun: gameSunOf((battleReward(wave, won, night, map) + coopSun) * (grass ? 2 : 1)), ...(map ? { map } : {}), ...(stars ? { stars } : {}), ...(calc > 0 ? { calc: Math.min(99, Math.round(calc)) } : {}), ...(mvp ? { mvp } : {}), ...(bonds.length ? { bonds } : {}), ...(Object.keys(kl).length ? { kills: kl } : {}), ...(grass ? { grass: true } : {}), ...(looks.length ? { looks } : {}),
     ...(coop ? { coop: true, mate: String(mate || '').slice(0, 40), solo: !!solo } : {}) });
 }
 
@@ -1738,11 +1755,40 @@ export function giftSeeds(to, seed, n, note = '') {
   return addEvent({ type: 'gift', to, seed, n, ...(wish ? { wish: true } : {}), ...(back ? {} : { back: false }), note: String(note).slice(0, 30), label: `送给${kidName(to)}：${n} 颗${PLANTS[seed]?.name || ''}种子${wish ? '（正是他想要的）' : ''}`, sun: 0 });
 }
 
-// ---------- 在 app 里玩了多久（2026-12-02）：画面那边每 5 秒看一眼开着哪个游戏，离开时记一条（不到 20 秒不记） ----------
-export const PLAY_MODES = { battle: '每日对战', adventure: '冒险', dungeon: '地下城', chess: '棋局' };
-export function logPlay(mode, sec) {
+// ---------- 在 app 里玩了多久（2026-12-02，12-28 重做）：谁在计时、什么时候记，都在 playtime.js；这里只管记录和算还剩几分钟 ----------
+export const PLAY_MODES = { ...Object.fromEntries(PLAYS.map((p) => [p.key, p.name])), other: '其它游戏' };
+// sub：小游戏屋里是哪一个游戏（时间线上写得出名字）
+export function logPlay(mode, sec, { sub = '', name = '', kid = currentKid() } = {}) {
   if (!PLAY_MODES[mode] || !(sec >= 20)) return null;
-  return addEvent({ type: 'play', mode, sec: Math.min(3600, Math.round(sec)), label: `玩了${PLAY_MODES[mode]} ${Math.max(1, Math.round(sec / 60))} 分钟`, sun: 0 });
+  return addEvent({ type: 'play', kid, mode, ...(sub ? { sub: String(sub).slice(0, 20) } : {}), ...(name ? { name: String(name).slice(0, 12) } : {}), sec: Math.min(3600, Math.round(sec)), label: `玩了${PLAY_MODES[mode]}${name ? `「${name}」` : ''} ${Math.max(1, Math.round(sec / 60))} 分钟`, sun: 0 });
+}
+// 今天的上限（分钟）：周末、休息日、家庭游戏夜按宽的那个；家长今天多给的加在上面。null = 不限
+export function playCap(d = derive()) {
+  const s = settings(d.kid); if (!s.appCapOn || d.testAll) return null;
+  const wd = new Date(`${d.day}T12:00:00`).getDay();
+  const rest = d.restToday || wd === 0 || wd === 6 || (s.familyNight >= 0 && wd === Number(s.familyNight));
+  return Math.max(0, Number(rest ? s.appCapRest : s.appCap) || 0) + d.events.filter((e) => e.type === 'playmore' && e.day === d.day).reduce((a, e) => a + (Number(e.min) || 0), 0);
+}
+export const playedSec = (d = derive(), day = d.day) => d.plays.filter((e) => e.day === day).reduce((a, e) => a + (Number(e.sec) || 0), 0);
+// 今天还剩几分钟；正在玩的这一段（playtime.js 随时报过来）也算进去。null = 不限
+let livePlay = { kid: '', sec: 0 };
+export const setLivePlay = (kid, sec) => { livePlay = { kid, sec }; };
+export function playLeft(d = derive()) {
+  const cap = playCap(d); if (cap == null) return null;
+  return Math.max(0, Math.ceil((cap * 60 - playedSec(d) - (livePlay.kid === d.kid ? livePlay.sec : 0)) / 60));
+}
+export const playOver = (d = derive()) => playLeft(d) === 0;
+export function givePlayMore(min, kid = currentKid()) {
+  return addEvent({ type: 'playmore', kid, min, label: `今天多玩 ${min} 分钟`, sun: 0 });
+}
+// 这个玩法家长开着没有
+export const isPlayOn = (mode, kid = currentKid()) => !settings(kid).playOff[mode];
+// 游戏里发的阳光：家长能调百分之几（记录里存的就是调过的数，所以结算页上写的和到账的一样）
+export const gameSunOf = (n, kid = currentKid()) => { const p = Number(settings(kid).gameSun); return Math.round((Number(n) || 0) * (Number.isFinite(p) ? Math.max(0, p) : 100) / 100); };
+// 排行榜里有谁：家长让哪个孩子不参加，别人的榜上没有 TA；TA 自己看的时候只有自己（就是没有榜）
+export function rankKids(me = currentKid()) {
+  const on = (k) => !settings(k.id).rankOff; const all = kids(); const mine = all.find((k) => k.id === me);
+  return mine && !on(mine) ? [mine] : all.filter(on);
 }
 
 // ---------- 实验室：坩埚真融合、线索、种子换种子、心愿、回礼（2026-12-01） ----------
@@ -2955,6 +3001,19 @@ export function getFamilyKey() {
 }
 export function setFamilyKey(k) {
   safeSet(LS_FAMILY_KEY, String(k || '').trim());
+}
+// 忘了家长密码（12-28）：输对家庭密钥就能重设。这台设备已经连上过、存着的密钥是对的，就和它比；不然去问服务器
+// 返回 ok 对 | no 不对 | none 这个家没设密钥，没法验 | lock 错太多次 | net 没连上
+export async function verifyFamilyKey(k) {
+  k = String(k || '').trim(); if (!k) return 'no';
+  const mine = getFamilyKey();
+  if (mine && syncStatus.lastSync && !syncStatus.needKey) return k === mine ? 'ok' : 'no';
+  if (NO_SYNC) return 'net';
+  try {
+    const res = await P.request('/api/paper/state', { method: 'GET', headers: { 'X-Family-Key': k }, timeout: 8000 });
+    if (res.status === 429) return 'lock'; if (res.status !== 200) return 'no';
+    return res.body.locked ? 'ok' : 'none';
+  } catch { return 'net'; }
 }
 const syncListeners = new Set();
 

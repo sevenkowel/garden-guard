@@ -10,6 +10,7 @@ import { toast, esc, modal, openPage } from '../../web/app.js';
 import { isMini } from '../../web/platform.js';
 import { uiIcon, sunSvg, PLANT_ART, artIcon, bondIcon, starRow, plantSvg } from '../../web/art.js';
 import { resultPanel, qCard, woodFrame, ribbonTitle, artBtn, patchHtml } from '../../web/kit.js';
+import { enter } from '../../web/playtime.js';
 import { sfx, startBgm, stopMusic } from '../../web/sound.js';
 import { plantArt } from '../../web/battle.js';
 import { elementsOf, elementPower, ELEMENTS, BONDS, deckInfo } from '../../web/traits.js';
@@ -90,7 +91,7 @@ export function chessHubHtml(d) {
       return `<span class="ch-chest ${got ? 'got' : nx ? 'next' : ''} c${i + 1}"><img src="/sprites/chess/chest_wk_${i + 1}.webp" alt="" draggable="false">${got ? '<i class="ch-ck">✓</i>' : ''}<b>${w} 胜</b><small>${sunSvg(11)}${n}</small></span>`;
     }).join('<i class="ch-chain"></i>')}</div></div>`;
   // 一行两格：兄弟排行 / 最近战绩
-  const kids = S.kids();
+  const kids = S.rankKids();
   const list = kids.map((k) => ({ k, w: S.derive(k.id).chess.weekBest })).sort((a, b) => b.w - a.w);
   const last = c.recent[0];
   const tiles = `<div class="ch-tiles">
@@ -104,7 +105,7 @@ export function chessHubHtml(d) {
 // 二级页：这周兄弟排行
 function openBoard() {
   openPage('兄弟排行', () => {
-    const list = S.kids().map((k) => ({ k, w: S.derive(k.id).chess.weekBest, g: S.derive(k.id).chess })).sort((a, b) => b.w - a.w);
+    const list = S.rankKids().map((k) => ({ k, w: S.derive(k.id).chess.weekBest, g: S.derive(k.id).chess })).sort((a, b) => b.w - a.w);
     const top = Math.max(1, ...list.map((x) => x.w));
     return `<div class="ch2"><div class="ch-card"><div class="ch-hd"><b>这周最好成绩</b></div>
       <div class="ch-lb">${list.map((x, i) => `<div class="ch-lbr ${x.k.id === S.currentKid() ? 'me' : ''}">
@@ -161,6 +162,7 @@ function ghostFor(round) {
 // ---------- 一局 ----------
 // 开一局：中间出错（准备卡池、对手的时候）不留一整片空白，把错误写出来，能点「离开」
 export function openChess(after) { // 导出给自测用
+  if (!enter('chess')) { after?.(); return; }
   try { openChessBody(after); } catch (e) {
     try { console.error('[棋局] 开局出错', e); } catch (e2) { /* */ }
     let root = document.querySelector('.chs');

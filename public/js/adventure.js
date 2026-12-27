@@ -6,6 +6,7 @@
 import { LEVELS, WORLDS, ZTYPES, MOVES, PLANTS, plantDamage, BOSS_SKILL_TEXT, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, ADV_MODES, ADV_MODE_KEYS, advTarget, advChallenge, ADV_STAR_TEXT, modeLevel, worldLook, advArt, BASE_Z, ADV_WIDE } from './data.js';
 import * as S from './store.js';
 import { poseHtml, plantSvg, plantImage, ztypeSvg, ztypeImage, ztypeImgUrl, seedSvg, cardSkill, uiIcon, sunSvg, PLANT_ART, gameIcon, iconImgUrl, starImg, starRow, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, pill3, SEG_TRACK, segOn } from './art.js';
+import { enter } from './playtime.js';
 import { sfx, startMusic, stopMusic } from './sound.js';
 import { toast, askPin, modal, esc } from './app.js';
 import { runQuiz, learnQuiz } from './study.js';
@@ -306,6 +307,7 @@ export function setWorld(k) {
 export const moveOf = (lv, t) => lv.waves.find(([x, , mv]) => mv && x === t)?.[2] || (ZTYPES[t]?.weak || []).find((m) => lv.moves.includes(m)) || (lv.moves.includes('jack') ? 'jack' : lv.moves[0]);
 const SKILL_NAME = { summon: '叫帮手', shield: '护盾', blink: '闪开', heal: '回血' };
 export function openLevel(id, mode = null) {
+  if (!enter('adventure')) return;
   let lv = LEVELS.find((l) => l.id === id);
   const d = S.derive();
   mode = mode || modeOf(lv.world);

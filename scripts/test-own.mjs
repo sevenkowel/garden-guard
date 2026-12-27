@@ -15,7 +15,7 @@ const NAME = new RegExp(NAMES.join('|'));
 // 二、不查的：changelog.js 是老的更新记录（规矩：不许动）
 const SKIP = /^public\/js\/changelog\.js/;
 // 三、「僵尸」：坏习惯那边先还叫这个（新名字等用户挑），只有这些文件里可以有
-const HABIT = new Set(('public/js/app.js public/js/data.js public/js/store.js public/js/battle.js public/js/foes.js public/js/cls/pages.js public/js/cls/bank-page.js public/js/learn/parent.js public/js/learn/onboard.js public/js/learn/mobdex.js public/js/learn/card.js public/js/learn/lines.js '
+const HABIT = new Set(('public/js/app.js public/js/data.js public/js/store.js public/js/battle.js public/js/foes.js public/js/cls/pages.js public/js/cls/bank-page.js public/js/learn/pc-act.js public/js/learn/pc-kit.js public/js/learn/pc-rules.js public/js/learn/pc-set.js public/js/learn/pc-week.js public/js/learn/praise.js public/js/learn/onboard.js public/js/learn/mobdex.js public/js/learn/card.js public/js/learn/lines.js '
   + 'server.js README.md docs/wiki/parent.md docs/wiki/home.md docs/wiki/kid.md docs/wiki/me.md docs/wiki/numbers.md docs/wiki/shop.md docs/wiki/bank.md docs/wiki/device.md docs/wiki/dex.md docs/wiki/start.md docs/wiki/battle.md docs/wiki/rule-copy.md').split(' '));
 const files = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', '-z', 'public/js', 'public/index.html', 'public/manifest.webmanifest', 'public/styles.css', 'docs/wiki', 'README.md', 'AGENTS.md', 'server.js', 'miniprogram/platform.js', 'miniprogram/app.json', 'miniprogram/dom', 'miniprogram/pages/web/web.wxml', 'miniprogram/dig/game'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\0').filter((f) => /\.(m?js|json|html|css|md|wxml|webmanifest)$/.test(f) && !SKIP.test(f) && fs.existsSync(ROOT + f));
 for (const f of files) {

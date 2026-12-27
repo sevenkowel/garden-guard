@@ -92,8 +92,9 @@ function merge(rounds) {
 
 // dayFile：今天识别了几次记在这个小文件里（只有日期和次数），服务重启不清零；不给就只记在内存里
 module.exports = function paperAi({ dataDir, root, dayFile = '' }) {
-  const imgs = new Map(); const jobs = new Map(); const day = { d: '', n: 0 };
-  if (dayFile) { try { const j = JSON.parse(fs.readFileSync(dayFile, 'utf8')); if (typeof j.d === 'string' && Number.isFinite(j.n)) Object.assign(day, { d: j.d, n: Math.max(0, Math.round(j.n)) }); } catch { /* 还没有这个文件 */ } }
+  const imgs = new Map(); const jobs = new Map(); const day = { d: '', n: 0, m: '', mn: 0, yuan: 0 }; // m、mn、yuan：这个月、认了几次、一共花了多少元（家长中心「试卷」那页写出来）
+  const monthOf = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; const roll = () => { const t = new Date().toDateString(); if (day.d !== t) Object.assign(day, { d: t, n: 0 }); if (day.m !== monthOf()) Object.assign(day, { m: monthOf(), mn: 0, yuan: 0 }); };
+  if (dayFile) { try { const j = JSON.parse(fs.readFileSync(dayFile, 'utf8')); if (typeof j.d === 'string' && Number.isFinite(j.n)) Object.assign(day, { d: j.d, n: Math.max(0, Math.round(j.n)), m: typeof j.m === 'string' ? j.m : '', mn: Math.max(0, Math.round(Number(j.mn) || 0)), yuan: Math.max(0, Number(j.yuan) || 0) }); } catch { /* 还没有这个文件 */ } }
   const keep = () => { if (!dayFile) return; try { fs.writeFileSync(`${dayFile}.tmp`, JSON.stringify(day)); fs.renameSync(`${dayFile}.tmp`, dayFile); } catch (e) { console.warn('⚠️ 今天的识别次数没记到硬盘上：', e.code || e.message); } };
   const key = () => {
     const pick = (t) => (/ark-[A-Za-z0-9-]+/.exec(t || '') || [''])[0];
@@ -191,7 +192,7 @@ module.exports = function paperAi({ dataDir, root, dayFile = '' }) {
     // 返回 [状态码, 内容]
     async handle(method, name, { raw, json, query }) {
       sweep();
-      if (name === 'state') return [200, { ok: true, on: !!key(), left: Math.max(0, DAY_MAX - (day.d === new Date().toDateString() ? day.n : 0)) }];
+      if (name === 'state') { roll(); return [200, { ok: true, on: !!key(), left: Math.max(0, DAY_MAX - day.n), max: DAY_MAX, month: day.mn, yuan: Math.round(day.yuan * 100) / 100 }]; }
       if (!key()) return [503, { ok: false, error: '服务器上还没放识别用的密钥' }];
       if (name === 'img' && method === 'POST') {
         const buf = await raw(MAX_IMG); const mime = buf[0] === 0xff && buf[1] === 0xd8 ? 'image/jpeg' : buf.length > 8 && buf.readUInt32BE(0) === 0x89504e47 ? 'image/png' : null;
@@ -203,13 +204,13 @@ module.exports = function paperAi({ dataDir, root, dayFile = '' }) {
       if (name === 'read' && method === 'POST') {
         const b = await json(); const pages = (Array.isArray(b.imgs) ? b.imgs : []).slice(0, MAX_TILES).map((k) => imgs.get(String(k))).filter(Boolean);
         if (!pages.length || pages.length !== b.imgs.length) return [400, { ok: false, error: '照片过期了，请重新传' }];
-        const head = b.head ? imgs.get(String(b.head)) : null; const t = new Date().toDateString(); if (day.d !== t) Object.assign(day, { d: t, n: 0 }); if (day.n >= DAY_MAX) return [429, { ok: false, error: `今天已经识别了 ${DAY_MAX} 次，明天再来` }];
-        if ([...jobs.values()].some((j) => j.state === 'run')) return [429, { ok: false, error: '上一份还在识别，等它好了再传' }]; day.n++; keep();
+        const head = b.head ? imgs.get(String(b.head)) : null; roll(); if (day.n >= DAY_MAX) return [429, { ok: false, error: `今天已经识别了 ${DAY_MAX} 次，明天再来` }];
+        if ([...jobs.values()].some((j) => j.state === 'run')) return [429, { ok: false, error: '上一份还在识别，等它好了再传' }]; day.n++; day.mn++; keep();
         const units = (Array.isArray(b.units) ? b.units : []).slice(0, 120).map((u) => ({ id: str(u.id, 8), name: str(u.name, 30) })).filter((u) => u.id);
         const job = { at: Date.now(), state: 'run', step: 'read', cost: 0 }; const k = id(); jobs.set(k, job); const t0 = Date.now(); if (busy === 0) cap = START;
         run(job, { tiles: pages, head, subj: { eng: '英语', chn: '语文' }[b.subj] || '数学', grade: Math.min(6, Math.max(1, Number(b.grade) || 4)), units })
-          .then((r) => Object.assign(job, { state: 'ok', result: r }), (e) => { day.n = Math.max(0, day.n - 1); keep(); return Object.assign(job, { state: 'err', error: e.name === 'TimeoutError' ? '识别太久了，换一张清楚的照片再试' : str(e.message, 80) }); })
-          .finally(() => { for (const x of [...b.imgs, b.head]) imgs.delete(String(x)); job.ms = Date.now() - t0; console.log(`📝 试卷识别：${pages.length} 块，${job.state}，${job.result?.items.length ?? '-'} 道错题，${Math.round(job.ms / 1000)} 秒，约 ${job.cost.toFixed(3)} 元`); });
+          .then((r) => Object.assign(job, { state: 'ok', result: r }), (e) => { day.n = Math.max(0, day.n - 1); day.mn = Math.max(0, day.mn - 1); return Object.assign(job, { state: 'err', error: e.name === 'TimeoutError' ? '识别太久了，换一张清楚的照片再试' : str(e.message, 80) }); })
+          .finally(() => { roll(); day.yuan += job.cost || 0; keep(); /* 没认成的也花了钱，照记 */ for (const x of [...b.imgs, b.head]) imgs.delete(String(x)); job.ms = Date.now() - t0; console.log(`📝 试卷识别：${pages.length} 块，${job.state}，${job.result?.items.length ?? '-'} 道错题，${Math.round(job.ms / 1000)} 秒，约 ${job.cost.toFixed(3)} 元`); });
         return [200, { ok: true, job: k }];
       }
       if (name === 'job') { const j = jobs.get(String(query.get('id'))); return j ? [200, { ok: true, state: j.state, step: j.step, slow: !!j.slow, error: j.error, result: j.result, cost: Math.round(j.cost * 1000) / 1000, ms: j.ms }] : [404, { ok: false, error: '这次识别找不到了，请重新传' }]; }
