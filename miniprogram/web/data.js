@@ -191,13 +191,13 @@ export const HABIT_SUN = 2;
 export const WISH_MAX = 3;
 
 // 每周 Boss：每周一（或这周第一次打开时）自己挑一个，从挑的那天开始算
-// sport：运动关卡（开合跳 / 深蹲）和户外活动都算；heal：家长每记一只僵尸，Boss 回血要多运动 1 次
+// sport：运动关卡（开合跳 / 深蹲）和户外活动都算；heal：家长每记一只捣蛋虫，Boss 回血要多运动 1 次
 // 2026 圣诞限定（12-19）：活动这几天里，作业全写完或今日计划达成的那天得 1 只圣诞袜，集齐 need 只解锁 plant（store.js 的 xmas）
 export const XMAS = { from: '2026-12-20', to: '2026-12-26', need: 3, plant: 'peace_apple' };
 export const BOSSES = [
   { key: 'small', name: '瞌睡大王', hw: 4, sport: 0, sun: 20, plant: 'cherry', desc: '作业全部写完 4 天' },
   { key: 'mid', name: '手机大王', hw: 5, sport: 3, sun: 40, plant: 'corn', desc: '作业全部写完 5 天 + 运动 3 次' },
-  { key: 'big', name: '捣蛋大王', hw: 5, sport: 5, sun: 70, plant: 'dragon', heal: true, desc: '作业全部写完 5 天 + 运动 5 次，每只僵尸让它回血（多运动 1 次）' },
+  { key: 'big', name: '捣蛋大王', hw: 5, sport: 5, sun: 70, plant: 'dragon', heal: true, desc: '作业全部写完 5 天 + 运动 5 次，每只捣蛋虫让它回血（多运动 1 次）' },
 ];
 
 // 运动关卡：摄像头计数，打完一波自动发阳光
@@ -233,15 +233,15 @@ export function exerciseTier(mode, totals) {
 
 // sun：家长记录时扣的阳光；孩子自己坦白的不扣
 export const ZOMBIES = [
-  { key: 'criticized', label: '老师反映了问题', zombie: '批评僵尸', sun: 10, redeem: '和爸爸妈妈说清楚发生了什么，想想下次怎么做' },
-  { key: 'hw_missed', label: '作业没完成', zombie: '拖延僵尸', sun: 5, redeem: '把没写完的作业补完' },
-  { key: 'lie', label: '撒谎', zombie: '长鼻子僵尸', sun: 15, redeem: '说出实话并道歉' },
-  { key: 'sneak_game', label: '偷偷玩游戏 / 超时', zombie: '手机僵尸', sun: 20, redeem: '交出设备，第二天按约定时间玩' },
-  { key: 'violence', label: '打人、骂人、摔东西', zombie: '暴躁僵尸', sun: 20, redeem: '冷静下来后真诚道歉' },
-  { key: 'talk_back', label: '顶嘴发脾气', zombie: '吵闹僵尸', sun: 10, redeem: '平静下来后好好说一遍' },
+  { key: 'criticized', label: '老师反映了问题', zombie: '批评捣蛋虫', sun: 10, redeem: '和爸爸妈妈说清楚发生了什么，想想下次怎么做' },
+  { key: 'hw_missed', label: '作业没完成', zombie: '拖延捣蛋虫', sun: 5, redeem: '把没写完的作业补完' },
+  { key: 'lie', label: '撒谎', zombie: '长鼻子捣蛋虫', sun: 15, redeem: '说出实话并道歉' },
+  { key: 'sneak_game', label: '偷偷玩游戏 / 超时', zombie: '手机捣蛋虫', sun: 20, redeem: '交出设备，第二天按约定时间玩' },
+  { key: 'violence', label: '打人、骂人、摔东西', zombie: '暴躁捣蛋虫', sun: 20, redeem: '冷静下来后真诚道歉' },
+  { key: 'talk_back', label: '顶嘴发脾气', zombie: '吵闹捣蛋虫', sun: 10, redeem: '平静下来后好好说一遍' },
 ];
 
-export const ZOMBIE_DAYS = 3; // 僵尸几天后自动离开（离开后拿不回阳光）
+export const ZOMBIE_DAYS = 3; // 捣蛋虫几天后自动离开（离开后拿不回阳光）
 
 // 商店奖励：cat 分类；off: true 默认不上架。家长可以在「家长中心 → 🛒 商店」开关、改价、加自定义奖励
 export const REWARD_CATS = {
@@ -441,9 +441,9 @@ export const DEFAULT_SETTINGS = {
   mathClass: null, // 数学小课堂（四年级内容）：null = 按年级自动（四年级以上开），true / false = 家长手动开关
   penaltyCap: 30, // 每天最多扣多少阳光
   familyNight: 5, // 家庭游戏夜：0=周日 … 6=周六，-1=不设
-  zombieCapCut: 10, // 草坪上每只没赶走的僵尸，让当天能换的游戏时间少几分钟（0 = 不减）
-  zombieCutMax: 20, // 因为僵尸，每天最多少换几分钟（不管来了几只）
-  zombieBlockShop: true, // 不用了（2.33：僵尸不再锁商店，家长中心也没有这个开关）。键留着，老数据要能读
+  zombieCapCut: 10, // 草坪上每只没赶走的捣蛋虫，让当天能换的游戏时间少几分钟（0 = 不减）
+  zombieCutMax: 20, // 因为捣蛋虫，每天最多少换几分钟（不管来了几只）
+  zombieBlockShop: true, // 不用了（2.33：捣蛋虫不再锁商店，家长中心也没有这个开关）。键留着，老数据要能读
   taskSun: {}, // 家长自定义：{ taskKey: 阳光 }
   teamGoal: 0, // 兄弟合力目标：每周全家一起完成几件，任务、课堂过关一组都算一件（0 = 按孩子数，每人 TEAM_GOAL.perKid 件）
   // App 里每天玩多久（12-28）：和上面「阳光换游戏时间」分开算；只管整屏游戏（PLAYS），课堂、任务、日常运动不算
@@ -603,9 +603,9 @@ export const PLANTS = {
   ice_pea: { name: '冰霜豆', desc: '连续 30 天写完作业解锁。', rarity: '传说' },
   spring: { name: '弹簧草', desc: '累计开合跳 500 次解锁。', rarity: '稀有' },
   rocket: { name: '火箭椰', desc: '累计开合跳 5000 次解锁。', rarity: '传说' },
-  shield: { name: '护盾花', desc: '一周没有僵尸来解锁。', rarity: '稀有' },
+  shield: { name: '护盾花', desc: '一周没有捣蛋虫来解锁。', rarity: '稀有' },
   chef: { name: '厨师菇', desc: '帮忙做饭 5 次解锁。', rarity: '稀有' },
-  heart: { name: '心心草', desc: '主动坦白或赶走僵尸解锁。', rarity: '稀有' },
+  heart: { name: '心心草', desc: '主动坦白或赶走捣蛋虫解锁。', rarity: '稀有' },
   gold: { name: '金好习惯花', desc: '第一个任务毕业、变成好习惯时解锁。', rarity: '稀有' },
   cherry: { name: '樱桃弹弹', desc: '打倒每周 Boss「瞌睡大王」解锁。', rarity: '限定' },
   corn: { name: '玉米炮台', desc: '打倒每周 Boss「手机大王」解锁。', rarity: '限定' },
@@ -872,11 +872,11 @@ export const BADGES = [
   B('dex75', '📙', '植物专家', '伙伴收集到 75%', '银', (s) => Math.floor(s.dexRatio * 100), 75),
   B('dex100', '👑', '植物大师', '伙伴收集到 100%', '金', (s) => Math.floor(s.dexRatio * 100 + 1e-6), 100, { plant: 'crown' }),
   // 品格
-  B('clean_week', '🛡️', '零僵尸周', '连续 7 天没有僵尸来', '铜', (s) => s.bestClean, 7, { plant: 'shield' }),
-  B('clean14', '🕊️', '两周和平', '连续 14 天没有僵尸来', '银', (s) => s.bestClean, 14),
-  B('clean30', '🌈', '和平花园', '连续 30 天没有僵尸来', '金', (s) => s.bestClean, 30),
+  B('clean_week', '🛡️', '零捣蛋虫周', '连续 7 天没有捣蛋虫来', '铜', (s) => s.bestClean, 7, { plant: 'shield' }),
+  B('clean14', '🕊️', '两周和平', '连续 14 天没有捣蛋虫来', '银', (s) => s.bestClean, 14),
+  B('clean30', '🌈', '和平花园', '连续 30 天没有捣蛋虫来', '金', (s) => s.bestClean, 30),
   flag('honest', '🙋', '诚实勇士', '自己主动坦白一次', '银', (s) => s.confessions >= 1, { plant: 'heart' }),
-  flag('redeemed', '🙏', '知错能改', '赶走一只僵尸', '铜', (s) => s.redeems >= 1, { plant: 'heart' }),
+  flag('redeemed', '🙏', '知错能改', '赶走一只捣蛋虫', '铜', (s) => s.redeems >= 1, { plant: 'heart' }),
   B('card1', '💌', '被夸啦', '收到第一张夸夸卡', '铜', (s) => s.cardsReceived, 1),
   B('card10', '💝', '夸夸收集家', '收到 10 张夸夸卡', '银', (s) => s.cardsReceived, 10),
   B('card30', '✨', '闪闪发光', '收到 30 张夸夸卡', '金', (s) => s.cardsReceived, 30),
@@ -1341,7 +1341,7 @@ export const BATTLE = {
   sunPerWave: 1, winSun: 5, nightMult: 1.5, winSeeds: 2,
   shardPerWave: 1, winShards: 5, // 碎片：每守住 1 波 1 片，通关再 +5；平分给这局种下的植物
   bonusPicksMax: 3, // 开局加成：今天做了几类任务，开局多选几次（最多 3）
-  zombieHard: 0.1, zombieHardMax: 4, // 家长今天记的每只坏习惯僵尸让对战怪物血量 +10%（最多算 4 只）
+  zombieHard: 0.1, zombieHardMax: 4, // 家长今天记的每只坏习惯捣蛋虫让对战怪物血量 +10%（最多算 4 只）
   // 兄弟合作：每天单独 1 局（两人都写完作业才能开），不占自己的 2 局；家多 1 颗心，Boss 血量 ×1.8（两边一起打），通关每人多 5 阳光
   coopPerDay: 1, coopHearts: 1, coopBossHp: 1.8, coopWinSun: 5, coopGifts: 2,
   tierHp: 0.1, tierMax: 15, // 挑战等级（store.js 的 battleTier）：每级怪物血量 +10%，最多 15 级（12-17：看最近 15 局，以前 10 局 / 10 级）
@@ -1406,7 +1406,7 @@ export const FRAMES = [
 // 成就框（第 23 轮）：做到某件事就能用；生日框是生日前后 3 天能用（store.js 里单独算）
 export const ACH_FRAMES = [
   { key: 'flame', name: '火苗框', tier: 'r', desc: '作业连胜 30 天', test: (s) => s.bestStreak >= 30 },
-  { key: 'shield', name: '盾牌框', tier: 'r', desc: '30 天没有僵尸', test: (s) => s.bestClean >= 30 },
+  { key: 'shield', name: '盾牌框', tier: 'r', desc: '30 天没有捣蛋虫', test: (s) => s.bestClean >= 30 },
   { key: 'birthday', name: '生日框', tier: 'r', desc: '生日前后 3 天能用', test: () => false },
   { key: 'star', name: '星星框', tier: 'e', desc: '冒险拿满 150 颗星', test: (s) => s.advStars >= 150 },
   { key: 'hunter', name: '猎人框', tier: 'e', desc: '打倒 8 个 Boss', test: (s) => s.bossesDefeated >= 8 },

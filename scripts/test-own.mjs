@@ -1,8 +1,8 @@
-// 原创名字（2.34，在 check.sh 里）：别人作品里的名字不许再出现在给人看的字里；敌人叫「怪物」，「僵尸」只许用在坏习惯那边
+// 原创名字（2.34，在 check.sh 里）：别人作品里的名字不许再出现在给人看的字里；敌人叫「怪物」，坏习惯变的小怪叫「捣蛋虫」（用户 2026-12-27 定）
 // 换过哪些、为什么换：docs/功能/原创清单.md。node scripts/test-own.mjs
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
-import { ZTYPES, SKINS, SKIN_SERIES, PLANTS, BADGES, TITLES, BOSSES } from '../public/js/data.js';
-import { THEMES } from '../public/js/dgcore.js'; import { ownName } from '../public/js/foes.js'; import { OWN_ART, ownArt } from '../public/js/redraw.js'; import { oldVoices } from './voice-old.mjs';
+import { ZOMBIES, ZTYPES, SKINS, SKIN_SERIES, PLANTS, BADGES, TITLES, BOSSES } from '../public/js/data.js';
+import { THEMES } from '../public/js/dgcore.js'; import { habitName, ownName } from '../public/js/foes.js'; import { OWN_ART, ownArt } from '../public/js/redraw.js'; import { oldVoices } from './voice-old.mjs';
 const ROOT = fileURLToPath(new URL('../', import.meta.url)); const bad = [];
 
 // 一、别人作品的名字（清单里「必须改」那一档）
@@ -14,19 +14,20 @@ export const NAMES = `奥特曼 奥特之 赛罗 迪迦 戴拿 盖亚奥 雷欧�
 const NAME = new RegExp(NAMES.join('|'));
 // 二、不查的：changelog.js 是老的更新记录（规矩：不许动）
 const SKIP = /^public\/js\/changelog\.js/;
-// 三、「僵尸」：坏习惯那边先还叫这个（新名字等用户挑），只有这些文件里可以有
-const HABIT = new Set(('public/js/app.js public/js/data.js public/js/store.js public/js/battle.js public/js/foes.js public/js/cls/pages.js public/js/cls/bank-page.js public/js/learn/pc-act.js public/js/learn/pc-kit.js public/js/learn/pc-rules.js public/js/learn/pc-set.js public/js/learn/pc-week.js public/js/learn/praise.js public/js/learn/onboard.js public/js/learn/mobdex.js public/js/learn/card.js public/js/learn/lines.js '
-  + 'server.js README.md docs/wiki/parent.md docs/wiki/home.md docs/wiki/kid.md docs/wiki/me.md docs/wiki/numbers.md docs/wiki/shop.md docs/wiki/bank.md docs/wiki/device.md docs/wiki/dex.md docs/wiki/start.md docs/wiki/battle.md docs/wiki/rule-copy.md').split(' '));
+// 三、「僵尸」：哪儿都不叫了。只有把老记录、老名单里的旧名字换掉的那两处代码，和 Wiki 的「写 / 不写」对照表里可以有
+const OLD_OK = new Set(['public/js/foes.js', 'server.js', 'docs/wiki/rule-copy.md']);
 const files = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', '-z', 'public/js', 'public/index.html', 'public/manifest.webmanifest', 'public/styles.css', 'docs/wiki', 'README.md', 'AGENTS.md', 'server.js', 'miniprogram/platform.js', 'miniprogram/app.json', 'miniprogram/dom', 'miniprogram/pages/web/web.wxml', 'miniprogram/dig/game'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\0').filter((f) => /\.(m?js|json|html|css|md|wxml|webmanifest)$/.test(f) && !SKIP.test(f) && fs.existsSync(ROOT + f));
 for (const f of files) {
   fs.readFileSync(ROOT + f, 'utf8').split('\n').forEach((l, i) => {
     const m = NAME.exec(l); if (m) bad.push(`${f}:${i + 1} 又有「${m[0]}」`);
-    if (l.includes('僵尸') && !HABIT.has(f)) bad.push(`${f}:${i + 1} 敌人要叫「怪物」，不叫「僵尸」`);
+    if (l.includes('僵尸') && !OLD_OK.has(f)) bad.push(`${f}:${i + 1} 敌人叫「怪物」，坏习惯那边叫「捣蛋虫」，不叫「僵尸」`);
   });
 }
 // 四、名单里的敌人、植物、皮肤，一个一个看显示的名字
 const shown = [...Object.values(ZTYPES).map((z) => z.name), ...SKINS.flatMap((s) => [s.name, s.desc]), ...SKIN_SERIES.flatMap((s) => [s.name, s.desc]), ...Object.values(PLANTS).flatMap((p) => [p.name]), ...TITLES.map((t) => t.name), ...BOSSES.map((b) => b.name), ...THEMES.flatMap((t) => [ownName(t.name), ownName(t.boss[0]), ...t.mobs.map((x) => ownName(x[0]))])];
 for (const n of shown) if (n && (NAME.test(n) || n.includes('僵尸'))) bad.push(`名单里的「${n}」`);
+for (const z of ZOMBIES) if (!z.zombie.endsWith('捣蛋虫')) bad.push(`坏习惯「${z.label}」的小怪要叫某某捣蛋虫`);
+if (habitName('赶走：匹诺曹僵尸') !== '赶走：长鼻子捣蛋虫' || habitName('拖延僵尸') !== '拖延捣蛋虫') bad.push('老记录里的旧名字没换过来（foes.js 的 habitName）');
 for (const b of BADGES) if (NAME.test(`${b.name}${b.desc}`)) bad.push(`勋章「${b.name}」`);
 // 五、换新图的登记（redraw.js）：写进名单的，两张图都要在；地址换得对
 for (const k of OWN_ART) for (const t of k.startsWith('play/') ? [''] : ['', '_b']) if (!fs.existsSync(`${ROOT}public/sprites/${k}_own${t}.webp`)) bad.push(`redraw.js 写了 ${k}，可是没有 ${k}_own${t}.webp`);

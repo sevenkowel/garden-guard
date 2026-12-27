@@ -48,7 +48,7 @@ def pose(name):
 def ship(name):
     msg = ''; q = 84
     if name.startswith(('pose_', 'mood_')): im, msg = pose(name)
-    elif name.startswith('train_') and name != 'train_banner':  # 草地原图太艳，压一点，僵尸才跳得出来
+    elif name.startswith('train_') and name != 'train_banner':  # 草地原图太艳，压一点，怪物才跳得出来
         im = Image.open(f'{SRC}/{name}.png').convert('RGB'); im = im.resize((720, 1280) if im.height > im.width else (1280, 720), Image.LANCZOS); im = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(.8)).enhance(.95); q = 80
     elif name.startswith('house_'):
         a = clear(name); ys = np.nonzero((a[..., 3] > 128).mean(1) > .02)[0]; y0, y1 = ys.min(), ys.max() + 1; full = (a[y1 - 8:y1 - 3, :, 3] > 128).all(); msg = '' if full else '✗ 底边没画满'

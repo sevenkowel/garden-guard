@@ -18,6 +18,7 @@ import { rollItem, ENHANCE, SALVAGE, BAG_MAX, TOKEN, tokenOk, leadOf, LEAD_MAX, 
 import { heroLevel } from './dgcore.js';
 import { canWear, SKIN_OWNER, plantSkins } from './art.js';
 import { CH, gameSun, WEEK_TIERS, rankGain, rankOf } from './chessrank.js';
+import { habitName } from './foes.js';
 import { MOBS, MOB_BOSSES, chessThemeIdx, towerThemeIdx } from './monsters.js';
 import { THEMES } from './dgcore.js';
 
@@ -457,7 +458,7 @@ export function addEvent(e) {
   return ev;
 }
 // 只有记录的主人自己的 derive 会读的记录（玩游戏、上课时写得最多的那些）。
-// 没列在这里的照旧全部重算：兄弟的 derive 也会读的（任务 / 运动 / 冒险 / 僵尸算进全家 Boss 和合力宝箱，合买、送种子、心愿、撤销、确认、兑现……）
+// 没列在这里的照旧全部重算：兄弟的 derive 也会读的（任务 / 运动 / 冒险 / 捣蛋虫算进全家 Boss 和合力宝箱，合买、送种子、心愿、撤销、确认、兑现……）
 // 要往这里加：先看 derive 里所有读 allLive / all 的地方用不用这种记录；scripts/test-baddata.mjs 最后一段会查
 const OWN_ONLY = new Set(['rdup', 'play', 'lesson', 'gquiz', 'quiz', 'mfix', 'mguide', 'bonus', 'card', 'battle', 'raid', 'chess',
   'dg_start', 'dg_run', 'dg_equip', 'dg_enhance', 'dg_salvage', 'dg_token', 'dg_team', 'dg_look', 'dg_tree',
@@ -551,7 +552,7 @@ function sameZombieToday(key) {
 
 export function addZombie(key, note) {
   const z = ZOMBIES.find((x) => x.key === key);
-  if (!z) fail('没有这种僵尸');
+  if (!z) fail('没有这种捣蛋虫');
   if (!note) fail('请写一句原因');
   if (sameZombieToday(key)) fail(`今天已经记过「${z.label}」了，同一件事不重复记`);
   const d = derive();
@@ -563,7 +564,7 @@ export function addZombie(key, note) {
 // 孩子自己坦白：不扣阳光
 export function confess(key, note) {
   const z = ZOMBIES.find((x) => x.key === key);
-  if (!z) fail('没有这种僵尸');
+  if (!z) fail('没有这种捣蛋虫');
   if (sameZombieToday(key)) fail('这件事今天已经记过了');
   return addEvent({ type: 'zombie', key, label: z.label, zombie: z.zombie, sun: 0, note: String(note || '').slice(0, 60), confessed: true });
 }
@@ -579,7 +580,7 @@ export function replyConfess(ref, note) {
 
 export function redeem(ref) {
   const z = derive().activeZombies.find((x) => x.id === ref);
-  if (!z) fail('这只僵尸已经不在草坪上了');
+  if (!z) fail('这只捣蛋虫已经不在草坪上了');
   return addEvent({ type: 'redeem', ref, label: `赶走：${z.zombie}`, sun: Math.floor(z.sun / 2), ...refKid(z) });
 }
 
@@ -628,7 +629,7 @@ export function removeCustomReward(key) {
 }
 
 export function buyReward(key) {
-  if (derive().shopLocked) fail('草坪上还有僵尸，先把它赶走才能兑换');
+  if (derive().shopLocked) fail('草坪上还有捣蛋虫，先把它赶走才能兑换');
   const r = rewardList().find((x) => x.key === key);
   if (!r) fail('没有这个奖励');
   const price = rewardPrice(r);
@@ -898,7 +899,7 @@ export function redeemMoney(yuan, keep = false) {
   const d = derive();
   const m = moneyStatus(d);
   if (!m.on) fail('爸爸妈妈还没开零花钱');
-  if (d.shopLocked) fail('草坪上还有僵尸，先把它赶走才能兑换');
+  if (d.shopLocked) fail('草坪上还有捣蛋虫，先把它赶走才能兑换');
   yuan = Math.round(Number(yuan) || 0);
   if (yuan < 1) fail('至少换 1 元');
   if (yuan > m.left) fail(`这周最多还能换 ${m.left} 元`);
@@ -990,7 +991,7 @@ export function pledge(key, amount) {
   const r = rewardList().find((x) => x.key === key);
   if (!canPool(r)) fail('这个奖励不能合买');
   const d = derive();
-  if (d.shopLocked) fail('草坪上还有僵尸，先把它赶走才能兑换');
+  if (d.shopLocked) fail('草坪上还有捣蛋虫，先把它赶走才能兑换');
   const pool = d.pools[key];
   const need = rewardPrice(r) - (pool?.total || 0);
   const n = Math.min(Math.round(Number(amount) || 0), need);
@@ -1149,7 +1150,7 @@ export async function uploadImage(blob) {
 
 function canGetSkin(key) { // 买和换都要过的几关
   const d = derive();
-  if (d.shopLocked) fail('草坪上还有僵尸，先把它赶走才能兑换');
+  if (d.shopLocked) fail('草坪上还有捣蛋虫，先把它赶走才能兑换');
   const sk = findSkin(key);
   if (!sk || sk.off || sk.old) fail('没有这个皮肤');
   if (d.skinsOwned.has(key)) fail('已经有这个皮肤了');
@@ -1173,7 +1174,7 @@ export function swapSkin(key, from) {
 // 口算炮台皮肤（12-14 起花阳光解锁，不再按打中次数白送；价格在 battle.js 的 CANNON_SKINS）
 export function buyCskin(key, sun, name) {
   const d = derive();
-  if (d.shopLocked) fail('草坪上还有僵尸，先把它赶走才能兑换');
+  if (d.shopLocked) fail('草坪上还有捣蛋虫，先把它赶走才能兑换');
   if (d.cskins.has(key)) fail('已经有这个炮台了');
   if (sun > d.balance) fail('阳光不够');
   return addEvent({ type: 'cskin', key, label: `炮台皮肤：${name}`, sun });
@@ -1371,7 +1372,7 @@ export function declineWish(ref, note) {
 }
 
 export function buyWish(ref) {
-  if (derive().shopLocked) fail('草坪上还有僵尸，先把它赶走才能兑换');
+  if (derive().shopLocked) fail('草坪上还有捣蛋虫，先把它赶走才能兑换');
   const w = findWish(ref, 'priced');
   if (w.price > derive().balance) fail('阳光不够');
   return addEvent({ type: 'spend', kind: 'wish', ref, key: 'wish', label: `心愿：${w.note}`, sun: w.price });
@@ -1594,10 +1595,10 @@ export function battleStatus(d = derive()) {
   };
 }
 
-// 按实力调难度：最近自己打的 8 局赢得少，僵尸血量自动降一些（赢回来就慢慢恢复）；
+// 按实力调难度：最近自己打的 8 局赢得少，怪物血量自动降一些（赢回来就慢慢恢复）；
 // 刚开始玩、能用的卡还少（< 5 张）也降一点。合作局不受影响（用房间里定好的难度）
 // 挑战等级（2026-12-11 孩子反馈「没挑战」）：看最近 15 局自己打的（12-17：以前 10 局），3 星守住 +1、守住 +0.5、没守住 -1.5，0～tierMax 级。
-// 每一级僵尸血量 +tierHp、精英多一点。打得越轻松怪越强，输了会降回来（以前的局没记星数，守住按 +0.5 算）
+// 每一级怪物血量 +tierHp、精英多一点。打得越轻松怪越强，输了会降回来（以前的局没记星数，守住按 +0.5 算）
 export function battleTier(d = derive()) {
   let t = 0;
   for (const b of d.battles.filter((x) => !x.coop).slice(-15)) t += b.won ? (b.stars === 3 ? 1 : 0.5) : -1.5;
@@ -2119,7 +2120,7 @@ function compute(kid, today, all, soft) {
   const counted = (e) => !verdict.has(e.id) ? !e.pending : verdict.get(e.id).type === 'approve';
   const rejected = (e) => verdict.get(e.id)?.type === 'reject';
 
-  // 赶走僵尸：只认针对现存僵尸的第一次
+  // 赶走捣蛋虫：只认针对现存捣蛋虫的第一次
   const zombieIds = new Set(events.filter((e) => e.type === 'zombie').map((e) => e.id));
   const redeemed = new Map();
   for (const e of events) if (e.type === 'redeem' && zombieIds.has(e.ref) && !redeemed.has(e.ref)) redeemed.set(e.ref, e);
@@ -2137,7 +2138,7 @@ function compute(kid, today, all, soft) {
   let todayMinutes = 0;
   let todayPenalty = 0;
   const zombies = [];
-  const replies = new Map(); // 悄悄话的回复：僵尸 id → 最新一条回复
+  const replies = new Map(); // 悄悄话的回复：捣蛋虫 id → 最新一条回复
   const cards = [];
   const restDays = new Set();
   const plans = new Map();
@@ -2150,7 +2151,7 @@ function compute(kid, today, all, soft) {
   const advEvents = [];
   const plantLevels = {};
   const shards = {}; // 每张卡的碎片：对战拿到的 - 升级花掉的
-  // 2.0 卡牌成长：星级、天赋（「植物:等级」→ 选了第几个）、觉醒、派遣、每张卡打倒的僵尸
+  // 2.0 卡牌成长：星级、天赋（「植物:等级」→ 选了第几个）、觉醒、派遣、每张卡打倒的怪物
   const stars = {};
   const talents = {};
   const awakened = new Set();
@@ -2226,11 +2227,11 @@ function compute(kid, today, all, soft) {
       if (e.day === today && !e.confessed) todayPenalty += e.sun;
       if (e.sun) ledger.push({ ...e, delta: -e.sun });
       const age = daysBetween(e.day, today);
-      zombies.push({ ...e, redeemedBy: redeemed.get(e.id) || null, expired: age >= ZOMBIE_DAYS, daysLeft: ZOMBIE_DAYS - age });
+      zombies.push({ ...e, zombie: habitName(e.zombie), redeemedBy: redeemed.get(e.id) || null, expired: age >= ZOMBIE_DAYS, daysLeft: ZOMBIE_DAYS - age });
     } else if (e.type === 'redeem') {
       if (redeemed.get(e.ref) !== e) continue;
       balance += e.sun;
-      ledger.push({ ...e, delta: e.sun });
+      ledger.push({ ...e, label: habitName(e.label), delta: e.sun });
     } else if (e.type === 'spend') {
       balance -= e.sun; if (e.keep) purse += e.yuan || 0;
       if (e.kind === 'game') {
@@ -2400,7 +2401,7 @@ function compute(kid, today, all, soft) {
     if (!bossEvents.has(wk)) bossEvents.set(wk, { ...e, week: wk });
   }
   const SPORT_KEYS = new Set(['jack', 'squat', 'outdoor', 'adventure']);
-  // 每个孩子能给 Boss 造成伤害的记录：作业日、运动（冒险关卡做了 10 次以上动作也算）、僵尸（治疗 Boss）
+  // 每个孩子能给 Boss 造成伤害的记录：作业日、运动（冒险关卡做了 10 次以上动作也算）、捣蛋虫（治疗 Boss）
   const kidList = kids().length ? kids().map((k) => k.id) : [kid];
   if (!kidList.includes(kid)) kidList.push(kid);
   const facts = new Map(kidList.map((id) => {
@@ -2504,7 +2505,7 @@ function compute(kid, today, all, soft) {
     bestOutdoorWeek = Math.max(bestOutdoorWeek, outdoorDays.filter((x) => x >= d && x <= end).length);
   }
 
-  // 无僵尸天数：只算家长记的，自己坦白的不算
+  // 没有捣蛋虫的天数：只算家长记的，自己坦白的不算
   const startDay = dayOf(profile(kid)?.createdAt || Date.now());
   const zDays = [...new Set(zombies.filter((z) => !z.confessed).map((z) => z.day))].sort();
   const lastZ = zDays.length ? zDays[zDays.length - 1] : null;
@@ -2729,7 +2730,7 @@ function compute(kid, today, all, soft) {
     ballMinutes: ['badminton', 'basketball', 'football', 'pingpong', 'tennis'].reduce((a, k) => a + (sportTotals[k] || 0), 0),
     sportKinds: Object.values(sportTotals).filter((v) => v > 0).length,
     activated: activated.size, skinsOwned: skinsOwned.size, cskins: cskins.size,
-    // 僵尸图鉴：打过的关卡里出现过几种冒险僵尸、打倒了几个冒险 Boss
+    // 怪物图鉴：打过的关卡里出现过几种冒险怪物、打倒了几个冒险 Boss
     zAdvSeen: new Set(LEVELS.filter((l) => l.id in adv).flatMap((l) => l.waves.map(([t]) => t))).size,
     zBossDown: LEVELS.filter((l) => l.boss && adv[l.id] > 0).length,
     // 每个皮肤主题、每个旧系列集齐了几件
@@ -2792,7 +2793,7 @@ function compute(kid, today, all, soft) {
   // 作业门槛：今天作业全部写完（或标了休息日），游戏上限才全部打开
   const restToday = restDays.has(today);
   const gateOpen = hwDays.has(today) || restToday;
-  // 草坪上没赶走的僵尸（自己坦白的不算）：每只让今天的游戏上限少几分钟，还会锁住商店
+  // 草坪上没赶走的捣蛋虫（自己坦白的不算）：每只让今天的游戏上限少几分钟，还会锁住商店
   for (const z of zombies) z.reply = replies.get(z.id) || null;
   const badZombies = zombies.filter((z) => !z.redeemedBy && !z.expired && !z.confessed);
   // 每天最多减 zombieCutMax 分钟：来了几只都一样，避免一次犯错就把一天全部扣光
@@ -2800,7 +2801,7 @@ function compute(kid, today, all, soft) {
   const shopLocked = !!s.zombieBlockShop && badZombies.length > 0;
   const capToday = Math.max(0, (gateOpen ? s.dailyCap : Math.min(s.preGateCap, s.dailyCap)) - zombieCut);
 
-  // 最近 7 天：鼓励 vs 僵尸
+  // 最近 7 天：鼓励 vs 捣蛋虫
   const ratioStart = addDays(today, -6);
   const weekPositive = earnings.filter((e) => e.day >= ratioStart).length + cards.filter((c) => c.day >= ratioStart).length;
   const weekZombies = zombies.filter((z) => z.day >= ratioStart && !z.confessed).length;
@@ -3158,11 +3159,11 @@ export function exportJson() {
 
 export function exportCsv() {
   const head = ['日期', '时间', '孩子', '类型', '项目', '阳光', '备注', '设备'];
-  const typeName = { task: '任务', exercise: '运动', reps: '运动(未通关)', zombie: '僵尸', redeem: '赶走僵尸', spend: '兑换', approve: '确认', reject: '这次不算', undo: '撤销', bonus: '奖励', card: '夸夸卡', restday: '休息日', plan: '今日计划', wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿暂不行', boss: '每周 Boss', graduate: '任务毕业', fusion: '植物融合', adventure: '冒险', upgrade: '植物升级', raid: '夜袭', battle: '每日对战', star: '升星', talent: '天赋', awaken: '觉醒', expedition: '派遣', exp_claim: '派遣回来', sport: '运动打卡', skin: '买皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录', confess_reply: '回复悄悄话', team_chest: '全家宝箱' };
+  const typeName = { task: '任务', exercise: '运动', reps: '运动(未通关)', zombie: '捣蛋虫', redeem: '赶走捣蛋虫', spend: '兑换', approve: '确认', reject: '这次不算', undo: '撤销', bonus: '奖励', card: '夸夸卡', restday: '休息日', plan: '今日计划', wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿暂不行', boss: '每周 Boss', graduate: '任务毕业', fusion: '植物融合', adventure: '冒险', upgrade: '植物升级', raid: '夜袭', battle: '每日对战', star: '升星', talent: '天赋', awaken: '觉醒', expedition: '派遣', exp_claim: '派遣回来', sport: '运动打卡', skin: '买皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录', confess_reply: '回复悄悄话', team_chest: '全家宝箱' };
   const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const rows = state.events.filter((e) => e && typeof e === 'object').map((e) => {
     const t = new Date(e.ts);
-    return [e.day, t.toTimeString().slice(0, 5), kidName(kidOf(e)), typeName[e.type] || e.type, e.label || '', e.sun || 0, e.note || (e.pending ? '待家长确认' : ''), e.device].map(cell).join(',');
+    return [e.day, t.toTimeString().slice(0, 5), kidName(kidOf(e)), typeName[e.type] || e.type, e.type === 'redeem' ? habitName(e.label) : e.label || '', e.sun || 0, e.note || (e.pending ? '待家长确认' : ''), e.device].map(cell).join(',');
   });
   return '﻿' + [head.join(','), ...rows].join('\r\n');
 }

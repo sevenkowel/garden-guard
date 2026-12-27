@@ -90,4 +90,6 @@ export const mobKeyOf = (img) => { const m = String(img || '').match(/[?&]as=([a
 
 // 地下城那份名单（dgcore.js）里还有几个老名字，显示的时候一律换成自己起的（docs/功能/原创清单.md）
 const OWN_NAME = { 僵尸骑士: '黑甲骑士' };
+// 坏习惯的小怪 2026-12-27 起叫「捣蛋虫」。以前的记录里存着旧名字：记录不改，拿出来显示时换
+export const habitName = (t) => String(t || '').replace(/匹诺曹僵尸/g, '长鼻子捣蛋虫').replace(/僵尸/g, '捣蛋虫');
 export const ownName = (n) => OWN_NAME[n] || String(n).replace(/(.)僵尸$/, '$1怪').replace(/僵尸/g, '怪物');

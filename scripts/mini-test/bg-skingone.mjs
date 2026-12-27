@@ -8,6 +8,8 @@ const GONE = 'ring100:pea ring1000:double_pea ring10000:triple_pea ring100000:co
 const storage = testState(); const st0 = JSON.parse(storage['garden-guard-state-v1']); const e0 = st0.events[0]; const kid = st0.kids.k1;
 GONE.forEach(([k], i) => st0.events.push({ ...e0, id: `gone${i}`, type: 'skin', kind: undefined, key: k, label: `皮肤：旧的 ${i + 1}`, sun: 10 }));
 st0.events.push({ ...e0, id: 'gsun', type: 'bonus', label: '自测', sun: 3000 }, { ...e0, id: 'gaw', type: 'awaken', kind: undefined, key: 'phoenix', label: '自测', sun: 0 }, { ...e0, id: 'gu', type: 'lab_try', kind: undefined, a: 'fire_pea', b: 'fire_pea', found: 'fire_pea', hidden: true, grow: true, cost: {}, label: '自测', sun: 0 }, { ...e0, id: 'gkeep', type: 'skin', kind: undefined, key: 'delta_ace', label: '自测', sun: 0 });
+// 以前记的坏习惯，记录里存着旧叫法：显示、导出都要是「捣蛋虫」
+st0.events.push({ ...e0, id: 'oz1', type: 'zombie', kind: undefined, key: 'lie', label: '撒谎', zombie: '匹诺曹僵尸', note: '自测', sun: 5 }, { ...e0, id: 'oz2', type: 'redeem', kind: undefined, key: undefined, ref: 'oz1', label: '赶走：匹诺曹僵尸', sun: 5 });
 const worn = { ...Object.fromEntries(GONE.map(([k, p]) => [p, k])), cherry_pea: 'delta_ace' };
 Object.assign(kid, { skins: worn, awLook: { phoenix: 'skin' }, title: 'set_dbz', showcase: ['set_dbz', 'set_light', 'skin8'], battleDeck: ['pea', 'nut', 'sunflower', 'double_pea', 'wall_nut', 'fire_pea'], mainPlant: 'pea' });
 storage['garden-guard-state-v1'] = JSON.stringify(st0);
@@ -21,6 +23,7 @@ try {
   const left = GONE.filter(([k]) => S.findSkin(k) || A.SKIN_OWNER[k]); ok(GONE.length === 68 && !left.length, `68 件都从名单里拿掉了${left.join(' ')}`);
   const on = GONE.filter(([, p]) => S.wornSkin(p) || S.skinOf(p) || S.skinPerk(p).skin); ok(!on.length, '穿着的都自动脱下，没有加成');
   const url = GONE.filter(([, p]) => { const u = A.plantImgUrl(p, S.skinOf(p)); return !u || u.includes('/skins/') || !file(u); }); ok(!url.length, `68 株都变回自己的样子${url.slice(0, 4).join(' ')}`);
+  { const d = S.derive(); const z = d.zombies.find((x) => x.id === 'oz1'); const l = d.ledger.find((x) => x.id === 'oz2'); ok(z?.zombie === '长鼻子捣蛋虫' && l?.label === '赶走：长鼻子捣蛋虫' && !S.exportCsv().includes('僵尸') && S.getRaw().events.find((x) => x.id === 'oz1').zombie === '匹诺曹僵尸', '老记录里的「僵尸」显示、导出都是「捣蛋虫」，记录本身没改'); }
   ok(S.derive().awakened.has('phoenix') && /awaken/.test(A.plantImgUrl('phoenix', S.skinOf('phoenix'))), '觉醒了的：露觉醒的样子');
   ok(S.wornSkin('cherry_pea') === 'delta_ace', '没下架的旧皮肤照样穿着'); ok(S.oldSkins().length === 1, `能拿去换新的只剩 ${S.oldSkins().length} 件，下架的不算`);
   const tile = GONE.filter(([, p]) => !K.cardTile(p, S.derive(), {}).includes(D.PLANTS[p].name)); ok(!tile.length, '小卡上都是植物自己的名字');

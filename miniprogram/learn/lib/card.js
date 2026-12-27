@@ -288,7 +288,7 @@ function cpSkin(k, d, s) {
   else if (mine) {
     btn = artBtn('green', S.skinWearer(show) ? '换给它穿' : '穿上', `data-wear="${show}"`); // 正穿在谁身上，卡片角上写着
   } else btn = !has || S.skinOwnerLocked(show, d) ? artBtn('cream', `先解锁${esc(PLANTS[k].name)}`, 'disabled')
-    : d.shopLocked ? artBtn('cream', '先赶走草坪上的僵尸', 'disabled')
+    : d.shopLocked ? artBtn('cream', '先赶走草坪上的捣蛋虫', 'disabled')
       : sk.gift ? (S.skinGames(k, d) >= 30 ? artBtn('green', '领取新衣', `data-buyskin="${show}"`) : artBtn('cream', `已出战 ${S.skinGames(k, d)}/30 局`, 'disabled'))
       : S.oldSkins(d).length ? artBtn('green', '用旧的换', `data-buyskin="${show}"`)
       : sk.price > d.balance ? lackBtn(s.free, `还差 ${sk.price - d.balance}`, '做任务', 'tasks')
