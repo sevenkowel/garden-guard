@@ -1,14 +1,70 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 每节五步：先猜、拆开看、跟着做、独立用、教同桌。课后的新题由普通答题页接手。
 import { tryModel } from './models.js';
+import { playBoard } from './boards.js';
 import { courseOf, shuffled } from './courses.js';
 
 const scene = K => `<img class="cw-scene" src="${K.img(K.L.art)}" data-fill="cover" alt="">`;
-const speaker = (K, text, friend = false) => `<div class="cw-chat"><img src="${K.img(friend ? 'plants/' + K.me : 'study/owl_teacher_explain')}" alt=""><span>${K.esc(text)}</span></div>`;
+export const speaker = (K, text, friend = false) => `<div class="cw-chat"><img src="${K.img(friend ? 'plants/' + K.me : 'study/owl_teacher_explain')}" alt=""><span>${K.esc(text)}</span></div>`;
 const replay = '<button class="cw-replay" data-l="listen">再听一遍</button>';
+
+// 12-28 起的教案（带 do 的，g1.js～g5.js、curio.js）：第三步是动手板（boards.js），伙伴的错法、回家考的问题都是这一节专门写的
+//   一、二年级的话要短，题目、选项、线索都会自动读（shell.js 的 low）
+function plan2(info, c) {
+  const [ask0, answer, other] = c.opener; const en = !!c.audio; const [t0] = c.practice;
+  const L = { ...info, got: [[info.sub, c.rule]], ask: c.ask };
+  const picOr = (K, text) => (c.pic ? `<div class="cw-board pic">${c.pic}</div>` : scene(K)) + (text ? speaker(K, text) : '');
+  const STEPS = [
+    K => {
+      K.quiet = en; K.head('先想想 · 猜错也没关系', ask0);
+      const draw = () => K.ex(picOr(K) + (en ? `<div class="cl-two">${replay}<button class="cw-replay" data-l="read">看文字</button></div>${K.G.readMode ? speaker(K, c.audio) : ''}` : ''));
+      draw();
+      if (en) {
+        if (!K.G.readMode) K.delay(() => K.voice(c.audio), 300);
+        K.onClick(k => { if (k === 'listen') K.voice(c.audio); if (k === 'read') { K.G.readMode = true; K.save(); draw(); } });
+      }
+      const options = shuffled([answer, other]);
+      K.pick(options.map(x => [x, true]), n => { K.G.guess = options[n]; K.next(); });
+      if (en) K.later?.(3400, [ask0, ...options].join('。'));
+    },
+    K => {
+      K.head(en ? '一句话，拆成两块' : '跟老师找线索', en ? c.audio : c.look || '点开两张卡片，找找线索');
+      const seen = new Set(); let spoke = false;
+      const draw = () => {
+        K.ex((c.pic && !en ? `<div class="cw-board pic">${c.pic}</div>` : '') + `<div class="cw-model">${c.clues.map(([title, body], n) => `<button class="cw-flip ${seen.has(n) ? 'open' : ''}" data-l="clue${n}"><b>${title}</b><span>${seen.has(n) ? body : '点开看看 ›'}</span></button>`).join('')}</div>` +
+          (seen.size === c.clues.length ? speaker(K, (K.G.guess === answer ? '你猜对了。' : '和你猜的不一样吧？') + c.rule) : '') + (en ? replay : ''));
+        if (seen.size === c.clues.length) K.btn('我来试一试');
+      };
+      K.onClick(k => {
+        if (k === 'listen') K.voice(c.audio);
+        if (k === 'ok' && seen.size === c.clues.length) K.next();
+        const m = /^clue(\d)$/.exec(k); if (!m) return;
+        const n = Number(m[1]); seen.add(n); K.sfx.tap(); draw();
+        K.readItem?.(c.clues[n].join('。') + (!spoke && seen.size === c.clues.length ? '。' + c.rule : '')); if (seen.size === c.clues.length) spoke = true;
+      });
+      draw();
+    },
+    K => playBoard(K, c.do),
+    K => {
+      K.head('独立挑战', t0.q);
+      K.ex((t0.pic ? `<div class="cw-board pic">${t0.pic}</div>` : '') + (en ? speaker(K, '先大声说一句，再点选。这里不录音。', true) : t0.pic ? '' : speaker(K, '这次自己来，慢慢想。', true)));
+      const done = () => { if (t0.voice) K.voice(t0.voice); K.say(K.misses ? '你自己改对了' : '这次你独立做到了', t0.why, { b: '去当小老师' }); };
+      if (t0.type === 'num') { K.pad(v => { if (v === t0.a) done(); else K.note(K.misses ? t0.why + ' 再算一遍试试。' : c.rule); }); return; }
+      const pick = () => K.pick(shuffled(t0.opts.map(x => [x, x === t0.a, t0.mean?.[x] || c.rule])), done);
+      if (en) K.speak(pick); else pick();
+    },
+    K => {
+      K.head('当小老师', '伙伴哪里没弄明白？', `伙伴说，${c.mistake}你怎么教他？`);
+      K.ex(speaker(K, c.mistake, true));
+      K.pick(shuffled([[c.correction, true], [c.distractor, false, c.rule]]), () => K.say('伙伴听懂了', c.correction + '。', { b: '回顾今天这节课' }));
+    },
+  ];
+  return { L, STEPS };
+}
 
 export function lessonPlan(info) {
   const c = courseOf(info.id);
+  if (c.do) return plan2(info, c);
   const { opener, clues, rule, audio, mistake, correction, distractor } = c;
   const [question, answer, other] = opener;
   const en = !!audio;

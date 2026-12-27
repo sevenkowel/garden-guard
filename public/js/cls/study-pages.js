@@ -55,6 +55,7 @@ export function setStudySec(k) { studySec = SUBJ_NAME[k] ? k : ''; if (studySec)
 const nowUnit = (k) => { const p = studyPos(k); const l = LEARN.unitsOf(k, p.grade, p.book); return l.find((u) => u.n === p.n) || l[0] || null; };
 const uName = (u) => `${u.n && !/^Unit /.test(u.name) ? `${u.n}. ` : ''}${esc(u.name)}`;
 const lessonDone = id => S.derive().lessons.filter(l => l.cls === id || l.curio === id);
+const FIRST = { 1: 'ten', 2: 'times', 3: 'walk', 4: 'field', 5: 'hundred' };
 // 中断的课优先。随后照顾上次没独立完成的、当前进度和还没试过的课。
 function todayLesson(d, progress) {
   const all = LESSONS.filter(x => x.grade === S.gradeNum());
@@ -72,7 +73,8 @@ function todayLesson(d, progress) {
   const current = fresh.filter(l => nowUnit(l.subj)?.id === l.unit);
   const manual = current.find(l => studyPos(l.subj).set);
   if (manual) return manual;
-  if (!d.lessons.some(l => l.cls) && fresh.some(l => l.id === 'field')) return lessonById('field');
+  const first = fresh.find(l => l.id === FIRST[l.grade]); // 第一次来，先学一节能动手的
+  if (first && !d.lessons.some(l => l.cls)) return first;
   const list = current.length ? current : fresh;
   if (list.length) return list[Number(d.day.slice(-2)) % list.length];
   return available.sort((a, b) => d.math.units[a.unit].lessonDay.localeCompare(d.math.units[b.unit].lessonDay))[0];
