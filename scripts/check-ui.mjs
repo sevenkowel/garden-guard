@@ -94,7 +94,7 @@ const PAGES = {
   quizsay: `const U=await import('/js/learn/util.js');(await import('/js/study.js')).runQuiz([{type:'choice',q:U.sayBtn('apple')+' 听到的是哪个单词？',opts:['apple','banana','orange','pear'],a:'apple'}],{title:'Unit 1：水果'});await S(400)`,
   quizsay2: `const U=await import('/js/learn/util.js');(await import('/js/study.js')).runQuiz([{type:'choice',q:'apple '+U.sayBtn('apple','')+' 是什么意思？',opts:['苹果','香蕉','橘子','梨'],a:'苹果'}],{title:'Unit 1：水果'});await S(400)`,
   unit: `go('study','math');await S(900);q('.ms-list [data-unit]');await S(500);document.querySelector('.ms-ksay')?.scrollIntoView({block:'center'})`,
-  quiznum: `(await import('/js/study.js')).runQuiz([{type:'num',q:'25 × 4 = ？',a:100}],{title:'乘法'});await S(400)`,
+  quiznumshort: `(await import('/js/study.js')).runQuiz([{type:'num',q:'25 × 4 = ？',a:100}],{title:'乘法'});await S(400)`, // 12-27：原来也叫 quiznum，和上面那条长题目重名，上面那条一直没被查到（eslint 的「重复的键」报出来的）
   loadfull: `tabTo('sport');(await import('/js/loading.js')).startLoad('battle',{pic:'/sprites/plants/frost_nut.webp'});await S(500)`,
   loaddg: `(await import('/js/loading.js')).startLoad('dg',{title:'蘑菇地窖'});await S(500)`,
   loadmini: `tabTo('shop');(await import('/js/loading.js')).startLoad('page',{mini:true,title:'翻开卡片'});await S(500)`,
@@ -435,7 +435,7 @@ async function run(v, pages) {
     page = k; await js('closeAll()'); if (await js(covered)) await open();
     const err = await js(`(async()=>{try{${PAGES[k]};${SELF ? BROKEN : ''};return ''}catch(e){return String(e.message||e)}})()`);
     if (err !== '') { note(v.key, k, { kind: '报错', sel: `走不到这一页：${err || last || '没有回应'}`, val: '', text: '' }); continue; }
-    await sleep(850 * K);
+    await sleep(SHOTS ? 850 * K : 150); // 12-27：以前每页固定等 850 毫秒（GitHub 上再翻倍），其实下一行已经在等动画放完，这里只留一小会儿让页面把动画开起来。拍截图（--shots）时照旧多等，图要下完才好看
     // 弹框还在放大、淡入时量，字色和大小都不准：等会结束的动画都放完
     await js(`Promise.race([Promise.all(document.getAnimations().filter((a)=>Number.isFinite(a.effect?.getComputedTiming().endTime)&&a.playState==='running').map((a)=>a.finished.catch(()=>0))).then(()=>1),new Promise((r)=>setTimeout(r,4000))])`);
     await js(`document.querySelectorAll('.confetti,.toast').forEach((x) => x.remove())`);

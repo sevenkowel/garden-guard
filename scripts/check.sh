@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
 # 一键自测（12-22）：提交、发布前跑一遍，几项同时跑，约 10 秒。./scripts/check.sh
-# 发布前加 --ui，多查一遍界面（字、对比、按钮、木框，约 20 秒）：./scripts/check.sh --ui
+# 发布前加 --ui，多查一遍界面（字、对比、按钮、木框，约 3 分钟）：./scripts/check.sh --ui
+# 每一项最多跑 60 秒（LIMIT=秒数 可以改），超了就停掉算没过；一项的最后一行以「跳过」开头，显示成「–」不算通过也不算错（12-27）
 cd "$(dirname "$0")/.." || exit 1
-T="$(mktemp -d)"; names=(); pids=()
-run() { local n="$1"; shift; names+=("$n"); ( "$@" >"$T/$n" 2>&1 ) & pids+=($!); }
+T="$(mktemp -d)"; names=(); pids=(); LIMIT="${LIMIT:-60}"
+# run 名字 命令…：放到后台跑，输出存到 $T/名字，用了几秒存 .t，超时了留一个 .late
+run() {
+  local n="$1" lim="${LIM:-$LIMIT}"; shift; names+=("$n")
+  (
+    s=$SECONDS; "$@" >"$T/${n}" 2>&1 & c=$!
+    # macOS 没有 timeout 命令：另起一个小闹钟，到点把这一项和它带出来的进程停掉
+    ( trap 'kill $z 2>/dev/null; exit 0' TERM; sleep "$lim" & z=$!; wait $z; : >"$T/${n}.late"; echo "$lim" >"$T/${n}.late"; pkill -P $c 2>/dev/null; kill $c 2>/dev/null; sleep 1; kill -9 $c 2>/dev/null ) >/dev/null 2>&1 & w=$!
+    wait $c; rc=$?; kill $w 2>/dev/null; echo $((SECONDS - s)) >"$T/${n}.t"; [[ -e "$T/${n}.late" ]] && rc=124; exit $rc
+  ) 2>/dev/null & pids+=($!)
+}
+has() { [[ -f "$1" ]]; } # 别的分支加的自测：文件在才跑，合并进来就自动生效
 run 密钥和数据 node scripts/test-safe.mjs
 run 离线清单 node scripts/test-offline.mjs
 run 名字和导入 node scripts/test-names.mjs
@@ -24,14 +35,27 @@ run 木剑传说 node scripts/test-tale.mjs
 run 小芽大进化 node scripts/test-evo.mjs
 run 增量同步 node scripts/test-sync.mjs
 run 本机存储 node scripts/test-bigstore.mjs
+has scripts/test-baddata.mjs && run 坏记录 node scripts/test-baddata.mjs
+has scripts/test-server.mjs && run 服务器登录 node scripts/test-server.mjs
+has scripts/test-spcache.mjs && run 图片缓存 node scripts/test-spcache.mjs
+has scripts/pack-web.mjs && run 网页大小 node scripts/pack-web.mjs --check
+# 代码写法（12-27）：没定义的名字、重复的键这类真错，规则在 eslint.config.mjs；没装 eslint 就写「跳过」
+run 代码写法 bash -c 'E=scripts/mini-test/node_modules/.bin/eslint; [[ -x $E ]] || { echo "跳过：没装 eslint（npm ci --prefix scripts/mini-test）"; exit 0; }; $E . && echo "没有写错的地方"'
 run 小程序一致 ./scripts/sync-core.sh --check
 run 试玩分组 env LIST=1 node scripts/test-play.mjs
 run 小程序引用 node scripts/test-mini-paths.mjs
 run 小程序样式 ./scripts/test-wxss.sh
 run 小程序大小 node scripts/pack-mini.mjs --check
-[[ "${1:-}" == --ui ]] && run 界面检查 node scripts/check-ui.mjs
-bad=0
+[[ "${1:-}" == --ui ]] && LIM=900 run 界面检查 node scripts/check-ui.mjs
+bad=0; skip=0; t0=$SECONDS
 for i in "${!pids[@]}"; do
-  if wait "${pids[$i]}"; then echo "✓ ${names[$i]}：$(tail -1 "$T/${names[$i]}")"; else bad=1; echo "✗ ${names[$i]} 没通过："; tail -15 "$T/${names[$i]}"; fi
+  n="${names[$i]}"; wait "${pids[$i]}"; rc=$?; f="$T/${n}"; sec="$(cat "$f.t" 2>/dev/null || echo 0)"; took=""; (( sec > 3 )) && took="（$sec 秒）"
+  last="$(grep -v '^[[:space:]]*$' "$f" | tail -1 | cut -c1-300)"; last="${last#✓ }"
+  if [[ -e "$f.late" ]]; then bad=1; echo "✗ ${n} 没通过：超过 $(cat "$f.late") 秒还没跑完，停掉了（真要这么久就用 LIMIT=秒数 ./scripts/check.sh）"; grep -E '^[[:space:]]*✗' "$f" | cut -c1-600; tail -15 "$f" | grep -vE '^[[:space:]]*✗' | cut -c1-600
+  elif (( rc != 0 )); then bad=1; echo "✗ ${n} 没通过${took}："; grep -E '^[[:space:]]*✗' "$f" | cut -c1-600; tail -15 "$f" | grep -vE '^[[:space:]]*✗' | cut -c1-600
+  elif [[ "$last" =~ ^[-–]?[[:space:]]*跳过 ]]; then skip=$((skip + 1)); echo "– ${n}：跳过${last#*跳过}"
+  else echo "✓ ${n}：${last:-通过}${took}"; fi
 done
-rm -rf "$T"; exit $bad
+rm -rf "$T"
+if (( bad )); then echo "—— 有没通过的，先修好再提交"; elif (( skip )); then echo "—— 全部通过（$skip 项跳过没查，见上面的「–」），一共 $SECONDS 秒"; else echo "—— 全部通过，一共 $SECONDS 秒"; fi
+exit $bad

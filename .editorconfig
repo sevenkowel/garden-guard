@@ -1,0 +1,22 @@
+# 编辑器的统一设置：UTF-8、换行用 LF、缩进 2 个空格、文件末尾留一个换行
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+
+[*.py]
+indent_size = 4
+
+[*.bat]
+end_of_line = crlf
+
+[*.{webp,png,jpg,jpeg,gif,mp3,m4a,ogg,woff2,ttf,task,wasm}]
+charset = unset
+end_of_line = unset
+indent_style = unset
+indent_size = unset
+insert_final_newline = unset
