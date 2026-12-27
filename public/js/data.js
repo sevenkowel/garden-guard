@@ -1119,7 +1119,7 @@ export const BOSS_VARIANTS = {
 // 怪物图鉴的稀有度（和植物卡一样的 N / R / SR / SSR / UR）
 export const ZOMBIE_RARITY = {
   normal: '普通', cone: '普通', duck: '普通', bucket: '稀有', pole: '稀有', balloon: '稀有', diver: '稀有', bat: '稀有', clone: '稀有',
-  giant: '史诗', batking: '史诗', kraken: '史诗', houqing: '传说', hanba: '传说', yinggou: '传说', redking: '传说', baltan: '传说', gomora: '传说', jiangchen: '限定', zetton: '限定',
+  giant: '史诗', batking: '史诗', kraken: '史诗', houqing: '传说', hanba: '传说', yinggou: '传说', stonefist: '传说', clipper: '传说', curlhorn: '传说', jiangchen: '限定', bluemail: '限定',
   small: '稀有', mid: '史诗', big: '传说',
 };
 
@@ -1226,14 +1226,14 @@ export const LEVELS = [
   // 怪兽岛：体型巨大，会放技能。名字和样子都是自己设计的（docs/功能/原创清单.md）
   L('kaiju', 1, '登陆怪兽岛', ['jack', 'squat', 'arms'], [['normal', 4], ['bucket', 2]], { speed: 1.15, seed: 'pea' }),
   L('kaiju', 2, '火山脚下', ['jack', 'squat', 'arms'], [['cone', 3], ['balloon', 3]], { speed: 1.15, seed: 'broom' }),
-  L('kaiju', 3, 'Boss：石拳大王', ['jack', 'squat', 'arms'], [['normal', 3], ['bucket', 2]], { boss: { name: '石拳大王', hp: 30, look: 'redking', huge: true, skills: [{ at: 0.5, kind: 'shield', hits: 4, move: 'squat', name: '岩石铠甲' }] }, seed: 'star', seedN: 7 }),
+  L('kaiju', 3, 'Boss：石拳大王', ['jack', 'squat', 'arms'], [['normal', 3], ['bucket', 2]], { boss: { name: '石拳大王', hp: 30, look: 'stonefist', huge: true, skills: [{ at: 0.5, kind: 'shield', hits: 4, move: 'squat', name: '岩石铠甲' }] }, seed: 'star', seedN: 7 }),
   L('kaiju', 4, '天上的影子', ['jack', 'squat', 'arms'], [['clone', 3], ['bat', 2], ['normal', 3]], { speed: 1.2, seed: 'sunflower' }),
-  L('kaiju', 5, 'Boss：钳钳大王', ['jack', 'squat', 'arms'], [['clone', 3], ['cone', 2]], { boss: { name: '钳钳大王', hp: 32, look: 'baltan', huge: true, skills: [{ at: 0.7, kind: 'summon', n: 3, type: 'clone', name: '叫来小钳子' }, { at: 0.4, kind: 'blink', name: '一溜烟' }] }, seed: 'star', seedN: 8 }),
+  L('kaiju', 5, 'Boss：钳钳大王', ['jack', 'squat', 'arms'], [['clone', 3], ['cone', 2]], { boss: { name: '钳钳大王', hp: 32, look: 'clipper', huge: true, skills: [{ at: 0.7, kind: 'summon', n: 3, type: 'clone', name: '叫来小钳子' }, { at: 0.4, kind: 'blink', name: '一溜烟' }] }, seed: 'star', seedN: 8 }),
   L('kaiju', 6, '地面在震动', ['jack', 'squat', 'arms'], [['bucket', 3], ['pole', 3], ['balloon', 2]], { speed: 1.2, seed: 'pea' }),
   L('kaiju', 7, '怪兽大乱斗', ['jack', 'squat', 'arms'], [['clone', 3], ['bucket', 3], ['bat', 3]], { speed: 1.25, seed: 'broom' }),
-  L('kaiju', 8, 'Boss：弯角大王', ['jack', 'squat', 'arms'], [['pole', 3], ['bucket', 2]], { boss: { name: '弯角大王', hp: 36, look: 'gomora', huge: true, skills: [{ at: 0.65, kind: 'blink', name: '钻进地下' }, { at: 0.35, kind: 'shield', hits: 4, move: 'jack', name: '犄角防御' }] }, seed: 'star', seedN: 9 }),
+  L('kaiju', 8, 'Boss：弯角大王', ['jack', 'squat', 'arms'], [['pole', 3], ['bucket', 2]], { boss: { name: '弯角大王', hp: 36, look: 'curlhorn', huge: true, skills: [{ at: 0.65, kind: 'blink', name: '钻进地下' }, { at: 0.35, kind: 'shield', hits: 4, move: 'jack', name: '犄角防御' }] }, seed: 'star', seedN: 9 }),
   L('kaiju', 9, '最强怪兽来袭', ['jack', 'squat', 'arms'], [['clone', 3], ['pole', 3], ['bucket', 3], ['balloon', 3]], { speed: 1.3, seed: 'sunflower' }),
-  L('kaiju', 10, 'Boss：蓝甲大王', ['jack', 'squat', 'arms'], [['clone', 3], ['bucket', 2], ['bat', 2]], { boss: { name: '蓝甲大王', hp: 42, look: 'zetton', huge: true, skills: [{ at: 0.75, kind: 'shield', hits: 5, move: 'arms', name: '蓝甲护罩' }, { at: 0.5, kind: 'blink', name: '一溜烟' }, { at: 0.25, kind: 'heal', pct: 0.2, name: '吸收能量' }] }, seed: 'star', seedN: 12 }),
+  L('kaiju', 10, 'Boss：蓝甲大王', ['jack', 'squat', 'arms'], [['clone', 3], ['bucket', 2], ['bat', 2]], { boss: { name: '蓝甲大王', hp: 42, look: 'bluemail', huge: true, skills: [{ at: 0.75, kind: 'shield', hits: 5, move: 'arms', name: '蓝甲护罩' }, { at: 0.5, kind: 'blink', name: '一溜烟' }, { at: 0.25, kind: 'heal', pct: 0.2, name: '吸收能量' }] }, seed: 'star', seedN: 12 }),
 ];
 
 // ---------- 困难、噩梦：同一关换一套地图、怪、动作和 Boss（2026-12-24 第二步，方案 docs/design/2026-12-24-冒险改版方案.md） ----------

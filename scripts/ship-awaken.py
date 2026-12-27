@@ -4,7 +4,7 @@
 原图（codex 出，art-inbox/2026-12-22-awaken/）：
   awaken_<植物>.png  白底，左边平时的样子、右边出招的样子
   ult_<植物>.png     黑底，大招用的大图
-  skin_goku_fire_pea.png  皮肤试样，只有两个姿势，另外修成三个（skin_goku_fire.py）
+  skin_goku_fire_pea.png  皮肤试样，只有两个姿势，另外修成三个（skin_fire_pea.py）
 原图（art-inbox/2026-12-23-skin/）：
   skin_<皮肤>_<植物>.png  白底，左中右三个姿势：平时、蓄力、出手 → public/sprites/skins/<皮肤>_<植物>_{idle,charge,breath}.webp
 大招图的底色自己认：黑底、白底都行
@@ -143,8 +143,8 @@ def one(f):
     a, b = halves(unwhite(rgb, KEEP.get(f[:-4], ()), dig=DIG.get(f[:-4], ()))); ys, xs = np.where(a[..., 3] > 40)
     s = min(SIZE * 0.8 / (ys.max() - ys.min() + 1), SIZE * 0.94 / (xs.max() - xs.min() + 1))
     pre = f'{OUT}/{key}' if kind == 'awaken' else f'public/sprites/skins/{key}'; res = []
-    if key == 'goku_fire_pea':  # 皮肤是三个姿势：_idle 平时、_charge 蓄力、_breath 出手张嘴（修图见 skin_goku_fire.py）
-        from skin_goku_fire import poses
+    if key == 'goku_fire_pea':  # 皮肤是三个姿势：_idle 平时、_charge 蓄力、_breath 出手张嘴（修图见 skin_fire_pea.py）
+        from skin_fire_pea import poses
         qs = poses(frame(a, s, SIZE, False), frame(b, s, None, False))
         for t, q in zip(('idle', 'charge', 'breath'), qs): q.save(f'{pre}_{t}.webp', quality=86, method=6); res.append((f'{pre}_{t}.webp', q))
         return res

@@ -8,18 +8,18 @@ const MINI = [
   { n: '电视大王', img: ['tv', 'tv_b'], pat: ['lob', 'saw'] }, { n: '蜗牛大王', img: ['snail', 'snail_b'], pat: ['dash', 'lob'], w: 150 },
   { n: '零食大王', img: ['chips', 'chips_b'], pat: ['lob', 'rain'] }, { n: '手机大王', img: ['phone', 'phone_b'], pat: ['fan', 'saw'] }, { n: '枕头大王', img: ['pillow', 'pillow_b'], pat: ['saw', 'dash'] },
 ];
-const MINI2 = [{ n: '火角大王', img: ['hanba', 'hanba_b'], pat: ['fan', 'dash'], w: 144 }, { n: '钳钳大王', img: ['baltan', 'baltan_b'], pat: ['boom', 'saw'], w: 144 }, { n: '睡帽大王', img: ['nightcap', 'nightcap_b'], pat: ['lob', 'bolt'] }];
+const MINI2 = [{ n: '火角大王', img: ['hanba', 'hanba_b'], pat: ['fan', 'dash'], w: 144 }, { n: '钳钳大王', img: ['clipper', 'clipper_b'], pat: ['boom', 'saw'], w: 144 }, { n: '睡帽大王', img: ['nightcap', 'nightcap_b'], pat: ['lob', 'bolt'] }];
 const SUPER = [
   { n: '割草战车', src: 'run_boss', pat: ['lob', 'saw', 'dash'], w: 224 },
-  { n: '弯角大王', img: ['gomora', 'gomora_b'], pat: ['dash', 'rain', 'stomp'], w: 238 },
-  { n: '石拳大王', img: ['redking', 'redking_b'], pat: ['stomp', 'rain', 'saw'], w: 232 },
+  { n: '弯角大王', img: ['curlhorn', 'curlhorn_b'], pat: ['dash', 'rain', 'stomp'], w: 238 },
+  { n: '石拳大王', img: ['stonefist', 'stonefist_b'], pat: ['stomp', 'rain', 'saw'], w: 232 },
   { n: '海怪大王', img: ['kraken', 'kraken_b'], pat: ['lob', 'call', 'fan', 'call'], w: 214 },
   { n: '火山双头龙', img: ['twin_dragon_a', 'twin_dragon_b'], pat: ['fan', 'rain', 'dash', 'stomp'], w: 262, foot: 0.979 },
   { n: '星核机甲王', img: ['core_mech_a', 'core_mech_b'], pat: ['saw', 'stomp', 'fan', 'rain', 'call'], w: 262, foot: 0.979 },
   { n: '红月狼王', img: ['wolf_king_a', 'wolf_king_b'], pat: ['boom', 'dash', 'call', 'stomp'], w: 226, foot: 0.979 },
   { n: '雷公稻草王', img: ['scarecrow_king_a', 'scarecrow_king_b'], pat: ['bolt', 'fan', 'saw', 'bolt'], w: 236, foot: 0.979 },
   { n: '沙暴法老', img: ['sand_pharaoh_a', 'sand_pharaoh_b'], pat: ['boom', 'fan', 'call', 'rain'], w: 232, foot: 0.979 },
-  { n: '蓝甲大王', img: ['zetton', 'zetton_b'], pat: ['bolt', 'dash', 'boom', 'stomp', 'fan'], w: 250 },
+  { n: '蓝甲大王', img: ['bluemail', 'bluemail_b'], pat: ['bolt', 'dash', 'boom', 'stomp', 'fan'], w: 250 },
 ];
 export const isSuper = (lv) => lv % EVERY === 0;
 export const defOf = (lv) => (isSuper(lv) ? SUPER[(lv / EVERY - 1) % SUPER.length] : (lv > 30 ? MINI2 : MINI)[(lv - 1 - floor(lv / EVERY)) % (lv > 30 ? MINI2 : MINI).length]);

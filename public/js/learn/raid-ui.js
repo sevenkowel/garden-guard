@@ -1,6 +1,7 @@
 // 花园行动（12-22）的画布舞台：横屏、手指、画界面的小工具。大厅、对局、结算都画在同一张画布上
 //   小程序：进来时手机真的转成横屏（12-26，platform.js 的 setLand），状态栏没了、胶囊在右上角；转不了的手机、竖着的网页才把整张画面转 90°
 //   触摸：网页用 pointer 事件；小程序用画布发来的 mtouch（pages/web/web.js，支持几根手指一起按）
+import { ownArt } from '../redraw.js';
 import { isMini, isDev, capsule, setLand, landEdges } from '../platform.js';
 
 export const G = '#1df2a0'; export const INK = 'rgba(8,14,15,.78)'; export const LINE = 'rgba(210,235,225,.26)'; export const GOLD = '#ffd257'; export const RED = '#ff5a4e'; export const DIM = '#93a69e';
@@ -13,7 +14,7 @@ let canLand = isMini; // 试过一次转不了，以后就不等了
 export function makeStage(cv, { turn = true } = {}) {
   const ctx = cv.getContext('2d'); let cw = 0; let ch = 0; let dpr = 1; let raf = 0; let last = 0; let dead = false; const offs = []; const IMG = new Map(); const keys = new Set();
   const S = { ctx, w: 0, h: 0, L: 14, R: 14, TL: 14, TR: 14, CY: 0, land: false, u: 1, rot: false, hits: [], scene: null, keys };
-  S.img = (src) => { let i = IMG.get(src); if (!i) { i = new Image(); i.src = src; IMG.set(src, i); } return i; };
+  S.img = (src) => { let i = IMG.get(src); if (!i) { i = new Image(); i.src = ownArt(src); IMG.set(src, i); } return i; };
   S.ok = (i) => i.complete !== false && i.width > 0;
   // k：放大几倍；(ox, oy)：原点在画面哪里
   S.at = (k = 1, ox = 0, oy = 0) => {

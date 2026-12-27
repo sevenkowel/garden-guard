@@ -745,7 +745,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 12-20 第 3 版招式 / 大招 / 觉醒 / 宝箱的图：开局就加载（第一次放大招时图还没到，就只剩光效）
   for (const n of ['fx_fire_tornado', 'fx_icicle', 'fx_ice_lance', 'fx_firefly', 'fx_firework', 'fx_poison_bottle', 'fx_haw_needle', 'fx_poison_apple', 'fx_pitcher_bite', 'fx_jellyfish', 'fx_lightning_rod', 'fx_earth_spike', 'fx_boulder', 'fx_wheat_dart', 'fx_stink_cloud',
     'fx_ult_meteor', 'fx_blizzard', 'fx_ult_vines', 'fx_elec_pillar', 'fx_ult_holy_seal', 'fx_aw_rune', 'ui_chest_orange', 'ui_chest_gold', 'ui_chest_red']) sprite(n);
-  for (const n of ['bn_boss', 'bn_boss_rage', 'bn_shield_break', 'bn_gold_zombie', 'bn_meteor', 'bn_fairy_card', 'bn_last_wave', 'bn_dare', 'bn_perfect', 'bn_giant', 'bn_maxed', 'bn_combo', ...WAVE_THEMES.map((t) => t.bn)]) sprite(n); // 12-19 大字横幅
+  for (const n of ['bn_boss', 'bn_boss_rage', 'bn_shield_break', 'bn_gold_foe', 'bn_meteor', 'bn_fairy_card', 'bn_last_wave', 'bn_dare', 'bn_perfect', 'bn_giant', 'bn_maxed', 'bn_combo', ...WAVE_THEMES.map((t) => t.bn)]) sprite(n); // 12-19 大字横幅
   // 这张图的主题怪和 Boss 的图先加载
   for (const k of MAP_MOBS[night && !co ? 'night' : mapKey] || []) { sprite(MOBS[k].img); sprite(poseB(MOBS[k].img)); }
   if (bossInfo) { sprite(bossInfo.img); if (poseB(bossInfo.img)) sprite(poseB(bossInfo.img)); }
@@ -2330,7 +2330,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     faHit('ev_' + k);
     if (k === 'gold') {
       const z = spawn('pole'); if (z) { z.golden = true; z.speed *= 1.2; }
-      banner('bn_gold_zombie', '金色怪物！', '它跑得快，打倒掉宝箱', '#ffd23f', 1300);
+      banner('bn_gold_foe', '金色怪物！', '它跑得快，打倒掉宝箱', '#ffd23f', 1300);
     } else if (k === 'meteor') {
       banner('bn_meteor', '流星雨！', '天上掉流星，砸到的怪物掉血', '#ff8a65', 1300);
       const hpNow = (ZTYPES.normal?.hp || 10) * BAL.hpBase * (1 + BAL.hpGrow * (wave - 1)) * hard;

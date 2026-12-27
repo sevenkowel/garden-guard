@@ -22,7 +22,7 @@ export const HEARTS = 5;
 export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // Boss 分阶段：每个阶段只怕某一种动作（null = 都可以）
-export const BOSS_PHASES = { giant: [null], batking: ['arms', 'jack'], kraken: ['jack', 'squat', 'arms'], houqing: [null], hanba: [null], yinggou: ['arms', 'jack'], jiangchen: ['jack', 'squat', 'arms'], redking: ['squat', 'jack'], baltan: ['arms', 'jack'], gomora: ['squat', 'arms'], zetton: ['jack', 'squat', 'arms'] };
+export const BOSS_PHASES = { giant: [null], batking: ['arms', 'jack'], kraken: ['jack', 'squat', 'arms'], houqing: [null], hanba: [null], yinggou: ['arms', 'jack'], jiangchen: ['jack', 'squat', 'arms'], stonefist: ['squat', 'jack'], clipper: ['arms', 'jack'], curlhorn: ['squat', 'arms'], bluemail: ['jack', 'squat', 'arms'] };
 
 // ---------- 难度换算 ----------
 // 血量用「下」算：普通一发打掉 1，深蹲打铁桶 / 潜水 / Boss 打掉 2，暴击再 ×1.5。

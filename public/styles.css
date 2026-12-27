@@ -3731,7 +3731,7 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .tk-pend[open] > summary::after { transform: rotate(90deg); }
 .tk-pend-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
 .tk-pend-list span { padding: 3px 10px; border-radius: 99px; background: #fff; font-size: 13px; font-weight: 700; }
-/* 商店被僵尸锁住：卡片变淡，不再每张都写「先赶走僵尸」 */
+/* 商店被怪物锁住：卡片变淡，不再每张都写「先去赶走」 */
 .shop-card.locked-z { filter: grayscale(.5); opacity: .75; }
 
 /* 合买卡：「自己兑换」「取回我出的」是下面一行小字链接 */
@@ -10062,7 +10062,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .dg-ttabs button .p3 img { height: 100%; }
 .dg-ttabs button .p3 .p3l, .dg-ttabs button .p3 .p3r { width: 18px; }
 .dg-ttabs button .p3 .p3m { width: calc(100% - 34px); }
-/* ===== 12-13 晚：问号按钮（图鉴分组标题、信物横幅，圆木按钮 ui/bt_q_btn）；图鉴 Boss / 坏习惯僵尸大卡；蜡封上的稀有度闪光去掉（蜡封不裁边，光会扫到卡外面） ===== */
+/* ===== 12-13 晚：问号按钮（图鉴分组标题、信物横幅，圆木按钮 ui/bt_q_btn）；图鉴 Boss / 坏习惯怪物大卡；蜡封上的稀有度闪光去掉（蜡封不裁边，光会扫到卡外面） ===== */
 .qh { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: 6px; padding: 0; border: 0; background: none; vertical-align: middle; filter: drop-shadow(0 2px 0 rgba(60, 35, 10, .3)); }
 .qh img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .qh b { position: relative; font-family: var(--game-font); font-weight: 400; font-size: 17px; line-height: 1; color: #7a4a1e; text-shadow: 0 1px 0 #fff6dc; }

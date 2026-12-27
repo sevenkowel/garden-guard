@@ -199,7 +199,7 @@
 | `skin-frames.py` | 穿上新皮肤后的卡面（2026-12-26）：把卡框窗口里的浅底换成这个主题的风景 → public/sprites/cards/th_<主题>_<n/r/sr/ssr>[_s].webp； |
 | `skin-posters.py` | 植物专属皮肤（cls/wardrobe.js 那 18 个主题）的海报：用现成的场景和角色拼成 public/sprites/skins/theme_<主题第一件的代号>.webp。 |
 | `skin3-keep.json` | （没写说明） |
-| `skin_goku_fire.py` | 火焰豆 × 孙悟空：把 codex 出的两张（嘴里带火、手里蓝球）修成三个姿势（ship-awaken.py 调用） |
+| `skin_fire_pea.py` | 火焰豆的「红椒武士」：把 codex 出的两张修成三个姿势（ship-awaken.py 调用） |
 | `study-hall.py` | 课堂大厅的海报 + 三科页面顶上的横图：用现成素材拼成 public/sprites/study/hall_<名字>.webp。 |
 | `tale-art-fix.py` | 木剑传说切图修补（12-26）：python3 scripts/tale-art-fix.py。 |
 | `tale-icons.py` | 木剑传说战斗图标（任务单 47）：python3 scripts/tale-icons.py。 |

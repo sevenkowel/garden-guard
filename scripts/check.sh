@@ -17,6 +17,7 @@ run() {
 has() { [[ -f "$1" ]]; } # 别的分支加的自测：文件在才跑，合并进来就自动生效
 run 密钥和数据 node scripts/test-safe.mjs
 run 离线清单 node scripts/test-offline.mjs
+run 原创名字 node scripts/test-own.mjs
 run 名字和导入 node scripts/test-names.mjs
 run 出题 node scripts/test-learn.mjs
 run 互动课 node scripts/test-courses.mjs

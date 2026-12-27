@@ -1,0 +1,21 @@
+小园丁习惯打卡（花园保卫战）
+
+版权所有 © 2026 本项目作者。保留所有权利。
+
+这个仓库公开出来，只供自己家里使用，和给别人参考、学习写法。
+没有作者的书面同意，不可以：
+
+1. 把这里的代码、图片、声音、文字拿去做成别的产品，或者重新发布；
+2. 用在任何赚钱的地方；
+3. 去掉这份说明，或者说成是自己做的。
+
+不在这份说明里的东西，按它们自己的许可证来（完整名单见 docs/素材和字体从哪来.md）：
+
+- public/vendor/mediapipe/   动作识别组件，Apache License 2.0（同一个文件夹里的 LICENSE）
+- public/fonts/、public/sprites/fonts/   站酷快乐体和从它拆出来的小字体包，SIL Open Font License 1.1（public/fonts/OFL.txt）
+- public/audio/ 里标了 CC0 的音效   公共领域（public/audio/CREDITS.md）
+
+东西按现在的样子提供，不保证一定好用，用出问题作者不负责。
+
+Copyright (c) 2026 the author. All rights reserved.
+Published for family use and reference only. Third-party components keep their own licenses.

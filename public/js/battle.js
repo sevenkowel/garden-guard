@@ -5,6 +5,7 @@
 // 小程序注意：点画布拿不到坐标，所以不在画布上点——选了新植物以后，面板里出一张小地图选坑；
 // 面板打开时（.arena-overlay 里有 .panel）小程序会先不画画布，不会被原生画布盖住
 
+import { ownArt } from './redraw.js';
 import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad } from './feel.js';
 import { PLANTS, ZTYPES, BATTLE, MAX_PLANT_LEVEL, UPGRADE_COST, SHARD_COST, STAR_POWER, AWAKEN, TALENT_LVS } from './data.js';
 import * as S from './store.js';
@@ -413,7 +414,7 @@ export function sprite(name) {
     img = new Image();
     spriteCache[name] = img;
     img.onerror = () => { img.bad = true; };
-    img.src = name.startsWith('/') ? name : `${SPRITE_DIR}${name}.webp`; // 植物新图传的是完整路径（/sprites/plants/…）
+    const nm = ownArt(name); img.src = nm.startsWith('/') ? nm : `${SPRITE_DIR}${nm}.webp`; // 植物新图传的是完整路径（/sprites/plants/…）
     for (let i = 0; i < (FXF[name] || 0); i++) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
   }
   return img.complete && !img.bad && img.width > 0 ? img : null;
