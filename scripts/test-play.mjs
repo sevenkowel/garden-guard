@@ -10,7 +10,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url)); const DIR = path.jo
 //   一组里排在前面的先跑，长的放前面。加了新自测，放进最短的那组；GitHub 那次运行的摘要页里有每项实际用了几秒
 export const GROUPS = {
   // 跟着真实时间走的（量走位、手感、进场）：一个一个跑，旁边有别的在抢 CPU 会量不准。不相干的别放进来
-  alone: ['bg', 'bg-enter', 'bg-gun', 'bg-spots'],
+  alone: ['bg', 'bg-enter', 'bg-gun', 'bg-spots', 'bg-camp'],
   // bg-play、bg-playboss 一口气跑完太久，按游戏切成几片；加了新游戏要写进其中一片（没写会报错）
   play: ['bg-play plane', 'bg-play go pac road link brick2 slice', 'bg-play mushlv mush snake', 'bg-play runlv run runboss', 'bg-play rules tank bubble gold box match sudoku five xq jungle two snow bomb', 'bg-planesim', 'bg-tune', 'bg-rank', 'bg-playquiz'],
   boss: ['bg-tower', 'bg-gameplants', 'bg-play2', 'bg-playboss snow bomb mush pac', 'bg-playboss gear', 'bg-playboss tank run', 'bg-dun 7 gun', 'bg-dun 7 mage', 'bg-dun 7 sword', 'bg-race'],

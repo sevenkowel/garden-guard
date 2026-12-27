@@ -152,6 +152,12 @@
   · 门票 `ticketOf`：做 1 个任务开第 1 局、作业写完开第 2 局、课堂过关一组开第 3 局。
   · 改了枪的伤害、掉落，跑 `node scripts/mini-test/bg-gun.mjs`（约 15 秒，量特制枪和普通枪差多少、一局掉几把，截图 `bg-gun-*.jpg`）；改了作品要的东西，跑 `node scripts/test-workshop.mjs`（在 `check.sh` 里，会打印几天做好一件）。
   · 图是任务单 14（12-25 接入）：建筑 `base/b_workshop|fountain|lookout|dock`、枪 `raid/gun_fire|ice|bolt`，干员拿特制枪的样子也有了。
+- 2026-12-27 花园行动「守到天亮」（用户定：代替原来的「开始行动」；方案 `docs/design/2026-12-27-花园行动新玩法方案.md`）：白天 3 分钟搜东西、搭营地，天黑 1 分半守小树苗，一局两夜，营地存在 `lesson` 事件的 `camp`（每张图一份，练习局也存），守到第几夜由 `raid-base.js` 的 `base().nights` 推出来
+  · `runRaid` 多了 `mode` 参数：玩法写在单独文件里（`raid-camp.js`），通过钩子换怪、换界面、加步骤；不传就是老玩法，`sim-raid.mjs` 和老自测在用。搭建是 `raid-build.js`（`BUILDS` 十样，花费、血、伤害都在那张表里），剧情玩法也用它
+  · 搭建的操作（12-27 用户嫌「只能搭在人正前方」不方便）：打开后镜头拉远看全营地、人不动，手指点哪儿搭哪儿；`row` 的按住划一笔搭一排，点中的能升级、修、拆、拖走，能撤销。别再改回按朝向放。手指的部分是 `raid-build.js` 的 `down` / `move` / `lift`
+  · 栅栏、沙袋（`wall`）单独算数量，不占塔的名额（12-27 用户定）：上限是 `maxOf` / `wallOf`
+  · 改了塔、怪、材料跑 `node scripts/sim-camp.mjs [孩子数] [局数]`（约 35 秒，会搭的、手生的、低年级、不搭的一起跑；手生的孩子前 3 夜要稳、11～16 夜开始吃力）；界面自测 `node scripts/mini-test/bg-camp.mjs`（约 10 秒，真的搭、真的守，截图 `out/bg-camp-*.jpg`）
+  · 图：`python3 scripts/ship-raid-camp.py [大图名…]` 从 `art-inbox/2026-12-27-raid/` 切（枪、十样建筑、材料、剧情人物头像）
 - 2026-12-25 花园行动地图放大 + 每局随机探索（方案 `docs/design/2026-12-25-花园行动地图和随机探索方案.md`）：地图 2080×2600（`raid-map.js` 的 `W` / `H`），限时 8 分钟、低年级 10 分钟；每局随机一处「半路小门」一直开着，有怪守着。
   · 随机的东西都在 `learn/raid-spots.js`：八种空地每局抽五种（位置是地图的 `sites`）、六种奇遇抽两件、四种天气。对局文件里叫 `wild`（`SP` 是局里会掉的特制枪，别混）。规矩：不出题、不弹框、不停下来，给什么动手前就看得见，没碰上的不提。
   · 名字、图、一句话说明登记在 `raid-map.js` 的 `FINDS`（14 格）；碰到过记在 `lesson` 事件的 `found`，第一次发现给 `FIND_COIN` 行动币，练习局不算。收集册是大厅的「探索」（`raid-pages.js` 的 `finds`）。
