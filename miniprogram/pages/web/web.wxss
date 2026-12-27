@@ -128,3 +128,12 @@
 .camf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .camt { position: absolute; left: 0; right: 0; bottom: 14px; width: max-content; margin: 0 auto; padding: 4px 20px 6px; border-radius: 99px; background: #3e1f00; color: #ffd33f; font-family: var(--game-font); font-size: 30px; line-height: 1.3; }
 .ex-arena .arena-main.cam-on > .t-canvas.game, .adv-arena .arena-main.cam-on > .t-canvas.game { bottom: var(--pad) !important; } /* 底下是操作台：摄像头小窗和次数 */
+
+/* 胶囊那一行的圆按钮（返回、关闭，12-27）：上面各页的左右边距是留给老的「‹ 返回」文字按钮的，圆按钮不要，
+   不然图标被挤偏，答题页、小节课的叉还会被压到一半大。点得到的范围上下各撑 6px，够 44 */
+.t-html .cp-page .cp-back.ic, .t-html .arena-top .top-back.ic, .t-html .chs-top .chs-quit.ic { width: 42px; padding: 0; justify-content: center; }
+.t-html .cp-page .cp-back.ic, .t-html .arena-top .top-back.ic { --hy: 6px; }
+.t-html .nq-top .cp-back .t-img { flex: none; width: 40px; height: 40px; }
+/* 小节课的「从头学」：和胶囊一样高 */
+.t-html .cp-page .cl-restart { min-height: 0; height: var(--nav-bar); padding: 0 10px; border-radius: 99px; font-size: 14px; display: flex; align-items: center; }
+.t-html .cp-page .cl-restart::after { content: ''; position: absolute; left: -2px; right: -2px; top: -6px; bottom: -6px; }
