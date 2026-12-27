@@ -14,7 +14,11 @@
 //   卡片挤   同一列里上下两张纸卡隔不到 6 像素，看着像粘在一起
 //   没对齐   弹框的叉和标题那一行不在一条线上
 //   方按钮   直角的纯色块按钮，或者 .btn 的手绘图被盖掉了
+//   按钮不齐 大按钮不是 36/14、46/17、56/20 三种之一；并排的按钮不一样高；分段条高度不对（规矩见 docs/wiki/rule-ui.md）
+//   输入框不齐 能打字的框、答题的答案框和数字键和规矩不一样
+//   字号太杂 一页里用了 12 档以上字号
 //   报错     页面脚本报错、图片打不开
+//   node scripts/check-ui.mjs --stats       全站盘点：每种按钮、输入框、小零件长什么样、在哪几页
 // 画在画布里的（对战战场、花园行动）量不到，还是要看截图。
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -258,7 +262,7 @@ const VIEWS = [
 const ALLV = VIEWS[0];
 
 // ---------- 在页面里量 ----------
-function probe(minTap) {
+function probe(minTap, MAXFS) {
   const top = [...document.querySelectorAll('.modal-bg')].pop() || document.querySelector('#app') || document.body;
   const out = [];
   const add = (kind, sel, val, text) => out.push({ kind, sel, val, text: (text || '').trim().replace(/\s+/g, ' ').slice(0, 12) });
@@ -361,12 +365,49 @@ function probe(minTap) {
     const w = span(-1, 0) + span(1, 0) + 1; const h = span(0, -1) + span(0, 1) + 1;
     if (w < minTap - 1 || h < minTap - 1) add('难点中', name(b), `${w}×${h}`, b.textContent || b.getAttribute('aria-label'));
   }
-  return { out, texts, btns };
+  // ---------- 设计评审（12-28）：同一页里同一种东西要长一个样 ----------
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 3 && r.height > 3 && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0.05; };
+  // 输入框：同一页里能打字、能下拉的框，高度、圆角、边框粗细要一样（藏起来的、勾选框、数字加减里的不算）
+  const boxes = [...top.querySelectorAll('input,select,textarea')].filter((e) => vis(e) && !/^(checkbox|radio|range|file|hidden|color)$/.test(e.type) && !e.closest('.switch,.pc-step,.stepper'));
+  const look = (e) => { const c = getComputedStyle(e); const r = e.getBoundingClientRect(); return { h: Math.round(r.height), rad: Math.round(parseFloat(c.borderTopLeftRadius)), bw: Math.round(parseFloat(c.borderTopWidth)), fs: Math.round(parseFloat(c.fontSize)) }; };
+  if (boxes.length > 1) {
+    const one = boxes.filter((e) => e.tagName !== 'TEXTAREA').map((e) => [e, look(e)]);
+    for (const k of ['h', 'rad', 'bw', 'fs']) {
+      const vals = one.map(([, l]) => l[k]); const lo = Math.min(...vals); const hi = Math.max(...vals);
+      if (hi - lo > (k === 'h' ? 4 : k === 'fs' ? 1 : 2)) { const odd = one.find(([, l]) => l[k] === hi); const base = one.find(([, l]) => l[k] === lo); add('输入框不齐', `${name(base[0])} 和 ${name(odd[0])}`, `${{ h: '高', rad: '圆角', bw: '边框', fs: '字号' }[k]} ${lo} / ${hi}`, ''); }
+    }
+  }
+  // 并排的大按钮：同一排里的 .btn 要一样高
+  const rows = new Map();
+  for (const b of top.querySelectorAll('.btn')) { if (!vis(b) || b.matches('.link,.small,.mini')) continue; const r = b.getBoundingClientRect(); const k = b.parentElement; if (!rows.has(k)) rows.set(k, []); rows.get(k).push([b, r]); }
+  for (const list of rows.values()) for (let i = 1; i < list.length; i++) { const [a, ra] = list[i - 1]; const [b, rb] = list[i]; if (Math.abs((ra.top + ra.bottom) / 2 - (rb.top + rb.bottom) / 2) < 6 && Math.abs(ra.height - rb.height) > 3 && getComputedStyle(a).fontSize === getComputedStyle(b).fontSize) add('按钮不齐', `${name(a)} 和 ${name(b)}`, `高 ${Math.round(ra.height)} / ${Math.round(rb.height)}`, b.textContent); }
+  // 全站只有三种大按钮：小 36 高 14 号字、中 46 高 17 号字、大 56 高 20 号字（规矩见 docs/wiki/rule-ui.md）
+  for (const b of top.querySelectorAll('.btn')) {
+    if (!vis(b) || b.matches('.link,.red')) continue; const r = b.getBoundingClientRect(); const f = Math.round(parseFloat(getComputedStyle(b).fontSize)); const h = Math.round(r.height);
+    if (![[36, 14], [46, 17], [56, 20]].some(([H, F]) => Math.abs(h - H) <= 2 && f === F)) add('按钮不齐', name(b), `高 ${h} 字 ${f}（只许 36/14、46/17、56/20）`, b.textContent);
+  }
+  // 全站只有一种输入框：孩子这边 48 高、圆角 12；家长中心 44 高、圆角 12
+  for (const e of boxes) { if (e.tagName === 'TEXTAREA') continue; const l = look(e); const pc = !!e.closest('.pc-open,.pc-sheet'); const H = pc ? 44 : 48; if (Math.abs(l.h - H) > 2 || l.rad !== 12 || l.fs !== 16) add('输入框不齐', name(e), `高 ${l.h} 圆角 ${l.rad} 字 ${l.fs}（应该是 ${H} / 12 / 16）`, ''); }
+  // 分段条：药丸那种 44 高，页面顶上的木头大分段条（.big-seg）54，家长中心 46
+  for (const e of top.querySelectorAll('.seg')) { if (!vis(e)) continue; const h = Math.round(e.getBoundingClientRect().height); const H = e.matches('.big-seg') ? 54 : e.closest('.pc-open,.pc-sheet') ? 46 : 44; if (Math.abs(h - H) > 3) add('按钮不齐', name(e), `分段条高 ${h}（应该是 ${H}）`, e.textContent); }
+  // 答题：答案框、数字键全站一个样
+  for (const e of top.querySelectorAll('.ms-input,.tl-input,.nq-in')) { if (!vis(e)) continue; const c = getComputedStyle(e); const h = Math.round(e.getBoundingClientRect().height); if ((h !== 56 && h !== 50) || Math.round(parseFloat(c.fontSize)) !== 28 || Math.round(parseFloat(c.borderTopLeftRadius)) !== 14) add('输入框不齐', name(e), `答案框 高 ${h} 字 ${Math.round(parseFloat(c.fontSize))}（应该是 56 / 28，矮屏 50）`, e.textContent); }
+  { const ks = [...top.querySelectorAll('.ms-keys button,.tl-key,.nq-keys button')].filter(vis); const bad = ks.find((e) => { const h = Math.round(e.getBoundingClientRect().height); return h !== 54 && h !== 48; }); if (bad) add('输入框不齐', name(bad), `数字键高 ${Math.round(bad.getBoundingClientRect().height)}（应该是 54，矮屏 48）`, bad.textContent); }
+  // 字号：一页里用到几档（画在图上的艺术字也算，所以放得宽）
+  const sizes = new Map();
+  for (const e of seen) { if (!vis(e)) continue; const f = Math.round(parseFloat(getComputedStyle(e).fontSize) * 2) / 2; sizes.set(f, (sizes.get(f) || 0) + 1); }
+  if (sizes.size > MAXFS) add('字号太杂', name(top.querySelector('.page,.modal,.pc-sheet') || top), `${sizes.size} 档：${[...sizes.keys()].sort((a, b) => a - b).join(' ')}`, '');
+  // 给「全站盘点」用：每个输入框、每个大按钮长什么样
+  const inv = [];
+  for (const e of boxes) { const l = look(e); const c = getComputedStyle(e); inv.push(['框', name(e), `高${l.h} 圆角${l.rad} 边${l.bw} 字${l.fs} 边色${c.borderTopColor.replace(/\s/g, '')}`]); }
+  for (const b of top.querySelectorAll('.btn,.pc-btn')) { if (!vis(b)) continue; const c = getComputedStyle(b); const r = b.getBoundingClientRect(); inv.push(['钮', `.${(typeof b.className === 'string' ? b.className : '').trim().split(/\s+/).filter((x) => /^(btn|sun|ghost|red|link|small|mini|big|wide|pc-btn)$/.test(x)).join('.')}`, `高${Math.round(r.height)} 字${Math.round(parseFloat(c.fontSize))} 粗${c.fontWeight}`]); }
+  for (const b of top.querySelectorAll('.switch,.seg,.stepper,.pc-step,.chip,.pill,.tag')) { if (!vis(b)) continue; const c = getComputedStyle(b); const r = b.getBoundingClientRect(); inv.push(['件', `.${cls(b)}`, `高${Math.round(r.height)} 字${Math.round(parseFloat(c.fontSize))} 圆角${Math.round(parseFloat(c.borderTopLeftRadius))}`]); }
+  return { out, texts, btns, sizes: sizes.size, boxes: boxes.length, inv };
 }
 
 // 自检用的坏东西：每种一个
 const BROKEN = `const d=document.createElement('div');d.style.cssText='position:fixed;left:10px;top:100px;width:300px;height:300px;z-index:99;background:#fff';
-d.innerHTML='<button class="t-square" style="width:90px;height:44px;border:0;border-radius:0;background:#866">x</button><div class="modal" style="position:relative"><button class="m-x" style="top:60px;right:0">x</button><div class="t-head" style="display:flex;height:30px">x</div></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><p class="t-small" style="font-size:9px;color:#000">太小的字</p><p class="t-pale" style="font-size:14px;color:#ccc">太淡的字</p><button class="t-tap" style="width:20px;height:20px;padding:0;min-height:0"></button><div class="t-wood" style="width:90px;height:60px;border:9px solid;border-image:url(/sprites/ui/panel9.webp) 30"><div class="t-wood2" style="width:40px;height:30px;border:5px solid;border-image:url(/sprites/ui/panel9.webp) 30"></div></div><div class="t-wide" style="width:600px;height:9px"></div><style>.t-spill::after{content:"";position:absolute;inset:-5px}</style><div style="position:relative;width:80px;height:60px"><button class="t-spill" style="position:static;width:60px;height:50px">按</button></div><img src="/sprites/没有这张图.webp">';
+d.innerHTML='<button class="t-btn btn" style="height:50px;font-size:15px">奇怪的按钮</button><input class="t-box" style="height:30px;border-radius:3px;font-size:13px"><button class="t-square" style="width:90px;height:44px;border:0;border-radius:0;background:#866">x</button><div class="modal" style="position:relative"><button class="m-x" style="top:60px;right:0">x</button><div class="t-head" style="display:flex;height:30px">x</div></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><p class="t-small" style="font-size:9px;color:#000">太小的字</p><p class="t-pale" style="font-size:14px;color:#ccc">太淡的字</p><button class="t-tap" style="width:20px;height:20px;padding:0;min-height:0"></button><div class="t-wood" style="width:90px;height:60px;border:9px solid;border-image:url(/sprites/ui/panel9.webp) 30"><div class="t-wood2" style="width:40px;height:30px;border:5px solid;border-image:url(/sprites/ui/panel9.webp) 30"></div></div><div class="t-wide" style="width:600px;height:9px"></div><style>.t-spill::after{content:"";position:absolute;inset:-5px}</style><div style="position:relative;width:80px;height:60px"><button class="t-spill" style="position:static;width:60px;height:50px">按</button></div><img src="/sprites/没有这张图.webp">';
 document.body.querySelector('#view').append(d);setTimeout(()=>{throw new Error('自检报错')},0)`;
 
 // ---------- 起服务、起浏览器 ----------
@@ -422,6 +463,7 @@ window.tapT=(s)=>{const b=[...document.querySelectorAll('#view button')].find(x=
 // --size=853x867,768x1024：换成这几种屏幕看（平板、电脑窗口），截图名字前面带尺寸
 const size = args.find((a) => a.startsWith('--size='))?.slice(7);
 if (size) VIEWS.splice(0, VIEWS.length, ...size.split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { ...ALLV, key: s, w, h, split: size.includes(",") ? 1 : 3 }; }));
+const MAXFS = Number(process.env.MAXFS) || 12; /* 现在最多的一页 12 档，先卡住不许再多；目标是收到 9 */ const STATS = args.includes('--stats'); const stat = []; const inv = new Map();
 const found = new Map(); const total = { pages: 0, texts: 0, btns: 0 };
 const note = (view, page, x) => { const k = `${x.kind}|${x.sel}`; if (!found.has(k)) found.set(k, { ...x, n: 0, at: new Set() }); const f = found.get(k); f.n++; f.at.add(`${page}（${view}）`); };
 
@@ -457,7 +499,7 @@ async function run(v, pages) {
     await js(`Promise.race([Promise.all(document.getAnimations().filter((a)=>Number.isFinite(a.effect?.getComputedTiming().endTime)&&a.playState==='running').map((a)=>a.finished.catch(()=>0))).then(()=>1),new Promise((r)=>setTimeout(r,4000))])`);
     await js(`document.querySelectorAll('.confetti,.toast').forEach((x) => x.remove())`);
     if (SHOTS) { const s = await t.cmd('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); if (s.data) fs.writeFileSync(path.join(SHOTS, `${v.key}-${k}.jpg`), Buffer.from(s.data, 'base64')); }
-    const r = await js(`(${probe})(${v.tap || 44})`);
+    const r = await js(`(${probe})(${v.tap || 44}, ${MAXFS})`); if (r && STATS) { stat.push([r.sizes, `${v.key}-${k}`]); for (const [t, n, l] of r.inv) { const key = `${t} ${n} ｜ ${l}`; if (!inv.has(key)) inv.set(key, new Set()); inv.get(key).add(k); } }
     if (!r) { note(v.key, k, { kind: '报错', sel: `没量成：${last || '超时'}`, val: '', text: '' }); continue; }
     total.pages++; total.texts += r.texts; total.btns += r.btns;
     for (const x of r.out) note(v.key, k, x);
@@ -514,12 +556,13 @@ await Promise.all(jobs);
 
 // ---------- 结果 ----------
 if (SELF) {
-  const want = [['报错', '自检报错'], ['报错', '没有这张图'], ['字太小', 't-small'], ['字太淡', 't-pale'], ['难点中', 't-tap'], ['木框套', 't-wood2'], ['超出屏幕', 't-wide'], ['点击跑偏', 't-spill'], ['卡片挤', 't-paper'], ['没对齐', 't-head'], ['方按钮', 't-square']];
+  const want = [['报错', '自检报错'], ['报错', '没有这张图'], ['字太小', 't-small'], ['字太淡', 't-pale'], ['难点中', 't-tap'], ['木框套', 't-wood2'], ['超出屏幕', 't-wide'], ['点击跑偏', 't-spill'], ['卡片挤', 't-paper'], ['没对齐', 't-head'], ['方按钮', 't-square'], ['按钮不齐', 't-btn'], ['输入框不齐', 't-box']];
   const miss = want.filter(([k, n]) => ![...found.values()].some((x) => x.kind === k && x.sel.includes(n)));
   for (const [k, n] of want) console.log(`${miss.some((m) => m[1] === n) ? '✗ 没抓到' : '✓ 抓到了'} ${k}（${n}）`);
   stop(); await sleep(300); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); process.exit(miss.length ? 1 : 0);
 }
-const KINDS = ['报错', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮'];
+const KINDS = ['报错', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮', '输入框不齐', '按钮不齐', '字号太杂'];
+if (STATS) { console.log('—— 全站盘点：输入框、按钮、小零件各有几种样子 ——'); for (const [k, at] of [...inv].sort((a, b) => a[0].localeCompare(b[0], 'zh'))) console.log(`  ${k} × ${at.size} 页（${[...at].slice(0, 3).join(' ')}）`); stat.sort((a, b) => b[0] - a[0]); console.log('字号档数最多的 25 页：' + stat.slice(0, 25).map(([n, k]) => `${k} ${n}`).join('、')); const h = {}; for (const [n] of stat) h[n] = (h[n] || 0) + 1; console.log('档数分布：' + Object.entries(h).map(([k, n]) => `${k}档×${n}`).join(' ')); }
 const why = (x) => ALLOW.find(([k, s]) => k === x.kind && x.sel.includes(s));
 let fail = 0; let kept = 0;
 for (const kind of KINDS) {

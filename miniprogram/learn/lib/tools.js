@@ -15,7 +15,7 @@ const r1 = (n) => Math.round(n * 10) / 10;
 export const TOOL_TYPES = ['angle', 'clock', 'abacus', 'vertical', 'grid', 'build', 'listen'];
 
 // ---------- 共用小零件 ----------
-const goBtn = (on, label = '交答案') => `<button class="btn block tl-go" data-tlgo="1" ${on ? '' : 'disabled'}>${label}</button>`;
+const goBtn = (on, label = '交答案') => `<button class="btn big block sun tl-go" data-tlgo="1" ${on ? '' : 'disabled'}>${label}</button>`;
 // 调数字：显示一个数，下面一排 −10 −1 +1 +10
 const stepper = (v, unit, steps) => `<div class="tl-stepper"><div class="tl-val">${v}<small>${unit}</small></div>
   <div class="tl-steps">${steps.map((s) => `<button class="tl-step" data-tladd="${s}">${s > 0 ? '+' : '−'}${Math.abs(s)}</button>`).join('')}</div></div>`;

@@ -64,6 +64,9 @@ jobs:
       - run: npm ci --prefix scripts/mini-test
       - run: ./scripts/check.sh
 
+  # 界面检查 + 设计评审（12-28）：除了字、对比、点击范围，还查「同一种东西是不是一个样」——
+  # 按钮只许三种大小、输入框和答题的数字键全站一个样、一页里字号不许太杂（规矩见 docs/wiki/rule-ui.md）。
+  # 每一页的截图拼成一页网页传上来（下面「设计评审截图」），合并前由人或 AI 照 docs/wiki/rule-ui.md 最后那张清单看一遍
   ui:
     name: 界面检查
     needs: changes
@@ -76,7 +79,14 @@ jobs:
         with: { node-version: 22 }
       # 这里的字体照旧每次用 apt 装：浏览器挑字体还要看 apt 带的配置，换成缓存的字体文件怕量出来的字宽不一样
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
-      - run: CHROME="$(command -v google-chrome)" node scripts/check-ui.mjs
+      - run: CHROME="$(command -v google-chrome)" node scripts/check-ui.mjs --shots
+      - name: 设计评审截图（拼成一页，留 7 天）
+        if: always()
+        run: node scripts/design-sheet.mjs >> "$GITHUB_STEP_SUMMARY"
+      - name: 把设计评审截图传上来
+        if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: design-review, path: scripts/mini-test/out/ui/, retention-days: 7, if-no-files-found: ignore }
       # 离线缓存的自测（要浏览器，约 20 秒）：文件在才跑
       - name: 离线缓存
         run: if [ -f scripts/test-sw.mjs ]; then CHROME="$(command -v google-chrome)" node scripts/test-sw.mjs; fi
