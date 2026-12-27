@@ -6942,7 +6942,7 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .wh-form.v2 > .wh-label, .wh-form.v2 > .wh-picks, .wh-form.v2 > .wh-letter, .wh-form.v2 > .wh-send { margin-left: 14px; margin-right: 14px; }
 /* 「只是想说说」：单独一张，不是「做错了事」里的一种 */
 .wh-talk { display: flex; align-items: center; gap: 12px; position: relative; width: calc(100% - 28px); min-height: 64px; margin: 0 14px; padding: 10px 14px; border: 2px solid transparent; color: var(--ink); text-align: left; }
-.wh-talk > span { flex: 1; } .wh-talk b { display: block; font-size: 17px; } .wh-talk small { font-size: 13px; color: #74553a; } .wh-talk.sel { border-color: #e8735a; }
+.wh-tk { width: 44px; height: 44px; flex: none; } .wh-talk > span { flex: 1; } .wh-talk b { display: block; font-size: 17px; } .wh-talk small { font-size: 13px; color: #74553a; } .wh-talk.sel { border-color: #e8735a; }
 .wh-or { margin: 12px 14px 8px; font-size: 13px; font-weight: 700; color: #74553a; }
 .wh-head { position: relative; }
 .wh-head-bg { display: block; width: 100%; height: auto; }
@@ -11258,6 +11258,10 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 @media (max-height: 700px) and (orientation: portrait) { .sh-hall > .lb-c { height: 106px; min-height: 106px; } .sh-hall > .sh-wide { height: 112px; min-height: 112px; } .sh-hall > .sh-low { height: 98px; min-height: 98px; } }
 @media (min-width: 900px) and (orientation: landscape) { .sh-hall { grid-template-columns: 1fr 1fr 1fr 1fr; } .sh-hall > .lb-c, .sh-hall > .sh-wide, .sh-hall > .sh-low { height: 34vh; } .sh-hall > .sh-wide { grid-column: span 2; } .sh-hall > .sh-boss { grid-column: 1 / -1; height: 20vh; } }
 @media (min-width: 900px) and (orientation: landscape) { .sh-hall.sh-pap > .sh-w2 { grid-column: span 2; } }
+/* 试卷错题：猫头鹰在画的上半截，从顶上开始露，不切到眼睛。小程序不认 object-position，所以是把图放高 */
+.sh-hall > .sh-paper .lb-bg { height: 156%; }
+@media (min-width: 641px) and (orientation: portrait) { .sh-hall > .sh-paper .lb-bg { height: 240%; } }
+@media (min-width: 900px) and (orientation: landscape) { .sh-hall > .sh-paper .lb-bg { height: 130%; } }
 /* 试卷错题：一张卷子一张卡，圆点是一道道错题（空的没练、半满对过一天、绿的补上了） */
 .pp-kh { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: #74553a; text-align: center; } .pp-kl { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .pp-kid { display: flex; flex-direction: column; gap: 8px; } .pp-kt { font-size: 17px; } .pp-ks { font-size: 15px; } .pp-ks b { font-size: 20px; color: var(--green); } .pp-kid small { font-size: 13px; color: #74553a; }

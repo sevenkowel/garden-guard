@@ -148,7 +148,7 @@ function hallHtml() {
     <div class="cw-subjects">${sj('math', 'cw-sub') }${sj('eng', 'cw-sub')}${sj('chn', 'cw-sub sh-warm')}</div>
     ${p('sprint', 'sh-half', 'data-sprint="1"', '口算', m.sprintBest ? `最好 ${m.sprintBest} 题` : '60 秒能对几题')}
     ${p('wrong', 'sh-half', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
-    ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/learn_head_math', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
+    ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/hall_paper', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
     ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
     ${multi ? p('arena', 'sh-half sh-w2', 'data-arena="1"', '知识擂台', mine ? `这周答对 ${mine.correct}/${mine.total}` : '这周还没比') : ''}
     ${mb.open ? p('boss', 'sh-wide sh-low sh-boss', 'data-mboss="1"', '错题巨尸', mb.beaten ? '这周打倒啦' : `还剩 ${mb.left} 格血`) : ''}

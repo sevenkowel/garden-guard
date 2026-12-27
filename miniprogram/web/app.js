@@ -3327,7 +3327,7 @@ function confessFormHtml(v) {
     <div class="wh-head"><img class="wh-head-bg" src="${U}wh_say_head.webp" alt="" draggable="false">
       <div class="wh-head-txt"><b>悄悄告诉爸爸妈妈</b><span class="wh-brave"><img src="${U}wh_brave.webp" alt="" draggable="false"><span>自己说出来<br><b>不扣阳光</b></span></span></div></div>
     <div class="wh-label n"><em>1</em>想说什么？</div>
-    <button class="ui-card wh-talk ${v.key === TALK.key ? 'sel' : ''}" data-wk="${TALK.key}" aria-pressed="${v.key === TALK.key}">${uiIcon('heart', 34)}<span><b>${TALK.label}</b><small>难过了、受委屈了、有话想讲</small></span>${v.key === TALK.key ? `<img class="wh-seal" src="${U}wh_seal.webp" alt="" draggable="false">` : ''}</button>
+    <button class="ui-card wh-talk ${v.key === TALK.key ? 'sel' : ''}" data-wk="${TALK.key}" aria-pressed="${v.key === TALK.key}"><img class="wh-tk" src="${U}wh_talk.webp" width="44" height="44" alt="" draggable="false"><span><b>${TALK.label}</b><small>难过、委屈、有话想讲</small></span>${v.key === TALK.key ? `<img class="wh-seal" src="${U}wh_seal.webp" alt="" draggable="false">` : ''}</button>
     <div class="wh-or">做错了事，也可以自己说出来</div>
     <div class="wh-picks v2">${ZOMBIES.map((z) => `<button class="wh-pick v2 ${v.key === z.key ? 'sel' : ''}" data-wk="${z.key}"><img class="wh-pick-bg" src="${U}wh_note.webp" data-fill alt="" draggable="false">${zombieSvg(z.key, 52)}<span>${esc(z.label)}</span>${v.key === z.key ? `<img class="wh-seal" src="${U}wh_seal.webp" alt="" draggable="false">` : ''}</button>`).join('')}</div>
     <label class="wh-label n" for="wh-note"><em>2</em>写给爸爸妈妈 <span class="muted">（可以不写）</span></label>
