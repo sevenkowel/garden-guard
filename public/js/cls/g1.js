@@ -75,7 +75,7 @@ T('1b7', { q: '红黄黄，红黄黄。下一个是？', a: '红', b: '黄', pic
 // ---------- 英语（新起点）----------
 E('e1a1', { au: "Hello, I'm Tom.", a: '你好，我是汤姆', b: '再见，汤姆',
   c: [['Hello,', '见面打招呼，说 hello。'], ["I'm Tom.", 'I’m 就是「我是」。']], r: 'I’m 后面，说自己的名字。', m: '见到老师，说 Goodbye。', f: '见面说 Hello', n: '见面说 Goodbye',
-  do: { kind: 'pair', goal: '它们叫什么？连一连', en: 1, pairs: [['pen', '钢笔'], ['pencil', '铅笔'], ['ruler', '尺子'], ['bag', '书包']], help: '再听一遍，想想它是谁。', why: 'pencil 比 pen 长一点。' },
+  do: { kind: 'pair', goal: '它们叫什么？连一连', en: 1, pairs: [['pen', im('pen', 'b')], ['pencil', im('pencil', 'b')], ['ruler', im('ruler', 'b')], ['bag', im('bag', 'b')]], help: '再听一遍，想想它是谁。', why: 'pencil 比 pen 长一点。' },
   fr: 'This is my ___.', w: [['book', '这是我的书'], ['ruler', '这是我的尺子'], ['bag', '这是我的书包']], ask: '用英语说：你好，我是……' });
 E('e1a2', { au: 'Touch your nose.', a: '摸摸你的鼻子', b: '摸摸你的耳朵',
   c: [['Touch', '用手摸一摸。'], ['your nose.', 'nose 是鼻子。']], r: '换个词，就能摸别的地方。', m: '他说 eye，我摸了耳朵。', f: 'eye 是眼睛，ear 是耳朵', n: 'eye 就是耳朵',
@@ -104,21 +104,21 @@ E('e1a8', { q: '听一听，读的是哪个字母？', au: 'Q', a: 'Q q', b: 'P 
   p: [{ ...pick('大写 Q，小写是哪个？', 'q', 'p', 'o', 'Q 的小写是 q。'), voice: 'Q' }, { ...pick('X、Y，后面是谁？', 'Z', 'W', 'V', 'Z 是最后一个字母。'), voice: 'Z' }, { ...pick('sun 的第一个字母是？', 's', 'u', 'n', 'sun 从 s 开始。'), voice: 'sun' }], ask: '一起唱字母歌。最后一个是谁？' });
 E('e1b1', { au: "Where is my pen? It's on the desk.", a: '我的笔在书桌上', b: '我的笔在椅子上', pic: im('cls/room', 'w'),
   c: [['Where is my pen?', 'where 问「在哪里」。'], ["It's on the desk.", 'on 是「在……上面」。']], r: 'on 说的是在上面。', m: '笔在桌上，说 on the chair。', f: 'chair 是椅子，桌子是 desk', n: 'chair 就是书桌',
-  do: { kind: 'pair', goal: '教室里有什么？连一连', en: 1, pairs: [['door', '门'], ['window', '窗户'], ['desk', '书桌'], ['light', '灯']], help: '听一听，在教室里找一找。', why: '推门 door，开灯 light。' },
+  do: { kind: 'pair', goal: '教室里有什么？连一连', en: 1, pairs: [['door', im('door', 'b')], ['window', im('window', 'b')], ['desk', im('desk', 'b')], ['light', im('light', 'b')]], help: '听一听，在教室里找一找。', why: '推门 door，开灯 light。' },
   fr: "It's on the ___.", w: [['chair', '它在椅子上'], ['desk', '它在书桌上'], ['book', '它在书上']], ask: '藏一支笔，问：Where is my pen?' });
 E('e1b2', { au: 'The ball is under the bed.', a: '球在床底下', b: '球在床上面', c: [['The ball is', '先说「球在」。'], ['under the bed.', 'under 是「在下面」。']], r: 'on 在上面，under 在下面。', m: '球在床下，说 on the bed。', f: '下面要说 under', n: 'on 就是下面',
   do: { kind: 'sort', goal: '东西在上面，还是下面？', bins: ['on 上面', 'under 下面'], items: [['灯在桌子上', 0, '在上面，说 on。'], ['鞋在床底下', 1, '在下面，说 under。'], ['书在书桌上', 0, '在上面，说 on。'], ['猫在椅子下', 1, '在下面，说 under。']], help: '想一想，它在上还是下？', why: '上面 on，下面 under。' },
   fr: 'The ball is under the ___.', w: [['table', '球在桌子底下'], ['box', '球在盒子底下'], ['bed', '球在床底下']], ask: '把球放床下，用英语说它在哪。' });
-E('e1b3', { au: 'I have a kite.', a: '我有一个风筝', b: '我看见一个风筝', c: [['I have', '「我有」。'], ['a kite.', 'a 是「一个」。']], r: '说自己有什么，用 I have。', m: '我有小汽车，说 I like a car。', f: '「我有」是 I have', n: 'like 就是「有」',
+E('e1b3', { au: 'I have a kite.', a: '我有一个风筝', b: '我看见一个风筝', pic: im('kite', 'b'), c: [['I have', '「我有」。'], ['a kite.', 'a 是「一个」。']], r: '说自己有什么，用 I have。', m: '我有小汽车，说 I like a car。', f: '「我有」是 I have', n: 'like 就是「有」',
   do: { kind: 'sort', goal: '它们在哪里跑？分一分', en: 1, bins: ['天上', '地上', '水里'], items: [['plane', 0, 'plane 是飞机。'], ['car', 1, 'car 是小汽车。'], ['boat', 2, 'boat 是小船。'], ['kite', 0, 'kite 是风筝。'], ['bus', 1, 'bus 是公共汽车。']], help: '想想它是什么玩具。', why: '小船 boat 在水里走。' },
   fr: 'I have a ___.', w: [['car', '我有一辆小汽车'], ['robot', '我有一个机器人'], ['train', '我有一列火车']], ask: '拿个玩具说：I have a……' });
-E('e1b4', { au: 'I like noodles.', a: '我喜欢面条', b: '我喜欢米饭', c: [['I like', '「我喜欢」。'], ['noodles.', '面条好多根，后面有 s。']], r: '想说爱吃什么，用 I like。', m: 'rice 是面条。', f: 'rice 是米饭', n: 'rice 就是面条',
+E('e1b4', { au: 'I like noodles.', a: '我喜欢面条', b: '我喜欢米饭', c: [['I like', '「我喜欢」。'], ['noodles.', `${im('noodles')}面条好多根，后面有 s。`]], r: '想说爱吃什么，用 I like。', m: 'rice 是面条。', f: 'rice 是米饭', n: 'rice 就是面条',
   do: { kind: 'sort', goal: '哪些能吃？分一分', en: 1, bins: ['能吃的', '不能吃的'], items: [['rice', 0, 'rice 是米饭。'], ['egg', 0, 'egg 是鸡蛋。'], ['desk', 1, 'desk 是书桌。'], ['cake', 0, 'cake 是蛋糕。'], ['ruler', 1, 'ruler 是尺子。']], help: '想一想，它能放进嘴里吗？', why: '米饭、鸡蛋、蛋糕能吃。' },
   fr: 'I like ___.', w: [['rice', '我喜欢米饭'], ['bread', '我喜欢面包'], ['chicken', '我喜欢鸡肉']], ask: '吃饭时说说：I like……' });
-E('e1b5', { au: 'Can I have some milk?', a: '我可以喝点牛奶吗', b: '我不喜欢牛奶', c: [['Can I have', '有礼貌地问「可以吗」。'], ['some milk?', 'some 是「一些」。']], r: '想要东西，先问 Can I have。', m: '想喝水，就说 I’m hungry。', f: '渴了说 I’m thirsty', n: 'hungry 就是口渴',
+E('e1b5', { au: 'Can I have some milk?', a: '我可以喝点牛奶吗', b: '我不喜欢牛奶', pic: im('milk', 'b'), c: [['Can I have', '有礼貌地问「可以吗」。'], ['some milk?', 'some 是「一些」。']], r: '想要东西，先问 Can I have。', m: '想喝水，就说 I’m hungry。', f: '渴了说 I’m thirsty', n: 'hungry 就是口渴',
   do: { kind: 'sort', goal: '渴了还是饿了？选给它', en: 1, bins: ['喝的', '吃的'], items: [['water', 0, 'water 是水。'], ['bread', 1, 'bread 是面包。'], ['juice', 0, 'juice 是果汁。'], ['tea', 0, 'tea 是茶。'], ['noodles', 1, 'noodles 是面条。']], help: '它是喝的，还是吃的？', why: '水、果汁、茶都是喝的。' },
   fr: 'Can I have some ___?', w: [['water', '我可以喝点水吗'], ['juice', '我可以喝点果汁吗'], ['soup', '我可以喝点汤吗']], ask: '想喝水时，用英语问一问。' });
-E('e1b6', { au: 'Put on your coat.', a: '穿上你的外套', b: '脱下你的外套', c: [['Put on', '「穿上、戴上」。'], ['your coat.', 'coat 是外套。']], r: '穿衣戴帽，都用 put on。', m: '戴帽子，说 Put on your shoes。', f: '帽子是 hat', n: 'shoes 就是帽子',
+E('e1b6', { au: 'Put on your coat.', a: '穿上你的外套', b: '脱下你的外套', pic: im('coat', 'b'), c: [['Put on', '「穿上、戴上」。'], ['your coat.', 'coat 是外套。']], r: '穿衣戴帽，都用 put on。', m: '戴帽子，说 Put on your shoes。', f: '帽子是 hat', n: 'shoes 就是帽子',
   do: { kind: 'sort', goal: '穿在哪里？分一分', en: 1, bins: ['头上', '身上', '脚上'], items: [['hat', 0, 'hat 是帽子。'], ['coat', 1, 'coat 是外套。'], ['shoes', 2, 'shoes 是鞋子。'], ['socks', 2, 'socks 是袜子。'], ['shirt', 1, 'shirt 是衬衫。']], help: '想想早上怎么穿衣服。', why: '鞋和袜子，都是两只。' },
   fr: 'Put on your ___.', w: [['hat', '戴上你的帽子'], ['shoes', '穿上你的鞋子'], ['socks', '穿上你的袜子']], ask: '出门前说：Put on your shoes!' });
 E('e1b7', { q: '听一听，中间是哪个音？', au: 'bed', a: 'e，像 pen', b: 'a，像 cat', c: [['bed', '中间是 e，嘴巴小小的。'], ['bag', '中间是 a，嘴巴张大。']], r: 'a 嘴张大，e 嘴小一点。', m: 'pen 和 cat 中间一样。', f: 'pen 是 e，cat 是 a', n: '中间的音都一样',

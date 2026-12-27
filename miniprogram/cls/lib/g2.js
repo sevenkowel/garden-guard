@@ -75,10 +75,10 @@ E('e2a3', { au: 'She is kind.', a: '她很友好', b: '她很强壮', c: [['She 
   do: { kind: 'order', goal: '拼一拼：他是我的朋友', en: 'last', items: ['He', 'is', 'my', 'friend'], help: ['先说「他」。', '「是」怎么说？', '「我的」怎么说？', '最后说「朋友」。'], why: 'He is my friend. 说完整了。' },
   fr: 'She is ___.', w: [['happy', '她很高兴'], ['clever', '她很聪明'], ['funny', '她很有趣']], ask: '用英语夸夸你的好朋友。' });
 E('e2a4', { au: "Let's go to the park.", a: '我们去公园吧', b: '我们去商店吧', c: [["Let's go", '「我们去……吧」。'], ['to the park.', 'park 是公园。']], r: '约人出去，说 Let’s go to。', m: '想借书，去 the hospital。', f: '借书去图书馆 library', n: 'hospital 有很多书',
-  do: { kind: 'pair', goal: '要做这件事，该去哪？', en: 1, pairs: [['zoo', '看大象'], ['library', '借书看'], ['cinema', '看电影'], ['hospital', '看医生']], help: '听一听，想想那里有什么。', why: '看书 library，看病 hospital。' },
+  do: { kind: 'pair', goal: '这些地方叫什么？连一连', en: 1, pairs: [['zoo', im('zoo', 'b')], ['library', im('library', 'b')], ['cinema', im('cinema', 'b')], ['hospital', im('hospital', 'b')]], help: '听一听，看看哪张图像它。', why: '看书 library，看病 hospital。' },
   fr: "Let's go to the ___.", w: [['zoo', '我们去动物园吧'], ['shop', '我们去商店吧'], ['cinema', '我们去电影院吧']], ask: '周末想去哪？说 Let’s go to……' });
 E('e2a5', { au: "It's sunny today.", a: '今天是晴天', b: '今天下雨', c: [["It's sunny", 'sun 是太阳，sunny 是晴。'], ['today.', 'today 是今天。']], r: 'sunny、rainy，都以 y 结尾。', m: '下雨天，说 It’s sunny。', f: '下雨是 rainy', n: '有太阳才是 rainy',
-  do: { kind: 'pair', goal: '小播报员，连一连', en: 1, pairs: [['sunny', '戴太阳帽'], ['rainy', '打雨伞'], ['windy', '放风筝'], ['snowy', '堆雪人']], help: '想想那天外面怎么样。', why: 'rain 加 y 是 rainy。sunny 有两个 n。' },
+  do: { kind: 'pair', goal: '小播报员，连一连', en: 1, pairs: [['sunny', im('sunny', 'b')], ['rainy', im('rainy', 'b')], ['windy', im('windy', 'b')], ['snowy', im('snowy', 'b')]], help: '想想那天外面怎么样。', why: 'rain 加 y 是 rainy。sunny 有两个 n。' },
   fr: "Is it ___?", w: [['rainy', '在下雨吗'], ['windy', '有风吗'], ['cloudy', '是多云吗']], ask: '看看窗外：It’s…… today.' });
 E('e2a6', { au: "It's cold in winter.", a: '冬天很冷', b: '夏天很热', c: [["It's cold", 'cold 是冷，hot 是热。'], ['in winter.', 'winter 是冬天，前面用 in。']], r: '在哪个季节，用 in。', m: '夏天，说 in winter。', f: '夏天是 summer', n: 'winter 就是夏天',
   do: { kind: 'order', goal: '从春天开始，排四季', en: 1, items: ['spring', 'summer', 'autumn', 'winter'], help: ['花开了，是谁？', '最热的是谁？', '叶子黄了，是谁？', '下雪的是谁？'], why: '春夏秋冬，转一圈。' },
@@ -99,7 +99,7 @@ E('e2b5', { au: "How old are you? I'm eight.", a: '你几岁？我八岁', b: '�
   do: { kind: 'order', goal: '办生日会，按先后点', long: true, items: ['Happy birthday!', 'How old are you?', "I'm eight.", 'Have some cake.'], help: ['先说生日快乐。', '再问几岁。', '回答几岁。', '最后吃蛋糕。'], why: '祝福、问几岁、回答、吃蛋糕。' },
   p: [{ ...pick('「礼物」是哪个词？', 'gift', 'card', 'party', 'gift 是礼物。'), voice: 'gift' }, { ...pick('蛋糕上点着什么？', 'candle', 'balloon', 'card', 'candle 是蜡烛。'), voice: 'candle' }, { ...pick('我七岁。I’m ___.', 'seven', 'six', 'nine', 'seven 是 7。'), voice: 'seven' }], ask: '问问爸妈：How old are you?' });
 E('e2b6', { au: 'How many sheep? Ten.', a: '有几只羊？十只', b: '有几头牛？十头', c: [['How many sheep?', 'how many 问「有几个」。'], ['Ten.', '回答数字就行。']], r: 'sheep 不加 s，cows 要加 s。', m: '三只羊是 three sheeps。', f: '羊不用加 s', n: '三只以上都要加 s',
-  do: { kind: 'pair', goal: '农场点名，连一连', en: 1, pairs: [['cow', '产牛奶'], ['hen', '下鸡蛋'], ['sheep', '长羊毛'], ['horse', '跑得快']], help: '听名字，想想它的本领。', why: 'cow 奶牛，hen 母鸡。' },
+  do: { kind: 'pair', goal: '农场点名，连一连', en: 1, pairs: [['cow', im('cow', 'b')], ['hen', im('hen', 'b')], ['sheep', im('sheep', 'b')], ['horse', im('horse', 'b')]], help: '听名字，找找它的样子。', why: 'cow 奶牛，hen 母鸡。' },
   fr: 'Look at the ___.', w: [['horse', '看那匹马'], ['cow', '看那头奶牛'], ['hen', '看那只母鸡']], ask: '学一种动物叫，让爸妈猜 cow、hen。' });
 E('e2a7', { q: '听一听，cake 里的 a 怎么读？', au: 'cake', a: '读它的名字 A', b: '像 cat 的 a', c: [['cake', 'e 不出声，a 读名字。'], ['cat', '后面没有 e，a 短短的。']], r: '词尾 e 不出声，前面读名字。', m: 'kite 要把 e 读出来。', f: 'e 不出声，让 i 读名字', n: '每个字母都要读出来',
   do: { kind: 'sort', goal: '有没有魔法 e？分一分', en: 1, bins: ['有魔法 e', '没有'], items: [['cake', 0, '词尾有 e。'], ['cat', 1, '词尾没有 e。'], ['bike', 0, '词尾有 e。'], ['pig', 1, '词尾没有 e。'], ['nose', 0, '词尾有 e。'], ['dog', 1, '词尾没有 e。']], help: '看看最后一个字母。', why: '有 e，前面就读名字。' },

@@ -12092,7 +12092,7 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 .cw-read img { display: block; width: 40px; height: 40px; }
 .cl .cl-dr .cw-read { display: inline-flex; align-items: center; justify-content: center; border-radius: 16px; background: #fff; color: #644525; font-weight: 800; font-size: 16px; min-height: 44px; margin: 0 0 9px; border: 1px solid #dfc595; }
 @media (max-height: 705px) {
-  .cw-scene { height: 18vh; margin: 10px auto; }
+  .cw-scene { height: 24vh; margin: 10px auto; }
   .cw-chat { margin: 10px 0 4px; }
   .cw-chat span { font-size: 16px; padding: 10px; }
   .cl .cl-keys { margin-bottom: 8px; }

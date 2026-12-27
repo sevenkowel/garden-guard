@@ -9,7 +9,7 @@ import { confetti } from '../fx.js';
 import { podiumHtml } from '../podium.js';
 import { withLoad } from '../loading.js';
 import { progressOf } from '../class-progress.js';
-import { LESSONS, CURIO, lessonsOf, lessonById } from '../lessons.js';
+import { LESSONS, CURIO, lessonsOf, lessonById, thumb } from '../lessons.js';
 import { playVoice } from '../platform.js';
 
 import { fallbackQuiz, studyPos, learnedUnits, loadLearn, kidGrade, runQuiz, mixSet, canZh, zhSay, SAY_IMG, coverOf, coverHtml, owl } from '../study.js';
@@ -114,14 +114,14 @@ function learningGarden(after) {
       check ? '换题' + t[check] : '', recall ? '隔天' + t[recall] : '', u?.due ? '该复习了' : ''].filter(Boolean).join(' · ');
   };
   openPage('我的学习花园', () => `<div class="ms-book">学过 ${done.length} 节 · 点一下可以再学</div>
-    ${done.length ? done.map(l => `<button class="ms-guide ms-les" data-lesson="${l.id}"><img class="ms-les-pic" src="/sprites/${l.art}.webp" alt=""><span><b>${esc(l.name)}</b><small>${result(l)}</small></span></button>`).join('') : '<p class="cl-zh">学完一节互动课，这里就会记下你的进步。</p>'}
+    ${done.length ? done.map(l => `<button class="ms-guide ms-les" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="${thumb(l)}" alt=""><span><b>${esc(l.name)}</b><small>${result(l)}</small></span></button>`).join('') : '<p class="cl-zh">学完一节互动课，这里就会记下你的进步。</p>'}
     ${CURIO.map(l => (CURIO_SET[l.id] ? `<div class="ms-book">好奇屋 · ${CURIO_SET[l.id]}</div>` : '') + lessonRow(l)).join('')}`,
     (b, rd) => { if (b.dataset.lesson) { openLessonPage(b.dataset.lesson, () => { rd(); after?.(); }); return true; } return false; });
 }
 const lessonRow = l => {
   const step = progressOf(S.currentKid())[l.id];
   const done = lessonDone(l.id).length;
-  return `<button class="ms-guide ms-les ${done ? 'done' : ''}" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="/sprites/${l.art}.webp" alt="" draggable="false">
+  return `<button class="ms-guide ms-les ${done ? 'done' : ''}" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="${thumb(l)}" alt="" draggable="false">
       <span><small>小节课 · 约 ${l.mins} 分钟${step ? ' · 继续第 ' + (step.i + 1) + ' 步' : done ? ' · 学过了' : ''}</small><b>${esc(l.name)}</b><em>${esc(l.sub)} ›</em></span></button>`;
 };
 function hallHtml() {

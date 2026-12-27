@@ -65,6 +65,7 @@ const PAGES = {
   taskcat: `tabTo('tasks');await S(300);q('[data-tasksec=home]')`,
   study: `tabTo('study');await S(900)`,
   studygarden: `tabTo('study');await S(900);q('[data-garden]')`,
+  studycurio: `tabTo('study');await S(900);q('[data-garden]');await S(500);document.querySelector('.ms-les[data-lesson=spoon]').scrollIntoView({block:'start'});await S(400)`, // 好奇屋列表：小方图里主角有没有被裁掉
   studybars: `const L=await import('/js/study.js');const M=await import('/js/learn/math4.js');
     L.runQuiz([{type:'num',q:M.barsHtml([['二班',30],['一班',31],['三班',48]],'本')+'三班比二班多几本？',a:18}],{title:'条形统计图'});
     await S(450);const bars=[...document.querySelectorAll('.nq .mq-bar > i')].map(i=>i.getBoundingClientRect().width);
