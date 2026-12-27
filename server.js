@@ -7,6 +7,7 @@
 //   HOST        监听地址，云上配合 Caddy 用 127.0.0.1（默认 0.0.0.0）
 //   PORT        端口（默认 8787）
 //   DATA_DIR    数据目录（默认 ./data）
+//   REQUIRE_KEY 设成 1：没有 FAMILY_KEY 就不启动（云上用：配置文件被误改成空的，不会变成谁都能进）
 
 const http = require('http');
 const fs = require('fs');
@@ -19,6 +20,10 @@ const { pathToFileURL } = require('url');
 const PORT = Number(process.env.PORT) || 8787;
 const HOST = process.env.HOST || '0.0.0.0';
 const FAMILY_KEY = process.env.FAMILY_KEY || '';
+if (process.env.REQUIRE_KEY === '1' && !FAMILY_KEY) {
+  console.error('✗ 设了 REQUIRE_KEY=1，但没有 FAMILY_KEY（家庭密钥）：不启动。请检查 /etc/garden-guard.env');
+  process.exit(1);
+}
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
@@ -28,8 +33,10 @@ const CSV_FILE = path.join(DATA_DIR, '记录.csv');
 const IMG_DIR = path.join(DATA_DIR, 'images'); // 家长上传的皮肤图片（和数据放一起，一起备份）
 const MAX_IMAGE = 2 * 1024 * 1024;
 const KEEP_BACKUPS = 30;
-const PAPER = require('./paper-ai.js')({ dataDir: DATA_DIR, root: ROOT });
+const PAPER = require('./paper-ai.js')({ dataDir: DATA_DIR, root: ROOT, dayFile: path.join(DATA_DIR, 'paper-day.json') });
 const MAX_BODY = 5 * 1024 * 1024;
+const BACKUP_EVERY = 10 * 60_000; // 当天备份最多多久重写一次
+const fsp = fs.promises;
 
 fs.mkdirSync(BACKUP_DIR, { recursive: true });
 fs.mkdirSync(IMG_DIR, { recursive: true });
@@ -83,6 +90,18 @@ function writeFileAtomic(file, content) {
   }
   fs.renameSync(tmp, file);
 }
+// 同上，但写的时候不卡住别的请求（同步、对战轮询、图片都照常回）。临时文件另起名字，和上面那个不会撞
+async function writeFileAtomicAsync(file, content) {
+  const tmp = file + '.tmp-a';
+  const fh = await fsp.open(tmp, 'w');
+  try {
+    await fh.writeFile(content);
+    await fh.sync();
+  } finally {
+    await fh.close();
+  }
+  await fsp.rename(tmp, file);
+}
 
 function newestBackup() {
   const files = fs.readdirSync(BACKUP_DIR).filter((f) => f.endsWith('.json')).sort().reverse();
@@ -94,10 +113,21 @@ function newestBackup() {
   return null;
 }
 
+// 读硬盘上的整份数据。只有「内容坏了」（解析不出来）才走恢复；
+// 读不了（没权限、硬盘出错、打开的文件太多）直接报错：文件多半是好的，不能把它改名、更不能当成空数据
 function readState() {
-  if (!fs.existsSync(STATE_FILE)) return M.emptyState();
+  let text;
   try {
-    return JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+    text = fs.readFileSync(STATE_FILE, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return { state: M.emptyState(), onDisk: false };
+    throw err;
+  }
+  try {
+    const state = JSON.parse(text);
+    if (!state || typeof state !== 'object' || Array.isArray(state)) throw new Error('不是一份数据');
+    if (!Array.isArray(state.events)) state.events = [];
+    return { state, onDisk: true };
   } catch (err) {
     // 文件坏了：留一份现场，然后从最新的备份恢复，绝不当成空数据
     const broken = `${STATE_FILE}.corrupt-${Date.now()}`;
@@ -106,18 +136,110 @@ function readState() {
     console.warn(`⚠️ state.json 损坏（${err.message}），已另存为 ${path.basename(broken)}，${b ? `从备份 ${b.file} 恢复` : '没有可用备份'}`);
     // 从备份恢复：换一个批次号，客户端会把本机的记录整份重传一遍（备份之后记的不会丢）
     if (b) b.state.epoch = newEpoch();
-    return b ? b.state : M.emptyState();
+    return { state: b ? b.state : M.emptyState(), onDisk: false, recovered: !!b };
   }
 }
 function newEpoch() { return crypto.randomBytes(6).toString('hex'); }
 
-function backup(state) {
-  // 每天一份，同一天内覆盖为最新
-  writeFileAtomic(path.join(BACKUP_DIR, `${today()}.json`), JSON.stringify(state, null, 2));
+// ---------- 整份数据放在内存里（2026-12-27） ----------
+// 以前每次同步都把 state.json 整个读一遍、解析一遍，有变化再写三份（数据、带缩进的备份、CSV），每份都卡住别的请求。
+// 现在：这个程序是唯一写 state.json 的，所以启动时读一次，之后都用内存里的 STATE。
+// 写盘的规矩（孩子的真实数据，宁可慢不能丢）：
+//   · 先写到硬盘（fsync + 改名）成功了，才回「同步成功」。没有「回了成功、其实还没写」的时间窗，程序这时崩了也不丢。
+//   · 写的时候不卡住别的请求；写的过程中又来的同步排在后面，合成一次写（不会一个同步写一遍）。
+//   · 写失败：这些同步都回 500，客户端下次会再传；内存里的先留着，下次有同步时再写。
+//   · 收到停止信号（发布时的重启、关窗口）：内存里有还没写到硬盘的，立刻写完再退。
+// ⚠️ 服务开着的时候不要用别的工具直接改 state.json：这里不会重新读，下一次写盘会把改动盖掉。要改就先停服务。
+let STATE = null; // 内存里的整份数据
+let stateOnDisk = false; // 硬盘上有没有一份好的 state.json（没有、或者刚从备份恢复：下次同步一定写）
+let memVer = 0; let diskVer = 0; // 内存里改到第几版 / 硬盘上是第几版
+let saving = null; let queued = null; // 正在写的那一次 / 排着的下一次
+let saveFailed = false; // 上一次写盘没成（硬盘满了之类）：下次同步哪怕没变化也再写一次
+function getState() {
+  if (!STATE) {
+    const r = readState();
+    // 刚从备份恢复的：马上写回硬盘（不等下一次同步；不然这时重启，硬盘上没有 state.json，会当成空数据）
+    if (r.recovered) { try { writeFileAtomic(STATE_FILE, JSON.stringify(r.state)); r.onDisk = true; } catch (err) { console.warn('⚠️ 恢复的数据没写回硬盘：', err.message); } }
+    STATE = r.state; stateOnDisk = r.onDisk;
+  }
+  return STATE;
+}
+async function writeOnce() {
+  const v = memVer; const state = STATE;
+  try { await writeFileAtomicAsync(STATE_FILE, JSON.stringify(state)); } catch (err) { saveFailed = true; throw err; }
+  diskVer = v; stateOnDisk = true; saveFailed = false;
+  // 备份和 CSV 失败（比如 CSV 正被 Excel 打开）不能影响同步
+  try { await backupMaybe(state, v); } catch (err) { console.warn('⚠️ 备份失败：', err.message); }
+  // CSV 只在家里电脑上（没设家庭密钥）写到硬盘，方便直接用 Excel 打开；云上要看就点「导出」，/api/csv 是现算的
+  if (!FAMILY_KEY) { try { await writeFileAtomicAsync(CSV_FILE, buildCsv(state)); } catch (err) { console.warn('⚠️ CSV 没更新（是不是正在用 Excel 打开？）：', err.code || err.message); } }
+}
+// 把内存里的数据写到硬盘；返回的 Promise 在「包含了调用这一刻的数据」的那次写完成后才结束
+function saveState() {
+  const run = () => { saving = writeOnce().finally(() => { saving = null; }); return saving; };
+  if (!saving) return run();
+  if (!queued) queued = saving.catch(() => {}).then(() => { queued = null; return run(); });
+  return queued;
+}
+
+// 当天的备份：每天第一次有变化时写，之后最多 10 分钟重写一次（以前每次同步都重写，还带缩进）；到点了还有没备份的会自己补上
+let backupDay = ''; let backupAt = 0; let backupTimer = null; let backupVer = -1;
+async function backupMaybe(state, v) {
+  const now = Date.now();
+  if (backupDay !== today() || now - backupAt >= BACKUP_EVERY) return backupNow(state, v, false);
+  if (!backupTimer) {
+    backupTimer = setTimeout(() => {
+      backupTimer = null;
+      if (STATE && backupVer !== memVer) backupNow(STATE, memVer, false).catch((err) => console.warn('⚠️ 备份失败：', err.message));
+    }, BACKUP_EVERY - (now - backupAt));
+    backupTimer.unref();
+  }
+}
+// v：这份数据是内存里的第几版（用来判断退出前要不要再补一份）
+async function backupNow(state, v, sync) {
+  const file = path.join(BACKUP_DIR, `${today()}.json`);
+  // 先记下时间：写的过程中又来的同步不会再触发一次
+  backupDay = today(); backupAt = Date.now();
+  if (sync) writeFileAtomic(file, JSON.stringify(state)); else await writeFileAtomicAsync(file, JSON.stringify(state));
+  backupVer = v;
   const files = fs.readdirSync(BACKUP_DIR).filter((f) => f.endsWith('.json')).sort();
   for (const f of files.slice(0, Math.max(0, files.length - KEEP_BACKUPS))) {
     fs.unlinkSync(path.join(BACKUP_DIR, f));
   }
+}
+// 要退出了：内存里有没写到硬盘的，马上写完（同步写，写完才退）；当天备份也补成最新的
+function flushOnExit() {
+  if (!STATE) return;
+  try {
+    if (memVer !== diskVer) { writeFileAtomic(STATE_FILE, JSON.stringify(STATE)); diskVer = memVer; stateOnDisk = true; saveFailed = false; }
+    if (stateOnDisk && backupVer !== memVer && backupVer !== -1) backupNow(STATE, memVer, true).catch((err) => console.error('⚠️ 退出前备份失败：', err.message)); // sync=true 时里面没有等待，这一行走完就已经写好了
+  } catch (err) { console.error('⚠️ 退出前写盘失败：', err.message); }
+}
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => { flushOnExit(); process.exit(0); });
+process.on('beforeExit', flushOnExit);
+
+// ---------- 同步进来的数据先过一遍（2026-12-27） ----------
+// 设备自己报的时间不能全信：平板的时间被调到 2030 年，它改过的设置（家长密码、兑换比例）以后在别的设备上怎么改都改不回来。
+// 设置 / 档案的时间最多比服务器快 5 分钟，记录最多快 1 天，超了就压回上限。记录不丢（孩子的打卡不能因为平板时间错了就没了），「哪一天」也不动
+const CLOCK_SLACK = 5 * 60_000; const EVENT_SLACK = 864e5;
+function clampTimes(incoming, now) {
+  const top = now + CLOCK_SLACK;
+  const fix = (o) => {
+    if (!o || typeof o !== 'object') return;
+    if (Number.isFinite(o.updatedAt) && o.updatedAt > top) o.updatedAt = top;
+    if (o._at && typeof o._at === 'object') for (const k of Object.keys(o._at)) if (Number.isFinite(o._at[k]) && o._at[k] > top) o._at[k] = top;
+  };
+  fix(incoming.settings); fix(incoming.profile);
+  if (incoming.kids && typeof incoming.kids === 'object') for (const k of Object.values(incoming.kids)) fix(k);
+  const evTop = now + EVENT_SLACK;
+  for (const e of incoming.events) if (e.ts > evTop) e.ts = evTop;
+}
+// 记录的形状不对就不收：不是对象、没有编号、时间不是数字、没有类型、单条太大。已经存着的老记录不动。
+// 单条上限 8KB；几种本来就大的单独放宽（按 store.js 里各自的字数上限估的）：
+//   paper 试卷错题：最多 25 道 × 7 题，算下来最多 150KB 左右；lesson 课堂（带 5 道错题原文）、dg_run 地下城（带装备）、chess 棋局（带棋盘）
+const EVENT_MAX = 8 * 1024; const EVENT_MAX_BY_TYPE = { paper: 256 * 1024, lesson: 64 * 1024, dg_run: 64 * 1024, chess: 64 * 1024 };
+function goodEvent(e) {
+  return M.validEvent(e) && !Array.isArray(e) && e.id.length <= 64 && e.type.length > 0 && e.type.length <= 32
+    && Buffer.byteLength(JSON.stringify(e)) <= (EVENT_MAX_BY_TYPE[e.type] || EVENT_MAX);
 }
 
 const TYPE_NAME = {
@@ -160,25 +282,47 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
 };
 
+// 内容安全策略（2026-12-27）：只有网页（HTML）带。先用「只报告」的头（Report-Only）：不合规矩的浏览器只在控制台里记一笔，不拦，
+// 观察一阵没有误报再把头的名字改成 Content-Security-Policy 转正。
+// 和实际对过：index.html 没有写在页面里的脚本；动作识别（learn/cam.js）的脚本、wasm、模型都从自己的 /vendor/mediapipe/ 拿，
+// wasm 要 'wasm-unsafe-eval'；页面里有 <style> 和 style="…"，所以样式要 'unsafe-inline'；图片预览、录音用 blob: / data:
+// 输密钥的页面、缓存检查页各有一段写在页面里的脚本：按那段脚本内容的指纹单独放行（htmlCsp），不用放开 'unsafe-inline'
+const csp = (script = '') => `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'${script}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`;
+const CSP_HEADER = 'Content-Security-Policy-Report-Only';
+const CSP = csp();
+const cspMemo = new Map();
+function htmlCsp(html) {
+  let v = cspMemo.get(html);
+  if (!v) {
+    v = csp([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => ` 'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`).join(''));
+    if (cspMemo.size > 20) cspMemo.clear();
+    cspMemo.set(html, v);
+  }
+  return v;
+}
+
 function send(res, status, body, type = 'application/json; charset=utf-8', extra = {}) {
+  if (type.startsWith('text/html') && !extra[CSP_HEADER]) extra = { ...extra, [CSP_HEADER]: typeof body === 'string' ? htmlCsp(body) : CSP };
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...SECURITY_HEADERS, ...extra });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
+// 超过上限：马上报「数据太大」，剩下的收了就扔（这样对方能看到 413，而不是连接突然断掉）；再多出 8MB 还在传就直接断开
 function readBody(req, { raw = false, limit = MAX_BODY } = {}) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
+    let over = false;
     req.on('data', (c) => {
       size += c.length;
       if (size > limit) {
-        reject(new Error('数据太大'));
-        req.destroy();
+        if (!over) { over = true; chunks.length = 0; reject(new Error('数据太大')); }
+        if (size > limit + 8 * 1024 * 1024) req.destroy();
         return;
       }
       chunks.push(c);
     });
-    req.on('end', () => resolve(raw ? Buffer.concat(chunks) : Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => { if (!over) resolve(raw ? Buffer.concat(chunks) : Buffer.concat(chunks).toString('utf8')); });
     req.on('error', reject);
   });
 }
@@ -274,27 +418,43 @@ function clientIp(req) {
 // 以前每个被拒的请求都算一次：手机上存着旧密钥 / 还没输密钥时，后台每 5 秒问一次「有没有人邀请一起打」、下载皮肤图，
 // 不到一分钟就把全家（同一个 WiFi 出口 IP）锁住，家长再输对的密钥也只看到「错太多次」。
 // 现在：没带密钥的请求不算猜；同一个错密钥重复发也只算一次。
+// 2026-12-27：先看密钥 / 通行证对不对，对的直接放行，再看这个地址是不是被锁着。
+// 以前先看锁：手机流量是很多人共用一个出口地址，陌生人输错 10 次，这个地址下自己家的设备带着对的密钥也被挡 15 分钟。
 function checkKey(req) {
   if (!KEY_DIGEST) return null;
   const ip = clientIp(req);
   const now = Date.now();
-  const rec = failures.get(ip) || { n: 0, until: 0, tried: new Set() };
-  if (rec.until > now) return 429;
   const given = req.headers['x-family-key'];
   const d = given ? digest(given) : null;
   if ((d && crypto.timingSafeEqual(d, KEY_DIGEST)) || (!given && hasSession(req))) {
     failures.delete(ip);
     return null;
   }
+  const rec = failures.get(ip) || { n: 0, until: 0, tried: new Set(), at: now };
+  if (rec.until > now) return 429;
   if (!d) return 401;
   const h = d.toString('hex');
   if (!rec.tried.has(h)) {
-    rec.tried.add(h); rec.n++;
+    rec.tried.add(h); rec.n++; rec.at = now;
     if (rec.n >= 10) { rec.n = 0; rec.tried = new Set(); rec.until = now + 15 * 60_000; }
     failures.set(ip, rec);
   }
   return 401;
 }
+// 缓存检查页的上报（不用密钥）：同一个地址一分钟最多 5 次，不然可以拿来刷日志
+const fixHits = new Map(); // ip -> { n, at: 这一分钟从什么时候算起 }
+function fixAllowed(ip) {
+  const now = Date.now();
+  let rec = fixHits.get(ip);
+  if (!rec || now - rec.at >= 60_000) { rec = { n: 0, at: now }; fixHits.set(ip, rec); }
+  return ++rec.n <= 5;
+}
+// 每小时清一次过期的记录（以前只加不删，被人扫一遍地址就一直占着内存）：锁已经到期、而且一小时内没再输错的删掉
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, rec] of failures) if (rec.until <= now && now - (rec.at || 0) > 3600_000) failures.delete(ip);
+  for (const [ip, rec] of fixHits) if (now - rec.at >= 60_000) fixHits.delete(ip);
+}, 3600_000).unref();
 
 // ---------- 兄弟合作对战：房间放在内存里，两边每秒问一次（不用长连接，小程序也不用配 socket 域名） ----------
 // 一个房间两个孩子（发起的 host、被邀请的 guest）：共用家的心和 Boss 血量；送卡放在 log 里给对方取
@@ -414,7 +574,7 @@ async function handle(req, res) {
   if (url.pathname === '/api/login' && req.method === 'POST') {
     if (!KEY_DIGEST) return send(res, 200, { ok: true });
     let key = '';
-    try { key = String(JSON.parse(await readBody(req)).key || ''); } catch { /* 当成空密钥 */ }
+    try { key = String(JSON.parse(await readBody(req, { limit: 1024 })).key || ''); } catch { /* 太大（超过 1KB）或者不是 JSON：当成空密钥 */ }
     req.headers['x-family-key'] = key || '-';
     const bad = checkKey(req);
     if (bad) return send(res, bad, { ok: false });
@@ -425,6 +585,7 @@ async function handle(req, res) {
   // 微信等浏览器卡在旧版本时，打开 https://域名/api/fix 看原因，点按钮清掉缓存
   if (url.pathname === '/api/fix') {
     if (req.method === 'POST') {
+      if (!fixAllowed(clientIp(req))) return send(res, 429, { ok: false });
       try { console.log('🩺 缓存诊断：', (await readBody(req, { limit: 4096 })).replace(/\s+/g, ' ').slice(0, 1500)); } catch { /* 忽略 */ }
       return send(res, 200, { ok: true });
     }
@@ -443,9 +604,11 @@ async function handle(req, res) {
     try {
       incoming = JSON.parse(await readBody(req));
     } catch (err) {
-      return send(res, 400, { ok: false, error: err.message });
+      return send(res, err.message === '数据太大' ? 413 : 400, { ok: false, error: err.message });
     }
-    const current = readState();
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) incoming = {};
+    // 从这里到「STATE = merged」中间没有等待，两个同步不会交叉
+    const current = getState();
     // 增量同步（2026-12-12 夜）：每条记录编一个递增的号 sq，state 里记 seq（编到几号）和 epoch（这一批号的批次）。
     // 第一次（老数据还没编号）全部按顺序编上；从备份恢复时 readState 会换 epoch，客户端发现批次变了就整份重传
     let seq = Number(current.seq) || 0;
@@ -456,27 +619,34 @@ async function handle(req, res) {
       current.events = (current.events || []).map((e) => ({ ...e, sq: ++seq }));
     }
     const known = new Set(current.events.map((e) => e.id));
+    // 进来的记录先过一遍形状，再把超前的时间压回来（见 goodEvent / clampTimes）。
+    // 服务器上已经有的（老客户端每次整份传）不用再查：合并时本来就以服务器存的那条为准
+    const sent = Array.isArray(incoming.events) ? incoming.events : [];
+    incoming.events = sent.filter((e) => (e && typeof e === 'object' && typeof e.id === 'string' && known.has(e.id)) || goodEvent(e));
+    const dropped = sent.length - incoming.events.length;
+    if (dropped) console.warn(`⚠️ 同步：有 ${dropped} 条记录形状不对，没收（一共传来 ${sent.length} 条）`);
+    clampTimes(incoming, Date.now());
     const merged = M.mergeState(current, incoming);
     // 新来的记录编号（客户端带来的 sq 不算数：可能是上一批的号）
     let added = 0;
     merged.events = merged.events.map((e) => (known.has(e.id) ? e : (added++, { ...e, sq: ++seq })));
     merged.seq = seq; merged.epoch = epoch;
-    // 只有数据真的变了才写盘
-    if (renumbered || added || !M.sameState(current, merged) || !fs.existsSync(STATE_FILE)) {
-      writeFileAtomic(STATE_FILE, JSON.stringify(merged));
-      // 备份和 CSV 失败（比如 CSV 正被 Excel 打开）不能影响同步
-      try { backup(merged); } catch (err) { console.warn('⚠️ 备份失败：', err.message); }
-      try { writeFileAtomic(CSV_FILE, buildCsv(merged)); } catch (err) { console.warn('⚠️ CSV 没更新（是不是正在用 Excel 打开？）：', err.code || err.message); }
+    // 只有数据真的变了才写盘；写到硬盘上了才往下走（回成功）。写失败会抛出去，回 500，客户端下次再传
+    if (renumbered || added || !M.sameState(current, merged) || !stateOnDisk) {
+      STATE = merged; memVer++;
+      await saveState();
+    } else if (saveFailed) {
+      await saveState(); // 上一次没写成：这次补上
     }
-    const headers = { 'X-Server-Time': String(Date.now()) };
+    const headers = { 'X-Server-Time': String(Date.now()), ...(dropped ? { 'X-Dropped': String(dropped) } : {}) };
     // 新客户端（incr）：只回 since 之后的记录（不含它刚传上来的），再回它传上来的记录各编了几号；批次不对、号超了就从头给
     if (incoming && incoming.incr === 1) {
       let since = Number(incoming.since) || 0;
       if (incoming.epoch !== epoch || since > seq || since < 0) since = 0;
-      const sentIds = new Set((Array.isArray(incoming.events) ? incoming.events : []).map((e) => e && e.id));
+      const sentIds = new Set(incoming.events.map((e) => e.id));
       const sqOf = new Map(merged.events.map((e) => [e.id, e.sq]));
       return send(res, 200, {
-        incr: 1, epoch, cursor: seq, total: merged.events.length,
+        incr: 1, epoch, cursor: seq, total: merged.events.length, dropped,
         version: merged.version, profile: merged.profile, kids: merged.kids, settings: merged.settings,
         events: merged.events.filter((e) => e.sq > since && !sentIds.has(e.id)),
         sqs: [...sentIds].filter((id) => sqOf.has(id)).map((id) => [id, sqOf.get(id)]),
@@ -487,7 +657,7 @@ async function handle(req, res) {
   }
 
   if (url.pathname === '/api/csv') {
-    return send(res, 200, buildCsv(readState()), 'text/csv; charset=utf-8', {
+    return send(res, 200, buildCsv(getState()), 'text/csv; charset=utf-8', {
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`花园记录-${today()}.csv`)}`,
     });
   }
@@ -588,7 +758,7 @@ async function handle(req, res) {
     const type = MIME[path.extname(file)] || 'application/octet-stream';
     const etag = `W/"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
     const cache = url.pathname.startsWith('/sprites/') && url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache';
-    const head = { 'Content-Type': type, 'Cache-Control': cache, ETag: etag, ...SECURITY_HEADERS };
+    const head = { 'Content-Type': type, 'Cache-Control': cache, ETag: etag, ...SECURITY_HEADERS, ...(type.startsWith('text/html') ? { [CSP_HEADER]: CSP } : {}) };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
     fs.readFile(file, (err, buf) => {
       if (err) return send(res, 404, 'not found', 'text/plain');
@@ -679,11 +849,17 @@ const server = http.createServer((req, res) => {
 
 loadMerge().then((mod) => {
   M = mod;
+  // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
+  try { getState(); } catch (err) { console.error('⚠️ 数据文件读不了：', err.message); }
   server.listen(PORT, HOST, () => {
-    const ips = Object.values(os.networkInterfaces())
-      .flat()
-      .filter((i) => i && i.family === 'IPv4' && !i.internal)
-      .map((i) => i.address);
+    // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
+    let ips = [];
+    try {
+      ips = Object.values(os.networkInterfaces())
+        .flat()
+        .filter((i) => i && i.family === 'IPv4' && !i.internal)
+        .map((i) => i.address);
+    } catch { /* 不列平板地址 */ }
     console.log('');
     console.log('🌱 小园丁习惯打卡 · 数据中心已启动');
     console.log('');
