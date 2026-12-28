@@ -24,12 +24,12 @@
 // 画在画布里的（对战战场、花园行动）量不到，还是要看截图。
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LESSONS, CURIO } from '../public/js/lessons.js';
 import { GUIDES } from '../public/js/learn/guides.js';
+import { freePort, openChrome, up } from './open-chrome.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -456,7 +456,6 @@ d.innerHTML='<button class="t-btn btn" style="height:50px;font-size:15px">奇怪
 document.body.querySelector('#view').append(d);setTimeout(()=>{throw new Error('自检报错')},0)`;
 
 // ---------- 起服务、起浏览器 ----------
-const freePort = () => new Promise((ok) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 function findChrome() {
   const dir = `${os.homedir()}/Library/Caches/ms-playwright`;
   const list = [process.env.CHROME];
@@ -467,13 +466,13 @@ function findChrome() {
 const chrome = findChrome();
 if (!chrome) { console.log('✗ 没找到浏览器：装 Chrome，或者用 CHROME=路径 指定'); process.exit(1); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-ui-'));
-const port = await freePort(); const cport = await freePort();
+const port = await freePort();
 const srv = spawn(process.execPath, ['server.js'], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, PORT: port, HOST: '127.0.0.1', DATA_DIR: path.join(tmp, 'data'), FAMILY_KEY: '' } });
-const br = spawn(chrome, ['--headless', `--remote-debugging-port=${cport}`, `--user-data-dir=${path.join(tmp, 'prof')}`, '--hide-scrollbars', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
-const stop = () => { srv.kill(); br.kill(); };
+let br = null; const stop = () => { srv.kill(); br?.kill(); };
 process.on('exit', stop); process.on('SIGINT', () => process.exit(1));
-const up = async (u) => { for (let i = 0; i < 100; i++) { try { await fetch(u); return true; } catch { await sleep(100); } } return false; };
-if (!(await up(`http://127.0.0.1:${port}/`)) || !(await up(`http://127.0.0.1:${cport}/json/version`))) { console.log('✗ 本机服务或浏览器没起来'); process.exit(1); }
+if (!(await up(`http://127.0.0.1:${port}/`))) { console.log('✗ 本机服务没起来'); process.exit(1); }
+const opened = await openChrome(chrome, tmp, { args: ['--hide-scrollbars'] }); if (!opened) { console.log('✗ 浏览器没起来（试了 3 次）：检查没跑，不是页面的问题'); process.exit(1); }
+br = opened.br; const { cport } = opened;
 
 function conn(url) {
   return new Promise((ok, no) => {
