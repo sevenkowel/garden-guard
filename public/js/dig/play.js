@@ -45,6 +45,17 @@ const TALL = 1.55, GATE = new Uint8Array(270); for (const g of GATES) for (let k
 const pier = (x, k) => k < 240 && x >= 0 && x < W && GATE[k]; // 大墙：多高都挡，跳不过去
 // 一格是不是实心的（x、y、k 都是整数）
 export function solid(x, y, k) { if (rim(x, k)) return true; if (vox.has(key(x, y, -k - 1))) return true; if (y < 0) return layerOf(k) !== 1 && y < hg(x, k); const c = COL[id(x, k)]; return !!c && (y < c.length || !!pier(x, k)); }
+// 镜头撞不撞得到：只算看得见的方块。地图边上、大墙顶上那些看不见的「空气墙」不算，不然镜头会莫名其妙凑过来
+const seenBlock = (x, y, k) => { if (vox.has(key(x, y, -k - 1))) return true; if (layerOf(k) !== 1 && y < hg(x, k)) return true; if (y < 0) return false; const c = at(x, k); return !!c && y < c.length; };
+// 从 a 往 b 看（[x, y, k]），走到几分之几会碰到方块、小树、大石头；1 是一路都空着。镜头当成一个 0.4 见方的小盒子，八个角都探一遍，不会蹭进方块里
+export function clearTo(a, b, r = 0.2) {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; let best = 1;
+  for (let i = 0; i < 8; i++) { const o = [a[0] + (i & 1 ? r : -r), a[1] + (i & 2 ? r : -r), a[2] + (i & 4 ? r : -r)], c = o.map(Math.floor), st = d.map(Math.sign), dt = d.map((v) => (v ? Math.abs(1 / v) : Infinity)), nx = o.map((v, j) => (d[j] > 0 ? (c[j] + 1 - v) * dt[j] : d[j] < 0 ? (v - c[j]) * dt[j] : Infinity));
+    for (let n = 0; n < 120; n++) { const j = nx[0] < nx[1] ? (nx[0] < nx[2] ? 0 : 2) : nx[1] < nx[2] ? 1 : 2, t = nx[j]; if (t >= best) break; c[j] += st[j]; nx[j] += dt[j]; if (seenBlock(c[0], c[1], c[2])) { best = t; break; } } }
+  const hitBox = (x, k, w, y0, y1) => { let t0 = 0, t1 = best; const lo = [x - w - r, y0 - r, k - w - r], hi = [x + w + r, y1 + r, k + w + r]; for (let j = 0; j < 3; j++) { if (!d[j]) { if (a[j] < lo[j] || a[j] > hi[j]) return; continue; } const p = (lo[j] - a[j]) / d[j], q = (hi[j] - a[j]) / d[j]; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); } if (t0 > 0 && t0 < t1) best = t0; };
+  if (a[2] < 240) { for (const t of trees) if (t.s > 0.3 && Math.abs(t.k - a[2]) < 24 && Math.abs(t.x - a[0]) < 24) { const s = t.s * 0.85; hitBox(t.x, t.k, s * 0.5, 0, s * 2); hitBox(t.x, t.k, s * 1.5, s * 2, s * 5); } for (const q of rocks) if (q.hp > 0 && Math.abs(q.k - a[2]) < 26) hitBox(q.x, q.k, 2.1, 0, 3.4); }
+  return best;
+}
 // 站在这里身子会不会碰到东西；y 是脚的高度
 export function body(x, y, k) {
   const y0 = Math.floor(y + 0.02), y1 = Math.floor(y + TALL); for (let a = -0.3; a < 0.4; a += 0.6) for (let b = -0.3; b < 0.4; b += 0.6) { const cx = Math.floor(x + a), ck = Math.floor(k + b); for (let c = y0; c <= y1; c++) if (solid(cx, c, ck)) return true; }

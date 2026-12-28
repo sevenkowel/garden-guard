@@ -305,6 +305,7 @@
   · 自测 `node scripts/mini-test/bg-man.mjs [boy|girl] [剑数盾数]`（约 20 秒：每个动作都出现过、没有乱跳，截图 `out/man/`）；单看一个动作：开着 8787 跑 `node public/_mock/主角动作/man-shot.mjs "act=run,fin&look=girl&wear=set_frost" 输出.jpg`。
 - 2026-12-26 青青世界（`public/js/dig/`，真 3D，小程序单独的分包 `dig`：共用的规则同步到 `miniprogram/dig/lib/`，界面网页版是 `web.js`、小程序是 `miniprogram/dig/game/`，**改界面两边都要改**）：
   · 镜头（用户要的）：右边一竖条三个按钮 拉近 / 拉远 / 锁住，两指捏、电脑滚轮和 `+ - L` 也行。`view.js` 的 `zoomTo`（`NEAR`～`FAR`）、`lockView`，跟着存档走。左下角是摇杆，第二根手指落在那里不算捏。
+  · 墙挡住镜头（12-28 用户定，照《我的世界》《迷你世界》）：**走路时方块永远实心，不许化掉、挖洞、变透明**（化掉的做法改过两次都被否了），镜头自己靠过来：`view.js` 的 `look` 里先抬高、再靠近，太近就不画小园丁；挡不挡得住由 `play.js` 的 `clearTo` 算，只认看得见的方块，空气墙不算。只有坐车、弹飞、小花圃里还是老办法。改了镜头跑 `node scripts/mini-test/dig-cam.mjs [--shots]`（约 15 秒，24 座地标各转一圈）。
   · 地图（用户嫌翻页、点「更多」才看得到海洋）：左边竖着五片——星际月球、天上、地上（大地 + 冰雪国）、海洋、地下，右边整页是那一片。分法在 `quest.js` 的 `WORLDS`，加新世界加一行，别再翻页。
   · 自测 `node scripts/mini-test/dig-view.mjs [--shots]`（约 12 秒，四种屏幕，假手指真的捏）、`dig-marks.mjs`（24 座地标真的走到，要先跑 `public/_mock/方块花园3D/build.py`）、`bg-dig.mjs`；小程序真实排版 `node scripts/mini-test/digmini.js`（先开 8788；画布会盖住截图，脚本截按钮和地图时把它挪开）。页面里的方法别起名叫 `view`，和小程序自带的撞名。
 - 2026-12-26 小游戏第二辑（方案 `docs/design/2026-12-26-小游戏第二辑方案.md`，8 个全部做完）：花园摩托 `moto`、极速赛车 `race`、登山越野车 `hill`、冰火兄弟 `duo`、挖洞淘金 `dig`、接水管 `pipe`、一路往上跳 `jump`、盖高楼 `high`
