@@ -41,15 +41,13 @@
   </block>
   <view wx:if="{{end}}" class="over" catchtouchstart="noop" catchtouchmove="noop" catchtouchend="noop"><view class="ov"><view class="o1">{{end.t}}</view><view class="o2">{{end.s}}</view><view class="ob"><view wx:if="{{end.no}}" class="off no" catchtouchstart="b0" catchtouchend="b1" data-f="stay">{{end.no}}</view><view class="off" catchtouchstart="b0" catchtouchend="b1" data-f="goHome">{{end.ok}}</view></view></view></view>
   <view wx:if="{{!ready}}" class="load">
-    <block wx:if="{{pic}}">
-      <image class="ld-bg" src="{{pic}}base/bg_landscape.webp" mode="aspectFill" />
-      <view class="ld-who"><image class="ld-st" src="{{pic}}ui/ob_stage.webp" mode="widthFix" /><image class="ld-pl" src="{{pic}}icons/eq_weapon_hammer.webp" mode="aspectFit" /></view>
-      <view class="ld-sign"><image class="ld-sb" src="{{pic}}base/ui_sign_big.webp" /><view class="ld-t">{{err ? '没有打开' : '青青世界'}}</view><view class="ld-s">{{err || tip}}</view></view>
-    </block>
-    <view wx:else class="ld-t2">{{err || '青青世界'}}</view>
-    <view wx:if="{{!err}}" class="ld-b"><view class="ld-i" style="width:{{p}}%"></view></view>
-    <view wx:else class="off" catchtouchstart="b0" catchtouchend="b1" data-f="goHome">回花园</view>
-    <view wx:if="{{old}}" class="old">{{old}}</view>
+    <view wx:if="{{pic}}" class="ld-art"><image class="ld-pic" src="{{pic}}lobby/dig.webp" mode="aspectFill" /><view class="ld-dim"></view></view>
+    <view class="ld-box">
+      <view class="ld-t">{{err ? '没有打开' : '青青世界'}}</view><view class="ld-s">{{err || tip}}</view>
+      <view wx:if="{{!err}}" class="ld-b"><view class="ld-i" style="width:{{p}}%"></view></view>
+      <view wx:else class="off" catchtouchstart="b0" catchtouchend="b1" data-f="goHome">回花园</view>
+      <view wx:if="{{old}}" class="old">{{old}}</view>
+    </view>
   </view>
 </view>
 <page-container show="{{guard}}" overlay="{{false}}" duration="{{0}}" custom-style="height:0;width:0;overflow:hidden;background:transparent" bindafterleave="held"></page-container>

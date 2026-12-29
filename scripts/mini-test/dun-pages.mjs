@@ -7,7 +7,7 @@ ws.onmessage = (e) => { const d = JSON.parse(e.data); if (d.id) cb[d.id]?.(d); e
 const S = (method, params = {}) => new Promise((r) => { cb[++id] = r; ws.send(JSON.stringify({ id, method, params })); }); const J = async (e) => { const r = await S('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) err(r.result.exceptionDetails.exception?.description); return r.result?.result?.value; };
 const LV = +process.env.LV || 34; const sizes = (process.env.SIZE || '844x390,667x375,1180x820').split(',').map((s) => s.split('x').map(Number));
 // 每一页怎么走到：[名字, 打开前后做什么]
-const PG = { town: "T.enter();T.h.x=600", town1: "T.enter();T.h.x=1300", town2: "T.enter();T.h.x=1980", town3: "T.enter();T.h.x=150", cls: "T.enter('cls')", gear: "T.enter('gear')", gearbag: "T.enter('gear');P.S.sel=m().bag.slice().sort((a,b)=>b.q-a.q)[0].uid", gearon: "T.enter('gear');P.S.sel=m().on.coat||m().on.weapon", stat: "T.enter('gear',{tab:'stat'})", skill: "T.enter('skill')", skill10: "cheatSk();T.enter('skill');P.S.k='s2'", skillp: "T.enter('skill');P.S.k='p8'", map: "T.enter('map')", mapz: "T.enter('map',{dun:'z1'})",
+const PG = { town: "T.enter();T.h.x=330", town1: "T.enter();T.h.x=1450", town2: "T.enter();T.h.x=2380", town3: "T.enter();T.h.x=3240", cls: "T.enter('cls')", gear: "T.enter('gear')", gearbag: "T.enter('gear');P.S.sel=m().bag.slice().sort((a,b)=>b.q-a.q)[0].uid", gearon: "T.enter('gear');P.S.sel=m().on.coat||m().on.weapon", stat: "T.enter('gear',{tab:'stat'})", skill: "T.enter('skill')", skill10: "cheatSk();T.enter('skill');P.S.k='s2'", skillp: "T.enter('skill');P.S.k='p8'", map: "T.enter('map')", mapz: "T.enter('map',{dun:'z1'})",
   smith: "T.enter('smith')", forge: "T.enter('smith',{tab:'forge'})", pass: "T.enter('smith',{tab:'pass'})", gem: "T.enter('gem');P.S.g=['red',1]", maker: "T.enter('maker')", lift: "T.enter('maker',{tab:'lift'})", break: "T.enter('maker',{tab:'break'})", witch: "T.enter('witch');P.S.cd='f_grunt'", shop: "T.enter('shop')", book: "T.enter('book')", foe: "T.enter('book',{tab:'foe'})", foeboss: "T.enter('book',{tab:'foe'});P.S.cd='f_tree'", quest: "T.enter('quest')", today: "T.enter('today')", ach: "T.enter('ach')", title: "T.enter('ach',{tab:'title'})", test: "T.enter('test')", result: "T.resultPage(win())", lose: "T.resultPage({...win(),win:false,loot:[],card:null,grade:{n:'C'},exp:80})", resultit: "T.resultPage(win());P.S.sel=win().loot[0].uid" };
 const list = process.argv[2] ? process.argv[2].split(',') : Object.keys(PG); await S('Runtime.enable'); await S('Page.enable'); await S('Network.enable'); await S('Network.setCacheDisabled', { cacheDisabled: true });
 for (const [W, H] of sizes) {
@@ -35,7 +35,7 @@ if (!process.argv[2] && sizes.some((z) => z[0] === 844)) {
   T.enter('ach');R(5);at(.89,.81);ck('领成就',!m().ach.some((q)=>q.ok&&!q.got));
   T.enter('map');R(5);at(.75,.845);ck('出发',say.some((q)=>q.startsWith('start')));
   T.enter();T.h.x=600;R(3);at(.665,.82);ck('镇上点装备',P.page==='gear');at(.04,.07);ck('返回镇上',!P.page);
-  T.h.x=520;R(40);const n=T.NPCS.find((q)=>q.k==='smith');tapAt(n.at-T.cam,225);R(30);ck('点人开铺子',P.page==='smith');return o})()`);
+  T.h.x=970;R(40);const n=T.NPCS.find((q)=>q.k==='smith');tapAt(n.at-T.cam,225);R(30);ck('点人开铺子',P.page==='smith');return o})()`);
   for (const t of r || ['✗ 没走完']) { if (t[0] === '✗') bad++; console.log(t); }
 }
 console.log(bad ? `✗ ${bad} 处报错` : `✓ ${out}`); ws.close(); br.kill(); await w(300); fs.rmSync(dir, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
