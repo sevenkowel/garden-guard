@@ -2,6 +2,7 @@
 //   node shot.mjs g1 [开始毫秒 结束毫秒 隔几毫秒]      → 排开存成 out/fist3/g1.jpg（ZOOM=1 只截人附近）
 //   VIDEO=1 node shot.mjs g1,gb,g2,gf,g3               → 录成 out/fist3/g1.mp4（30 帧）
 //   DUN=z3 换一处打（默认 f1）；gb 要用 DUN=z3，不然大王太弱，一碰就换阶段
+//   p1 跑起来脚后的花瓣光（跑、停、回头、慢走、斜着跑）、pf 跑着开烈焰焚步再烧完、pz 脚边有怪和地上红圈
 //   sk 技能页三招各一张（sk_cradle.jpg…）
 //   g1 地狱摇篮、gb 在大王身边放、g2 烈焰焚步、gf 学了「炎步」的地火、g3 极武霸皇踢
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; const w = (m) => new Promise((r) => setTimeout(r, m)); const list = (process.argv[2] || 'g1').split(','); const [T0 = 0, T1 = 3400, DT = 100] = process.argv.slice(3).map(Number); const VID = !!process.env.VIDEO; const CLOSE = !!process.env.CLOSE; /* 只录人附近，存成 <名字>c.mp4 */ const ZOOM = +process.env.ZOOM || 0;
@@ -21,6 +22,9 @@ await J(`(()=>{const d=__dun;window.R=(n)=>{for(let i=0;i<n;i++)d.st.render(1000
   gb:{boss:1,f:[],d:4700,at:[[150,()=>d.g.press('cradle')]]},
   g3:{f:[['grunt',150,0],['stump',215,-14],['grunt',255,12]],d:4400,at:[[150,()=>d.g.press('ult')]]},
   g2:{f:[['grunt',90,0],['grunt',-90,8]],d:11600,at:[[150,()=>d.g.press('s7')],[950,()=>KEY('d',1)],[2050,()=>{KEY('d',0);const h=d.g.h;l[0].x=h.x+95;l[0].y=h.y;l[0].z=0;l[0].st='move';l[0].act=''}],[2100,()=>d.g.press('s2')],[2330,()=>d.g.press('s2')],[2560,()=>d.g.press('s2')],[2790,()=>d.g.press('s2')],[3500,()=>{KEY('a',1)}],[3900,()=>KEY('a',0)],[4300,()=>d.g.press('s3')],[6000,()=>{const h=d.g.h;h.act='';h.z=0;l[0].x=h.x+h.face*84;l[0].y=h.y;l[0].z=0;l[0].st='move';l[0].act='';d.g.press('atk')}],[6150,()=>d.g.press('atk')],[6300,()=>d.g.press('atk')],[6480,()=>d.g.press('atk')],[7200,()=>{window.FAR=d.g.h.x>650?-1:1;d.g.h.rage=2.7}],[7300,()=>KEY(window.FAR<0?'a':'d',1)],[8500,()=>{KEY('a',0);KEY('d',0)}]]},
+  p1:{f:[],d:6000,at:[[200,()=>KEY('d',1)],[1500,()=>KEY('d',0)],[2100,()=>KEY('a',1)],[3000,()=>KEY('a',0)],[3400,()=>{const j=d.joy;j.id=9;j.dx=16;j.dy=0}],[4400,()=>{d.joy.id=null}],[4600,()=>{KEY('a',1);KEY('s',1)}],[5000,()=>{KEY('s',0);KEY('w',1)}],[5400,()=>{KEY('a',0);KEY('w',0)}]]},
+  pf:{f:[],d:6400,at:[[100,()=>KEY('d',1)],[1000,()=>d.g.press('s7')],[1700,()=>{KEY('d',0);KEY('a',1)}],[3000,()=>{KEY('a',0);KEY('d',1)}],[3500,()=>{d.g.h.rage=0.5}],[5200,()=>KEY('d',0)]]},
+  pz:{f:[['grunt',70,-26],['grunt',190,16],['stump',330,-8]],d:3400,at:[[100,()=>{for(const [x,y] of [[640,70],[760,40],[900,62]])d.g.zones.push({k:'circle',x,y,r:62,t:0,at:2.6,dmg:0})}],[200,()=>KEY('d',1)],[1500,()=>{KEY('d',0);KEY('a',1)}],[2700,()=>KEY('a',0)]]},
   gf:{pick:'a',f:[['grunt',150,0],['grunt',-120,6]],d:5200,at:[[150,()=>d.g.press('s7')],[950,()=>KEY('d',1)],[1700,()=>KEY('d',0)],[1750,()=>KEY('a',1)],[2600,()=>KEY('a',0)],[2650,()=>KEY('d',1)],[3400,()=>KEY('d',0)],[3450,()=>{window.PIN=1}],[4700,()=>{window.PIN=0}]]},
  };
  window.run=async(k,t0,t1,dt,cb)=>{const p=PLAY[k];window.FAR=0;window.WALK=0;window.KF=null;if(p.pick){for(let i=2;i<=10;i++)d.o.act({k:'sk',s:'s7',lv:i});d.o.act({k:'pick',s:'s7',p:p.pick})}if(p.boss)setBoss();else setup(p.f);let t=0,i=0,next=t0;for(const q of p.at)q[2]=0;d.st.keys.clear();while(t<=Math.min(t1,p.d)){for(const q of p.at)if(!q[2]&&t>=q[0]){q[2]=1;q[1]()}keep();R(1);t+=1000/60;if(t>=next){next+=dt;await cb(t,i++)}}d.st.keys.clear();return i}})()`);

@@ -382,6 +382,7 @@
   · **崩山裂地斩**（12-29 用户给录像，整招重做）：先裂地、溅一下，人蹲着停 0.3 秒，再一根根喷岩浆柱（先鼓红光 → 蹿高 → 碎成液滴），地缝慢慢变红再淡掉。图是任务单「崩山裂地斩特效」，`python3 -W ignore scripts/fx-dun.py beng` 切成 `fx_bground|bsplash|bcol|bglow`；要像黏稠的液体，别用橙色火苗，也别压成全深红（像血）；一排格子总宽别过 4096。蓄力的架子也照录像：胳膊横过额头、剑斜垂到前脚外面，暗红火气从手往剑尖爬（`view.js` 的 `gore`，现算的），别再让剑垂在身子正中、别发白；岩浆从人前面开始喷，别盖住人
   · **剑客喊话**（12-29 用户要的，照 DNF）：词和规则 `shout.js`——三段斩一刀一句；能蓄力的四招，点一下喊短的，按住先憋气、松手才喊招名，闪开就不喊；重要的能盖过不重要的。改了词跑 `node scripts/gen-shout-dun.mjs`（豆包，全部约 1 毛；`TRY=音色` 先出试听），同名的手机不会重下，要把 `VER` 加一；`test-dun.mjs` 会查。格斗家只有三招有，枪手还没有
   · **格斗家三招**（12-29 接入）：地狱摇篮 `cradle`（20 级）、烈焰焚步 `s7`（50 级，原来那招 20 级学）、极武霸皇踢 `ult`。规则和时间表 `fist3.js`，画面 `fist3-view.js`；大王绝不能抱、不能拖。招的学习等级往后挪时在 `data.js` 的 `WAS` 写以前几级，老记录自己退点、到级接上。图 `ship-fist3.py`、图标 `ship-fist3-icon.py`；看画面 `PORT=8791 node server.js` 再 `node scripts/mini-test/fist3/shot.mjs g1,g2,g3`。格斗家喊话的键是 `f_` 开头
+  · **格斗家跑动的花瓣光**（12-29）：`petal.js`，每一脚落地散一扇，只是外观、不用学；着火（烈焰焚步）时没有，走路、镇上没有。大小、浓淡、数量上限在 `PT`；画在怪和地上红圈下面，别挪到上面。图和三招一起由 `ship-fist3.py petal_run petal_bit` 切；看画面 `fist3/shot.mjs p1,pf,pz`
   · 声音：`python3 scripts/dun-sfx.py [名字…]` 现算的原创声音（换了声音要换文件名）
   · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王
   · 自测：`test-dun.mjs`（3 秒，在 `check.sh` 里，查内容表、成长、每个按钮）、`bg-dun.mjs [种子] [段]`（九段，假小程序里真的点）。技能的表在 `docs/wiki/dun.md`，改了名字、冷却要一起改

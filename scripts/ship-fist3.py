@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """格斗家三招（地狱摇篮、烈焰焚步、极武霸皇踢）的特效切图：python3 -W ignore scripts/ship-fist3.py [名字…]
-原图 art-inbox/2026-12-29-fist3/。黑底的光按亮度转透明，绿底的抠绿；几格排成一行。
+原图 art-inbox/2026-12-29-fist3/（跑动的花瓣光 petal_* 在 2026-12-29-petal/）。黑底的光按亮度转透明，绿底的抠绿；几格排成一行。
 默认写到 public/sprites/dun/，尺寸表写成 public/js/dun/fist3-art.js；想先看看不动游戏里的：FX_OUT=别的文件夹/（尺寸表写成那里的 art.json）
 每张裁掉四边的空，尺寸表记着：几格、格子原来多宽、裁了哪一块、脚踩的点在哪（都是原来一格的几分之几）"""
 import json, os, sys
@@ -14,6 +14,7 @@ L = {
  'cradle_ring': (2, 2, 560, .5, .5, 0), 'cradle_pillar': (2, 2, 420, .5, .88, 0), 'cradle_kick': (2, 2, 440, .13, .8, 0),
  'foot_flame': (3, 2, 200, .55, .75, 0), 'foot_print': (2, 2, 320, .5, .58, 0), 'stomp': (2, 2, 560, .5, .72, 0), 'kick_arc': (2, 2, 420, .5, .5, 0), 'kick_thrust': (2, 2, 480, .5, .5, 0),
  'king_crescent': (2, 2, 460, .5, .5, 0), 'king_trail': (1, 4, 760, .5, .8, 0), 'king_ribbon': (3, 2, 420, .5, .9, 0), 'king_slash': (1, 4, 900, .5, .5, 0), 'king_ember': (2, 2, 420, .5, .5, 0), 'king_front': (1, 3, 844, .5, 1, 0),
+ 'petal_run': (3, 2, 300, .83, .8, 0), 'petal_bit': (3, 2, 96, .5, .5, 0),  # 跑起来脚后的花瓣光（petal.js）
  'king_boom': (3, 2, 520, .5, .88, 1), 'king_words': (2, 1, 440, .5, .5, 1), 'king_cutin': (1, 1, 1000, .5, .5, 1),
 }
 ROW = {'king_slash': [(0, 280, 158), (280, 580, 450), (580, 853, 738), (853, 1254, 1045)], 'king_trail': [(0, 300, 270), (300, 635, 596), (635, 920, 877), (920, 1254, 1159)]}
@@ -27,8 +28,9 @@ def degreen(im):  # 绿底抠掉，边上的绿收回来
 os.makedirs(OUT, exist_ok=True); JS = ROOT + '/public/js/dun/fist3-art.js'; IN = 'public/sprites' in OUT; T = JS if IN else OUT + 'art.json'
 J = json.loads(open(T).read().split('ART3 = ')[-1].rstrip(' ;\n')) if os.path.exists(T) else {}  # 只切几张时，别的留着
 for n in sys.argv[1:] or L:
-    if not os.path.exists(SRC + n + '.png'): print('还没到', n); continue
-    nx, ny, w, ax, ay, gr = L[n]; im = Image.open(SRC + n + '.png'); W, H = im.width / nx, im.height / ny; a = (degreen if gr else light)(im); C = [a[round(H * (i // nx)):round(H * (i // nx)) + int(H), round(W * (i % nx)):round(W * (i % nx)) + int(W)] for i in range(nx * ny)]
+    S = (SRC if n[:5] != 'petal' else ROOT + '/art-inbox/2026-12-29-petal/') + n + '.png'
+    if not os.path.exists(S): print('还没到', n); continue
+    nx, ny, w, ax, ay, gr = L[n]; im = Image.open(S); W, H = im.width / nx, im.height / ny; a = (degreen if gr else light)(im); C = [a[round(H * (i // nx)):round(H * (i // nx)) + int(H), round(W * (i % nx)):round(W * (i % nx)) + int(W)] for i in range(nx * ny)]
     if n in ROW:  # 几行不一样高的：每行 [上边, 下边, 光的中线或地面线]，按这条线对齐
         hh = max(max(c - t, b - c) for t, b, c in ROW[n]); C = []
         for t, b, c in ROW[n]: q = np.zeros((hh * 2, a.shape[1], 4), np.uint8); q[hh - (c - t):hh + (b - c)] = a[t:b]; C.append(q)
