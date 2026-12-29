@@ -45,7 +45,7 @@ def hero(): im = Image.fromarray(degreen(IN + 'hero.png'), 'RGBA'); im = im.crop
 def pillar():
     a = key(rd('pillar'), .04, .42).astype(float); W = a.shape[1] // 3; L = []
     for i in range(3): c = a[:, i * W:(i + 1) * W].copy(); c[..., 3] *= 1 - .22 * sm(c[..., :3].min(-1) / 255, .55, .95); X = np.arange(W) / W; c[..., 3] *= sm(np.minimum(X, 1 - X), 0, .06)[None]; H = c.shape[0]; Y = np.arange(H) / H; c[..., 3] *= (1 - sm(Y, .97, 1.))[:, None]; L.append(np.asarray(Image.fromarray(c.astype(np.uint8), 'RGBA').resize((380, round(380 * H / W)), L3)))
-    row('fx_pillar', L, 88)
+    row('fx_skypillar', L, 88)
 def foot():  # 每格中间多画了一截竖着的光，去掉，只留贴地的那圈
     L = []
     for c in cells(key(rd('foot'), .04, .42), 2, 2, 520): c = c.astype(float); H, W = c.shape[:2]; Y, X = np.mgrid[:H, :W]; c[..., 3] *= 1 - (1 - sm(np.abs(X / W - .5), .05, .2)) * (1 - sm(Y / H, .42, .56)); L.append(c.astype(np.uint8))
