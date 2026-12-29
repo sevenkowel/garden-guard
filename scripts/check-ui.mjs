@@ -341,7 +341,7 @@ function probe(minTap, MAXFS) {
   const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT); const seen = new Set();
   while (walk.nextNode()) {
     const t = walk.currentNode.textContent.trim(); const e = walk.currentNode.parentElement;
-    if (!t || seen.has(e)) continue;
+    if (!t || seen.has(e) || e.closest('.ld-out')) continue; // 加载页正在淡出，马上就没了，不量
     seen.add(e);
     const r = e.getBoundingClientRect(); const c = getComputedStyle(e);
     if (r.width < 2 || r.height < 2 || c.visibility === 'hidden') continue;

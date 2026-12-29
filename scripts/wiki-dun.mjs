@@ -13,7 +13,7 @@ const ws = new WebSocket(L.find((x) => x.type === 'page').webSocketDebuggerUrl);
 ws.onmessage = (e) => { const d = JSON.parse(e.data); if (d.id) cb[d.id]?.(d); else if (d.method === 'Runtime.exceptionThrown') err(d.params.exceptionDetails.exception?.description); else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') err(d.params.args.map((a) => a.description || a.value).join(' ')); };
 const S = (method, params = {}) => new Promise((r) => { cb[++id] = r; ws.send(JSON.stringify({ id, method, params })); }); const J = async (e) => { const r = await S('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) err(r.result.exceptionDetails.exception?.description); return r.result?.result?.value; };
 await S('Runtime.enable'); await S('Page.enable'); await S('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
-await S('Page.navigate', { url: `${process.env.URL || 'http://localhost:8788'}/?nosync&dun=1&cls=${cls}` }); for (let i = 0; i < 100 && !(await J("!!(window.__dun&&!__dun.paused&&!document.querySelector('.ld-bg'))")); i++) await w(150); await w(1200);
+await S('Page.navigate', { url: `${process.env.URL || 'http://localhost:8788'}/?nosync&dun=1&cls=${cls}` }); for (let i = 0; i < 100 && !(await J("!!(window.__dun&&!__dun.paused&&!document.querySelector('.ld'))")); i++) await w(150); await w(1200);
 
 // ---------- 页面里用的小工具 ----------
 const page = () => {

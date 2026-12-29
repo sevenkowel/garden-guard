@@ -13,8 +13,8 @@ const perf = { boot: 0, flushes: [], svg: svgStat, cvFix: [], whole: 0, sub: 0, 
 try { getApp().perf = perf; } catch (e) { /* 还没有 App */ }
 
 Page({
-  // bp：启动画面的五张图（和网页的加载页 js/loading.js 一样），手机上存过的直接读本地文件
-  data: { bp: ['ui/ob_bg', 'ui/ob_stage', 'plants/sunflower', 'base/ui_sign_big', 'ui/tg_track'].map((n) => remoteImage(`${apiBase}/sprites/${n}.webp`)), camv: null, r: null, img: {}, hs: '', nav: nav.css, nt: true, lock: false, ori: 'portrait' },
+  // bp：启动画面的画（和网页的加载页 js/loading.js 的 boot 一样），手机上存过的直接读本地文件
+  data: { bp: remoteImage(`${apiBase}/sprites/base/home_scene.webp`), camv: null, r: null, img: {}, hs: '', nav: nav.css, nt: true, lock: false, ori: 'portrait' },
 
   onLoad() {
     camHub.page = this; land.hold = false;

@@ -19,35 +19,35 @@
   <!-- 启动画面（#boot）自己的样式：从 styles.css 末尾「公用加载页」那一段原样抄来的（那边留着，后面的加载页和小程序还要用）。
        改加载页的样子：styles.css、这里、小程序 web.wxml 的 .ld-boot 要一起改 -->
   <style>
-.ld { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 400; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #b7cc52; transition: opacity .22s ease-in; }
+.ld { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 400; overflow: hidden; background: #1f4032; transition: opacity .22s ease-in; }
 .ld-boot { font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; } /* 和 styles.css 里整页的字体一样：样式没到时别先用衬线字 */
+.ld-art { position: absolute; left: 0; top: 0; right: 0; height: 66%; }
+.ld-pic { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.ld-dim { position: absolute; left: 0; right: 0; bottom: -1px; height: 46%; }
+.ld-box { position: absolute; left: 50%; bottom: 15%; width: 300px; margin-left: -150px; display: flex; flex-direction: column; align-items: center; }
+.ld-t { position: relative; font-size: 30px; line-height: 1.2; font-weight: 900; color: #f6ead0; letter-spacing: 3px; text-align: center; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+.ld-s { position: relative; margin-top: 10px; font-size: 15px; line-height: 1.3; color: #e2e2dc; text-align: center; }
+.ld-line { width: 100%; height: 6px; margin-top: 22px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .2); }
+.ld-fill { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #d99a3c, #f1d98a); transition: width .2s linear; }
+.ld-n { margin-top: 9px; font-size: 13px; line-height: 1.3; color: #c3ccc8; }
 .ld-out { opacity: 0; pointer-events: none; }
-.ld-box { position: relative; width: 272px; display: flex; flex-direction: column; align-items: center; }
-.ld-who { position: relative; width: 236px; height: 206px; }
-.ld-stage { position: absolute; left: 0; bottom: 0; width: 236px; height: 99px; }
-.ld-pl { position: absolute; left: 50%; bottom: 40px; width: 148px; height: 148px; margin-left: -74px; transform-origin: 50% 100%; animation: ld-hop 1s ease-in-out infinite; }
-.ld-pl > * { width: 100%; height: 100%; object-fit: contain; }
-@keyframes ld-hop { 0%, 100% { transform: translateY(0) scale(1.05, .95); } 45% { transform: translateY(-14px) scale(.97, 1.04); } }
-.ld-sign { position: relative; width: 272px; height: 94px; margin-top: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.ld-sign-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.ld-t { position: relative; font-size: 22px; line-height: 1.2; font-weight: 900; color: #5a3413; letter-spacing: 1px; }
-.ld-s { position: relative; font-size: 14px; line-height: 1.3; color: #74553a; }
-.ld-bar { position: relative; width: 256px; height: 26px; margin-top: 8px; }
-.ld-trough { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.ld-in { position: absolute; left: 4%; right: 4%; top: 29%; bottom: 29%; overflow: hidden; border-radius: 99px; background: #4a2c14; }
-.ld-fill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(180deg, #ffe26a, #f5a623); transition: width .2s linear; }
 .ld-boot .ld-fill { animation: ld-run 1.3s ease-in-out infinite alternate; }
 @keyframes ld-run { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
-@media (min-width: 700px) and (min-height: 700px) { .ld > .ld-box { transform: scale(1.25); } }
+/* 横屏：画在右边，字在左边 */
+@media (min-aspect-ratio: 1/1) {
+  .ld > .ld-art { left: 36%; height: 100%; }
+  .ld > .ld-art .ld-dim { --ld-to: 270deg; top: 0; right: auto; bottom: 0; left: -1px; width: 46%; height: 100%; }
+  .ld > .ld-box { left: 18%; top: 0; bottom: 0; justify-content: center; width: 26%; margin-left: -13%; }
+}
+@media (min-width: 700px) and (min-height: 700px) { .ld > .ld-box { transform: scale(1.2); } }
 @media (max-height: 420px) { .ld > .ld-box { transform: scale(.85); } }
-@media (prefers-reduced-motion: reduce) { .ld-pl { animation: none; } }
   </style>
   <!-- 电脑上：有的页面不够一屏时滚动条会消失、页面跟着变宽一截（商店切到「心愿」）→ 一直给滚动条留位置。只放网页版，不进小程序 -->
   <style>html { overflow-y: scroll; } html:has(> body[style*="overflow: hidden"]) { overflow-y: hidden; }</style>
 </head>
 <body>
   <!-- 代码还没到之前先有的加载页（样子和 js/loading.js 一样）；app.js 画完第一屏就拿掉 -->
-  <div class="ld ld-boot" id="boot"><div class="ld-box"><div class="ld-who"><img class="ld-stage" src="/sprites/ui/ob_stage.webp" alt=""><div class="ld-pl"><img src="/sprites/plants/sunflower.webp" alt=""></div></div><div class="ld-sign"><img class="ld-sign-bg" src="/sprites/base/ui_sign_big.webp" alt=""><b class="ld-t">小园丁</b><span class="ld-s">花园开门啦</span></div><div class="ld-bar"><img class="ld-trough" src="/sprites/ui/tg_track.webp" alt=""><span class="ld-in"><span class="ld-fill" style="width:40%"></span></span></div></div></div>
+  <div class="ld ld-boot" id="boot"><div class="ld-art"><img class="ld-pic" src="/sprites/base/home_scene.webp" alt=""><i class="ld-dim" style="background-image:linear-gradient(var(--ld-to, 180deg), rgba(31, 64, 50, 0), rgba(31, 64, 50, 1) 94%)"></i></div><div class="ld-box"><b class="ld-t">小园丁</b><span class="ld-s">花园开门啦</span><div class="ld-line"><span class="ld-fill" style="width:40%"></span></div><span class="ld-n">正在准备</span></div></div>
   <!-- 整份样式放在启动画面后面（12-27）：放在 <head> 里的话，浏览器要等它 1MB 下完才肯画任何东西，启动画面也出不来；
        放这里，上面的启动画面先画出来，后面的内容（和 app.js）还是等样式到了才出来，不会闪没有样式的页面 -->
   <link rel="stylesheet" href="styles.css">

@@ -1595,9 +1595,9 @@ const LOBBY = [
   ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
   ['tale', 'tale/poster', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
   ['evo', 'evo/poster_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
-  ['dun', 'dun/poster', 'data-dun="1"', '新地下城', '剑客、格斗家、枪手，闯五个地方'],
+  ['dun', 'dun/poster', 'data-dun="1"', '雾海传说', '剑客、格斗家、枪手，闯五个地方'],
 ];
-// 新地下城还在打磨（12-27 用户定）：孩子的版本看得到海报，点了只说「即将上新」；开发版、测试模式照常玩。要放给孩子玩时把这里改成 true
+// 雾海传说（代码里叫新地下城，12-29 用户改的名）还在打磨（12-27 用户定）：孩子的版本看得到海报，点了只说「即将上新」；开发版、测试模式照常玩。要放给孩子玩时把这里改成 true
 const DUN_OPEN = NO_SYNC || isDev;
 // 排队：今天能玩、还没玩的 → 能玩的 → 还差一步的 → 今天玩完的（变淡）。最前面那张最大（2.33）
 export function lobbyOrder(d) {
@@ -3673,7 +3673,7 @@ function waitPage() {
   const kind = tab === 'home' ? 'boot' : tab === 'study' ? 'study' : tab === 'sport' && ['adv', 'dg', 'chess'].includes(sportSec) ? sportSec : 'page';
   seePage(`${tab}/${tab === 'sport' ? sportSec : tab === 'shop' ? shopSec : sub}`); // 使用统计
   if (v.querySelector('.ld-in-page')) return; // 代码还没到，等它到了再看图
-  pageLoad(`${tab}/${sub}`, kind, v, '.hm-scene img, .rm img, .lb-bg, .wl-bg, .dg-tw4bg', tab === 'study' ? { ms: 4000 } : {}); // 课堂等代码的时候已经等过一段图了（study.js）
+  pageLoad(`${tab}/${sub}`, kind, v, '.hm-scene img, .rm img, .lb-bg, .wl-bg, .dg-tw4bg', tab === 'study' ? { ms: 4000 } : {}); // 课堂等代码的时候已经等过一段（study.js）：两段加起来 8 秒没有图到才放行
 }
 // 12-27：连着记几条（一局打完记成绩、阳光、打开标记、勋章……）只重画一次。以前每记一条就马上重画一遍，记录多了手机上会卡
 let renderDue = false; // 有记录变了，还没重画
@@ -3826,7 +3826,7 @@ $('#view').addEventListener('click', async (e) => {
   else if (b.dataset.sportsec) { if (b.dataset.sportsec === 'dg') near('dungeon'); go('sport', b.dataset.sportsec); }
   else if (b.dataset.dig) { sfx.tap(); openDigGame(render); }
   else if (b.dataset.tale) { sfx.tap(); openTaleGame(render); }
-  else if (b.dataset.dun) { sfx.tap(); if (DUN_OPEN) openDunGame(render, { from: b }); else toast('新地下城即将上新，敬请期待', '', { key: 'dun' }); }
+  else if (b.dataset.dun) { sfx.tap(); if (DUN_OPEN) openDunGame(render, { from: b }); else toast('雾海传说即将上新，敬请期待', '', { key: 'dun' }); }
   else if (b.dataset.evo) { sfx.tap(); openEvoGame(render); }
   else if (b.dataset.raid) { sfx.tap(); openRaidGame(render, b); }
   else if (b.dataset.openworld) openWorld(b.dataset.openworld);

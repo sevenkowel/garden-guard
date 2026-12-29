@@ -7405,46 +7405,47 @@ page { background: #377062; }
 .wl-w.now::after{ border-color: #ffe98f #ffd34d #e09a12 #ffd34d; }
 .wl-w.now{ box-shadow: 0 0 0 1.5px #8a4f0c, 0 0 0 4px rgba(255, 211, 77, .55), 0 5px 10px 2px rgba(5, 26, 22, .5); }
 .dg-tw4.on{ box-shadow: 0 0 0 3px #ffc62e, 0 0 12px rgba(255, 198, 46, .8); }
-.ld{ position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 400; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #b7cc52; transition: opacity .22s ease-in; }
-.ld-mini{ background: none; }
-.ld-mini > .ld-box{ width: 216px; padding: 12px 16px 16px; border-radius: 18px; background: #fff8e4; box-shadow: 0 0 0 2px #6b4020, 0 0 0 5px #ffe9b8, 0 10px 24px rgba(40, 24, 8, .4); }
-.ld-mini .ld-stage,.ld-mini .ld-sign-bg{ display: none; }
-.ld-mini .ld-who{ width: 92px; height: 98px; }
-.ld-mini .ld-pl{ bottom: 0; width: 88px; height: 88px; margin-left: -44px; }
-.ld-mini .ld-sign{ width: 100%; height: auto; margin-top: -4px; }
-.ld-mini .ld-bar{ width: 100%; height: 20px; margin-top: 10px; }
-.ld-bad .ld-bar{ display: none; }
-.ld-bad .ld-pl{ animation: none; }
-.ld-btns{ width: 240px; margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-.ld-mini .ld-btns{ width: 100%; }
+.ld{ position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 400; overflow: hidden; background: #1f4032; transition: opacity .22s ease-in; }
+.ld-art{ position: absolute; left: 0; top: 0; right: 0; height: 66%; }
+.ld-pic{ position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.ld-dim{ position: absolute; left: 0; right: 0; bottom: -1px; height: 46%; }
+.ld-box{ position: absolute; left: 50%; bottom: 15%; width: 300px; margin-left: -150px; display: flex; flex-direction: column; align-items: center; }
+.ld-t{ position: relative; font-size: 30px; line-height: 1.2; font-weight: 900; color: #f6ead0; letter-spacing: 3px; text-align: center; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+.ld-s{ position: relative; margin-top: 10px; font-size: 15px; line-height: 1.3; color: #e2e2dc; text-align: center; }
+.ld-line{ width: 100%; height: 6px; margin-top: 22px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .2); }
+.ld-fill{ display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #d99a3c, #f1d98a); transition: width .2s linear; }
+.ld-n{ margin-top: 9px; font-size: 13px; line-height: 1.3; color: #c3ccc8; }
+.ld-skip{ position: relative; margin-top: 14px; padding: 8px 18px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .18); font-size: 14px; color: #f6ead0; }
+.ld-skip::after{ content: ''; position: absolute; left: -8px; right: -8px; top: -6px; bottom: -6px; }
 .ld-out{ opacity: 0; pointer-events: none; }
-.ld-bg{ position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.ld-box{ position: relative; width: 272px; display: flex; flex-direction: column; align-items: center; }
-.ld-who{ position: relative; width: 236px; height: 206px; }
-.ld-stage{ position: absolute; left: 0; bottom: 0; width: 236px; height: 99px; }
-.ld-pl{ position: absolute; left: 50%; bottom: 40px; width: 148px; height: 148px; margin-left: -74px; transform-origin: 50% 100%; animation: ld-hop 1s ease-in-out infinite; }
-.ld-pl > .n{ width: 100%; height: 100%; object-fit: contain; }
-@keyframes ld-hop{ 0%, 100% { transform: translateY(0) scale(1.05, .95); } 45% { transform: translateY(-14px) scale(.97, 1.04); } }
-.ld-sign{ position: relative; width: 272px; height: 94px; margin-top: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.ld-sign-bg{ position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.ld-t{ position: relative; font-size: 22px; line-height: 1.2; font-weight: 900; color: #5a3413; letter-spacing: 1px; }
-.ld-s{ position: relative; font-size: 14px; line-height: 1.3; color: #74553a; }
-.ld-bar{ position: relative; width: 256px; height: 26px; margin-top: 8px; }
-.ld-trough{ position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.ld-in{ position: absolute; left: 4%; right: 4%; top: 29%; bottom: 29%; overflow: hidden; border-radius: 99px; background: #4a2c14; }
-.ld-fill{ display: block; height: 100%; border-radius: 99px; background: linear-gradient(180deg, #ffe26a, #f5a623); transition: width .2s linear; }
-.ld-in-page{ display: flex; justify-content: center; padding: 26px 0 40px; }
+.ld-mini{ display: flex; align-items: center; justify-content: center; background: none; }
+.ld-mini > .ld-box{ position: relative; left: 0; bottom: 0; margin: 0; width: 220px; padding: 18px 20px 22px; border-radius: 18px; background: #fff8e4; box-shadow: 0 0 0 2px #6b4020, 0 0 0 5px #ffe9b8, 0 10px 24px rgba(40, 24, 8, .4); }
+.ld-mini .ld-t{ font-size: 21px; color: #5a3413; letter-spacing: 1px; text-shadow: none; }
+.ld-mini .ld-s{ margin-top: 4px; font-size: 14px; color: #74553a; }
+.ld-mini .ld-line{ margin-top: 14px; background: #e3cfa4; }
+.ld-mini .ld-fill{ background: linear-gradient(90deg, #e09a1a, #f6b93b); }
+.ld-bad .ld-line,.ld-bad .ld-n,.ld-bad .ld-skip{ display: none; }
+.ld-btns{ width: 240px; margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+.ld-mini .ld-btns{ width: 100%; margin-top: 14px; }
+.ld-sq > .ld-art{ height: 50%; }
+.ld-sq > .ld-box{ bottom: 21%; }
+.ld-in-page{ position: relative; width: 100%; max-width: 560px; height: 64vh; min-height: 440px; margin: 14px auto 40px; border-radius: 20px; overflow: hidden; }
+.ld-in-page .ld-box{ bottom: 9%; }
 .ld-in-page .ld-fill,.ld-boot .ld-fill{ animation: ld-run 1.3s ease-in-out infinite alternate; }
 @keyframes ld-run{ from { transform: translateX(-20%); } to { transform: translateX(170%); } }
+@media (min-aspect-ratio: 1/1){
+.ld > .ld-art{ left: 36%; height: 100%; }
+.ld > .ld-art .ld-dim{ --ld-to: 270deg; top: 0; right: auto; bottom: 0; left: -1px; width: 46%; height: 100%; }
+.ld > .ld-box{ left: 18%; top: 0; bottom: 0; justify-content: center; width: 26%; margin-left: -13%; }
+.ld-mini > .ld-box{ left: 0; width: 220px; margin-left: 0; }
+
+}
 @media (min-width: 700px) and (min-height: 700px){
-.ld > .ld-box{ transform: scale(1.25); }
+.ld > .ld-box{ transform: scale(1.2); }
 .ld-mini > .ld-box{ transform: none; }
  }
 @media (max-height: 420px){
 .ld > .ld-box{ transform: scale(.85); }
- }
-@media (prefers-reduced-motion: reduce){
-.ld-pl{ animation: none; }
  }
 .ph{ display: flex; flex-direction: column; gap: 10px; }
 .ph-top.mn-top{ height: 112px; min-height: 0; background: #f3d9a0; }

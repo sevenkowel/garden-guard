@@ -139,6 +139,31 @@ def space():  # 裂开以后的星空（1 暗的星空 2 炸开时的亮云）�
     c = sm(q, .25, .8); w = np.clip(np.exp(-(X ** 2 + Y ** 2) / .07) * 1.25 + sm(p, .62, .95) * .7, 0, 1)[..., None]; b = np.stack([24 + 60 * c, 70 + 150 * c, 226 + 29 * c], -1) * (1 - w) + 255 * w; im = Image.fromarray(np.hstack([a, b]).clip(0, 255).astype(np.uint8)); im.save(OUT + 'fx_space.webp', quality=82, method=6); print('space', im.size, os.path.getsize(OUT + 'fx_space.webp') // 1024, 'KB')
 def key(im, lo=.05, top=.42, base=90): q = np.asarray(im).astype(float); m = q.max(-1, keepdims=True); return np.dstack([q / np.maximum(m, 1) * np.maximum(m, base * (m > 0)), np.clip((m[..., 0] / 255. - lo) / top, 0, 1) * 255]).clip(0, 255).astype(np.uint8)  # 黑底的图：亮度当透明度
 ART = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/art-inbox/2026-12-27-dgsword2/'
+BENG = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/art-inbox/2026-12-29-beng/'
+def degreen(p):  # 绿底抠掉：绿比红、蓝多出来多少就透明多少，边上沾的绿压回去
+    a = np.asarray(Image.open(p).convert('RGB')).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = np.maximum(r, b); al = 1 - sm(g - m, 12, 110); a[..., 1] = np.minimum(g, m); k = np.clip(al, .25, 1)[..., None]; a[..., :3] = np.where(al[..., None] < .98, np.clip(a / k, 0, 255) * .5 + a * .5, a); return np.dstack([a, al * 255]).clip(0, 255).astype(np.uint8)
+def sheet(a, nx, ny, hh, pad=6, each=1):  # 分格图 → 几格，左右按同一个框、地面线对齐，高 hh
+    H, W = a.shape[0] // ny, a.shape[1] // nx; C = [a[y * H:(y + 1) * H, x * W:(x + 1) * W].copy() for y in range(ny) for x in range(nx)]; B = []
+    for c in C:
+        m = c[..., 3] > 60; l, n = nd.label(m); sz = nd.sum(m, l, range(1, n + 1)); [c.__setitem__(l == i + 1, 0) for i, z in enumerate(sz) if z < 25]; ys, xs = np.where(c[..., 3] > 60); B.append((xs.min(), ys.min(), xs.max(), ys.max()))
+    half = max(max(W / 2 - b[0], b[2] - W / 2) for b in B) + pad; top = max(b[3] - b[1] for b in B) + pad; low = [b[3] for b in B]
+    if len(C) > 4: low[-1] = low[-2]  # 最后一格只剩飘着的液滴，别拽到地上
+    out = []
+    for c, lo in zip(C, low):
+        x0 = int(W / 2 - half); y0 = int(lo - top); cv = np.zeros((int(top + pad), int(2 * half), 4), np.uint8); sy0, sx0 = max(0, y0), max(0, x0); p = c[sy0:min(H, y0 + cv.shape[0]), sx0:min(W, x0 + cv.shape[1])]; cv[sy0 - y0:sy0 - y0 + p.shape[0], sx0 - x0:sx0 - x0 + p.shape[1]] = p; out.append(Image.fromarray(cv).resize((round(cv.shape[1] * hh / cv.shape[0]), hh), Image.LANCZOS))
+    return out
+def same(L):  # 几格补成一样宽
+    w = max(i.width for i in L); o = []
+    for i in L: c = Image.new('RGBA', (w, i.height)); c.paste(i, ((w - i.width) // 2, 0)); o.append(np.array(c))
+    return o
+def beng():  # 崩山裂地斩（12-29 照 DNF 重画，任务单「崩山裂地斩特效」）：裂开的石板、溅起来那一下、两种岩浆柱、红光
+    A = [degreen(BENG + n + '.png') for n in ('ground', 'ground_hot')]; A[0][..., :3] = np.clip(A[0][..., :3] * 1.28 + 6, 0, 255); A[1][..., :3] = np.clip(A[1][..., :3] * [1, .92, .9] + np.where(A[1][..., 0:1] < 110, A[1][..., :3] * .22, 0), 0, 255); ys, xs = np.where(A[0][..., 3] > 60); bx = (max(0, xs.min() - 6), max(0, ys.min() - 6), xs.max() + 6, ys.max() + 6)
+    save('bground', [np.asarray(Image.fromarray(a).crop(bx).resize((900, round(900 * (bx[3] - bx[1]) / (bx[2] - bx[0]))), Image.LANCZOS)) for a in A])
+    deep = lambda L: [np.dstack([(c[..., :3] * [.95, .95, .8]).astype(np.uint8), c[..., 3]]) for c in L]  # 稍微压深一点，芯子要留着橙色的亮，不然像血
+    save('bsplash', deep(same(sheet(degreen(BENG + 'splash.png'), 2, 2, 380)))); save('bcol', deep(same(sheet(degreen(BENG + 'col_a.png'), 3, 2, 300) + sheet(degreen(BENG + 'col_b.png'), 3, 2, 300))))  # 十二格一排，总宽别过 4096，手机画不了
+    g = np.asarray(Image.open(BENG + 'glow.png').convert('RGB')).astype(float); al = g.max(-1); al = np.clip(al - 10, 0, 245) / 245; L = same(sheet(np.dstack([np.clip(g / np.maximum(al, .08)[..., None], 0, 255), al * 255]).clip(0, 255).astype(np.uint8), 2, 2, 260))
+    for c in L: h, w = c.shape[:2]; Y, X = np.mgrid[:h, :w]; c[..., 3] = (c[..., 3] * (1 - sm(np.abs(X / w * 2 - 1), .62, .98)) * sm(Y / h, .01, .3)).astype(np.uint8)  # 边上收虚，别露出方框
+    save('bglow', L)
 def lava():  # 岩浆：Codex 画的一大片（两行两列四格，黑底），高高矮矮密密麻麻
     im = Image.open(ART + 'lavafield.png').convert('RGB'); W, H = im.width // 2, im.height // 2; L = []
     for f in range(4): c = Image.fromarray(key(im.crop((f % 2 * W, f // 2 * H, f % 2 * W + W, f // 2 * H + H)), .05, .4), 'RGBA').resize((600, round(600 * H / W)), Image.LANCZOS); L.append(np.asarray(c))
@@ -157,9 +182,71 @@ def glass():  # 碎玻璃八块（Codex 画的，黑底 4×2）
     save('glass', L, 84)
 def half():  # 大招左下角的半身像（绿底抠掉）+ 眼神特写
     im = np.asarray(Image.open(ART + 'half.png').convert('RGB')).astype(float); d = im[..., 1] - np.maximum(im[..., 0], im[..., 2]); al = 1 - sm(d, 26, 110); al = np.minimum(al, nd.gaussian_filter(al, .7)); im[..., 1] = np.minimum(im[..., 1], np.maximum(im[..., 0], im[..., 2]) + 6); c = Image.fromarray(np.dstack([im, al * 255]).clip(0, 255).astype(np.uint8), 'RGBA'); c = c.crop(c.getchannel('A').point(lambda q: 255 if q > 30 else 0).getbbox()); c = c.resize((round(560 * c.width / c.height), 560), Image.LANCZOS); c.save(OUT + 'ult_half.webp', quality=88, method=6); e = Image.open(ART + 'eyes.png').convert('RGB'); e = e.resize((900, round(900 * e.height / e.width)), Image.LANCZOS); e.save(OUT + 'ult_eye.webp', quality=84, method=6); print('half', c.size, 'eye', e.size)
+# ---- 12-29 照用户给的四段录屏重做：剑舞、拔刀、冰刃、崩山 ----
+def soft(c, s, k=.8):  # 给一层加一圈同色的软光
+    f = c.astype(float); a = f[..., 3:] / 255.; p = f[..., :3] * a; g = np.dstack([nd.gaussian_filter(p[..., i], s) for i in range(3)]); ga = nd.gaussian_filter(a[..., 0], s)[..., None]; return over(np.dstack([g / np.maximum(ga, 1e-3), ga * 255 * k]).clip(0, 255).astype(np.uint8), c)
+def sweep(X, Y, seed, a0, a1, T, pal, R=.9, cx=0., cy=0., sq=1., tilt=0, peak=.6, p=1., a=1., rough=.5):
+    """一道快刀的光：外沿实、里面化成一丝丝拖痕，两头散开，像用毛笔扫出来的"""
+    t = np.radians(tilt); x0, y0 = X - cx, Y - cy; x = x0 * np.cos(t) + y0 * np.sin(t); y = (-x0 * np.sin(t) + y0 * np.cos(t)) / sq; r = np.hypot(x, y); th = np.degrees(np.arctan2(y, x)); s = np.sign(a1 - a0); w = np.mod((th - a0) * s, 360) / abs(a1 - a0); on = w < 1; u = np.clip(w, 0, 1)
+    prof = np.where(u < peak, np.sin(np.pi / 2 * u / peak), np.sin(np.pi / 2 * (1 - u) / (1 - peak))) ** p * T + 1e-4; v = (r - (R - prof)) / prof; rs = np.random.RandomState(seed); n = noise(rs, 256, 200, 1.3, 46); n2 = noise(rs, 200, 200, 3, 30)
+    st = look(n, u * .45, r * .9); st2 = look(n2, u * .7 + .3, r * .7); inn = np.clip(v, 0, 1); al = sm(inn + (st - .5) * rough * (1.15 - inn), .05, .62) * (.5 + .5 * sm(inn, .2, .8)); end = sm(np.minimum(u, 1 - u) + (st2 - .5) * .16, .0, .13); px = 2 / X.shape[0]
+    al *= end * sm(1 - v, 0, px / np.maximum(prof, px) * 1.5) * sm(v, -.05, .1) * on; k = np.clip(np.sin(np.pi * u) ** 1.1 * .5 + sm(inn, .15, .85) * .5 + (st - .5) * .25, 0, 1); return np.dstack([ramp(k, pal), np.clip(al * a, 0, 1) * 255]).clip(0, 255).astype(np.uint8)
+def stack(*l): o = l[0]; [o := over(o, q) for q in l[1:]]; return o
+VWH = ['#2a1ce0', '#5a48f6', '#9d86ff', '#e2d4ff', '#ffffff', '#ffffff']; VGH = ['#1c12e0', '#3426ff', '#5a48ff', '#8a70ff', '#bca6ff', '#ecdfff']; PGH = ['#5a30f0', '#9a58f4', '#d878e8', '#f490c0', '#ffa6a0', '#ffd0b8']; HOTW = ['#c01808', '#ff4a10', '#ff8a24', '#ffc860', '#fff0b8', '#ffffff']; MAGW = ['#5a18d8', '#a828f0', '#e45cf8', '#f8b0ff', '#ffffff', '#ffffff']
+def dance():  # 幻影剑舞：0 一直留着的两层淡月牙（蓝紫 + 粉橙） 1 竖着的一刀 2 从脚边扫出来的一刀 3 从头顶盖下来的一刀
+    S = 460; X, Y = grid(S, S); g = lambda c: soft(c, 9, .55)
+    A = stack(sweep(X, Y, 401, -112, 112, .42, PGH, .98, -.04, 0, .92, 0, .55, 1., .56, 1.), sweep(X, Y, 402, -118, 104, .5, VGH, .98, -.22, 0, .94, 4, .5, 1., .8), sweep(X, Y, 409, -80, 90, .2, VWH, .96, -.26, 0, .94, 4, .55, 1., .7))
+    B = stack(sweep(X, Y, 403, -124, 96, .7, VGH, 1., -.2, 0, .92, 0, .5, 1., .8), sweep(X, Y, 404, -96, 92, .5, VWH, .98, -.24, 0, .94, 0, .52, .9))
+    C = stack(sweep(X, Y, 405, 172, -64, .44, VGH, 1.04, -.12, -.16, .62, -10, .66, 1., .8), sweep(X, Y, 406, 164, -40, .32, VWH, 1.02, -.12, -.16, .62, -10, .66, .9))
+    D = stack(sweep(X, Y, 407, -176, 66, .6, VGH, 1.04, -.12, .12, .66, 6, .62, 1., .85), sweep(X, Y, 408, -164, 52, .46, VWH, 1.02, -.12, .12, .66, 6, .66, .9))
+    save('wu2', [g(q) for q in (A, B, C, D)], 86)
+def dancef():  # 剑舞收尾：0 往上撩的一道 1 低身重劈，白紫的一大片 2 同一片变成火色 3 散掉
+    S = 560; X, Y = grid(S, S); L = []; rs = np.random.RandomState(420); n = noise(rs, 220, 220, 4, 30)
+    L.append(soft(stack(sweep(X, Y, 421, 112, -122, .5, VGH, .98, -.2, 0, .98, 4, .5, 1., .8), sweep(X, Y, 422, 100, -112, .34, VWH, .97, -.2, 0, .98, 4, .5, .9)), 10, .6))
+    for k, (pal, gl) in enumerate(((MAGW, (206, 40, 250)), (HOTW, (255, 74, 10)))):
+        r = np.hypot(X + .1, Y * 1.04); th = np.arctan2(Y, X); base = np.zeros((S, S, 4), np.uint8); q = look(n, th / 6.28 + .5, r * .8); base[..., :3] = gl; base[..., 3] = (sm(.96 - r, 0, .14) * sm(r + X * .6, .25, 1.1) * sm(X, -.75, .15) * (.35 + .75 * sm(q, .3, .75)) * 235).astype(np.uint8)
+        L.append(soft(stack(base, sweep(X, Y, 431, -140, 96, .62, pal, 1., -.12, 0, .96, 0, .5, .9, 1., .7), sweep(X, Y, 432, -168, 60, .34, pal, .88, -.1, .02, .78, -14, .6, .9, .95, .8), sweep(X, Y, 433, 150, -50, .36, pal, .94, -.16, -.06, .7, 8, .6, .9, .95, .8), sweep(X, Y, 434, -90, 80, .22, ['#ffffff'] * 2, .97, -.1, 0, .97, 0, .5, .8, 1., .4)), 14, .7))
+    c = L[1].astype(float); f = look(noise(rs, 220, 220, 3, 34), np.arctan2(Y, X) / 6.28 + .5, np.hypot(X, Y)); c[..., 3] *= sm(f, .5, .72) * .8; L.append(c.clip(0, 255).astype(np.uint8)); save('wuf2', L, 84)
+def needle():  # 怪身上的细刀痕：白、金、青、橙。中间鼓、两头尖得像针
+    W, H = 460, 46; X, Y = grid(W, H); A = W / H; L = []
+    for pal in (['#d8ccff', '#fff4e0', '#ffffff'], ['#ff9a10', '#ffd040', '#fffbe0'], ['#18c8e8', '#8cf6f0', '#ffffff'], ['#e86a10', '#ffa030', '#ffe0a0']):
+        u = np.clip(1 - np.abs(X) / (A * .98), 0, 1); w = u ** 1.5 * .6 + .012; d = np.abs(Y) / w; I = np.exp(-(d / .8) ** 4); g = np.exp(-(d / 1.5) ** 2) * .42 * u; L.append(np.dstack([ramp(np.clip(1.25 - d * .85, 0, 1), pal), np.clip(np.maximum(I, g) * sm(u, 0, .04), 0, 1) * 255]).clip(0, 255).astype(np.uint8))
+    save('needle', L, 90)
+def draw2():  # 拔刀斩：很扁很宽的一圈。0 身后上半圈（蓝，右头最亮） 1 身前下半圈（细，奶白边）
+    W, H = 820, 250; X, Y = grid(W, H); x = X / (W / H) * 1.0; y = Y; BL2 = ['#1c14b0', '#2432ea', '#2f62ff', '#4c9cff', '#9cdcff', '#ffffff']; FR = ['#2416c8', '#4030ee', '#5a58ff', '#7f8cff', '#bcc8ff', '#f4f2ff']
+    a = stack(sweep(x, y, 441, -176, 20, .46, BL2, .97, 0, .2, 1.1, 0, .86, 1., 1., .6), sweep(x, y, 442, -168, 12, .1, ['#cfe4ff', '#ffffff', '#ffffff'], .97, 0, .2, 1.1, 0, .8, 1.1, 1., .3)); b = stack(sweep(x, y, 443, -14, 178, .46, FR, .97, 0, -.2, 1.1, 0, .4, .9, 1., .7), sweep(x, y, 444, 0, 172, .045, ['#ffe0bc', '#fffaf0', '#ffffff'], .97, 0, -.2, 1.1, 0, .5, .8, 1., .2)); save('draw2', [soft(a, 6, .6), soft(b, 5, .5)], 86)
+def poly(sz, P, rs, lit=1.):  # 一根冰柱：[底中心 x, y, 高, 宽, 歪多少]，左亮右暗、中间一条棱、边上发白
+    from PIL import ImageDraw; W, H = sz; im = Image.new('RGBA', (W * 2, H * 2)); d = ImageDraw.Draw(im); mixc = lambda a, b, t: tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+    for x, y, h, w, le in P:
+        q = lambda dx, dy: ((x + dx * w + le * dy) * 2, (y - dy) * 2); m = rs.uniform(-.12, .16); sh = h * (rs.uniform(.6, .72) if h > 130 else rs.uniform(.3, .5)); top = q(m * .6, h); a, b, c1 = q(-.5, 0), q(m, -w * .12), q(.5, 0); A, B, C = q(-.46, sh * .92), q(m, sh * 1.0), q(.44, sh * .84); j = rs.uniform(0, .25)
+        d.polygon([a, b, B, A], fill=(*mixc((112, 206, 255), (214, 248, 255), j + .3), 236)); d.polygon([b, c1, C, B], fill=(*mixc((30, 112, 226), (70, 160, 250), j), 240)); d.polygon([A, B, top], fill=(*mixc((190, 238, 255), (255, 255, 255), j + .5), 246)); d.polygon([B, C, top], fill=(*mixc((70, 158, 246), (130, 206, 255), j), 244))
+        e = q(m * .4, sh * .3); d.polygon([a, e, q(-.47, sh * .55)], fill=(176, 232, 255, 240)); d.polygon([c1, q(m, sh * .45), q(.45, sh * .5)], fill=(26, 92, 208, 242)); d.line([a, A, top, C, c1], fill=(240, 253, 255, 235), width=3); d.line([b, B, top], fill=(255, 255, 255, 200), width=2)
+    return im.resize((W, H), Image.LANCZOS)
+def pillars():  # 冰柱一丛：0 刚冒头 1 一小丛 2 两根高的 3 最高的一根。底下一层白霜雾
+    W, H = 300, 420; L = []; X, Y = np.meshgrid(np.arange(W), np.arange(H)); B = H - 26
+    for f, (n, h0, tall) in enumerate(((4, 104, []), (5, 122, [(.4, 214, 60, .04), (.66, 172, 52, .18)]), (5, 124, [(.27, 276, 62, -.05), (.68, 330, 66, .12), (.47, 206, 56, .03)]), (5, 124, [(.52, 392, 88, .13), (.27, 244, 62, -.04), (.76, 206, 54, .2)]))):
+        rs = np.random.RandomState(450 + f); back = [(W * x, B - 12, h, w, le) for x, h, w, le in tall]; mid = [(W * (.12 + .76 * (k + .5) / n) + rs.uniform(-8, 8), B - rs.uniform(0, 8), h0 * rs.uniform(.55, 1.15) * (1 - abs((k + .5) / n - .5) * .7), rs.uniform(38, 54), rs.uniform(-.12, .24) + ((k + .5) / n - .5) * .5) for k in range(n)]; fr = [(W * (.16 + .68 * (k + .5) / n) + rs.uniform(-9, 9), B + 10, h0 * rs.uniform(.34, .6), rs.uniform(26, 36), ((k + .5) / n - .5) * .9 + rs.uniform(-.1, .1)) for k in range(n)]
+        c = np.asarray(poly((W, H), back + mid + fr, rs)); m = np.exp(-(((X - W / 2) / (W * .4)) ** 2 + ((Y - B - 6) / 17.) ** 2) * 1.4) * .85; mist = np.dstack([np.full((H, W), 236.), np.full((H, W), 248.), np.full((H, W), 255.), m * 255]).clip(0, 255).astype(np.uint8); L.append(soft(over(mist, c), 6, .5))
+    save('icep', L, 88)
+def iceorb():  # 剑身上聚的冰气：0 一团光 1 一圈冰晶加电光 2 淡下去的圈 3 只剩冰屑
+    S = 240; X, Y = grid(S, S); r = np.hypot(X, Y); th = np.arctan2(Y, X); L = []; P = ['#1a6cf0', '#4ab4ff', '#a0e6ff', '#eefcff', '#ffffff']; rs = np.random.RandomState(461); n = noise(rs, 200, 200, 9, 9); I = sm(.72 - r - (look(n, X * .5 + .5, Y * .5 + .5) - .5) * .5, 0, .42) * 1.1; L.append(cell(np.maximum(I, nd.gaussian_filter(I, 14) * .8), P))
+    def stars(m, R0, sz): J = np.zeros((S, S)); [J := np.maximum(J, np.exp(-np.abs((X - R1 * np.cos(a)) * c + (Y - R1 * np.sin(a)) * s) / (z * .42) - np.abs(-(X - R1 * np.cos(a)) * s + (Y - R1 * np.sin(a)) * c) / z) * 1.5) for a, R1, z, c, s in [(a, R0 * rs.uniform(.82, 1.12), sz * rs.uniform(.6, 1.3), np.cos(q), np.sin(q)) for a, q in zip(np.arange(m) / m * 6.283 + rs.uniform(-.2, .2, m), rs.uniform(0, 6.28, m))]]; return J
+    for f, (a, m, z) in enumerate(((1., 13, .075), (.42, 12, .055), (0., 11, .04))):
+        J = (np.exp(-((r - .74) / .016) ** 2) + .55 * np.exp(-((r - .6) / .012) ** 2) * sm(np.sin(th * 2 + 1), -.2, .6)) * a; bolt = np.zeros((S, S))
+        if f == 0:
+            for q in (-.5, 1.1, 2.4): d = np.abs(-X * np.sin(q) + Y * np.cos(q) + .05 * np.sin((X * np.cos(q) + Y * np.sin(q)) * 17 + q * 9)); bolt = np.maximum(bolt, np.exp(-d / .022) * sm(.66 - r, 0, .2) * 1.2)
+        I = np.maximum(np.maximum(J, bolt), stars(m, .76, z)); L.append(cell(np.maximum(I, nd.gaussian_filter(I, 5) * 1.1), P))
+    save('iceorb', L, 88)
+def icesweep():  # 冰刃出手：0 贴着地扫出去带白雾 1 从地上一直撩到头顶的大月牙 2 只剩剑尖那一截 3 地上一层白霜
+    W, H = 560, 460; X, Y = grid(W, H); rs = np.random.RandomState(471); n = sum(look(noise(rs, 200, 200, s, s), X * .35 + .5, Y * .35 + .5) * w for s, w in ((14, .5), (6, .3), (3, .2))); I2 = ['#2a50e0', '#5a9cff', '#a4dcff', '#ecfaff', '#ffffff', '#ffffff']; WH = ['#a8c8f0', '#dceefc', '#ffffff', '#ffffff']; L = []
+    puff = lambda cx, cy, rx, ry, a: np.dstack([ramp(np.clip(.4 + n * .7, 0, 1), WH), sm(1.05 - np.hypot((X - cx) / rx, (Y - cy) / ry) - (n - .5) * 2.4, 0, .95) * a * 255]).clip(0, 255).astype(np.uint8)
+    gd = lambda a: stack(sweep(X, Y, 472, 186, -14, .3, I2, 1.02, .02, .64, .26, -2, .74, 1.1, a, .9), sweep(X, Y, 473, 176, 0, .12, WH, 1., .02, .62, .26, -2, .74, 1., a, .5))
+    L.append(soft(stack(puff(.74, .56, .5, .4, .8), gd(1.)), 8, .6)); L.append(soft(stack(puff(.8, .62, .46, .34, .6), gd(.8), sweep(X, Y, 474, 96, -112, .42, I2, .95, -.06, -.06, 1., 6, .42, 1., 1., .8), sweep(X, Y, 475, 80, -96, .24, WH, .94, -.06, -.06, 1., 6, .42, 1., 1., .5)), 8, .6)); L.append(soft(stack(puff(.84, .72, .34, .18, .4), sweep(X, Y, 476, 20, -112, .2, I2, .95, -.06, -.06, 1., 6, .5, 1.2, .8, 1.1)), 6, .5))
+    r = np.hypot(X / 1.12, Y / .3); a = sm(1.02 - r - (n - .5) * .7, 0, .5); L.append(np.dstack([ramp(np.clip(1.15 - r * .8, 0, 1), ['#6a9cf0', '#b8dcff', '#f4fbff', '#ffffff']), a * 236]).clip(0, 255).astype(np.uint8)); save('icesw', L, 86)
 WHITE = ['#9aa6b8', '#c8d0dc', '#e8edf4', '#ffffff', '#ffffff']; VIO = ['#2a0a5e', '#5a1fc0', '#8f4dff', '#c49bff', '#f0deff', '#ffffff']; TAN = ['#8a6238', '#c89a62', '#ecd0a4', '#fff0d8', '#ffffff']
 ALL = {
- 'wu': wu, 'wuf': wuf, 'cut': cut, 'sphere': sphere, 'vcrack': vcrack, 'rift': rift, 'space': space, 'glass': glass, 'lava': lava, 'plat': plat, 'crystal': crystal, 'half': half, 'wring': lambda: halo('wring', WHITE, WHITE, 67), 'gmoon': lambda: moon('gmoon', GOLD, GOLD, 47, -130, 104, .9),
+ 'wu2': dance, 'wuf2': dancef, 'needle': needle, 'draw2': draw2, 'icep': pillars, 'iceorb': iceorb, 'icesw': icesweep, 
+ 'wu': wu, 'wuf': wuf, 'cut': cut, 'sphere': sphere, 'vcrack': vcrack, 'rift': rift, 'space': space, 'glass': glass, 'lava': lava, 'beng': beng, 'plat': plat, 'crystal': crystal, 'half': half, 'wring': lambda: halo('wring', WHITE, WHITE, 67), 'gmoon': lambda: moon('gmoon', GOLD, GOLD, 47, -130, 104, .9),
  'fmoon': lambda: moon('fmoon', FIRE, FIRE, 11),
  'smoon': lambda: moon('smoon', STEEL, STEEL, 53, -128, 100, .5, 400), 'halo': lambda: halo('halo', CYAN, BLUE, 61), 'flance': lambda: lance('flance', ['#7a0a3c', '#d8285a', '#ff6a5a', '#ffa86a', '#ffe6c0', '#fffdf4'], 73), 'shock': lambda: shock('shock', TAN, 81), 'dive': lambda: dive('dive', WHITE, 91),
 }

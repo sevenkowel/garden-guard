@@ -221,7 +221,7 @@ export async function openRaidGame(rd, from = null) {
   if (raidOpening || !enter('raid')) return; raidOpening = true;
   try {
     const at = rectNow(from); for (const p of ['/sprites/base/home_scene_wide.webp', '/sprites/lobby/raid.webp']) new Image().src = p; // 先量好那张卡片在哪、图先下着
-    const { openRaid } = await withLoad('raid', async () => { await loadLearn(); return require.async('../learn/lib/raid.js'); }, { ms: 3000, imgs: () => ['/sprites/base/home_scene_wide.webp', '/sprites/lobby/raid.webp'] });
+    const { openRaid } = await withLoad('raid', async () => { await loadLearn(); return require.async('../learn/lib/raid.js'); }, { imgs: () => ['/sprites/base/home_scene_wide.webp', '/sprites/lobby/raid.webp'] });
     const packs = raidPacks(); const sub = [subj, 'math', 'eng', 'chn'].find((k) => packs[k]?.length); if (!sub) { toast('先去课堂学一个单元，再来行动'); return; }
     openRaid({ packs, subj: S.derive().papers.some((p) => !p.done) ? 'paper' : sub, grade: kidGrade(), zh: { can: canZh, say: zhSay }, from: await at, onClose: rd, goClass: (id) => goLearn(id, rd) });
   } catch (e) { if (!e?.quit) console.error(e); } finally { raidOpening = false; }
@@ -229,7 +229,7 @@ export async function openRaidGame(rd, from = null) {
 // 青青世界（12-26）：局数、进度在 learn/dig-gate.js，玩的部分在 js/dig/
 export const openDigGame = (rd) => enter('dig') && withLoad('dig', () => loadLearn().then(() => require.async('../learn/lib/dig-gate.js')), { open: (x) => x.openGate(rd) }).catch(() => null);
 // 新地下城（12-27 试玩，只在测试版看得到入口）：时间算在「地下城」里
-export const openDunGame = (rd, more = {}) => enter('dungeon', 'dun', '新地下城') && withLoad('dun', () => require.async('../dun/lib/gate.js'), { open: (x) => x.openGate(rd, more) }).catch(() => null);
+export const openDunGame = (rd, more = {}) => enter('dungeon', 'dun', '雾海传说') && withLoad('dun', () => require.async('../dun/lib/gate.js'), { imgs: (x) => x.firstImgs(more), open: (x) => x.openGate(rd, more) }).catch(() => null);
 // 万象进化（12-26）：局数在 evo/gate.js
 export const openEvoGame = (rd) => enter('evo') && withLoad('evo', () => loadLearn().then(() => require.async('../evo/lib/gate.js')), { open: (x) => x.openGate(rd) }).catch(() => null);
 // 木剑传说（12-26）：局数、存档在 tale/gate.js
