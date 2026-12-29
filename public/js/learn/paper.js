@@ -82,6 +82,9 @@ function hideName(pg) {
   });
 }
 
+// 拍题讲解（cls/ask.js）用：一张照片，盖住姓名，缩小 → { blob, url }
+export async function onePhoto(file) { const pg = await load(file); await hideName(pg); const blob = await cut(pg, [0, 1], [0, 1], 1600, 0.86); await preview(pg); pg.img = null; return { blob, url: pg.url }; }
+
 // ---------- 传 → 认 → 核对 ----------
 // hold(true / false)：选照片时手机会切到相册，家长中心别自动锁；touch：有动静就别算「太久没操作」
 export function openPaperForm({ kid, grade, quota, hold, touch, done }) {

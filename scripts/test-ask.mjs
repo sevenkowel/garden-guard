@@ -29,4 +29,14 @@ const S = (a, b = false, more = ['15']) => ({ work: '', a, bad: b, more }); cons
 { const { r } = await go({ make: [GOOD], solve: [S('48'), S('48', true)] }); ok(/拿不准/.test(r.bad), '题目缺条件：不硬讲'); }
 { const { r } = await go({ make: [GOOD], solve: [S('48'), Object.assign(new Error('坏'), {})] }); ok(!!r.recipe || /拿不准/.test(r.bad), '另算时断了一下：再试，不会拿没核对的去讲'); }
 { const stop = Object.assign(new Error('没额度'), { stop: true }); const e = await makeAsk({ hub: fake({ make: [stop] }).hub, wait: 1 }).teach({ raw: RAW, grade: 3 }).catch((x) => x); ok(e.message === '没额度', '没额度：原因带出来'); }
+// 接口：次数、关掉、讲过的不再花钱
+{ const fs = await import('node:fs'); const dir = fs.mkdtempSync('/tmp/gg-ask-t-'); const f = fake({ read: [R], make: [GOOD], solve: [S('48')] }); let max = 2; let on = true; let d = 'd1'; const boot = () => makeAsk({ hub: f.hub, wait: 1, dataDir: dir, rule: () => ({ on, max }), today: () => d }); let A = boot();
+  const call = async (name, body, kid = 'k1', m = 'POST') => A.handle(m, name, { raw: async () => body, json: async () => body, query: new URLSearchParams({ kid, grade: 3, id: body?.id || '' }), kids: ['k1', 'k2'] });
+  const done = async (r, kid = 'k1') => { for (let i = 0; i < 50; i++) { const [, j] = await call('job', { id: r[1].job }, kid, 'GET'); if (j.state !== 'run') return j; await new Promise((z) => setTimeout(z, 2)); } return null; }; const left = async (k = 'k1') => (await call('state', null, k, 'GET'))[1].left; const jpg = Buffer.from([255, 216, 0]);
+  ok((await done(await call('photo', jpg))).out.raw === RAW && (await call('photo', Buffer.from('GIF89aaaaaa')))[0] === 400 && await left() === 2, '拍照认题：不是照片的不收，光认题不算次数');
+  const j1 = await call('teach', { raw: RAW, lessons: U }); ok((await done(j1)).out.recipe.a === 48 && await left() === 1 && await left('k2') === 2 && (await call('job', { id: j1[1].job }, 'k2', 'GET'))[0] === 404, '讲一道算一次，每个孩子分开算');
+  const n = f.log.length; await done(await call('teach', { raw: `${RAW} ` })); ok(f.log.length === n && await left() === 1, '同一道再问：不花钱，也不算次数');
+  await done(await call('teach', { raw: `${RAW}再问` })); ok((await call('teach', { raw: `${RAW}三` }))[0] === 429 && await left() === 0, '用完了：说清楚'); A = boot(); ok(await left() === 0, '重启以后次数还在'); d = 'd2'; ok(await left() === 2, '第二天重新算');
+  f.hub.chat = async () => { throw Object.assign(new Error('没额度'), { stop: true }); }; ok(/没额度/.test((await done(await call('teach', { raw: '别的题 1+1' }))).error) && await left() === 2, '没讲成的不算次数'); on = false; ok((await call('photo', jpg))[0] === 403 && (await call('state', null, 'k1', 'GET'))[1].on === false && (await call('state', null, 'nobody', 'GET'))[0] === 400, '家长关了、乱写孩子：都进不来');
+  ok(!fs.readdirSync(dir).some((x) => fs.readFileSync(`${dir}/${x}`, 'utf8').includes('base64')), '照片没有写到硬盘上'); fs.rmSync(dir, { recursive: true }); }
 console.log(bad ? `✗ ${bad} 处没过` : '拍题讲解的规则没问题'); process.exit(bad ? 1 : 0);

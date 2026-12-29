@@ -460,7 +460,7 @@ export function addEvent(e) {
 // 只有记录的主人自己的 derive 会读的记录（玩游戏时写得最多的那些）。
 // 没列在这里的照旧全部重算：兄弟的 derive 也会读的（任务 / 运动 / 冒险 / 捣蛋虫、课堂算进全家 Boss 和合力宝箱，合买、送种子、心愿、撤销、确认、兑现……）
 // 要往这里加：先看 derive 里所有读 allLive / all 的地方用不用这种记录；scripts/test-baddata.mjs 最后一段会查
-const OWN_ONLY = new Set(['rdup', 'play', 'gquiz', 'quiz', 'mfix', 'mguide', 'bonus', 'card', 'battle', 'raid', 'chess',
+const OWN_ONLY = new Set(['ask', 'rdup', 'play', 'gquiz', 'quiz', 'mfix', 'mguide', 'bonus', 'card', 'battle', 'raid', 'chess',
   'dg_start', 'dg_run', 'dg_equip', 'dg_enhance', 'dg_salvage', 'dg_token', 'dg_team', 'dg_look', 'dg_tree',
   'upgrade', 'star', 'talent', 'awaken', 'skin', 'cskin', 'activate', 'expedition', 'exp_claim', 'piggy', 'bank',
   'fusion', 'lab_try', 'lab_shiny', 'lab_hint', 'lab_mystery', 'wild_use', 'seed_swap', 'lv_reward', 'growth']);
@@ -741,6 +741,16 @@ export async function paperApi(name, { method = 'POST', body, type } = {}) {
   const res = await P.request(`/api/paper/${name}`, { method, headers: { ...(type ? { 'Content-Type': type } : {}), ...(getFamilyKey() ? { 'X-Family-Key': getFamilyKey() } : {}) }, ...(body ? { body } : {}), timeout: 60000 });
   if (!res.ok || !res.body.ok) { const e = new Error(res.body.error || (res.status === 404 ? '服务器还没更新，识别不了' : '网络不通，再试一次')); e.status = res.status; throw e; }
   return res.body;
+}
+// 拍题讲解（cls/ask.js）：name 是 state / photo / teach / job
+export async function askApi(name, { kid = currentKid(), grade = 4, id = '', method = 'POST', body, type } = {}) {
+  const res = await P.request(`/api/ask/${name}?kid=${encodeURIComponent(kid)}&grade=${grade}${id ? `&id=${id}` : ''}`, { method, headers: { ...(type ? { 'Content-Type': type } : {}), ...(getFamilyKey() ? { 'X-Family-Key': getFamilyKey() } : {}) }, ...(body ? { body } : {}), timeout: 30000 });
+  if (!res.ok || !res.body.ok) { const e = new Error(res.body.error || (res.status === 404 ? '拍题还没准备好，过两天再来' : '网络不通，再试一次')); e.status = res.status; throw e; } return res.body;
+}
+// 问完一道：不给阳光（不然会为了阳光乱拍）；卡住过的，把一道同类题放进错题本
+export function recordAsk({ raw, a, point, unit = '', n, stuck = [], mine = null, won = null, wrong = [] }) {
+  if (wrong.length) recordGameQuiz({ src: 'ask', wrong });
+  return addEvent({ type: 'ask', raw: String(raw).slice(0, 200), a: String(a).slice(0, 24), point: String(point || '').slice(0, 16), unit, n, stuck: stuck.slice(0, 6).map((x) => String(x).slice(0, 60)), mine, won, label: `拍题讲解：${String(point || '一道题').slice(0, 16)}`, sun: 0 });
 }
 export function addPaper({ subj = 'math', title, full, score, items }, kid = currentKid()) {
   const cut = (v, n) => String(v ?? '').slice(0, n); const q = (x) => ({ type: x.type, q: cut(x.q, 90), a: x.a, ...(x.opts ? { opts: x.opts.slice(0, 4) } : {}), why: cut(x.why, 80) });
@@ -2948,6 +2958,7 @@ function compute(kid, today, all, soft) {
     monsterDex,
     // 学习钥匙：今天的学习任务（含数学小课堂）每个 1 把，作业全部写完再多 2 把
     papers: part('试卷', () => papersOf(events), () => []),
+    asks: events.filter((e) => e.type === 'ask'),
     plays: events.filter((e) => e.type === 'play'),
     // 最近 14 天做得最多的任务（任务页「常做的」）
     freqTasks: part('常做的任务', () => { const from = addDays(today, -14); const c = {}; for (const e of earnings) if (e.day >= from && e.key) c[e.key] = (c[e.key] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k]) => k); }, () => []),

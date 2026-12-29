@@ -31,7 +31,7 @@ const PICS = {
   bar: (n, t) => n.length >= 1 && n.length <= 5 && okN(n, n.length, 1e6) && n.some((v) => v > 0) && t.length === n.length,
   dots: (n) => okN(n, 2, 12) && n.every((v) => Number.isInteger(v) && v > 0),
   clock: (n) => okN(n, 2, 59) && n.every(Number.isInteger) && n[0] <= 24,
-  angle: (n) => okN(n, 1, 360) && n[0] > 0,
+  angle: (n) => okN(n, 1, 180) && n[0] > 0,
   rect: (n, t) => okN(n, 2, 1e5) && n[0] > 0 && n[1] > 0 && t.length === 1,
   vert: (n, t) => okN(n, 2, 999999) && ['+', '-', '×', '÷'].includes(t[0]),
 };

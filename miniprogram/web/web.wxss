@@ -9188,4 +9188,30 @@ page { background: #377062; }
 .pa-form .pa-m .t-small{ line-height: 1.4; }
 .pa-kids .pa-row{ padding: 8px; border-radius: 12px; }
 .pa-form.has-x .pa-ft{ padding-right: 44px; }
+.ak-home{ display: flex; flex-direction: column; align-items: center; margin: auto 0; }
+.ak-home .t-img{ width: 190px; height: 190px; object-fit: contain; }
+.ak-home .t-ul{ margin: 10px 0 0; padding: 0; list-style: none; }
+.ak-home .t-li{ font-size: 19px; line-height: 1.9; font-weight: 800; color: #3d2817; text-align: center; }
+.ak-home .t-p{ margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: #74553a; text-align: center; }
+.ak-pick{ display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.ak-q{ flex: none; margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: #fffaf0; }
+.ak-q .t-small{ font-size: 14px; color: #74553a; }
+.ak-q .t-p{ margin: 2px 0 0; font-size: 18px; line-height: 1.55; font-weight: 700; color: #3d2817; word-break: break-word; }
+.ak-q > .t-img{ display: block; max-width: 100%; max-height: 190px; margin: 10px auto 0; border-radius: 10px; object-fit: contain; }
+.ak-q.doubt{ background: #fff0e4; }
+.ak-pic{ flex: 0 1 auto; margin-top: 12px; text-align: center; }
+.ak-pic .t-img{ max-width: 100%; max-height: 32vh; border-radius: 12px; object-fit: contain; }
+.ak-edit{ display: block; width: 100%; box-sizing: border-box; margin-top: 12px; padding: 12px 14px; border: 2px solid #e3cfa6; border-radius: 14px; background: #fff; font: inherit; font-size: 18px; line-height: 1.5; color: #3d2817; }
+.ak-lab{ margin-top: 10px; font-size: 14px; color: #74553a; }
+.ak-link{ display: block; min-height: 44px; margin: 4px auto 0; padding: 0 16px; border: 0; background: none; font-size: 15px; font-weight: 700; color: #74553a; }
+.ak-wait{ display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; margin: auto 0; }
+.ak-wait > .t-img{ width: 180px; height: 180px; object-fit: contain; }
+.ak-fig{ flex: none; display: flex; justify-content: center; margin-top: 14px; }
+.ak-end{ margin-top: 14px; }
+.ak-line{ margin: 0; font-size: 16px; line-height: 1.6; color: #5a3412; text-align: center; }
+.ak .cl-foot .nq-op{ min-height: 58px; }
+@media (max-height: 700px){
+.ak-fig .tl-svg{ max-width: 128px; }
+ }
+.sh-hall > .sh-ask .lb-bg{ height: 118%; }
 

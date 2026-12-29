@@ -72,7 +72,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25 # 本身三四分钟；GitHub 装字体、拉代码偶尔会慢到十几分钟
     # 12-29 拆成三台同时跑：一台要 13～14 分钟，装字体慢一点就超过 15 分钟被停掉。每台约 6 分钟
     strategy:
       fail-fast: false

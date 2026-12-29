@@ -1,5 +1,6 @@
 // 拍题讲解（2026-12-29，方案第 3 步）：认题 → 孩子点头 → 写一步一步的配方 → 不看配方另算两遍，都对得上才讲；对不上就说「拿不准」，不硬讲
 // 照片只在内存里用一下；发给 AI 的只有照片、题目和年级。请求走 ai-hub.js（用途 ask）
+const crypto = require('crypto'); const fs = require('fs'); const path = require('path');
 const { check, str } = require('./ask-recipe.js');
 const S = { type: 'string' }; const N = { type: 'number' }; const B = { type: 'boolean' }; const L = (items) => ({ type: 'array', items }); const O = (p) => ({ type: 'object', properties: p, required: Object.keys(p), additionalProperties: false });
 const KINDS = ['计算', '应用题', '钟表', '角', '长度', '面积', '其他'];
@@ -36,7 +37,10 @@ const flat = (t) => String(t || '').normalize('NFKC').replace(/[−–—]/g, '-
 const nums = (t) => (String(t || '').normalize('NFKC').match(/\d+(\.\d+)?/g) || []).join(' ');
 const NOT_SURE = '这道我拿不准，问问爸爸妈妈吧';
 
-module.exports = function askAi({ hub, wait = 3000 }) {
+const MAX_IMG = 3 * 1024 * 1024; const TTL = 20 * 60_000; const BOOK = 300; const DEF = 10; const TOP = 30; // 每个孩子每天默认几道；家长最多调到几道
+
+// rule(孩子) → { on, max }：家长中心定的；dataDir 不给就只记在内存里
+module.exports = function askAi({ hub, wait = 3000, dataDir = '', rule = () => ({ on: true, max: DEF }), today = () => new Date().toDateString() }) {
   const nap = (ms) => new Promise((r) => setTimeout(r, ms));
   async function chat(cost, o) { for (let i = 0; ; i++) { try { const r = await hub.chat({ use: 'ask', ...o }); cost.yuan += r.yuan; return r.data; } catch (e) { cost.yuan += e.yuan || 0; if (e.stop || i >= (e.slow ? 4 : 1)) throw e; await nap(e.slow ? wait * 2 ** i : wait / 3); } } }
   // 认题：同时认两遍，数字对不上的标出来让孩子自己看
@@ -61,6 +65,38 @@ module.exports = function askAi({ hub, wait = 3000 }) {
     }
     return { bad: NOT_SURE, why, yuan: cost.yuan };
   }
-  return { read, teach, ready: () => hub.ready('ask') };
+
+  // ---------- 接口：认题、讲题都在后台跑，页面隔一会儿来问（手机切到后台也不会断） ----------
+  const load = (f, d) => { if (!dataDir) return d; try { const o = JSON.parse(fs.readFileSync(path.join(dataDir, f), 'utf8')); return o && typeof o === 'object' && !Array.isArray(o) ? o : d; } catch { return d; } };
+  const save = (f, o) => { if (!dataDir) return; const at = path.join(dataDir, f); try { fs.writeFileSync(`${at}.tmp`, JSON.stringify(o), { mode: 0o600 }); fs.renameSync(`${at}.tmp`, at); } catch (e) { console.warn(`⚠️ ${f} 没存上：`, e.code || e.message); } };
+  const day = { d: '', kids: {}, ...load('ask-day.json', {}) }; const book = load('ask-book.json', {}); const jobs = new Map(); // book：讲过的题，同一道不再花钱
+  const of = (kid) => { if (day.d !== today()) Object.assign(day, { d: today(), kids: {} }); return (day.kids[kid] ||= { n: 0, shot: 0 }); };
+  const limit = (kid) => { const r = rule(kid); const n = Math.round(Number(r?.max)); return r && r.on !== false ? Math.min(TOP, Math.max(0, Number.isFinite(n) ? n : DEF)) : 0; };
+  const begin = (kid, step, fn) => {
+    for (const [k, j] of jobs) if (Date.now() - j.at > TTL) jobs.delete(k); const id = crypto.randomBytes(9).toString('hex'); const job = { at: Date.now(), kid, step, state: 'run' }; jobs.set(id, job);
+    fn().then((r) => { const { yuan, why, ...out } = r; void yuan; if (why?.length) console.log('📝 拍题讲解重写过：', why.join('；').slice(0, 200)); Object.assign(job, { state: 'ok', out }); }, (e) => Object.assign(job, { state: 'err', error: e.name === 'TimeoutError' ? '等太久了，再试一次' : str(e.message, 80) || '出错了，再试一次' })); return [200, { ok: true, job: id }];
+  };
+  async function handle(method, name, { raw, json, query, kids }) {
+    const kid = String(query.get('kid') || ''); const no = (code, error) => [code, { ok: false, error }];
+    if (name === 'job') { const j = jobs.get(String(query.get('id'))); return j && j.kid === kid ? [200, { ok: true, state: j.state, step: j.step, error: j.error, out: j.out }] : no(404, '这道题找不到了，请重新拍'); }
+    if (!kids.includes(kid)) return no(400, '没有这个孩子'); const u = of(kid); const max = limit(kid); const left = Math.max(0, max - u.n);
+    if (name === 'state') return [200, { ok: true, ready: hub.ready('ask'), on: max > 0, left, max }];
+    if (method !== 'POST') return no(404, ''); if (!max) return no(403, '爸爸妈妈把拍题关了'); if (!hub.ready('ask')) return no(503, '拍题还没准备好，请爸爸妈妈看一下'); if (left <= 0) return no(429, `今天的 ${max} 道用完了，明天再来`);
+    if ([...jobs.values()].some((j) => j.kid === kid && j.state === 'run' && Date.now() - j.at < 180_000)) return no(429, '上一道还在看，等一下');
+    const grade = Math.min(6, Math.max(1, Number(query.get('grade')) || 4));
+    if (name === 'photo') { // 拍了没讲的也要钱，照片最多拍次数的 3 倍
+      if (u.shot >= max * 3) return no(429, '今天拍了太多次，明天再来'); const buf = await raw(MAX_IMG); const mime = buf[0] === 0xff && buf[1] === 0xd8 ? 'image/jpeg' : buf.length > 8 && buf.readUInt32BE(0) === 0x89504e47 ? 'image/png' : ''; if (!mime) return no(400, '这张照片打不开，换一张试试');
+      u.shot++; save('ask-day.json', day); return begin(kid, 'read', () => read({ mime, buf, grade }));
+    }
+    if (name === 'teach') {
+      const b = await json(); const q = str(b.raw, 400); const fig = str(b.fig, 300); if (flat(q).length < 3) return no(400, '题目是空的'); const lessons = (Array.isArray(b.lessons) ? b.lessons : []).slice(0, 80).map((x) => ({ id: str(x?.id, 8), name: str(x?.name, 30) })).filter((x) => x.id);
+      const key = crypto.createHash('sha256').update(`${grade}|${flat(q)}|${flat(fig)}`).digest('hex').slice(0, 24); if (Object.hasOwn(book, key)) return begin(kid, 'teach', async () => ({ recipe: book[key].r }));
+      u.n++; save('ask-day.json', day); const back = () => { u.n = Math.max(0, u.n - 1); save('ask-day.json', day); }; // 没讲成的不算次数；一直没讲成有总数挡着
+      if ((u.tries = (u.tries || 0) + 1) > max * 2) { back(); return no(429, '今天试了太多次，明天再来'); }
+      return begin(kid, 'teach', async () => { try { const r = await teach({ raw: q, fig, grade, lessons }); if (!r.recipe) back(); else { book[key] = { at: Date.now(), r: r.recipe }; const ks = Object.keys(book); if (ks.length > BOOK) for (const k of ks.sort((x, y) => book[x].at - book[y].at).slice(0, ks.length - BOOK)) delete book[k]; save('ask-book.json', book); } return r; } catch (e) { back(); throw e; } });
+    }
+    return no(404, '');
+  }
+  return { read, teach, handle, ready: () => hub.ready('ask') };
 };
 Object.assign(module.exports, { NOT_SURE });
