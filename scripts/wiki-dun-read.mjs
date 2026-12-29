@@ -4,7 +4,7 @@ import { SKILLS, PASSIVE, WTYPE, REG, REGS, FOES, BOSS, DUN } from '../public/js
 export function dunData({ ROOT, OUT }) {
   const idx = {}; for (const j of ['sword', 'fist', 'gun', 'foe', 'boss0', 'boss1', 'boss2']) { const f = `${OUT}clips/dun_${j}.json`; if (fs.existsSync(f)) Object.assign(idx, JSON.parse(fs.readFileSync(f))); }
   const has = (p) => fs.existsSync(`${ROOT}public/sprites/dun/${p}.webp`); const clip = (id) => (idx[id] && fs.existsSync(`${OUT}clips/dun_${id}.webp`) ? { f: `dun_${id}`, ...idx[id] } : null); const miss = []; const need = (id) => { const c = clip(id); if (!c) miss.push(id); return c; };
-  const ic = (S) => (S.cic != null ? [S.sheet, S.cic, S.sheet === 'gun_icon2' ? 2 : 12] : S.btn != null ? ['btn', S.btn, 16] : ['ic_skill', S.sk, 16]);
+  const ic = (S) => (S.cic != null ? [S.sheet, S.cic, /^gun_icon[23]$/.test(S.sheet) ? 2 : 12] : S.btn != null ? ['btn', S.btn, 16] : ['ic_skill', S.sk, 16]);
   const heroes = CLS_KEYS.map((c) => { useCls(c); const H = HERO[c]; const row = ([k, n, d]) => ({ k, n, d, c: need(`${c}_${k}`) }); return { k: c, n: CLS[c].n, say: CLS[c].say, move: H.move.map(row), atk: H.atk.map(row), rage: H.rage.map(row), rageN: SKILLS.s7.n,
     sk: H.sk.map(([k, , fx]) => { const S = SKILLS[k.replace(/h$/, '')]; return { k, n: k.endsWith('h') ? `${S.n} · 按住` : S.n, at: S.at, cd: S.cd, say: S.say, up: S.up, a: S.a, b: S.b, fx, ic: ic(S), c: need(`${c}_${k}`) }; }),
     pas: Object.entries(PASSIVE).map(([k, P]) => ({ k, n: P.n, at: P.at, say: P.say(P.per), ic: ['ic_skill', P.sk, 16] })),
