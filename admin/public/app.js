@@ -2,6 +2,19 @@
 const $ = document.getElementById('app'); const tip = document.getElementById('tip');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const PAGES = [['home', '总览'], ['family', '家庭'], ['wiki', 'Wiki'], ['log', '操作记录'], ['account', '账号']];
+// 菜单的小图标：线条，跟着字的颜色走
+const ICON = Object.fromEntries(Object.entries({
+  home: 'M4 20V10M10 20V4M16 20v-7M21 20H3', family: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6', wiki: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6',
+  log: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', account: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0', fold: 'M4 4h16v16H4zM10 4v16M17 9l-3 3 3 3',
+}).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`]));
+// 菜单收起来没有：记在这台电脑上
+const folded = () => { try { return localStorage.getItem('fold') === '1'; } catch { return false; } };
+function fold(on) {
+  const s = $.querySelector('.shell'); if (!s) return; s.classList.toggle('fold', on);
+  const b = s.querySelector('.foldbtn'); b.setAttribute('aria-expanded', String(!on)); b.setAttribute('aria-label', on ? '展开菜单' : '收起菜单');
+  for (const a of s.querySelectorAll('[data-name]')) if (on) a.dataset.side = a.dataset.name; else delete a.dataset.side; // 收起时指上去显示名字
+  b.dataset.name = on ? '展开菜单' : '收起菜单'; if (on) b.dataset.side = b.dataset.name;
+}
 const NET = '连不上后台，请检查网络后再试';
 
 async function api(url, data) {
@@ -95,7 +108,10 @@ const VIEW = { home, family, log, account, wiki };
 let turn = 0;
 async function show() {
   const page = VIEW[location.hash.slice(1)] ? location.hash.slice(1) : 'home'; const my = ++turn;
-  if (!$.querySelector('.shell')) $.innerHTML = `<div class="shell"><nav class="side" aria-label="菜单"><div class="brand"><img src="/icon-192.png" alt="">小园丁后台</div>${PAGES.map(([k, n]) => `<a href="#${k}" data-p="${k}">${n}</a>`).join('')}</nav><main></main></div>`;
+  if (!$.querySelector('.shell')) {
+    $.innerHTML = `<div class="shell"><nav class="side" aria-label="菜单"><div class="brand"><img src="/icon-192.png" alt=""><span>小园丁后台</span></div>${PAGES.map(([k, n]) => `<a href="#${k}" data-p="${k}" data-name="${n}" aria-label="${n}">${ICON[k]}<span>${n}</span></a>`).join('')}<button class="foldbtn" data-act="fold" data-name="收起菜单">${ICON.fold}<span>收起菜单</span></button></nav><main></main></div>`;
+    fold(folded());
+  }
   for (const a of $.querySelectorAll('.side a')) { const on = a.dataset.p === page; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   const m = $.querySelector('main'); if (m.dataset.p !== page) { m.innerHTML = '<p class="wait">正在打开…</p>'; m.dataset.p = page; }
   const html = await VIEW[page](); if (my !== turn) return; // 等数据的时候又点了别的页
@@ -137,12 +153,13 @@ document.addEventListener('submit', async (e) => {
 });
 const ACT = {
   again: show, enter: show,
+  fold() { const on = !$.querySelector('.shell').classList.contains('fold'); try { localStorage.setItem('fold', on ? '1' : '0'); } catch { /* 记不住就算了 */ } tip.hidden = true; fold(on); },
   async logout() { await api('logout', {}); start(); },
   async logoutAll() { if (!confirm('所有设备都要重新登录，包括这一台。确定吗？')) return; await api('logout-all', {}); start(); },
   async copy(b) { try { await navigator.clipboard.writeText(b.dataset.codes); b.textContent = '复制好了'; } catch { b.textContent = '复制不了，请手动抄下来'; } },
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) ACT[b.dataset.act](b); else if (b.dataset.span) { span = Number(b.dataset.span); show(); } });
-const over = (e) => { const g = e.target.closest?.('[data-tip]'); tip.hidden = !g; if (!g) return; tip.textContent = g.dataset.tip; const r = g.getBoundingClientRect(); const w = tip.offsetWidth; tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`; tip.style.top = `${Math.max(6, r.top - 34)}px`; };
+const over = (e) => { const g = e.target.closest?.('[data-tip],[data-side]'); tip.hidden = !g; if (!g) return; tip.textContent = g.dataset.tip || g.dataset.side; const r = g.getBoundingClientRect(); if (g.dataset.side && innerWidth > 760) { tip.style.left = `${r.right + 10}px`; tip.style.top = `${r.top + r.height / 2 - tip.offsetHeight / 2}px`; return; } if (g.dataset.side) { tip.hidden = true; return; } const w = tip.offsetWidth; tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`; tip.style.top = `${Math.max(6, r.top - 34)}px`; };
 document.addEventListener('pointerover', over); document.addEventListener('focusin', over); document.addEventListener('scroll', () => { tip.hidden = true; }, true);
 
 async function start() {
