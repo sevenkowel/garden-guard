@@ -10,7 +10,7 @@ export const GROUND = { life: 2.5, out: 0.5, gap: 34, max: 30 };
 export const LEG = new Set(['s2', 's3', 'flash', 'ult']); // 腿法：烈焰焚步时多疼四成，别的多两成五
 export const RAGE3 = { leg: 1.4, all: 1.25, cd: 1.4, cdB: 1.6, rest: 0.7, stun: 0.3, fade: 0.1, gap: 1.5 }; // 冷却快 40%（10 级「疾踢」60%）；收招短 30%；怪僵直多 30%，1.5 秒里接着打每下少一成
 export const lvK = (P, lv) => { const l = lv || 60; const i = P.findIndex(([a]) => l <= a); if (i < 1) return P[i < 0 ? P.length - 1 : 0][1]; const [a, u] = P[i - 1]; const [b, v] = P[i]; return mix(u, v, (l - a) / (b - a)); }; // 按等级查倍数，中间的照比例算
-export const POW = [[20, 2.6], [37, 3], [42, 2.8], [47, 2.36], [50, 2.14], [60, 1.6]];
+export const POW = [[20, 3.1], [37, 3.4], [42, 2.84], [47, 2.36], [50, 2.14], [60, 1.6]];
 // 摇篮转到哪了：前半圈越来越快砸下去，后半圈翻起来接下一圈 → [第几圈, 转了几度, 这一圈走到哪]
 export const rollAt = (t) => { const v = (t - C1.roll) / C1.each; if (v < 0) return [0, 0, 0]; const i = min(C1.n - 1, floor(v)); const u = cl(v - i); const th = u < 0.48 ? 180 * (u / 0.48) ** 1.7 : 180 + 180 * (1 - (1 - (u - 0.48) / 0.52) ** 1.6); return [i + (v >= C1.n ? 1 : u), v >= C1.n ? 0 : th, u]; };
 export function makeFist3({ g, h, ev, area, hitFoe, burn, stop, pk, up5, PR, HOLD, RAGE, addSh }) {
