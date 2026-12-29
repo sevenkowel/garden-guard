@@ -11,6 +11,8 @@ permissions:
 # 用北京时间，和孩子的手机一样：不然北京 0 点到 8 点之间「今天」差一天，开战说明会弹出来挡住对战，自测白白不过（12-27）
 env:
   TZ: Asia/Shanghai
+# 12-28：仓库是私人的时候只跑「快检查」（免费时间每月有限，全跑一次约 45 分钟）；界面、加载、试玩改在电脑上跑：./scripts/check-all.sh，merge.sh 和 release.sh 会看它过没过。
+#   仓库改回公开的，这里自动恢复全跑，不用改文件
 # 同一个 PR 又推了新的，前一次就不用跑完了（免费的时间有限）
 concurrency:
   group: check-${{ github.event.pull_request.number || github.sha }}
@@ -34,8 +36,14 @@ jobs:
           EVENT: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          PRIVATE: ${{ github.event.repository.private }}
         run: |
           heavy=true
+          if [ "$PRIVATE" = true ]; then
+            echo "heavy=false" >> "$GITHUB_OUTPUT"
+            echo "私人仓库：这里只跑快检查，其余在电脑上跑 ./scripts/check-all.sh" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ "$EVENT" = pull_request ]; then
             if files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" && [ -n "$files" ]; then
               heavy=false
@@ -181,5 +189,5 @@ jobs:
             if [ "$HEAVY" = true ]; then [ "$2" = success ] || { echo "✗ $1 没过（$2）"; bad=1; }
             else [ "$2" = skipped ] || [ "$2" = success ] || { echo "✗ $1 没过（$2）"; bad=1; }; fi
           done
-          [ "$bad" = 0 ] && echo "✓ 全部通过"
+          [ "$bad" = 0 ] && echo "✓ 这里该跑的都通过了"
           exit $bad

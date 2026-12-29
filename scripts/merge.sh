@@ -3,6 +3,7 @@
 #   ./scripts/merge.sh 18          先看检查，再问一句「真的合并吗」
 #   ./scripts/merge.sh 18 --yes    用户已经亲口说过「合并」，不再问（AI 工具用这个）
 # 不要直接用 gh pr merge：检查是红的它也照样合（GitHub 免费版锁不住私有仓库的 main）
+# 12-28：仓库是私人的时候，GitHub 只跑快检查，还要在电脑上跑过 ./scripts/check-all.sh 才合（只改文档的不用）
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 N=""; YES=0
@@ -28,6 +29,14 @@ if [[ -n "$RED$WAIT$ODD" ]]; then
 fi
 (( PASS > 0 )) || { echo "✗ PR #$N 的检查全是跳过的，没有一项真的跑过，不合并"; exit 1; }
 echo "✓ PR #${N}「${TITLE}」：$PASS 项检查通过$( (( SKIP )) && echo "，$SKIP 项跳过")"
+if [[ "$(gh repo view --json isPrivate -q .isPrivate)" != false ]]; then
+  FILES="$(gh api "repos/{owner}/{repo}/pulls/$N/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" || { echo "✗ 查不到这个 PR 改了什么"; exit 1; }
+  if [[ -z "$FILES" ]] || grep -qvE '^(docs/|小程序资料/)|\.md$' <<<"$FILES"; then
+    git fetch -q origin "pull/$N/head"; HEAD_SHA="$(gh pr view "$N" --json headRefOid -q .headRefOid)"
+    ./scripts/check-all.sh --ok "$HEAD_SHA" || { echo "✗ 这个 PR 最新的代码还没在电脑上全跑过：切到它的分支跑 ./scripts/check-all.sh，过了再合并"; exit 1; }
+    echo "✓ 电脑上的全套检查也过了"
+  else echo "✓ 只改了文档，不用跑全套检查"; fi
+fi
 if (( ! YES )); then
   [[ -t 0 ]] || { echo "✗ 没有人能回答确认。用户亲口说了「合并」，就加 --yes 再跑"; exit 1; }
   read -r -p "真的把它合并进 main 吗？输入 y 再回车：" A; [[ "$A" == y || "$A" == Y ]] || { echo "没合并"; exit 1; }

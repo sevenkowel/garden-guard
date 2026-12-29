@@ -404,6 +404,7 @@
 - **流程（2026-12-26 用户定，全文 `docs/发布流程.md`）**：分支 → PR → GitHub 自动检查 → 手机开发版试玩 → 用户说「合并」才合并 → 用户说「发布」才跑 `./deploy/release.sh 版本号 --go`（不写 `--go` 只检查）。**不直接提交、推送到 main**（推送有拦截，新电脑跑一次 `./scripts/install-hooks.sh`）。「合并」「发布」每次都要用户亲口说。
   · 发布命令只发 main 上检查过的代码，顺序是服务器 → 小程序上传 → 打版本号；发错了 `./deploy/release.sh --back` 换回上一版。体验版还是用户自己在微信后台选。`upload.sh` 不再单独用。
   · **每次 main 正式发布，都要更新 Wiki 并发到外网**（2026-12-27 用户定，跟着「发布」走，不用另外问）：文章在发布前改好进 PR，发布成功后在 main 主目录重新生成、检查、`./deploy/wiki.sh`，步骤见 `docs/发布流程.md`。
+  · 仓库是私人的（2026-12-28 起）：GitHub 只跑快检查，界面、加载、试玩在电脑上跑 `./scripts/check-all.sh`，没过合并不了、发布不了。
   · 自动检查是 `.github/workflows/check.yml`；加了新的 `bg-xxx.mjs`，要写进 `scripts/test-play.mjs` 的 `GROUPS` 或 `SKIP`，不然会报错。
     GitHub 的机器慢好几倍：自测别「等 0.4 秒就看」，要等到东西出现（最多等几秒）；没过的会自动单独再跑一次，写着「第二次才过」的要去改。一个自测超过一分钟就拆开。
 - 发布前先跑 `./scripts/check.sh --ui` 和 `scripts/mini-test/` 的 `bg*.mjs`，都没有 ✗ 再发。
