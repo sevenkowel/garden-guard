@@ -13,7 +13,7 @@ export const MV = {
   up: { d: 430, hit: 112, next: 280, go: [70, 140, 30], box: [130, 34, 190], dmg: 1.5, kind: 'launch', heavy: 1 }, thrust: { d: 390, hit: 98, next: 230, go: [70, 190, 120], box: [160, 30, 110], dmg: 1.6, kind: 'push', heavy: 1 },
   air1: { d: 300, hit: 90, next: 150, box: [126, 34, 150], dmg: 0.95, kind: 'light', air: 1 }, air2: { d: 300, hit: 80, next: 150, box: [126, 34, 160], dmg: 1, kind: 'light', air: 1 }, dive: { d: 9999, box: [140, 48, 120], dmg: 2, kind: 'blow', heavy: 1, air: 1, ground: 1 },
   bcut: { d: 320, hit: 78, next: 200, box: [150, 38, 130], dmg: 1.25, kind: 'light' },
-  s1: { d: 520, hit: 205, next: 400, go: [40, 150, 120], box: [190, 46, 230], dmg: 2.4, kind: 'launch', heavy: 1, skill: 1 }, s2: { d: 420, hit: 0, next: 330, dmg: 1, skill: 1 }, s3: { d: 1800, skill: 1 }, s5: { d: 580, skill: 1 }, s6: { d: 560, skill: 1 }, s7: { d: 640, skill: 1 }, s4: { d: 800, skill: 1 }, s8: { d: 600, skill: 1 }, s9: { d: 760, skill: 1 }, s0: { d: 9999, skill: 1 }, ult: { d: 2700, skill: 1 }, cradle: { d: 9999, skill: 1 },
+  s1: { d: 520, hit: 205, next: 400, go: [40, 150, 120], box: [190, 46, 230], dmg: 2.4, kind: 'launch', heavy: 1, skill: 1 }, s2: { d: 420, hit: 0, next: 330, dmg: 1, skill: 1 }, s3: { d: 1800, skill: 1 }, s5: { d: 580, skill: 1 }, s6: { d: 560, skill: 1 }, s7: { d: 640, skill: 1 }, s4: { d: 800, skill: 1 }, s8: { d: 600, skill: 1 }, s9: { d: 760, skill: 1 }, s0: { d: 9999, skill: 1 }, ult: { d: 2700, skill: 1 }, cradle: { d: 9999, skill: 1 }, flash: { d: 9999, skill: 1 },
 };
 // 开着双刀时的四下（动作是 r1～r4，时间照它们的来）
 const RMV = {

@@ -7,7 +7,7 @@ export const C2 = { stomp: 236, d: 680 };
 export const C3 = { go1: 170, end1: 300, go2: 640, end2: 770, stand: 1130, lift: 1300, up: 1440, hit: [1650, 1770, 1880, 1980, 2070, 2150], word2: 2070, still: 2230, boom: 2420, d: 3300 };
 // 走过、跑过以后地上的火：life 一共留几秒（主人定的 2.5），out 最后几秒才变小熄灭，gap 走多远留一团，max 最多同时几团
 export const GROUND = { life: 2.5, out: 0.5, gap: 34, max: 30 };
-export const LEG = new Set(['s2', 's3', 'ult']); // 腿法：烈焰焚步时多疼四成，别的多两成五。以后加了闪电连环踢也写进来
+export const LEG = new Set(['s2', 's3', 'flash', 'ult']); // 腿法：烈焰焚步时多疼四成，别的多两成五
 export const RAGE3 = { leg: 1.4, all: 1.25, cd: 1.4, cdB: 1.6, rest: 0.7, stun: 0.3, fade: 0.1, gap: 1.5 }; // 冷却快 40%（10 级「疾踢」60%）；收招短 30%；怪僵直多 30%，1.5 秒里接着打每下少一成
 // 摇篮转到哪了：前半圈越来越快砸下去，后半圈翻起来接下一圈 → [第几圈, 转了几度, 这一圈走到哪]
 export const rollAt = (t) => { const v = (t - C1.roll) / C1.each; if (v < 0) return [0, 0, 0]; const i = min(C1.n - 1, floor(v)); const u = cl(v - i); const th = u < 0.48 ? 180 * (u / 0.48) ** 1.7 : 180 + 180 * (1 - (1 - (u - 0.48) / 0.52) ** 1.6); return [i + (v >= C1.n ? 1 : u), v >= C1.n ? 0 : th, u]; };
