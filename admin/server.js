@@ -55,7 +55,10 @@ function game(url, data) {
 }
 
 const ping = async () => { try { return !!process.env.GAME_URL && (await fetch(`${process.env.GAME_URL}/api/ping`, { signal: AbortSignal.timeout(5000) })).ok; } catch { return false; } };
-const watch = require('./watch.js')({ dir: DATA, game, mail, ping, url: URL0, sites: URL0.startsWith('https:') ? [new URL(URL0).host, new URL(URL0).host.replace(/^admin\./, '')] : [] });
+// 测试时换成本机的假接口；只认本机地址，免得设错了把密钥发到别处
+const fakeBill = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.BILL_TEST_BASE || '') ? process.env.BILL_TEST_BASE : '';
+const bill = require('./bill.js')({ dir: DATA, estimate: () => game('/ai'), bases: fakeBill ? { ark: `${fakeBill}/ark`, tencent: `${fakeBill}/tencent` } : {} });
+const watch = require('./watch.js')({ dir: DATA, game, mail, more: bill.warn, ping, url: URL0, sites: URL0.startsWith('https:') ? [new URL(URL0).host, new URL(URL0).host.replace(/^admin\./, '')] : [] });
 
 function file(req, res, root, rel, extra) {
   let f; try { f = path.normalize(path.join(root, decodeURIComponent(rel))); } catch { return json(res, 400, { ok: false }); }
@@ -80,6 +83,7 @@ function file(req, res, root, rel, extra) {
 }
 
 const FAM_SAY = { add: '开了一个新家庭', name: '改了家庭名字', key: '换了家庭密钥', until: '改了密钥期限', ai: '改了家庭的 AI 额度', off: '停用了家庭', on: '恢复了家庭', del: '删掉了家庭' };
+const BILL_SAY = { key: '换了账单密钥', keyoff: '删了账单密钥', pull: '拉了一次账单', mark: '改了哪样算 AI 的账' };
 const AI_SAY = { key: '换了 AI 密钥', keyoff: '删了 AI 密钥', on: '开关了 AI 供应商', use: '改了用哪个模型', price: '改了单价', add: '加了模型', del: '删了模型', budget: '改了 AI 预算', bill: '填了账单', fixed: '改了固定开支' };
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x'); const p = url.pathname; const ua = req.headers['user-agent'];
@@ -117,7 +121,11 @@ async function handle(req, res) {
       if (b.off) { mail.off(); audit(req, '关掉了邮件提醒'); return json(res, 200, { ok: true }); }
       const error = await mail.set(b); if (!error) audit(req, '改了邮件提醒'); return json(res, 200, { ok: !error, error });
     }
-    if (on('GET', '/api/ai')) { const d = await game('/ai'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
+    if (on('GET', '/api/ai')) { const d = await game('/ai'); return json(res, 200, { ...(d || { ok: false, why: GAME ? 'down' : 'off' }), bill: bill.view(d) }); }
+    if (on('POST', '/api/bill')) { // 账单密钥存在后台自己这边，不经过游戏服务器
+      if (b.op === 'key' || b.op === 'keyoff') { const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' }); }
+      const error = await bill.set(b); if (!error && BILL_SAY[b.op]) audit(req, BILL_SAY[b.op], b.p); return json(res, 200, { ok: !error, error });
+    }
     if (on('POST', '/api/ai/set')) {
       if (b.op === 'key' || b.op === 'keyoff') { const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' }); } // 密钥是钱：再要一次 6 位数字
       const { code, ...rest } = b; void code; const r = await game('/ai/set', rest); if (!r) return json(res, 200, { ok: false, error: '游戏服务器没有回应，再试一次' });
@@ -154,4 +162,5 @@ async function handle(req, res) {
 http.createServer((req, res) => {
   handle(req, res).catch((e) => { if (!e.busy) console.error('请求出错：', e); if (!res.headersSent) json(res, e.busy ? 503 : 500, { ok: false }); else res.destroy(); });
 }).listen(PORT, HOST, () => console.log(`小园丁后台已启动：${URL0}${auth.ready() ? '' : '（还没绑定管理员：node admin/server.js --bind）'}`));
+bill.start();
 if (GAME) watch.start(Number(process.env.WATCH_MS) || undefined);

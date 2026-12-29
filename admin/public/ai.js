@@ -1,22 +1,42 @@
-// 后台「AI 和费用」四页（2026-12-29）：供应商、大模型、用量、费用。数据是 ai-hub.js 的 view()；改东西都发 /api/ai/set。小工具从 app.js 传进来
+// 后台「AI 和费用」四页（2026-12-29）：供应商、大模型、用量、费用。数据是 ai-hub.js 的 view()；改东西都发 /api/ai/set。自动拉的账单是 admin/bill.js 的，在 d.bill 里，改它发 /api/bill（表单和按钮带 data-api="bill"）。小工具从 app.js 传进来
 export default function aiPages({ esc, api, noData, md, tile, ago, segBtn, show, NET }) {
 const yuan = (n) => `${(Math.round(n * 100) / 100).toFixed(2)} 元`;
 const big = (n) => (n >= 1e4 ? `${(n / 1e4).toFixed(1)} 万` : String(n));
 const monthAgo = (today, k) => { const [y, m] = today.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 - k, 1)); return d.toISOString().slice(0, 7); };
-const useName = (d, k) => (d.uses.find((u) => u.id === k)?.name || (k === 'try' ? '后台试模型' : k)).replace('（电脑上跑的）', ''); const modName = (d, k) => d.models.find((m) => m.id === k)?.name || (/seed-tts/.test(k) ? '豆包配音' : /seed-audio/.test(k) ? '豆包配乐' : k); const provName = (d, k) => d.providers.find((p) => p.id === k)?.name || k;
+const useName = (d, k) => (d.uses.find((u) => u.id === k)?.name || (k === 'try' ? '后台试模型' : k)).replace('（电脑上跑的）', ''); const modName = (d, k) => d.models.find((m) => m.id === k)?.name || (/seed-tts/.test(k) ? '豆包配音' : /seed-audio/.test(k) ? '豆包配乐' : ({ 'art-tool': 'Codex 或豆包 App 画图', codex: 'Codex 画图', 'doubao-app': '豆包 App 画图' })[k] || k); const provName = (d, k) => d.providers.find((p) => p.id === k)?.name || k;
 const T = (head, rows, none) => (rows.length ? `<div class="scroll"><table class="tight"><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i ? ' class="one"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table></div>` : `<p class="dim">${none}</p>`);
 const F = (op, inner, btn = '保存', more = '') => `<form class="aif" data-op="${op}" ${more}>${inner}<button class="go">${btn}</button><p class="err" role="alert"></p></form>`;
 const I = (name, label, o = '') => `<label><span>${label}</span><input type="text" name="${name}" autocomplete="off" ${o}></label>`;
 const CODE = I('code', '验证码 App 上的 6 位数字', 'inputmode="numeric" maxlength="7" required');
-const load = async (f) => { const d = await api('ai'); return d.ok ? f(d) : noData(d); };
+const load = async (f, none) => { const d = await api('ai'); return d.ok ? f(d) : noData(d) + (none && d.bill ? none(d) : ''); };
+// ---------- 自动拉账单 ----------
+const HOW = {
+  ark: ['AKLT', 'https://console.volcengine.com/iam', '在「访问控制」里新建一个用户，只勾「编程访问」，权限只加 <span class="key">BillingCenterBillReadOnlyAccess</span>（账单只读），再给它建一把访问密钥。'],
+  tencent: ['AKID', 'https://console.cloud.tencent.com/cam', '在「访问管理」里新建一个子用户，只勾「编程访问」，权限只加 <span class="key">QcloudFinanceBillReadOnlyAccess</span>（账单只读），再给它建一把密钥。'],
+};
+const billSay = (x, hand = true) => { const old = x.ok ? `，现在看到的是${ago(x.ok)}拉的` : ''; return !x.tail ? `<span class="dim">还没填账单密钥${hand ? '，账单先靠手填' : ''}</span>` : x.why ? `<span class="warn">! 账单没拉到：${esc(x.why)}${x.code ? `（${esc(x.code)}）` : ''}${old}。${hand ? '这段时间可以手填' : '要手填，得等游戏服务器接上'}</span>` : x.ok ? `✓ 账单${ago(x.ok)}拉过，每天自动拉一次` : '填好了，几分钟内会自动拉第一次'; };
+const pullBtn = (x) => (x.tail ? `<button data-api="bill" data-ai='${JSON.stringify({ op: 'pull', p: x.p })}'>现在拉一次</button>` : '');
+const billKey = (x, title = '自动拉账单', hand = true) => { const [head, url, how] = HOW[x.p]; return `<h3>${esc(title)}</h3><p>${billSay(x, hand)}</p>${x.tail ? `<p>账单密钥尾号 <span class="key">${esc(x.tail)}</span></p>` : ''}
+  <details><summary>${x.tail ? '换账单密钥' : '填账单密钥'}</summary><p class="dim">这把和上面的不是同一把，要单独建一把只能看账单的，别用主账号的。${how}<a href="${url}" target="_blank" rel="noopener noreferrer">去建一把</a></p>${F('key', `${I('id', `密钥编号（${head} 开头）`, 'required')}<label><span>密钥密码</span><input type="password" name="secret" autocomplete="off" required></label>${CODE}`, '保存', `data-api="bill" data-p="${x.p}"`)}</details>
+  ${x.tail ? `<details><summary>删掉账单密钥</summary>${F('keyoff', CODE, '删掉', `data-api="bill" data-p="${x.p}"`)}</details><div class="btns">${pullBtn(x)}</div>` : ''}`; };
+const billCards = (d) => `<div class="card"><h2>自动拉账单</h2>${d.bill.on.map((x) => billKey(x, x.name, false)).join('')}</div>`;
+const DIFF = { more: ['warn', '! 账单比估算多很多', '可能是单价变了、有没走后台的用量，或者电脑上跑的配音、出图还没报（<span class="key">./deploy/admin.sh use</span>）'], less: ['warn', '! 账单比估算少很多', '可能是用了免费额度、单价填高了，或者有一样产品没认成 AI'] };
+const billTable = (d) => { const R = d.bill.rows; const name = (p) => d.bill.on.find((x) => x.p === p)?.name || (d.providers ? provName(d, p) : p);
+  const cell = (r) => (r.bill === null ? '还没有' : `${yuan(r.bill)}<br><small>${r.from === 'auto' ? `自动，${ago(r.at)}` : '手填的'}</small>`);
+  const fit = (r) => { const x = DIFF[r.diff]; return x ? `<span class="${x[0]}">${x[1]}</span>` : r.note ? `<small>${esc(r.note)}</small>` : r.bill === null || r.est === null ? '—' : '✓ 差不多'; };
+  const tips = [...new Set(R.map((r) => r.diff).filter(Boolean))].map((k) => `<p><b>${DIFF[k][1].slice(2)}：</b>${DIFF[k][2]}。</p>`).join('');
+  return `${d.bill.on.map((x) => `<div class="err1"><div><b>${esc(x.name)}</b><br><small>${billSay(x, !!d.ok)}</small></div>${x.tail ? `<div class="btns">${pullBtn(x)}</div>` : '<a href="#providers">去填密钥</a>'}</div>`).join('')}
+  ${R.length ? `<div class="scroll"><table class="bills"><tr>${['月份', '哪一家', '估算', 'AI 账单', '对得上吗', '整个账号'].map((h) => `<th>${h}</th>`).join('')}</tr>${R.map((r) => `<tr><td class="one">${r.month}</td><td>${esc(name(r.p))}</td><td class="one">${r.est === null ? '—' : yuan(r.est)}</td><td class="one">${cell(r)}</td><td>${fit(r)}</td><td class="one">${r.all === null ? '—' : yuan(r.all)}</td></tr>`).join('')}</table></div>` : '<p class="dim">还没有花费</p>'}${tips}
+  ${R.filter((r) => r.list.length).map((r) => `<details><summary>${r.month} ${esc(name(r.p))}：每样产品</summary>${r.list.map((x) => `<div class="err1"><div><b>${esc(x.name)}</b><br><small>${yuan(x.cost)}${Math.abs(x.cost - x.pay) >= 0.01 ? `，用券、赠送的钱抵掉以后付 ${yuan(x.pay)}` : ''}；${x.ai ? '算在 AI 账单里' : '不算 AI'}</small></div><button data-api="bill" data-ai='${esc(JSON.stringify({ op: 'mark', p: r.p, id: x.id, ai: !x.ai }))}'>${x.ai ? '改成不算 AI' : '改成算 AI'}</button></div>`).join('')}</details>`).join('')}`; };
 
-const aiKeys = () => load((d) => `<div class="head"><h1>供应商</h1></div><p class="dim">密钥只能填、不能看，存在游戏服务器上。请自己在这里填，不要发到聊天里。</p>${d.providers.map((p) => {
+const aiKeys = () => load((d) => `<div class="head"><h1>供应商</h1></div><p class="dim">密钥只能填、不能看。AI 的存在游戏服务器上，看账单的存在后台自己这边。请自己在这里填，不要发到聊天里。</p>${d.providers.map((p) => {
   const st = p.off ? '<span class="warn">! 停用了</span>' : !p.tail ? '<span class="dim">还没填密钥</span>' : p.last && !p.last.ok ? `<span class="warn">! ${esc(p.last.why)}，${ago(p.last.at)}</span>` : p.last ? `✓ 能用，${ago(p.last.at)}用过` : '填好了，还没用过。到「大模型」点「试一下」';
   const b = p.balance; const money = b?.list ? `<p>余额：<b>${b.list.map((x) => `${esc(x.v)} ${x.cur === 'CNY' ? '元' : esc(x.cur)}`).join('、')}</b></p>` : b?.bad ? '<p class="dim">余额没查到</p>' : p.tail && !b ? '<p class="dim">余额要到它的控制台看</p>' : '';
   return `<div class="card"><div class="head"><h2>${esc(p.name)}</h2><a href="${esc(p.console)}" target="_blank" rel="noopener noreferrer">打开控制台</a></div><p>${st}</p>${p.tail ? `<p>密钥尾号 <span class="key">${esc(p.tail)}</span>${p.old ? ' <small>（以前放在服务器文件里的，照样能用）</small>' : ''}</p>` : ''}${money}
   <details><summary>${p.tail ? '换密钥' : '填密钥'}</summary>${F('key', `<label><span>新的密钥</span><input type="password" name="key" autocomplete="off" required></label>${CODE}`, '保存', `data-p="${p.id}"`)}</details>
   ${p.tail && !p.old ? `<details><summary>删掉密钥</summary>${F('keyoff', CODE, '删掉', `data-p="${p.id}"`)}</details>` : ''}
-  ${p.tail || p.off ? `<button data-ai='${JSON.stringify({ op: 'on', p: p.id, on: p.off })}'>${p.off ? '重新启用' : '停用'}</button>` : ''}</div>`; }).join('')}`);
+  ${p.tail || p.off ? `<button data-ai='${JSON.stringify({ op: 'on', p: p.id, on: p.off })}'>${p.off ? '重新启用' : '停用'}</button>` : ''}
+  ${d.bill?.on.some((x) => x.p === p.id) ? billKey(d.bill.on.find((x) => x.p === p.id)) : p.id === 'deepseek' ? '<p class="dim">DeepSeek 没有接自动账单，到它的控制台看了，在「费用」里手填。</p>' : ''}</div>`; }).join('')}`, billCards);
 
 const aiModels = () => load((d) => {
   const opt = (u, now, none) => `${none ? '<option value="">不要备用</option>' : ''}${d.models.filter((m) => !u.img || m.img).map((m) => `<option value="${esc(m.id)}" ${m.id === now ? 'selected' : ''}>${esc(m.name)}${m.usable ? '' : '（没填密钥）'}</option>`).join('')}`;
@@ -28,33 +48,33 @@ const aiModels = () => load((d) => {
   <p class="dim">单价是 12 月 29 日照各家官网抄的，会变；分忙时闲时的按忙时算。「试一下」会真的发一次很小的请求，不到一分钱。</p></div>`;
 });
 
-const sumBy = (d, days, f) => { const o = {}; for (const [day, rs] of Object.entries(d.days)) if (days.has(day)) for (const [k, r] of Object.entries(rs)) { const [u, m] = k.split('|'); const g = f(u, m, r, day); const t = (o[g] ||= { n: 0, fail: 0, in: 0, out: 0, img: 0, chars: 0, ms: 0, yuan: 0 }); for (const x of Object.keys(t)) t[x] += r[x] || 0; } return Object.entries(o).sort((a, b) => b[1].yuan - a[1].yuan || b[1].n - a[1].n); };
+const sumBy = (d, days, f) => { const o = {}; for (const [day, rs] of Object.entries(d.days)) if (days.has(day)) for (const [k, r] of Object.entries(rs)) { const [u, m] = k.split('|'); const g = f(u, m, r, day); const t = (o[g] ||= { n: 0, fail: 0, in: 0, out: 0, img: 0, chars: 0, ms: 0, yuan: 0, nf: 0, wait: 0 }); if (r.ms) t.wait += r.n; for (const x of Object.keys(t)) if (x !== 'wait') t[x] += r[x] || 0; } return Object.entries(o).sort((a, b) => b[1].yuan - a[1].yuan || b[1].n - a[1].n); };
 const aiUse = (span) => load((d) => {
   const end = Date.parse(d.today); const days = new Set(Array.from({ length: span }, (_, i) => new Date(end - i * 864e5).toISOString().slice(0, 10)));
-  const row = (name) => ([k, t]) => [esc(name(k)), yuan(t.yuan), `${t.n} 次`, t.fail ? `<span class="warn">${t.fail} 次</span>` : '没有', t.in + t.out ? big(t.in + t.out) : t.chars ? `${big(t.chars)} 字` : '—', t.img || '—', t.ms && t.in ? `${(t.ms / t.n / 1000).toFixed(1)} 秒` : '—']; const H = (a) => [a, '估算', '几次', '没成', 'token', '图', '平均等'];
+  const row = (name) => ([k, t]) => [esc(name(k)), !t.nf ? yuan(t.yuan) : t.nf >= t.n ? '不知道' : `${yuan(t.yuan)}<br><small>另有 ${t.nf} 次不知道</small>`, `${t.n} 次`, t.fail ? `<span class="warn">${t.fail} 次</span>` : '没有', t.in + t.out ? big(t.in + t.out) : t.chars ? `${big(t.chars)} 字` : '—', t.img || '—', t.wait && t.in ? `${(t.ms / t.wait / 1000).toFixed(1)} 秒` : '—']; const H = (a) => [a, '估算', '几次', '没成', 'token', '图', '平均等'];
   return `<div class="head"><h1>用量</h1>${segBtn()}</div><div class="card"><h2>按用途</h2>${T(H('用途'), sumBy(d, days, (u) => u).map(row((k) => useName(d, k))), '这几天没用过 AI')}</div><div class="card"><h2>按模型</h2>${T(H('模型'), sumBy(d, days, (u, m) => m).map(row((k) => modName(d, k))), '这几天没用过 AI')}</div>
-  <div class="card"><h2>按天</h2>${T(H('日期'), sumBy(d, days, (u, m, r, day) => day).sort((a, b) => b[0].localeCompare(a[0])).map(row(md)), '这几天没用过 AI')}</div><p class="dim">token 是模型计费的单位，一个汉字差不多一个。只记数字，不记题目和照片。配音、配乐是在你电脑上跑的，跑一次 <span class="key">./deploy/admin.sh use</span> 才报上来。</p>`;
+  <div class="card"><h2>按天</h2>${T(H('日期'), sumBy(d, days, (u, m, r, day) => day).sort((a, b) => b[0].localeCompare(a[0])).map(row(md)), '这几天没用过 AI')}</div><p class="dim">token 是模型计费的单位，一个汉字差不多一个。只记数字，不记题目和照片。配音、配乐、出图是在你电脑上跑的；Codex、豆包 App 画的图拿不到价钱，只记张数，写「不知道」。跑一次 <span class="key">./deploy/admin.sh use</span> 才报上来。</p>`;
 });
 
 const aiCost = () => load((d) => {
-  const months = [0, 1, 2, 3, 4, 5].map((k) => monthAgo(d.today, k)); const est = {}; for (const [day, rs] of Object.entries(d.days)) for (const r of Object.values(rs)) { const k = `${day.slice(0, 7)}|${r.p}`; est[k] = (est[k] || 0) + r.yuan; }
+  const months = [0, 1, 2, 3, 4, 5].map((k) => monthAgo(d.today, k)); const est = {}; const bad = d.bill.rows.filter((r) => r.diff); for (const [day, rs] of Object.entries(d.days)) for (const r of Object.values(rs)) { const k = `${day.slice(0, 7)}|${r.p}`; est[k] = (est[k] || 0) + r.yuan; }
   const fix = d.fixed.reduce((a, x) => a + (x.per === 'month' ? x.yuan : x.yuan / 12), 0); const top = d.budget.all; const used = d.spent.all; const items = [['all', '全部 AI'], ...d.uses.filter((u) => !u.local).map((u) => [`use:${u.id}`, u.name]), ...d.providers.map((p) => [`p:${p.id}`, p.name])];
-  return `<div class="head"><h1>费用</h1></div><div class="grid g4">${tile('这个月 AI（估算）', yuan(used), top ? `预算 ${top} 元，用了 ${Math.floor((used / top) * 100)}%` : '还没设预算')}${tile('上个月 AI（估算）', yuan(d.providers.reduce((a, p) => a + (est[`${months[1]}|${p.id}`] || 0), 0)), months[1])}${tile('固定开支', yuan(fix), '平均每个月')}</div>
+  return `<div class="head"><h1>费用</h1></div>${bad.length ? `<div class="card state no"><h2>账单和估算差得多</h2>${bad.map((r) => `<p>${esc(provName(d, r.p))} ${r.month}：账单 ${yuan(r.bill)}，估算 ${yuan(r.est)}</p>`).join('')}</div>` : ''}<div class="grid g4">${tile('这个月 AI（估算）', yuan(used), top ? `预算 ${top} 元，用了 ${Math.floor((used / top) * 100)}%` : '还没设预算')}${tile('上个月 AI（估算）', yuan(d.providers.reduce((a, p) => a + (est[`${months[1]}|${p.id}`] || 0), 0)), months[1])}${tile('固定开支', yuan(fix), '平均每个月')}</div>
   <div class="card"><h2>每月预算</h2><p class="dim">到 80% 发邮件提醒，到 100% 停掉 AI 功能，不影响孩子玩。空着就是不限。</p>${items.map(([k, n]) => `<form class="aif line" data-op="budget" data-k="${k}"><label><span>${esc(n)}${d.budget[k] ? ` <small>用了 ${yuan(d.spent[k] || 0)}</small>` : ''}</span><input type="text" inputmode="decimal" name="v" value="${d.budget[k] ?? ''}" placeholder="不限" autocomplete="off"></label><button class="go">保存</button><p class="err" role="alert"></p></form>`).join('')}</div>
-  <div class="card"><h2>估算和账单</h2><p class="dim">估算是按用量乘单价算的，马上就有。账单以供应商的为准，到控制台看了填在这里，好对一对。</p>${T(['月份', '哪一家', '估算', '账单'], months.flatMap((m) => d.providers.filter((p) => est[`${m}|${p.id}`] || d.bills[`${m}|${p.id}`] != null).map((p) => [`<span class="one">${m}</span>`, esc(p.name), yuan(est[`${m}|${p.id}`] || 0), d.bills[`${m}|${p.id}`] != null ? yuan(d.bills[`${m}|${p.id}`]) : '还没填'])), '还没有花费')}
-  <details><summary>填一笔账单</summary>${F('bill', `<label><span>月份</span><select name="month">${months.map((m) => `<option>${m}</option>`).join('')}</select></label><label><span>哪一家</span><select name="p">${d.providers.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>${I('v', '账单金额（元），空着就是删掉', 'inputmode="decimal"')}`)}</details></div>
+  <div class="card"><h2>估算和账单</h2><p class="dim">估算是按用量乘单价算的，马上就有。账单以供应商的为准，每天自动拉一次，会晚一天左右；上个月的到这个月 2 号下午才出全。差 5 元以上、又差三成以上，会在这里和邮件里提醒。</p>${billTable(d)}
+  <details><summary>填一笔账单</summary>${F('bill', `<label><span>月份</span><select name="month">${months.map((m) => `<option>${m}</option>`).join('')}</select></label><label><span>哪一家</span><select name="p">${d.providers.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>${I('v', '只填 AI 的账单金额（元），空着就是删掉', 'inputmode="decimal"')}`)}<p class="dim">已经自动拉到的，以自动的为准；没拉到时用手填的。</p></details></div>
   <div class="card"><h2>固定开支</h2>${T(['名字', '多少钱', '到期', ''], d.fixed.map((x, i) => [esc(x.name), `${yuan(x.yuan)} / ${x.per === 'month' ? '月' : '年'}`, x.due || '—', `<button data-ai='${esc(JSON.stringify({ op: 'fixed', list: d.fixed.filter((_, j) => j !== i) }))}'>删掉</button>`]), '服务器、域名这些，填上到期日，快到期会发邮件')}
   <details><summary>加一项</summary>${F('fixed', `${I('name', '名字', 'required')}${I('yuan', '多少钱（元）', 'inputmode="decimal" required')}<label><span>多久一次</span><select name="per"><option value="year">每年</option><option value="month">每月</option></select></label><label><span>到期日（可以不填）</span><input type="date" name="due"></label>`, '加上', `data-list='${esc(JSON.stringify(d.fixed))}'`)}</details></div>`;
-});
+}, (d) => `<div class="card"><h2>账单</h2><p class="dim">游戏服务器没接上，暂时没有估算可以比，账单照样能拉。</p>${billTable(d)}</div>`);
 
 // 表单 → 要发的内容
 function aiBody(f) {
   const v = (n) => f.elements[n]?.value.trim(); const o = { op: f.dataset.op }; for (const k of ['p', 'id', 'k']) if (f.dataset[k]) o[k] = f.dataset[k];
-  for (const k of ['key', 'code', 'model', 'backup', 'id', 'name', 'p', 'month', 'v']) if (f.elements[k] && o[k] === undefined) o[k] = v(k);
+  for (const k of ['key', 'secret', 'code', 'model', 'backup', 'id', 'name', 'p', 'month', 'v']) if (f.elements[k] && o[k] === undefined) o[k] = v(k);
   if (f.elements.v0) o.v = ['v0', 'v1', 'v2'].map((k) => (v(k) === '' ? null : v(k))); if (f.elements.img) o.img = f.elements.img.checked; if (o.op === 'fixed') return { op: 'fixed', list: [...JSON.parse(f.dataset.list), { name: v('name'), yuan: v('yuan'), per: v('per'), due: v('due') }] }; return o;
 }
-async function aiSend(o, say) { const r = await api('ai/set', o); if (r.ok) { await show(); return; } await say(r.status === 0 ? NET : r.error || '没存成，再试一次'); }
-document.addEventListener('submit', async (e) => { const f = e.target; if (!f.matches('.aif')) return; e.preventDefault(); e.stopImmediatePropagation(); const b = f.querySelector('.go'); const p = f.querySelector('.err'); if (b.disabled) return; b.disabled = true; p.textContent = ''; try { await aiSend(aiBody(f), (t) => { p.textContent = t; if (f.elements.code) f.elements.code.value = ''; }); } finally { b.disabled = false; } });
-document.addEventListener('click', async (e) => { const b = e.target.closest('[data-ai]'); if (!b) return; const o = JSON.parse(b.dataset.ai); if (o.op === 'on' && !o.on && !confirm('停用以后，用它的 AI 功能会换成备用的；没有备用就停掉。确定吗？')) return; const t = b.textContent; b.disabled = true; if (o.op === 'try') b.textContent = '正在试…'; await aiSend(o, async (x) => { await show(); alert(x); }); b.disabled = false; b.textContent = t; });
+async function aiSend(o, say, to) { const r = await api(to === 'bill' ? 'bill' : 'ai/set', o); if (r.ok) { await show(); return; } await say(r.status === 0 ? NET : r.error || '没存成，再试一次'); }
+document.addEventListener('submit', async (e) => { const f = e.target; if (!f.matches('.aif')) return; e.preventDefault(); e.stopImmediatePropagation(); const b = f.querySelector('.go'); const p = f.querySelector('.err'); if (b.disabled) return; b.disabled = true; p.textContent = ''; try { await aiSend(aiBody(f), (t) => { p.textContent = t; if (f.elements.code) f.elements.code.value = ''; }, f.dataset.api); } finally { b.disabled = false; } });
+document.addEventListener('click', async (e) => { const b = e.target.closest('[data-ai]'); if (!b) return; const o = JSON.parse(b.dataset.ai); if (o.op === 'on' && !o.on && !confirm('停用以后，用它的 AI 功能会换成备用的；没有备用就停掉。确定吗？')) return; const t = b.textContent; b.disabled = true; if (o.op === 'try') b.textContent = '正在试…'; if (o.op === 'pull') b.textContent = '正在拉…'; await aiSend(o, async (x) => { await show(); alert(x); }, b.dataset.api); b.disabled = false; b.textContent = t; });
 return { providers: aiKeys, models: aiModels, usage: aiUse, cost: aiCost };
 }
