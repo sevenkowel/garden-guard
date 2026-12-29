@@ -1212,7 +1212,7 @@ const UI_IMG = {
   cards: 'icons/ui_cardbook', calendar: 'icons/ui_calendar', cap: 'icons/ui_gradcap',
   back: 'icons/ui_back', // 12-12 左上角返回 / 退出
   // 12-13 美术盘点：这些以前是代码画的，找到了现成的图
-  tasks: 'ui/nav_tasks', friends: 'icons/cat_family', chart: 'battle/stat_btn', plants: 'icons/badge_first_plant',
+  tasks: 'ui/nav_tasks', trash: 'icons/task_trash', friends: 'icons/cat_family', chart: 'battle/stat_btn', plants: 'icons/badge_first_plant',
   shirt: 'skins/hanger', music: 'icons/reward_music', badges: 'ui/week_rosette', cold: 'cards/el_ice',
   // 12-26 换奖励的图标早就有画好的图（reward_*），以前代码画的那几个删掉
   candy: 'icons/reward_snack', icecream: 'icons/reward_icecream', boba: 'icons/reward_drink', noodle: 'icons/reward_pick_dinner', burger: 'icons/reward_burger',
