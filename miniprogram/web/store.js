@@ -30,6 +30,7 @@ const NS = NO_SYNC ? 'garden-guard-test' : 'garden-guard';
 const LS_KEY = `${NS}-state-v1`;
 const LS_DEVICE = 'garden-guard-device';
 const LS_SYNC = `${NS}-last-sync`;
+const LS_FAM = `${NS}-family-id`; // 这台设备上的记录是哪一家的（服务器给的编号）
 const LS_SEEN = `${NS}-seen`;
 const LS_PIN = `${NS}-pin`;
 const LS_FAMILY_KEY = 'garden-guard-family-key';
@@ -2982,14 +2983,16 @@ function compute(kid, today, all, soft) {
 
 let syncTimer = null;
 let resync = false;
-let syncStatus = { online: false, lastSync: Number(safeGet(LS_SYNC)) || 0, syncing: false, error: null, skew: 0, needKey: false, firstSync: null };
+let syncStatus = { online: false, lastSync: Number(safeGet(LS_SYNC)) || 0, syncing: false, error: null, skew: 0, needKey: false, firstSync: null, shut: null, until: 0 };
 
 // ---- 第一次连上数据中心 ----
 // 这台设备从没同步成功过、本机却已经有数据（比如服务器连不上时在手机上建的测试档案）：
 // 直接合并会把本机记录永久加进家里的数据，档案、家长密码也可能被本机较新的那份顶掉。
 // 所以这时只拉不推：先拿到服务器上的数据，家里已经有数据就停下来，让家长选（useServerData / mergeLocalData）。
-let firstSyncRemote = null;
+let firstSyncRemote = null; let newFam = '';
 let allowMergeLocal = false;
+// 换成了另一家的密钥：本机的记录是原来那家的，绝不合过去。只拿那一家的来，让家长选「换成这一家」或者把密钥换回去
+let otherFam = false;
 
 function hasData(s) {
   return !!s && (!!s.profile || (s.events || []).length > 0 || Object.keys(s.kids || {}).length > 0);
@@ -3019,6 +3022,7 @@ export function useServerData() {
   curKid = '';
   const now = Date.now();
   safeSet(LS_SYNC, String(now));
+  if (otherFam) { otherFam = false; safeSet(LS_CURSOR, ''); safeSet(LS_FAM, newFam); confirmedIds.clear(); }
   persist();
   setSync({ online: true, needKey: false, error: null, firstSync: null, lastSync: now });
   notify();
@@ -3104,12 +3108,12 @@ function readCursor() { try { const c = JSON.parse(safeGet(LS_CURSOR) || 'null')
 async function runSync(key) {
   setSync({ syncing: true });
   try {
-    const pullOnly = hasUnsyncedLocal() && !allowMergeLocal;
+    const pullOnly = otherFam || (hasUnsyncedLocal() && !allowMergeLocal);
     // 本机一条记录都没有时也当没有 cursor：整份拿
     const cur = pullOnly || !state.events.length ? null : readCursor();
     const sent = pullOnly ? [] : cur ? state.events.filter((e) => e && !e.sq && !confirmedIds.has(e.id)) : state.events;
     const payload = pullOnly ? emptyState() : { version: 1, profile: state.profile, kids: state.kids, settings: state.settings, events: sent };
-    Object.assign(payload, { incr: 1, since: cur ? cur.cursor : 0, epoch: cur ? cur.epoch : '' });
+    Object.assign(payload, { incr: 1, since: cur ? cur.cursor : 0, epoch: cur ? cur.epoch : '', fam: pullOnly ? '' : safeGet(LS_FAM) || '' });
     const res = await P.request('/api/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Family-Key': key } : {}) },
@@ -3123,16 +3127,22 @@ async function runSync(key) {
       setSync({ online: false, needKey: true, firstSync: null, error: body.error || '需要家庭密钥' });
       return;
     }
+    // 密钥到期、家庭停用了：照样能玩，记录留在这台设备上；每分钟会自己再问一次，续上了就补传
+    if (res.status === 403) { rejectedKey = null; firstSyncRemote = null; setSync({ online: false, needKey: false, firstSync: null, shut: res.body?.error || '家庭密钥到期了', error: res.body?.error || '家庭密钥到期了' }); return; }
+    if (res.status === 409 && res.body?.code === 'other' && !otherFam) { otherFam = true; await runSync(key); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     rejectedKey = null;
     const remote = res.body;
     if (!Array.isArray(remote.events)) throw new Error('服务器返回的数据不对');
-    if (pullOnly && hasData(remote)) {
+    const famId = String(remote.fam?.id || '');
+    if (otherFam && famId === safeGet(LS_FAM)) { otherFam = false; await runSync(key); return; } // 密钥换回来了
+    if (pullOnly && (otherFam || hasData(remote))) {
       // 家里已经有数据：先不合并，等家长选
-      firstSyncRemote = remote;
+      firstSyncRemote = remote; newFam = famId;
       setSync({
-        online: false, needKey: false, error: '这台设备上有没同步过的数据，请选择用哪一份',
+        online: false, needKey: false, shut: null, error: otherFam ? '这台设备上是另一家的记录' : '这台设备上有没同步过的数据，请选择用哪一份',
         firstSync: {
+          other: otherFam,
           local: { events: state.events.length, kids: kidNames(state) },
           remote: { events: remote.events.length, kids: kidNames(remote) },
         },
@@ -3166,7 +3176,8 @@ async function runSync(key) {
     } else if (next.events.length > remote.events.length) resync = true;
     const now = Date.now();
     safeSet(LS_SYNC, String(now));
-    setSync({ online: true, needKey: false, lastSync: now, error: null, firstSync: null, skew: serverTime ? serverTime - now : 0 });
+    if (famId) safeSet(LS_FAM, famId);
+    setSync({ online: true, needKey: false, lastSync: now, error: null, firstSync: null, shut: null, until: Number(remote.fam?.until) || 0, skew: serverTime ? serverTime - now : 0 });
   } catch (err) {
     setSync({ online: false, error: err.message });
   } finally {

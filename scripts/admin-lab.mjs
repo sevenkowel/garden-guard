@@ -46,12 +46,15 @@ export async function startLab() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gga-')); const data = path.join(dir, 'game'); const adm = path.join(dir, 'admin'); const wiki = path.join(dir, 'wiki'); const sock = path.join(dir, 's.sock');
   fs.mkdirSync(data); fs.mkdirSync(path.join(wiki, 'audio'), { recursive: true }); fs.writeFileSync(path.join(data, 'state.json'), JSON.stringify(fakeState())); fs.writeFileSync(path.join(data, 'use.json'), JSON.stringify(fakeUse())); fs.writeFileSync(path.join(data, 'ai-log.json'), JSON.stringify(fakeAi())); fs.writeFileSync(path.join(data, 'ai-keys.json'), JSON.stringify({ ark: AI_KEY })); const smtp = await fakeSmtp('goodpassgoodpass');
   fs.writeFileSync(path.join(wiki, 'index.html'), '<!doctype html><meta charset="utf-8"><h1>测试 Wiki</h1>'); fs.writeFileSync(path.join(wiki, 'audio/a.mp3'), '0123456789'); fs.writeFileSync(path.join(wiki, '.hide'), 'x');
+  let famKey = ''; // 再编两家：一家按月、快到期；一家停用了
+  { const F = need('../families.js')({ dataDir: data, homeKey: 'lab-key' }); famKey = F.set({ op: 'add', name: '小林家', months: 1 }).key; F.set({ op: 'add', name: '外婆家', months: 0 }); const l = F.list(); l[1].until = Date.now() + 5 * 864e5; l[1].ai = 5; F.set({ op: 'off', id: l[2].id });
+    const s = fakeState(); s.kids = { k1: { nickname: '小林', grade: '三年级' } }; s.events = s.events.filter((e) => e.kid === 'k1').map((e) => ({ ...e, id: `x${e.id}` })); fs.mkdirSync(F.dirOf(l[1].id), { recursive: true }); fs.writeFileSync(path.join(F.dirOf(l[1].id), 'state.json'), JSON.stringify(s)); }
   const [gp, ap] = [await freePort(), await freePort()]; const procs = {}; const url = `http://127.0.0.1:${ap}`;
   const run = (file, env) => { const c = spawn(process.execPath, [file], { cwd: ROOT, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); c.out = ''; for (const s of [c.stdout, c.stderr]) s.on('data', (x) => { c.out += x; }); return c; };
   const gameEnv = { PORT: String(gp), HOST: '127.0.0.1', DATA_DIR: data, FAMILY_KEY: 'lab-key', ARK_KEY: '', AI_TEST_BASE: 'http://127.0.0.1:9', ADMIN_SOCK: sock }; const adminEnv = { PORT: String(ap), HOST: '127.0.0.1', ADMIN_DATA: adm, GAME_SOCK: sock, WIKI_DIR: wiki, ADMIN_URL: url, SMTP_TEST_PORT: String(smtp.port), WATCH_MS: '300', GAME_URL: `http://127.0.0.1:${gp}` };
   const startGame = async () => { procs.game = run('server.js', gameEnv); await up(`http://127.0.0.1:${gp}/api/ping`); };
   await startGame(); procs.admin = run('admin/server.js', adminEnv); await up(`${url}/api/me`);
-  return { dir, adm, url, game: `http://127.0.0.1:${gp}`, sock, data, smtp, procs, startGame,
+  return { dir, famKey, adm, url, game: `http://127.0.0.1:${gp}`, sock, data, smtp, procs, startGame,
     bind: () => spawnSync(process.execPath, ['admin/server.js', '--bind'], { cwd: ROOT, env: { ...process.env, ...adminEnv } }).stdout.toString().trim(),
     stop() { smtp.stop(); for (const c of Object.values(procs)) c.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); } };
 }

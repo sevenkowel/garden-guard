@@ -51,7 +51,7 @@ function family(state, today, n = DAYS) {
     }
   }
   const list = [...kids.values()];
-  return { id: 'home', name: '我家', kids: list, records: events.length, lastAt: Math.max(0, ...list.map((k) => k.lastAt)) };
+  return { kids: list, records: events.length, lastAt: Math.max(0, ...list.map((k) => k.lastAt)) };
 }
 
 // 使用统计：哪个游戏、哪一页打开几次、玩多久、是不是很快就走，哪个单元错得多。最近 60 天，后台自己切成 7 天、30 天、和上一段比
@@ -84,19 +84,26 @@ function health({ dataDir, backupDir, publicDir, startedAt, sync, getState }) {
   return out;
 }
 
-// opt：{ sock, getState, today, use（use-store.js）, hub（ai-hub.js）, ...health 要的 }
+// opt：{ sock, fams（families.js）, homeOf（编号 → 那一家的存档和统计）, forget, today, hub（ai-hub.js）, ...health 要的 }
 function listen(opt) {
   try { fs.unlinkSync(opt.sock); } catch { /* 上次没关干净留下的，没有就算了 */ }
   const got = (req) => new Promise((ok, no) => { let s = ''; req.setEncoding('utf8'); req.on('data', (c) => { s += c; if (s.length > 2e6) { no(new Error('太大')); req.destroy(); } }); req.on('end', () => { try { ok(JSON.parse(s)); } catch (e) { no(e); } }); req.on('error', no); });
+  const stateOf = (id) => opt.homeOf(id).store.get(); const F = opt.fams; const useOf = (id) => opt.homeOf(id).use.get();
+  const one = (f) => ({ id: f.id, name: f.name, until: f.until || 0, off: f.off || 0, made: f.made || 0, shut: F.shut(f)?.code || '', left: F.left(f), ai: f.id === 'home' ? null : f.ai || 0, spent: opt.hub.famSpent(f.id), ...family(stateOf(f.id), opt.today()) });
+  // 报错几家合在一起看；备份看最落后的那一家
+  const allErrors = () => { const o = new Map(); for (const f of F.list()) for (const e of errors(useOf(f.id))) { const x = o.get(e.id); if (!x) o.set(e.id, { ...e }); else { x.n += e.n; x.first = Math.min(x.first, e.first); if (e.last > x.last) { x.last = e.last; x.at = e.at; x.from = e.from; } } } return [...o.values()].sort((a, b) => b.last - a.last).slice(0, 100); };
+  const allHealth = () => { const list = F.list().map((f) => { const s = opt.homeOf(f.id).store; return health({ ...opt, getState: s.get, backupDir: s.backupDir }); }); return list.reduce((a, b) => (b.lastEvent - b.backupAt > a.lastEvent - a.backupAt && b.lastEvent > b.backupAt + 864e5 ? { ...a, lastEvent: b.lastEvent, backupAt: b.backupAt } : a)); };
   const srv = http.createServer(async (req, res) => {
     let status = 200; let body;
     try {
-      if (req.method === 'GET' && req.url === '/overview') body = { ok: true, today: opt.today(), plays: PLAY_NAME, families: [family(opt.getState(), opt.today())], health: health(opt) };
-      else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: health(opt), errors: errors(opt.use.get()), ai: opt.hub.alarm() };
+      if (req.method === 'GET' && req.url === '/overview') body = { ok: true, today: opt.today(), plays: PLAY_NAME, families: F.list().map(one), health: allHealth() };
+      else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: allHealth(), errors: allErrors(), ai: opt.hub.alarm(), fams: F.due(), famsBad: F.broken() };
       else if (req.method === 'GET' && req.url === '/ai') { await opt.hub.balance(); body = { ok: true, ...opt.hub.view() }; } // 里面只有密钥的后 4 位
       else if (req.method === 'POST' && req.url === '/ai/set') { const error = await opt.hub.set(await got(req)); body = { ok: !error, error }; }
       else if (req.method === 'POST' && req.url === '/ai/take') body = { ok: true, n: opt.hub.take(await got(req)) };
-      else if (req.method === 'GET' && req.url === '/stats') body = { ok: true, ...stats(opt.getState(), opt.use.get(), opt.today()) };
+      else if (req.method === 'GET' && /^\/stats(\?fam=\w{1,16})?$/.test(req.url)) { const id = req.url.split('=')[1] || 'home'; body = F.get(id) ? { ok: true, fam: id, fams: F.list().map((f) => ({ id: f.id, name: f.name })), ...stats(stateOf(id), useOf(id), opt.today()) } : { ok: false }; }
+      // 开新的一家、换密钥、续期、停用……新密钥只在这里回一次，不写日志
+      else if (req.method === 'POST' && req.url === '/family/set') { const r = F.set(await got(req)); body = typeof r === 'string' ? { ok: false, error: r } : { ok: true, ...r }; if (r.gone) opt.forget(r.gone); }
       else { status = 404; body = { ok: false }; }
     } catch (err) { console.error('后台要数据时出错：', err); status = 500; body = { ok: false }; }
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body));

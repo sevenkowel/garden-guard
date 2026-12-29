@@ -45,7 +45,7 @@ function setupCard() {
 }
 function banners() {
   const y = S.getSyncStatus(); const skew = Math.round(Math.abs(y.skew || 0) / 60000); const b = (t, s, go) => `<button class="pa-warn" data-go="${go}">${main(t, s)}<i class="pa-go">›</i></button>`;
-  return `${S.storage.error ? b('这台设备存不下新记录了', '请尽快同步，或者导出一份备份', 'data') : ''}${skew > 10 ? b(`这台设备的时间差了 ${skew} 分钟`, '去系统设置里打开「自动设置时间」，不然记录会记到别的日子', 'guide:trouble') : ''}${y.needKey && !y.disabled ? b('家庭密钥不对，没有同步', '点这里重新输入', 'data') : ''}`;
+  return `${S.storage.error ? b('这台设备存不下新记录了', '请尽快同步，或者导出一份备份', 'data') : ''}${skew > 10 ? b(`这台设备的时间差了 ${skew} 分钟`, '去系统设置里打开「自动设置时间」，不然记录会记到别的日子', 'guide:trouble') : ''}${y.shut && !y.disabled ? b(esc(y.shut), '孩子照样能玩，续上以后自动补传', 'data') : ''}${!y.shut && y.until && y.until - Date.now() < 7 * 864e5 && y.until > Date.now() ? b(`家庭密钥还有 ${Math.ceil((y.until - Date.now()) / 864e5)} 天到期`, '找管理员续一下，不然到期后不能同步', 'data') : ''}${y.needKey && !y.disabled ? b('家庭密钥不对，没有同步', '点这里重新输入', 'data') : ''}`;
 }
 const LOG_ROW = (x, who = '') => `<div class="pa-log"><span class="pa-at">${x.at}</span>${who}${uiIcon(x.ic, 22)}${main(esc(x.t), esc(x.s))}</div>`;
 PAGE.today = { title: '家长中心', draw() {

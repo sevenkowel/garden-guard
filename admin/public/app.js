@@ -1,5 +1,6 @@
 // 后台的页面（2026-12-29）。地址里 # 后面是哪一页；数据都从 /api/ 拿，没登录只看得到登录页
 import aiPages from './ai.js';
+import famBox from './fam.js';
 const $ = document.getElementById('app'); const tip = document.getElementById('tip');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const PAGES = [['home', '总览'], ['family', '家庭'], ['stats', '使用统计'], ['watch', '监控'], ['providers', '供应商'], ['models', '大模型'], ['usage', '用量'], ['cost', '费用'], ['wiki', 'Wiki'], ['log', '操作记录'], ['account', '账号']];
@@ -85,11 +86,13 @@ async function home() {
   <div class="grid g2"><div class="card"><h2>每天一共玩几分钟</h2>${all.length ? dayChart(all, '每天玩几分钟') : '<p class="dim">还没有孩子的档案</p>'}</div><div class="card"><h2>哪个游戏玩得最多</h2>${playRows(w, d.plays)}</div></div>
   <div class="grid g2">${healthCard(d.health)}<div class="card"><h2>学习</h2>${subjTable(w)}</div></div>`;
 }
-let looked = 0;
+let looked = 0; let fam = ''; // fam：正在看哪一家，「家庭」和「使用统计」共用
 async function family() {
   const d = await api('overview'); if (!d.ok) return noData(d);
   if (Date.now() - looked > 10 * 60e3) { looked = Date.now(); api('look', { name: d.families.map((f) => f.name).join('、') }); }
-  return `<div class="head"><h1>家庭</h1>${segBtn()}</div>${d.families.map((f) => `<p class="dim">${esc(f.name)}：${f.kids.length} 个孩子，${f.records} 条记录，最近一次用是 ${ago(f.lastAt)}</p>${f.kids.map((k) => { const t = total([k], span); return `<div class="card kid"><div class="head"><h2>${esc(k.name)}${k.grade ? ` <small>${esc(k.grade)}</small>` : ''}</h2><small>最近一次用：${ago(k.lastAt)}</small></div>
+  const now = d.families.find((f) => f.id === fam) || d.families[0];
+  return `<div class="head"><h1>家庭</h1></div>${d.families.map(FAM.card).join('')}${FAM.add()}
+  <div class="head famn"><h2>孩子的情况</h2>${segBtn()}</div>${d.families.length > 1 ? `<div class="seg who" role="group" aria-label="看哪一家">${d.families.map((f) => `<button data-fam="${esc(f.id)}" aria-pressed="${f === now}">${esc(f.name)}</button>`).join('')}</div>` : ''}${[now].map((f) => `${f.kids.length ? '' : '<p class="dim">还没有孩子的档案</p>'}${f.kids.map((k) => { const t = total([k], span); return `<div class="card kid"><div class="head"><h2>${esc(k.name)}${k.grade ? ` <small>${esc(k.grade)}</small>` : ''}</h2><small>最近一次用：${ago(k.lastAt)}</small></div>
     <div class="grid g4">${[['玩了', mins(t.sec), `平均每天 ${mins(t.sec / span)}`], ['课堂', `${t.lessons} 组`, t.all ? `${t.all} 题，答对 ${pct(t.right, t.all)}` : '没做题'], ['完成任务', `${t.tasks} 件`, `平均每天 ${(t.tasks / span).toFixed(1)} 件`], ['每日对战', `${t.battles} 局`, '']].map(([a, b, c]) => `<div class="num"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join('')}</div>
     <div class="grid g2"><div><h2>每天玩几分钟</h2>${dayChart(k.days.slice(-span), `${k.name}每天玩几分钟`)}</div><div><h2>玩什么</h2>${playRows(t, d.plays)}<h2 class="next">学什么</h2>${subjTable(t)}</div></div></div>`; }).join('')}`).join('')}
   <p class="dim">悄悄话、坦白、心愿这些孩子写的字，后台拿不到，也不显示。</p>`;
@@ -99,7 +102,7 @@ const PAGE = { home: '花园首页', tasks: '任务大厅', 'tasks/today': '任�
 const pageName = (k) => { const x = k.replace(/\/$/, ''); return PAGE[x] || x; };
 let who = '';
 async function stats() {
-  const d = await api('stats'); if (!d.ok) return noData(d); if (who && !d.kids[who]) who = '';
+  const d = await api(`stats${fam ? `?fam=${fam}` : ''}`); if (!d.ok) return noData(d); if (who && !d.kids[who]) who = '';
   const game = {}; const page = {}; const unit = {};
   for (const x of d.days.slice(-span)) for (const [kid, v] of Object.entries(x.kids)) { if (who && kid !== who) continue;
     for (const [k, s] of Object.entries(v.sec || {})) (game[k] ||= [0, 0, 0])[1] += s; for (const [k, r] of Object.entries(v.g || {})) { const g = (game[k] ||= [0, 0, 0]); g[0] += r[0]; g[2] += r[2]; }
@@ -110,6 +113,7 @@ async function stats() {
   const pl = Object.entries(page).filter(([k]) => k).sort((a, b) => b[1][0] - a[1][0]); const ul = Object.entries(unit).filter(([, v]) => v[1] >= 5).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]);
   return `<div class="head"><h1>使用统计</h1>${segBtn()}</div>
   <div class="card tips"><h2>最近 7 天值得看一眼的</h2><ul>${d.tips.map((t) => `<li>${esc(t.text)}${t.hint ? `<br><small>${esc(t.hint)}</small>` : ''}</li>`).join('')}</ul></div>
+  ${d.fams?.length > 1 ? `<div class="seg who" role="group" aria-label="看哪一家">${d.fams.map((f) => `<button data-fam="${esc(f.id)}" aria-pressed="${d.fam === f.id}">${esc(f.name)}</button>`).join('')}</div>` : ''}
   <div class="seg who" role="group" aria-label="看谁">${[['', '全部孩子'], ...Object.entries(d.kids)].map(([k, n]) => `<button data-who="${esc(k)}" aria-pressed="${who === k}">${esc(n)}</button>`).join('')}</div>
   <div class="card"><h2>每个游戏</h2>${table(['游戏', '玩了', '打开', '很快就走'], more(gl, 40).map(([k, v]) => [gn(k), mins(v[1]), v[0] ? `${v[0]} 次` : '—', v[0] ? (v[2] ? `${v[2]} 次` : '没有') : '—']), '这几天没玩过游戏')}</div>
   <div class="grid g2"><div class="card"><h2>每一页</h2>${table(['页面', '打开', '一共待了'], more(pl, 40).map(([k, v]) => [esc(pageName(k)), `${v[0]} 次`, mins(v[1])]), '还没有记录')}</div>
@@ -147,6 +151,7 @@ async function account() {
 }
 const wiki = () => '<div class="wikibar"><span>小园丁 Wiki</span><a href="/wiki/" target="_blank" rel="noopener">在新窗口打开</a></div><iframe src="/wiki/" title="小园丁 Wiki"></iframe>';
 const AI = aiPages({ esc, api, noData, md, tile, ago, segBtn, NET, show: () => show() });
+const FAM = famBox({ esc, api, ago, NET, show: () => show() });
 const VIEW = { home, family, stats, watch, ...AI, usage: () => AI.usage(span), log, account, wiki };
 
 let turn = 0;
@@ -157,7 +162,7 @@ async function show() {
     fold(folded());
   }
   for (const a of $.querySelectorAll('.side a')) { const on = a.dataset.p === page; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-  const m = $.querySelector('main'); if (m.dataset.p !== page) { if (innerWidth <= 760) $.querySelector('.side .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); m.innerHTML = '<p class="wait">正在打开…</p>'; m.dataset.p = page; }
+  const m = $.querySelector('main'); if (m.dataset.p !== page) { FAM.leave(); if (innerWidth <= 760) $.querySelector('.side .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); m.innerHTML = '<p class="wait">正在打开…</p>'; m.dataset.p = page; }
   const html = await VIEW[page](); if (my !== turn) return; // 等数据的时候又点了别的页
   m.classList.toggle('full', page === 'wiki'); m.innerHTML = html; for (const i of m.querySelectorAll('[data-w]')) i.style.width = `${i.dataset.w}%`;
 }
@@ -206,7 +211,7 @@ const ACT = {
   async logoutAll() { if (!confirm('所有设备都要重新登录，包括这一台。确定吗？')) return; await api('logout-all', {}); start(); },
   async copy(b) { try { await navigator.clipboard.writeText(b.dataset.codes); b.textContent = '复制好了'; } catch { b.textContent = '复制不了，请手动抄下来'; } },
 };
-document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) ACT[b.dataset.act](b); else if (b.dataset.who !== undefined) { who = b.dataset.who; show(); } else if (b.dataset.done) { b.disabled = true; api('error-done', { id: b.dataset.done }).then(show); } else if (b.dataset.span) { span = Number(b.dataset.span); show(); } });
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) ACT[b.dataset.act](b); else if (b.dataset.fam) { fam = b.dataset.fam; who = ''; show(); } else if (b.dataset.who !== undefined) { who = b.dataset.who; show(); } else if (b.dataset.done) { b.disabled = true; api('error-done', { id: b.dataset.done }).then(show); } else if (b.dataset.span) { span = Number(b.dataset.span); show(); } });
 const over = (e) => { const g = e.target.closest?.('[data-tip],[data-side]'); tip.hidden = !g; if (!g) return; tip.textContent = g.dataset.tip || g.dataset.side; const r = g.getBoundingClientRect(); if (g.dataset.side && innerWidth > 760) { tip.style.left = `${r.right + 10}px`; tip.style.top = `${r.top + r.height / 2 - tip.offsetHeight / 2}px`; return; } if (g.dataset.side) { tip.hidden = true; return; } const w = tip.offsetWidth; tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`; tip.style.top = `${Math.max(6, r.top - 34)}px`; };
 document.addEventListener('pointerover', over); document.addEventListener('focusin', over); document.addEventListener('scroll', () => { tip.hidden = true; }, true);
 
