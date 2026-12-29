@@ -1,11 +1,13 @@
 // 后台的页面（2026-12-29）。地址里 # 后面是哪一页；数据都从 /api/ 拿，没登录只看得到登录页
+import aiPages from './ai.js';
 const $ = document.getElementById('app'); const tip = document.getElementById('tip');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const PAGES = [['home', '总览'], ['family', '家庭'], ['stats', '使用统计'], ['watch', '监控'], ['wiki', 'Wiki'], ['log', '操作记录'], ['account', '账号']];
+const PAGES = [['home', '总览'], ['family', '家庭'], ['stats', '使用统计'], ['watch', '监控'], ['providers', '供应商'], ['models', '大模型'], ['usage', '用量'], ['cost', '费用'], ['wiki', 'Wiki'], ['log', '操作记录'], ['account', '账号']];
 // 菜单的小图标：线条，跟着字的颜色走
 const ICON = Object.fromEntries(Object.entries({
   home: 'M4 20V10M10 20V4M16 20v-7M21 20H3', family: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6', wiki: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6',
   stats: 'M4 19l5-6 4 3 7-9M15 7h5v5', watch: 'M3 12h4l3-8 4 16 3-8h4',
+  providers: 'M7 3v6M17 3v6M5 9h14v3a7 7 0 0 1-14 0zM12 19v3', models: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', usage: 'M4 5h16M4 10h10M4 15h13M4 20h7', cost: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 7l4 5 4-5M12 12v6M8.500 13h7M8.500 16h7',
   log: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', account: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0', fold: 'M4 4h16v16H4zM10 4v16M17 9l-3 3 3 3',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`]));
 // 菜单收起来没有：记在这台电脑上
@@ -144,17 +146,18 @@ async function account() {
   <div class="card"><h2>放进程序坞</h2><p>用 Safari 打开这个后台，点菜单「文件 → 添加到程序坞」，它就有自己的图标和窗口。</p><p class="dim">Chrome 在地址栏右边点「安装」图标。</p></div></div>`;
 }
 const wiki = () => '<div class="wikibar"><span>小园丁 Wiki</span><a href="/wiki/" target="_blank" rel="noopener">在新窗口打开</a></div><iframe src="/wiki/" title="小园丁 Wiki"></iframe>';
-const VIEW = { home, family, stats, watch, log, account, wiki };
+const AI = aiPages({ esc, api, noData, md, tile, ago, segBtn, NET, show: () => show() });
+const VIEW = { home, family, stats, watch, ...AI, usage: () => AI.usage(span), log, account, wiki };
 
 let turn = 0;
 async function show() {
   const page = VIEW[location.hash.slice(1)] ? location.hash.slice(1) : 'home'; const my = ++turn;
   if (!$.querySelector('.shell')) {
-    $.innerHTML = `<div class="shell"><nav class="side" aria-label="菜单"><div class="brand"><img src="/icon-192.png" alt=""><span>小园丁后台</span></div>${PAGES.map(([k, n]) => `<a href="#${k}" data-p="${k}" data-name="${n}" aria-label="${n}">${ICON[k]}<span>${n}</span></a>`).join('')}<button class="foldbtn" data-act="fold" data-name="收起菜单">${ICON.fold}<span>收起菜单</span></button></nav><main></main></div>`;
+    $.innerHTML = `<div class="shell"><nav class="side" aria-label="菜单"><div class="brand"><img src="/icon-192.png" alt=""><span>小园丁后台</span></div>${PAGES.map(([k, n]) => `${k === 'providers' ? '<small class="grp"><span>AI 和费用</span></small>' : k === 'wiki' ? '<small class="grp"></small>' : ''}<a href="#${k}" data-p="${k}" data-name="${n}" aria-label="${n}">${ICON[k]}<span>${n}</span></a>`).join('')}<button class="foldbtn" data-act="fold" data-name="收起菜单">${ICON.fold}<span>收起菜单</span></button></nav><main></main></div>`;
     fold(folded());
   }
   for (const a of $.querySelectorAll('.side a')) { const on = a.dataset.p === page; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-  const m = $.querySelector('main'); if (m.dataset.p !== page) { m.innerHTML = '<p class="wait">正在打开…</p>'; m.dataset.p = page; }
+  const m = $.querySelector('main'); if (m.dataset.p !== page) { if (innerWidth <= 760) $.querySelector('.side .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); m.innerHTML = '<p class="wait">正在打开…</p>'; m.dataset.p = page; }
   const html = await VIEW[page](); if (my !== turn) return; // 等数据的时候又点了别的页
   m.classList.toggle('full', page === 'wiki'); m.innerHTML = html; for (const i of m.querySelectorAll('[data-w]')) i.style.width = `${i.dataset.w}%`;
 }

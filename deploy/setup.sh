@@ -103,7 +103,7 @@ cat > /etc/cron.daily/garden-guard-backup <<'CRON'
 #!/bin/sh
 umask 077
 install -d -m 700 /var/backups/garden-guard
-tar -czf "/var/backups/garden-guard/data-$(date +%F).tar.gz" -C /var/lib garden-guard
+tar -czf "/var/backups/garden-guard/data-$(date +%F).tar.gz" --exclude garden-guard/ai-keys.json -C /var/lib garden-guard
 find /var/backups/garden-guard -name 'data-*.tar.gz' -mtime +30 -delete
 CRON
 chmod 755 /etc/cron.daily/garden-guard-backup

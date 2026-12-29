@@ -42,6 +42,7 @@ run 今天能做什么 node scripts/test-today.mjs
 has scripts/test-baddata.mjs && run 坏记录 node scripts/test-baddata.mjs
 has scripts/test-server.mjs && run 服务器登录 node scripts/test-server.mjs
 run 管理后台 node scripts/test-admin.mjs
+run AI口子 node scripts/test-ai.mjs
 has scripts/test-spcache.mjs && run 图片缓存 node scripts/test-spcache.mjs
 has scripts/pack-web.mjs && run 网页大小 node scripts/pack-web.mjs --check
 # 代码写法（12-27）：没定义的名字、重复的键这类真错，规则在 eslint.config.mjs；没装 eslint 就写「跳过」

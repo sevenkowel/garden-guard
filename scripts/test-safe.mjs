@@ -6,7 +6,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url)); const bad = [];
 const files = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\0').filter(Boolean);
 
 // 一、名字就不对的文件：密钥文件、孩子的数据、导出的记录、本机设置、服务器地址
-const NAME = /(^|\/)(\.?tts-key|\.?ark-key|\.env|state\.json|dev-qr\.png|开发二维码\.png|id_(rsa|ed25519|ecdsa|dsa)|private\..*\.key|project\.private\.config\.json|[^/]*\.(pem|p12|pfx|csv))$|^(data|cloud-backups|旧数据备份|art-inbox)\/|^deploy\/\.host$/;
+const NAME = /(^|\/)(\.?tts-key|\.?ark-key|ai-keys\.json|\.env|state\.json|dev-qr\.png|开发二维码\.png|id_(rsa|ed25519|ecdsa|dsa)|private\..*\.key|project\.private\.config\.json|[^/]*\.(pem|p12|pfx|csv))$|^(data|cloud-backups|旧数据备份|art-inbox)\/|^deploy\/\.host$/;
 
 // 二、内容里像密钥、像服务器地址、像本机路径的
 // 生成的那份网页代码（miniprogram/web、lib）和别人的库（vendor）也查密钥，但不查 IP 和路径：里面的数字串、版本号太多

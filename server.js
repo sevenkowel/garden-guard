@@ -34,7 +34,8 @@ const CSV_FILE = path.join(DATA_DIR, '记录.csv');
 const IMG_DIR = path.join(DATA_DIR, 'images'); // 家长上传的皮肤图片（和数据放一起，一起备份）
 const MAX_IMAGE = 2 * 1024 * 1024;
 const KEEP_BACKUPS = 30;
-const PAPER = require('./paper-ai.js')({ dataDir: DATA_DIR, root: ROOT, dayFile: path.join(DATA_DIR, 'paper-day.json') });
+const HUB = require('./ai-hub.js')({ dataDir: DATA_DIR, root: ROOT }); // 所有 AI 请求走这里：选模型、记用量、看预算
+const PAPER = require('./paper-ai.js')({ hub: HUB, dataDir: DATA_DIR, root: ROOT, dayFile: path.join(DATA_DIR, 'paper-day.json') });
 const USE = require('./use-store.js')(DATA_DIR); // 使用统计：哪一页有人用、哪里报错
 const MAX_BODY = 5 * 1024 * 1024;
 const BACKUP_EVERY = 10 * 60_000; // 当天备份最多多久重写一次
@@ -864,7 +865,7 @@ loadMerge().then((mod) => {
   M = mod;
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
   try { getState(); } catch (err) { console.error('⚠️ 数据文件读不了：', err.message); }
-  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ sock: process.env.ADMIN_SOCK, getState, today, dataDir: DATA_DIR, backupDir: BACKUP_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, use: USE });
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ sock: process.env.ADMIN_SOCK, getState, today, dataDir: DATA_DIR, backupDir: BACKUP_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, use: USE, hub: HUB });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

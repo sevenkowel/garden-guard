@@ -4,6 +4,7 @@ import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; 
 import { freePort, up } from './open-chrome.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const need = createRequire(import.meta.url); const { totp } = need('../admin/auth.js');
+export const AI_KEY = ['ark', 'lab00000000', 'NOTREAL7788'].join('-');
 export const PW = 'garden-test-2026'; export const SECRET_WORDS = '这是孩子写的悄悄话';
 export const code = (secret, plus = 0) => totp(secret, Math.floor(Date.now() / 30000) + plus);
 
@@ -36,13 +37,18 @@ export async function fakeSmtp(good) {
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   return { mails, port: srv.address().port, stop: () => srv.close(), text: (m) => Buffer.from(m.split('\r\n\r\n')[1].replace(/\s|\.$/g, ''), 'base64').toString() };
 }
+export function fakeAi(now = Date.now()) {
+  const days = {}; const p = (n) => String(n).padStart(2, '0');
+  for (let b = 40; b >= 0; b -= 2) { const d = new Date(now - b * 864e5); const n = 6 + (b * 7) % 11; days[`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`] = { 'paper|doubao-seed-2-2-turbo-261215': { p: 'ark', n, fail: b % 3 ? 0 : 1, in: n * 5200, out: n * 700, img: n, chars: 0, ms: n * 4100, yuan: n * 0.026 }, ...(b % 8 ? {} : { 'voice|doubao-seed-tts-3.0': { p: 'ark', n: 40, fail: 0, in: 0, out: 0, img: 0, chars: 1900, ms: 0, yuan: 0.285 } }) }; }
+  return { days, ids: [] };
+}
 export async function startLab() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gga-')); const data = path.join(dir, 'game'); const adm = path.join(dir, 'admin'); const wiki = path.join(dir, 'wiki'); const sock = path.join(dir, 's.sock');
-  fs.mkdirSync(data); fs.mkdirSync(path.join(wiki, 'audio'), { recursive: true }); fs.writeFileSync(path.join(data, 'state.json'), JSON.stringify(fakeState())); fs.writeFileSync(path.join(data, 'use.json'), JSON.stringify(fakeUse())); const smtp = await fakeSmtp('goodpassgoodpass');
+  fs.mkdirSync(data); fs.mkdirSync(path.join(wiki, 'audio'), { recursive: true }); fs.writeFileSync(path.join(data, 'state.json'), JSON.stringify(fakeState())); fs.writeFileSync(path.join(data, 'use.json'), JSON.stringify(fakeUse())); fs.writeFileSync(path.join(data, 'ai-log.json'), JSON.stringify(fakeAi())); fs.writeFileSync(path.join(data, 'ai-keys.json'), JSON.stringify({ ark: AI_KEY })); const smtp = await fakeSmtp('goodpassgoodpass');
   fs.writeFileSync(path.join(wiki, 'index.html'), '<!doctype html><meta charset="utf-8"><h1>测试 Wiki</h1>'); fs.writeFileSync(path.join(wiki, 'audio/a.mp3'), '0123456789'); fs.writeFileSync(path.join(wiki, '.hide'), 'x');
   const [gp, ap] = [await freePort(), await freePort()]; const procs = {}; const url = `http://127.0.0.1:${ap}`;
   const run = (file, env) => { const c = spawn(process.execPath, [file], { cwd: ROOT, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); c.out = ''; for (const s of [c.stdout, c.stderr]) s.on('data', (x) => { c.out += x; }); return c; };
-  const gameEnv = { PORT: String(gp), HOST: '127.0.0.1', DATA_DIR: data, FAMILY_KEY: 'lab-key', ARK_KEY: '', ADMIN_SOCK: sock }; const adminEnv = { PORT: String(ap), HOST: '127.0.0.1', ADMIN_DATA: adm, GAME_SOCK: sock, WIKI_DIR: wiki, ADMIN_URL: url, SMTP_TEST_PORT: String(smtp.port), WATCH_MS: '300', GAME_URL: `http://127.0.0.1:${gp}` };
+  const gameEnv = { PORT: String(gp), HOST: '127.0.0.1', DATA_DIR: data, FAMILY_KEY: 'lab-key', ARK_KEY: '', AI_TEST_BASE: 'http://127.0.0.1:9', ADMIN_SOCK: sock }; const adminEnv = { PORT: String(ap), HOST: '127.0.0.1', ADMIN_DATA: adm, GAME_SOCK: sock, WIKI_DIR: wiki, ADMIN_URL: url, SMTP_TEST_PORT: String(smtp.port), WATCH_MS: '300', GAME_URL: `http://127.0.0.1:${gp}` };
   const startGame = async () => { procs.game = run('server.js', gameEnv); await up(`http://127.0.0.1:${gp}/api/ping`); };
   await startGame(); procs.admin = run('admin/server.js', adminEnv); await up(`${url}/api/me`);
   return { dir, adm, url, game: `http://127.0.0.1:${gp}`, sock, data, smtp, procs, startGame,

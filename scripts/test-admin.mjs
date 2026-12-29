@@ -67,7 +67,7 @@ try {
 
   // ---------- 4. 真的起起来，从网址走一遍 ----------
   const call = (p, { body, cookie, headers = {}, method } = {}) => new Promise((res) => { const u = new URL(L.url); const r = http.request({ host: u.hostname, port: u.port, path: p, method: method || (body ? 'POST' : 'GET'), headers: { ...(body ? { 'X-Admin': '1', 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}), ...headers } }, (m) => { let s = ''; m.on('data', (x) => { s += x; }); m.on('end', () => { let j = {}; try { j = JSON.parse(s); } catch { /* 不是 JSON */ } res({ status: m.statusCode, h: m.headers, s, j }); }); }); r.on('error', () => res({ status: 0, h: {}, s: '', j: {} })); r.end(body ? JSON.stringify(body) : undefined); });
-  const shut = await Promise.all(['/api/overview', '/api/stats', '/api/watch', '/api/audit', '/api/account', '/wiki/', '/wiki/index.html', '/wiki/audio/a.mp3'].map((p) => call(p))); ok(shut.every((r) => r.status === 401), `没登录：数据、记录、Wiki 全拿不到（${shut.map((r) => r.status)}）`);
+  const shut = await Promise.all(['/api/overview', '/api/stats', '/api/watch', '/api/ai', '/api/audit', '/api/account', '/wiki/', '/wiki/index.html', '/wiki/audio/a.mp3'].map((p) => call(p))); ok(shut.every((r) => r.status === 401), `没登录：数据、记录、Wiki 全拿不到（${shut.map((r) => r.status)}）`);
   ok((await call('/wiki/', { headers: { Accept: 'text/html' } })).h.location === '/#wiki', '没登录打开 Wiki：送去登录页');
   const link = L.bind(); const token = link.split('#bind=')[1]; ok(link.startsWith(L.url) && token?.length > 20, '--bind 打印出绑定链接');
   const s = (await call('/api/bind/start', { body: { token } })).j; ok(s.qr?.startsWith('<svg') && s.secret?.length === 32, '绑定页拿到二维码');
@@ -83,8 +83,11 @@ try {
   const use = (b, key = 'lab-key') => fetch(`${L.game}/api/use`, { method: 'POST', headers: { 'X-Family-Key': key }, body: JSON.stringify(b) }).then((r) => r.status); ok(await use({ id: 'fromgame1', days: {}, err: [{ m: '新的错', n: 1 }] }) === 200 && await use({ id: 'fromgame2' }, 'nope') === 401 && await use({}) === 400, '游戏传来的统计收得到，没有家庭密钥的不收');
   await call('/api/error-done', { cookie, body: { id: 'a' } }); ok((await call('/api/watch', { cookie })).j.errors.map((e) => e.id).includes('新的错|') && !(await call('/api/watch', { cookie })).j.errors.some((e) => e.id === 'a'), '点了「处理好了」就不再列');
   const setMail = async (pass, c) => (await call('/api/mail', { cookie, body: { to: 'me@qq.com', pass, code: c } })).j; ok(/6 位/.test((await setMail('goodpassgoodpass', '000000')).error) && (await call('/api/watch', { cookie })).j.mail === null, '改邮箱要再输 6 位数字');
+  { const ai = await call('/api/ai', { cookie }); const set = async (body) => (await call('/api/ai/set', { cookie, body })).j; ok(ai.j.ok && ai.j.providers[0].tail === '7788' && !ai.s.includes('NOTREAL'), 'AI 那几页：密钥只看得到后 4 位');
+    ok(/6 位/.test((await set({ op: 'key', p: 'deepseek', key: 'sk-lab0000000000', code: '000000' })).error) && /6 位/.test((await set({ op: 'keyoff', p: 'ark' })).error) && (await call('/api/ai', { cookie })).j.providers[1].tail === '', '换密钥、删密钥都要再输 6 位数字');
+    ok((await set({ op: 'budget', k: 'all', v: '20' })).ok && (await call('/api/ai', { cookie })).j.budget.all === 20 && (await call('/api/ai/set', { body: { op: 'budget', k: 'all', v: '1' } })).status === 401, '预算改得了，没登录的改不了'); }
   L.procs.game.kill('SIGKILL'); await new Promise((r) => L.procs.game.on('exit', r)); const dn = await call('/api/overview', { cookie }); ok(dn.status === 200 && dn.j.why === 'down', '游戏服务器停了：后台照样开着，说得清楚'); await L.startGame(); ok((await call('/api/overview', { cookie })).j.ok, '游戏服务器又起来：自己接上（上次留下的通道不碍事）');
-  const log = (await call('/api/audit', { cookie })).j.list; ok(log[0].act === '登录' && log.some((x) => x.act === '绑定了管理员'), '操作记录写上了');
+  const log = (await call('/api/audit', { cookie })).j.list; ok(log.some((x) => x.act === '登录') && log.length >= 3 && !JSON.stringify(log).includes('sk-lab') && log.some((x) => x.act === '绑定了管理员'), '操作记录写上了');
   await call('/api/logout-all', { cookie, body: {} }); ok((await call('/api/overview', { cookie })).status === 401, '全部设备退出以后，旧的通行证没用了');
 } finally { L.stop(); }
 console.log(bad ? `✗ ${bad} 处没过` : '管理后台没问题'); process.exit(bad ? 1 : 0);
