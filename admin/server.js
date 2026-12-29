@@ -46,11 +46,11 @@ function auditList(n = 200) {
   return s.split('\n').map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).slice(-n).reverse();
 }
 
-function game(url) {
+function game(url, data) {
   return new Promise((ok) => {
     if (!GAME) return ok(null);
-    const r = http.request({ socketPath: GAME, path: url, timeout: 5000 }, (m) => { const c = []; m.on('data', (x) => c.push(x)); m.on('end', () => { try { ok(m.statusCode === 200 ? JSON.parse(Buffer.concat(c)) : null); } catch { ok(null); } }); m.on('error', () => ok(null)); });
-    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null)); r.end();
+    const r = http.request({ socketPath: GAME, path: url, method: data ? 'POST' : 'GET', timeout: data ? 60_000 : 10_000 }, (m) => { const c = []; m.on('data', (x) => c.push(x)); m.on('end', () => { try { ok(m.statusCode === 200 ? JSON.parse(Buffer.concat(c)) : null); } catch { ok(null); } }); m.on('error', () => ok(null)); });
+    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null)); r.end(data ? JSON.stringify(data) : undefined);
   });
 }
 
@@ -79,6 +79,7 @@ function file(req, res, root, rel, extra) {
   });
 }
 
+const AI_SAY = { key: '换了 AI 密钥', keyoff: '删了 AI 密钥', on: '开关了 AI 供应商', use: '改了用哪个模型', price: '改了单价', add: '加了模型', del: '删了模型', budget: '改了 AI 预算', bill: '填了账单', fixed: '改了固定开支' };
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x'); const p = url.pathname; const ua = req.headers['user-agent'];
   const me = auth.session(tokenOf(req)); const ip = ipOf(req);
@@ -114,6 +115,12 @@ async function handle(req, res) {
       const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' });
       if (b.off) { mail.off(); audit(req, '关掉了邮件提醒'); return json(res, 200, { ok: true }); }
       const error = await mail.set(b); if (!error) audit(req, '改了邮件提醒'); return json(res, 200, { ok: !error, error });
+    }
+    if (on('GET', '/api/ai')) { const d = await game('/ai'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
+    if (on('POST', '/api/ai/set')) {
+      if (b.op === 'key' || b.op === 'keyoff') { const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' }); } // 密钥是钱：再要一次 6 位数字
+      const { code, ...rest } = b; void code; const r = await game('/ai/set', rest); if (!r) return json(res, 200, { ok: false, error: '游戏服务器没有回应，再试一次' });
+      if (r.ok && AI_SAY[b.op]) audit(req, AI_SAY[b.op], [b.p, b.id, b.k, b.month].filter((x) => typeof x === 'string').join(' ').slice(0, 80)); return json(res, 200, r); // 密钥不写进操作记录：上面这几样里没有它
     }
     if (on('POST', '/api/look')) { audit(req, '看了家庭数据', String(b.name || '').slice(0, 20)); return json(res, 200, { ok: true }); }
     if (on('GET', '/api/audit')) return json(res, 200, { ok: true, list: auditList() });

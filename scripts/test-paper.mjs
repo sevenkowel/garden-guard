@@ -50,7 +50,7 @@ process.env.ARK_BASE = `http://127.0.0.1:${srv.address().port}`; process.env.ARK
 console.warn = () => {}; console.log = () => {};
 
 // ---------- 服务器接口 ----------
-const dir = path.join(os.tmpdir(), 'gg-paper-test'); fs.mkdirSync(dir, { recursive: true }); const before = (fs.rmSync(path.join(dir, 'day.json'), { force: true }), fs.readdirSync(dir).length);
+const dir = path.join(os.tmpdir(), 'gg-paper-test'); fs.mkdirSync(dir, { recursive: true }); const before = (fs.rmSync(path.join(dir, 'day.json'), { force: true }), fs.rmSync(path.join(dir, 'ai-log.json'), { force: true }), fs.readdirSync(dir).length);
 const api = createRequire(import.meta.url)(`${D}paper-ai.js`)({ dataDir: dir, root: dir, dayFile: path.join(dir, 'day.json') });
 const img = (buf) => api.handle('POST', 'img', { raw: async () => buf });
 const read = (body) => api.handle('POST', 'read', { json: async () => body });
@@ -74,7 +74,7 @@ ok(r?.items[1].askOk === false && !r.items[1].sure, '原题答案对不上要标
 ok(r?.items[1].unit === '', '单元编号不认识的清空');
 ok(j.cost > 0, '算出花了多少');
 ok((await read({ imgs: [a.id], units }))[0] === 400, '认完的照片要丢掉');
-ok(fs.readdirSync(dir).filter((x) => x !== 'day.json').length === before, '照片不能写到硬盘上');
+ok(fs.readdirSync(dir).filter((x) => x !== 'day.json' && x !== 'ai-log.json').length === before && !fs.readFileSync(path.join(dir, 'ai-log.json'), 'utf8').includes('base64'), '照片不能写到硬盘上');
 { const s = (await api.handle('GET', 'state', {}))[1]; ok(s.left === 19 && s.max === 20 && s.month === 1 && s.yuan > 0, `次数和本月累计 ${JSON.stringify(s)}`); const again = createRequire(import.meta.url)(`${D}paper-ai.js`)({ dataDir: dir, root: dir, dayFile: path.join(dir, 'day.json') }); const s2 = (await again.handle('GET', 'state', {}))[1]; ok(s2.month === 1 && s2.left === 19 && s2.yuan === s.yuan, '服务重启以后，本月累计还在'); }
 ok(early >= 1 && early <= 2, `一开始不能一下子全发出去（第一个还没回就发了 ${early} 个）`);
 const once = async () => { const [, x] = await img(jpg); const [, y] = await img(jpg); return wait((await read({ imgs: [x.id], head: y.id, units }))[1].job); };

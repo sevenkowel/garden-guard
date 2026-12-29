@@ -32,13 +32,20 @@ module.exports = function makeWatch({ dir, game, mail, url, sites = [], clock = 
     hot = h.mem.used >= 0.92 ? hot + 1 : 0; if (hot >= 10) L.push(['mem', `内存连着 10 分钟超过 92%`]);
     return L;
   }
+  // AI 的钱、快到期的东西：[名字, 一句话, 第几级]，到了更高一级再发一封
+  function lookAi(ai) {
+    const L = []; if (!ai) return L;
+    for (const b of ai.budgets) { const x = b.used / b.top; if (x >= 1) L.push([`ai:${b.k}`, `这个月${b.name}花了 ${b.used} 元，预算 ${b.top} 元用完了，AI 功能先停着（孩子玩不受影响）`, 2]); else if (x >= 0.8) L.push([`ai:${b.k}`, `这个月${b.name}花了 ${b.used} 元，到预算 ${b.top} 元的 ${Math.floor(x * 100)}% 了`, 1]); }
+    for (const f of ai.due) if (f.days <= 14) L.push([`due:${f.name}`, f.days < 0 ? `${f.name}过期 ${-f.days} 天了；续好了到「费用」里改到期日` : `${f.name}还有 ${f.days} 天到期`, f.days <= 3 ? 2 : 1]);
+    return L;
+  }
   async function tick() {
     const now = clock(); const r = await game('/health'); const alive = !!r || await ping(); down = alive ? 0 : down + 1; const day = dayOf(now); const u = (S.up[day] ||= [0, 0]); u[1]++; if (alive) u[0]++; // 问不到数字、网页还开着：是还没有这个功能的旧版本，不算停了
     for (const d of Object.keys(S.up).sort().slice(0, -30)) delete S.up[d];
     if (now - certAt > DAY / 4) { certAt = now; for (const s of sites) S.certs[s] = await cert(s); }
     const L = look(r?.health); for (const [s, d] of Object.entries(S.certs)) if (d !== null && d < 14) L.push([`cert:${s}`, `${s} 的证书还有 ${d} 天到期`]);
-    const is = new Map(L); const fresh = [];
-    for (const [k, text] of is) { const o = S.open[k]; if (!o) { S.open[k] = { since: now, text, mailed: now }; fresh.push(text); note(text); } else { o.text = text; if (now - o.mailed > DAY) { o.mailed = now; fresh.push(`${text}（还没好）`); } } }
+    L.push(...lookAi(r?.ai)); const is = new Map(L.map(([k, text, lv = 1]) => [k, { text, lv }])); const fresh = [];
+    for (const [k, { text, lv }] of is) { const o = S.open[k]; if (!o) { S.open[k] = { since: now, text, mailed: now, lv }; fresh.push(text); note(text); } else { o.text = text; if (lv > (o.lv || 1)) { o.mailed = now; fresh.push(text); note(text); } o.lv = lv; if (now - o.mailed > (/^(ai|due):/.test(k) ? 7 * DAY : DAY)) { o.mailed = now; fresh.push(`${text}（还没好）`); } } }
     const good = []; for (const [k, o] of Object.entries(S.open)) if (!is.has(k) && (r || k.startsWith('cert:') || (k === 'down' && alive))) { delete S.open[k]; good.push(o.text); note(`好了：${o.text}`); } // 问不到的时候不能当成别的事都好了
     if (r) { // 新的程序错误：六小时最多一封，攒在一起
       if (S.told === 0) S.told = now; const bad = r.errors.filter((e) => e.first > S.told && !isNet(e)); if (bad.length && now - (S.errMail || 0) > DAY / 4) { S.told = now; S.errMail = now; fresh.push(`有 ${bad.length} 个新的程序错误：\n${bad.slice(0, 5).map((e) => `  · ${e.m}（${e.at || '不知道哪一页'}，${e.from}）`).join('\n')}`); note(`${bad.length} 个新的程序错误`); }

@@ -84,14 +84,18 @@ function health({ dataDir, backupDir, publicDir, startedAt, sync, getState }) {
   return out;
 }
 
-// opt：{ sock, getState, today, use（use-store.js）, ...health 要的 }
+// opt：{ sock, getState, today, use（use-store.js）, hub（ai-hub.js）, ...health 要的 }
 function listen(opt) {
   try { fs.unlinkSync(opt.sock); } catch { /* 上次没关干净留下的，没有就算了 */ }
-  const srv = http.createServer((req, res) => {
+  const got = (req) => new Promise((ok, no) => { let s = ''; req.setEncoding('utf8'); req.on('data', (c) => { s += c; if (s.length > 2e6) { no(new Error('太大')); req.destroy(); } }); req.on('end', () => { try { ok(JSON.parse(s)); } catch (e) { no(e); } }); req.on('error', no); });
+  const srv = http.createServer(async (req, res) => {
     let status = 200; let body;
     try {
       if (req.method === 'GET' && req.url === '/overview') body = { ok: true, today: opt.today(), plays: PLAY_NAME, families: [family(opt.getState(), opt.today())], health: health(opt) };
-      else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: health(opt), errors: errors(opt.use.get()) };
+      else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: health(opt), errors: errors(opt.use.get()), ai: opt.hub.alarm() };
+      else if (req.method === 'GET' && req.url === '/ai') { await opt.hub.balance(); body = { ok: true, ...opt.hub.view() }; } // 里面只有密钥的后 4 位
+      else if (req.method === 'POST' && req.url === '/ai/set') { const error = await opt.hub.set(await got(req)); body = { ok: !error, error }; }
+      else if (req.method === 'POST' && req.url === '/ai/take') body = { ok: true, n: opt.hub.take(await got(req)) };
       else if (req.method === 'GET' && req.url === '/stats') body = { ok: true, ...stats(opt.getState(), opt.use.get(), opt.today()) };
       else { status = 404; body = { ok: false }; }
     } catch (err) { console.error('后台要数据时出错：', err); status = 500; body = { ok: false }; }
