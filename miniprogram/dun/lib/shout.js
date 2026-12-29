@@ -19,9 +19,11 @@ export const LINES = {
   atk: ['哈！', '喝！', '嘿！'], // 普攻最后那下重的
   hurt: ['呃！', '唔！'], ko: ['还没完呢！'], back: ['再来！'],
   boss: ['大家伙来了！', '来得正好！'], brk: ['就是现在！'], won: ['收工！', '赢了！'],
+  // 格斗家（12-29）：先只喊三招的招名，是另一个嗓子
+  f_cradle: ['地狱摇篮！'], f_s7: ['烈焰焚步！'], f_ult: ['极武霸皇踢！'],
 };
 // 谁盖得过谁：数字大的能插进来，一样大的等前一句快说完
-const RANK = { ult: 5, ultcut: 6, ko: 6, back: 5, won: 5, boss: 4, brk: 4, guarded: 4, atk: 1, hurt: 2, chg: 2 };
+const RANK = { ult: 5, ultcut: 6, ko: 6, back: 5, won: 5, boss: 4, brk: 4, guarded: 4, atk: 1, hurt: 2, chg: 2, f_ult: 5 };
 const FULL = { s8: 's8x', s6: 's6x', s4: 's4x', s5: 's5x' };
 export function makeShout({ rnd = Math.random, now = () => Date.now(), play = (f, vol) => clip([f], { vol, jitter: 0.015 }) } = {}) {
   let until = -1e9; let rank = 0; let wait = null; const nth = {}; const lastAt = {}; const log = [];
@@ -41,4 +43,4 @@ export function makeShout({ rnd = Math.random, now = () => Date.now(), play = (f
     step(act) { if (wait && now() >= wait.at) { const s = wait.s; wait = null; if (act === s) say(s); } },
   };
 }
-export const preShout = () => preClip(Object.keys(SHOUTS).map((k) => `dun2/v_${k}${VER}.mp3`));
+export const preShout = (cls = 'sword') => preClip(Object.keys(SHOUTS).filter((k) => (k[1] === '_' ? cls === 'fist' : cls === 'sword')).map((k) => `dun2/v_${k}${VER}.mp3`));
