@@ -371,6 +371,7 @@
   · **血条、技能页、加载**（12-29 用户要的）：血条是斜边铁灰细框（`view.js` 的 `vbar`），掉血顺着滑、后面留一截亮的追上来（`flow`），别一格一格跳；大王的血拆成很多条写 `×99`（`layN`，只是显示，血量没动）。技能页按等级一段段排（`pages.js` 的 `STEP`），不分主动、被动。
     加载页有自己的样子（`loading.js` 的 `LOOK` / `TIPS`，图 `load.webp` 从海报裁的），**别放一个头上下浮**；整条街的图（`town.js` 的 `townImgs`）到齐才进镇子，`patient` = 图一直在到就一直等、8 秒没动静才放行，没齐时进度条不许假装走完。进了镇子再悄悄下后面的（`view.js` 的 `ahead`），进下一间缺图会盖上等
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
+  · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
   · 改数字以后看难度：`sim-dun.mjs [f1,s2…] [难度] [几局]`（`CLS=gun|fist` 换职业，`SLOW=1` 手慢的孩子）、`sim-dun-life.mjs`（从 1 级真的打到通关）。普通难度手慢的也要过得去；远程两个挨打少疼一点（`cls.js` 的 `take`）才和剑客一样难
   · 加一个职业：`cls.js` 的 `CLS` 加一行（名字、技能的字、武器）和一套招 → `acts2.js` 的 `LOOP` / `ACTS` → `ship-duncls.py` 切图 → `view.js` 的 `HERO2` → `snd.js` 的 `C` → `bg-dun.mjs` 的 `CS`
   · 图（都写 `parts.js`，**切图脚本别同时跑**）：剑客 `ship-dun.py`、地图怪大王装备镇上 `ship-dunall.py`、枪手、格斗家 `ship-duncls.py [base|fig|wp|fx|icon|ult] [gun|fist]`、大王 `ship-dunboss.py [body|key] [名字]`（12-27 整套重画，用户嫌像积木木偶：身子、胳膊、腿各是**一整张图**，`rig.js` 的 `buildBig` 横着切条弯过去，**别再拆成带关节球的小件**；十五个的站姿在 `acts.js` 的 `BSTY`，举拳、砸地、跪下三个大动作是整张画的 `key_<大王>`）；原图在 `art-inbox/2026-12-27-dgstep*/`、`dgall`、`dgcls`、`dgboss`。`ic_*`、`btn`、`*_icon` 都是一行排开。图一共约 30MB，按地方下，只下这一处用得到的

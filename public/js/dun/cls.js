@@ -1,7 +1,7 @@
 // 新地下城的另外两个职业（12-27）：枪手少女、术士少年。只算数，Node 里能跑；剑客的打法在 core.js
 //   技能的键三个人都一样（s1～s9、s0、ult），所以等级、装备上的「某技能 +1」、上场的格子都通用；叫什么、说明写在 CLS，怎么打写在 makeCls
 //   走、跑、跳、后跳、闪避、挨打三个人共用 core.js 那一套；只有出手换成自己的
-import { SKILLS, WTYPE, PASSIVE } from './data.js'; import { ITEMS, ACH, TITLE, setWords } from './items.js';
+import { SKILLS, WTYPE, PASSIVE, LEARN, NEVER } from './data.js'; import { ITEMS, ACH, TITLE, setWords } from './items.js';
 const { min, max, abs, sign } = Math; const cl = (v, a, b) => max(a, min(b, v));
 export const CLS = {
   sword: { n: '剑客', say: '一把大剑冲进怪堆里，招最多、手感最重', star: [4, 4, 3], fig: 'sword', hero: '少年' },
@@ -38,7 +38,7 @@ export const CLS = {
 let now = 'sword'; let old = null; export const nowCls = () => now; const WORD = { fist: [['剑气', '拳风'], ['狂暴双刀', '怒气爆发'], ['后跳斩', '后跳踢'], ['突刺', '冲肩'], ['剑术', '拳法'], ['剑客', '格斗家'], ['快刀', '快拳'], ['冻住', '定住'], ['刀口', '拳头'], ['砍', '打'], ['刀', '拳'], ['剑', '拳']], gun: [['剑气', '子弹'], ['狂暴双刀', '强化弹药'], ['后跳斩', '后跳射击'], ['突刺', '滑铲'], ['剑术', '枪法'], ['剑客', '枪手'], ['快刀', '快枪'], ['挥', '举'], ['刀口', '枪口'], ['刀', '枪'], ['剑', '枪']], mage: [['剑气', '魔法弹'], ['狂暴双刀', '元素爆发'], ['后跳斩', '后跳施法'], ['突刺', '闪身'], ['剑术', '魔法'], ['剑客', '术士'], ['快刀', '快咒'], ['刀口', '杖头'], ['刀', '杖'], ['剑', '杖']] };
 export const word = (t) => (WORD[now] || []).reduce((a, [x, y]) => a.split(x).join(y), String(t));
 export function useCls(c = 'sword') { if (!CLS[c]) c = 'sword'; const cp = (o) => JSON.parse(JSON.stringify(o)); if (!old) old = { sk: cp(SKILLS), wt: cp(WTYPE), pas: cp(PASSIVE), ps: Object.fromEntries(Object.entries(PASSIVE).map(([k, v]) => [k, v.say])), it: Object.fromEntries(Object.values(ITEMS).filter((i) => i.type).map((i) => [i.id, { n: i.n, ic: i.ic, say: i.say }])), ach: ACH.map((a) => [a.n, a.say]), tt: cp(TITLE) }; now = c; const C = CLS[c];
-  for (const k in SKILLS) { delete SKILLS[k].cic; delete SKILLS[k].sheet; Object.assign(SKILLS[k], cp(old.sk[k])); if (C.sk) { const q = C.sk[k]; Object.assign(SKILLS[k], { n: q.n, say: q.say, up: q.up, a: q.a, b: q.b, cic: q.ic, sheet: `${c}_icon` }); } }
+  for (const k in SKILLS) { delete SKILLS[k].cic; delete SKILLS[k].sheet; Object.assign(SKILLS[k], cp(old.sk[k])); const q = C.sk?.[k]; SKILLS[k].at = LEARN[c]?.[k] ?? (C.sk && !q ? NEVER : old.sk[k].at ?? NEVER); if (q) { Object.assign(SKILLS[k], { n: q.n, say: q.say, up: q.up, a: q.a, b: q.b, cic: q.ic, sheet: `${c}_icon` }); } }
   for (const k in WTYPE) WTYPE[k].n = C.w ? C.w[k] : old.wt[k].n; for (const k in PASSIVE) { PASSIVE[k].n = word(old.pas[k].n); PASSIVE[k].say = (v) => word(old.ps[k](v)); } for (const [id, v] of Object.entries(old.it)) { const I = ITEMS[id]; Object.assign(I, v); if (!C.names) continue; if (id === 'b_sword') { [I.n, I.say] = C.first; I.ic = [C.wp.sword, 3]; continue; } const j = ['katana', 'great', 'mace'].indexOf(I.type); I.n = C.names[I.reg || 'b'][j]; I.say = word(v.say); I.ic = I.reg ? [C.wp[I.type], 'fswiz'.indexOf(I.reg)] : [C.wp.sword, j]; }
   ACH.forEach((a, i) => { [a.n, a.say] = old.ach[i].map(word); }); for (const k in TITLE) { TITLE[k].n = word(old.tt[k].n); TITLE[k].from = word(old.tt[k].from); } setWords(word); return c; }
 // d 多长，next 从哪儿起能接下一招，out 从哪儿起能闪、能后跳，go [从, 到, 往前多远]，at 第几毫秒做什么（要按先后）
