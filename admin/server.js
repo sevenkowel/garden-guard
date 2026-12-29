@@ -1,6 +1,6 @@
 // 小园丁管理后台（2026-12-29）。单独一个程序、单独一个网址，坏了不影响孩子玩。零依赖：node admin/server.js
 //   node admin/server.js --bind    打印一个 10 分钟有效的绑定链接（第一次用、手机丢了、忘了密码）。平时用 ./deploy/admin.sh bind
-// 环境变量：PORT（默认 8790）、HOST（默认 127.0.0.1）、ADMIN_DATA（密码、操作记录放哪）、GAME_SOCK（游戏服务器的本机通道，见 admin-data.js）、
+// 环境变量：PORT（默认 8795；服务器上 8787 是游戏、8790 是另一个游戏，别用）、HOST（默认 127.0.0.1）、ADMIN_DATA（密码、操作记录放哪）、GAME_SOCK（游戏服务器的本机通道，见 admin-data.js）、
 //   WIKI_DIR（Wiki 放哪，见 deploy/wiki.sh）、ADMIN_URL（后台的网址，打印绑定链接用）
 const fs = require('fs');
 const http = require('http');
@@ -8,7 +8,7 @@ const path = require('path');
 const makeAuth = require('./auth.js');
 const qr = require('./qr.js');
 
-const PORT = Number(process.env.PORT) || 8790; const HOST = process.env.HOST || '127.0.0.1';
+const PORT = Number(process.env.PORT) || 8795; const HOST = process.env.HOST || '127.0.0.1';
 const DATA = path.resolve(process.env.ADMIN_DATA || path.join(__dirname, '..', 'data', 'admin'));
 const URL0 = (process.env.ADMIN_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const GAME = process.env.GAME_SOCK || ''; const WIKI = process.env.WIKI_DIR ? path.resolve(process.env.WIKI_DIR) : '';
