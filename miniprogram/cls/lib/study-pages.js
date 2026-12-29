@@ -101,7 +101,7 @@ export function openLessonPage(id, after, step = null) {
       after?.();
     } });
   };
-  return withLoad('study', () => require.async('./shell.js'), { title: l.name, imgs: () => [`/sprites/${askArt(l)}.webp`],
+  return withLoad('study', () => require.async('./shell.js'), { title: l.name, art: askArt(l), imgs: () => [`/sprites/${askArt(l)}.webp`],
     open: x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }) })
     .catch(() => null);
 }

@@ -1,7 +1,6 @@
 @import "../../web/web.wxss";
 
 /* 启动画面：代码还在加载、第一屏还没画出来时先显示；样子和加载页一样（web.wxss 的 .ld，来自 public/styles.css） */
-.ld-pli { width: 100%; height: 100%; }
 .ld { z-index: 1200; }
 
 /* ---------- 自己画的导航栏（app.json: navigationStyle custom） ----------

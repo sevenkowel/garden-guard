@@ -79,7 +79,7 @@ export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }
     const y = K.H / 2 - 150 - ex / 2; const h = (over.own ? 330 : 288) + ex; ctx.globalAlpha = min(1, over.t / 220); panel(y, h, over.title || (over.win ? '过关！' : '差一点点'));
     if (over.art) over.art(W / 2, y + 116); else K.pic(over.win ? '/sprites/ui/ui_trophy.webp' : UI('empty_sprout'), W / 2, y + 116, over.win ? 84 : 58); K.para(say, W / 2, y + 178, 270, 15, SUB, 'center');
     if (over.sun) { K.pic('/sprites/icons/res_sun.webp', W / 2 - 24, y + 200 + ex, 24); K.tx(`+${over.sun}`, W / 2 + 12, y + 201 + ex, 20, '#b26a00'); } const by = y + h - 74; if (over.own) { const ow = over.own; K.pill(W / 2 - 144, y + 218 + ex, 288, 32, ow.mine ? '#ffe08a' : '#ecdcb8'); K.pic('/sprites/ui/lv_flag.webp', W / 2 - 124, y + 233 + ex, 26); K.tx(ow.text, W / 2 + 10, y + 235 + ex, ow.text.length > 17 ? 13 : 15, '#6b3a12'); } if (over.t < 350) { ctx.globalAlpha = 1; return; }
-    if (more) { K.btn(W / 2 - 140, by, 130, 48, '不玩了', close, 'cream'); K.btn(W / 2 + 8, by, 132, 48, '下一关', () => { round++; lv++; begin(); st.fresh('play', { title: `第 ${lv} 关`, sub: def.sub, need: game.need?.(lv, opt) || [] }); }, 'yellow'); } else K.btn(W / 2 - 90, by, 180, 48, '好的', close, 'yellow'); ctx.globalAlpha = 1;
+    if (more) { K.btn(W / 2 - 140, by, 130, 48, '不玩了', close, 'cream'); K.btn(W / 2 + 8, by, 132, 48, '下一关', () => { round++; lv++; begin(); st.fresh('play', { title: `第 ${lv} 关`, sub: def.sub, art: `play/${def.key}`, need: game.need?.(lv, opt) || [] }); }, 'yellow'); } else K.btn(W / 2 - 90, by, 180, 48, '好的', close, 'yellow'); ctx.globalAlpha = 1;
   };
   // 追赶条（12-26 用户要的）：这一关被别的孩子占着时，顶上木板加高一截，横着一条。自己的头像往右跑，他在终点
   //   游戏交 now()：数字 = 现在几分；{ time } = 分数人人一样，比谁快；{ less, of } = 越少越好（推箱子）

@@ -750,7 +750,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
       // 12-15：出战页先留着，等战场（底图、第一次选卡）摆好了再关，不然先露花园首页、再一点点冒出战场
       if (b.dataset.going) return;
       b.dataset.going = '1'; b.disabled = true;
-      const ld = startLoad('battle', { pic: plantArt(deck[0], 148) }); // 12-18：马上盖一层加载页，以前按钮变灰干等、先露地图再冒出选卡
+      const ld = startLoad('battle'); // 12-18：马上盖一层加载页，以前按钮变灰干等、先露地图再冒出选卡
       runBattle({ deck, st, progress: ld.set }).then((r) => (r && r.ready) || null).finally(() => ld.done(() => m.close()));
     }
   });
@@ -769,7 +769,7 @@ export function awTrial(d = S.derive()) {
 // 对战本身在分包里（public/js/learn/arena.js，小程序主包快满了）：点「开始」时才加载
 export function runBattle(opts) {
   // 单人局的加载页由出战页开（要等战场摆好才关掉出战页）；一起守、试放大招从这里开
-  const ld = opts.progress ? null : startLoad('battle', { pic: plantArt(opts.deck[0], 148), ...(opts.demo ? { sub: opts.sample ? '试穿新衣' : '看它放大招' } : {}) }); if (ld) opts.progress = ld.set;
+  const ld = opts.progress ? null : startLoad('battle', opts.demo ? { sub: opts.sample ? '试穿新衣' : '看它放大招' } : {}); if (ld) opts.progress = ld.set;
   const r = withLoad('battle', () => import('./learn/arena.js'), { quiet: true }).then((m) => { opts.progress?.(0.3); return m.runBattle(opts); }, () => undefined);
   if (ld) r.then((x) => x?.ready).finally(() => ld.done()); return r;
 }
