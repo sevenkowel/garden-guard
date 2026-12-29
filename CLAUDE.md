@@ -390,6 +390,12 @@
   · **关卡** `cls/mk-level.js`（只算数：格子 `LG`、底图 `START`、画一格 `paint`、查 `level`、变成游戏的地图 `build`）+ `cls/make-level.js`（画图页）。四个小游戏的 `make(K, lv, opt)` 收 `opt.map()`，每局给一份新的；大王、怪的快慢借 `lvOf` 那一关的。**自己过一次关（`clear` 记录）才能请爸妈看**。加一样格子：`LG` + `build` + 图 `python3 scripts/make-tiles.py`；再接一个游戏还要让它的 `make` 收 `opt.map`。
   · 加一种作品：`mk-rule.js` 的 `check` / `prompt` + 页面 + 家长中心的全文，三处一起。加绝招：`MOVES` + `mk-duel.js` + 画面，再跑 `node scripts/sim-duel.mjs 1500`（看有没有哪样强得没道理）。
   · 自测 `test-make.mjs`、`sim-duel.mjs`（约 4 秒，都在 `check.sh` 里）、`node scripts/mini-test/bg-make.mjs`（约 10 秒，做卡、对战、出课、家长同意、换成兄弟全走一遍）、`bg-make2.mjs`（约 10 秒，做皮肤穿上、四个游戏各画一关真的闯过去、兄弟来玩）；截图 `check-ui.mjs --shots makehome makecard1 makeduel makeedit makeai pcmakes mkskin3 mkdraw_box mkset_tank mkplay_mush`；海报 `python3 scripts/make-hall.py`。
+- 2026-12-29 创作密钥和命令行（`make-cli.js`，第 5 步第 2 次后一半）：家长在电脑上让 AI 陪孩子做作品，直接传进来。
+  · 密钥 `mk-…` 在家长中心开（`learn/pc-make.js` 的 `mkkey` 页，接口 `/api/mkkey/`），一个孩子一把，只存指纹（各家文件夹的 `make-key.json`）。它只认 `/api/make/` 下的 `rules` / `list` / `check` / `up`，**别的接口一律进不去；回的东西里不许有孩子名字、打卡、孩子自己做的作品**，加接口要守这条。
+  · 内容照样过 `cls/mk-rule.js`；记录是 `mk` 的 `save` 带 `via: 'cli'`，后面的规矩不变（孩子试玩、家长同意）。孩子在小园丁里改过的（最后一版没有 `via`）不能再盖。
+  · 能用的伙伴、年级是手机报上来的（开密钥、打开那一页时更新），服务器自己算不出来。
+  · 命令行 `make.mjs` 和说明 `SKILL.md` 在 `.agents/skills/garden-make/`（Codex 读这里），`.claude/skills/` 里是指过去的软链接（Claude Code 读那里；本机 git 可能忽略 `.claude`，加新 skill 的链接要 `git add -f`）；格式说明由服务器现给，**不要抄进 SKILL.md**。这个 skill 只产出作品，不改代码。
+  · 服务器自己往存档里加记录一律用 `family-store.js` 的 `append`。自测 `node scripts/test-makecli.mjs`（约 4 秒，在 `check.sh` 里）；页面在 `bg-parent.mjs`，截图 `check-ui.mjs --shots pcmkkey pcmkkeyshow`。
 - 2026-12-29 管理后台（方案和后面几步 `docs/design/2026-12-29-管理后台、拍题讲解和我的创作方案.md`）：`admin/` 是单独一个程序、单独一个网址 `https://admin.mylearing.site`，坏了不影响游戏。零依赖：`server.js` 接口和 Wiki、`auth.js` 登录、`qr.js` 二维码、`public/` 页面。
   · 数字从游戏服务器的本机通道要（`admin-data.js`，unix socket，环境变量 `ADMIN_SOCK`）。**孩子写的字（悄悄话、坦白、心愿、备注、错题原文）在这里就不往外给**，加新数字也只给次数、时长、对错。后台别直接读写 `state.json`。
   · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。

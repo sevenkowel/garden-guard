@@ -152,6 +152,11 @@ module.exports = function makeStore({ dir, merge, today, csvFile = '', buildCsv 
   return {
     dir, backupDir: BACKUP_DIR, imgDir: path.join(dir, 'images'), get: getState, save: saveState, flush: flushOnExit, newEpoch,
     put(state) { STATE = state; memVer++; return saveState(); },
+    // 服务器自己加一条记录（后台下架作品、命令行传作品）：编号和同步那边一样接着编，设备下次同步就拿到。中间没有等待，不会和同步交叉
+    append(e) {
+      const s = getState(); if (!s.epoch) throw new Error('这一家还没同步过'); const ts = Math.max(Date.now(), ...s.events.slice(-1).map((x) => x.ts + 1)); const seq = (Number(s.seq) || 0) + 1;
+      return this.put({ ...s, seq, events: [...s.events, { id: crypto.randomUUID(), ts, day: today(), sun: 0, ...e, sq: seq }] });
+    },
     get onDisk() { return stateOnDisk; }, get failed() { return saveFailed; },
   };
 };

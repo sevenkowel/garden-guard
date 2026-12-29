@@ -52,7 +52,7 @@ PAGE.data = { title: '数据和备份', draw() {
   const y = S.getSyncStatus(); const [t, c] = stateOf(y); const old = !y.disabled && (y.lastSync ? (Date.now() - y.lastSync) / 864e5 : 99) > 7; const skew = Math.round(Math.abs(y.skew || 0) / 60000);
   return `${card(`<div class="pa-row">${ic('cloud', 24)}${main(`<span class="pa-st ${c}">${t}</span>`, `上次同步：${ago(y.lastSync)}`)}<button class="btn small" data-a="sync">立即同步</button></div>${old ? note('超过 7 天没同步了，先导出一份备份') : ''}${skew > 10 ? note(`这台设备的时间差了 ${skew} 分钟，去系统设置里打开「自动设置时间」`) : ''}`)}
     ${card(`${head('备份')}<div class="pa-two"><button class="btn ghost" data-a="csv">导出表格</button><button class="btn" data-a="json">导出备份</button></div><label class="pa-row pa-tap pa-file">${main('从备份恢复', '和现在的合在一起，不会盖掉新记录')}<i class="pa-go">›</i><input type="file" data-ch="import" accept=".json,application/json" hidden></label>`)}
-    ${card(link({ pic: ic('lock', 24), t: '家庭密钥', s: S.getFamilyKey() ? '已经填好了' : '连云服务器才需要', go: 'key' }))}`;
+    ${card(`${link({ pic: ic('lock', 24), t: '家庭密钥', s: S.getFamilyKey() ? '已经填好了' : '连云服务器才需要', go: 'key' })}${link({ pic: ic('lock', 24), t: '创作密钥', s: '在电脑上给孩子做作品', a: 'mkk' })}`)}`;
 } };
 PAGE.key = { title: '家庭密钥', draw() {
   const y = S.getSyncStatus(); return `${y.shut ? note(esc(y.shut)) : y.needKey ? note(esc(y.error || '需要家庭密钥')) : y.until ? note(`这把密钥能用到 ${S.dayOf(y.until)}，到期前找管理员续一下`) : ''}${card(`<input class="pa-inp" id="family-key" type="password" autocomplete="off" placeholder="${S.getFamilyKey() ? '填新的，换掉原来的' : '第一次打开时填的那一串'}" aria-label="家庭密钥"><button class="btn pa-wide" data-a="key">保存并连一下</button>`)}${note(`设备编号 ${esc(S.deviceId)}，一共 ${S.getRaw().events.length} 条记录`)}`;

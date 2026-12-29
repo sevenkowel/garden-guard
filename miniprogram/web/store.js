@@ -751,6 +751,11 @@ export async function askApi(name, { kid = currentKid(), grade = 4, id = '', met
   const res = await P.request(`/api/ask/${name}?kid=${encodeURIComponent(kid)}&grade=${grade}${id ? `&id=${id}` : ''}`, { method, headers: { ...(type ? { 'Content-Type': type } : {}), ...(getFamilyKey() ? { 'X-Family-Key': getFamilyKey() } : {}) }, ...(body ? { body } : {}), timeout: 30000 });
   if (!res.ok || !res.body.ok) { const e = new Error(res.body.error || (res.status === 404 ? '拍题还没准备好，过两天再来' : '网络不通，再试一次')); e.status = res.status; throw e; } return res.body;
 }
+// 创作密钥（家长中心 → 孩子的作品）：name 是 state / new / plants / off
+export async function mkKeyApi(name, body = {}) {
+  if (NO_SYNC) throw new Error('测试模式不连服务器，开不了'); const res = await P.request(`/api/mkkey/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(getFamilyKey() ? { 'X-Family-Key': getFamilyKey() } : {}) }, body: JSON.stringify(body), timeout: 15000 });
+  if (!res.ok || !res.body?.ok) throw new Error(res.body?.error || (res.status === 404 ? '服务器还没更新，过两天再来' : '网络不通，再试一次')); return res.body;
+}
 export const MK_MAX = MK_TOP;
 let mkMemo = { ev: null, n: -1, v: null };
 export const makes = () => { const ev = state.events; if (mkMemo.ev !== ev || mkMemo.n !== ev.length) mkMemo = { ev, n: ev.length, v: makesOf(ev) }; return mkMemo.v; }; // 我的创作：作品现在什么样（make-log.mjs）；画皮肤时一帧要问好多次，记录没变就用上次算的
