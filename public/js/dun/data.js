@@ -1,6 +1,6 @@
 // 新地下城的内容表（12-27）：地方、副本、怪、大王、技能。只有数据和很小的算式，Node 里能跑。装备、成就、任务在 items.js；局外怎么长大在 meta.js；打起来的规则在 core.js
 const { round, max, min } = Math;
-export const LV_MAX = 50;
+export const LV_MAX = 60;
 // 这一级「正常」该有多少攻击和血（人自己一半、装备一半）。怪的血和伤害都照它长，所以升级、换装备只要跟得上就打得动，超过了就轻松
 export const refAtk = (L) => 30 + 6 * (L - 1) + 0.22 * (L - 1) ** 2; export const refHp = (L) => 120 + 14 * (L - 1) + 0.5 * (L - 1) ** 2;
 export const need = (L) => round(60 + 34 * L + 3.2 * L * L); // 升到下一级要多少经验
@@ -41,7 +41,7 @@ const D = (id, n, boss, lv) => ({ id, reg: id[0], n, boss, lv }); export const D
   D('f1', '林间小道', 'f_mush', 1), D('f2', '蘑菇洼地', 'f_jar', 4), D('f3', '树心祭坛', 'f_tree', 7), D('s1', '断翅云梯', 's_wing', 11), D('s2', '停摆钟楼', 's_clock', 14), D('s3', '雷云王座', 's_king', 17), D('w1', '鲸尾码头', 'w_crab', 21), D('w2', '鲸腹洞窟', 'w_fish', 24), D('w3', '潮汐神殿', 'w_sea', 27),
   D('i1', '冰坡小路', 'i_yeti', 31), D('i2', '火山口', 'i_lava', 34), D('i3', '冰火祭坛', 'i_twin', 37), D('z1', '黑铁城门', 'z_gate', 40), D('z2', '丧钟塔', 'z_bell', 43), D('z3', '王的大厅', 'z_king', 46)]; export const dunOf = (id) => DUN.find((d) => d.id === id);
 export const dunLv = (id, diff = 0) => min(LV_MAX + 6, dunOf(id).lv + DIFF[diff].up); export const isOpen = (id, diff, clear) => { const i = DUN.findIndex((d) => d.id === id); if (diff > 0) return (clear[id] ?? -1) >= diff - 1; return i === 0 || clear[DUN[i - 1].id] != null; }; // clear：{ f1: 打过的最高难度 }
-export const runExp = (L, diff, win, rooms) => round(need(min(L, LV_MAX)) * (win ? 0.62 : 0.09 * rooms) * DIFF[diff].exp ** 0.4); // 打赢一趟大约升大半级
+export const runExp = (L, diff, win, rooms, top = LV_MAX) => round(need(min(L, top)) * (win ? 0.62 : 0.09 * rooms) * DIFF[diff].exp ** 0.4); // 打赢一趟大约升大半级
 // 小怪和大王这一级多硬、多疼（core.js 的 FOE 是 1 级的数）
 // 头一回进新地方时，身上的装备大约只有「该有的」七成五（sim-dun-life.mjs 从 1 级打上去量的），所以怪按这个打折；王者只打一点点折
 const SOFT = [[0.2, 0.32], [0.1, 0.18], [0.04, 0.06]];
@@ -61,6 +61,8 @@ export const SKILLS = {
   s7: { n: '狂暴双刀', at: 20, cd: 26, btn: 14, say: '左手变出红色气刃，左右开弓', up: '多撑 4 秒', a: ['吸血', '砍中一下回一点血'], b: ['飞快', '出刀再快一截'] },
   ult: { n: '时空斩', at: 1, cd: 0, btn: 10, say: '连斩三刀，把时空斩开，怪全冻住', up: '用完留两成气', a: ['斩王', '打大王更疼'], b: ['护体', '放完得到一层盾'] },
 }; export const SK_KEYS = Object.keys(SKILLS); export const SK_MAX = 10; export const SLOTS = 7; export const skK = (lv) => 1 + 0.11 * (max(1, lv) - 1); // 一级多打一成一
+// 几级学哪招，三个职业各排各的：这里只写和上面 at 不一样的，没写的照上面。比如 fist: { s0: 20 }；这个职业没有的招写 NEVER。换职业时由 cls.js 的 useCls 换上
+export const NEVER = Infinity; export const LEARN = { sword: {}, fist: {}, gun: {}, mage: {} };
 export const ownSkills = (L) => SK_KEYS.filter((k) => SKILLS[k].at <= L); // 到了等级就自动会 1 级，不花技能点；往上每级 1 点
 // 八个被动，最高 5 级，每级 1 点
 export const PASSIVE = {
