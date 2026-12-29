@@ -9,7 +9,7 @@ try {
   const clear = async () => { for (let i = 0; i < 6 && m.$('.modal-bg'); i++) await m.tap(m.$$('.modal-bg button').pop()); }; await till(() => m.$('#view')?.textContent.includes('谁来花园'), '选孩子'); await tap(m.$$('#view button').find((b) => b.textContent.includes('测试豆'))); await till(() => m.$('#tabbar [data-tab="sport"]'), '进花园'); await sleep(300); await clear();
   const enter = async () => { await tap('#tabbar [data-tab="sport"]'); await till(() => m.$('[data-act="make"]'), '大厅里的海报'); await tap('[data-act="make"]'); await till(() => m.$('.mk [data-k="new-card"]'), '我的创作'); }; const quit = async () => { for (let i = 0; i < 9 && m.$('.mk'); i++) await k('back'); };
   // 一、做卡
-  await enter(); ok(/做好的卡牌和课会摆在这里/.test(txt()), '大厅里点得开，一开始是空的'); await k('new-card'); await k('self'); await k('next'); ok(/先给它起个名字/.test(txt()), '没起名字不让往下'); put('.mk-name', '贪睡豆'); await k('next'); await k('mv', 'rain'); await k('next');
+  await enter(); ok(/做好的作品会摆在这里/.test(txt()), '大厅里点得开，一开始是空的'); await k('new-card'); await k('self'); await k('next'); ok(/先给它起个名字/.test(txt()), '没起名字不让往下'); put('.mk-name', '贪睡豆'); await k('next'); await k('mv', 'rain'); await k('next');
   ok(/绝招用掉 3 点/.test(txt()) && m.$('.mk-step [data-k="inc"]').disabled, '绝招换贵的：自动少几点，加起来不超'); await k('dec', 'hp'); await k('inc', 'atk'); await k('el', 'ice'); ok(/冰打火更疼，怕电/.test(txt()), '点数能挪，属性写着谁怕谁'); await k('next'); put('.mk-line', '别吵我'); put('.mk-line', '下雨啦', 1); await quit(); ok(!m.$('.mk'), '一路返回能关掉');
   await enter(); ok(/上次做到一半/.test(txt()), '做到一半关了：下次接着做'); await k('go'); ok(m.$('.mk-name').value === '贪睡豆', '名字还在'); for (let i = 0; i < 3; i++) await k('next'); ok(m.$$('.mk-line')[1].value === '下雨啦', '台词也在');
   // 二、请 AI

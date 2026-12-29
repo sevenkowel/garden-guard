@@ -3,7 +3,7 @@ import { ownArt } from '../redraw.js';
 import * as LINES from './lines.js';
 import { PLANTS, CATEGORIES, FUSIONS, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, plantDamage, MAX_STAR, STAR_COST, KILL_TITLES, AWAKEN } from '../data.js';
 import * as S from '../store.js';
-import { plantSvg, sunSvg, seedSvg, canWear, wearLabel, SKIN_OWNER, rarityTag, uiIcon, gameIcon, starImg, isIcy, artIcon, AWAKEN_IMG, awakenUrl, TOP_BG, medalSvg, bossSvg } from '../art.js';
+import { plantSvg, sunSvg, seedSvg, canWear, wearLabel, isMade, SKIN_OWNER, rarityTag, uiIcon, gameIcon, starImg, isIcy, artIcon, AWAKEN_IMG, awakenUrl, TOP_BG, medalSvg, bossSvg } from '../art.js';
 import { ULTS, AW_ART } from './ult-info.js';
 import { sfx } from '../sound.js';
 import { doUpgrade, canUpgrade, milestones, milestoneText, isSpecial, roleOf, roleText, roleIcon, cardPower, plantArt, runBattle, openBattle } from '../battle.js';
@@ -265,7 +265,7 @@ function cpSkin(k, d, s) {
   const trying = show !== cur;
   const has = d.unlockedPlants.has(k);
   // 只列这株能穿的；穿在别的植物身上的写一下，穿上时那株自动脱下
-  const owned = [...S.allSkins(), ...S.wardrobe.values()].filter((x) => d.skinsOwned.has(x.key) && canWear(x.key, k));
+  const owned = [...S.allSkins(), ...S.wardrobe.values()].filter((x) => d.skinsOwned.has(x.key) && canWear(x.key, k)).concat(S.madeSkins(k)); // 最后是「我的创作」里做的
   const excl = [...S.skinList(), ...S.wardrobe.values()].filter((x) => SKIN_OWNER[x.key] === k && !d.skinsOwned.has(x.key)).sort((x, y) => !!y.theme - !!x.theme || x.price - y.price);
   const groups = [['excl', '专属', excl], ['mine', '我的', owned], ['shop', '商店里', shopPicks(d, k)]].filter(([key, , l]) => l.length || key === 'mine');
   const at = (key) => groups.find(([, , l]) => l.some((x) => x.key === key))?.[0];
@@ -279,7 +279,7 @@ function cpSkin(k, d, s) {
       ${cardFace(RQ[rar] || 'N', plantSvg(k, 70, false, key === BARE ? null : key), name, mark, null, false, th)}</button>`;
   const perk = sk ? skinPerk(sk) : { gain: '', top: '' };
   let btn = '';
-  const mine = show && d.skinsOwned.has(show);
+  const mine = show && (d.skinsOwned.has(show) || isMade(show));
   if (!trying) btn = cur ? artBtn('cream', '脱下，换回原样', 'data-a="skin-off"') : lone && s.free ? artBtn('cream', '看看别的植物穿什么', 'data-a="shop"') : '';
   else if (!show) btn = artBtn('green', '换回原样', 'data-a="skin-off"');
   else if (!canWear(show, k)) btn = artBtn('cream', `穿不了，${esc(wearLabel(show))}`, 'disabled');
@@ -293,9 +293,9 @@ function cpSkin(k, d, s) {
   return {
     cls: sk?.theme ? 'th' : 'room', bg: sk?.theme ? stageBg(k, sk.group ? sk.key : sk.theme) : im('skins/wardrobe_bg', 'pd-bg', 'cover'), art: `<div class="sk-hero-art">${plantSvg(k, 200, false, show)}</div>`,
     tl: !trying && d.awakened.has(k) ? lookRow(k) : '',
-    top: `<div class="pd-try">${trying ? '试穿中' : cur ? '现在穿着' : '现在是原样'}${sk ? `<b>${esc(sk.name)}</b>${sk.theme ? '' : rarityTag(sk.rarity)}` : ''}</div><div class="pd-say"></div>${perk.top}`,
+    top: `<div class="pd-try">${trying ? '试穿中' : cur ? '现在穿着' : '现在是原样'}${sk ? `<b>${esc(sk.name)}</b>${sk.theme || sk.made ? '' : rarityTag(sk.rarity)}` : ''}</div><div class="pd-say"></div>${perk.top}`,
     body: `${groups.length > 1 ? `<div class="pd-chips">${groups.map(([key, t, l]) => `<button class="${key === sec ? 'on' : ''}" data-sksec="${key}">${t}${key === 'mine' && l.length ? ` ${l.length}` : ''}</button>`).join('')}</div>` : ''}
-      ${lone ? '<div class="pd-one">' : ''}<div class="sk-tiles">${tile(BARE, PLANTS[k].rarity, '原样', cur ? '' : on)}${list.map((x) => tile(x.key, x.rarity, x.name, (cur === x.key ? on : d.skinsOwned.has(x.key) ? other(x) : '') + (x.theme ? `<span class="sk-bdg">${themeBadge(x.group ? x.key : x.theme, 30)}</span>` : ''), x.group ? x.key : x.theme)).join('')}</div>
+      ${lone ? '<div class="pd-one">' : ''}<div class="sk-tiles">${tile(BARE, PLANTS[k].rarity, '原样', cur ? '' : on)}${list.map((x) => tile(x.key, x.rarity, x.name, (cur === x.key ? on : d.skinsOwned.has(x.key) || x.made ? other(x) : '') + (x.theme ? `<span class="sk-bdg">${themeBadge(x.group ? x.key : x.theme, 30)}</span>` : ''), x.group ? x.key : x.theme)).join('')}</div>
       ${sec === 'mine' && !owned.length ? `<p class="pd-about">${groups.length > 1 ? '还没有皮肤，去旁边看看' : '它现在还没有能穿的皮肤'}</p>` : ''}${lone ? '</div>' : ''}`,
     gain: perk.gain, btn,
   };

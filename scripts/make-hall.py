@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""我的创作的四张海报：大厅入口 hall、做卡牌 card、出一节课 lesson、卡牌对战 duel，用现成素材拼成 public/sprites/make/<名字>.webp。
+"""我的创作的六张海报：大厅入口 hall、做卡牌 card、出一节课 lesson、做皮肤 skin、做关卡 level、卡牌对战 duel，用现成素材拼成 public/sprites/make/<名字>.webp。
 用法：python3 scripts/make-hall.py [名字…]。想换成整张画好的，放进 art-inbox/2026-12-29-make/<名字>.png 再跑。
 规矩同别的大厅海报：左上角留空放标题，主角放右边。"""
 import sys
@@ -22,12 +22,23 @@ def one():
     o = meadow((760, 560)); fan(o, [card('nut', 'cq_ssr'), card('fire_pea', 'cq_r')], 205, 520, 545, 165, 12); return o
 def lesson():
     o = room((760, 560)); put(o, sp('study/owl_teacher_explain'), 310, 570, 556); return o
+def skin():
+    o = meadow((760, 560), 640); put(o, sp('battle/fx_petal_whirl'), 370, 565, 560, shade=False)
+    p = sp('plants/pea'); put(o, p, 290, 565, 548); put(o, sp('skins/pirate'), 170, 565, 352, shade=False); put(o, sp('icons/eq_weapon_knight'), 150, 690, 520, shade=False); return o
+def level():
+    o = Image.new('RGB', (760, 560), (139, 107, 69)).convert('RGBA'); t = lambda n: sp(f'make/t_{n}'); m = ['wwwwwwwww', 'w_______w', 'w_______w', 'w__g_n__w', 'w___b_bgw', 'w_______w', 'wwwwwwwww']
+    d = {'w': 'wall', 'b': 'box', 'g': 'goal', 'n': 'nut'}; s = 88; f = Image.new('RGBA', (s, s), (236, 211, 160, 255)); g = Image.new('RGBA', (s, s), (228, 199, 143, 255))
+    for y, r in enumerate(m):
+        for x, c in enumerate(r):
+            at = (x * s - 16, y * s - 28); o.paste(g if (x + y) % 2 else f, at)
+            if c in d: i = t(d[c]).resize((s, s), Image.LANCZOS); o.paste(i, at, i)
+    return o
 def duel():
     o = meadow((1200, 420), 700)
     for n, x, flip in (('sunflower', 470, 1), ('pea', 640, 1), ('ice_pea', 900, 0), ('tall_nut', 1070, 0)):
         p = sp(f'plants/{n}'); p = p.transpose(Image.FLIP_LEFT_RIGHT) if flip else p; put(o, p, 190, x, 400)
     return o
-ALL = {'hall': hall, 'card': one, 'lesson': lesson, 'duel': duel}
+ALL = {'hall': hall, 'card': one, 'lesson': lesson, 'skin': skin, 'level': level, 'duel': duel}
 if __name__ == '__main__':
     (SP / 'make').mkdir(exist_ok=True)
     for n in sys.argv[1:] or ALL:

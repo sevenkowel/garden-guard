@@ -24,11 +24,11 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const FRUIT = (a, i) => ({ src: `play/fruit_${a}`, sx: i % 4, sy: Math.floor(i / 4), n: 4, m: 2 });
 
 // 画布：W 固定 390，H 由这一步定；scene.max 有的话，屏幕高就长高到 max（draw 里一律用 g.H）；draw(g) 里用 g 的小工具画
-function stage(cv, H, scene) {
+export function stage(cv, H, scene) {
   const c = cv.getContext('2d'); const IMG = new Map(); let raf = 0; let dead = false; let dirty = true; let k = 1; let ox = 0; let oy = 0; let dpr = 1; let hold = null; let framed = false; const run = [];
   const img = (n) => { let i = IMG.get(n); if (!i) { i = watchImg(new Image()); i.onload = () => { dirty = true; }; i.src = ownArt(`/sprites/${n}.webp`); IMG.set(n, i); } return i; };
   const ok = (i) => i.complete !== false && i.width > 0;
-  const g = { c, W: 390, H,
+  const g = { c, W: 390, H, img,
     rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); },
     box(x, y, w, h, r, fill, line, lw = 2) { g.rr(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw; c.stroke(); } },
     // 图：n 是名字，或者 { src, sx, sy, n, m }（一张图里的第几格）

@@ -4,7 +4,7 @@
 
 import * as S from './store.js';
 import { PLANTS, SHARD_COST, MAX_PLANT_LEVEL, SKINS } from './data.js';
-import { plantSvg, uiIcon, starImg, starRow } from './art.js';
+import { plantSvg, uiIcon, starImg, starRow, isMade } from './art.js';
 import { ELEMENTS, elementsOf } from './traits.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +15,7 @@ export const rqOf = (k) => RQ[PLANTS[k]?.rarity] || 'N';
 const TH = new Map(SKINS.filter((s) => s.theme).map((s) => [s.key, s.theme]));
 export function lookOf(k, plain = false) {
   const skin = plain ? null : S.skinOf(k); const th = S.wardrobe.has(skin) ? skin : TH.get(skin) || '';
-  return { skin, th, name: th ? S.findSkin(skin).name : PLANTS[k].name };
+  return { skin, th, name: th || isMade(skin) ? S.findSkin(skin)?.name || PLANTS[k].name : PLANTS[k].name };
 }
 
 // 一张卡。opts：

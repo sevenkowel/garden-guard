@@ -2,12 +2,13 @@
 //   opt：{ a 我的三张, b 对面三张, wit 对面多久才想起来放绝招, an / bn 两队叫什么 }
 import { makeDuel } from './mk-duel.js';
 import { MOVES } from './mk-rule.js';
-import { poseB } from '../art.js';
+import { poseB, drawSkinned } from '../art.js';
+import { madeLayout } from '../made.js';
 import { ownArt } from '../redraw.js';
 const { min, max, sin, PI } = Math; const FX = (n) => `/sprites/battle/${n}.webp`; const ELS = { fire: 'fire', ice: 'ice', poison: 'poison', thunder: 'electric', light: 'light', earth: 'earth' };
 const pic = (k) => ownArt(`/sprites/plants/${k}.webp`); const shotOf = (u) => FX(`fx_el_${ELS[u.w.el]}_shot`); const hitOf = (u) => FX(`fx_el_${ELS[u.w.el]}_hit`);
 export const DEF = { key: 'duel', name: '创作对战', levels: 1, per: 1, cat: 'chess', tune: 'bomb' };
-export const need = (lv, opt) => [FX('bg3_meadow'), ...[...opt.a, ...opt.b].flatMap((w) => [pic(w.plant), poseB(pic(w.plant)), FX(`fx_el_${ELS[w.el]}_shot`)]).filter(Boolean)];
+export const need = (lv, opt) => [FX('bg3_meadow'), ...[...opt.a, ...opt.b].flatMap((w) => [pic(w.plant), poseB(pic(w.plant)), FX(`fx_el_${ELS[w.el]}_shot`), ...(w.look ? [...madeLayout(w.look).back, ...madeLayout(w.look).front].map((l) => l.url) : [])]).filter(Boolean)];
 export function make(K, lv, opt) {
   const D = makeDuel(opt.a, opt.b, { wit: opt.wit ?? 1200 }); const shots = []; const said = new Map(); const S = new Map(); let ended = 0; let first = true; const all = () => [...D.U[0], ...D.U[1]]; const st = (u) => S.get(u) || S.set(u, { hit: 0, act: 0, big: 0, gone: 0 }).get(u);
   all().forEach((u, i) => { if (u.w.lines[0]) said.set(u, { t: u.w.lines[0], at: 250 + i * 260, T: 1900 }); });
@@ -23,10 +24,12 @@ export function make(K, lv, opt) {
     }
   }
   const bar = (x, y, w, h, v, c, back = '#4a2a10') => { K.rr(x - w / 2 - 2, y - 2, w + 4, h + 4, h / 2 + 2); K.ctx.fillStyle = back; K.ctx.fill(); if (v > 0.01) { K.rr(x - w / 2, y, max(h, w * min(1, v)), h, h / 2); K.ctx.fillStyle = c; K.ctx.fill(); } };
+  // 穿着自己做的皮肤：没有出招图，只会往前一冲
+  const dressed = (u, x, y, size, sx, sy) => { const l = madeLayout(u.w.look); const on = (a) => a.map((o) => ({ ...o, img: K.img(o.url) })); const { ctx } = K; ctx.save(); ctx.translate(x, y); ctx.scale(u.side ? sx : -sx, sy); drawSkinned(ctx, K.img(pic(u.w.plant)), { ...l, back: on(l.back), front: on(l.front) }, -size / 2, -size * 0.92, size, size); ctx.restore(); };
   function unit(u) {
     const { ctx } = K; const x = X(u); const y = Y(u); const s = st(u); const dead = u.hp <= 0; if (dead && s.gone >= 1) return; const a = dead ? 1 - s.gone : 1; ctx.globalAlpha = a;
-    const act = s.act > 0; const src = pic(u.w.plant); const b = act && poseB(src); const up = u.side ? 1 : -1; const kick = act ? sin(min(1, s.act / 260) * PI) * 9 * up : 0; const breath = u.stun > 0 ? 0 : sin(D.t / 420 + u.i * 2) * 0.018; const size = 104 * (s.big > 0 ? 1.14 : 1);
-    K.shadow(x, y, 34); K.pic(b && K.ok(b) ? b : src, x + (s.hit > 0 ? sin(s.hit / 14) * 4 : 0), y + 10 + kick, size, { foot: 0.92, flip: !u.side, sx: 1 - breath, sy: 1 + breath });
+    const act = s.act > 0; const src = pic(u.w.plant); const b = act && !u.w.look && poseB(src); const up = u.side ? 1 : -1; const kick = act ? sin(min(1, s.act / 260) * PI) * 9 * up : 0; const breath = u.stun > 0 ? 0 : sin(D.t / 420 + u.i * 2) * 0.018; const size = 104 * (s.big > 0 ? 1.14 : 1);
+    K.shadow(x, y, 34); if (u.w.look) dressed(u, x + (s.hit > 0 ? sin(s.hit / 14) * 4 : 0), y + 10 + kick, size, 1 - breath, 1 + breath); else K.pic(b && K.ok(b) ? b : src, x + (s.hit > 0 ? sin(s.hit / 14) * 4 : 0), y + 10 + kick, size, { foot: 0.92, flip: !u.side, sx: 1 - breath, sy: 1 + breath });
     if (u.stun > 0) K.pic(FX('fx_ice_block'), x, y - 40, 96, { a: 0.78 }); if (u.shield > 0) K.pic(FX('fx_shield_bubble'), x, y - 42, 116, { a: 0.6 }); if (u.taunt > 0) K.tx('看我', x, y - 104, 16, '#ffe27a', 'center', { line: '#5a2408' }); if (u.burn.length) K.pic(FX('fx_fire'), x + 20, y - 18, 34, { a: 0.9 });
     const hy = u.side ? y - 122 : y + 17; bar(x, hy, 92, 11, u.hp / u.max, u.side ? '#e2553a' : '#6fbf3a'); K.tx(u.w.name, x, u.side ? hy - 13 : hy + 25, 14, '#fff', 'center', { line: 'rgba(50,24,6,.9)', lw: 4, b: true });
     if (!u.side && !dead) { // 绝招：满了变黄、一跳一跳，点人或者点它都行

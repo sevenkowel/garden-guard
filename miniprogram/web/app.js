@@ -712,7 +712,7 @@ function renderTopbar() {
   const bar = $('#topbar');
   bar.hidden = false;
   const pending = S.allPending().length;
-  const key = JSON.stringify([S.currentKid(), p.avatar, S.skinOf(p.avatar || 'pea'), p.frame, d.frames.includes(p.frame), p.nickname, d.level.level, titleName(p, d),
+  const key = JSON.stringify([S.currentKid(), p.avatar, S.skinOf(p.avatar || 'pea'), S.findSkin(S.skinOf(p.avatar || 'pea'))?.v, p.frame, d.frames.includes(p.frame), p.nickname, d.level.level, titleName(p, d),
     Math.round(d.level.progress * 100), d.balance, S.kids().length, pending]);
   const warn = $('#storage-warn');
   warn.hidden = !S.storage.error;
@@ -1113,7 +1113,7 @@ const teamReadyCount = (d) => (d.team ? d.team.now.ready.length + (d.team.last?.
 // foot：返回底栏的 html（主按钮固定在页面底部，内容再长也不用滚到底才看见）
 const playHouse = (f, a) => withLoad('play', () => require.async('../play/lib/house.js')).then((x) => (a ? x[f](a) : x[f]()), () => null);
 // 我的创作（cls/make.js）：做题、做卡不受游戏时间限制，创作对战才算。小游戏的外壳在 play 分包，从这里传进去
-export const openMakePage = (o = {}) => withLoad('make', () => require.async('../cls/lib/make.js')).then((x) => x.openMake({ kit: () => require.async('../play/lib/kit.js'), ...o }), () => null);
+export const openMakePage = (o = {}) => withLoad('make', () => require.async('../cls/lib/make.js')).then((x) => x.openMake({ kit: () => require.async('../play/lib/kit.js'), games: { box: () => require.async('../play/lib/box.js'), pac: () => require.async('../play/lib/pac.js'), mush: () => require.async('../play/lib/mush.js'), tank: () => require.async('../play/lib/tank.js') }, ...o }), () => null);
 export function openPage(title, draw, onClick, { foot, footCls = '', full, right } = {}) {
   const html = () => `
     <header class="cp-top">${TOP_BG}
