@@ -386,13 +386,18 @@
   · 数字从游戏服务器的本机通道要（`admin-data.js`，unix socket，环境变量 `ADMIN_SOCK`）。**孩子写的字（悄悄话、坦白、心愿、备注、错题原文）在这里就不往外给**，加新数字也只给次数、时长、对错。后台别直接读写 `state.json`。
   · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。
   · 第一次装 `./deploy/admin.sh setup`，以后更新 `./deploy/admin.sh`，关 Wiki 老网址 `./deploy/admin.sh wiki`：都是动线上，要用户说了才跑。
-  · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs`（约 8 秒，编的数据，存到 `mini-test/out/admin/`）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
+  · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs`（约 25 秒，`DBG=1` 不拍每一页、只点一遍约 12 秒；编的数据，存到 `mini-test/out/admin/`）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
   · **AI 请求都走 `ai-hub.js`**（12-29 第 2.5 步）：`hub.chat({ use, messages, name, schema })`，选哪家哪个模型、换备用、记用量、看预算都在里面，新功能别自己去 `fetch`；加用途在 `USES` 加一行。三家：豆包、DeepSeek、腾讯云（TokenHub）。接口网址写死在代码里，不许改成后台能填（进了后台的人能把密钥骗走）。
     密钥只在后台「供应商」页填，存服务器数据目录的 `ai-keys.json`，不外给、不备份到电脑、不写日志，页面只有后 4 位；设置在 `ai.json`，用量在 `ai-log.json`（只有数字）。老的 `ark-key` 照样认。预算到 80% 发邮件、100% 停 AI。
     单价会变，在「大模型」页改；代码里的默认价是 12-29 照官网抄的。电脑上跑的配音、配乐由 `scripts/ai-report.mjs` 记在 `.ai-use.jsonl`，`./deploy/admin.sh use` 报上去。页面在 `admin/public/ai.js`。自测 `node scripts/test-ai.mjs`（1 秒，假的三家，不花钱）
 - 2026-12-29 使用统计和监控（后台第二步）：游戏里 `public/js/usage.js` 记「哪一页、哪个游戏开了几次、待了几秒、是不是不到 30 秒就走、报了什么错」，每 5 分钟传 `/api/use`，服务器 `use-store.js` 存进数据目录的 `use.json`（和存档分开，留 90 天）。**只记次数和秒数，不记孩子写的字**；测试模式不记。
   · 加了新的大厅、分页，不用另外接（跟着 `render` 和 `playtime.js` 走），只要在 `admin/public/app.js` 的 `PAGE` 里写中文名。报错接在 `console.error` 上：抓住了错又想让后台看到，就 `console.error(e)`。
   · `admin/watch.js` 每分钟查一次（停了、同步失败、没备份、硬盘、内存、证书、新的错），`admin/mail.js` 发邮件，`admin/insight.js` 出每周结论（写死的规则，不用 AI）。收件邮箱和授权码在后台「监控」页填，存在服务器上，**别写进仓库**。整台服务器停了由 `.github/workflows/alive.yml` 看着（每小时一次，GitHub 发邮件）。
+- 2026-12-29 多家庭（后台第四步）：一家一把密钥，在后台「家庭」页开、续、换、停。**我家（第一家）的存档原地不动**，还在数据目录根上，密钥还是环境变量 `FAMILY_KEY`，后台不能换、停、删；别家在 `families/<编号>/`，名单 `families.json` 只存密钥的指纹。这样退回旧版程序我家也照样能用，别为了整齐把它搬进文件夹。
+  · 规则 `families.js`（能用多久：永久或 1 / 3 / 6 / 12 个月，可以续），每家一套存档和备份 `family-store.js`、一套合作对战房间 `coop-rooms.js`。服务器里凡是读写孩子的东西，先用 `whoIs(req)` 认出是哪一家再用 `homeOf(编号)`，**别再写全局的存档变量**。
+  · 到期、停用回 403（`expired` / `off`）：孩子照样能玩，记录留在设备上，续上以后自动补传。设备换成别家的密钥回 409（`other`），问过再换，**两家的记录绝不合并**（`store.js` 的 `otherFam`）。停用满 30 天才能删，删之前压缩一份到 `gone/`。
+  · AI 花的是用户的钱：每家每月上限单独设，新开的默认 0 元（不开）。
+  · 自测 `node scripts/test-family.mjs`（3 秒，在 `check.sh` 里；加 `--old 旧代码文件夹` 多测一遍退回旧版）。后台页面在 `admin/public/fam.js`。
 - 小程序后台自测（不开开发者工具）：`node scripts/mini-test/bg.mjs`、`bg-battle.mjs`，能查什么见那里的 README。
   大招和皮肤：`bg-ults.mjs [植物…]`（54 个大招各放一遍，看伤害、报错，截图在 `out/ults/`，约 45 秒）、`bg-skins.mjs`（82 件皮肤都穿上打几下，约 15 秒）。
 - 自动化测试：`scripts/mini-test/`（`npm install` 一次，`node scripts/mini-test/battle.js`），说明见那里的 README。

@@ -28,25 +28,26 @@ if (process.env.REQUIRE_KEY === '1' && !FAMILY_KEY) {
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
-const BACKUP_DIR = path.join(DATA_DIR, 'backups');
-const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const CSV_FILE = path.join(DATA_DIR, '记录.csv');
-const IMG_DIR = path.join(DATA_DIR, 'images'); // 家长上传的皮肤图片（和数据放一起，一起备份）
 const MAX_IMAGE = 2 * 1024 * 1024;
-const KEEP_BACKUPS = 30;
 const HUB = require('./ai-hub.js')({ dataDir: DATA_DIR, root: ROOT }); // 所有 AI 请求走这里：选模型、记用量、看预算
-const PAPER = require('./paper-ai.js')({ hub: HUB, dataDir: DATA_DIR, root: ROOT, dayFile: path.join(DATA_DIR, 'paper-day.json') });
-// 拍题讲解：开没开、每天几道是家长定的（settings.askOn / askMax，单独给某个孩子调的写成 askOn@孩子）
-const ASK = require('./ask-ai.js')({ hub: HUB, dataDir: DATA_DIR, rule: (kid) => { const s = getState().settings || {}; const v = (k) => s[`${k}@${kid}`] ?? s[k]; return { on: v('askOn') !== false, max: v('askMax') ?? 10 }; } });
-const USE = require('./use-store.js')(DATA_DIR); // 使用统计：哪一页有人用、哪里报错
+// 几个家庭（families.js）：我家（密钥是 FAMILY_KEY，存档就在 DATA_DIR）和后台开的别的家（各在 DATA_DIR/families/<编号>/）
+const FAMS = require('./families.js')({ dataDir: DATA_DIR, homeKey: FAMILY_KEY });
+const makeStore = require('./family-store.js'); const { writeFileAtomic } = makeStore;
+const homes = new Map(); // 编号 → 这一家的存档、使用统计、试卷、拍题、合作对战的房间
+function homeOf(id) {
+  if (homes.has(id)) return homes.get(id);
+  const dir = FAMS.dirOf(id); const store = makeStore({ dir, merge: () => M, today, buildCsv, csvFile: id === 'home' && !FAMILY_KEY ? CSV_FILE : '' });
+  const hub = HUB.forFam(id, () => FAMS.cap(id));
+  // 拍题讲解：开没开、每天几道是家长定的（settings.askOn / askMax，单独给某个孩子调的写成 askOn@孩子）
+  const rule = (kid) => { const s = store.get().settings || {}; const v = (k) => s[`${k}@${kid}`] ?? s[k]; return { on: v('askOn') !== false, max: v('askMax') ?? 10 }; };
+  const h = { id, store, use: require('./use-store.js')(dir), paper: require('./paper-ai.js')({ hub, dataDir: dir, root: ROOT, dayFile: path.join(dir, 'paper-day.json') }), ask: require('./ask-ai.js')({ hub, dataDir: dir, rule }), coop: require('./coop-rooms.js')() };
+  homes.set(id, h); return h;
+}
 const MAX_BODY = 5 * 1024 * 1024;
-const BACKUP_EVERY = 10 * 60_000; // 当天备份最多多久重写一次
-const fsp = fs.promises;
 const startedAt = Date.now();
 const syncStat = { at: 0, ok: 0, fail: 0 }; // 开机到现在同步了几次，给管理后台看
 
-fs.mkdirSync(BACKUP_DIR, { recursive: true });
-fs.mkdirSync(IMG_DIR, { recursive: true });
 
 // 图片按内容起名（同一张图在每台设备上名字都一样）；只认 PNG / WebP / JPEG
 function imageExt(buf) {
@@ -85,142 +86,8 @@ function today() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-// 写文件：先写临时文件并刷到磁盘，再改名替换，断电也不会写坏
-function writeFileAtomic(file, content) {
-  const tmp = file + '.tmp';
-  const fd = fs.openSync(tmp, 'w');
-  try {
-    fs.writeSync(fd, content);
-    fs.fsyncSync(fd);
-  } finally {
-    fs.closeSync(fd);
-  }
-  fs.renameSync(tmp, file);
-}
-// 同上，但写的时候不卡住别的请求（同步、对战轮询、图片都照常回）。临时文件另起名字，和上面那个不会撞
-async function writeFileAtomicAsync(file, content) {
-  const tmp = file + '.tmp-a';
-  const fh = await fsp.open(tmp, 'w');
-  try {
-    await fh.writeFile(content);
-    await fh.sync();
-  } finally {
-    await fh.close();
-  }
-  await fsp.rename(tmp, file);
-}
-
-function newestBackup() {
-  const files = fs.readdirSync(BACKUP_DIR).filter((f) => f.endsWith('.json')).sort().reverse();
-  for (const f of files) {
-    try {
-      return { state: JSON.parse(fs.readFileSync(path.join(BACKUP_DIR, f), 'utf8')), file: f };
-    } catch { /* 这份也坏了，试下一份 */ }
-  }
-  return null;
-}
-
-// 读硬盘上的整份数据。只有「内容坏了」（解析不出来）才走恢复；
-// 读不了（没权限、硬盘出错、打开的文件太多）直接报错：文件多半是好的，不能把它改名、更不能当成空数据
-function readState() {
-  let text;
-  try {
-    text = fs.readFileSync(STATE_FILE, 'utf8');
-  } catch (err) {
-    if (err.code === 'ENOENT') return { state: M.emptyState(), onDisk: false };
-    throw err;
-  }
-  try {
-    const state = JSON.parse(text);
-    if (!state || typeof state !== 'object' || Array.isArray(state)) throw new Error('不是一份数据');
-    if (!Array.isArray(state.events)) state.events = [];
-    return { state, onDisk: true };
-  } catch (err) {
-    // 文件坏了：留一份现场，然后从最新的备份恢复，绝不当成空数据
-    const broken = `${STATE_FILE}.corrupt-${Date.now()}`;
-    try { fs.renameSync(STATE_FILE, broken); } catch { /* ignore */ }
-    const b = newestBackup();
-    console.warn(`⚠️ state.json 损坏（${err.message}），已另存为 ${path.basename(broken)}，${b ? `从备份 ${b.file} 恢复` : '没有可用备份'}`);
-    // 从备份恢复：换一个批次号，客户端会把本机的记录整份重传一遍（备份之后记的不会丢）
-    if (b) b.state.epoch = newEpoch();
-    return { state: b ? b.state : M.emptyState(), onDisk: false, recovered: !!b };
-  }
-}
-function newEpoch() { return crypto.randomBytes(6).toString('hex'); }
-
-// ---------- 整份数据放在内存里（2026-12-27） ----------
-// 以前每次同步都把 state.json 整个读一遍、解析一遍，有变化再写三份（数据、带缩进的备份、CSV），每份都卡住别的请求。
-// 现在：这个程序是唯一写 state.json 的，所以启动时读一次，之后都用内存里的 STATE。
-// 写盘的规矩（孩子的真实数据，宁可慢不能丢）：
-//   · 先写到硬盘（fsync + 改名）成功了，才回「同步成功」。没有「回了成功、其实还没写」的时间窗，程序这时崩了也不丢。
-//   · 写的时候不卡住别的请求；写的过程中又来的同步排在后面，合成一次写（不会一个同步写一遍）。
-//   · 写失败：这些同步都回 500，客户端下次会再传；内存里的先留着，下次有同步时再写。
-//   · 收到停止信号（发布时的重启、关窗口）：内存里有还没写到硬盘的，立刻写完再退。
-// ⚠️ 服务开着的时候不要用别的工具直接改 state.json：这里不会重新读，下一次写盘会把改动盖掉。要改就先停服务。
-let STATE = null; // 内存里的整份数据
-let stateOnDisk = false; // 硬盘上有没有一份好的 state.json（没有、或者刚从备份恢复：下次同步一定写）
-let memVer = 0; let diskVer = 0; // 内存里改到第几版 / 硬盘上是第几版
-let saving = null; let queued = null; // 正在写的那一次 / 排着的下一次
-let saveFailed = false; // 上一次写盘没成（硬盘满了之类）：下次同步哪怕没变化也再写一次
-function getState() {
-  if (!STATE) {
-    const r = readState();
-    // 刚从备份恢复的：马上写回硬盘（不等下一次同步；不然这时重启，硬盘上没有 state.json，会当成空数据）
-    if (r.recovered) { try { writeFileAtomic(STATE_FILE, JSON.stringify(r.state)); r.onDisk = true; } catch (err) { console.warn('⚠️ 恢复的数据没写回硬盘：', err.message); } }
-    STATE = r.state; stateOnDisk = r.onDisk;
-  }
-  return STATE;
-}
-async function writeOnce() {
-  const v = memVer; const state = STATE;
-  try { await writeFileAtomicAsync(STATE_FILE, JSON.stringify(state)); } catch (err) { saveFailed = true; throw err; }
-  diskVer = v; stateOnDisk = true; saveFailed = false;
-  // 备份和 CSV 失败（比如 CSV 正被 Excel 打开）不能影响同步
-  try { await backupMaybe(state, v); } catch (err) { console.warn('⚠️ 备份失败：', err.message); }
-  // CSV 只在家里电脑上（没设家庭密钥）写到硬盘，方便直接用 Excel 打开；云上要看就点「导出」，/api/csv 是现算的
-  if (!FAMILY_KEY) { try { await writeFileAtomicAsync(CSV_FILE, buildCsv(state)); } catch (err) { console.warn('⚠️ CSV 没更新（是不是正在用 Excel 打开？）：', err.code || err.message); } }
-}
-// 把内存里的数据写到硬盘；返回的 Promise 在「包含了调用这一刻的数据」的那次写完成后才结束
-function saveState() {
-  const run = () => { saving = writeOnce().finally(() => { saving = null; }); return saving; };
-  if (!saving) return run();
-  if (!queued) queued = saving.catch(() => {}).then(() => { queued = null; return run(); });
-  return queued;
-}
-
-// 当天的备份：每天第一次有变化时写，之后最多 10 分钟重写一次（以前每次同步都重写，还带缩进）；到点了还有没备份的会自己补上
-let backupDay = ''; let backupAt = 0; let backupTimer = null; let backupVer = -1;
-async function backupMaybe(state, v) {
-  const now = Date.now();
-  if (backupDay !== today() || now - backupAt >= BACKUP_EVERY) return backupNow(state, v, false);
-  if (!backupTimer) {
-    backupTimer = setTimeout(() => {
-      backupTimer = null;
-      if (STATE && backupVer !== memVer) backupNow(STATE, memVer, false).catch((err) => console.warn('⚠️ 备份失败：', err.message));
-    }, BACKUP_EVERY - (now - backupAt));
-    backupTimer.unref();
-  }
-}
-// v：这份数据是内存里的第几版（用来判断退出前要不要再补一份）
-async function backupNow(state, v, sync) {
-  const file = path.join(BACKUP_DIR, `${today()}.json`);
-  // 先记下时间：写的过程中又来的同步不会再触发一次
-  backupDay = today(); backupAt = Date.now();
-  if (sync) writeFileAtomic(file, JSON.stringify(state)); else await writeFileAtomicAsync(file, JSON.stringify(state));
-  backupVer = v;
-  const files = fs.readdirSync(BACKUP_DIR).filter((f) => f.endsWith('.json')).sort();
-  for (const f of files.slice(0, Math.max(0, files.length - KEEP_BACKUPS))) {
-    fs.unlinkSync(path.join(BACKUP_DIR, f));
-  }
-}
-// 要退出了：内存里有没写到硬盘的，马上写完（同步写，写完才退）；当天备份也补成最新的
-function flushOnExit() {
-  if (!STATE) return;
-  try {
-    if (memVer !== diskVer) { writeFileAtomic(STATE_FILE, JSON.stringify(STATE)); diskVer = memVer; stateOnDisk = true; saveFailed = false; }
-    if (stateOnDisk && backupVer !== memVer && backupVer !== -1) backupNow(STATE, memVer, true).catch((err) => console.error('⚠️ 退出前备份失败：', err.message)); // sync=true 时里面没有等待，这一行走完就已经写好了
-  } catch (err) { console.error('⚠️ 退出前写盘失败：', err.message); }
-}
+// 要退出了：每一家还没写到硬盘的都马上写完
+const flushOnExit = () => { for (const h of homes.values()) h.store.flush(); };
 for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => { flushOnExit(); process.exit(0); });
 process.on('beforeExit', flushOnExit);
 
@@ -336,25 +203,23 @@ function readBody(req, { raw = false, limit = MAX_BODY } = {}) {
 
 // ---------- 家庭密钥 ----------
 
-const digest = (v) => crypto.createHash('sha256').update(String(v)).digest();
-const KEY_DIGEST = FAMILY_KEY ? digest(FAMILY_KEY) : null;
 const failures = new Map(); // ip -> { n: 试过几个不同的错密钥, until: 锁到什么时候, tried: 试过的错密钥（摘要） }
-// 输对密钥后发给浏览器的「通行证」：由密钥算出来，不是密钥本身；服务器换了密钥，旧通行证自动失效
-const SESSION = FAMILY_KEY ? crypto.createHmac('sha256', FAMILY_KEY).update('garden-guard-session-v1').digest('hex') : '';
+// 输对密钥后发给浏览器的「通行证」：由密钥算出来，不是密钥本身；换了密钥，旧通行证自动失效（见 families.js）
 const SESSION_COOKIE = 'gg_session';
 // 没有通行证也能拿的文件：只有图标和应用信息（装到主屏幕时浏览器会不带通行证来取），没有任何内容
 // sw.js 也放行：它只是文件清单；挡住的话，只靠密钥头同步的设备（没有通行证）永远收不到新版本
 const OPEN_FILES = new Set(['/sw.js', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/fonts/kuaile2.woff2']);
 
-function hasSession(req) {
-  if (!SESSION) return true;
+// 通行证是哪一家的；没有、不认识返回 null
+function sessionFam(req) {
+  if (!FAMILY_KEY) return FAMS.home;
   const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([a-f0-9]{64})`));
-  return !!m && crypto.timingSafeEqual(Buffer.from(m[1]), Buffer.from(SESSION));
+  return m ? FAMS.bySession(m[1]) : null;
 }
 
-function sessionCookie(req) {
+function sessionCookie(req, fam) {
   const https = req.headers['x-forwarded-proto'] === 'https';
-  return `${SESSION_COOKIE}=${SESSION}; Path=/; Max-Age=${365 * 864e2}; HttpOnly; SameSite=Lax${https ? '; Secure' : ''}`;
+  return `${SESSION_COOKIE}=${FAMS.session(fam.id)}; Path=/; Max-Age=${365 * 864e2}; HttpOnly; SameSite=Lax${https ? '; Secure' : ''}`;
 }
 
 // 没输密钥时看到的唯一页面：不加载任何别的文件
@@ -411,7 +276,7 @@ try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'app
 document.getElementById('f').onsubmit=async(e)=>{e.preventDefault();const k=document.getElementById('k').value.trim();const err=document.getElementById('err');err.textContent='';
 try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})});
 if(r.ok){try{localStorage.setItem('garden-guard-family-key',k)}catch(_){}location.replace('/');return}
-err.textContent=r.status===429?'错太多次了，请 15 分钟后再试':'密钥不对，请再检查一下'}catch(_){err.textContent='连不上，请检查网络'}}</script></body></html>`;
+const j=await r.json().catch(()=>({}));err.textContent=r.status===403&&j.error?j.error:r.status===429?'错太多次了，请 15 分钟后再试':'密钥不对，请再检查一下'}catch(_){err.textContent='连不上，请检查网络'}}</script></body></html>`;
 
 function clientIp(req) {
   // 只有请求来自本机（也就是 Caddy 转发过来的）才相信 X-Forwarded-For
@@ -420,33 +285,32 @@ function clientIp(req) {
   return (local && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || remote;
 }
 
-// 返回 null 表示通过；否则返回要回给客户端的状态码
+// 这个请求是哪一家的：{ fam } 或者 { status: 401 | 429 | 403 }。403 = 密钥对，但是到期了或者停用了（不算猜密钥）
 // 防猜密钥（2026-12-03 改）：同一个 IP 试过 10 个「不同的」错密钥，锁 15 分钟。
 // 以前每个被拒的请求都算一次：手机上存着旧密钥 / 还没输密钥时，后台每 5 秒问一次「有没有人邀请一起打」、下载皮肤图，
 // 不到一分钟就把全家（同一个 WiFi 出口 IP）锁住，家长再输对的密钥也只看到「错太多次」。
 // 现在：没带密钥的请求不算猜；同一个错密钥重复发也只算一次。
 // 2026-12-27：先看密钥 / 通行证对不对，对的直接放行，再看这个地址是不是被锁着。
 // 以前先看锁：手机流量是很多人共用一个出口地址，陌生人输错 10 次，这个地址下自己家的设备带着对的密钥也被挡 15 分钟。
-function checkKey(req) {
-  if (!KEY_DIGEST) return null;
+function whoIs(req) {
+  if (!FAMILY_KEY) return { fam: FAMS.home };
   const ip = clientIp(req);
   const now = Date.now();
   const given = req.headers['x-family-key'];
-  const d = given ? digest(given) : null;
-  if ((d && crypto.timingSafeEqual(d, KEY_DIGEST)) || (!given && hasSession(req))) {
-    failures.delete(ip);
-    return null;
-  }
+  const fam = given ? FAMS.byKey(given) : sessionFam(req);
+  // 只有我家的密钥能把错的次数清零：不然别家的人拿自己的对密钥清零，就能一直猜我家的
+  if (fam) { if (fam.id === 'home') failures.delete(ip); const shut = FAMS.shut(fam); return shut ? { status: 403, fam, ...shut } : { fam }; }
   const rec = failures.get(ip) || { n: 0, until: 0, tried: new Set(), at: now };
-  if (rec.until > now) return 429;
-  if (!d) return 401;
-  const h = d.toString('hex');
+  if (rec.until > now) return { status: 429, error: '密钥错太多次，请 15 分钟后再试' };
+  const no = { status: 401, error: '需要家庭密钥' };
+  if (!given) return no;
+  const h = FAMS.digest(given);
   if (!rec.tried.has(h)) {
     rec.tried.add(h); rec.n++; rec.at = now;
     if (rec.n >= 10) { rec.n = 0; rec.tried = new Set(); rec.until = now + 15 * 60_000; }
     failures.set(ip, rec);
   }
-  return 401;
+  return no;
 }
 // 缓存检查页的上报（不用密钥）：同一个地址一分钟最多 5 次，不然可以拿来刷日志
 const fixHits = new Map(); // ip -> { n, at: 这一分钟从什么时候算起 }
@@ -463,129 +327,23 @@ setInterval(() => {
   for (const [ip, rec] of fixHits) if (now - rec.at >= 60_000) fixHits.delete(ip);
 }, 3600_000).unref();
 
-// ---------- 兄弟合作对战：房间放在内存里，两边每秒问一次（不用长连接，小程序也不用配 socket 域名） ----------
-// 一个房间两个孩子（发起的 host、被邀请的 guest）：共用家的心和 Boss 血量；送卡放在 log 里给对方取
-// 房间 30 分钟没人动就删；服务器重启房间就没了，客户端 30 秒问不到会自己变成单人局
-const rooms = new Map();
-const ROOM_IDLE = 30 * 60_000;
-const INVITE_TTL = 45_000; // 发起的人 45 秒没动静（关掉了 / 断网 / 锁屏太久），邀请就不再显示
-const clampNum = (v, min, max, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
-const str = (v, n = 40) => String(v ?? '').slice(0, n);
-
-function coopPlayer(body, now) {
-  return { name: str(body.name, 16), avatar: str(body.avatar), extra: clampNum(body.extra, 0, 3, 0), hard: clampNum(body.hard, 1, 3, 1), seen: now, me: {}, ack: 0, left: false, done: null };
-}
-// 只收认识的字段：这一边打到第几波、守住几波、开局选完没有、在不在选卡、还剩几只、几只快到家了……
-function coopMe(m) {
-  const n = (v, max) => clampNum(v, 0, max, 0);
-  return { wave: n(m.wave, 10), cleared: n(m.cleared, 10), started: !!m.started, picking: !!m.picking, left: n(m.left, 99), danger: n(m.danger, 99), level: n(m.level, 99) };
-}
-function coopView(r, kid, since = 0) {
-  return {
-    id: r.id, status: r.status, why: r.why || '', host: r.host, guest: r.guest, hearts: r.hearts, maxHearts: r.maxHearts, hard: r.hard, map: r.map || '', now: Date.now(),
-    players: Object.fromEntries(Object.entries(r.players).map(([k, p]) => [k, { name: p.name, avatar: p.avatar, seen: p.seen, me: p.me, left: p.left, done: p.done }])),
-    boss: r.boss, ack: r.players[kid]?.ack || 0, seq: r.seq,
-    log: r.log.filter((e) => e.seq > since && e.from !== kid),
-  };
-}
-function coopOp(r, kid, op) {
-  const p = r.players[kid];
-  const w = String(clampNum(op.w, 1, 10, 1));
-  if (op.t === 'hurt' && r.status === 'play') {
-    r.hearts = Math.max(0, r.hearts - clampNum(op.n, 0, 10, 0));
-    if (r.hearts <= 0) { r.status = 'end'; r.why = 'lost'; }
-  } else if (op.t === 'heal' && r.status === 'play') {
-    r.hearts = Math.min(r.maxHearts, r.hearts + clampNum(op.n, 0, 10, 0));
-  } else if (op.t === 'boss') {
-    // 这一边对第 w 波 Boss 一共打了多少（累计值，重发也不会算两遍）
-    const b = (r.boss[w] ||= { dmg: {}, gone: '' });
-    b.dmg[kid] = Math.max(b.dmg[kid] || 0, clampNum(op.dmg, 0, 1e7, 0));
-  } else if (op.t === 'bossGone') {
-    const b = (r.boss[w] ||= { dmg: {}, gone: '' });
-    if (!b.gone) b.gone = kid;
-  } else if (op.t === 'gift') {
-    r.log.push({ seq: ++r.seq, from: kid, t: 'gift', o: { kind: str(op.o?.kind, 10), key: str(op.o?.key, 40) } });
-    if (r.log.length > 100) r.log = r.log.slice(-100);
-  } else if (op.t === 'quit') {
-    p.left = true;
-  } else if (op.t === 'done') {
-    p.done = { won: !!op.won, cleared: clampNum(op.cleared, 0, 10, 0) };
-    if (Object.values(r.players).every((q) => q.done || q.left)) { r.status = 'end'; r.why ||= 'done'; }
-  }
-}
-// 返回 [状态码, 内容]
-function coopAction(body) {
-  const now = Date.now();
-  for (const [id, r] of rooms) if (now - r.updated > ROOM_IDLE) rooms.delete(id);
-  const kid = str(body.kid);
-  if (!kid) return [400, { ok: false, error: '缺少孩子' }];
-  const a = body.action;
-  if (a === 'create') {
-    const mate = str(body.mate);
-    if (!mate || mate === kid) return [400, { ok: false, error: '要邀请另一个孩子' }];
-    // 这两个孩子之前没打完的房间都作废
-    for (const r of rooms.values()) if (r.status !== 'end' && [r.host, r.guest].some((k) => k === kid || k === mate)) { r.status = 'end'; r.why = 'replaced'; r.updated = now; }
-    if (rooms.size > 40) rooms.delete(rooms.keys().next().value);
-    const r = { id: crypto.randomBytes(6).toString('hex'), host: kid, guest: mate, status: 'wait', why: '', created: now, updated: now,
-      heartsBase: clampNum(body.heartsBase, 1, 20, 6), hearts: 0, maxHearts: 0, hard: 1, map: str(body.map, 16), players: { [kid]: coopPlayer(body, now) }, boss: {}, log: [], seq: 0 };
-    rooms.set(r.id, r);
-    return [200, { ok: true, room: coopView(r, kid) }];
-  }
-  if (a === 'invites') {
-    const r = [...rooms.values()].find((x) => x.status === 'wait' && x.guest === kid && now - x.players[x.host].seen < INVITE_TTL);
-    return [200, { ok: true, room: r ? coopView(r, kid) : null }];
-  }
-  const r = rooms.get(str(body.room));
-  if (!r || ![r.host, r.guest].includes(kid)) return [404, { ok: false, error: '房间不在了' }];
-  r.updated = now;
-  if (a === 'join') {
-    if (r.status !== 'wait' || kid !== r.guest) return [409, { ok: false, error: '邀请已经失效了' }];
-    r.players[kid] = coopPlayer(body, now);
-    const ps = Object.values(r.players);
-    r.maxHearts = r.heartsBase + Math.max(...ps.map((p) => p.extra));
-    r.hearts = r.maxHearts;
-    r.hard = Math.round((ps.reduce((x, p) => x + p.hard, 0) / ps.length) * 100) / 100;
-    r.status = 'play';
-    return [200, { ok: true, room: coopView(r, kid) }];
-  }
-  if (a === 'decline' || a === 'cancel') {
-    if (r.status !== 'end') { r.status = 'end'; r.why = a; }
-    return [200, { ok: true, room: coopView(r, kid) }];
-  }
-  if (a === 'poll') {
-    const p = r.players[kid];
-    if (!p) return [409, { ok: false, error: '还没加入' }];
-    p.seen = now;
-    if (body.me && typeof body.me === 'object') p.me = coopMe(body.me);
-    // 每条操作带递增的 id：重发的（上次其实已经收到了）跳过，心不会扣两次
-    for (const op of Array.isArray(body.ops) ? body.ops.slice(0, 60) : []) {
-      const oid = Number(op?.id) || 0;
-      if (oid <= p.ack) continue;
-      p.ack = oid;
-      coopOp(r, kid, op);
-    }
-    return [200, { ok: true, room: coopView(r, kid, Number(body.since) || 0) }];
-  }
-  return [400, { ok: false, error: '不认识的操作' }];
-}
-
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
 
   if (url.pathname === '/api/ping') {
     // 只告诉客户端要不要密钥，不暴露别的信息
-    return send(res, 200, { ok: true, auth: !!KEY_DIGEST, time: Date.now(), ...(KEY_DIGEST ? {} : { server: os.hostname() }) });
+    return send(res, 200, { ok: true, auth: !!FAMILY_KEY, time: Date.now(), ...(FAMILY_KEY ? {} : { server: os.hostname() }) });
   }
 
   // 输入家庭密钥：对了就发一年有效的通行证
   if (url.pathname === '/api/login' && req.method === 'POST') {
-    if (!KEY_DIGEST) return send(res, 200, { ok: true });
+    if (!FAMILY_KEY) return send(res, 200, { ok: true });
     let key = '';
     try { key = String(JSON.parse(await readBody(req, { limit: 1024 })).key || ''); } catch { /* 太大（超过 1KB）或者不是 JSON：当成空密钥 */ }
     req.headers['x-family-key'] = key || '-';
-    const bad = checkKey(req);
-    if (bad) return send(res, bad, { ok: false });
-    return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': sessionCookie(req) });
+    const w = whoIs(req);
+    if (w.status) return send(res, w.status, { ok: false, error: w.error });
+    return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': sessionCookie(req, w.fam) });
   }
 
   // 缓存诊断 / 修复页（不需要密钥：页面里没有任何家庭数据）：/api/ 下的请求离线缓存一律不管，所以这一页永远是服务器上最新的
@@ -601,9 +359,11 @@ async function handle(req, res) {
     return send(res, 200, FIX_HTML.replaceAll('__VER__', ver), 'text/html; charset=utf-8');
   }
 
+  let H = null; let fam = null; // 这个请求是哪一家的：下面所有数据都从 H 里拿，别的家碰不到
   if (url.pathname.startsWith('/api/')) {
-    const bad = checkKey(req);
-    if (bad) return send(res, bad, { ok: false, error: bad === 429 ? '密钥错太多次，请 15 分钟后再试' : '需要家庭密钥' });
+    const w = whoIs(req);
+    if (w.status) return send(res, w.status, { ok: false, error: w.error, ...(w.code ? { code: w.code } : {}) });
+    fam = w.fam; H = homeOf(fam.id);
   }
 
   if (url.pathname === '/api/sync' && req.method === 'POST') {
@@ -614,15 +374,21 @@ async function handle(req, res) {
       return send(res, err.message === '数据太大' ? 413 : 400, { ok: false, error: err.message });
     }
     if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) incoming = {};
-    // 从这里到「STATE = merged」中间没有等待，两个同步不会交叉
-    const current = getState();
+    // 这台设备上是另一家的记录（换了密钥）：一条都不收，让家长先选。新客户端自己报是哪一家（fam）；老客户端看它带来的批次号是不是别家的
+    // 都没带的，看它的记录编号是不是在别家里
+    const ids = !incoming.fam && !incoming.epoch && Array.isArray(incoming.events) ? new Set(incoming.events.map((e) => e?.id)) : null; const others = FAMS.list().filter((f) => f.id !== fam.id).map((f) => { try { return homeOf(f.id).store.get(); } catch { return null; } }).filter(Boolean); // 别家的存档读不了，不能连累这一家
+    const mix = (typeof incoming.fam === 'string' && incoming.fam && incoming.fam !== fam.id) || (incoming.epoch && others.some((o) => o.epoch === incoming.epoch))
+      || (ids?.size > 0 && others.some((o) => o.events.some((e) => ids.has(e.id))));
+    if (mix) return send(res, 409, { ok: false, code: 'other', error: '这台设备上是另一家的记录，没有合在一起' });
+    // 从这里到「store.put」中间没有等待，两个同步不会交叉
+    const store = H.store; const current = store.get();
     // 增量同步（2026-12-12 夜）：每条记录编一个递增的号 sq，state 里记 seq（编到几号）和 epoch（这一批号的批次）。
     // 第一次（老数据还没编号）全部按顺序编上；从备份恢复时 readState 会换 epoch，客户端发现批次变了就整份重传
     let seq = Number(current.seq) || 0;
     let epoch = current.epoch || '';
     let renumbered = false;
     if (!epoch || (!seq && (current.events || []).length)) {
-      epoch ||= newEpoch(); seq = 0; renumbered = true;
+      epoch ||= store.newEpoch(); seq = 0; renumbered = true;
       current.events = (current.events || []).map((e) => ({ ...e, sq: ++seq }));
     }
     const known = new Set(current.events.map((e) => e.id));
@@ -639,14 +405,15 @@ async function handle(req, res) {
     merged.events = merged.events.map((e) => (known.has(e.id) ? e : (added++, { ...e, sq: ++seq })));
     merged.seq = seq; merged.epoch = epoch;
     // 只有数据真的变了才写盘；写到硬盘上了才往下走（回成功）。写失败会抛出去，回 500，客户端下次再传
-    if (renumbered || added || !M.sameState(current, merged) || !stateOnDisk) {
-      STATE = merged; memVer++;
-      await saveState();
-    } else if (saveFailed) {
-      await saveState(); // 上一次没写成：这次补上
+    if (renumbered || added || !M.sameState(current, merged) || !store.onDisk) {
+      await store.put(merged);
+    } else if (store.failed) {
+      await store.save(); // 上一次没写成：这次补上
     }
     syncStat.at = Date.now(); syncStat.ok++;
     const headers = { 'X-Server-Time': String(Date.now()), ...(dropped ? { 'X-Dropped': String(dropped) } : {}) };
+    // 网页上换了家：通行证也跟着换（图片是靠它认的）
+    if (FAMILY_KEY && req.headers['x-family-key'] && /gg_session=/.test(req.headers.cookie || '') && sessionFam(req)?.id !== fam.id) headers['Set-Cookie'] = sessionCookie(req, fam);
     // 新客户端（incr）：只回 since 之后的记录（不含它刚传上来的），再回它传上来的记录各编了几号；批次不对、号超了就从头给
     if (incoming && incoming.incr === 1) {
       let since = Number(incoming.since) || 0;
@@ -654,7 +421,7 @@ async function handle(req, res) {
       const sentIds = new Set(incoming.events.map((e) => e.id));
       const sqOf = new Map(merged.events.map((e) => [e.id, e.sq]));
       return send(res, 200, {
-        incr: 1, epoch, cursor: seq, total: merged.events.length, dropped,
+        incr: 1, epoch, cursor: seq, total: merged.events.length, dropped, fam: { id: fam.id, until: fam.until || 0 },
         version: merged.version, profile: merged.profile, kids: merged.kids, settings: merged.settings,
         events: merged.events.filter((e) => e.sq > since && !sentIds.has(e.id)),
         sqs: [...sentIds].filter((id) => sqOf.has(id)).map((id) => [id, sqOf.get(id)]),
@@ -667,11 +434,11 @@ async function handle(req, res) {
   // 使用统计（public/js/usage.js）：只有次数和秒数，和存档分开放
   if (url.pathname === '/api/use' && req.method === 'POST') {
     let b; try { b = JSON.parse(await readBody(req, { limit: 128 * 1024 })); } catch (err) { return send(res, err.message === '数据太大' ? 413 : 400, { ok: false }); }
-    return (await USE.add(b)) ? send(res, 200, { ok: true }) : send(res, 400, { ok: false });
+    return (await H.use.add(b)) ? send(res, 200, { ok: true }) : send(res, 400, { ok: false });
   }
 
   if (url.pathname === '/api/csv') {
-    return send(res, 200, buildCsv(getState()), 'text/csv; charset=utf-8', {
+    return send(res, 200, buildCsv(H.store.get()), 'text/csv; charset=utf-8', {
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`花园记录-${today()}.csv`)}`,
     });
   }
@@ -683,7 +450,8 @@ async function handle(req, res) {
     const ext = imageExt(buf);
     if (!ext) return send(res, 400, { ok: false, error: '只支持 PNG、WebP、JPEG 图片' });
     const name = `${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 20)}.${ext}`;
-    const file = path.join(IMG_DIR, name);
+    const file = path.join(H.store.imgDir, name);
+    if (fam.id !== 'home' && !fs.existsSync(file) && fs.readdirSync(H.store.imgDir).length >= 300) return send(res, 413, { ok: false, error: '图片存满了（最多 300 张）' });
     if (!fs.existsSync(file)) writeFileAtomic(file, buf);
     return send(res, 200, { ok: true, id: name });
   }
@@ -692,22 +460,22 @@ async function handle(req, res) {
   if (url.pathname === '/api/coop' && req.method === 'POST') {
     let body;
     try { body = JSON.parse(await readBody(req, { limit: 16 * 1024 })); } catch { return send(res, 400, { ok: false, error: '请求不对' }); }
-    const [status, out] = coopAction(body || {});
+    const [status, out] = H.coop(body || {});
     return send(res, status, out);
   }
 
   // 试卷错题识别（paper-ai.js）：照片只在内存里过一下，不存盘
   if (url.pathname.startsWith('/api/paper/')) {
     let out;
-    try { out = await PAPER.handle(req.method, url.pathname.slice(11), { raw: (limit) => readBody(req, { raw: true, limit }), json: async () => JSON.parse(await readBody(req, { limit: 64 * 1024 })), query: url.searchParams }); } catch (err) { out = [400, { ok: false, error: err.message === '数据太大' ? '照片太大了' : '请求不对' }]; }
-    if (url.pathname === '/api/paper/state') out[1].locked = !!KEY_DIGEST; // 忘了家长密码时用：能走到这里又带着密钥，就是输对了；没设密钥的家没法这样验
+    try { out = await H.paper.handle(req.method, url.pathname.slice(11), { raw: (limit) => readBody(req, { raw: true, limit }), json: async () => JSON.parse(await readBody(req, { limit: 64 * 1024 })), query: url.searchParams }); } catch (err) { out = [400, { ok: false, error: err.message === '数据太大' ? '照片太大了' : '请求不对' }]; }
+    if (url.pathname === '/api/paper/state') out[1].locked = !!FAMILY_KEY; // 忘了家长密码时用：能走到这里又带着密钥，就是输对了；没设密钥的家没法这样验
     return send(res, ...out);
   }
 
   // 拍题讲解（ask-ai.js）：照片同样只在内存里
   if (url.pathname.startsWith('/api/ask/')) {
-    let out; const kids = Object.keys(getState().kids || {});
-    try { out = await ASK.handle(req.method, url.pathname.slice(9), { raw: (limit) => readBody(req, { raw: true, limit }), json: async () => JSON.parse(await readBody(req, { limit: 32 * 1024 })), query: url.searchParams, kids }); } catch (err) { out = [400, { ok: false, error: err.message === '数据太大' ? '照片太大了' : '请求不对' }]; }
+    let out; const kids = Object.keys(H.store.get().kids || {});
+    try { out = await H.ask.handle(req.method, url.pathname.slice(9), { raw: (limit) => readBody(req, { raw: true, limit }), json: async () => JSON.parse(await readBody(req, { limit: 32 * 1024 })), query: url.searchParams, kids }); } catch (err) { out = [400, { ok: false, error: err.message === '数据太大' ? '照片太大了' : '请求不对' }]; }
     return send(res, ...out);
   }
 
@@ -715,10 +483,10 @@ async function handle(req, res) {
 
   // 皮肤图片（和页面一样，需要家庭密钥）
   if (url.pathname.startsWith('/img/')) {
-    if (!hasSession(req) && checkKey(req)) return send(res, 401, 'unauthorized', 'text/plain');
+    const w = whoIs(req); if (w.status) return send(res, w.status === 403 ? 403 : 401, 'unauthorized', 'text/plain');
     const name = url.pathname.slice(5);
     if (!IMG_NAME.test(name)) return send(res, 404, 'not found', 'text/plain');
-    return fs.readFile(path.join(IMG_DIR, name), (err, buf) => {
+    return fs.readFile(path.join(homeOf(w.fam.id).store.imgDir, name), (err, buf) => {
       if (err) return send(res, 404, 'not found', 'text/plain');
       const type = { png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg' }[name.split('.').pop()];
       res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'private, max-age=31536000, immutable', ...SECURITY_HEADERS });
@@ -738,9 +506,10 @@ async function handle(req, res) {
   }
 
   // 没有通行证：除了图标，什么都不给看（小程序没有 cookie，带着家庭密钥请求头也算有通行证）
-  const keyHeaderOk = !!req.headers['x-family-key'] && !checkKey(req);
+  // 到期、停用的家庭页面照样打得开（页面里没有数据）：孩子能接着玩，记录先留在设备上，续上以后再补传
+  const seen = OPEN_FILES.has(url.pathname) || url.pathname.startsWith('/sprites/') || !!sessionFam(req) || (!!req.headers['x-family-key'] && !!whoIs(req).fam);
   // 对战素材（/sprites/）是公开的通用美术：小程序画布加载网络图片带不了密钥请求头
-  if (!hasSession(req) && !keyHeaderOk && !OPEN_FILES.has(url.pathname) && !url.pathname.startsWith('/sprites/')) {
+  if (!seen) {
     const wantsPage = req.method === 'GET' && (String(req.headers.accept || '').includes('text/html') || url.pathname === '/' || url.pathname.endsWith('.html'));
     return wantsPage ? send(res, 401, LOGIN_HTML, 'text/html; charset=utf-8') : send(res, 401, 'unauthorized', 'text/plain');
   }
@@ -863,7 +632,7 @@ function spritesVersion() {
 
 const server = http.createServer((req, res) => {
   handle(req, res).catch((err) => {
-    console.error('请求出错：', err); USE.oops(err);
+    console.error('请求出错：', err); homeOf('home').use.oops(err);
     if (String(req.url).startsWith('/api/sync')) syncStat.fail++;
     if (!res.headersSent) send(res, 500, { ok: false });
     else res.destroy();
@@ -873,8 +642,8 @@ const server = http.createServer((req, res) => {
 loadMerge().then((mod) => {
   M = mod;
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
-  try { getState(); } catch (err) { console.error('⚠️ 数据文件读不了：', err.message); }
-  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ sock: process.env.ADMIN_SOCK, getState, today, dataDir: DATA_DIR, backupDir: BACKUP_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, use: USE, hub: HUB });
+  for (const f of FAMS.list()) { try { homeOf(f.id).store.get(); } catch (err) { console.error(`⚠️ 数据文件读不了（${f.id}）：`, err.message); } }
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ sock: process.env.ADMIN_SOCK, fams: FAMS, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, hub: HUB });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

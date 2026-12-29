@@ -3166,6 +3166,15 @@ export function firstConnect({ force = false } = {}) {
     if (s.firstSync) {
       const { local, remote } = s.firstSync;
       const who = (k) => (k.kids.length ? `（${k.kids.map(esc).join('、')}）` : '');
+      if (s.firstSync.other) { // 换成了别家的密钥：两家的记录绝不合在一起，只能换家，或者把密钥换回去
+        m.el.innerHTML = `
+        <h3>${uiIcon('lock', 26)} 这是另一家的密钥</h3>
+        <div class="muted" style="margin:6px 0">这台设备上是原来那家的 <b>${local.events} 条</b>记录${who(local)}。新密钥是另一家的，${remote.events ? `有 <b>${remote.events} 条</b>记录${who(remote)}` : '还没有记录'}。</div>
+        <div class="banner" style="margin-top:10px">换过去以后，这台设备只看得到新的那一家。原来那家已经同步过的都在服务器上，填回原来的密钥就能看到。</div>
+        ${err ? `<div class="banner danger" style="margin-top:10px">${esc(err)}</div>` : ''}
+        <div class="row even-btns modal-foot" style="margin-top:14px"><button class="btn ghost" data-a="later">先不换</button><button class="btn" data-a="server">换成这一家</button></div>`;
+        return;
+      }
       m.el.innerHTML = `
         <h3>🏡 家里已经有数据了</h3>
         <div class="muted" style="margin:6px 0">这台设备上有 <b>${local.events} 条</b>记录${who(local)}，还没和家里的数据同步过，可能是没连上服务器时在这里试用留下的。</div>
@@ -3202,10 +3211,12 @@ export function firstConnect({ force = false } = {}) {
       if (s.firstSync) draw();
       else if (s.online) { m.close(); toast('✅ 已连上家里的数据'); }
       // 服务器对输错的密钥也回「需要家庭密钥」；错太多次被锁时原样显示
-      else draw(s.needKey ? (s.error && s.error !== '需要家庭密钥' ? s.error : '密钥不对，请再检查一下') : '连不上服务器，请检查网络后再试');
+      else draw(s.shut ? s.shut : s.needKey ? (s.error && s.error !== '需要家庭密钥' ? s.error : '密钥不对，请再检查一下') : '连不上服务器，请检查网络后再试');
     } else if (a === 'server') {
+      const other = S.getSyncStatus().firstSync?.other;
       if (!S.useServerData()) { draw('没拿到家里的数据，请重新连接'); return; }
       m.close();
+      if (other) { S.flushSave?.(); location.reload(); return; } // 换了一家：从头打开，没有档案的会先建档
       toast('✅ 已换成家里的数据');
     } else if (a === 'merge') {
       const n = S.getSyncStatus().firstSync?.local.events || 0;

@@ -53,9 +53,10 @@ module.exports = function makeHub({ dataDir, root = '', clock = Date.now }) {
   const pick = (use) => { const c = C.uses[use] || {}; return [model(c.model || USES[use].model), model(c.backup)].filter(usable); };
 
   // ---------- 用量、预算 ----------
-  function note({ use, id, p, n = 1, fail = 0, tin = 0, tout = 0, img = 0, chars = 0, ms = 0, yuan = 0, day = today() }) {
+  function note({ use, id, p, fam = '', n = 1, fail = 0, tin = 0, tout = 0, img = 0, chars = 0, ms = 0, yuan = 0, day = today() }) {
     const k = `${use}|${id}`; const r = ((L.days[day] ||= {})[k] ||= { p, n: 0, fail: 0, in: 0, out: 0, img: 0, chars: 0, ms: 0, yuan: 0 });
     r.n += n; r.fail += fail; r.in += tin; r.out += tout; r.img += img; r.chars += chars; r.ms += ms; r.yuan = Math.round((r.yuan + yuan) * 1e6) / 1e6;
+    if (fam) { const f = ((L.fam ||= {})[day.slice(0, 7)] ||= {}); f[fam] = Math.round(((f[fam] || 0) + yuan) * 1e6) / 1e6; } // 每家每月花了多少
     const old = Object.keys(L.days).sort(); for (const d of old.slice(0, Math.max(0, old.length - KEEP))) delete L.days[d];
     try { write('ai-log.json', L); } catch (e) { console.warn('⚠️ AI 用量没记到硬盘上：', e.code || e.message); }
   }
@@ -77,14 +78,14 @@ module.exports = function makeHub({ dataDir, root = '', clock = Date.now }) {
     return e('识别服务出错了，等一会儿再试', { stop: status === 400 || status === 404, away: status === 404 || status >= 500 });
   }
   const plain = (s) => String(s).replace(/^\s*```(?:json)?|```\s*$/g, '').trim();
-  async function once(m, use, { messages, name, schema, max = 12000, wait = 100_000 }) {
+  async function once(m, use, { messages, name, schema, max = 12000, wait = 100_000, fam = '' }) {
     const p = PROVIDERS[m.p]; let list = messages; let imgs = 0;
     // 只有豆包认 xhigh；别家用最清楚的那一档
     list = list.map((x) => (Array.isArray(x.content) ? { ...x, content: x.content.map((c) => { if (c.type !== 'image_url') return c; imgs++; return m.p === 'ark' ? c : { ...c, image_url: { ...c.image_url, detail: 'high' } }; }) } : x));
     if (imgs && !m.img) throw Object.assign(new Error('这个模型不能看图'), { stop: true, away: true });
     let format = { type: 'json_schema', json_schema: { name, schema, strict: true } };
     if (m.json !== 'schema') { format = { type: 'json_object' }; list = [{ role: 'system', content: `只输出一个 JSON，不要别的话。格式照这份 JSON Schema，字段一个不少：\n${JSON.stringify(schema)}` }, ...list]; }
-    const t0 = Date.now(); const done = (o) => note({ use, id: m.id, p: m.p, img: imgs, ms: Date.now() - t0, ...o });
+    const t0 = Date.now(); const done = (o) => note({ use, fam, id: m.id, p: m.p, img: imgs, ms: Date.now() - t0, ...o });
     let res; let body;
     try {
       res = await fetch(`${base(m.p)}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key(m.p)}` }, signal: AbortSignal.timeout(wait), body: JSON.stringify({ model: m.id, messages: list, thinking: { type: 'disabled' }, [p.max]: max, response_format: format }) });
@@ -141,8 +142,14 @@ module.exports = function makeHub({ dataDir, root = '', clock = Date.now }) {
       try { const { data } = await once(m, 'try', { messages: [{ role: 'user', content: ask }], ...TRY, max: 300, wait: 40_000 }); const ok = String(data.kid).trim() === '8' && String(data.right).trim() === '7' && data.ok === false; C.tried[id] = { at: clock(), ok }; save(); delete down[id]; return ok ? '' : `连上了，但答得不对（${text(JSON.stringify(data), 80)}）`; } catch (e) { C.tried[id] = { at: clock(), ok: false }; save(); return e.name === 'TimeoutError' ? '等了 40 秒没有回' : e.message; }
     },
   };
+  const famSpent = (id, month = today().slice(0, 7)) => L.fam?.[month]?.[id] || 0;
+  // 给某一家用的口子：花的钱记在它头上；cap() 是这家每月最多几块钱，null 不限、0 没开
+  const forFam = (id, cap = () => null) => ({
+    ready: (use) => cap() !== 0 && pick(use).length > 0, model: (use) => pick(use)[0]?.id || '',
+    async chat(o) { const top = cap(); if (top === 0) throw Object.assign(new Error('这个家庭还没开 AI 功能'), { stop: true }); if (top !== null && famSpent(id) >= top) throw Object.assign(new Error('这个月的 AI 次数用完了，下个月再用'), { stop: true }); return chat({ ...o, fam: id }); },
+  });
   return {
-    chat, view, balance, ready: (use) => pick(use).length > 0, model: (use) => pick(use)[0]?.id || '',
+    chat, forFam, famSpent, view, balance, ready: (use) => pick(use).length > 0, model: (use) => pick(use)[0]?.id || '',
     async set(b) { const f = b && Object.hasOwn(OPS, b.op) && OPS[b.op]; return f ? f(b) : '不认识的操作'; },
     // 值班要看的：预算用了多少、哪样快到期
     alarm: () => ({ budgets: budgets(), due: C.fixed.filter((x) => x.due).map((x) => ({ name: x.name, days: Math.round((Date.parse(x.due) - Date.parse(today())) / 864e5) })) }),

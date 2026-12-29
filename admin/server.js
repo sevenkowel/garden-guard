@@ -79,6 +79,7 @@ function file(req, res, root, rel, extra) {
   });
 }
 
+const FAM_SAY = { add: '开了一个新家庭', name: '改了家庭名字', key: '换了家庭密钥', until: '改了密钥期限', ai: '改了家庭的 AI 额度', off: '停用了家庭', on: '恢复了家庭', del: '删掉了家庭' };
 const AI_SAY = { key: '换了 AI 密钥', keyoff: '删了 AI 密钥', on: '开关了 AI 供应商', use: '改了用哪个模型', price: '改了单价', add: '加了模型', del: '删了模型', budget: '改了 AI 预算', bill: '填了账单', fixed: '改了固定开支' };
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x'); const p = url.pathname; const ua = req.headers['user-agent'];
@@ -108,7 +109,7 @@ async function handle(req, res) {
     if (on('POST', '/api/logout')) { auth.logout(me.id); audit(req, '退出'); return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, '', 0) }); }
     if (on('POST', '/api/logout-all')) { auth.logoutAll(); audit(req, '全部设备退出'); return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, '', 0) }); }
     if (on('GET', '/api/overview')) { const d = await game('/overview'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
-    if (on('GET', '/api/stats')) { const d = await game('/stats'); return json(res, 200, d ? { ...d, errors: undefined, tips: weekly(d) } : { ok: false, why: GAME ? 'down' : 'off' }); }
+    if (on('GET', '/api/stats')) { const d = await game(`/stats${/^\w{1,16}$/.test(url.searchParams.get('fam') || '') ? `?fam=${url.searchParams.get('fam')}` : ''}`); return json(res, 200, d?.ok ? { ...d, errors: undefined, tips: weekly(d) } : { ok: false, why: GAME ? 'down' : 'off' }); }
     if (on('GET', '/api/watch')) { const d = await game('/health'); const { done, ...w } = watch.state(); return json(res, 200, { ok: true, why: GAME ? 'down' : 'off', names: d?.names || {}, health: d?.health || null, errors: (d?.errors || []).filter((e) => !(done[e.id] >= e.last)).map((e) => ({ ...e, net: isNet(e) })), ...w, mail: mail.info() }); }
     if (on('POST', '/api/error-done')) { watch.done(String(b.id || '').slice(0, 300)); return json(res, 200, { ok: true }); }
     if (on('POST', '/api/mail')) { // 能改收件邮箱，就能把提醒引到别处：再要一次 6 位数字
@@ -121,6 +122,11 @@ async function handle(req, res) {
       if (b.op === 'key' || b.op === 'keyoff') { const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' }); } // 密钥是钱：再要一次 6 位数字
       const { code, ...rest } = b; void code; const r = await game('/ai/set', rest); if (!r) return json(res, 200, { ok: false, error: '游戏服务器没有回应，再试一次' });
       if (r.ok && AI_SAY[b.op]) audit(req, AI_SAY[b.op], [b.p, b.id, b.k, b.month].filter((x) => typeof x === 'string').join(' ').slice(0, 80)); return json(res, 200, r); // 密钥不写进操作记录：上面这几样里没有它
+    }
+    if (on('POST', '/api/family')) {
+      if (['key', 'off', 'del'].includes(b.op)) { const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' }); }
+      const { code, ...rest } = b; void code; const r = await game('/family/set', rest); if (!r) return json(res, 200, { ok: false, error: '游戏服务器没有回应，再试一次' });
+      if (r.ok && FAM_SAY[b.op]) audit(req, FAM_SAY[b.op], `${r.name || ''}${b.op === 'until' || b.op === 'add' ? `，${Number(b.months) ? `${Number(b.months)} 个月` : '永久'}` : ''}`.slice(0, 40)); return json(res, 200, r); // 新密钥只给这一次，不写进操作记录
     }
     if (on('POST', '/api/look')) { audit(req, '看了家庭数据', String(b.name || '').slice(0, 20)); return json(res, 200, { ok: true }); }
     if (on('GET', '/api/audit')) return json(res, 200, { ok: true, list: auditList() });

@@ -47,7 +47,7 @@ function profile(title, p, ok) {
 }
 
 // ---------- 数据和备份 ----------
-const stateOf = (y) => (y.disabled ? ['测试模式，不同步', ''] : y.online ? ['已同步', 'ok'] : y.needKey ? ['家庭密钥不对', 'bad'] : y.firstSync ? ['等你选用哪份数据', 'bad'] : ['没连上', 'bad']);
+const stateOf = (y) => (y.disabled ? ['测试模式，不同步', ''] : y.online ? ['已同步', 'ok'] : y.shut ? ['家庭密钥停用或到期', 'bad'] : y.needKey ? ['家庭密钥不对', 'bad'] : y.firstSync ? ['等你选用哪份数据', 'bad'] : ['没连上', 'bad']);
 PAGE.data = { title: '数据和备份', draw() {
   const y = S.getSyncStatus(); const [t, c] = stateOf(y); const old = !y.disabled && (y.lastSync ? (Date.now() - y.lastSync) / 864e5 : 99) > 7; const skew = Math.round(Math.abs(y.skew || 0) / 60000);
   return `${card(`<div class="pa-row">${ic('cloud', 24)}${main(`<span class="pa-st ${c}">${t}</span>`, `上次同步：${ago(y.lastSync)}`)}<button class="btn small" data-a="sync">立即同步</button></div>${old ? note('超过 7 天没同步了，先导出一份备份') : ''}${skew > 10 ? note(`这台设备的时间差了 ${skew} 分钟，去系统设置里打开「自动设置时间」`) : ''}`)}
@@ -55,9 +55,9 @@ PAGE.data = { title: '数据和备份', draw() {
     ${card(link({ pic: ic('lock', 24), t: '家庭密钥', s: S.getFamilyKey() ? '已经填好了' : '连云服务器才需要', go: 'key' }))}`;
 } };
 PAGE.key = { title: '家庭密钥', draw() {
-  const y = S.getSyncStatus(); return `${y.needKey ? note(esc(y.error || '需要家庭密钥')) : ''}${card(`<input class="pa-inp" id="family-key" type="password" autocomplete="off" placeholder="${S.getFamilyKey() ? '填新的，换掉原来的' : '第一次打开时填的那一串'}" aria-label="家庭密钥"><button class="btn pa-wide" data-a="key">保存并连一下</button>`)}${note(`设备编号 ${esc(S.deviceId)}，一共 ${S.getRaw().events.length} 条记录`)}`;
+  const y = S.getSyncStatus(); return `${y.shut ? note(esc(y.shut)) : y.needKey ? note(esc(y.error || '需要家庭密钥')) : y.until ? note(`这把密钥能用到 ${S.dayOf(y.until)}，到期前找管理员续一下`) : ''}${card(`<input class="pa-inp" id="family-key" type="password" autocomplete="off" placeholder="${S.getFamilyKey() ? '填新的，换掉原来的' : '第一次打开时填的那一串'}" aria-label="家庭密钥"><button class="btn pa-wide" data-a="key">保存并连一下</button>`)}${note(`设备编号 ${esc(S.deviceId)}，一共 ${S.getRaw().events.length} 条记录`)}`;
 } };
-const after = (y) => { if (y.firstSync) firstConnect({ force: true }); else toast(y.disabled ? '测试模式，不同步' : y.online ? '同步好了' : y.needKey ? '家庭密钥不对，去「数据和备份 → 家庭密钥」重新填' : '没连上，看看网络'); H.draw(); };
+const after = (y) => { if (y.firstSync) firstConnect({ force: true }); else toast(y.disabled ? '测试模式，不同步' : y.online ? '同步好了' : y.shut ? y.shut : y.needKey ? '家庭密钥不对，去「数据和备份 → 家庭密钥」重新填' : '没连上，看看网络'); H.draw(); };
 ACT.sync = async () => { await S.syncNow({ force: true }); after(S.getSyncStatus()); };
 ACT.key = async () => { const v = P.m.el.querySelector('#family-key').value.trim(); if (!v) { toast('先填密钥'); return; } S.setFamilyKey(v); await S.syncNow({ force: true }); after(S.getSyncStatus()); };
 function save(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
