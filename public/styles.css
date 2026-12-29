@@ -9505,7 +9505,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .hm-soil .plant-svg { width: 100%; height: auto; max-height: 100%; }
 .hm-zombies { position: absolute; z-index: 1; display: flex; align-items: flex-end; pointer-events: none; }
 .hm-zombies .zombie-svg { width: 30px; height: 30px; margin-right: -8px; }
-.hm-zombies b { margin-left: 8px; padding: 0 6px; border-radius: 9px; background: #e53935; color: #fff; font-size: 12px; }
+.hm-zombies b { margin-left: 8px; padding: 0 6px; border-radius: 9px; background: #d32f2f; color: #fff; font-size: 12px; }
 .hm-boss { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; filter: drop-shadow(0 0 2px rgba(236, 214, 255, .95)) drop-shadow(0 3px 2px rgba(0, 0, 0, .35)); } /* 站在黑门洞里：一圈浅紫描边才看得清 */
 .hm-boss .zombie-svg { width: 100%; height: auto; }
 .hm-boss .bm-hp { position: static; width: 100%; }
