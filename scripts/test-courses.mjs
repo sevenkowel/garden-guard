@@ -102,7 +102,7 @@ for (const l of all) {
   file('/sprites/' + l.art + '.webp'); file('/sprites/' + askArt(l) + '.webp'); file(thumb(l));
   const c = courseOf(l.id);
   if (l.unit !== 'curio') assert.equal(unitById(l.unit).subject, l.subj);
-  if (!c && l.unit === 'curio') continue;
+  if (!c && l.unit === 'curio') { assert.ok(l.got && l.ask, `${l.id} 还没有教案（cls/curio.js）；要是专门课，名单里要写 got 和 ask`); continue; }
   if (c) walk(l, c);
   else assert.ok(l.got && l.ask, `${l.id} 是专门课，名单里要写 got 和 ask`);
   const practice = [...(c ? [c.practice[0]] : []), challenge(l.id), challenge(l.id, true)];
