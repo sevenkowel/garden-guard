@@ -89,6 +89,11 @@ module.exports = function makeAuth(dir, clock = Date.now) {
       fails.delete(ip);
       return { status: 200, backup, left: A.codes.length, ...open(ua, !!long) };
     },
+    // 已经登录了，做要紧的事之前再要一次 6 位数字（不收备用码）
+    check(code, ip) {
+      if (!A) return 409; if (locked(ip)) return 429; const st = totpStep(A.secret, String(code || '').replace(/\s/g, ''), clock());
+      if (!(st > A.step)) return miss(ip) ? 429 : 401; A.step = st; write(FILE, A); return 200;
+    },
     session(token) {
       if (!A || !/^[a-f0-9]{64}$/.test(token || '')) return null;
       const id = sha(token); const s = A.sessions[id]; const now = clock(); if (!s || s.until < now) return null;

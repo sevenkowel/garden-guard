@@ -53,6 +53,7 @@ import { waitToday, playState, shown, playedToday, nextStep, classOpen as classO
 import { openReview, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, openDunGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
 import { dungeonHubHtml, onDungeonClick, heroImg } from './dungeon.js';
 import { enter, near, startClock } from './playtime.js';
+import { seePage, startUsage } from './usage.js';
 import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF, ownName } from './monsters.js';
 import { THEMES } from './dgcore.js';
 const MOB_ARCH = { walk: '普通', tough: '皮厚', fast: '跑得快', fly: '会飞' };
@@ -3635,7 +3636,7 @@ async function onPick(id) {
   if (!k.pinHash && !S.guideSeen('nopin', id)) { S.markGuide('nopin', id); toast(`${uiIcon('lock', 16)} 你还没有自己的密码，请爸爸妈妈在家长中心 →「孩子」里设置`); }
 }
 
-startClock(); // 在 app 里玩了多久、每天的上限：都在 playtime.js
+startUsage(NEWS[0].id); startClock(); // 在 app 里玩了多久、每天的上限：都在 playtime.js
 
 // 课堂内容按需加载完了：正在看课堂页就重画一下
 window.addEventListener('learn-ready', () => { if (tab === 'study') render(); });
@@ -3656,6 +3657,7 @@ let lastRenderTab = null;
 function waitPage() {
   const v = $('#view'); const sub = tab === 'sport' ? advWorld || sportSec : tab === 'shop' ? shopSec + skinTheme : tab === 'study' ? studySecNow() : tab === 'plants' ? plantMode : tab === 'tasks' ? taskSec : tab === 'me' ? meSec : '';
   const kind = tab === 'home' ? 'boot' : tab === 'study' ? 'study' : tab === 'sport' && ['adv', 'dg', 'chess'].includes(sportSec) ? sportSec : 'page';
+  seePage(`${tab}/${tab === 'sport' ? sportSec : tab === 'shop' ? shopSec : sub}`); // 使用统计
   if (v.querySelector('.ld-in-page')) return; // 代码还没到，等它到了再看图
   pageLoad(`${tab}/${sub}`, kind, v, '.hm-scene img, .rm img, .lb-bg, .wl-bg, .dg-tw4bg', tab === 'study' ? { ms: 4000 } : {}); // 课堂等代码的时候已经等过一段图了（study.js）
 }

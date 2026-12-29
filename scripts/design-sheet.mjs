@@ -14,4 +14,4 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
 <h1>设计评审截图（${list.length} 张）</h1><p>照下面八条一页一页看，规矩全文在 docs/wiki/rule-ui.md。点图看大图。</p><ol>${ASK.map((x) => `<li>${x}</li>`).join('')}</ol>
 ${[...groups].map(([g, fs2]) => `<h2>${g}（${fs2.length}）</h2><div class="g">${fs2.map((f) => `<figure><a href="${encodeURI(f)}" target="_blank"><img loading="lazy" src="${encodeURI(f)}"></a><figcaption>${f.slice(g.length + 1, -4)}</figcaption></figure>`).join('')}</div>`).join('\n')}`;
 fs.writeFileSync(`${DIR}index.html`, html);
-console.log(`### 设计评审\n\n自动查的（按钮、输入框、字号、对比、点击范围）结果见上一步。\n\n这次拍了 **${list.length}** 张截图，在这一页最下面的 **design-review** 里，下载后打开 \`index.html\`。合并前照这八条看一遍：\n\n${ASK.map((x, i) => `${i + 1}. ${x}`).join('\n')}`);
+console.log(`### 设计评审\n\n自动查的（按钮、输入框、字号、对比、点击范围）结果见上一步。\n\n这次拍了 **${list.length}** 张截图，在这一页最下面的 **design-review** （分三份，后面带号码）里，下载后打开 \`index.html\`。合并前照这八条看一遍：\n\n${ASK.map((x, i) => `${i + 1}. ${x}`).join('\n')}`);

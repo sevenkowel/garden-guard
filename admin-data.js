@@ -54,24 +54,45 @@ function family(state, today, n = DAYS) {
   return { id: 'home', name: '我家', kids: list, records: events.length, lastAt: Math.max(0, ...list.map((k) => k.lastAt)) };
 }
 
-function health({ dataDir, backupDir, publicDir, startedAt, sync }) {
-  const out = { startedAt, sync, version: '', backupAt: 0, backups: 0, mem: { used: 1 - os.freemem() / os.totalmem(), rss: process.memoryUsage().rss }, disk: null };
+// 使用统计：哪个游戏、哪一页打开几次、玩多久、是不是很快就走，哪个单元错得多。最近 60 天，后台自己切成 7 天、30 天、和上一段比
+// 时长从孩子的存档里算（老数据也有）；打开次数、很快就走的次数从 use.json 来，这个功能上线那天才开始有
+function stats(state, use, today, n = 60) {
+  const days = lastDays(today, n); const at = new Map(days.map((d, i) => [d, i])); const names = { ...PLAY_NAME }; const kids = {}; const units = {};
+  for (const [id, p] of Object.entries(state.kids || {})) kids[id] = String(p?.nickname || id).slice(0, 20);
+  const list = days.map((day) => ({ day, kids: {} })); const of = (i, kid) => (list[i].kids[kid] ||= { sec: {}, unit: {}, lessons: 0, p: {}, g: {} });
+  const events = (Array.isArray(state.events) ? state.events : []).filter((e) => e && typeof e === 'object');
+  for (const e of events) {
+    const i = at.get(e.day); if (i === undefined) continue; const kid = String(e.kid || 'k1'); kids[kid] ||= kid;
+    if (e.type === 'play') { const m = PLAY_NAME[e.mode] ? e.mode : 'other'; const k = e.sub ? `${m}:${e.sub}` : m; if (e.sub) names[k] = String(e.name || e.sub).slice(0, 12); plus(of(i, kid).sec, k, num(e.sec)); }
+    // 试卷是家长传的，名字不往外给；复习、擂台、花园行动混着好几科，看不出是哪个单元
+    else if (e.type === 'lesson' && num(e.total) > 0) { const d = of(i, kid); d.lessons++; if (!e.paper && !e.side && !e.review && !e.raid && e.unit) { units[e.unit] = String(e.label || e.unit).replace(/^课堂·/, '').slice(0, 30); const u = (d.unit[e.unit] ||= [0, 0]); u[1] += num(e.total); u[0] += Math.min(num(e.correct), num(e.total)); } }
+  }
+  for (const [day, ks] of Object.entries(use.days || {})) { const i = at.get(day); if (i !== undefined) for (const [kid, x] of Object.entries(ks)) { kids[kid] ||= kid; Object.assign(of(i, kid), { p: x.p, g: x.g }); } }
+  return { today, since: Object.keys(use.days || {}).sort()[0] || '', names, units, kids, days: list, errors: errors(use) };
+}
+const errors = (use) => Object.entries(use.err || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => b.last - a.last).slice(0, 100);
+
+function health({ dataDir, backupDir, publicDir, startedAt, sync, getState }) {
+  const out = { startedAt, sync, lastEvent: 0, version: '', backupAt: 0, backups: 0, mem: { used: 1 - os.freemem() / os.totalmem(), rss: process.memoryUsage().rss }, disk: null };
   try { out.version = (fs.readFileSync(path.join(publicDir, 'sw.js'), 'utf8').match(/garden-guard-(v\d+)/) || [])[1] || ''; } catch { /* 读不到就空着 */ }
   try {
     const f = fs.readdirSync(backupDir).filter((x) => x.endsWith('.json')).sort(); out.backups = f.length;
     if (f.length) out.backupAt = fs.statSync(path.join(backupDir, f.at(-1))).mtimeMs;
   } catch { /* 同上 */ }
   try { const s = fs.statfsSync(dataDir); out.disk = { used: 1 - s.bavail / s.blocks, free: s.bavail * s.bsize }; } catch { /* 同上 */ }
+  try { for (const e of getState?.().events || []) if (e?.ts > out.lastEvent && e.ts <= Date.now()) out.lastEvent = e.ts; } catch { /* 数据读不了：同步那一行会报 */ }
   return out;
 }
 
-// opt：{ sock, getState, today, ...health 要的 }
+// opt：{ sock, getState, today, use（use-store.js）, ...health 要的 }
 function listen(opt) {
   try { fs.unlinkSync(opt.sock); } catch { /* 上次没关干净留下的，没有就算了 */ }
   const srv = http.createServer((req, res) => {
     let status = 200; let body;
     try {
       if (req.method === 'GET' && req.url === '/overview') body = { ok: true, today: opt.today(), plays: PLAY_NAME, families: [family(opt.getState(), opt.today())], health: health(opt) };
+      else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: health(opt), errors: errors(opt.use.get()) };
+      else if (req.method === 'GET' && req.url === '/stats') body = { ok: true, ...stats(opt.getState(), opt.use.get(), opt.today()) };
       else { status = 404; body = { ok: false }; }
     } catch (err) { console.error('后台要数据时出错：', err); status = 500; body = { ok: false }; }
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body));
@@ -81,4 +102,4 @@ function listen(opt) {
   return srv;
 }
 
-module.exports = { family, health, listen, lastDays, PLAY_NAME };
+module.exports = { family, stats, health, listen, lastDays, PLAY_NAME };

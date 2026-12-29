@@ -1,7 +1,7 @@
 // 管理后台自测（2026-12-29，约 3 秒，在 check.sh 里）：登录、锁、绑定、没登录什么都拿不到、数字算得对、孩子写的字不外传、Wiki 要登录
 // node scripts/test-admin.mjs    看画面用 node scripts/admin-shots.mjs
-import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
-import { startLab, need, code, PW, SECRET_WORDS, ROOT } from './admin-lab.mjs';
+import fs from 'node:fs'; import os from 'node:os'; import http from 'node:http'; import path from 'node:path';
+import { startLab, fakeState, fakeUse, need, code, PW, SECRET_WORDS, ROOT } from './admin-lab.mjs';
 const makeAuth = need('../admin/auth.js'); const D = need('../admin-data.js');
 let bad = 0; const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) bad++; };
 
@@ -23,6 +23,33 @@ ok(makeAuth.totp(std, 1) === '287082' && makeAuth.totp(std, Math.floor(111111110
   ok(list.length > 5 && list.every(([, k, n]) => D.PLAY_NAME[k] === n), `大厅游戏的名字和游戏里一样（${list.length} 个）`);
 }
 
+// ---------- 2.5 使用统计、结论、值班 ----------
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ggu-')); const now = Date.now(); const U = need('../use-store.js')(dir); const day = new Date(now).toISOString().slice(0, 10);
+  const b = { id: 'batch001', pf: 'mini', v: '3.1.0', days: { [day]: { k1: { p: { 'home/': [2, 40], '<b>坏名字': [1, 1], __proto__x: [1, 1] }, g: { dig: [3, 90, 2], evo: ['x', -5, 1e9] } } }, '2020-01-01': { k1: { p: { 'home/': [9, 9] }, g: {} } }, 乱写: {} }, err: [{ m: '坏了', s: 'a.js:1:2', n: 2 }, null, 5] };
+  ok(await U.add(b) && await U.add(b) && U.get().days[day].k1.g.dig.join() === '3,90,2', '同一批传两遍只算一次'); const k1 = U.get().days[day].k1;
+  ok(Object.keys(k1.p).join() === 'home/' && k1.g.evo.join() === '0,0,2000' && Object.keys(U.get().days).length === 1, '名字不对、数字离谱、日期太早的不收');
+  for (const x of [null, [], {}, { id: 'x' }, { id: '../../etc' }]) if (await U.add(x)) ok(false, '不对的一批也收了'); ok(await U.add({ id: 'batch002', days: JSON.parse(`{"${day}":{"__proto__":{"p":{"a":[1,1]}},"k2":5}}`) }) && ({}).p === undefined, '塞坏东西不会出错');
+  const U2 = need('../use-store.js')(dir); ok(U2.get().err['坏了|a.js:1:2'].n === 2 && U2.get().err['坏了|a.js:1:2'].from === '小程序 3.1.0', '存到硬盘上了，重新打开还在'); fs.writeFileSync(path.join(dir, 'use.json'), '{坏'); ok(Object.keys(need('../use-store.js')(dir).get().days).length === 0 && fs.existsSync(path.join(dir, 'use.json.bad')), '统计文件坏了：留一份，重新开始，不影响启动');
+  const { weekly, isNet } = need('../admin/insight.js'); const s = D.stats(fakeState(new Date(now)), fakeUse(now), D.lastDays(day, 1)[0]); const tips = weekly(s).map((t) => t.text).join('\n');
+  ok(s.names['mini:plane'] === '花园飞行队' && s.units.u0 === '数学：第 1 单元' && !JSON.stringify(s).includes(SECRET_WORDS), '统计里有小游戏和单元的名字，没有孩子写的字'); ok(/青青世界打开了 21 次，14 次不到 30 秒就走了/.test(tips) && /地下城/.test(tips), `结论说得出哪个游戏留不住人、哪个没人玩`); ok(weekly({ days: [], names: {}, units: {}, errors: [] })[0].text.includes('没有人用') && isNet({ m: 'Failed to fetch' }) && !isNet({ m: 'x is not a function' }), '没数据也说得通；没网的错分得开');
+  // 值班：用假的钟和假的游戏服务器
+  let t = Date.parse('2026-12-29T10:00:00Z'); let h = null; let page = true; let errs = []; const sent = []; const H = (o = {}) => ({ startedAt: t - 864e5 * 2, sync: { at: t, ok: 5, fail: 0 }, lastEvent: t, backupAt: t - 36e5, disk: { used: 0.4, free: 1 }, mem: { used: 0.5 }, ...o });
+  const W = need('../admin/watch.js')({ dir, url: 'https://x', clock: () => t, cert: async () => 40, sites: ['x'], ping: async () => page, mail: { ready: () => true, send: async (a, c) => { sent.push(`${a}\n${c}`); return true; } }, game: async (u) => (h && (u === '/stats' ? s : { health: h, errors: errs })) });
+  const go = async (n = 1) => { for (let i = 0; i < n; i++) { await W.tick(); t += 60e3; } };
+  await go(5); ok(!sent.length, '还是没有这个功能的旧版本：不当成停了'); h = H(); await go(3); ok(!sent.length, '都好的时候不发邮件'); h = null; page = false; await go(2); ok(!sent.length, '重启一两分钟不吵'); await go(3); ok(sent.length === 1 && /没有回应/.test(sent[0]), '停了 3 分钟：发一封，只发一封'); page = true; h = H(); await go(); ok(sent.length === 2 && /好了/.test(sent[1]), '好了也发一封');
+  h = H({ disk: { used: 0.9, free: 1 }, backupAt: t - 3 * 864e5 }); await go(3); ok(sent.length === 3 && /硬盘/.test(sent[2]) && /备份/.test(sent[2]), '硬盘快满、没写备份：合成一封'); h = H(); await go(); const c0 = sent.length; errs = [{ id: 'a', m: 'x is not a function', first: t, last: t, at: 'dig', from: '网页 3' }, { id: 'n', m: 'Failed to fetch', first: t, last: t }]; await go(3); ok(sent.length === c0 + 1 && /1 个新的程序错误/.test(sent[c0]), '新的程序错误发一封，没网的不发');
+  t = Date.parse('2027-01-04T00:30:00Z'); h = H(); await go(3); ok(sent.filter((x) => /这一周/.test(x)).length === 1, '周一早上 8 点以后发一次小结'); await W.lock('某个地址'); ok(/输错/.test(sent.at(-1)), '后台有人连着输错密码：发一封'); fs.rmSync(dir, { recursive: true });
+}
+
+// ---------- 2.6 发邮件（假的邮件服务器） ----------
+{
+  const { fakeSmtp } = await import('./admin-lab.mjs'); const F = await fakeSmtp('goodpassgoodpass'); process.env.SMTP_TEST_PORT = String(F.port); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ggm-')); const M = need('../admin/mail.js')(dir);
+  ok(await M.send('x', 'y') === false && /不对/.test(await M.set({ to: 'me@qq.com', pass: 'wrongwrongwrong1' })) && !M.ready() && /支持/.test(await M.set({ to: 'me@nowhere.org', pass: 'goodpassgoodpass' })) && /地址/.test(await M.set({ to: 'a@qq.com>\r\nDATA', pass: 'goodpassgoodpass' })), '没设、授权码不对、地址不对：说得清楚，不会存下来');
+  ok(await M.set({ to: 'me@qq.com', pass: 'good pass good pass' }) === '' && F.mails.length === 1 && M.info().tail === 'pass' && !JSON.stringify(M.info()).includes('goodpass') && (fs.statSync(path.join(dir, 'mail.json')).mode & 0o77) === 0, '设好了马上发一封试试；页面只看得到后 4 位');
+  const long = '很长的一行字'.repeat(60); ok(await M.send('停了', long) && F.text(F.mails[1]) === long && /^To: <me@qq.com>$/m.test(F.mails[1].replaceAll('\r', '')), '信收得到，中文、长句都没坏'); F.stop(); ok(await M.send('x', 'y') === false, '邮件服务器连不上：不会把后台带倒'); fs.rmSync(dir, { recursive: true });
+}
+
 // ---------- 3. 锁、过期、备用码（用假的钟） ----------
 const L = await startLab();
 try {
@@ -40,7 +67,7 @@ try {
 
   // ---------- 4. 真的起起来，从网址走一遍 ----------
   const call = (p, { body, cookie, headers = {}, method } = {}) => new Promise((res) => { const u = new URL(L.url); const r = http.request({ host: u.hostname, port: u.port, path: p, method: method || (body ? 'POST' : 'GET'), headers: { ...(body ? { 'X-Admin': '1', 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}), ...headers } }, (m) => { let s = ''; m.on('data', (x) => { s += x; }); m.on('end', () => { let j = {}; try { j = JSON.parse(s); } catch { /* 不是 JSON */ } res({ status: m.statusCode, h: m.headers, s, j }); }); }); r.on('error', () => res({ status: 0, h: {}, s: '', j: {} })); r.end(body ? JSON.stringify(body) : undefined); });
-  const shut = await Promise.all(['/api/overview', '/api/audit', '/api/account', '/wiki/', '/wiki/index.html', '/wiki/audio/a.mp3'].map((p) => call(p))); ok(shut.every((r) => r.status === 401), `没登录：数据、记录、Wiki 全拿不到（${shut.map((r) => r.status)}）`);
+  const shut = await Promise.all(['/api/overview', '/api/stats', '/api/watch', '/api/audit', '/api/account', '/wiki/', '/wiki/index.html', '/wiki/audio/a.mp3'].map((p) => call(p))); ok(shut.every((r) => r.status === 401), `没登录：数据、记录、Wiki 全拿不到（${shut.map((r) => r.status)}）`);
   ok((await call('/wiki/', { headers: { Accept: 'text/html' } })).h.location === '/#wiki', '没登录打开 Wiki：送去登录页');
   const link = L.bind(); const token = link.split('#bind=')[1]; ok(link.startsWith(L.url) && token?.length > 20, '--bind 打印出绑定链接');
   const s = (await call('/api/bind/start', { body: { token } })).j; ok(s.qr?.startsWith('<svg') && s.secret?.length === 32, '绑定页拿到二维码');
@@ -52,6 +79,10 @@ try {
   const rg = await call('/wiki/audio/a.mp3', { cookie, headers: { Range: 'bytes=2-4' } }); ok(rg.status === 206 && rg.s === '234' && rg.h['content-range'] === 'bytes 2-4/10' && (await call('/wiki/audio/a.mp3', { cookie, headers: { Range: 'bytes=99-' } })).status === 416, '声音能一段一段拿（苹果设备要）');
   const out = await Promise.all(['/wiki/../admin/auth.json', '/wiki/%2e%2e/admin/auth.json', '/..%2fserver.js', '/wiki/.hide', '/wiki/%00', '/%'].map((p) => call(p, { cookie }))); ok(out.every((r) => r.status >= 400), `拿不到文件夹外面的东西（${out.map((r) => r.status)}）`);
   ok((await fetch(`${L.game}/overview`)).status === 401 && (await fetch(`${L.game}/api/overview`, { headers: { 'X-Family-Key': 'lab-key' } })).status === 404, '从游戏的网址问不到后台的数据');
+  const st = await call('/api/stats', { cookie }); const wa = await call('/api/watch', { cookie }); ok(st.j.ok && st.j.tips.length && st.j.names.dig === '青青世界' && wa.j.errors.length === 2 && wa.j.errors.some((e) => e.net) && wa.j.mail === null && !(st.s + wa.s).includes(SECRET_WORDS), '使用统计、监控拿得到，里面没有孩子写的字');
+  const use = (b, key = 'lab-key') => fetch(`${L.game}/api/use`, { method: 'POST', headers: { 'X-Family-Key': key }, body: JSON.stringify(b) }).then((r) => r.status); ok(await use({ id: 'fromgame1', days: {}, err: [{ m: '新的错', n: 1 }] }) === 200 && await use({ id: 'fromgame2' }, 'nope') === 401 && await use({}) === 400, '游戏传来的统计收得到，没有家庭密钥的不收');
+  await call('/api/error-done', { cookie, body: { id: 'a' } }); ok((await call('/api/watch', { cookie })).j.errors.map((e) => e.id).includes('新的错|') && !(await call('/api/watch', { cookie })).j.errors.some((e) => e.id === 'a'), '点了「处理好了」就不再列');
+  const setMail = async (pass, c) => (await call('/api/mail', { cookie, body: { to: 'me@qq.com', pass, code: c } })).j; ok(/6 位/.test((await setMail('goodpassgoodpass', '000000')).error) && (await call('/api/watch', { cookie })).j.mail === null, '改邮箱要再输 6 位数字');
   L.procs.game.kill('SIGKILL'); await new Promise((r) => L.procs.game.on('exit', r)); const dn = await call('/api/overview', { cookie }); ok(dn.status === 200 && dn.j.why === 'down', '游戏服务器停了：后台照样开着，说得清楚'); await L.startGame(); ok((await call('/api/overview', { cookie })).j.ok, '游戏服务器又起来：自己接上（上次留下的通道不碍事）');
   const log = (await call('/api/audit', { cookie })).j.list; ok(log[0].act === '登录' && log.some((x) => x.act === '绑定了管理员'), '操作记录写上了');
   await call('/api/logout-all', { cookie, body: {} }); ok((await call('/api/overview', { cookie })).status === 401, '全部设备退出以后，旧的通行证没用了');

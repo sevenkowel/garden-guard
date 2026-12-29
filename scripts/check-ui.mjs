@@ -599,8 +599,12 @@ const t0 = Date.now();
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const bad = only.filter((k) => !PAGES[k]);
 if (bad.length) { console.log(`✗ 没有这一页：${bad.join('、')}。能查的：${Object.keys(PAGES).join(' ')}`); process.exit(1); }
+// PART=2/3：只查三份里的第二份（12-29，GitHub 上一台机器全查要 14 分钟，拆成三台同时跑）。每种看法里轮着分，三份加起来正好是全部；LIST=1 只数每份几页
+const [pi, pn] = (process.env.PART || '1/1').split('/').map(Number); if (!(pi >= 1 && pi <= pn)) { console.log('✗ PART 要写成 2/3 这样'); process.exit(1); }
+const mine = VIEWS.map((v, vi) => v.pages.filter((k) => !only.length || only.includes(k)).filter((_, j) => (j + vi) % pn === pi - 1));
+if (process.env.LIST) { mine.forEach((l, i) => l.forEach((k) => console.log(`${VIEWS[i].key}/${k}`))); process.exit(0); }
 const jobs = [];
-for (const v of VIEWS) { const list = v.pages.filter((k) => !only.length || only.includes(k)); for (let i = 0; i < v.split; i++) { const part = list.filter((_, j) => j % v.split === i); if (part.length) jobs.push(run(v, part)); } }
+for (const [vi, v] of VIEWS.entries()) { const list = mine[vi]; for (let i = 0; i < v.split; i++) { const part = list.filter((_, j) => j % v.split === i); if (part.length) jobs.push(run(v, part)); } }
 await Promise.all(jobs);
 
 // ---------- 结果 ----------

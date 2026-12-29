@@ -7,7 +7,7 @@ After=network.target
 Type=simple
 User=gardenadmin
 Group=gardenadmin
-Environment=HOST=127.0.0.1 PORT=8795 ADMIN_DATA=/var/lib/garden-admin GAME_SOCK=/run/garden-guard/admin.sock WIKI_DIR=/opt/garden-wiki ADMIN_URL=https://admin.mylearing.site
+Environment=HOST=127.0.0.1 PORT=8795 ADMIN_DATA=/var/lib/garden-admin GAME_SOCK=/run/garden-guard/admin.sock GAME_URL=http://127.0.0.1:8787 WIKI_DIR=/opt/garden-wiki ADMIN_URL=https://admin.mylearing.site
 WorkingDirectory=/opt/garden-admin
 ExecStart=/usr/local/bin/node /opt/garden-admin/server.js
 Restart=always

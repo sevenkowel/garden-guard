@@ -1,19 +1,21 @@
 // 小园丁管理后台（2026-12-29）。单独一个程序、单独一个网址，坏了不影响孩子玩。零依赖：node admin/server.js
 //   node admin/server.js --bind    打印一个 10 分钟有效的绑定链接（第一次用、手机丢了、忘了密码）。平时用 ./deploy/admin.sh bind
 // 环境变量：PORT（默认 8795；服务器上 8787 是游戏、8790 是另一个游戏，别用）、HOST（默认 127.0.0.1）、ADMIN_DATA（密码、操作记录放哪）、GAME_SOCK（游戏服务器的本机通道，见 admin-data.js）、
+//   GAME_URL（游戏的本机网址，值班时看它还开着没有）、
 //   WIKI_DIR（Wiki 放哪，见 deploy/wiki.sh）、ADMIN_URL（后台的网址，打印绑定链接用）
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const makeAuth = require('./auth.js');
 const qr = require('./qr.js');
+const { weekly, isNet } = require('./insight.js');
 
 const PORT = Number(process.env.PORT) || 8795; const HOST = process.env.HOST || '127.0.0.1';
 const DATA = path.resolve(process.env.ADMIN_DATA || path.join(__dirname, '..', 'data', 'admin'));
 const URL0 = (process.env.ADMIN_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const GAME = process.env.GAME_SOCK || ''; const WIKI = process.env.WIKI_DIR ? path.resolve(process.env.WIKI_DIR) : '';
 const PUB = path.join(__dirname, 'public'); const LOG = path.join(DATA, 'audit.jsonl');
-const auth = makeAuth(DATA);
+const auth = makeAuth(DATA); const mail = require('./mail.js')(DATA);
 
 if (process.argv.includes('--bind')) {
   console.log(`${URL0}/#bind=${auth.makeBind()}`); // 放在 # 后面：不会被发到服务器，也不会留在访问记录里
@@ -51,6 +53,9 @@ function game(url) {
     r.on('timeout', () => r.destroy()); r.on('error', () => ok(null)); r.end();
   });
 }
+
+const ping = async () => { try { return !!process.env.GAME_URL && (await fetch(`${process.env.GAME_URL}/api/ping`, { signal: AbortSignal.timeout(5000) })).ok; } catch { return false; } };
+const watch = require('./watch.js')({ dir: DATA, game, mail, ping, url: URL0, sites: URL0.startsWith('https:') ? [new URL(URL0).host, new URL(URL0).host.replace(/^admin\./, '')] : [] });
 
 function file(req, res, root, rel, extra) {
   let f; try { f = path.normalize(path.join(root, decodeURIComponent(rel))); } catch { return json(res, 400, { ok: false }); }
@@ -95,13 +100,21 @@ async function handle(req, res) {
     }
     if (on('POST', '/api/login')) {
       const r = await auth.login(b, ua, ip);
-      if (r.status !== 200) { if (r.status === 401 || r.lockedNow) audit(req, '登录没成', r.lockedNow ? '连错 5 次，这个地址锁 15 分钟' : ''); return json(res, r.status, { ok: false }); }
+      if (r.status !== 200) { if (r.status === 401 || r.lockedNow) audit(req, '登录没成', r.lockedNow ? '连错 5 次，这个地址锁 15 分钟' : ''); if (r.lockedNow) watch.lock(ip).catch(() => {}); return json(res, r.status, { ok: false }); }
       audit(req, '登录', r.backup ? `用了一个备用码，还剩 ${r.left} 个` : ''); return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, r.token, r.age) });
     }
     if (!me) return json(res, 401, { ok: false });
     if (on('POST', '/api/logout')) { auth.logout(me.id); audit(req, '退出'); return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, '', 0) }); }
     if (on('POST', '/api/logout-all')) { auth.logoutAll(); audit(req, '全部设备退出'); return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, '', 0) }); }
     if (on('GET', '/api/overview')) { const d = await game('/overview'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
+    if (on('GET', '/api/stats')) { const d = await game('/stats'); return json(res, 200, d ? { ...d, errors: undefined, tips: weekly(d) } : { ok: false, why: GAME ? 'down' : 'off' }); }
+    if (on('GET', '/api/watch')) { const d = await game('/health'); const { done, ...w } = watch.state(); return json(res, 200, { ok: true, why: GAME ? 'down' : 'off', names: d?.names || {}, health: d?.health || null, errors: (d?.errors || []).filter((e) => !(done[e.id] >= e.last)).map((e) => ({ ...e, net: isNet(e) })), ...w, mail: mail.info() }); }
+    if (on('POST', '/api/error-done')) { watch.done(String(b.id || '').slice(0, 300)); return json(res, 200, { ok: true }); }
+    if (on('POST', '/api/mail')) { // 能改收件邮箱，就能把提醒引到别处：再要一次 6 位数字
+      const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' });
+      if (b.off) { mail.off(); audit(req, '关掉了邮件提醒'); return json(res, 200, { ok: true }); }
+      const error = await mail.set(b); if (!error) audit(req, '改了邮件提醒'); return json(res, 200, { ok: !error, error });
+    }
     if (on('POST', '/api/look')) { audit(req, '看了家庭数据', String(b.name || '').slice(0, 20)); return json(res, 200, { ok: true }); }
     if (on('GET', '/api/audit')) return json(res, 200, { ok: true, list: auditList() });
     if (on('GET', '/api/account')) return json(res, 200, { ok: true, devices: auth.devices(me.id), codes: auth.codesLeft() });
@@ -126,3 +139,4 @@ async function handle(req, res) {
 http.createServer((req, res) => {
   handle(req, res).catch((e) => { if (!e.busy) console.error('请求出错：', e); if (!res.headersSent) json(res, e.busy ? 503 : 500, { ok: false }); else res.destroy(); });
 }).listen(PORT, HOST, () => console.log(`小园丁后台已启动：${URL0}${auth.ready() ? '' : '（还没绑定管理员：node admin/server.js --bind）'}`));
+if (GAME) watch.start(Number(process.env.WATCH_MS) || undefined);
