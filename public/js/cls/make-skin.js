@@ -23,7 +23,7 @@ export function skinPages(U) {
       page({ ...base, body: `${hd('做好了它就能穿上', '给谁做一件？')}<div class="mk-pl">${Object.keys(U.plants).map((k) => `<button class="${k === w.plant ? 'on' : ''}" data-k="pl" data-v="${k}" aria-label="${esc(U.plants[k])}">${plantSvg(k, 58, false, null)}</button>`).join('')}</div>`, foot: nb, on: { ...next, pl: (v) => { w.plant = v; qa('.mk-pl button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); } } }); return;
     }
     if (i === 1) {
-      const see = () => { q('.mk-big').innerHTML = skinPic(w, 168); }; const pick = (k, v) => { w[k] = v; sfx.tap(); qa(`[data-k="${k}"]`).forEach((b) => b.classList.toggle('on', b.dataset.v === v)); see(); };
+      const see = () => { q('.mk-big').innerHTML = skinPic(w, window.innerHeight < 720 ? 108 : 168); }; const pick = (k, v) => { w[k] = v; sfx.tap(); qa(`[data-k="${k}"]`).forEach((b) => b.classList.toggle('on', b.dataset.v === v)); see(); };
       page({ ...base, body: `<div class="mk-big"></div><h3 class="mk-h">换个颜色</h3><div class="mk-ts">${Object.keys(TINTS).map((k) => `<button class="${k === w.tint ? 'on' : ''}" data-k="tint" data-v="${k}" aria-label="${TINTS[k][0]}">${skinPic({ plant: w.plant, tint: k, glow: '', parts: [] }, 52)}</button>`).join('')}</div>
         <h3 class="mk-h">身后的特效</h3><div class="mk-ts g">${[['', '没有'], ...Object.entries(GLOWS).map(([k, v]) => [k, v[0], v[1]])].map(([k, n, u]) => `<button class="${k === w.glow ? 'on' : ''}" data-k="glow" data-v="${k}">${u ? `<img src="${u}" width="40" height="40" alt="" draggable="false">` : ''}<small>${n}</small></button>`).join('')}</div>`, foot: nb, on: { ...next, tint: (v) => pick('tint', v), glow: (v) => pick('glow', v) } }); see(); return;
     }

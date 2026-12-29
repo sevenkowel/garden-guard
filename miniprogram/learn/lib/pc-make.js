@@ -25,7 +25,7 @@ function full(x, w) {
 const WHY = ['有一道题的答案再算一遍', '有的话改得友好一点', '再检查一下错别字'];
 ACT['mk-see'] = (b) => {
   const x = S.makes().get(b.dataset.id); if (!x) return; const v = x.v;
-  form(`${nameOf(x.kid)}做的「${title(x)}」`, `${full(x, x.w)}${note('同意以后，家里别的孩子就能${use(x)}。只在自己家里看得到。')}`, { ok: '可以分享', cancel: '先不分享', onOk: () => { say(x, { op: 'ok', v }); sfx.win(); toast(`家里人能${use(x)}了`); H.draw(); }, onNo: () => why(x, v) }); // v：同意的是看到的这一版，看的时候孩子又改了的不算
+  form(`${nameOf(x.kid)}做的「${title(x)}」`, `${full(x, x.w)}${note(`同意以后，家里别的孩子就能${use(x)}。只在自己家里看得到。`)}`, { ok: '可以分享', cancel: '先不分享', onOk: () => { say(x, { op: 'ok', v }); sfx.win(); toast(`家里人能${use(x)}了`); H.draw(); }, onNo: () => why(x, v) }); // v：同意的是看到的这一版，看的时候孩子又改了的不算
 };
 function why(x, v) {
   const f = form('想让孩子改哪里？', `<div class="pa-quick">${WHY.map((t) => `<button data-q="${t}">${t}</button>`).join('')}</div><textarea class="pa-ta" maxlength="40" rows="2" placeholder="写一句，${ta(x.kid)}会看到" aria-label="想让孩子改哪里"></textarea>`, { ok: '告诉孩子', cancel: '以后再说', onOk: (el) => { say(x, { op: 'no', v, why: el.querySelector('.pa-ta').value.trim().slice(0, 40) }); toast('孩子会在「我的创作」里看到'); H.draw(); } });
