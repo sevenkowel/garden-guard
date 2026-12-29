@@ -12,6 +12,6 @@ RSYNC_PATH="sudo rsync"
 DEST="$(cd "$(dirname "$0")/.." && pwd)/cloud-backups"
 mkdir -p "$DEST"
 echo "$(date '+%F %T') 开始拉取备份"
-rsync -az --rsync-path="$RSYNC_PATH" "$TARGET:/var/lib/garden-guard/" "$DEST/latest/"
+rsync -az --exclude /ai-keys.json --rsync-path="$RSYNC_PATH" "$TARGET:/var/lib/garden-guard/" "$DEST/latest/"
 rsync -az --rsync-path="$RSYNC_PATH" "$TARGET:/var/backups/garden-guard/" "$DEST/archives/" 2>/dev/null || true
 echo "✅ 备份已保存到：$DEST"

@@ -164,10 +164,10 @@
   · 池塘、流星石两张图由 `python3 scripts/raid-spot-art.py` 用现成图改出来。
   · 改了地图、怪、空地规则跑两样：`node scripts/sim-raid.mjs [局数]`（假人自动打几百局，看撤离率、有没有走不到的地方，约 1 分钟；`--js 旧代码的 public/js` 可以和旧的比）、`node scripts/mini-test/bg-spots.mjs`（每种都玩一遍，约 10 秒，截图 `out/bg-spot-*.jpg`）。
 - **题目不打断正在玩的游戏**（2026-12-23 用户定）：题只放在出发前，或者孩子自己走进去 / 点开的地方；开打前也不弹说明框。
-- 小园丁 Wiki（2026-12-26 从素材库 wiki 扩成完整说明书）：使用说明、每个功能、31 个小游戏、素材玩法、规范、全部素材。外网看 `https://mylearing.site/wiki/`（不用登录），本机看 `public/_mock/wiki/index.html`（双击就能开）。
+- 小园丁 Wiki（2026-12-26 从素材库 wiki 扩成完整说明书）：使用说明、每个功能、31 个小游戏、素材玩法、规范、全部素材。外网看 `https://admin.mylearing.site/wiki/`（12-29 起搬进管理后台，**要登录**），本机看 `public/_mock/wiki/index.html`（双击就能开）。
   · 文章在 `docs/wiki/*.md`，一个小游戏一篇 `docs/wiki/games/<key>.md`，格式和规矩见 `docs/wiki/写法.md`。数字、名单、Boss、装备、限定植物、音乐尽量由 `scripts/wiki-docs.mjs` 从代码里现读，不手抄。**加了新功能、新小游戏、改了规则，要顺手改对应的一篇。**
-  · 重新生成 `node scripts/wiki.mjs`（约 3 秒，最后一行「文章里要改的」会报没写的游戏、少的截图）→ 整站检查 `node scripts/test-wiki.mjs`（约 15 秒：坏链接、少图、手机上超出屏幕）→ 发布 `./deploy/wiki.sh ubuntu@服务器`（约 30 秒，只传变了的；改了网址设置才加 `--setup`）。
-  · 发布的是单独的 `/opt/garden-wiki`，和游戏互不影响。**谁有网址谁能看**：`scripts/wiki-site.mjs` 发布前会查服务器地址、密钥、邮箱、手机号、孩子名字，查到就不发；截图只用自测的假名字画面，开发者工具截的（`out/land/`、`out/bank/`）不能用。
+  · 重新生成 `node scripts/wiki.mjs`（约 3 秒，最后一行「文章里要改的」会报没写的游戏、少的截图）→ 整站检查 `node scripts/test-wiki.mjs`（约 15 秒：坏链接、少图、手机上超出屏幕）→ 发布 `./deploy/wiki.sh ubuntu@服务器`（约 30 秒，只传变了的）。
+  · 发布的是单独的 `/opt/garden-wiki`，和游戏互不影响。虽然要登录才能看，文章原稿还在公开仓库里：`scripts/wiki-site.mjs` 发布前会查服务器地址、密钥、邮箱、手机号、孩子名字，查到就不发；截图只用自测的假名字画面，开发者工具截的（`out/land/`、`out/bank/`）不能用。
   · 截图：`node scripts/check-ui.mjs --shots [页名]` 重拍，文章里写 `shot:页名`；家长中心的六张要点名才拍（`pctoday pccards pczombie pcweek pctasks pcsettings`）。
   · 动效 `node scripts/wiki-clips.mjs [atk|ult] [植物…]`（全部约 4 分钟，平常只录改过的），成品卡片 `node scripts/wiki-cards.mjs [哪几类]`（约 30 秒，加新卡在 `JOBS` 里加一段）。
   · **大厅的每个游戏单独一个菜单**（2026-12-28 用户定：不进游戏就能看完，哪里要改直接标）：每个都有「全部内容」一页（`#/gm/<游戏>`，新地下城是 `#/dn-all`），把真实画面、人物、怪、特效、场景、界面、声音接在一起，再分成几页。内容在 `scripts/wiki-games.mjs`，加新的大厅游戏在里面加一段；小游戏的动图自动放进它自己那页。
@@ -305,6 +305,7 @@
   · 自测 `node scripts/mini-test/bg-man.mjs [boy|girl] [剑数盾数]`（约 20 秒：每个动作都出现过、没有乱跳，截图 `out/man/`）；单看一个动作：开着 8787 跑 `node public/_mock/主角动作/man-shot.mjs "act=run,fin&look=girl&wear=set_frost" 输出.jpg`。
 - 2026-12-26 青青世界（`public/js/dig/`，真 3D，小程序单独的分包 `dig`：共用的规则同步到 `miniprogram/dig/lib/`，界面网页版是 `web.js`、小程序是 `miniprogram/dig/game/`，**改界面两边都要改**）：
   · 镜头（用户要的）：右边一竖条三个按钮 拉近 / 拉远 / 锁住，两指捏、电脑滚轮和 `+ - L` 也行。`view.js` 的 `zoomTo`（`NEAR`～`FAR`）、`lockView`，跟着存档走。左下角是摇杆，第二根手指落在那里不算捏。
+  · 墙挡住镜头（12-28 用户定，照《我的世界》《迷你世界》）：**走路时方块永远实心，不许化掉、挖洞、变透明**（化掉的做法改过两次都被否了），镜头自己靠过来：`view.js` 的 `look` 里先抬高、再靠近，太近就不画小园丁；挡不挡得住由 `play.js` 的 `clearTo` 算，只认看得见的方块，空气墙不算。只有坐车、弹飞、小花圃里还是老办法。改了镜头跑 `node scripts/mini-test/dig-cam.mjs [--shots]`（约 15 秒，24 座地标各转一圈）。
   · 地图（用户嫌翻页、点「更多」才看得到海洋）：左边竖着五片——星际月球、天上、地上（大地 + 冰雪国）、海洋、地下，右边整页是那一片。分法在 `quest.js` 的 `WORLDS`，加新世界加一行，别再翻页。
   · 自测 `node scripts/mini-test/dig-view.mjs [--shots]`（约 12 秒，四种屏幕，假手指真的捏）、`dig-marks.mjs`（24 座地标真的走到，要先跑 `public/_mock/方块花园3D/build.py`）、`bg-dig.mjs`；小程序真实排版 `node scripts/mini-test/digmini.js`（先开 8788；画布会盖住截图，脚本截按钮和地图时把它挪开）。页面里的方法别起名叫 `view`，和小程序自带的撞名。
 - 2026-12-26 小游戏第二辑（方案 `docs/design/2026-12-26-小游戏第二辑方案.md`，8 个全部做完）：花园摩托 `moto`、极速赛车 `race`、登山越野车 `hill`、冰火兄弟 `duo`、挖洞淘金 `dig`、接水管 `pipe`、一路往上跳 `jump`、盖高楼 `high`
@@ -386,6 +387,41 @@
   · 图：任务单 40 的 51 张（`art-inbox/2026-12-26-gameplants/`）12-26 全部接入，`python3 -W ignore scripts/ship-gameplants.py [名字…]`（全部约 30 秒）切；眼白、白头巾记在脚本的 `KEEP`，小空隙记在 `DIG`，透明的、自己很暗的大招图记在 `GLOW`、`DARK`。再加新株：切完把名字写进 `art.js` 的 `GP_IMG` / `GP_AWK`，脸的位置写进 `arena-ult.js` 的 `AW2_FACE`
 - 2026-12-25 派遣页：派出去的植物在场景里干活（`learn/expedition.js` 的 `WORK`：每个地方三个站位、拿什么工具、敲在哪儿、东西飞进哪儿，都是场景图上的百分比）；加新地方要在这里配一份。植物图都朝左，往右干活的翻过来；一下 1.8 秒，几样动画时长要一致才对得上。
   每 30 秒只改倒计时，不整页重画（动画会断）。自测 `node scripts/mini-test/bg-exped.mjs`（约 8 秒）。
+- 2026-12-29 拍题讲解（同一份方案的第 3 步）：课堂大厅「拍一道不会的题」，只做数学。页面 `cls/ask.js`，服务器 `ask-ai.js`（`/api/ask/state|photo|teach|job`）+ `ask-recipe.js`（查 AI 写的配方）。
+  · AI 只写「配方」（每一步问什么、答案、提示、用哪种图），**程序逐条查**：算式自己再算一遍、提示和图里不许露答案、线段图各段要是题里的数，再不看答案另算两遍；有一样不对就说「这道我拿不准」，不硬讲。放宽检查之前先想清楚，讲错比不讲坏得多。
+  · 照片只在内存里，只发题目和年级，不发名字；讲过的同一道存 `ask-book.json`，再拍不花钱、不算次数。每个孩子每天 `askMax`（默认 10），`askOn` 开关，都能单独调。不给阳光（免得为了阳光乱拍）；卡住过的放一道同类题进错题本，记成 `ask` 事件。
+  · 加一种图：`ask-recipe.js` 的检查 + `cls/ask.js` 的 `picHtml` + `ask-ai.js` 的提示词，三处一起。小程序里照片要先 `arrayBuffer()` 再发，直接发 Blob 发不出去。
+  · 自测 `node scripts/test-ask.mjs`（1 秒，在 `check.sh` 里，不花钱）、`node scripts/mini-test/bg-ask.mjs`（约 5 秒，假照片假 AI 从头点到尾）；真的试样 `node scripts/ask-trial.mjs --go`（10 道约 3 毛钱，**先问用户**）；截图 `check-ui.mjs --shots askhome askok askedit askbar askpad askrect askclock askshow askend askagain pcasks`。
+- 2026-12-29 我的创作（同一份方案的第 5 步第 1 次）：游戏大厅「我的创作」，做卡牌、出课、三对三对战。**作品是配方不是代码**，家长看过全文同意了才给家里人；不发阳光、不进排行榜，自创卡只在创作对战里用。
+  · 状态全从 `mk` 事件推（`public/js/make-log.mjs`，服务器后台也用它）：别人只看得到同意过的那一版，改了要再看一次。规则 `cls/mk-rule.js`（只算数：点数 `POWER`、绝招 `MOVES`、课的长度 `LIM`、给 AI 的话 `prompt`、粘回来的查 `check`），页面 `cls/make.js`（首页、做卡、选队、请 AI）、`make-lesson.js`（出课、上课），对战 `mk-duel.js`（规则）+ `mk-view.js`（画面，外壳是小游戏的 `kit.js`，由 `app.js` 引了传进去），家长那边 `learn/pc-make.js`。答题的几种框和拍题共用 `cls/ans.js`。
+  · 作品里的字都是孩子或 AI 写的：显示一律先转义；给 AI 的话里不带孩子名字；后台只给数，**不给作品名字和内容**。
+  · 只有对战算游戏时间，所以页面的类名故意不带 `nq`（带了会被当成答题，不计时）。
+  · 第 2 次（12-29）：**皮肤** `cls/make-skin.js`，配件、特效、颜色和怎么叠都在主包 `made.js`（纯数据），`art.js` 照着画：页面、画布同一份位置，换颜色在画布上是一像素一像素算的（`tintImg`，小程序画布没有 `filter`）。编号 `mk` 开头的皮肤就是自己做的，`S.wornSkin` / `equipSkin` 都认，没有本事、不加数字；卡牌的 `look` 是抄一份进去，皮肤改了卡不变。
+  · **关卡** `cls/mk-level.js`（只算数：格子 `LG`、底图 `START`、画一格 `paint`、查 `level`、变成游戏的地图 `build`）+ `cls/make-level.js`（画图页）。四个小游戏的 `make(K, lv, opt)` 收 `opt.map()`，每局给一份新的；大王、怪的快慢借 `lvOf` 那一关的。**自己过一次关（`clear` 记录）才能请爸妈看**。加一样格子：`LG` + `build` + 图 `python3 scripts/make-tiles.py`；再接一个游戏还要让它的 `make` 收 `opt.map`。
+  · 加一种作品：`mk-rule.js` 的 `check` / `prompt` + 页面 + 家长中心的全文，三处一起。加绝招：`MOVES` + `mk-duel.js` + 画面，再跑 `node scripts/sim-duel.mjs 1500`（看有没有哪样强得没道理）。
+  · 自测 `test-make.mjs`、`sim-duel.mjs`（约 4 秒，都在 `check.sh` 里）、`node scripts/mini-test/bg-make.mjs`（约 10 秒，做卡、对战、出课、家长同意、换成兄弟全走一遍）、`bg-make2.mjs`（约 10 秒，做皮肤穿上、四个游戏各画一关真的闯过去、兄弟来玩）；截图 `check-ui.mjs --shots makehome makecard1 makeduel makeedit makeai pcmakes mkskin3 mkdraw_box mkset_tank mkplay_mush`；海报 `python3 scripts/make-hall.py`。
+- 2026-12-29 创作密钥和命令行（`make-cli.js`，第 5 步第 2 次后一半）：家长在电脑上让 AI 陪孩子做作品，直接传进来。
+  · 密钥 `mk-…` 在家长中心开（`learn/pc-make.js` 的 `mkkey` 页，接口 `/api/mkkey/`），一个孩子一把，只存指纹（各家文件夹的 `make-key.json`）。它只认 `/api/make/` 下的 `rules` / `list` / `check` / `up`，**别的接口一律进不去；回的东西里不许有孩子名字、打卡、孩子自己做的作品**，加接口要守这条。
+  · 内容照样过 `cls/mk-rule.js`；记录是 `mk` 的 `save` 带 `via: 'cli'`，后面的规矩不变（孩子试玩、家长同意）。孩子在小园丁里改过的（最后一版没有 `via`）不能再盖。
+  · 能用的伙伴、年级是手机报上来的（开密钥、打开那一页时更新），服务器自己算不出来。
+  · 命令行 `make.mjs` 和说明 `SKILL.md` 在 `.agents/skills/garden-make/`（Codex 读这里），`.claude/skills/` 里是指过去的软链接（Claude Code 读那里；本机 git 可能忽略 `.claude`，加新 skill 的链接要 `git add -f`）；格式说明由服务器现给，**不要抄进 SKILL.md**。这个 skill 只产出作品，不改代码。
+  · 服务器自己往存档里加记录一律用 `family-store.js` 的 `append`。自测 `node scripts/test-makecli.mjs`（约 4 秒，在 `check.sh` 里）；页面在 `bg-parent.mjs`，截图 `check-ui.mjs --shots pcmkkey pcmkkeyshow`。
+- 2026-12-29 管理后台（方案和后面几步 `docs/design/2026-12-29-管理后台、拍题讲解和我的创作方案.md`）：`admin/` 是单独一个程序、单独一个网址 `https://admin.mylearing.site`，坏了不影响游戏。零依赖：`server.js` 接口和 Wiki、`auth.js` 登录、`qr.js` 二维码、`public/` 页面。
+  · 数字从游戏服务器的本机通道要（`admin-data.js`，unix socket，环境变量 `ADMIN_SOCK`）。**孩子写的字（悄悄话、坦白、心愿、备注、错题原文）在这里就不往外给**，加新数字也只给次数、时长、对错。后台别直接读写 `state.json`。
+  · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。
+  · 第一次装 `./deploy/admin.sh setup`，以后更新 `./deploy/admin.sh`，关 Wiki 老网址 `./deploy/admin.sh wiki`：都是动线上，要用户说了才跑。
+  · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs`（约 25 秒，`DBG=1` 不拍每一页、只点一遍约 12 秒；编的数据，存到 `mini-test/out/admin/`）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
+  · **AI 请求都走 `ai-hub.js`**（12-29 第 2.5 步）：`hub.chat({ use, messages, name, schema })`，选哪家哪个模型、换备用、记用量、看预算都在里面，新功能别自己去 `fetch`；加用途在 `USES` 加一行。三家：豆包、DeepSeek、腾讯云（TokenHub）。接口网址写死在代码里，不许改成后台能填（进了后台的人能把密钥骗走）。
+    密钥只在后台「供应商」页填，存服务器数据目录的 `ai-keys.json`，不外给、不备份到电脑、不写日志，页面只有后 4 位；设置在 `ai.json`，用量在 `ai-log.json`（只有数字）。老的 `ark-key` 照样认。预算到 80% 发邮件、100% 停 AI。
+    单价会变，在「大模型」页改；代码里的默认价是 12-29 照官网抄的。电脑上跑的配音、配乐由 `scripts/ai-report.mjs` 记在 `.ai-use.jsonl`，`./deploy/admin.sh use` 报上去。页面在 `admin/public/ai.js`。自测 `node scripts/test-ai.mjs`（1 秒，假的三家，不花钱）
+- 2026-12-29 使用统计和监控（后台第二步）：游戏里 `public/js/usage.js` 记「哪一页、哪个游戏开了几次、待了几秒、是不是不到 30 秒就走、报了什么错」，每 5 分钟传 `/api/use`，服务器 `use-store.js` 存进数据目录的 `use.json`（和存档分开，留 90 天）。**只记次数和秒数，不记孩子写的字**；测试模式不记。
+  · 加了新的大厅、分页，不用另外接（跟着 `render` 和 `playtime.js` 走），只要在 `admin/public/app.js` 的 `PAGE` 里写中文名。报错接在 `console.error` 上：抓住了错又想让后台看到，就 `console.error(e)`。
+  · `admin/watch.js` 每分钟查一次（停了、同步失败、没备份、硬盘、内存、证书、新的错），`admin/mail.js` 发邮件，`admin/insight.js` 出每周结论（写死的规则，不用 AI）。收件邮箱和授权码在后台「监控」页填，存在服务器上，**别写进仓库**。整台服务器停了由 `.github/workflows/alive.yml` 看着（每小时一次，GitHub 发邮件）。
+- 2026-12-29 多家庭（后台第四步）：一家一把密钥，在后台「家庭」页开、续、换、停。**我家（第一家）的存档原地不动**，还在数据目录根上，密钥还是环境变量 `FAMILY_KEY`，后台不能换、停、删；别家在 `families/<编号>/`，名单 `families.json` 只存密钥的指纹。这样退回旧版程序我家也照样能用，别为了整齐把它搬进文件夹。
+  · 规则 `families.js`（能用多久：永久或 1 / 3 / 6 / 12 个月，可以续），每家一套存档和备份 `family-store.js`、一套合作对战房间 `coop-rooms.js`。服务器里凡是读写孩子的东西，先用 `whoIs(req)` 认出是哪一家再用 `homeOf(编号)`，**别再写全局的存档变量**。
+  · 到期、停用回 403（`expired` / `off`）：孩子照样能玩，记录留在设备上，续上以后自动补传。设备换成别家的密钥回 409（`other`），问过再换，**两家的记录绝不合并**（`store.js` 的 `otherFam`）。停用满 30 天才能删，删之前压缩一份到 `gone/`。
+  · AI 花的是用户的钱：每家每月上限单独设，新开的默认 0 元（不开）。
+  · 自测 `node scripts/test-family.mjs`（3 秒，在 `check.sh` 里；加 `--old 旧代码文件夹` 多测一遍退回旧版）。后台页面在 `admin/public/fam.js`。
 - 小程序后台自测（不开开发者工具）：`node scripts/mini-test/bg.mjs`、`bg-battle.mjs`，能查什么见那里的 README。
   大招和皮肤：`bg-ults.mjs [植物…]`（54 个大招各放一遍，看伤害、报错，截图在 `out/ults/`，约 45 秒）、`bg-skins.mjs`（82 件皮肤都穿上打几下，约 15 秒）。
 - 自动化测试：`scripts/mini-test/`（`npm install` 一次，`node scripts/mini-test/battle.js`），说明见那里的 README。

@@ -10,7 +10,7 @@
 //   难点中   手指能点到的范围小于 44×44（360 宽的窄屏放宽到 40）
 //   木框套   木框里面又有木框
 //   超出屏幕 右边超出屏幕
-//   要滚动   建档那几屏（.ob-page）一屏放不下；收藏大厅里的东西（.rm-o）被屋子切掉；小节课（.cl-b）一屏放不下
+//   要滚动   建档那几屏（.ob-page）一屏放不下；收藏大厅里的东西（.rm-o）被屋子切掉；小节课（.cl-b）一屏放不下（里面写了 data-long 的本来就是列表、长表单，不算：我的创作首页、出课、出题）
 //   点击跑偏 按钮用 ::after 扩大的点击范围铺到了别处
 //   卡片挤   同一列里上下两张纸卡隔不到 6 像素，看着像粘在一起
 //   没对齐   弹框的叉和标题那一行不在一条线上
@@ -24,12 +24,12 @@
 // 画在画布里的（对战战场、花园行动）量不到，还是要看截图。
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LESSONS, CURIO } from '../public/js/lessons.js';
 import { GUIDES } from '../public/js/learn/guides.js';
+import { freePort, openChrome, up } from './open-chrome.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -245,7 +245,7 @@ for (const id of Object.keys(GUIDES)) (['1b6', '2a7', '3a4'].includes(id) ? PAGE
 Object.assign(PAGES, LES_MORE);
 // 家长中心（12-28 重做）：每一页都查。PCD 造几天的记录（只造一次）；PC(页, 参数, 分段) 打开并走到那一页
 const PCD = `const Z=await import('/js/store.js');const D=await import('/js/data.js');if(!window.__pcd){window.__pcd=1;const me=Z.currentKid();const n=Date.now(),H=36e5;const at=(i,o)=>Z.addEvent({sun:0,label:'自测',ts:n-i*864e5-H,day:Z.dayOf(n-i*864e5-H),...o});
-const T=Z.activeTasks().slice(0,9);for(let i=1;i<6;i++)for(const t of T.slice(0,3+i%3))at(i,{type:'task',key:t.key,cat:t.cat,label:t.label,sun:5});
+at(1,{type:'ask',raw:'小明有 12 颗糖，小红的糖是小明的 3 倍，两人一共有多少颗？',a:'48颗',point:'倍的认识',unit:'',n:3,stuck:['小红有多少颗糖？'],mine:null,won:true});at(0,{type:'ask',raw:'一个长方形菜地长 12 米、宽 8 米，围一圈篱笆要多少米？',a:'40米',point:'长方形的周长',unit:'',n:3,stuck:[],mine:null,won:null});const T=Z.activeTasks().slice(0,9);for(let i=1;i<6;i++)for(const t of T.slice(0,3+i%3))at(i,{type:'task',key:t.key,cat:t.cat,label:t.label,sun:5});
 const un=(await import('/js/learn/index.js')).SUBJECTS.flatMap(x=>x.units.slice(0,3));un.forEach((u,i)=>at(i%5,{type:'lesson',unit:u.id,name:u.name,total:5,correct:5-i%4,label:'课堂',wrong:i%4?[{q:'7 × 8 = ?',a:'56',pick:'54'}]:[]}));
 for(const [m,x] of [['battle',9],['raid',6],['dungeon',5],['mini',7],['adventure',4]]){at(0,{type:'play',mode:m,sec:x*60});at(2,{type:'play',mode:m,sec:x*90})}
 for(const k of ['k1','k2']){Z.setCurrentKid(k,{remember:false});for(const t of ['hw_math',...T.slice(0,3).map(x=>x.key)])try{Z.completeTask(t,{approved:false})}catch{}try{Z.confess(D.ZOMBIES[2].key,'我今天把杯子打碎了')}catch{}try{Z.makeWish('想去动物园')}catch{}}
@@ -254,7 +254,7 @@ const PC = (page, a = null, seg = '', more = '') => `${PCD};(await import('/js/l
 const PC_PAGES = {
   pctoday: PC('today'), pctodo: PC('todo', 'wait'), pcno: PC('todo', 'wait', '', `q('.pc-sheet [data-a="no"]')`), pcwish: PC('todo', 'wish'), pcsay: PC('todo', 'say'), pcday: PC('day', 'k1'),
   pcact: PC('act'), pccards: PC('cards'), pccardlog: PC('cardlog'), pczombie: PC('zombie'), pcredeem: PC('redeem'), pcwhisper: PC('whisper'), pcgrowth: PC('growth'),
-  pcweek: PC('week'), pcstudy: PC('week', null, 'week:study'), pcplay: PC('week', null, 'week:play'), pcpaper: PC('week', null, 'week:paper', 'await S(500)'), pcledger: PC('week', null, 'week:sun'), pcwrongs: PC('wrongs'), pcunits: PC('units'), pcnear: PC('near'),
+  pcweek: PC('week'), pcstudy: PC('week', null, 'week:study'), pcplay: PC('week', null, 'week:play'), pcpaper: PC('week', null, 'week:paper', 'await S(500)'), pcledger: PC('week', null, 'week:sun'), pcwrongs: PC('wrongs'), pcasks: PC('asks'), pcunits: PC('units'), pcnear: PC('near'),
   pclib: PC('lib'), pctasks: PC('tasks'), pctaskcat: PC('tasks', 'life'), pccheck: PC('check'), pcfocus: PC('focus'), pcshop: PC('shop'), pcshopcat: PC('shop', 'toy'), pcskins: PC('skins'), pcskinset: PC('skins', Object.keys((await import('../public/js/data.js')).SKIN_THEMES)[0]),
   pcset: PC('set'), pcsettings: PC('rules'), pcapp: PC('r_app'), pcplays: PC('r_plays'), pcmini: PC('r_mini', null, '', 'await S(500)'), pcgsun: PC('r_sun'), pctime: PC('r_time'), pchw: PC('r_hw'), pcclass: PC('r_class'), pcmoney: PC('r_money'), pcbank: PC('r_bank'), pczrule: PC('r_zombie'),
   pckids: PC('kids'), pckid: PC('kid', 'k2'), pcdata: PC('data'), pckey: PC('key'), pcguide: PC('guide'), pctrouble: PC('guide', 'trouble'), pcprivacy: PC('guide', 'privacy'), pctune: PC('guide', 'tune'),
@@ -264,6 +264,15 @@ const PC_PAGES = {
 };
 Object.assign(PAGES, PC_PAGES);
 // 孩子平常的一天（2.30～2.33）：按平常的局数算（&real），从什么都没做到先记下、玩完；一页接着一页，顺序别打乱
+const MKED = "A.edit('card',Z.makes().get('m1'));await S(80);";
+// 我的创作的假作品：自己两件（一张卡、一节等着看的课），兄弟两件（家长点过头、有赞）
+const MKDATA = `const Z=await import('/js/store.js');if(!Z.makes().list.length){const me=Z.currentKid();let o=Z.kids().find(k=>k.id!==me)?.id;if(!o){o='k7';Z.setProfile({nickname:'小满',grade:'二年级',avatar:'sunflower'},{kid:o})}const e=(key,kid,op,x={})=>Z.addEvent({type:'mk',sun:0,label:'自测',key,kid,op,...x});const card=(name,plant,el,hp,atk,spd,move,a,b)=>({name,plant,el,hp,atk,spd,move,lines:[a,b]});
+e('m1',me,'save',{k:'card',w:card('贪睡果','nut','earth',6,3,3,'taunt','别吵，我在睡觉','谁把我吵醒的')});
+const L=e('m2',me,'save',{k:'lesson',w:{title:'怎么看半点',subj:'math',cards:[{t:'分针指着 6 的时候，就是几点半。时针走在两个数的中间。',pic:{k:'clock',n:[3,30],t:[]}}],qs:[{type:'choice',q:'现在是几点？',a:'3 点半',opts:['3 点半','6 点 3 分','4 点半'],hint:'先看短的针，它走过了几',why:'时针过了 3，还没到 4',pic:{k:'clock',n:[3,30],t:[]}},{type:'num',q:'12 + 18 = ？',a:30,hint:'先算个位',why:'2 加 8 是 10'}],end:'你会看钟了，明天早上你来叫我起床'}});e('m2',me,'ask');void L;
+const c=e('o1',o,'save',{k:'card',w:card('火辣小豆','pea','fire',3,4,4,'split','热身好了没有','全都接好喽')});e('o1',me,'ok',{kid:o,v:c.id});e('o1',me,'like');e('o1',me,'play');
+const l=e('o2',o,'save',{k:'lesson',w:{title:'长颈鹿的脖子',subj:'curio',cards:[{t:'长颈鹿的脖子很长，可是里面的骨头和我们一样，都是 7 块，只是每一块都特别长。'}],qs:[{type:'num',q:'长颈鹿的脖子里有几块骨头？',a:7,hint:'和我们一样多',why:'也是 7 块'},{type:'tf',q:'长颈鹿站着也能睡觉',a:'对',opts:['对','错'],hint:'它躺下再起来很慢',why:'站着睡，遇到危险跑得快'}],end:'下次去动物园，你讲给爸爸妈妈听'}});e('o2',me,'ok',{kid:o,v:l.id});
+const sk=(name,plant,tint,glow,...parts)=>({name,plant,tint,glow,parts});const pt=(p,x,y,s,r=0,b)=>({p,x,y,s,r,...(b?{b:1}:{})});e('m3',me,'save',{k:'skin',w:sk('海盗豆船长','pea','t3','petal',pt('pirate',.52,.17,.46,-6),pt('sword',.8,.6,.36,12))});const K3=e('o3',o,'save',{k:'skin',w:sk('雪白国王','nut','pale','shine',pt('crown',.5,.16,.32),pt('cape',.5,.62,.7,0,1))});e('o3',me,'ok',{kid:o,v:K3.id});
+const V=await import('/js/cls/mk-level.js');const lv=(id,kid,g,name,more={})=>{const v=e(id,kid,'save',{k:'level',w:{...V.blank(g,g==='box'?2:1,name),...more}});return v};const v1=lv('m4',me,'box','三个箱子回家');e('m4',me,'clear',{v:v1.id,s:9});lv('m5',me,'mush','小怪排排队',{king:1});const v2=lv('o4',o,'pac','弯弯绕绕',{king:3});e('o4',o,'clear',{v:v2.id});e('o4',me,'ok',{kid:o,v:v2.id});lv('m6',me,'tank','小镇保卫战',{king:4,kinds:['e1','e4']})}`;
 const KZ = `const Z=await import('/js/store.js');`;
 const KID_PAGES = {
   kidlobby: `${KZ}Z.setProfile({createdAt:Date.now()-5*864e5});tabTo('sport')`,
@@ -282,6 +291,18 @@ const KID_PAGES = {
   kidstudy: `document.querySelectorAll('.ld').forEach(x=>x.remove());tabTo('study');await S(900)`,
   kidlow: `const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([{type:'choice',q:'小明有 5 个苹果，吃了 2 个，还剩几个？',opts:['3','4','5','7'],a:'3',why:'5 − 2 = 3'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'加减法'});await S(400);q('[data-opt="7"]')`,
   kidlow2: `const L=await import('/js/study.js');await L.loadLearn();L.runQuiz([{type:'choice',q:'小明有 5 个苹果，吃了 2 个，还剩几个？',opts:['3','4','5','7'],a:'3',why:'5 − 2 = 3'},{type:'tf',q:'3 比 5 大',opts:['对','错'],a:'错'}],{title:'加减法'});await S(400);q('[data-opt="7"]');await S(200);q('[data-again]');await S(200);q('[data-opt="5"]')`,
+  ...Object.fromEntries(Object.entries({ // 拍题讲解：几个画面用编好的题
+    askhome: '', askok: "A.confirm();document.querySelector('.ak-pic img').src='/sprites/study/hall_ask.webp'", askedit: "A.confirm(true);document.querySelector('.ak-pic img').src='/sprites/study/hall_ask.webp'", askbar: 'A.step(0)', askpad: "A.step(1);await S(200);q('[data-n=\"3\"]');q('[data-k=send]')", askrect: 'A.step(2)', askclock: 'A.step(3)', askshow: "A.step(1);await S(150);for(const k of ['3','4']){q('[data-n=\"'+k+'\"]');q('[data-k=send]');await S(80)}", askend: 'A.tell2()', askagain: 'A.again()' }).map(([k, go]) => [k, `const f0=window.fetch;window.fetch=(u,...a)=>String(u).includes('/api/ask/state')?Promise.resolve(new Response(JSON.stringify({ok:true,ready:true,on:true,left:7,max:10}))):f0(u,...a);const {openAsk}=await import('/js/cls/ask.js');const L=await (await import('/js/study.js')).loadLearn();const A=openAsk({L});await S(500);const p=(k,n,t,hide)=>({k,n,t,hide});A.set({type:'num',a:48,unit:'颗',point:'倍的认识',lesson:'3a5',end:'先算出一份有多少，再把两份合起来',similar:[{type:'num',q:'红花 5 朵，黄花是红花的 2 倍，一共几朵？',a:15,why:'先算黄花'}],steps:[{type:'choice',q:'要求两人一共有多少颗，先要算出什么？',a:'小红有几颗',opts:['小红有几颗','小明有几颗','每人分到几颗'],hint:'哪个还不知道',show:'先算小红',pic:p('bar',[12,36],['小明','小红'],[1])},{type:'num',q:'小红有多少颗糖？',a:36,hint:'3 倍就是 3 个 12',show:'3 个 12 加起来，12 × 3 = 36，所以小红有 36 颗',pic:p('dots',[3,12],[])},{type:'num',q:'一条长和一条宽合起来是多少米？',a:20,hint:'加起来',show:'12 + 8 = 20',pic:p('rect',[12,8],['米'])},{type:'choice',q:'钟面是几时几分？',a:'3时30分',opts:['3时30分','4时30分','6时15分'],hint:'先看时针',show:'3 时多',pic:p('clock',[3,30],[])},{type:'num',q:'一共多少颗？',a:48,hint:'合起来',show:'12 + 36 = 48',pic:p('vert',[12,36],['+'])}]},{raw:'小明有 12 颗糖，小红的糖是小明的 3 倍，两人一共有多少颗？',fig:'',sure:true,many:false});${go}`])),
+  ...Object.fromEntries(Object.entries({ // 我的创作：两个孩子各做几件（假名字）
+    makehome: '', makego: "A.edit('card');await S(80);document.querySelector('.mk-name').value='贪睡果';K('back')", makestart: "K('new-card')", makecard1: "A.edit('card');await S(100);document.querySelector('.mk-name').value='贪睡果'", makecard2: `${MKED}K('next');await S(100)`, makecard3: `${MKED}K('next');await S(80);K('next');await S(100)`, makecard4: `${MKED}for(let i=0;i<3;i++){K('next');await S(80)}`, makemine: "A.show('m1')", makeother: "A.show('o1')", makelesson: "A.show('m2')",
+    makeai: `${MKED}for(let i=0;i<3;i++){K('next');await S(80)}K('ai')`, makebad: `${MKED}for(let i=0;i<3;i++){K('next');await S(80)}K('ai');await S(60);K('next');await S(60);document.querySelector('.mk-paste').value='{"name":"超级无敌大魔王来了","plant":"恐龙","el":"火","hp":8,"atk":8,"spd":8,"move":"连着发射","lines":[]}';K('go')`,
+    maketeam: "K('new-duel')", makefoe: "K('new-duel');await S(80);K('go')", makeduel: "K('new-duel');await S(80);K('go');await S(80);K('fight');const N=(await import('/js/cls/make.js')).now;for(let i=0;i<60&&!N.game;i++)await S(100);await S(300);const g=N.game.g;for(let t=0;t<3000;t+=33)g.step(33);await S(300)", makeduel2: "K('new-duel');await S(80);K('go');await S(80);K('fight');const N=(await import('/js/cls/make.js')).now;for(let i=0;i<60&&!N.game;i++)await S(100);await S(300);const g=N.game.g;for(let t=0;t<8000;t+=33)g.step(33);await S(300)",
+    makeedit: "A.edit('lesson',Z.makes().get('m2'));await S(80)", makeq: "A.edit('lesson',Z.makes().get('m2'));await S(80);document.querySelectorAll('[data-k=q]')[1].click()", makepic: "A.edit('lesson',Z.makes().get('m2'));await S(80);K('card');await S(80);K('pic')", maketalk: "A.show('o2');await S(80);K('play')", maketip: "A.show('o2');await S(80);K('play');await S(80);K('go');await S(80);q('[data-n=\"9\"]');K('send')", makeend: "A.show('o2');await S(80);K('play');await S(80);K('go');for(let i=0;i<4;i++){await S(80);const n=document.querySelector('.mk [data-n=\"1\"]');if(n){n.click();K('send');await S(40);n.click();K('send')}else{for(const o of document.querySelectorAll('.mk [data-o]')){if(!document.querySelector('.mk [data-k=dr]'))o.click()}}await S(60);document.querySelector('.mk [data-k=dr]')?.click()}",
+    mkskin1: "A.edit('skin');await S(80)", mkskin2: "A.edit('skin',Z.makes().get('m3'));await S(80);A.SP.step(1)", mkskin3: "A.edit('skin',Z.makes().get('m3'));await S(80);A.SP.step(2);await S(300);const d=A.SP.dbg;d.st.scene.hand('down',12+.52*366,12+.17*366);d.st.scene.hand('up',0,0);d.st.draw()", mkskin4: "A.edit('skin',Z.makes().get('m3'));await S(80);A.SP.step(3)", mkskin: "A.show('m3')", mkskino: "A.show('o3')", mkcardsk: "A.edit('card');await S(80);K('sk')",
+    mklv: "K('new-level')", ...Object.fromEntries(['box', 'pac', 'mush', 'tank'].map((g) => [`mklv_${g}`, `K('new-level');await S(80);document.querySelector('.mk [data-v="${g}"]').click()`])),
+    ...Object.fromEntries([['box', 'm4'], ['mush', 'm5'], ['tank', 'm6']].flatMap(([g, id]) => [[`mkdraw_${g}`, `A.edit('level',Z.makes().get('${id}'));await S(80)`], [`mkset_${g}`, `A.edit('level',Z.makes().get('${id}'));await S(80);A.VP.set()`], [`mkplay_${g}`, `A.show('${id}');await S(80);K('try');const N=(await import('/js/cls/make.js')).now;for(let i=0;i<60&&!N.game;i++)await S(100);await S(300);const g=N.game.g;for(let t=0;t<2600;t+=33)g.step(33);await S(300)`]])), mkdraw_pac: "A.edit('level',null,Z.makes().get('o4'));await S(80)", mkset_pac: "A.edit('level',null,Z.makes().get('o4'));await S(80);A.VP.set()", mkplay_pac: "A.show('o4');await S(80);K('try');const N=(await import('/js/cls/make.js')).now;for(let i=0;i<60&&!N.game;i++)await S(100);await S(300);const g=N.game.g;for(let t=0;t<2600;t+=33)g.step(33);await S(300)", mklevel: "A.show('m4')", mklevel2: "A.show('m5')", mklevelo: "A.show('o4')",
+  }).map(([k, go]) => [k, `${MKDATA}(await import('/js/platform.js')).storageSet('mk_draft_'+Z.currentKid(),'');const {openMake}=await import('/js/cls/make.js');const A=openMake({kit:()=>import('/js/play/kit.js'),games:Object.fromEntries(['box','pac','mush','tank'].map(g=>[g,()=>import('/js/play/'+g+'.js')]))});const K=(k)=>{const b=document.querySelector('.mk [data-k="'+k+'"]');if(!b)throw new Error('没有 '+k);b.click()};await S(300);${go};await S(500)`])),
+  pcmakes: `{${MKDATA}}${PC('makes')}`, pcmkkey: `{${MKDATA}}${PC('makes', null, '', `const PM=await import('/js/learn/pc-make.js');const KK=Z.kids();PM.KS.list=[{kid:KK[0].id,until:Date.now()+6*864e5,made:Date.now(),last:Date.now()-72e5,n:3,live:true}];(await import('/js/learn/pc-kit.js')).H.go('mkkey');await S(200)`)}`, pcmkkeyshow: `{${MKDATA}}${PC('makes', null, '', `const PM=await import('/js/learn/pc-make.js');const KK=Z.kids();PM.KS.list=[{kid:KK[0].id,until:Date.now()+6*864e5,made:Date.now(),last:Date.now()-72e5,n:3,live:true}];(await import('/js/learn/pc-kit.js')).H.go('mkkey');await S(200);PM.showKey('mk-abcd-efgh-jkmn-pqrs-tuvw',KK[0].id);await S(200)`)}`, ...Object.fromEntries(['m3', 'm4'].map((id) => [`pcmakesee_${id}`, `{${MKDATA};Z.addEvent({type:'mk',key:'${id}',op:'ask'})}${PC('todo', null, 'todo:make', `await S(200);q('[data-a="mk-see"][data-id=${id}]')`)}`])), pcmakesee: `{${MKDATA}}${PC('todo', null, 'todo:make', `await S(200);q('[data-a="mk-see"][data-id=m2]')`)}`,
   kidpaperhall: `${KZ}if(!Z.derive().papers.length)Z.addPaper({title:'第四单元卷子',full:100,score:85,items:[{no:'1',raw:'25 × 4',kid:'90',right:'100',lost:3,unit:'4a4',point:'两位数乘法',ask:{type:'num',q:'25 × 4 = ？',a:100,why:'25 × 4 = 100'},similar:[{type:'num',q:'25 × 8 = ？',a:200,why:'25 × 8 = 200'},{type:'num',q:'125 × 8 = ？',a:1000,why:'125 × 8 = 1000'}]},{no:'2',raw:'平角',kid:'90',right:'180',lost:2,unit:'4a3',point:'角',ask:{type:'choice',q:'平角是多少度？',opts:['90 度','180 度','360 度'],a:'180 度',why:'平角 = 180 度'},similar:[{type:'tf',q:'平角比直角大',opts:['对','错'],a:'对',why:'180 > 90'}]}]});(await import('/js/app.js')).go('study');await S(600);document.querySelector('.sh-paper')?.scrollIntoView({block:'center'});await S(300)`,
   kidpaper: `${KZ}if(!Z.derive().papers.length)Z.addPaper({title:'第四单元卷子',full:100,score:85,items:[{no:'1',raw:'25 × 4',kid:'90',right:'100',lost:3,unit:'4a4',point:'两位数乘法',ask:{type:'num',q:'25 × 4 = ？',a:100,why:'25 × 4 = 100'},similar:[{type:'num',q:'25 × 8 = ？',a:200,why:'25 × 8 = 200'},{type:'num',q:'125 × 8 = ？',a:1000,why:'125 × 8 = 1000'}]},{no:'2',raw:'平角',kid:'90',right:'180',lost:2,unit:'4a3',point:'角',ask:{type:'choice',q:'平角是多少度？',opts:['90 度','180 度','360 度'],a:'180 度',why:'平角 = 180 度'},similar:[{type:'tf',q:'平角比直角大',opts:['对','错'],a:'对',why:'180 > 90'}]}]});(await import('/js/app.js')).go('study');await S(500);q('.sh-paper');await S(500)`,
   kidlose: `tabTo('home');await S(300);const B=await import('/js/battle.js');const T=await import('/js/store.js');T.addEvent({type:'task',key:'water',label:'浇花',sun:5});B.runBattle({deck:B.deckPool(T.derive()).slice(0,5),st:T.battleStatus(T.derive())});for(let i=0;i<60&&!window.__battle;i++)await S(100);const b=window.__battle;for(let i=0;i<4000&&!b.state.finished;i++){const s=b.state;if(s.placing)b.slot(0);else if(s.pendingPicks&&document.querySelector('#bt-overlay .bt-opt'))b.pick(0);else if(s.paused){(document.querySelector('[data-a="introok"]')||document.querySelector('.modal-bg .m-x')||document.querySelector('#bt-overlay [data-a="foeok"]'))?.click();b.hold(false)}b.clearPlants();b.run(500);if(i%5===0)await S(0)}for(let i=0;i<60&&!document.querySelector('.br-tip');i++){document.querySelector('#bt-overlay [data-a="next"]')?.click();await S(100)}document.querySelectorAll('.modal-bg').forEach(x=>x.remove());await S(600)`,
@@ -320,7 +341,7 @@ function probe(minTap, MAXFS) {
   const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT); const seen = new Set();
   while (walk.nextNode()) {
     const t = walk.currentNode.textContent.trim(); const e = walk.currentNode.parentElement;
-    if (!t || seen.has(e)) continue;
+    if (!t || seen.has(e) || e.closest('.ld-out')) continue; // 加载页正在淡出，马上就没了，不量
     seen.add(e);
     const r = e.getBoundingClientRect(); const c = getComputedStyle(e);
     if (r.width < 2 || r.height < 2 || c.visibility === 'hidden') continue;
@@ -387,7 +408,7 @@ function probe(minTap, MAXFS) {
 
   for (const e of top.querySelectorAll('.rm-o')) { const r = e.getBoundingClientRect(); const o = e.closest('.rm').getBoundingClientRect(); const d = Math.max(r.bottom - o.bottom, o.top - r.top, r.right - o.right, o.left - r.left); if (d > 1) add('要滚动', name(e), `被屋子切掉 ${Math.round(d)} 像素`, e.textContent); }
   for (const e of top.querySelectorAll('.ob-page')) if (e.scrollHeight > e.clientHeight + 1) add('要滚动', name(e), `多 ${e.scrollHeight - e.clientHeight} 像素`, e.textContent);
-  for (const e of top.querySelectorAll('.cl-b')) if (e.scrollHeight > e.clientHeight + 1) add('要滚动', name(e), `多 ${e.scrollHeight - e.clientHeight} 像素`, e.textContent);
+  for (const e of top.querySelectorAll('.cl-b')) if (!e.querySelector('[data-long]') && e.scrollHeight > e.clientHeight + 1) add('要滚动', name(e), `多 ${e.scrollHeight - e.clientHeight} 像素`, e.textContent);
 
   // 按钮：从中心往四边一格一格试，看手指能点到多大
   for (const b of top.querySelectorAll('button,[role=button],select,input')) {
@@ -456,7 +477,6 @@ d.innerHTML='<button class="t-btn btn" style="height:50px;font-size:15px">奇怪
 document.body.querySelector('#view').append(d);setTimeout(()=>{throw new Error('自检报错')},0)`;
 
 // ---------- 起服务、起浏览器 ----------
-const freePort = () => new Promise((ok) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 function findChrome() {
   const dir = `${os.homedir()}/Library/Caches/ms-playwright`;
   const list = [process.env.CHROME];
@@ -467,13 +487,13 @@ function findChrome() {
 const chrome = findChrome();
 if (!chrome) { console.log('✗ 没找到浏览器：装 Chrome，或者用 CHROME=路径 指定'); process.exit(1); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-ui-'));
-const port = await freePort(); const cport = await freePort();
+const port = await freePort();
 const srv = spawn(process.execPath, ['server.js'], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, PORT: port, HOST: '127.0.0.1', DATA_DIR: path.join(tmp, 'data'), FAMILY_KEY: '' } });
-const br = spawn(chrome, ['--headless', `--remote-debugging-port=${cport}`, `--user-data-dir=${path.join(tmp, 'prof')}`, '--hide-scrollbars', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
-const stop = () => { srv.kill(); br.kill(); };
+let br = null; const stop = () => { srv.kill(); br?.kill(); };
 process.on('exit', stop); process.on('SIGINT', () => process.exit(1));
-const up = async (u) => { for (let i = 0; i < 100; i++) { try { await fetch(u); return true; } catch { await sleep(100); } } return false; };
-if (!(await up(`http://127.0.0.1:${port}/`)) || !(await up(`http://127.0.0.1:${cport}/json/version`))) { console.log('✗ 本机服务或浏览器没起来'); process.exit(1); }
+if (!(await up(`http://127.0.0.1:${port}/`))) { console.log('✗ 本机服务没起来'); process.exit(1); }
+const opened = await openChrome(chrome, tmp, { args: ['--hide-scrollbars'] }); if (!opened) { console.log('✗ 浏览器没起来（试了 3 次）：检查没跑，不是页面的问题'); process.exit(1); }
+br = opened.br; const { cport } = opened;
 
 function conn(url) {
   return new Promise((ok, no) => {
@@ -600,8 +620,12 @@ const t0 = Date.now();
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const bad = only.filter((k) => !PAGES[k]);
 if (bad.length) { console.log(`✗ 没有这一页：${bad.join('、')}。能查的：${Object.keys(PAGES).join(' ')}`); process.exit(1); }
+// PART=2/3：只查三份里的第二份（12-29，GitHub 上一台机器全查要 14 分钟，拆成三台同时跑）。每种看法里轮着分，三份加起来正好是全部；LIST=1 只数每份几页
+const [pi, pn] = (process.env.PART || '1/1').split('/').map(Number); if (!(pi >= 1 && pi <= pn)) { console.log('✗ PART 要写成 2/3 这样'); process.exit(1); }
+const mine = VIEWS.map((v, vi) => v.pages.filter((k) => !only.length || only.includes(k)).filter((_, j) => (j + vi) % pn === pi - 1));
+if (process.env.LIST) { mine.forEach((l, i) => l.forEach((k) => console.log(`${VIEWS[i].key}/${k}`))); process.exit(0); }
 const jobs = [];
-for (const v of VIEWS) { const list = v.pages.filter((k) => !only.length || only.includes(k)); for (let i = 0; i < v.split; i++) { const part = list.filter((_, j) => j % v.split === i); if (part.length) jobs.push(run(v, part)); } }
+for (const [vi, v] of VIEWS.entries()) { const list = mine[vi]; for (let i = 0; i < v.split; i++) { const part = list.filter((_, j) => j % v.split === i); if (part.length) jobs.push(run(v, part)); } }
 await Promise.all(jobs);
 
 // ---------- 结果 ----------

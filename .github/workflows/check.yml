@@ -68,32 +68,37 @@ jobs:
   # 按钮只许三种大小、输入框和答题的数字键全站一个样、一页里字号不许太杂（规矩见 docs/wiki/rule-ui.md）。
   # 每一页的截图拼成一页网页传上来（下面「设计评审截图」），合并前由人或 AI 照 docs/wiki/rule-ui.md 最后那张清单看一遍
   ui:
-    name: 界面检查
+    name: 界面检查 ${{ matrix.part }}
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25 # 本身三四分钟；GitHub 装字体、拉代码偶尔会慢到十几分钟
+    # 12-29 拆成三台同时跑：一台要 13～14 分钟，装字体慢一点就超过 15 分钟被停掉。每台约 6 分钟
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       # 这里的字体照旧每次用 apt 装：浏览器挑字体还要看 apt 带的配置，换成缓存的字体文件怕量出来的字宽不一样
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
-      - run: CHROME="$(command -v google-chrome)" node scripts/check-ui.mjs --shots
+      - run: CHROME="$(command -v google-chrome)" PART=${{ matrix.part }}/3 node scripts/check-ui.mjs --shots
       - name: 设计评审截图（拼成一页，留 7 天）
         if: always()
         run: node scripts/design-sheet.mjs >> "$GITHUB_STEP_SUMMARY"
       - name: 把设计评审截图传上来
         if: always()
         uses: actions/upload-artifact@v7
-        with: { name: design-review, path: scripts/mini-test/out/ui/, retention-days: 7, if-no-files-found: ignore }
+        with: { name: 'design-review-${{ matrix.part }}', path: scripts/mini-test/out/ui/, retention-days: 7, if-no-files-found: ignore }
       # 离线缓存的自测（要浏览器，约 20 秒）：文件在才跑
       - name: 离线缓存
+        if: matrix.part == 1
         run: if [ -f scripts/test-sw.mjs ]; then CHROME="$(command -v google-chrome)" node scripts/test-sw.mjs; fi
       - name: 红了就把截图传上来（留 5 天）
         if: failure()
         uses: actions/upload-artifact@v7
-        with: { name: out-ui, path: scripts/mini-test/out/, retention-days: 5, if-no-files-found: ignore }
+        with: { name: 'out-ui-${{ matrix.part }}', path: scripts/mini-test/out/, retention-days: 5, if-no-files-found: ignore }
 
   # 加载页（12-27）：把图放慢，真的点进每个入口、每个小游戏，加载页一消失第一屏还缺图就红
   load:

@@ -15,10 +15,11 @@ import {
 import { makeBank, moneyLeft, TERMS, POT_MIN } from './bank.js';
 import { mergeState, sameState, emptyState, mergeProfile } from './merge.js';
 import * as P from './platform.js';
+import { makes as makesOf, MK_MAX as MK_TOP } from './make-log.js';
 import { mapKeyFor, mapOf, DUAL, BATTLE_MAPS } from './maps.js';
 import { rollItem, ENHANCE, SALVAGE, BAG_MAX, TOKEN, tokenOk, leadOf, LEAD_MAX, itemScore, SETS } from './gear.js';
 import { heroLevel } from './dgcore.js';
-import { canWear, SKIN_OWNER, plantSkins } from './art.js';
+import { canWear, SKIN_OWNER, plantSkins, isMade, setMadeOf } from './art.js';
 import { CH, gameSun, WEEK_TIERS, rankGain, rankOf } from './chessrank.js';
 import { habitName } from './foes.js';
 import { MOBS, MOB_BOSSES, chessThemeIdx, towerThemeIdx } from './monsters.js';
@@ -30,6 +31,7 @@ const NS = NO_SYNC ? 'garden-guard-test' : 'garden-guard';
 const LS_KEY = `${NS}-state-v1`;
 const LS_DEVICE = 'garden-guard-device';
 const LS_SYNC = `${NS}-last-sync`;
+const LS_FAM = `${NS}-family-id`; // 这台设备上的记录是哪一家的（服务器给的编号）
 const LS_SEEN = `${NS}-seen`;
 const LS_PIN = `${NS}-pin`;
 const LS_FAMILY_KEY = 'garden-guard-family-key';
@@ -462,7 +464,7 @@ export function addEvent(e) {
 // 只有记录的主人自己的 derive 会读的记录（玩游戏时写得最多的那些）。
 // 没列在这里的照旧全部重算：兄弟的 derive 也会读的（任务 / 运动 / 冒险 / 捣蛋虫、课堂算进全家 Boss 和合力宝箱，合买、送种子、心愿、撤销、确认、兑现……）
 // 要往这里加：先看 derive 里所有读 allLive / all 的地方用不用这种记录；scripts/test-baddata.mjs 最后一段会查
-const OWN_ONLY = new Set(['rdup', 'play', 'gquiz', 'quiz', 'mfix', 'mguide', 'bonus', 'card', 'battle', 'raid', 'chess',
+const OWN_ONLY = new Set(['ask', 'mk', 'rdup', 'play', 'gquiz', 'quiz', 'mfix', 'mguide', 'bonus', 'card', 'battle', 'raid', 'chess',
   'dg_start', 'dg_run', 'dg_equip', 'dg_enhance', 'dg_salvage', 'dg_token', 'dg_team', 'dg_look', 'dg_tree',
   'upgrade', 'star', 'talent', 'awaken', 'skin', 'cskin', 'activate', 'expedition', 'exp_claim', 'piggy', 'bank',
   'fusion', 'lab_try', 'lab_shiny', 'lab_hint', 'lab_mystery', 'wild_use', 'seed_swap', 'lv_reward', 'growth']);
@@ -743,6 +745,28 @@ export async function paperApi(name, { method = 'POST', body, type } = {}) {
   const res = await P.request(`/api/paper/${name}`, { method, headers: { ...(type ? { 'Content-Type': type } : {}), ...(getFamilyKey() ? { 'X-Family-Key': getFamilyKey() } : {}) }, ...(body ? { body } : {}), timeout: 60000 });
   if (!res.ok || !res.body.ok) { const e = new Error(res.body.error || (res.status === 404 ? '服务器还没更新，识别不了' : '网络不通，再试一次')); e.status = res.status; throw e; }
   return res.body;
+}
+// 拍题讲解（cls/ask.js）：name 是 state / photo / teach / job
+export async function askApi(name, { kid = currentKid(), grade = 4, id = '', method = 'POST', body, type } = {}) {
+  const res = await P.request(`/api/ask/${name}?kid=${encodeURIComponent(kid)}&grade=${grade}${id ? `&id=${id}` : ''}`, { method, headers: { ...(type ? { 'Content-Type': type } : {}), ...(getFamilyKey() ? { 'X-Family-Key': getFamilyKey() } : {}) }, ...(body ? { body } : {}), timeout: 30000 });
+  if (!res.ok || !res.body.ok) { const e = new Error(res.body.error || (res.status === 404 ? '拍题还没准备好，过两天再来' : '网络不通，再试一次')); e.status = res.status; throw e; } return res.body;
+}
+// 创作密钥（家长中心 → 孩子的作品）：name 是 state / new / plants / off
+export async function mkKeyApi(name, body = {}) {
+  if (NO_SYNC) throw new Error('测试模式不连服务器，开不了'); const res = await P.request(`/api/mkkey/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(getFamilyKey() ? { 'X-Family-Key': getFamilyKey() } : {}) }, body: JSON.stringify(body), timeout: 15000 });
+  if (!res.ok || !res.body?.ok) throw new Error(res.body?.error || (res.status === 404 ? '服务器还没更新，过两天再来' : '网络不通，再试一次')); return res.body;
+}
+export const MK_MAX = MK_TOP;
+let mkMemo = { ev: null, n: -1, v: null };
+export const makes = () => { const ev = state.events; if (mkMemo.ev !== ev || mkMemo.n !== ev.length) mkMemo = { ev, n: ev.length, v: makesOf(ev) }; return mkMemo.v; }; // 我的创作：作品现在什么样（make-log.mjs）；画皮肤时一帧要问好多次，记录没变就用上次算的
+// 自己做的皮肤：自己的用最新一版，家里人的用爸妈同意过的那一版；没有就 null（穿着的植物照原样画）
+export function madeSkin(id, kid = currentKid()) { const x = makes().get(id); const w = x?.k === 'skin' ? makes().see(id, kid) : null; return w && PLANTS[w.plant] ? { key: id, name: w.name, made: w, plant: w.plant, by: x.kid, v: x.v } : null; }
+export const madeSkins = (plant, kid = currentKid()) => makes().list.filter((x) => x.k === 'skin').map((x) => madeSkin(x.id, kid)).filter((x) => x && (!plant || x.plant === plant));
+setMadeOf((id) => madeSkin(id));
+// 问完一道：不给阳光（不然会为了阳光乱拍）；卡住过的，把一道同类题放进错题本
+export function recordAsk({ raw, a, point, unit = '', n, stuck = [], mine = null, won = null, wrong = [] }) {
+  if (wrong.length) recordGameQuiz({ src: 'ask', wrong });
+  return addEvent({ type: 'ask', raw: String(raw).slice(0, 200), a: String(a).slice(0, 24), point: String(point || '').slice(0, 16), unit, n, stuck: stuck.slice(0, 6).map((x) => String(x).slice(0, 60)), mine, won, label: `拍题讲解：${String(point || '一道题').slice(0, 16)}`, sun: 0 });
 }
 export function addPaper({ subj = 'math', title, full, score, items }, kid = currentKid()) {
   const cut = (v, n) => String(v ?? '').slice(0, n); const q = (x) => ({ type: x.type, q: cut(x.q, 90), a: x.a, ...(x.opts ? { opts: x.opts.slice(0, 4) } : {}), why: cut(x.why, 80) });
@@ -1107,6 +1131,7 @@ export function skinCount(d = derive()) {
   const l = [...skinList(), ...wardrobe.values()]; return [l.filter((sk) => d.skinsOwned.has(sk.key)).length, l.length];
 }
 export function findSkin(key) {
+  if (isMade(key)) return madeSkin(key);
   return wardrobe.get(key) || allSkins().find((x) => x.key === key);
 }
 
@@ -1200,7 +1225,7 @@ export function equipSkin(plant, skin) {
   const cur = { ...(profile()?.skins || {}) };
   if (skin) {
     if (wardrobe.has(skin) && (!derive().skinsOwned.has(skin) || skinOwnerLocked(skin))) fail('先解锁植物和皮肤');
-    if (!canWear(findSkin(skin), plant)) fail(`${PLANTS[plant]?.name || '这株植物'}穿不了这件`);
+    if (isMade(skin) ? madeSkin(skin)?.plant !== plant : !canWear(findSkin(skin), plant)) fail(`${PLANTS[plant]?.name || '这株植物'}穿不了这件`);
     for (const k of Object.keys(cur)) if (cur[k] === skin) delete cur[k];
     cur[plant] = skin;
   } else delete cur[plant];
@@ -1244,6 +1269,7 @@ export function skinPerk(plant, kid = currentKid()) {
 // 某个皮肤穿上后的战斗效果（不管现在穿没穿）：皮肤页预览、确认穿戴时用
 export function perkOfSkin(sk) {
   if (!sk) return { skin: null, crit: 0, raid: 0, skill: null };
+  if (sk.made) return { skin: sk, crit: 0, raid: 0, skill: null, skillDef: null }; // 自己做的：只换样子
   if (sk.theme) return { skin: sk, crit: 0, raid: 0, skill: null, skillDef: null, theme: sk.theme, themeDef: sk.themeDef || SKIN_THEMES[sk.theme] || null }; // 12-26 新皮肤：不加数字，只有主题的本事
   const r = SKIN_RARITY_PERK[sk.rarity] || SKIN_RARITY_PERK.普通;
   const skill = SKIN_SKILLS[sk.series] ? sk.series : null;
@@ -1251,7 +1277,7 @@ export function perkOfSkin(sk) {
 }
 // 这株穿着的皮肤（加成看这个）
 export function wornSkin(plant, kid = currentKid()) {
-  const k = profile(kid)?.skins?.[plant];
+  const k = profile(kid)?.skins?.[plant]; if (isMade(k)) return madeSkin(k, kid)?.plant === plant ? k : null;
   return k && derive(kid).skinsOwned.has(k) && findSkin(k) ? k : null; // 已经没有的皮肤（12-27 下架的 68 件、家长删掉的）：记录还在，读到就当没穿
 }
 // 这株现在露出来的皮肤（画图看这个）：觉醒了又穿着皮肤的，孩子自己选露哪一个，没选过就露皮肤；加成两样都算
@@ -2950,6 +2976,7 @@ function compute(kid, today, all, soft) {
     monsterDex,
     // 学习钥匙：今天的学习任务（含数学小课堂）每个 1 把，作业全部写完再多 2 把
     papers: part('试卷', () => papersOf(events), () => []),
+    asks: events.filter((e) => e.type === 'ask'),
     plays: events.filter((e) => e.type === 'play'),
     // 最近 14 天做得最多的任务（任务页「常做的」）
     freqTasks: part('常做的任务', () => { const from = addDays(today, -14); const c = {}; for (const e of earnings) if (e.day >= from && e.key) c[e.key] = (c[e.key] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k]) => k); }, () => []),
@@ -2971,14 +2998,16 @@ function compute(kid, today, all, soft) {
 
 let syncTimer = null;
 let resync = false;
-let syncStatus = { online: false, lastSync: Number(safeGet(LS_SYNC)) || 0, syncing: false, error: null, skew: 0, needKey: false, firstSync: null };
+let syncStatus = { online: false, lastSync: Number(safeGet(LS_SYNC)) || 0, syncing: false, error: null, skew: 0, needKey: false, firstSync: null, shut: null, until: 0 };
 
 // ---- 第一次连上数据中心 ----
 // 这台设备从没同步成功过、本机却已经有数据（比如服务器连不上时在手机上建的测试档案）：
 // 直接合并会把本机记录永久加进家里的数据，档案、家长密码也可能被本机较新的那份顶掉。
 // 所以这时只拉不推：先拿到服务器上的数据，家里已经有数据就停下来，让家长选（useServerData / mergeLocalData）。
-let firstSyncRemote = null;
+let firstSyncRemote = null; let newFam = '';
 let allowMergeLocal = false;
+// 换成了另一家的密钥：本机的记录是原来那家的，绝不合过去。只拿那一家的来，让家长选「换成这一家」或者把密钥换回去
+let otherFam = false;
 
 function hasData(s) {
   return !!s && (!!s.profile || (s.events || []).length > 0 || Object.keys(s.kids || {}).length > 0);
@@ -3008,6 +3037,7 @@ export function useServerData() {
   curKid = '';
   const now = Date.now();
   safeSet(LS_SYNC, String(now));
+  if (otherFam) { otherFam = false; safeSet(LS_CURSOR, ''); safeSet(LS_FAM, newFam); confirmedIds.clear(); }
   persist();
   setSync({ online: true, needKey: false, error: null, firstSync: null, lastSync: now });
   notify();
@@ -3093,12 +3123,12 @@ function readCursor() { try { const c = JSON.parse(safeGet(LS_CURSOR) || 'null')
 async function runSync(key) {
   setSync({ syncing: true });
   try {
-    const pullOnly = hasUnsyncedLocal() && !allowMergeLocal;
+    const pullOnly = otherFam || (hasUnsyncedLocal() && !allowMergeLocal);
     // 本机一条记录都没有时也当没有 cursor：整份拿
     const cur = pullOnly || !state.events.length ? null : readCursor();
     const sent = pullOnly ? [] : cur ? state.events.filter((e) => e && !e.sq && !confirmedIds.has(e.id)) : state.events;
     const payload = pullOnly ? emptyState() : { version: 1, profile: state.profile, kids: state.kids, settings: state.settings, events: sent };
-    Object.assign(payload, { incr: 1, since: cur ? cur.cursor : 0, epoch: cur ? cur.epoch : '' });
+    Object.assign(payload, { incr: 1, since: cur ? cur.cursor : 0, epoch: cur ? cur.epoch : '', fam: pullOnly ? '' : safeGet(LS_FAM) || '' });
     const res = await P.request('/api/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Family-Key': key } : {}) },
@@ -3112,16 +3142,22 @@ async function runSync(key) {
       setSync({ online: false, needKey: true, firstSync: null, error: body.error || '需要家庭密钥' });
       return;
     }
+    // 密钥到期、家庭停用了：照样能玩，记录留在这台设备上；每分钟会自己再问一次，续上了就补传
+    if (res.status === 403) { rejectedKey = null; firstSyncRemote = null; setSync({ online: false, needKey: false, firstSync: null, shut: res.body?.error || '家庭密钥到期了', error: res.body?.error || '家庭密钥到期了' }); return; }
+    if (res.status === 409 && res.body?.code === 'other' && !otherFam) { otherFam = true; await runSync(key); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     rejectedKey = null;
     const remote = res.body;
     if (!Array.isArray(remote.events)) throw new Error('服务器返回的数据不对');
-    if (pullOnly && hasData(remote)) {
+    const famId = String(remote.fam?.id || '');
+    if (otherFam && famId === safeGet(LS_FAM)) { otherFam = false; await runSync(key); return; } // 密钥换回来了
+    if (pullOnly && (otherFam || hasData(remote))) {
       // 家里已经有数据：先不合并，等家长选
-      firstSyncRemote = remote;
+      firstSyncRemote = remote; newFam = famId;
       setSync({
-        online: false, needKey: false, error: '这台设备上有没同步过的数据，请选择用哪一份',
+        online: false, needKey: false, shut: null, error: otherFam ? '这台设备上是另一家的记录' : '这台设备上有没同步过的数据，请选择用哪一份',
         firstSync: {
+          other: otherFam,
           local: { events: state.events.length, kids: kidNames(state) },
           remote: { events: remote.events.length, kids: kidNames(remote) },
         },
@@ -3155,7 +3191,8 @@ async function runSync(key) {
     } else if (next.events.length > remote.events.length) resync = true;
     const now = Date.now();
     safeSet(LS_SYNC, String(now));
-    setSync({ online: true, needKey: false, lastSync: now, error: null, firstSync: null, skew: serverTime ? serverTime - now : 0 });
+    if (famId) safeSet(LS_FAM, famId);
+    setSync({ online: true, needKey: false, lastSync: now, error: null, firstSync: null, shut: null, until: Number(remote.fam?.until) || 0, skew: serverTime ? serverTime - now : 0 });
   } catch (err) {
     setSync({ online: false, error: err.message });
   } finally {

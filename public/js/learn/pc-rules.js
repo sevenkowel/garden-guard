@@ -15,6 +15,7 @@ const NUM = {
   hwEarlyHour: [1, 0, 22, '点', '几点前写完算早', '0 是不设'], hwEarlySun: [5, 0, 100, '阳光', '早写完多给'],
   moneyRate: [10, 10, 1000, '阳光', '几点阳光换 1 元'], moneyWeekCap: [5, 0, 200, '元', '每周最多换', '0 是不开'],
   bankDay: [1, 0, 10, '%', '小猪每天长'], bankDayCap: [1, 0, 20, '阳光', '小猪每天最多长'], bank3: [1, 0, 50, '阳光', '种 3 天，每 100 多给', '0 是不开'], bank7: [5, 0, 100, '阳光', '种 7 天，每 100 多给'], bank14: [5, 0, 200, '阳光', '种 14 天，每 100 多给'], bankMax: [100, 100, 2000, '阳光', '三个花盆一共最多种'],
+  askMax: [1, 1, 30, '道', '每天最多问'],
   penaltyCap: [5, 0, 500, '阳光', '每天最多扣'], zombieCapCut: [5, 0, 60, '分钟', '每只没赶走的，少换'], zombieCutMax: [5, 0, 60, '分钟', '加起来最多少换'], gameSun: [25, 0, 200, '%', '游戏里发的阳光'],
 };
 STEP.rule = { at: (k) => [Number(now()[k]) || 0, NUM[k][0], NUM[k][1], NUM[k][2]], set: (k, v) => setRule(k, v) };
@@ -85,6 +86,8 @@ PAGE.r_class = { title: '课堂', draw() {
   const s = now(); const c = Object.keys(CLS).find((k) => CLS[k] === s.mathClass) || 'auto';
   return `${scopeBar()}${card(`<div class="pa-row">${main('数学、英语、语文', `一到五年级${own('mathClass', (v) => (v == null ? '按年级' : v ? '开' : '关'))}`)}</div><div class="pa-seg">${[['auto', '按年级'], ['on', '开'], ['off', '关']].map(([k, l]) => `<button class="${c === k ? 'on' : ''}" data-a="cls" data-k="${k}">${l}</button>`).join('')}</div>`)}
     ${card(whoKids().map((k) => link({ pic: `<span class="pa-av">${kidAv(k.id, 30)}</span>`, t: many() ? `${esc(k.nickname)}学到哪了` : '学到哪了', s: S.mathOn(k.id) ? '不设就按年级和日期估' : '课堂现在关着', a: 'study-at', attrs: `data-kid="${k.id}"` })).join(''))}
+    ${rows(onRow('askOn', '拍题讲解', '拍一道不会的数学题，一步一步讲'), ...(s.askOn !== false ? [numRow('askMax')] : []))}
+    ${note('拍题的照片会发给火山方舟（豆包）看一眼，看完就丢，不存；拍之前会提醒盖住姓名。一道大约 2 分钱')}
     ${note('「按年级」：档案里填了年级的孩子自动打开，六年级先按五年级的内容来。对战里的答题、知识护盾只从学过的单元里出')}`;
 } };
 ACT.cls = (b) => setRule('mathClass', CLS[b.dataset.k]);

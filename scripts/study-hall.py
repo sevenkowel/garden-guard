@@ -32,8 +32,10 @@ def arena():
     return o
 def boss():
     o = fit(sp('base/bg_landscape'), (0, 60, 1080, 420), (1200, 400)); put(o, sp('zombies/boss_giant'), 330, 860, 396); return o
+def ask():
+    o = fit(sp('room/bg_wide'), (300, 300, 1500, 700), (1200, 400)); put(o, sp('study/owl_teacher_think'), 330, 930, 408); put(o, im(ICO / 'task_book_done.png'), 210, 640, 372); return o
 def paper(): sys.exit('没有画好的 study_paper.png')
-ALL = dict(math=math, eng=eng, chn=chn, eng_top=eng_top, chn_top=chn_top, review=review, sprint=sprint, wrong=wrong, arena=arena, boss=boss, paper=paper)
+ALL = dict(math=math, eng=eng, chn=chn, eng_top=eng_top, chn_top=chn_top, review=review, sprint=sprint, wrong=wrong, arena=arena, boss=boss, ask=ask, paper=paper)
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL:
         f = D2.get(n, D) / f'study_{n}.png'

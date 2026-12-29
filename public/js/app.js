@@ -53,6 +53,7 @@ import { waitToday, playState, shown, playedToday, nextStep, classOpen as classO
 import { openReview, openWorkshop, openRaidGame, openDigGame, openTaleGame, openEvoGame, openDunGame, studyTabHtml, onStudyClick, setStudySec, studySecNow } from './study.js';
 import { dungeonHubHtml, onDungeonClick, heroImg } from './dungeon.js';
 import { enter, near, startClock } from './playtime.js';
+import { seePage, startUsage } from './usage.js';
 import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF, ownName } from './monsters.js';
 import { THEMES } from './dgcore.js';
 const MOB_ARCH = { walk: '普通', tough: '皮厚', fast: '跑得快', fly: '会飞' };
@@ -709,7 +710,7 @@ function renderTopbar() {
   const bar = $('#topbar');
   bar.hidden = false;
   const pending = S.allPending().length;
-  const key = JSON.stringify([S.currentKid(), p.avatar, S.skinOf(p.avatar || 'pea'), p.frame, d.frames.includes(p.frame), p.nickname, d.level.level, titleName(p, d),
+  const key = JSON.stringify([S.currentKid(), p.avatar, S.skinOf(p.avatar || 'pea'), S.findSkin(S.skinOf(p.avatar || 'pea'))?.v, p.frame, d.frames.includes(p.frame), p.nickname, d.level.level, titleName(p, d),
     Math.round(d.level.progress * 100), d.balance, S.kids().length, pending]);
   const warn = $('#storage-warn');
   warn.hidden = !S.storage.error;
@@ -1109,6 +1110,8 @@ const teamReadyCount = (d) => (d.team ? d.team.now.ready.length + (d.team.last?.
 // right：顶栏右边的 html（阳光数）
 // foot：返回底栏的 html（主按钮固定在页面底部，内容再长也不用滚到底才看见）
 const playHouse = (f, a) => withLoad('play', () => import('./play/house.js')).then((x) => (a ? x[f](a) : x[f]()), () => null);
+// 我的创作（cls/make.js）：做题、做卡不受游戏时间限制，创作对战才算。小游戏的外壳在 play 分包，从这里传进去
+export const openMakePage = (o = {}) => withLoad('make', () => import('./cls/make.js')).then((x) => x.openMake({ kit: () => import('./play/kit.js'), games: { box: () => import('./play/box.js'), pac: () => import('./play/pac.js'), mush: () => import('./play/mush.js'), tank: () => import('./play/tank.js') }, ...o }), () => null);
 export function openPage(title, draw, onClick, { foot, footCls = '', full, right } = {}) {
   const html = () => `
     <header class="cp-top">${TOP_BG}
@@ -1613,6 +1616,7 @@ function lobbyHtml(d) {
     ${w && left !== 0 && classOpenNow(d) ? `<button class="gh-tip" data-go="study">${uiIcon('book', 24)}<span><b>已记下 ${w} 件，等爸妈确认</b>去课堂学一组，马上就能玩</span><em>›</em></button>` : ''}
     ${list.map((x, i) => lobbyCard(x, i === 0)).join('')}
     ${S.isPlayOn('mini', d.kid) ? `<div class="gh-c${left === 0 ? ' off' : ''}">${posterHtml('lb-play', 'play/hall', 'data-act="playhouse"', '小游戏屋', '', left === 0 ? '明天再玩' : '学一组，玩一局')}</div>` : ''}
+    ${S.isPlayOn('make', d.kid) ? `<div class="gh-c">${posterHtml('lb-make', 'make/hall', 'data-act="make"', '我的创作', '', '做卡牌，当老师')}</div>` : ''}
     ${expRowHtml(d)}
   </div>`;
 }
@@ -3165,6 +3169,15 @@ export function firstConnect({ force = false } = {}) {
     if (s.firstSync) {
       const { local, remote } = s.firstSync;
       const who = (k) => (k.kids.length ? `（${k.kids.map(esc).join('、')}）` : '');
+      if (s.firstSync.other) { // 换成了别家的密钥：两家的记录绝不合在一起，只能换家，或者把密钥换回去
+        m.el.innerHTML = `
+        <h3>${uiIcon('lock', 26)} 这是另一家的密钥</h3>
+        <div class="muted" style="margin:6px 0">这台设备上是原来那家的 <b>${local.events} 条</b>记录${who(local)}。新密钥是另一家的，${remote.events ? `有 <b>${remote.events} 条</b>记录${who(remote)}` : '还没有记录'}。</div>
+        <div class="banner" style="margin-top:10px">换过去以后，这台设备只看得到新的那一家。原来那家已经同步过的都在服务器上，填回原来的密钥就能看到。</div>
+        ${err ? `<div class="banner danger" style="margin-top:10px">${esc(err)}</div>` : ''}
+        <div class="row even-btns modal-foot" style="margin-top:14px"><button class="btn ghost" data-a="later">先不换</button><button class="btn" data-a="server">换成这一家</button></div>`;
+        return;
+      }
       m.el.innerHTML = `
         <h3>🏡 家里已经有数据了</h3>
         <div class="muted" style="margin:6px 0">这台设备上有 <b>${local.events} 条</b>记录${who(local)}，还没和家里的数据同步过，可能是没连上服务器时在这里试用留下的。</div>
@@ -3201,10 +3214,12 @@ export function firstConnect({ force = false } = {}) {
       if (s.firstSync) draw();
       else if (s.online) { m.close(); toast('✅ 已连上家里的数据'); }
       // 服务器对输错的密钥也回「需要家庭密钥」；错太多次被锁时原样显示
-      else draw(s.needKey ? (s.error && s.error !== '需要家庭密钥' ? s.error : '密钥不对，请再检查一下') : '连不上服务器，请检查网络后再试');
+      else draw(s.shut ? s.shut : s.needKey ? (s.error && s.error !== '需要家庭密钥' ? s.error : '密钥不对，请再检查一下') : '连不上服务器，请检查网络后再试');
     } else if (a === 'server') {
+      const other = S.getSyncStatus().firstSync?.other;
       if (!S.useServerData()) { draw('没拿到家里的数据，请重新连接'); return; }
       m.close();
+      if (other) { S.flushSave?.(); location.reload(); return; } // 换了一家：从头打开，没有档案的会先建档
       toast('✅ 已换成家里的数据');
     } else if (a === 'merge') {
       const n = S.getSyncStatus().firstSync?.local.events || 0;
@@ -3635,7 +3650,7 @@ async function onPick(id) {
   if (!k.pinHash && !S.guideSeen('nopin', id)) { S.markGuide('nopin', id); toast(`${uiIcon('lock', 16)} 你还没有自己的密码，请爸爸妈妈在家长中心 →「孩子」里设置`); }
 }
 
-startClock(); // 在 app 里玩了多久、每天的上限：都在 playtime.js
+startUsage(NEWS[0].id); startClock(); // 在 app 里玩了多久、每天的上限：都在 playtime.js
 
 // 课堂内容按需加载完了：正在看课堂页就重画一下
 window.addEventListener('learn-ready', () => { if (tab === 'study') render(); });
@@ -3656,6 +3671,7 @@ let lastRenderTab = null;
 function waitPage() {
   const v = $('#view'); const sub = tab === 'sport' ? advWorld || sportSec : tab === 'shop' ? shopSec + skinTheme : tab === 'study' ? studySecNow() : tab === 'plants' ? plantMode : tab === 'tasks' ? taskSec : tab === 'me' ? meSec : '';
   const kind = tab === 'home' ? 'boot' : tab === 'study' ? 'study' : tab === 'sport' && ['adv', 'dg', 'chess'].includes(sportSec) ? sportSec : 'page';
+  seePage(`${tab}/${tab === 'sport' ? sportSec : tab === 'shop' ? shopSec : sub}`); // 使用统计
   if (v.querySelector('.ld-in-page')) return; // 代码还没到，等它到了再看图
   pageLoad(`${tab}/${sub}`, kind, v, '.hm-scene img, .rm img, .lb-bg, .wl-bg, .dg-tw4bg', tab === 'study' ? { ms: 4000 } : {}); // 课堂等代码的时候已经等过一段（study.js）：两段加起来 8 秒没有图到才放行
 }
@@ -3793,6 +3809,7 @@ $('#view').addEventListener('click', async (e) => {
   if (b.dataset.act === 'review') { sfx.tap(); openReview(render); return; }
   if (b.dataset.act === 'expedition') { sfx.tap(); openExpeditions(); return; }
   if (b.dataset.act === 'playhouse') { sfx.tap(); playHouse('openHouse'); return; }
+  if (b.dataset.act === 'make') { sfx.tap(); openMakePage({ after: render }); return; }
   if (b.dataset.act === 'lvtip') { sfx.tap(); openLevelRoad(); return; }
   if (b.dataset.act === 'xmas') { sfx.tap(); openXmas(); return; }
   if (b.dataset.go) go(b.dataset.go);

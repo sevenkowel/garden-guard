@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { report } from './ai-report.mjs';
 export const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 export const voiceId = (name) => `multi_${name}_v3_uranus_bigtts`;
 export const billChars = (t) => [...t].reduce((b, c) => b + (/[一-鿿]/.test(c) ? 2 : 1), 0);
@@ -53,13 +54,13 @@ export function save(buf, dst, { kbps = 32, trim = false, af: fx = '' } = {}) {
 
 // 一批任务：jobs = [{ name, text, v, dst, sig }]；几路同时跑，失败重试 2 次；done(job) 在每句成功后调
 export async function runAll(jobs, { workers = 6, kbps, trim, done } = {}) {
-  let ok = 0; let fail = 0; let n = 0;
+  let ok = 0; let fail = 0; let n = 0; let chars = 0;
   const queue = jobs.slice();
   const worker = async () => {
     while (queue.length) {
       const j = queue.shift();
       for (let t = 0; t < 3; t++) {
-        try { save(await tts(j.text, j.v), j.dst, { kbps, trim, af: j.v.af }); ok++; done?.(j); break; } catch (e) {
+        try { const mp3 = await tts(j.text, j.v); chars += billChars(j.text); save(mp3, j.dst, { kbps, trim, af: j.v.af }); ok++; done?.(j); break; } catch (e) {
           if (t === 2) { fail++; console.log('失败', j.name, j.text, e.message); } else await new Promise((r) => setTimeout(r, 1500 * (t + 1)));
         }
       }
@@ -67,6 +68,7 @@ export async function runAll(jobs, { workers = 6, kbps, trim, done } = {}) {
     }
   };
   await Promise.all(Array.from({ length: workers }, worker));
+  report({ use: 'voice', model: 'doubao-seed-tts-3.0', n: ok + fail, chars, yuan: chars / 10000 * 1.5 });
   return { ok, fail };
 }
 

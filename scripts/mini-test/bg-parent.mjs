@@ -2,7 +2,8 @@
 //   只确认一个孩子的 / 全家的、6 秒撤销、是点错了、今天没作业、改全家先问、每天上限到点进不去、关掉的游戏不摆出来、夸夸卡草稿、复制周报、每一页都打得开
 import { boot, sleep, testState } from './bg-lib.mjs';
 let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };
-const m = await boot({ storage: testState() });
+const sent = []; const api = (o) => { const n = /\/api\/mkkey\/(\w+)/.exec(o.url)?.[1]; if (!n) return null; const b = typeof o.data === 'string' ? JSON.parse(o.data) : o.data || {}; sent.push([n, b]); return n === 'new' ? { ok: true, key: 'mk-test-test-test-test-test', kid: b.kid, until: Date.now() + 7 * 864e5, n: 0, live: true } : { ok: true, list: [] }; };
+const m = await boot({ storage: testState(), api });
 const until = async (f, ms = 4000) => { for (let i = 0; i < ms / 50; i++) { try { const v = f(); if (v) return v; } catch { /* 还没画出来 */ } await sleep(50); } return null; };
 const tap = async (sel, t = 200) => { const b = typeof sel === 'string' ? await until(() => m.$(sel)) : sel; if (!b) throw new Error(`找不到 ${sel}`); await m.tap(b); await sleep(t); };
 const text = () => m.$('.pa-body')?.textContent || ''; const toastTap = async (w) => { const b = await until(() => m.$$('.toast button').filter((x) => x.textContent.includes(w)).at(-1)); if (!b) throw new Error(`没有「${w}」`); await m.tap(b); await sleep(200); };
@@ -48,6 +49,9 @@ try {
   // 每一页都打得开、有字
   const empty = []; for (const [k, pg] of Object.entries(K.PAGE)) { for (const x of k === 'guide' ? [null, 'trouble', 'privacy', 'doctor'] : k === 'kid' || k === 'day' ? [b] : k === 'tasks' ? [null, 'life'] : k === 'shop' ? [null, 'food'] : [null]) { K.H.go(k, x); await sleep(30); if (text().length < 4 || !pg.title) empty.push(k); } } ok(!empty.length, empty.length ? `空白的页：${empty.join('、')}` : `${Object.keys(K.PAGE).length} 种页都打得开`);
   for (const t of ['week', 'study', 'play', 'paper', 'sun']) { K.P.seg.week = t; K.H.go('week'); await sleep(60); } K.H.go('guide', 'doctor'); await sleep(60); ok(/一到五年级/.test(text()) && !/10 岁/.test(text()), '家长指南：一到五年级的睡眠'); K.H.go('guide', 'trouble'); await sleep(60); ok(/\/wiki\//.test(text()), '出问题了：带说明书网址');
+  { // 创作密钥：开一把、看一次、关掉（服务器用假的）
+    K.H.go('data'); await sleep(60); await tap('[data-a="mkk"]', 200); await tap(m.$$('[data-a="mkk-new"]')[0]); await tap(m.$$('.pa-form [data-r="ok"]').at(-1), 200); const o = sent.find((x) => x[0] === 'new')?.[1]; ok(o && o.days === 7 && o.plants.pea && !JSON.stringify(o).includes(S.kidName(o.kid)), '创作密钥：开一把，只报年级和伙伴，不报名字');
+    ok(m.$('.pa-form .pa-ta')?.value?.startsWith('mk-') || /mk-test/.test(m.$('.pa-form')?.textContent || ''), '新密钥看得到一次'); await tap(m.$$('.pa-form [data-r="no"]').at(-1), 100); ok(m.$$('[data-a="mkk-off"]').length === 1, '开好以后能关'); await tap('[data-a="mkk-off"]', 150); ok(sent.at(-1)[0] === 'off' && !m.$$('[data-a="mkk-off"]').length, '关掉就没有了'); }
   ok(!m.errors.length, m.errors.length ? m.errors.slice(0, 3).join(' | ') : '没有报错');
 } catch (e) { console.log(`✗ ${e.stack}`); bad++; }
 console.log(bad ? `✗ ${bad} 项没过` : '全部通过'); process.exit(bad ? 1 : 0);

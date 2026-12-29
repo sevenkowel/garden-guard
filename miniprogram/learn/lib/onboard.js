@@ -28,7 +28,7 @@ function familyKeyScreen() {
         await S.syncNow({ force: true });
         const st = S.getSyncStatus();
         if (st.needKey) draw(st.error || '密钥不对，请再检查一下');
-        else if (!st.online) draw('连不上服务器，请检查网络后再试');
+        else if (!st.online) draw(st.shut || '连不上服务器，请检查网络后再试');
         else resolve();
       };
     };
@@ -111,7 +111,7 @@ export async function onboarding({ trial = false } = {}) {
     $('#view').innerHTML = obShell(obWelcome('正在连接家里的数据…'));
     await S.initialSync();
     // 云服务器开了家庭密钥：新设备先输密钥，拿到家里已有的档案
-    if (S.getSyncStatus().needKey) await familyKeyScreen();
+    if (S.getSyncStatus().needKey || S.getSyncStatus().shut) await familyKeyScreen();
     if (S.profile() && S.settings().pinHash) { render(); return; }
   }
   const draft = { nickname: '', avatar: 'pea', gender: '', grade: '', birthday: '' };

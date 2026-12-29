@@ -24,7 +24,7 @@ export function rng(seed) { let a = (seed * 2654435761) >>> 0; return () => { a 
 export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }) {
   const { makeStage } = await require.async('../../learn/lib/raid-ui.js');
   const root = document.createElement('div'); root.className = `arena rd-arena da-arena pl-arena${def.wide ? ' pl-wide' : ''}`; root.innerHTML = '<canvas class="rd-cv da-cv" data-touch="1"></canvas>'; document.body.append(root); document.body.dataset.exercising = '1'; document.body.style.overflow = 'hidden';
-  const st = makeStage(root.querySelector('canvas'), { turn: false }); const { ctx, rr } = st; st.start(); const sfx = soundsOf(def.key);
+  const st = makeStage(root.querySelector('canvas'), { turn: false }); const { ctx, rr } = st; st.start(); const sfx = soundsOf(def.tune || def.key); /* tune：借别的游戏的曲子和声音 */
   // def.wide（摩托、赛车、越野车）：平板横着拿时画面铺满，高固定 500 份、宽跟着屏幕；别的都是竖着一条 400 宽
   let W = 400; const span = () => { W = def.wide && st.w > st.h * 1.05 ? Math.round((500 * st.w) / st.h) : 400; };
   const k = () => st.w / W; let round = 0; let g = null; let pause = false; let over = null; let shut = false; let T = 0; let used = 0; let fx = []; let shake = 0; let hold = new Map(); let pads = []; let note = null; let stop = 0; let race = null; let passed = false;
@@ -69,7 +69,7 @@ export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }
   };
   for (const c of ['green', 'yellow', 'cream']) for (const p of 'lmr') st.img(UI(`btn_${c}_${p}`)); (game.IMGS || []).forEach((s) => st.img(s)); artOf(def.key).forEach((s) => st.img(s));
   const close = () => { if (shut) return; shut = true; st.stop(); stopMusic(); root.remove(); delete document.body.dataset.exercising; document.body.style.overflow = ''; onClose?.(); };
-  const begin = () => { fx = []; K.wait = false; K.away(false); hold.clear(); stick = null; K.joy = [0, 0]; pads = []; K.stickAt = null; K.noteY = 0; note = null; over = null; T = 0; used = 0; race = opt.raceOf?.(lv) || null; passed = false; for (const u of game.need?.(lv, opt) || []) K.img(u); g = game.make(K, lv, opt); playLevel(def.key, lv); };
+  const begin = () => { fx = []; K.wait = false; K.away(false); hold.clear(); stick = null; K.joy = [0, 0]; pads = []; K.stickAt = null; K.noteY = 0; note = null; over = null; T = 0; used = 0; race = opt.raceOf?.(lv) || null; passed = false; for (const u of game.need?.(lv, opt) || []) K.img(u); g = game.make(K, lv, opt); playLevel(def.tune || def.key, lv); };
   // win：过关没有；text：面板上那句话；next：不许接着下一关
   K.end = (o) => { if (over) return; const r = onLevel?.({ lv, ...o, t: used / 1000 }) || {}; over = { ...o, sun: r.sun || 0, own: r.own, t: 0 }; hold.clear(); stick = null; K.joy = [0, 0]; stopMusic(); if (o.win) { sfx.win(); st.confetti(60); } else sfx.lose(); };
   const panel = (y, h, title) => { ctx.fillStyle = 'rgba(30,16,6,.5)'; ctx.fillRect(0, 0, W, K.H); K.nine(UI('panel9'), W / 2 - 164, y, 328, h, 110, 28); K.tx(title, W / 2, y + 46, 27, '#7a4416'); };

@@ -5,6 +5,7 @@ import { zombieSvg, uiIcon, taskIcon } from '../art.js';
 import { toast, esc, confirmBox } from '../app.js';
 import { sfx } from '../sound.js';
 import { dayLog, dayNums, praises } from './praise.js';
+import { waitMakes, makeRow, makeCount } from './pc-make.js';
 import { P, PAGE, ACT, H, whoKids, mixed, many, kidAv, nameOf, ta, asKid, run, undoToast, ic, head, card, note, none, main, num, link, seg, dayName, hm, pageKid, form, local, bindLocal, scopeKid } from './pc-kit.js';
 
 const mine = () => new Set(whoKids().map((k) => k.id));
@@ -23,6 +24,7 @@ const TODO = [
   ['pay', '等兑现', coupons, (c, d) => { const n = S.daysBetween(c.day, d.day); return `<div class="pa-row">${mixed() ? `<span class="pa-av">${c.family ? uiIcon('friends', 28) : kidAv(c.kid, 28)}</span>` : ''}${main(esc(c.label), `${dayName(c.day, d.day)}换的${n >= 3 ? `，<em class="pa-late">等了 ${n} 天</em>` : ''}`)}<button class="btn small" data-a="deliver" data-id="${c.id}">兑现了</button></div>`; }],
   ['wish', '心愿', () => allOf((d) => d.wishes.filter((w) => w.status === 'pending')), (w, d) => `<div class="pa-row">${av(w.kid)}${main(esc(w.note), `${dayName(w.day, d.day)}许的愿`)}<button class="btn small" data-a="wish" data-id="${w.id}">定价</button></div>`],
   ['say', '悄悄话', () => allOf(freshWhispers), (z) => `<div class="pa-row">${av(z.kid)}${main(esc(z.label), z.note ? `“${esc(z.note)}”` : sayText(z))}<button class="btn small" data-a="whisper" data-id="${z.id}">回复</button></div>`],
+  ['make', '作品', waitMakes, makeRow],
   ['grad', '可以毕业', () => allOf((d) => d.gradEligible.map((g) => ({ ...g, id: g.task.key }))), (g) => `<div class="pa-row">${av(g.kid)}<span class="pa-ic">${taskIcon(g.task, 28)}</span>${main(esc(g.task.label), `最近 ${GRAD_WINDOW} 天做了 ${g.days} 天`)}<button class="btn small" data-a="graduate" data-key="${g.task.key}" data-kid="${g.kid}">毕业</button></div>`],
 ];
 export const todoCount = () => TODO.reduce((a, [, , list]) => a + list().length, 0);
@@ -45,7 +47,7 @@ function setupCard() {
 }
 function banners() {
   const y = S.getSyncStatus(); const skew = Math.round(Math.abs(y.skew || 0) / 60000); const b = (t, s, go) => `<button class="pa-warn" data-go="${go}">${main(t, s)}<i class="pa-go">›</i></button>`;
-  return `${S.storage.error ? b('这台设备存不下新记录了', '请尽快同步，或者导出一份备份', 'data') : ''}${skew > 10 ? b(`这台设备的时间差了 ${skew} 分钟`, '去系统设置里打开「自动设置时间」，不然记录会记到别的日子', 'guide:trouble') : ''}${y.needKey && !y.disabled ? b('家庭密钥不对，没有同步', '点这里重新输入', 'data') : ''}`;
+  return `${S.storage.error ? b('这台设备存不下新记录了', '请尽快同步，或者导出一份备份', 'data') : ''}${skew > 10 ? b(`这台设备的时间差了 ${skew} 分钟`, '去系统设置里打开「自动设置时间」，不然记录会记到别的日子', 'guide:trouble') : ''}${y.shut && !y.disabled ? b(esc(y.shut), '孩子照样能玩，续上以后自动补传', 'data') : ''}${!y.shut && y.until && y.until - Date.now() < 7 * 864e5 && y.until > Date.now() ? b(`家庭密钥还有 ${Math.ceil((y.until - Date.now()) / 864e5)} 天到期`, '找管理员续一下，不然到期后不能同步', 'data') : ''}${y.needKey && !y.disabled ? b('家庭密钥不对，没有同步', '点这里重新输入', 'data') : ''}`;
 }
 const LOG_ROW = (x, who = '') => `<div class="pa-log"><span class="pa-at">${x.at}</span>${who}${uiIcon(x.ic, 22)}${main(esc(x.t), esc(x.s))}</div>`;
 PAGE.today = { title: '家长中心', draw() {
@@ -57,7 +59,8 @@ PAGE.today = { title: '家长中心', draw() {
     ${others.length ? card(others.map(([k, t, n]) => link({ t, n, go: `todo:${k}` })).join('')) : ''}
     ${card(`${wait.length || others.length ? '' : `<div class="pa-calm">${uiIcon('star', 22)}<b>都处理完了</b></div>`}${kids.map(line).join('')}`)}</div><div>
     ${card(`${head('今天做了什么')}${log.slice(0, 3).map((x) => LOG_ROW(x, av(x.kid))).join('') || none('今天还没有记录')}${log.length > 3 ? `<button class="pa-more" data-go="day:${kids.length === 1 ? kids[0].id : best}">看全部 ${kids.length === 1 ? log.length : ''}</button>` : ''}`)}
-    ${card(`${head(many() ? `可以夸${nameOf(best)}一句` : '可以夸一句')}<p class="pa-say">${esc(say)}</p><button class="btn small ghost" data-a="praise" data-kid="${best}">写成夸夸卡</button>`)}</div></div>`;
+    ${card(`${head(many() ? `可以夸${nameOf(best)}一句` : '可以夸一句')}<p class="pa-say">${esc(say)}</p><button class="btn small ghost" data-a="praise" data-kid="${best}">写成夸夸卡</button>`)}
+    ${makeCount() ? card(link({ t: '孩子的作品', n: makeCount(), go: 'makes' })) : ''}</div></div>`;
 } };
 ACT['setup-off'] = () => { S.setSettings({ pcSetup: { ...(S.settings('').pcSetup || {}), off: 1 } }); toast('收起来了，这三样都在「任务和奖励」「设置」里'); };
 

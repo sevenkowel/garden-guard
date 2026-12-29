@@ -6,7 +6,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url)); const bad = [];
 const files = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\0').filter(Boolean);
 
 // 一、名字就不对的文件：密钥文件、孩子的数据、导出的记录、本机设置、服务器地址
-const NAME = /(^|\/)(\.?tts-key|\.?ark-key|\.env|state\.json|dev-qr\.png|开发二维码\.png|id_(rsa|ed25519|ecdsa|dsa)|private\..*\.key|project\.private\.config\.json|[^/]*\.(pem|p12|pfx|csv))$|^(data|cloud-backups|旧数据备份|art-inbox)\/|^deploy\/\.host$/;
+const NAME = /(^|\/)(\.?tts-key|\.?ark-key|ai-keys\.json|\.env|state\.json|dev-qr\.png|开发二维码\.png|id_(rsa|ed25519|ecdsa|dsa)|private\..*\.key|project\.private\.config\.json|[^/]*\.(pem|p12|pfx|csv))$|^(data|cloud-backups|旧数据备份|art-inbox)\/|^deploy\/\.host$/;
 
 // 二、内容里像密钥、像服务器地址、像本机路径的
 // 生成的那份网页代码（miniprogram/web、lib）和别人的库（vendor）也查密钥，但不查 IP 和路径：里面的数字串、版本号太多
@@ -45,7 +45,7 @@ const NOT_IP = /^scripts\/play-tunes\.py$/; // 里面是简谱（一串带点的
 const lineOf = (s, i) => s.slice(0, i).split('\n').length;
 
 for (const f of files) {
-  const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue; const n = fs.statSync(p).size;
+  const p = path.join(ROOT, f); if (!fs.existsSync(p) || fs.lstatSync(p).isSymbolicLink()) continue; const n = fs.statSync(p).size; // 软链接：指着的那份自己会被查到
   if (NAME.test(f)) bad.push(`${f} 不能进仓库`);
   if (n > 20e6) bad.push(`${f} 太大（${Math.round(n / 1e6)}MB）`);
   if (n >= 5e6 || !isText(f)) continue;

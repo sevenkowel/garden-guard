@@ -57,7 +57,7 @@ function wrongsOf(d, ws) {
 }
 function tStudy(d) {
   const ws = S.weekStart(d.day); const weekOf = (from, to) => d.lessons.filter((l) => real(l) && l.day >= from && l.day < to); const week = weekOf(ws, '9999'); const gz = (d.gquizzes || []).filter((g) => g.day >= ws);
-  if (!d.lessons.length && !gz.length) return none('还没在课堂做过题');
+  if (!d.lessons.length && !gz.length && !d.asks.length) return none('还没在课堂做过题');
   const trend = [3, 2, 1].map((k) => ({ k, r: rateOf(weekOf(S.addDays(ws, -7 * k), S.addDays(ws, -7 * (k - 1)))) })).concat([{ k: 0, r: rateOf(week) }]);
   const days = new Set([...week, ...gz].map((l) => l.day)).size; const units = unitsOf(d); const weak = units.filter((x) => x.rate < 0.6); const wrongs = wrongsOf(d, ws); const did = [...new Set(week.filter((l) => !l.review && !l.raid && l.unit).map((l) => l.unit))].map((u) => unitName(d, u)).filter(Boolean);
   // 游戏里答的题
@@ -65,15 +65,18 @@ function tStudy(d) {
   // 互动课：课后首答、隔天首答
   const cls = week.filter((l) => l.cls); const checks = gz.filter((l) => l.check); const rec = week.flatMap((l) => Object.values(l.recall || {})); const score = (l) => (l.length ? `${l.filter((x) => x === 'first').length}/${l.length}` : '待练'); const again = [...new Set(cls.filter((l) => l.independent === false).map((l) => esc(l.name)))];
   const rr = week.filter((l) => l.raid); const arena = d.lessons.find((l) => l.arena && l.week === ws); const boss = d.lessons.some((l) => l.mbossWin === ws);
+  const asks = d.asks.filter((e) => e.day >= ws);
   const more = [did.length ? `这周练的：${did.map(esc).join('、')}` : '', gT ? `游戏里答了 ${gT} 题，对 ${gR} 题` : '', fixed ? `改对错题 ${fixed} 次` : '', rr.length ? `花园行动玩了 ${rr.length} 局，正确率 ${pct(rateOf(rr))}` : '', arena ? `擂台答对 ${arena.correct}/${arena.total}` : '', boss ? '打倒了错题巨尸' : '',
     cls.length || checks.length || rec.length ? `互动课完成 ${cls.length} 节。课后首答正确 ${score(checks.map((l) => l.check.result))}，提示后改对 ${checks.filter((l) => l.check.result === 'retry').length} 道。隔天换题首答正确 ${score(rec)}` : '',
     again.length ? `可以再讲一遍：${again.join('、')}` : '', cls.some((l) => l.spoke) ? `孩子自报开口练习 ${cls.filter((l) => l.spoke).length} 次` : '', cls.some((l) => l.readMode) ? '有听力题改为看文字练习' : ''].filter(Boolean);
   return `<div class="pa-math"><div class="pa-nums"><span><b>${days}</b>天在学</span><span><b>${week.length}</b>组题</span><span><b>${pct(rateOf(week))}</b>正确率</span><span><b>${d.math.mistakes.length}</b>道错题</span></div>
     <div class="pa-cols"><div>${card(`${head('正确率，最近四周')}<div class="pa-trend">${trend.map((t) => `<span><b>${pct(t.r)}</b><i><em style="height:${t.r == null ? 0 : Math.max(6, Math.round(t.r * 100))}%"></em></i><small>${t.k ? `${t.k} 周前` : '这周'}</small></span>`).join('')}</div>`)}
-    ${card(`${link({ pic: ic('pencil', 22), t: '这周错的题', v: wrongs.length ? `${wrongs.length} 道` : '没有', go: 'wrongs' })}${link({ pic: ic('chart', 22), t: '每个单元的正确率', s: weak.length ? `还不稳：${weak.slice(0, 2).map((x) => esc(x.name)).join('、')}` : '', v: `${units.length} 个`, go: 'units' })}`)}</div>
+    ${card(`${link({ pic: ic('pencil', 22), t: '这周错的题', v: wrongs.length ? `${wrongs.length} 道` : '没有', go: 'wrongs' })}${asks.length ? link({ pic: ic('search', 22), t: '这周拍的题', v: `${asks.length} 道`, go: 'asks' }) : ''}${link({ pic: ic('chart', 22), t: '每个单元的正确率', s: weak.length ? `还不稳：${weak.slice(0, 2).map((x) => esc(x.name)).join('、')}` : '', v: `${units.length} 个`, go: 'units' })}`)}</div>
     <div>${more.length ? card(`${head('这周还做了')}${lines(more)}`) : ''}</div></div></div>`;
 }
 PAGE.wrongs = { title: '这周错的题', draw() { const d = S.derive(pageKid()); return `${kidChips()}${card(wrongsOf(d, S.weekStart(d.day)).slice(0, 15).map((x) => `<div class="pa-row">${main(plain(x.w.q), `答案：${esc(String(x.w.a).slice(0, 40))}${x.picks.length ? `，孩子答的：${[...new Set(x.picks)].slice(0, 3).map((p) => esc(String(p))).join('、')}` : ''}`)}${x.n > 1 ? `<span class="pa-v">${x.n} 次</span>` : ''}</div>`).join('') || none('这周没有错题'))}`; } };
+// 这周拍的题（拍题讲解）：问了什么、卡在哪一步
+PAGE.asks = { title: '这周拍的题', draw() { const d = S.derive(pageKid()); const ws = S.weekStart(d.day); return `${kidChips()}${card(d.asks.filter((e) => e.day >= ws).reverse().slice(0, 30).map((e) => `<div class="pa-row">${main(esc(e.raw), `${esc(e.point)}，答案 ${esc(e.a)}。${e.stuck.length ? `卡在：${e.stuck.map(esc).join('；')}` : e.mine === false ? '自己先算错了，后来跟着做对了' : '没卡住'}`)}<span class="pa-v">${e.won === null ? '' : e.won ? '会了' : '再练'}</span></div>`).join('') || none('这周没拍过题'))}`; } };
 PAGE.units = { title: '每个单元的正确率', draw() {
   const l = unitsOf(S.derive(pageKid())); const f = P.seg.unit || 'weak'; const show = l.filter((x) => (x.rate < 0.6) === (f === 'weak'));
   return `${kidChips()}${seg('unit', [['weak', `还不稳 ${l.filter((x) => x.rate < 0.6).length}`], ['ok', `学会了 ${l.filter((x) => x.rate >= 0.6).length}`]], f)}${f === 'weak' && show.length ? note('饭桌上可以聊聊这些；有「难点讲解」的单元可以陪着看一遍') : ''}${card(show.map((x) => `<div class="pa-row pa-unit">${main(esc(x.name), `练了 ${x.sets} 组`)}<i class="pa-bar"><em style="width:${Math.round(x.rate * 100)}%"></em></i><span class="pa-v">${pct(x.rate)}</span></div>`).join('') || none(f === 'weak' ? '没有不稳的单元' : '还没有'))}`;
