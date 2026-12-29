@@ -64,7 +64,7 @@ export const SKILLS = {
   // 只有枪手有，几级学写在下面的 LEARN；名字、图标、说明在 cls.js
   sn: { n: '尼尔狙击', at: Infinity, cd: 20, sk: 0, say: '瞄准了再开枪', up: '开枪更快', a: ['爆头', '打中要害更疼'], b: ['炸裂', '旁边的怪也会疼'] },
   nk: { n: '量子爆弹', at: Infinity, cd: 30, sk: 0, say: '叫来一颗大炸弹', up: '炸得更大', a: ['燃烧', '炸到的怪一直着火'], b: ['快呼', '冷却短三成'] },
-  flash: { n: '闪电连环踢', at: Infinity, cd: 15, sk: 0, say: '在怪之间闪来闪去，一脚接一脚', up: '最后一脚炸开，打到旁边的怪', a: ['麻痹', '踢中的怪短暂动不了'], b: ['追风', '多踢三脚'] }, // 只有格斗家有，40 级学
+  flash: { n: '闪电连环踢', at: Infinity, cd: 20, sk: 0, say: '在怪之间闪来闪去，一脚接一脚', up: '最后一脚炸开，打到旁边的怪', a: ['麻痹', '踢中的怪短暂动不了'], b: ['追风', '多踢三脚'] }, // 只有格斗家有，40 级学
   ult: { n: '时空斩', at: 55, cd: 0, btn: 10, say: '连斩三刀，把时空斩开，怪全冻住', up: '用完留两成气', a: ['斩王', '打大王更疼'], b: ['护体', '放完得到一层盾'] },
 }; export const SK_KEYS = Object.keys(SKILLS); export const SK_MAX = 10; export const SLOTS = 7; export const skK = (lv) => 1 + 0.11 * (max(1, lv) - 1); // 一级多打一成一
 // 几级学哪招，三个职业各排各的：这里只写和上面 at 不一样的，没写的照上面。比如 fist: { s0: 20 }；这个职业没有的招写 NEVER。换职业时由 cls.js 的 useCls 换上

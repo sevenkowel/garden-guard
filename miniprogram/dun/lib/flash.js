@@ -6,7 +6,7 @@ const { min, max, abs, floor, sign, hypot } = Math; const cl = (v, a = 0, b = 1)
 //   start 起手蹲多久；go 闪过去要多久；stay 踢中以后停多久再去下一只；back、low 只有一只怪时：闪开、蹲着；end 收招；next 收招后几毫秒能接别的招；miss 没有怪时冲踢一脚
 export const T4 = { start: 140, go: 50, stay: 105, stay1: 85, back: 50, low: 45, end: 420, next: 110, miss: 560 };
 export const R4 = 380; export const KICKS = (lv, more) => min(10, 6 + floor(lv / 2.5)) + (more ? 3 : 0); // 1 级 6 脚，10 级 10 脚；「追风」多 3 脚
-export const DMG4 = { kick: 1.4, last: 2.8, wide: 1.4, r: 150, para: 1.2 }; // 每脚、最后一脚、5 级炸到旁边的、炸多远、「麻痹」几秒（精英减半，大王没有）
+export const DMG4 = { kick: 1.5, last: 3, wide: 1.5, r: 150, para: 1.2 }; // 每脚、最后一脚、5 级炸到旁边的、炸多远、「麻痹」几秒（精英减半，大王没有）
 export const FLASH = ['flash', 'fk1', 'fk2', 'fk3', 'fk4', 'fkb', 'fkz', 'fkm']; export const isFlash = (a) => FLASH.includes(a);
 export function makeFlash({ g, h, ev, area, hitFoe, stop, stun, bust, skl, pk, up5 }) {
   let q = null; let numb = []; const e3 = (k, o = {}) => ev('flash', { k, x: h.x, y: h.y, z: h.z, face: h.face, ...o }); const snd = (n, rate = 1) => ev('snd', { n, rate });
