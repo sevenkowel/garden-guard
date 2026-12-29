@@ -1,0 +1,84 @@
+// 给管理后台（admin/）看的数字（2026-12-29，方案见 docs/design/2026-12-29-管理后台、拍题讲解和我的创作方案.md）
+// 走一个只在这台机器里能连的通道（unix socket，环境变量 ADMIN_SOCK），外网、Caddy 都碰不到；没设 ADMIN_SOCK 就不开
+// 只给数出来的东西：时长、次数、对几题。孩子写的字（悄悄话、坦白、心愿、备注、错题原文）从这里就不往外给，后台想看也没有
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+
+const DAYS = 30;
+// 和 public/js/data.js 的 PLAYS 一样（test-admin.mjs 会对）
+const PLAY_NAME = { battle: '每日对战', dig: '青青世界', adventure: '冒险', raid: '花园行动', dungeon: '地下城', chess: '棋局', tale: '木剑传说', evo: '万象进化', mini: '小游戏屋', other: '其它游戏' };
+const SUBJ = { math: '数学', eng: '英语', chn: '语文' };
+const subjOf = (e) => SUBJ[e.subj] || (String(e.label || '').match(/^课堂·(数学|英语|语文)/) || [])[1] || '综合';
+const num = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
+const plus = (o, k, n) => { o[k] = (o[k] || 0) + n; };
+
+// 最近 n 天的日期，从早到晚；today 是 '2026-12-29' 这种
+function lastDays(today, n) {
+  const t = Date.parse(`${today}T00:00:00Z`);
+  return Array.from({ length: n }, (_, i) => new Date(t - (n - 1 - i) * 864e5).toISOString().slice(0, 10));
+}
+
+function family(state, today, n = DAYS) {
+  const events = (Array.isArray(state.events) ? state.events : []).filter((e) => e && typeof e === 'object');
+  const days = lastDays(today, n); const at = new Map(days.map((d, i) => [d, i]));
+  // 撤销过的不算（撤销本身又被撤销的，等于没撤）；家长说「这次不算」的也不算
+  const offUndo = new Set(events.filter((e) => e.type === 'undo').map((e) => e.ref));
+  const off = new Set(events.filter((e) => (e.type === 'undo' || e.type === 'reject') && !offUndo.has(e.id)).map((e) => e.ref));
+  const kids = new Map();
+  const blank = () => days.map((day) => ({ day, play: {}, lessons: 0, subj: {}, tasks: 0, battles: 0 }));
+  const kidOf = (id) => {
+    if (!kids.has(id)) {
+      const p = state.kids?.[id] || (id === 'k1' ? state.profile : null) || {};
+      kids.set(id, { id, name: String(p.nickname || id).slice(0, 20), grade: String(p.grade || '').slice(0, 12), lastAt: 0, days: blank() });
+    }
+    return kids.get(id);
+  };
+  for (const id of Object.keys(state.kids || {})) kidOf(id);
+  for (const e of events) {
+    const k = kidOf(String(e.kid || 'k1'));
+    if (e.ts > k.lastAt) k.lastAt = e.ts;
+    const i = at.get(e.day); if (i === undefined || off.has(e.id)) continue;
+    const d = k.days[i];
+    if (e.type === 'play') plus(d.play, PLAY_NAME[e.mode] ? e.mode : 'other', num(e.sec));
+    else if (e.type === 'battle') d.battles++;
+    else if (e.type === 'task') d.tasks++;
+    else if (e.type === 'lesson' && num(e.total) > 0) {
+      d.lessons++;
+      const s = (d.subj[subjOf(e)] ||= { right: 0, total: 0 });
+      s.total += num(e.total); s.right += Math.min(num(e.correct), num(e.total));
+    }
+  }
+  const list = [...kids.values()];
+  return { id: 'home', name: '我家', kids: list, records: events.length, lastAt: Math.max(0, ...list.map((k) => k.lastAt)) };
+}
+
+function health({ dataDir, backupDir, publicDir, startedAt, sync }) {
+  const out = { startedAt, sync, version: '', backupAt: 0, backups: 0, mem: { used: 1 - os.freemem() / os.totalmem(), rss: process.memoryUsage().rss }, disk: null };
+  try { out.version = (fs.readFileSync(path.join(publicDir, 'sw.js'), 'utf8').match(/garden-guard-(v\d+)/) || [])[1] || ''; } catch { /* 读不到就空着 */ }
+  try {
+    const f = fs.readdirSync(backupDir).filter((x) => x.endsWith('.json')).sort(); out.backups = f.length;
+    if (f.length) out.backupAt = fs.statSync(path.join(backupDir, f.at(-1))).mtimeMs;
+  } catch { /* 同上 */ }
+  try { const s = fs.statfsSync(dataDir); out.disk = { used: 1 - s.bavail / s.blocks, free: s.bavail * s.bsize }; } catch { /* 同上 */ }
+  return out;
+}
+
+// opt：{ sock, getState, today, ...health 要的 }
+function listen(opt) {
+  try { fs.unlinkSync(opt.sock); } catch { /* 上次没关干净留下的，没有就算了 */ }
+  const srv = http.createServer((req, res) => {
+    let status = 200; let body;
+    try {
+      if (req.method === 'GET' && req.url === '/overview') body = { ok: true, today: opt.today(), plays: PLAY_NAME, families: [family(opt.getState(), opt.today())], health: health(opt) };
+      else { status = 404; body = { ok: false }; }
+    } catch (err) { console.error('后台要数据时出错：', err); status = 500; body = { ok: false }; }
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body));
+  });
+  srv.on('error', (err) => console.warn('⚠️ 后台通道没开起来（游戏不受影响）：', err.message));
+  srv.listen(opt.sock, () => { try { fs.chmodSync(opt.sock, 0o660); } catch { /* 改不了就用默认的 */ } });
+  return srv;
+}
+
+module.exports = { family, health, listen, lastDays, PLAY_NAME };

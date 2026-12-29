@@ -7,6 +7,7 @@
 //   HOST        监听地址，云上配合 Caddy 用 127.0.0.1（默认 0.0.0.0）
 //   PORT        端口（默认 8787）
 //   DATA_DIR    数据目录（默认 ./data）
+//   ADMIN_SOCK  给管理后台要数据用的本机通道（一个文件路径，见 admin-data.js）；不设就不开
 //   REQUIRE_KEY 设成 1：没有 FAMILY_KEY 就不启动（云上用：配置文件被误改成空的，不会变成谁都能进）
 
 const http = require('http');
@@ -37,6 +38,8 @@ const PAPER = require('./paper-ai.js')({ dataDir: DATA_DIR, root: ROOT, dayFile:
 const MAX_BODY = 5 * 1024 * 1024;
 const BACKUP_EVERY = 10 * 60_000; // 当天备份最多多久重写一次
 const fsp = fs.promises;
+const startedAt = Date.now();
+const syncStat = { at: 0, ok: 0, fail: 0 }; // 开机到现在同步了几次，给管理后台看
 
 fs.mkdirSync(BACKUP_DIR, { recursive: true });
 fs.mkdirSync(IMG_DIR, { recursive: true });
@@ -638,6 +641,7 @@ async function handle(req, res) {
     } else if (saveFailed) {
       await saveState(); // 上一次没写成：这次补上
     }
+    syncStat.at = Date.now(); syncStat.ok++;
     const headers = { 'X-Server-Time': String(Date.now()), ...(dropped ? { 'X-Dropped': String(dropped) } : {}) };
     // 新客户端（incr）：只回 since 之后的记录（不含它刚传上来的），再回它传上来的记录各编了几号；批次不对、号超了就从头给
     if (incoming && incoming.incr === 1) {
@@ -843,6 +847,7 @@ function spritesVersion() {
 const server = http.createServer((req, res) => {
   handle(req, res).catch((err) => {
     console.error('请求出错：', err);
+    if (String(req.url).startsWith('/api/sync')) syncStat.fail++;
     if (!res.headersSent) send(res, 500, { ok: false });
     else res.destroy();
   });
@@ -852,6 +857,7 @@ loadMerge().then((mod) => {
   M = mod;
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
   try { getState(); } catch (err) { console.error('⚠️ 数据文件读不了：', err.message); }
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ sock: process.env.ADMIN_SOCK, getState, today, dataDir: DATA_DIR, backupDir: BACKUP_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

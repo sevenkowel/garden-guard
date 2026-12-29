@@ -28,7 +28,8 @@ export default [
   { files: ['public/js/**/*.js'], languageOptions: { globals: { ...globals.browser, wx: 'readonly' /* 只用来认「现在是不是在小程序里」，都先 typeof 过 */ } } },
   { files: ['public/sw.js'], languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } } },
   // 服务器和脚本
-  { files: ['server.js', 'paper-ai.js', 'deploy/**/*.js'], languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } } },
+  { files: ['server.js', 'paper-ai.js', 'admin-data.js', 'admin/*.js', 'deploy/**/*.js'], languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } } },
+  { files: ['admin/public/*.js'], languageOptions: { globals: { ...globals.browser } } }, // 管理后台的页面
   { files: ['scripts/*.mjs', 'eslint.config.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['scripts/test-motion-page.mjs'], languageOptions: { globals: on(['wx', '__said']) } }, // 这个自测自己往 globalThis 上挂了假的 wx
   // 小程序自己写的那部分

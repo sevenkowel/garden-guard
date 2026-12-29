@@ -36,7 +36,7 @@ if [[ "$MODE" == "--install" ]]; then
   exit 0
 fi
 
-ssh "$TARGET" "$SUDO rsync -a --delete --exclude data --exclude deploy --exclude '.DS_Store' --exclude '*.command' --exclude '*.bat' --exclude miniprogram --exclude scripts --exclude '小程序资料' ~/garden-guard-src/ /opt/garden-guard/ && $SUDO systemctl restart garden-guard"
+ssh "$TARGET" "$SUDO rsync -a --delete --exclude data --exclude deploy --exclude '.DS_Store' --exclude '*.command' --exclude '*.bat' --exclude miniprogram --exclude scripts --exclude '/admin' --exclude '小程序资料' ~/garden-guard-src/ /opt/garden-guard/ && $SUDO systemctl restart garden-guard"
 
 if [[ "$MODE" == "--with-data" ]]; then
   echo "==> 迁移数据（和服务器上已有的数据合并，不会覆盖）"

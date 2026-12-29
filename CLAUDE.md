@@ -164,10 +164,10 @@
   · 池塘、流星石两张图由 `python3 scripts/raid-spot-art.py` 用现成图改出来。
   · 改了地图、怪、空地规则跑两样：`node scripts/sim-raid.mjs [局数]`（假人自动打几百局，看撤离率、有没有走不到的地方，约 1 分钟；`--js 旧代码的 public/js` 可以和旧的比）、`node scripts/mini-test/bg-spots.mjs`（每种都玩一遍，约 10 秒，截图 `out/bg-spot-*.jpg`）。
 - **题目不打断正在玩的游戏**（2026-12-23 用户定）：题只放在出发前，或者孩子自己走进去 / 点开的地方；开打前也不弹说明框。
-- 小园丁 Wiki（2026-12-26 从素材库 wiki 扩成完整说明书）：使用说明、每个功能、31 个小游戏、素材玩法、规范、全部素材。外网看 `https://mylearing.site/wiki/`（不用登录），本机看 `public/_mock/wiki/index.html`（双击就能开）。
+- 小园丁 Wiki（2026-12-26 从素材库 wiki 扩成完整说明书）：使用说明、每个功能、31 个小游戏、素材玩法、规范、全部素材。外网看 `https://admin.mylearing.site/wiki/`（12-29 起搬进管理后台，**要登录**），本机看 `public/_mock/wiki/index.html`（双击就能开）。
   · 文章在 `docs/wiki/*.md`，一个小游戏一篇 `docs/wiki/games/<key>.md`，格式和规矩见 `docs/wiki/写法.md`。数字、名单、Boss、装备、限定植物、音乐尽量由 `scripts/wiki-docs.mjs` 从代码里现读，不手抄。**加了新功能、新小游戏、改了规则，要顺手改对应的一篇。**
-  · 重新生成 `node scripts/wiki.mjs`（约 3 秒，最后一行「文章里要改的」会报没写的游戏、少的截图）→ 整站检查 `node scripts/test-wiki.mjs`（约 15 秒：坏链接、少图、手机上超出屏幕）→ 发布 `./deploy/wiki.sh ubuntu@服务器`（约 30 秒，只传变了的；改了网址设置才加 `--setup`）。
-  · 发布的是单独的 `/opt/garden-wiki`，和游戏互不影响。**谁有网址谁能看**：`scripts/wiki-site.mjs` 发布前会查服务器地址、密钥、邮箱、手机号、孩子名字，查到就不发；截图只用自测的假名字画面，开发者工具截的（`out/land/`、`out/bank/`）不能用。
+  · 重新生成 `node scripts/wiki.mjs`（约 3 秒，最后一行「文章里要改的」会报没写的游戏、少的截图）→ 整站检查 `node scripts/test-wiki.mjs`（约 15 秒：坏链接、少图、手机上超出屏幕）→ 发布 `./deploy/wiki.sh ubuntu@服务器`（约 30 秒，只传变了的）。
+  · 发布的是单独的 `/opt/garden-wiki`，和游戏互不影响。虽然要登录才能看，文章原稿还在公开仓库里：`scripts/wiki-site.mjs` 发布前会查服务器地址、密钥、邮箱、手机号、孩子名字，查到就不发；截图只用自测的假名字画面，开发者工具截的（`out/land/`、`out/bank/`）不能用。
   · 截图：`node scripts/check-ui.mjs --shots [页名]` 重拍，文章里写 `shot:页名`；家长中心的六张要点名才拍（`pctoday pccards pczombie pcweek pctasks pcsettings`）。
   · 动效 `node scripts/wiki-clips.mjs [atk|ult] [植物…]`（全部约 4 分钟，平常只录改过的），成品卡片 `node scripts/wiki-cards.mjs [哪几类]`（约 30 秒，加新卡在 `JOBS` 里加一段）。
   · **大厅的每个游戏单独一个菜单**（2026-12-28 用户定：不进游戏就能看完，哪里要改直接标）：每个都有「全部内容」一页（`#/gm/<游戏>`，新地下城是 `#/dn-all`），把真实画面、人物、怪、特效、场景、界面、声音接在一起，再分成几页。内容在 `scripts/wiki-games.mjs`，加新的大厅游戏在里面加一段；小游戏的动图自动放进它自己那页。
@@ -377,6 +377,11 @@
   · 图：任务单 40 的 51 张（`art-inbox/2026-12-26-gameplants/`）12-26 全部接入，`python3 -W ignore scripts/ship-gameplants.py [名字…]`（全部约 30 秒）切；眼白、白头巾记在脚本的 `KEEP`，小空隙记在 `DIG`，透明的、自己很暗的大招图记在 `GLOW`、`DARK`。再加新株：切完把名字写进 `art.js` 的 `GP_IMG` / `GP_AWK`，脸的位置写进 `arena-ult.js` 的 `AW2_FACE`
 - 2026-12-25 派遣页：派出去的植物在场景里干活（`learn/expedition.js` 的 `WORK`：每个地方三个站位、拿什么工具、敲在哪儿、东西飞进哪儿，都是场景图上的百分比）；加新地方要在这里配一份。植物图都朝左，往右干活的翻过来；一下 1.8 秒，几样动画时长要一致才对得上。
   每 30 秒只改倒计时，不整页重画（动画会断）。自测 `node scripts/mini-test/bg-exped.mjs`（约 8 秒）。
+- 2026-12-29 管理后台（方案和后面几步 `docs/design/2026-12-29-管理后台、拍题讲解和我的创作方案.md`）：`admin/` 是单独一个程序、单独一个网址 `https://admin.mylearing.site`，坏了不影响游戏。零依赖：`server.js` 接口和 Wiki、`auth.js` 登录、`qr.js` 二维码、`public/` 页面。
+  · 数字从游戏服务器的本机通道要（`admin-data.js`，unix socket，环境变量 `ADMIN_SOCK`）。**孩子写的字（悄悄话、坦白、心愿、备注、错题原文）在这里就不往外给**，加新数字也只给次数、时长、对错。后台别直接读写 `state.json`。
+  · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。
+  · 第一次装 `./deploy/admin.sh setup`，以后更新 `./deploy/admin.sh`，关 Wiki 老网址 `./deploy/admin.sh wiki`：都是动线上，要用户说了才跑。
+  · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs`（约 8 秒，编的数据，存到 `mini-test/out/admin/`）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
 - 小程序后台自测（不开开发者工具）：`node scripts/mini-test/bg.mjs`、`bg-battle.mjs`，能查什么见那里的 README。
   大招和皮肤：`bg-ults.mjs [植物…]`（54 个大招各放一遍，看伤害、报错，截图在 `out/ults/`，约 45 秒）、`bg-skins.mjs`（82 件皮肤都穿上打几下，约 15 秒）。
 - 自动化测试：`scripts/mini-test/`（`npm install` 一次，`node scripts/mini-test/battle.js`），说明见那里的 README。
