@@ -8,7 +8,7 @@ import { sfx } from '../sound.js';
 import { ownArt } from '../redraw.js';
 import { confetti } from '../fx.js';
 import { PLANTS } from '../data.js';
-import { PLANT_IMG, plantSvg } from '../art.js';
+import { PLANT_IMG, plantSvg, uiIcon } from '../art.js';
 import { cardFrame, elIcon } from '../kit.js';
 import { copyText, storageGet, storageSet } from '../platform.js';
 import { withLoad } from '../loading.js';
@@ -16,15 +16,21 @@ import { enter } from '../playtime.js';
 import * as R from './mk-rule.js';
 import { FOES } from './mk-duel.js';
 import { lessonPages, playLesson } from './make-lesson.js';
-import { skinPages, skinPic, skinHtml } from './make-skin.js';
+import { skinPages, skinPic } from './make-skin.js';
 import { levelPages } from './make-level.js';
 import { LG, build, lvOf } from './mk-level.js';
 
-const ST = { own: ['还没分享', ''], wait: ['等爸妈看', 'wait'], ok: ['家里人能玩', 'ok'], no: ['先不分享', 'no'] };
+const ST = { own: ['去分享', 'go'], wait: ['等爸妈看', 'wait'], ok: ['家里人能玩', 'ok'], no: ['先不分享', 'no'] };
 const HELP = FOES[0].team; // 自己的卡不够三张时，新手队的来帮忙
 const KIND = { card: '卡牌', lesson: '课', skin: '皮肤', level: '关卡' }; const ONE = { card: '一张卡牌', lesson: '一节课', skin: '一件皮肤', level: '一关游戏' };
 export const facePic = (w, s) => (w.look ? skinPic({ plant: w.plant, ...w.look }, s) : plantSvg(w.plant, s, false, null)); // 卡牌的样子：穿着自己做的皮肤就画皮肤
-export const cardHtml = (w, cls = '', attrs = '', extra = '') => { const inner = `<span class="ck rq-R mk-ck">${`<span class="ck-card">${cardFrame('R', false)}<span class="ck-art">${facePic(w, 84)}</span><i class="mk-el">${elIcon(w.el, 22)}</i><b class="ck-name${w.name.length >= 6 ? ' nl6' : w.name.length === 5 ? ' nl5' : ''}">${esc(w.name)}</b></span>`}</span>${extra}`; return attrs ? `<button class="mk-c ${cls}" ${attrs}>${inner}</button>` : `<div class="mk-c ${cls}">${inner}</div>`; };
+export const cardHtml = (w, cls = '', attrs = '', extra = '') => faceCard('R', facePic(w, 84), w.name, cls, attrs, `${extra}`, `<i class="mk-el">${elIcon(w.el, 22)}</i>`);
+
+// 作品的卡：卡牌用蓝框，皮肤用木框，一样大，摆在一起名字和底下的字才在一条线上
+export function faceCard(rq, art, name, cls = '', attrs = '', extra = '', el = '') {
+  const inner = `<span class="ck rq-${rq} mk-ck"><span class="ck-card">${cardFrame(rq, false)}<span class="ck-art">${art}</span>${el}<b class="ck-name${name.length >= 6 ? ' nl6' : name.length === 5 ? ' nl5' : ''}">${esc(name)}</b></span></span>${extra}`; return attrs ? `<button class="mk-c ${cls}" ${attrs}>${inner}</button>` : `<div class="mk-c ${cls}">${inner}</div>`;
+}
+export const gardenBg = () => '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg.webp" alt="" draggable="false">';
 
 // kit、games：主包传进来的小游戏外壳和四个游戏（分包之间不能直接引）；lesson：拍题讲解做好的一节课，直接打开来改；after：关掉以后
 export const now = { game: null }; // 正在打的那一局，自测要用
@@ -37,11 +43,12 @@ export function openMake({ kit, games, lesson = null, after } = {}) {
   const all = () => S.makes(); const mk = (o) => S.addEvent({ type: 'mk', kid: me, sun: 0, label: '我的创作', ...o });
 
   // 一屏：上面返回和名字，中间内容，底下按钮。on 是这一屏的按钮：data-k 是名字，data-v 是值
-  function page({ title, body, foot = '', on = {}, back: b = home, rt = '', top = null, get = null }) {
+  function page({ title, body, foot = '', on = {}, back: b = home, rt = '', top = null, get = null, cls = '' }) {
     halt(); K = on; up = b; read = get; m.el.innerHTML = `<header class="cp-top ${top == null ? '' : 'mk-pt'}"><img class="tp-bg" src="/sprites/ui/topwood.webp" alt="" data-fill draggable="false"><button class="cp-back ic" data-k="back" aria-label="返回"><img src="/sprites/icons/ui_back.webp" width="40" height="40" alt="" draggable="false"></button>${top == null ? `<b class="cp-name">${esc(title)}</b><span class="cp-rt">${rt}</span>` : `<div class="nq-prog"><i style="width:${Math.round(top * 100)}%"></i></div><b class="nq-n">${rt}</b>`}</header>
-      <div class="cl-b">${body}</div><div class="cl-note"></div><footer class="nq-foot cl-foot">${foot}</footer><div class="cl-dr"></div>`; const c = q('.cl-b'); if (c) c.scrollTop = 0;
+      <div class="cl-b ${cls}">${body}</div><div class="cl-note"></div><footer class="nq-foot cl-foot ${cls ? 'mk-ft' : ''}">${foot}</footer><div class="cl-dr"></div>`; const c = q('.cl-b'); if (c) c.scrollTop = 0;
   }
   const btn = (t, k, cls = 'sun', more = '') => `<button class="btn big block ${cls}" data-k="${k}" ${more}>${t}</button>`; const two = (a, b) => `<div class="cl-two">${a}${b}</div>`;
+  const sub = (ic, t, k, cls = '') => `<button class="btn ghost block ${cls}" data-k="${k}">${uiIcon(ic, 20)}${t}</button>`; // 页面中间的次要按钮：改一改、删掉、请 AI 出个主意（以前是一行灰字，看不出能点）
   const hd = (small, big) => `<div class="cl-hd"><small>${small}</small><b>${esc(big)}</b></div>`;
   const tip = (t) => { q('.cl-note').innerHTML = t ? `<p class="nq-tip">${esc(t)}</p>` : ''; };
   const back = () => { const f = up; read?.(); keep(); if (f) f(); else m.close(); };
@@ -62,8 +69,8 @@ export function openMake({ kit, games, lesson = null, after } = {}) {
   };
 
   // ---------- 首页 ----------
-  const face = (x, w) => { const st = ST[x.st]; const own = x.kid === me; const tag = own ? `<em class="mk-st ${x.off ? 'no' : st[1]}">${x.off ? '管理员收起来了' : family ? st[0] : '做好了'}</em>` : `<em class="mk-st by">${esc(S.kidName(x.kid))}做的</em>`; const like = x.likes.size ? `<i class="mk-lk"><img src="/sprites/icons/ui_star_gold.webp" alt="">${x.likes.size}</i>` : '';
-    if (x.k === 'card' || x.k === 'skin') return (x.k === 'card' ? cardHtml : skinHtml)(w, '', `data-k="see" data-v="${x.id}"`, tag + like); if (x.k === 'level') return `<button class="mk-l" data-k="see" data-v="${x.id}"><img src="${ownArt(`/sprites/play/${w.game}.webp`)}" alt="" draggable="false"><span><b>${esc(w.name)}</b><small>${VP.line(w)}</small></span>${tag}${like}</button>`; return `<button class="mk-l" data-k="see" data-v="${x.id}"><img src="/sprites/study/${{ math: 'hall_math', eng: 'hall_eng', chn: 'hall_chn', curio: 'hall_review' }[w.subj]}.webp" alt="" draggable="false"><span><b>${esc(w.title)}</b><small>${R.SUBJ[w.subj]}，${w.qs.length} 道题</small></span>${tag}${like}</button>`; };
+  const face = (x, w) => { const st = ST[x.st]; const own = x.kid === me; const tag = own ? `<em class="mk-st ${x.off || !family ? 'no' : st[1]}">${x.off ? '管理员收起来了' : !family ? '做好了' : x.st === 'own' && x.k === 'level' && x.clear !== x.v ? '先自己过关' : st[0]}</em>` : `<em class="mk-st by">${esc(S.kidName(x.kid))}做的</em>`; const like = x.likes.size ? `<i class="mk-lk"><img src="/sprites/icons/ui_star_gold.webp" alt="">${x.likes.size}</i>` : '';
+    if (x.k === 'card' || x.k === 'skin') return (x.k === 'card' ? cardHtml(w, '', `data-k="see" data-v="${x.id}"`, tag + like) : faceCard('N', skinPic(w, 84), w.name, '', `data-k="see" data-v="${x.id}"`, tag + like)); if (x.k === 'level') return `<button class="mk-l" data-k="see" data-v="${x.id}"><img src="${ownArt(`/sprites/play/${w.game}.webp`)}" alt="" draggable="false"><span><b>${esc(w.name)}</b><small>${VP.line(w)}</small></span>${tag}${like}</button>`; return `<button class="mk-l" data-k="see" data-v="${x.id}"><img src="/sprites/study/${{ math: 'hall_math', eng: 'hall_eng', chn: 'hall_chn', curio: 'hall_review' }[w.subj]}.webp" alt="" draggable="false"><span><b>${esc(w.title)}</b><small>${R.SUBJ[w.subj]}，${w.qs.length} 道题</small></span>${tag}${like}</button>`; };
   const shelf = (t, l, pick) => { const c = l.filter((x) => x.k === 'card' || x.k === 'skin'); const s = l.filter((x) => x.k === 'lesson' || x.k === 'level'); return l.length ? `<h3 class="mk-h">${t}</h3>${c.length ? `<div class="mk-cs">${c.map((x) => face(x, pick(x))).join('')}</div>` : ''}${s.length ? `<div class="mk-ls">${s.map((x) => face(x, pick(x))).join('')}</div>` : ''}` : ''; };
   function home() {
     const A = all(); const mine = A.mine(me); const old = some(draft) ? draft : load(); if (!some(draft)) draft = null; const P = (cls, k, name, sub) => `<div class="mk-p ${cls}">${posterHtml('', `make/${k}`, `data-k="new-${k}"`, name, sub)}</div>`; team = null;
@@ -82,15 +89,20 @@ export function openMake({ kit, games, lesson = null, after } = {}) {
     const x = all().get(id); if (!x) { home(); return; } const own = x.kid === me; const w = own ? x.w : x.pub; if (!w || (!own && x.off)) { toast('这件收起来了'); home(); return; } const isCard = x.k === 'card'; const use = x.k === 'skin' ? '穿' : '玩'; const st = x.st; const skin = x.k === 'skin'; const level = x.k === 'level'; const cleared = !level || x.clear === x.v; const nm = R.nameOf({ k: x.k, w }); const wearing = skin && S.wornSkin(w.plant) === id;
     const liked = x.likes.has(me); const say = !own ? '' : x.off ? '管理员把它收起来了，只有你自己看得到。' : own && !cleared ? `自己先过一次关${family ? '，才能给爸爸妈妈看' : '，证明它过得去'}。` : !family ? '' : st === 'own' ? `给爸爸妈妈看过，家里人就能${use}了。` : st === 'wait' ? `等爸爸妈妈看过，家里人就能${use}了。` : st === 'ok' ? `家里人能${use}了。` : `爸爸妈妈说：${x.why || '再改一改'}`; const via = own && x.via === 'cli' && st === 'own' ? '从电脑上传来的，先自己试试。' : ''; const older = own && x.pub && st !== 'ok' && !x.off ? `家里人现在${use}的是上一版。` : '';
     const go = skin ? (plants[w.plant] ? btn(wearing ? '脱下来' : '穿上', 'wear') : '') : level ? btn('玩一玩', 'try') : isCard ? btn('用它对战', 'duel') : btn(own ? '试上一遍' : '去上课', 'play');
-    const win = [...x.wins].map((k) => esc(S.kidName(k))); page({ title: nm, body: `${fresh ? hd('做好了', { card: '一张新卡牌！', lesson: '一节新的课！', skin: '一件新皮肤！', level: '一关新游戏！' }[x.k]) : ''}${isCard ? cardInfo(w) : skin ? SP.info(w) : level ? VP.info(w) : LP.info(w)}
-      ${own ? '' : `<p class="mk-by">${esc(S.kidName(x.kid))}做的</p>`}${say || via ? `<p class="mk-say">${esc(via + say + older)}</p>` : ''}${skin && !plants[w.plant] ? '<p class="mk-say">你还没有这株植物，有了就能穿。</p>' : ''}${win.length ? `<p class="mk-num">过关的有${win.join('、')}</p>` : ''}${x.likes.size || x.plays ? `<p class="mk-num">${x.likes.size ? `${[...x.likes].map((k) => esc(S.kidName(k))).join('、')}点了赞` : ''}${x.likes.size && x.plays ? '，' : ''}${x.plays ? `家里人${use}过 ${x.plays} 次` : ''}</p>` : ''}
-      <div class="mk-lks">${own ? `<button class="ak-link" data-k="edit">改一改</button><button class="ak-link" data-k="del">删掉</button>` : '<button class="ak-link" data-k="copy">照着改一个</button>'}</div>`,
+    const win = [...x.wins].map((k) => esc(S.kidName(k))); const heard = [win.length ? `过关的有${win.join('、')}` : '', x.likes.size ? `${[...x.likes].map((k) => esc(S.kidName(k))).join('、')}点了赞` : '', x.plays ? `家里人${use}过 ${x.plays} 次` : ''].filter(Boolean).join('，');
+    const row = (ic, b, s = '', cls = '') => `<div class="pd-ab ${cls}"><span class="pd-ab-ic">${ic}</span><div>${b ? `<b>${b}</b>` : ''}${s ? `<small>${s}</small>` : ''}</div></div>`; const V = isCard ? cardInfo(w) : skin ? SP.info(w) : level ? VP.info(w) : LP.info(w); const from = S.kids().find((k) => k.id === x.kid)?.avatar || 'pea';
+    // 上面舞台、中间纸卡、底下按钮，和植物详情页（.pd-*）同一种排法；这一屏自己能滚，图占满剩下的地方
+    page({ title: nm, cls: `mk-show mk-k-${x.k}`, body: `<section class="pd-stage">${V.bg}<div class="mk-in1">${fresh ? `<p class="pd-try">做好了<b>${{ card: '一张新卡牌！', lesson: '一节新的课！', skin: '一件新皮肤！', level: '一关新游戏！' }[x.k]}</b></p>` : ''}${V.art}</div></section>
+      <div class="pd-panel"><div class="pd-in">${V.rows.map((r) => row(...r)).join('')}${say || via ? row(uiIcon('friends', 40), esc(st === 'no' && !x.off ? '爸爸妈妈说' : say || via), esc(st === 'no' && !x.off ? `${x.why || '再改一改'}${older ? `。${older}` : ''}` : (say ? via : '') + older), (st === 'own' || st === 'no') && !x.off ? 'sp' : '') : ''}${own ? (heard ? row(uiIcon('heart', 40), heard) : '') : row(plantSvg(from, 40, false, null), `${esc(S.kidName(x.kid))}做的`, heard)}${skin && !plants[w.plant] ? row(uiIcon('lock', 40), '你还没有这株植物，有了就能穿。') : ''}
+      <div class="mk-acts">${own ? `${sub('pencil', '改一改', 'edit')}${sub('trash', '删掉', 'del', 'mk-del')}` : sub('pencil', '照着改一个', 'copy')}</div></div></div>`,
     foot: own && family && !x.off && cleared && (st === 'own' || st === 'no') ? two(go.replace('sun', 'ghost'), btn('请爸妈看看', 'ask')) : !own ? (go ? two(btn(liked ? '赞过了' : '点个赞', 'like', 'ghost'), go) : btn(liked ? '赞过了' : '点个赞', 'like')) : go,
     on: { wear: () => { S.equipSkin(w.plant, wearing ? null : id); if (!wearing) { sfx.win(); confetti?.(); played([id]); } else sfx.tap(); show(id); }, try: () => playMade(w, { par: own ? x.par : x.pubPar, title: nm, onWin: (s) => { mk({ key: id, op: 'clear', ...(own ? { v: x.v, s } : {}), label: '过了一关自己家做的' }); }, onEnd: () => played([id]), onClose: () => show(id) }), duel: () => pickTeam(id), play: () => learn(x, w), edit: () => edit(x.k, x), copy: () => edit(x.k, null, x), like: () => { mk({ key: id, op: 'like', label: '给作品点赞' }); if (!liked) sfx.win(); show(id); }, ask: () => { mk({ key: id, op: 'ask', label: '请爸妈看作品' }); sfx.win(); show(id); toast('告诉爸爸妈妈：家长中心里能看到'); },
       async del() { if (!await confirmBox({ title: `删掉「${esc(nm)}」？`, body: '删掉就找不回来了，家里人也看不到了。', ok: '删掉', danger: true })) return; mk({ key: id, op: 'del', label: '删掉一件作品' }); home(); } } }); if (level) VP.show(w);
   }
   const bars = (w) => `<div class="mk-bars">${R.STATS.map(([k, n]) => `<span><small>${n}</small><i class="${k}"><u style="width:${w[k] * 12.5}%"></u></i><b>${w[k]}</b></span>`).join('')}</div>`;
-  const cardInfo = (w) => { const v = R.MOVES[w.move]; return `<div class="mk-one">${cardHtml(w, 'big')}<div>${bars(w)}<p class="mk-mv"><b>${v[0]}</b>${v[2]}</p></div></div>${w.lines.some(Boolean) ? `<div class="mk-lines">${w.lines[0] ? `<p><small>出场</small>${esc(w.lines[0])}</p>` : ''}${w.lines[1] ? `<p><small>放绝招</small>${esc(w.lines[1])}</p>` : ''}</div>` : ''}`; };
+  const lineBox = (w) => (w.lines.some(Boolean) ? `<div class="mk-lines">${w.lines[0] ? `<p><small>出场</small>${esc(w.lines[0])}</p>` : ''}${w.lines[1] ? `<p><small>放绝招</small>${esc(w.lines[1])}</p>` : ''}</div>` : '');
+  const oneCard = (w) => { const v = R.MOVES[w.move]; return `<div class="mk-one">${cardHtml(w, 'big')}<div>${bars(w)}<p class="mk-mv"><b>${v[0]}</b>${v[2]}</p></div></div>`; };
+  const cardInfo = (w) => ({ bg: gardenBg(), art: `${oneCard(w)}${lineBox(w)}`, rows: [] });
   const learn = (x, w) => playLesson(U, w, { by: x && x.kid !== me ? S.kidName(x.kid) : '', done: () => { if (x && x.kid !== me) played([x.id]); }, back: () => (x ? show(x.id) : LP.overview()), like: x && x.kid !== me && !x.likes.has(me) ? () => mk({ key: x.id, op: 'like', label: '给作品点赞' }) : null });
   const played = (ids) => { const A = all(); for (const id of new Set(ids)) { const x = A.get(id); if (x && x.kid !== me && !x.today(me, S.derive(me).day)) mk({ key: id, op: 'play', label: '玩了家里人的作品' }); } }; // 一件一天只记一次
 
@@ -111,7 +123,7 @@ export function openMake({ kit, games, lesson = null, after } = {}) {
       page({ ...base, body: `${hd(`绝招用掉 ${R.MOVES[w.move][1]} 点，剩下的分一分`, '它哪里最厉害？')}<p class="mk-left"></p>${R.STATS.map(([k, n, s]) => `<div class="mk-step" data-s="${k}"><button data-k="dec" data-v="${k}" aria-label="${n}减 1">−</button><span><small><strong>${n}</strong>${s}</small><i class="${k}"><u></u></i></span><b></b><button data-k="inc" data-v="${k}" aria-label="${n}加 1">+</button></div>`).join('')}<h3 class="mk-h">属性</h3><div class="mk-els">${Object.entries(R.EL).map(([k, n]) => `<button class="${k === w.el ? 'on' : ''}" data-k="el" data-v="${k}">${elIcon(k, 30)}<b>${n}</b></button>`).join('')}</div><p class="mk-num mk-beat"></p>`, foot: next,
         on: { ...nav, inc: (k) => { w[k]++; sfx.tap(); draw(); }, dec: (k) => { w[k]--; sfx.tap(); draw(); }, el: (v) => { w.el = v; qa('.mk-els button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); beat(); } } }); const beat = () => { const lose = Object.keys(R.BEAT).find((k) => R.BEAT[k] === w.el); q('.mk-beat').textContent = R.BEAT[w.el] ? `${R.EL[w.el]}打${R.EL[R.BEAT[w.el]]}更疼，怕${R.EL[lose]}` : '光谁都不怕，也不会打得更疼'; }; draw(); beat(); return;
     }
-    page({ ...base, get: () => { w.lines = qa('.mk-line').map((e) => R.str(e.value, 16)); }, body: `${hd('不写也行', '它会说什么？')}<label class="mk-f"><small>出场的时候</small><input class="mk-in mk-line" maxlength="16" placeholder="比如：轮到我上场了" value="${esc(w.lines[0] || '')}"></label><label class="mk-f"><small>放绝招的时候</small><input class="mk-in mk-line" maxlength="16" placeholder="比如：接招吧" value="${esc(w.lines[1] || '')}"></label>${cardInfo({ ...w, lines: [] })}<button class="ak-link" data-k="ai">请 AI 出个主意</button>`, foot: btn('做好了', 'save'), on: { save, ai: () => { read(); ai(); } } });
+    page({ ...base, get: () => { w.lines = qa('.mk-line').map((e) => R.str(e.value, 16)); }, body: `${hd('不写也行', '它会说什么？')}<label class="mk-f"><small>出场的时候</small><input class="mk-in mk-line" maxlength="16" placeholder="比如：轮到我上场了" value="${esc(w.lines[0] || '')}"></label><label class="mk-f"><small>放绝招的时候</small><input class="mk-in mk-line" maxlength="16" placeholder="比如：接招吧" value="${esc(w.lines[1] || '')}"></label>${oneCard(w)}${sub('spark', '请 AI 出个主意', 'ai', 'mk-ai')}`, foot: btn('做好了', 'save'), on: { save, ai: () => { read(); ai(); } } });
   }
 
   // ---------- 请 AI 帮忙：复制一段话，拿去给家长的 AI，再把回来的粘进来 ----------
@@ -120,7 +132,7 @@ export function openMake({ kit, games, lesson = null, after } = {}) {
     page({ title: '请 AI 帮忙', back: from, get: null, body: `${hd('和爸爸妈妈一起，用他们手机里的 AI', '先说说你的想法')}<textarea class="ak-edit mk-idea" rows="3" maxlength="200" placeholder="${{ card: '比如：一个爱睡觉的坚果，一醒来就很生气', lesson: '比如：教弟弟认识半点和整点', skin: '比如：把豌豆打扮成海盗船长', level: '比如：先难后简单，最后有一大堆小太阳' }[k]}" aria-label="想法">${esc(idea)}</textarea>
       <ol class="mk-ol"><li>点「复制给 AI 的话」</li><li>打开 AI，粘贴，发出去</li><li>把它回的整段复制，回来粘到下一页</li></ol>`, foot: two(btn('复制给 AI 的话', 'copy', 'ghost'), btn('它回了', 'next')),
     on: { copy: async () => { idea = q('.mk-idea').value; const t = R.prompt(k, idea, { plants, grade, old, game: draft.w.game }); const ok = await copyText(t); if (ok) { sfx.win(); tip('复制好了，去 AI 那里粘贴'); } else tip('这台设备不让复制，换一台试试'); }, next: () => { idea = q('.mk-idea').value; paste(); } } });
-    const paste = (bad = null, text = '') => page({ title: '请 AI 帮忙', back: () => ai(first, idea), body: `${hd('不用挑，整段粘进来就行', '把 AI 回的粘在这里')}<textarea class="ak-edit mk-paste" rows="7" maxlength="12000" placeholder="长按，选「粘贴」" aria-label="AI 回的内容">${esc(text)}</textarea>${bad ? `<div class="mk-bad"><b>有 ${bad.length} 处要改</b>${bad.slice(0, 5).map((t) => `<p>${esc(t)}</p>`).join('')}<button class="ak-link" data-k="fix">复制这些问题，让 AI 再改</button></div>` : ''}`, foot: btn('看看行不行', 'go'), on: {
+    const paste = (bad = null, text = '') => page({ title: '请 AI 帮忙', back: () => ai(first, idea), body: `${hd('不用挑，整段粘进来就行', '把 AI 回的粘在这里')}<textarea class="ak-edit mk-paste" rows="7" maxlength="12000" placeholder="长按，选「粘贴」" aria-label="AI 回的内容">${esc(text)}</textarea>${bad ? `<div class="mk-bad"><b>有 ${bad.length} 处要改</b>${bad.slice(0, 5).map((t) => `<p>${esc(t)}</p>`).join('')}${sub('spark', '复制这些问题，让 AI 再改', 'fix', 'mk-ai')}</div>` : ''}`, foot: btn('看看行不行', 'go'), on: {
       go: () => { const t = q('.mk-paste').value; const o = R.parse(t); if (!o) { tip(t.trim() ? '没看懂，把 AI 回的整段都粘进来' : '还没粘贴'); return; } if (R.kindOf(o) !== k) { tip(`这不是${ONE[k]}，看看是不是粘错了`); return; } const r = R.check(k, o, { plants }); if (r.bad) { sfx.wrong?.(); paste(r.bad, t); return; } if (k === 'level' && r.w.game !== draft.w.game) { tip(`这是「${LG[r.w.game].name}」的地图，你选的是「${LG[draft.w.game].name}」`); return; } draft.w = r.w; keep(); sfx.win(); if (k === 'level') VP.draw(); else open(3); toast('做好了，看看要不要改'); },
       fix: async () => { const ok = await copyText(`这几处不对，改好以后把整段 JSON 重新给我：\n${bad.map((t) => `- ${t}`).join('\n')}`); tip(ok ? '复制好了，发给刚才那个 AI' : '这台设备不让复制，换一台试试'); },
     } });
@@ -151,7 +163,7 @@ export function openMake({ kit, games, lesson = null, after } = {}) {
   }
   const begin = async (w, byAi) => { const was = draft; await edit('level', null, '', w); if (byAi && draft !== was) ai(true); };
 
-  const U = { play: playMade, begin, plants, stopper: (f) => { stop = f; }, m, q, qa, page, btn, two, hd, tip, home, save, ai, keep, learn, grade, L: null, get draft() { return draft; } }; const LP = lessonPages(U); const SP = skinPages(U); const VP = levelPages(U);
+  const U = { play: playMade, begin, plants, sub, stopper: (f) => { stop = f; }, m, q, qa, page, btn, two, hd, tip, home, save, ai, keep, learn, grade, L: null, get draft() { return draft; } }; const LP = lessonPages(U); const SP = skinPages(U); const VP = levelPages(U);
   m.el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; const { k, v } = b.dataset; if (k === 'back') { sfx.tap(); back(); return; } if (k) K[k]?.(v, b); else K.any?.(b); });
   if (lesson) { draft = { k: 'lesson', id: '', from: '', w: lesson }; keep(); LP.overview(); } else home();
   return { m, home, show, edit, back, SP, VP, get draft() { return draft; } };
