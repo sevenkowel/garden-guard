@@ -14,7 +14,7 @@ if (!fs.existsSync(path.join(PUB, 'sw.js'))) { console.log(`✗ ${PUB} 里没有
 
 // ---------- 临时的一份 ----------
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-sw-')); const pub = path.join(tmp, 'public'); fs.mkdirSync(pub);
-for (const f of ['server.js', 'paper-ai.js']) fs.copyFileSync(path.join(ROOT, f), path.join(tmp, f));
+for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith('.js'))) fs.copyFileSync(path.join(ROOT, f), path.join(tmp, f));
 for (const e of fs.readdirSync(PUB, { withFileTypes: true })) {
   if (e.name === '.DS_Store' || e.name === '_mock') continue;
   if (e.isDirectory() && e.name !== 'js') fs.symlinkSync(path.join(PUB, e.name), path.join(pub, e.name)); // sprites audio vendor fonts：不复制
