@@ -447,6 +447,8 @@
   · 教具题型在 `learn/tools.js`（量角器、钟面、计数器、竖式、方格、拼字、听音排句），全部是点按操作，不用拖。
   · 兄弟知识擂台的宝箱按自己答对几题给（`data.js` 的 `ARENA.boxes`：木 / 银 / 金），冠军只拿奖杯，不另给奖（年级高的孩子不会把奖全拿走）；答完当场开箱（和派遣开箱同一套样式 `exr-*`）。
   · 兄弟知识擂台、错题巨尸记成 `lesson` 事件带 `side: true`（不算单元、不占每天有奖次数）；家长中心「学习周报」在 `learn/parent.js` 的 `mathReportHtml`；对战底栏「口算炮」在 `learn/arena.js`（对战本身在分包里）。
+- 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
+  · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 
 ## 分支和目录
 

@@ -18,6 +18,11 @@ export async function oldVoices() {
   for (const [pre, all] of [['', L.PLANT_LINES], ['b_', L.BOSS_LINES], ['m_', L.MOB_LINES], ['s_', SKIN_LINES]]) {
     for (const [k, kinds] of Object.entries(all)) for (const [kind, list] of Object.entries(kinds)) if (Array.isArray(list)) list.forEach((t, i) => put(`${pre}${k}_${kind}${i}`, t));
   }
+  // 植物专属皮肤（cls/wardrobe.js）的录音单独放在 samples/
+  const skin = index('samples');
+  for (const m of fs.readFileSync(path.join(root, 'public/js/cls/wardrobe.js'), 'utf8').matchAll(/^\s*(\{"key":.*\}),\s*$/gm)) {
+    const s = JSON.parse(m[1]); for (const kind of ['in', 'sk', 'win']) s[kind].forEach((t, i) => { const n = `s_${s.key}_${kind}${i}`; if ((skin[n] || '').split('|').pop() !== t) out.push([`samples/${n}`, t]); });
+  }
   for (const [k, t] of Object.entries({ ...C.CAM_LINES, ...C.COACH_LINES })) if ((cam[`${k}.mp3`] || '').split('|')[3] !== t) out.push([`cam/${k}`, t]);
   return out;
 }
