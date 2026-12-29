@@ -20,10 +20,13 @@ export function makeFist3({ g, h, ev, area, hitFoe, burn, stop, pk, up5, PR, HOL
   const inB = (x) => { const [la, lb] = g.lock || [0, g.D.w]; return cl(x, la + 16, lb - 16); };
   const hit = (f, o) => hitFoe(f, { kind: 'light', heavy: 1, skill: 1, any: 1, ground: 1, dir: h.face, ...o });
   const around = (r, o) => area(h.x - h.face * 26, h.y, r, { sk: 'cradle', kind: 'push', heavy: 1, skill: 1, ang: 80, ...o }, (q) => !q.hug && q !== boss);
+  // 摇篮有多疼：20 级刚学会 2.3 倍，慢慢收到 60 级 1.1 倍（攻击力涨得更快，打出来的数一直是涨的）。
+  // 20～49 级只靠它顶着，50 级有了烈焰焚步就不用这么疼；烈焰焚步也不再给它加伤害、加冷却，不然叠起来太强（难度见 sim-dun.mjs）
+  const PW = () => 2.3 - 1.2 * cl(((g.stat.lv || 60) - 20) / 40);
   const R1 = () => (up5('cradle') ? 1.35 : 1);
-  const slam = (i) => { const big = (1 + i * 0.07) * R1(); f3('slam', { i, big, x: h.x - h.face * 26 }); const o = { sk: 'cradle', dmg: 3.1 + i * 0.3, ang: 84 }; if (boss && live(boss)) hit(boss, o); for (const f of held) if (!f.dead) { hit(f, { ...o, keep: 1 }); hold(f); f.flash = 0.035; }
-    around(105 * R1(), { dmg: 1.4, kind: i % 2 ? 'push' : 'light' }); stop(0.05); snd('gndb', 1 + i * 0.05); quake(0.9 + i * 0.16); };
-  const kick1 = () => { const x = held[0] ? held[0].x : boss ? inB(h.x - h.face * 40) : h.x; f3('kick', { x }); const o = { sk: 'cradle', dmg: 10, up: pk('cradle', 'b') ? 60 : 0, kind: 'blow', vz: 330, ang: 40 }; const l = held; held = []; for (const f of l) { f.z = 14; free(f); if (!f.dead) { hit(f, { ...o, dmg: f === l[0] ? 10 : 5.2 }); f.vx = h.face * 400; f.vz = max(f.vz, 260); } } if (boss && live(boss)) hit(boss, o); around(130 * R1(), { dmg: 2, kind: 'blow' }); boss = null; stop(HOLD.crit); snd('kikb', 0.9); quake(2.2); };
+  const slam = (i) => { const big = (1 + i * 0.07) * R1(); f3('slam', { i, big, x: h.x - h.face * 26 }); const o = { sk: 'cradle', dmg: (1.55 + i * 0.15) * PW(), ang: 84 }; if (boss && live(boss)) hit(boss, o); for (const f of held) if (!f.dead) { hit(f, { ...o, keep: 1 }); hold(f); f.flash = 0.035; }
+    around(105 * R1(), { dmg: 0.7 * PW(), kind: i % 2 ? 'push' : 'light' }); stop(0.05); snd('gndb', 1 + i * 0.05); quake(0.9 + i * 0.16); };
+  const kick1 = () => { const x = held[0] ? held[0].x : boss ? inB(h.x - h.face * 40) : h.x; f3('kick', { x }); const o = { sk: 'cradle', dmg: 5 * PW(), up: pk('cradle', 'b') ? 60 : 0, kind: 'blow', vz: 330, ang: 40 }; const l = held; held = []; for (const f of l) { f.z = 14; free(f); if (!f.dead) { hit(f, { ...o, dmg: (f === l[0] ? 5 : 2.6) * PW() }); f.vx = h.face * 400; f.vz = max(f.vz, 260); } } if (boss && live(boss)) hit(boss, o); around(130 * R1(), { dmg: 2, kind: 'blow' }); boss = null; stop(HOLD.crit); snd('kikb', 0.9); quake(2.2); };
   // 霸皇踢：前两脚穿过去再踢回来，扫到的怪定住；大王不定、不搬，人走到它跟前踢
   const l3 = (r, back = 60) => g.foes.filter((f) => live(f) && !(f.inv > 0) && (f.x - h.x) * h.face > -back && abs(f.x - h.x) < r); const U = () => PR.ultTime || 0;
   const dash = (from) => { const l = l3(420); f3('dash', { l: l.slice(0, 1).map((f) => ({ x: f.x, y: f.y })) }); for (const f of l) { hit(f, { sk: 'ult', dmg: 0.8, up: U(), quiet: 1, keep: 1, ang: 0 }); if (f.k === 'boss') boss = f; else { hold(f, 'push', 60); if (!held.includes(f)) held.push(f); } } stop(0.06); snd('kikb', from); quake(1.4, 0); };
@@ -58,5 +61,5 @@ export function makeFist3({ g, h, ev, area, hitFoe, burn, stop, pk, up5, PR, HOL
     if (!pk('s7', 'a')) return; for (const f of g.foes) if (live(f) && !f.hug && f.z < 14 && !(f.fireT > g.T) && g.fires.some((e) => e.hot && e.t < GROUND.life - 0.3 && abs(e.x - f.x) < 34 + f.w * 0.5 && abs(e.y - f.y) < 20)) { f.fireT = g.T + 0.45; burn(f, 2); hitFoe(f, { sk: 's7', dmg: 0.3, kind: 'burn', quiet: 1, any: 1, ground: 1, dir: 1 }); } };
   // 怪的僵直多三成；一直打同一只，每下少一成，1.5 秒没打到才重新算
   const stunK = (f) => { if (!(h.rage > 0)) return 1; f.sdN = g.T - (f.sdT ?? -9) < RAGE3.gap ? (f.sdN || 0) + 1 : 0; f.sdT = g.T; return 1 + max(0, RAGE3.stun - RAGE3.fade * f.sdN); };
-  return { acts, move, tick, stunK, power: (sk) => (h.rage > 0 ? (LEG.has(sk) ? RAGE3.leg : RAGE3.all) : 1), cdK: (k) => (h.rage > 0 && k !== 's7' && k !== 'dodge' && k !== 'back' ? (pk('s7', 'b') ? RAGE3.cdB : RAGE3.cd) : 1), rest: () => (h.rage > 0 ? 1 / RAGE3.rest : 1), get held() { return held; }, get boss() { return boss; } };
+  return { acts, move, tick, stunK, power: (sk) => (h.rage > 0 && sk !== 'cradle' ? (LEG.has(sk) ? RAGE3.leg : RAGE3.all) : 1), cdK: (k) => (h.rage > 0 && k !== 's7' && k !== 'cradle' && k !== 'dodge' && k !== 'back' ? (pk('s7', 'b') ? RAGE3.cdB : RAGE3.cd) : 1), rest: () => (h.rage > 0 ? 1 / RAGE3.rest : 1), get held() { return held; }, get boss() { return boss; } };
 }
