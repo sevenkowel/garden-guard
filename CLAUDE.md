@@ -382,6 +382,9 @@
   · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。
   · 第一次装 `./deploy/admin.sh setup`，以后更新 `./deploy/admin.sh`，关 Wiki 老网址 `./deploy/admin.sh wiki`：都是动线上，要用户说了才跑。
   · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs`（约 8 秒，编的数据，存到 `mini-test/out/admin/`）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
+- 2026-12-29 使用统计和监控（后台第二步）：游戏里 `public/js/usage.js` 记「哪一页、哪个游戏开了几次、待了几秒、是不是不到 30 秒就走、报了什么错」，每 5 分钟传 `/api/use`，服务器 `use-store.js` 存进数据目录的 `use.json`（和存档分开，留 90 天）。**只记次数和秒数，不记孩子写的字**；测试模式不记。
+  · 加了新的大厅、分页，不用另外接（跟着 `render` 和 `playtime.js` 走），只要在 `admin/public/app.js` 的 `PAGE` 里写中文名。报错接在 `console.error` 上：抓住了错又想让后台看到，就 `console.error(e)`。
+  · `admin/watch.js` 每分钟查一次（停了、同步失败、没备份、硬盘、内存、证书、新的错），`admin/mail.js` 发邮件，`admin/insight.js` 出每周结论（写死的规则，不用 AI）。收件邮箱和授权码在后台「监控」页填，存在服务器上，**别写进仓库**。整台服务器停了由 `.github/workflows/alive.yml` 看着（每小时一次，GitHub 发邮件）。
 - 小程序后台自测（不开开发者工具）：`node scripts/mini-test/bg.mjs`、`bg-battle.mjs`，能查什么见那里的 README。
   大招和皮肤：`bg-ults.mjs [植物…]`（54 个大招各放一遍，看伤害、报错，截图在 `out/ults/`，约 45 秒）、`bg-skins.mjs`（82 件皮肤都穿上打几下，约 15 秒）。
 - 自动化测试：`scripts/mini-test/`（`npm install` 一次，`node scripts/mini-test/battle.js`），说明见那里的 README。

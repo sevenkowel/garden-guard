@@ -1,10 +1,11 @@
 // 后台的页面（2026-12-29）。地址里 # 后面是哪一页；数据都从 /api/ 拿，没登录只看得到登录页
 const $ = document.getElementById('app'); const tip = document.getElementById('tip');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const PAGES = [['home', '总览'], ['family', '家庭'], ['wiki', 'Wiki'], ['log', '操作记录'], ['account', '账号']];
+const PAGES = [['home', '总览'], ['family', '家庭'], ['stats', '使用统计'], ['watch', '监控'], ['wiki', 'Wiki'], ['log', '操作记录'], ['account', '账号']];
 // 菜单的小图标：线条，跟着字的颜色走
 const ICON = Object.fromEntries(Object.entries({
   home: 'M4 20V10M10 20V4M16 20v-7M21 20H3', family: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6', wiki: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6',
+  stats: 'M4 19l5-6 4 3 7-9M15 7h5v5', watch: 'M3 12h4l3-8 4 16 3-8h4',
   log: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', account: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0', fold: 'M4 4h16v16H4zM10 4v16M17 9l-3 3 3 3',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`]));
 // 菜单收起来没有：记在这台电脑上
@@ -68,7 +69,7 @@ function healthCard(h) {
   const up = Date.now() - h.startedAt; add('游戏', `${h.version || '版本不明'}，已运行 ${up < 3600e3 ? `${Math.floor(up / 6e4)} 分钟` : up < day ? `${Math.floor(up / 3600e3)} 小时` : `${Math.floor(up / day)} 天`}`, 1);
   add('同步', h.sync.at ? `最近一次 ${ago(h.sync.at)}；开机以来 ${h.sync.ok} 次，失败 ${h.sync.fail} 次` : '开机以来还没有设备同步', h.sync.fail ? 0 : 1);
   // 当天有变化才会写备份，所以要和最近一次同步比，不能只看过了多久
-  const late = !h.backupAt || Date.now() - h.backupAt > 3 * day; add('备份', h.backupAt ? `最近一份 ${ago(h.backupAt)}，一共 ${h.backups} 份` : '还没有备份', late ? 0 : 1, late ? '没有新记录的日子不会写新备份；要是这几天有人在玩，就要查一下' : '');
+  const late = !h.backupAt || (h.lastEvent ? h.lastEvent > h.backupAt + day : Date.now() - h.backupAt > 3 * day); add('备份', h.backupAt ? `最近一份 ${ago(h.backupAt)}，一共 ${h.backups} 份` : '还没有备份', late ? 0 : 1, late ? '有新记录，但超过一天没写新备份了，要查一下' : '');
   if (h.disk) add('硬盘', `用了 ${p(h.disk.used)}，还剩 ${(h.disk.free / 2 ** 30).toFixed(1)} GB`, h.disk.used < 0.85 ? 1 : 0);
   add('内存', `整台服务器用了 ${p(h.mem.used)}，游戏占 ${Math.round(h.mem.rss / 2 ** 20)} MB`, h.mem.used < 0.92 ? 1 : 0);
   return `<div class="card"><h2>服务器</h2><div class="scroll"><table>${L.join('')}</table></div></div>`;
@@ -91,6 +92,46 @@ async function family() {
     <div class="grid g2"><div><h2>每天玩几分钟</h2>${dayChart(k.days.slice(-span), `${k.name}每天玩几分钟`)}</div><div><h2>玩什么</h2>${playRows(t, d.plays)}<h2 class="next">学什么</h2>${subjTable(t)}</div></div></div>`; }).join('')}`).join('')}
   <p class="dim">悄悄话、坦白、心愿这些孩子写的字，后台拿不到，也不显示。</p>`;
 }
+// ---------- 使用统计 ----------
+const PAGE = { home: '花园首页', tasks: '任务大厅', 'tasks/today': '任务：今天要做', 'tasks/study': '任务：学习', 'tasks/sport': '任务：运动', 'tasks/home': '任务：生活家务', 'tasks/heart': '任务：暖心时刻', 'tasks/hobby': '任务：兴趣本领', 'tasks/star': '任务：自律荣誉', study: '课堂大厅', 'study/math': '课堂：数学', 'study/eng': '课堂：英语', 'study/chn': '课堂：语文', sport: '游戏大厅', 'sport/adv': '冒险地图', 'sport/dg': '地下城门口', 'sport/chess': '棋局大厅', plants: '收藏屋', 'plants/cards': '我的伙伴', 'plants/lab': '实验室', 'plants/zombie': '怪物图鉴', shop: '商店大厅', 'shop/reward': '商店：换奖励', 'shop/coupon': '商店：券包', 'shop/wish': '商店：心愿', 'shop/skin': '商店：皮肤', badges: '成就', me: '档案', 'me/week': '档案：这一周', 'me/grow': '档案：成长册', 'me/talk': '档案：悄悄话', 'me/ledger': '档案：阳光账本' };
+const pageName = (k) => { const x = k.replace(/\/$/, ''); return PAGE[x] || x; };
+let who = '';
+async function stats() {
+  const d = await api('stats'); if (!d.ok) return noData(d); if (who && !d.kids[who]) who = '';
+  const game = {}; const page = {}; const unit = {};
+  for (const x of d.days.slice(-span)) for (const [kid, v] of Object.entries(x.kids)) { if (who && kid !== who) continue;
+    for (const [k, s] of Object.entries(v.sec || {})) (game[k] ||= [0, 0, 0])[1] += s; for (const [k, r] of Object.entries(v.g || {})) { const g = (game[k] ||= [0, 0, 0]); g[0] += r[0]; g[2] += r[2]; }
+    for (const [k, r] of Object.entries(v.p || {})) { const p = (page[k] ||= [0, 0]); p[0] += r[0]; p[1] += r[1]; } for (const [k, r] of Object.entries(v.unit || {})) { const u = (unit[k] ||= [0, 0]); u[0] += r[0]; u[1] += r[1]; } }
+  const gn = (k) => { const [m] = k.split(':'); return m !== k && d.names[m] && d.names[k] ? `${d.names[k]} <small>${esc(d.names[m])}</small>` : esc(d.names[k] || k); };
+  const table = (head, list, none) => (list.length ? `<div class="scroll"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${list.map((r) => `<tr>${r.map((c, i) => `<td${i ? ' class="one"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table></div>` : `<p class="dim">${none}</p>`);
+  const more = (a, n) => (a.length > n ? a.slice(0, n) : a); const gl = Object.entries(game).sort((a, b) => b[1][1] - a[1][1] || b[1][0] - a[1][0]);
+  const pl = Object.entries(page).filter(([k]) => k).sort((a, b) => b[1][0] - a[1][0]); const ul = Object.entries(unit).filter(([, v]) => v[1] >= 5).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]);
+  return `<div class="head"><h1>使用统计</h1>${segBtn()}</div>
+  <div class="card tips"><h2>最近 7 天值得看一眼的</h2><ul>${d.tips.map((t) => `<li>${esc(t.text)}${t.hint ? `<br><small>${esc(t.hint)}</small>` : ''}</li>`).join('')}</ul></div>
+  <div class="seg who" role="group" aria-label="看谁">${[['', '全部孩子'], ...Object.entries(d.kids)].map(([k, n]) => `<button data-who="${esc(k)}" aria-pressed="${who === k}">${esc(n)}</button>`).join('')}</div>
+  <div class="card"><h2>每个游戏</h2>${table(['游戏', '玩了', '打开', '很快就走'], more(gl, 40).map(([k, v]) => [gn(k), mins(v[1]), v[0] ? `${v[0]} 次` : '—', v[0] ? (v[2] ? `${v[2]} 次` : '没有') : '—']), '这几天没玩过游戏')}</div>
+  <div class="grid g2"><div class="card"><h2>每一页</h2>${table(['页面', '打开', '一共待了'], more(pl, 40).map(([k, v]) => [esc(pageName(k)), `${v[0]} 次`, mins(v[1])]), '还没有记录')}</div>
+  <div class="card"><h2>错得多的单元</h2>${table(['单元', '做了', '答对'], more(ul, 15).map(([k, v]) => [esc(d.units[k] || k), `${v[1]} 题`, pct(v[0], v[1])]), '这几天做的题还不够多（一个单元满 5 题才列）')}</div></div>
+  <p class="dim">${d.since ? `打开次数从 ${md(d.since)} 开始记，以前的没有。` : '打开次数要等游戏发布了新版才开始记。'}「很快就走」是不到 30 秒就关掉。玩了多久是从孩子的记录里算的，以前的也有。</p>`;
+}
+
+// ---------- 监控 ----------
+async function watch() {
+  const d = await api('watch'); if (!d.ok) return noData(d); const days = Object.entries(d.up).sort((a, b) => a[0].localeCompare(b[0])).slice(-14); const real = d.errors.filter((e) => !e.net); const net = d.errors.filter((e) => e.net); const m = d.mail;
+  const where = (at) => { const [k, sub] = at.split(':'); return d.names[k] ? d.names[k] + (sub ? `（${sub}）` : '') : pageName(at) || '不知道哪一页'; };
+  const err = (l) => l.map((e) => `<div class="err1"><div><b>${esc(e.m)}</b><br><small>${e.n} 次，最近 ${ago(e.last)}；${esc(e.from)}，${esc(where(e.at || ''))}</small>${e.s ? `<details><summary>在哪一行</summary><p class="key">${esc(e.s)}</p></details>` : ''}</div><button data-done="${esc(e.id)}">处理好了</button></div>`).join('');
+  return `<div class="head"><h1>监控</h1><small>每分钟自己查一次</small></div>
+  <div class="card state ${d.open.length ? 'no' : ''}"><h2>${d.open.length ? `! 有 ${d.open.length} 件事要留意` : '✓ 现在没有要提醒的事'}</h2>${d.open.map((o) => `<p>${esc(o.text)} <small>${ago(o.since)}开始</small></p>`).join('')}</div>
+  <div class="grid g2">${d.health ? healthCard(d.health) : noData(d)}
+  <div class="card"><h2>开着的时间</h2>${days.length ? `<div class="scroll"><table><tr><th>日期</th><th>游戏开着</th></tr>${days.reverse().map(([day, [a, b]]) => `<tr><td>${md(day)}</td><td>${a === b ? '✓ 一直开着' : `<span class="warn">! 有 ${b - a} 分钟没回应</span>`}</td></tr>`).join('')}</table></div>` : '<p class="dim">还没开始记</p>'}
+  ${Object.entries(d.certs).map(([s, n]) => `<p><small>${esc(s)} 的证书：${n === null ? '没查到' : `还有 ${n} 天到期，会自己续`}</small></p>`).join('')}</div></div>
+  <div class="card"><h2>程序报的错</h2>${real.length ? err(real) : '<p class="dim">没有</p>'}${net.length ? `<details><summary>没网、网慢造成的（${net.length} 种，一般不用管）</summary>${err(net)}</details>` : ''}</div>
+  <div class="grid g2"><div class="card"><h2>发邮件提醒</h2>${m ? `<p>✓ 发到 <b>${esc(m.to)}</b>${m.user !== m.to ? `，用 ${esc(m.user)} 发` : ''}。授权码尾号 ${esc(m.tail)}</p>` : '<p class="warn">! 还没设，现在有事不会发邮件</p>'}
+    <details ${m ? '' : 'open'}><summary>${m ? '改一下' : '设置'}</summary><form id="mail"><label><span>邮箱（自己发给自己）</span><input type="text" name="to" inputmode="email" autocomplete="off" value="${esc(m?.to || '')}" required></label>
+    <label><span>授权码${m ? '（不改就空着）' : ''}</span><input type="password" name="pass" autocomplete="off" ${m ? '' : 'required'}></label><p class="dim">QQ 邮箱：网页版「设置 → 账号」里打开 SMTP 服务，会给一串 16 个字母的授权码。不是 QQ 密码。</p>
+    <label><span>验证码 App 上的 6 位数字</span><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label><button class="go">保存，并发一封试试</button><p class="err" role="alert"></p></form></details></div>
+  <div class="card"><h2>最近的提醒</h2>${d.log.length ? `<div class="scroll"><table>${d.log.slice(0, 20).map((x) => `<tr><td class="one">${time(x.ts)}</td><td>${esc(x.text)}</td></tr>`).join('')}</table></div>` : '<p class="dim">还没有</p>'}</div></div>`;
+}
 async function log() {
   const d = await api('audit'); if (!d.ok) return noData({ status: d.status });
   return `<div class="head"><h1>操作记录</h1><small>最近 200 条</small></div><div class="card scroll"><table><tr><th>时间</th><th>做了什么</th><th>说明</th><th>从哪里</th></tr>${d.list.map((x) => `<tr><td>${time(x.ts)}</td><td>${esc(x.act)}</td><td>${esc(x.note)}</td><td><small>${esc(x.ip)}</small></td></tr>`).join('')}</table></div>`;
@@ -103,7 +144,7 @@ async function account() {
   <div class="card"><h2>放进程序坞</h2><p>用 Safari 打开这个后台，点菜单「文件 → 添加到程序坞」，它就有自己的图标和窗口。</p><p class="dim">Chrome 在地址栏右边点「安装」图标。</p></div></div>`;
 }
 const wiki = () => '<div class="wikibar"><span>小园丁 Wiki</span><a href="/wiki/" target="_blank" rel="noopener">在新窗口打开</a></div><iframe src="/wiki/" title="小园丁 Wiki"></iframe>';
-const VIEW = { home, family, log, account, wiki };
+const VIEW = { home, family, stats, watch, log, account, wiki };
 
 let turn = 0;
 async function show() {
@@ -134,6 +175,10 @@ async function bind(token) {
   $.dataset.token = token;
 }
 const ON = {
+  async mail(f, err) {
+    err('正在发一封试试…'); const r = await api('mail', { to: f.to.value, pass: f.pass.value, code: f.code.value });
+    if (r.ok) { await show(); return; } err(r.status === 0 ? NET : r.error || '没存成，再试一次'); f.code.value = '';
+  },
   async login(f, err) {
     const r = await api('login', { password: f.password.value, code: f.code.value, long: f.long.checked });
     if (r.ok) return show();
@@ -158,7 +203,7 @@ const ACT = {
   async logoutAll() { if (!confirm('所有设备都要重新登录，包括这一台。确定吗？')) return; await api('logout-all', {}); start(); },
   async copy(b) { try { await navigator.clipboard.writeText(b.dataset.codes); b.textContent = '复制好了'; } catch { b.textContent = '复制不了，请手动抄下来'; } },
 };
-document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) ACT[b.dataset.act](b); else if (b.dataset.span) { span = Number(b.dataset.span); show(); } });
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) ACT[b.dataset.act](b); else if (b.dataset.who !== undefined) { who = b.dataset.who; show(); } else if (b.dataset.done) { b.disabled = true; api('error-done', { id: b.dataset.done }).then(show); } else if (b.dataset.span) { span = Number(b.dataset.span); show(); } });
 const over = (e) => { const g = e.target.closest?.('[data-tip],[data-side]'); tip.hidden = !g; if (!g) return; tip.textContent = g.dataset.tip || g.dataset.side; const r = g.getBoundingClientRect(); if (g.dataset.side && innerWidth > 760) { tip.style.left = `${r.right + 10}px`; tip.style.top = `${r.top + r.height / 2 - tip.offsetHeight / 2}px`; return; } if (g.dataset.side) { tip.hidden = true; return; } const w = tip.offsetWidth; tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`; tip.style.top = `${Math.max(6, r.top - 34)}px`; };
 document.addEventListener('pointerover', over); document.addEventListener('focusin', over); document.addEventListener('scroll', () => { tip.hidden = true; }, true);
 

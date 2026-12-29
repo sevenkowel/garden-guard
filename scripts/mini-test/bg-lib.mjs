@@ -46,6 +46,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
     downloadFile: (o) => { setTimeout(() => { if (!fs.existsSync(tmp)) return; const f = local(o.url); if (f && f.startsWith(tmp) && !fs.existsSync(f)) { o.fail?.({ errMsg: '临时文件已经删了' }); o.complete?.(); return; } /* 照片预览关掉后才轮到它 */ if (!f) { lost.add(o.url); o.success?.({ statusCode: 404 }); } else if (o.filePath) { fs.mkdirSync(path.dirname(o.filePath), { recursive: true }); fs.copyFileSync(f, o.filePath); o.success?.({ statusCode: 200, filePath: o.filePath, tempFilePath: o.filePath }); } else { const t = path.join(tmp, `t${Math.random().toString(36).slice(2)}${path.extname(f)}`); fs.copyFileSync(f, t); o.success?.({ statusCode: 200, tempFilePath: t }); } o.complete?.(); }, 3); return { abort: noop, onProgressUpdate: noop }; },
     createWebAudioContext: audio, createInnerAudioContext: audio, arrayBufferToBase64: (b) => Buffer.from(b).toString('base64'), base64ToArrayBuffer: (s) => { const b = Buffer.from(s, 'base64'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }, getUpdateManager: () => ({ onUpdateReady: noop, applyUpdate: noop }),
   };
+  const crash = {}; wx.onError = (f) => { crash.error = f; }; wx.onUnhandledRejection = (f) => { crash.reject = f; }; // 自测里自己叫：没接住的错
   for (const k of ['onAppShow', 'onAppHide', 'onNetworkStatusChange', 'pageScrollTo', 'vibrateShort', 'vibrateLong', 'showToast', 'showModal', 'setInnerAudioOption', 'loadFontFace', 'setClipboardData', 'reLaunch', 'offWindowResize']) wx[k] = noop;
   wx._resize = []; wx.onWindowResize = (f) => wx._resize.push(f); if (wxMore) Object.assign(wx, typeof wxMore === 'function' ? wxMore(wx) : wxMore); /* 写成函数就能拿到原来的，包一层（bg-load 用） */
   const app = {}; const cache = new Map(); const ctx = vm.createContext({ wx: new Proxy(wx, { get: (t, k) => { if (!(k in t) && typeof k === 'string') errors.push(`假微信环境里没有 wx.${k}`); return t[k]; } }), App: (o) => { Object.assign(app, o); o.onLaunch?.call(app); }, getApp: () => app, Page: (o) => { page = o; }, console, setTimeout, clearTimeout, setInterval, clearInterval });
@@ -62,7 +63,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   const kinds = new Set(); const types = new Set([...fs.readFileSync(path.join(MINI, 'pages/web/tree.wxml'), 'utf8').matchAll(/item\.n==='(\w+)'/g)].map((x) => x[1])); const walk = (n) => { if (!n) return; if (n.n) kinds.add(n.n); (Array.isArray(n.k) ? n.k : []).forEach(walk); };
   return {
     app,
-    get land() { return land; }, page, doc, errors, lost, store, load: (p) => load(path.join(MINI, p)), get renders() { return renders; },
+    get land() { return land; }, page, doc, crash, errors, lost, store, load: (p) => load(path.join(MINI, p)), get renders() { return renders; },
     $: (s) => doc.querySelector(s), $$: (s) => [...doc.querySelectorAll(s)],
     async tap(el, x = 0, y = 0) { if (typeof el === 'string') el = doc.querySelector(el); if (!el) throw new Error('要点的东西不在界面上'); page.flush(); let n = el; while (n && uid(n) == null) n = n.parentNode; if (!n) throw new Error('要点的东西没画出来'); page.tap({ currentTarget: { dataset: { i: uid(n) } }, target: { dataset: { i: uid(n) } }, changedTouches: [{ clientX: x, clientY: y }], touches: [], detail: {} }); await sleep(120); },
     // 手指：phase = start / move / end，pts = [[编号, x, y], …]

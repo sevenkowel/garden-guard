@@ -8,6 +8,7 @@ import { document } from '../dom/globals.js';
 import * as S from './store.js';
 import { PLAYS } from './data.js';
 import { confirmBox, toast } from './app.js';
+import { beat } from './usage.js';
 
 const NAME = Object.fromEntries(PLAYS.map((p) => [p.key, p.name]));
 const CLS = [['chess', 'chs'], ['battle', 'battle-arena'], ['adventure', 'adv-arena']];
@@ -45,7 +46,7 @@ export function flushPlay() {
 let warned = ''; // 哪天、哪个孩子提醒过了
 export function tick(step = 5) {
   if (document.hidden) return;
-  const n = now(); const kid = S.currentKid();
+  const n = now(); const kid = S.currentKid(); beat(step, n);
   if (live && (!n || n.root !== live.root || kid !== live.kid)) flushPlay();
   if (!n) return;
   if (!live) live = { ...n, kid, sec: 0 };

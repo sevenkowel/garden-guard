@@ -35,6 +35,7 @@ const IMG_DIR = path.join(DATA_DIR, 'images'); // 家长上传的皮肤图片（
 const MAX_IMAGE = 2 * 1024 * 1024;
 const KEEP_BACKUPS = 30;
 const PAPER = require('./paper-ai.js')({ dataDir: DATA_DIR, root: ROOT, dayFile: path.join(DATA_DIR, 'paper-day.json') });
+const USE = require('./use-store.js')(DATA_DIR); // 使用统计：哪一页有人用、哪里报错
 const MAX_BODY = 5 * 1024 * 1024;
 const BACKUP_EVERY = 10 * 60_000; // 当天备份最多多久重写一次
 const fsp = fs.promises;
@@ -660,6 +661,12 @@ async function handle(req, res) {
     return send(res, 200, merged, undefined, headers);
   }
 
+  // 使用统计（public/js/usage.js）：只有次数和秒数，和存档分开放
+  if (url.pathname === '/api/use' && req.method === 'POST') {
+    let b; try { b = JSON.parse(await readBody(req, { limit: 128 * 1024 })); } catch (err) { return send(res, err.message === '数据太大' ? 413 : 400, { ok: false }); }
+    return (await USE.add(b)) ? send(res, 200, { ok: true }) : send(res, 400, { ok: false });
+  }
+
   if (url.pathname === '/api/csv') {
     return send(res, 200, buildCsv(getState()), 'text/csv; charset=utf-8', {
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`花园记录-${today()}.csv`)}`,
@@ -846,7 +853,7 @@ function spritesVersion() {
 
 const server = http.createServer((req, res) => {
   handle(req, res).catch((err) => {
-    console.error('请求出错：', err);
+    console.error('请求出错：', err); USE.oops(err);
     if (String(req.url).startsWith('/api/sync')) syncStat.fail++;
     if (!res.headersSent) send(res, 500, { ok: false });
     else res.destroy();
@@ -857,7 +864,7 @@ loadMerge().then((mod) => {
   M = mod;
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
   try { getState(); } catch (err) { console.error('⚠️ 数据文件读不了：', err.message); }
-  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ sock: process.env.ADMIN_SOCK, getState, today, dataDir: DATA_DIR, backupDir: BACKUP_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat });
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ sock: process.env.ADMIN_SOCK, getState, today, dataDir: DATA_DIR, backupDir: BACKUP_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, use: USE });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

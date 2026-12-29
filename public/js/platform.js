@@ -57,6 +57,12 @@ export async function request(path, { method = 'GET', headers = {}, body, timeou
   return { status: res.status, ok: res.ok, body: data, header: (n) => res.headers.get(n) };
 }
 
+// 没接住的错（使用统计 usage.js 用）；图片、声音没下到不算
+export function onCrash(fn) {
+  window.addEventListener('error', (e) => { if (e.error || e.message) fn(e.error || { message: e.message }); });
+  window.addEventListener('unhandledrejection', (e) => { if (!e.reason?.quit) fn(e.reason); });
+}
+
 // 网络恢复、回到前台时
 export function onResume(fn) {
   window.addEventListener('online', fn);
