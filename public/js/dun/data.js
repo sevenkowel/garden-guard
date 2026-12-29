@@ -66,10 +66,11 @@ export const SKILLS = {
   flash: { n: '闪电连环踢', at: Infinity, cd: 20, sk: 0, say: '在怪之间闪来闪去，一脚接一脚', up: '最后一脚炸开，打到旁边的怪', a: ['麻痹', '踢中的怪短暂动不了'], b: ['追风', '多踢三脚'] }, // 只有格斗家有，40 级学
   fg: { n: '喷火枪', at: Infinity, cd: 10, sk: 0, say: '按住一直喷火', up: '喷得更久', a: ['烈火', '松手再喷一大口，把怪轰飞'], b: ['快装', '冷却短三成'] },
   ig: { n: '喷冰枪', at: Infinity, cd: 11, sk: 0, say: '按住一直喷冰', up: '小怪冻得更久', a: ['急冻', '小怪快一倍冻住'], b: ['快装', '冷却短三成'] },
+  nu: { n: '怒气爆发', at: Infinity, cd: 15, cic: 0, sheet: 'sword_icon2', say: '围着自己炸一圈，把怪掀起来', up: '炸得更大', a: ['再爆一次', '停一下再炸一圈'], b: ['越打越快', '炸到一只怪，冷却少 1 秒'] }, // 只有剑客有；规则 nu.js
   ult: { n: '时空斩', at: 55, cd: 0, btn: 10, say: '连斩三刀，把时空斩开，怪全冻住', up: '用完留两成气', a: ['斩王', '打大王更疼'], b: ['护体', '放完得到一层盾'] },
 }; export const SK_KEYS = Object.keys(SKILLS); export const SK_MAX = 10; export const SLOTS = 7; export const skK = (lv) => 1 + 0.11 * (max(1, lv) - 1); // 一级多打一成一
 // 几级学哪招，三个职业各排各的：这里只写和上面 at 不一样的，没写的照上面。比如 fist: { s0: 20 }；这个职业没有的招写 NEVER。换职业时由 cls.js 的 useCls 换上
-export const NEVER = Infinity; export const LEARN = { sword: {}, fist: { cradle: 20, flash: 40, s7: 50 }, gun: { fg: 25, ig: 30, sn: 35, nk: 45 }, mage: {} };
+export const NEVER = Infinity; export const LEARN = { sword: { nu: 40 }, fist: { cradle: 20, flash: 40, s7: 50 }, gun: { fg: 25, ig: 30, sn: 35, nk: 45 }, mage: {} };
 // 学习等级往后挪过的招，以前是几级学：老记录里早就升过的点先收着退回来，到了新等级原样接上（meta.js 的 sk.wait）
 export const WAS = { fist: { s7: 20 } };
 export const ownSkills = (L) => SK_KEYS.filter((k) => SKILLS[k].at <= L); /* 大招到 55 级还要觉醒（awaken.js）才真的会 */ // 到了等级就自动会 1 级，不花技能点；往上每级 1 点
