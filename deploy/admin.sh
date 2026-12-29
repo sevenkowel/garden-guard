@@ -4,7 +4,7 @@
 #   ./deploy/admin.sh          以后改了后台：只更新后台，游戏不动
 #   ./deploy/admin.sh bind     打印绑定管理员的链接（第一次、手机丢了、忘了密码），10 分钟内打开
 #   ./deploy/admin.sh wiki     Wiki 的老网址关掉，打开就转到后台（先确认后台里看得到 Wiki 再跑）
-#   ./deploy/admin.sh use      把这台电脑上配音、配乐花的钱报到后台（重复跑不会多算）
+#   ./deploy/admin.sh use      把这台电脑上配音、配乐、出图的用量报到后台（重复跑不会多算）
 # 更新后台、装后台只发 main 上的代码；「bind」什么都不改
 set -euo pipefail
 cd "$(dirname "$0")/.."; source deploy/host.sh; H="$(gg_host)"
@@ -54,7 +54,7 @@ printf '# Wiki 搬进管理后台了（deploy/admin.sh wiki）\n@oldwiki path /w
 if sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/tmp/wiki-caddy.log 2>&1; then sudo systemctl reload caddy; else tail -5 /tmp/wiki-caddy.log; sudo cp "$B" $F; echo '✗ 没改成，老网址照旧'; exit 1; fi
 R
     [[ "$(curl -s -m 15 -o /dev/null -w '%{http_code}' "https://$DOMAIN/wiki/data.js")" == 302 ]] && echo "✓ 老网址关掉了，打开会转到后台" || no "老网址还打得开，要查一下" ;;
-  use) f=.ai-use.jsonl; [[ -s $f ]] || { echo "这台电脑上还没有配音、配乐的记录"; exit 0; }
+  use) f=.ai-use.jsonl; node scripts/art-use.mjs; [[ -s $f ]] || { echo "这台电脑上还没有配音、配乐、出图的记录"; exit 0; }
     r="$(node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").split("\n").filter(Boolean).slice(-2000).flatMap((x)=>{try{return [JSON.parse(x)]}catch{return []}});process.stdout.write(JSON.stringify(t))' $f | ssh "$H" 'sudo curl -s -m 20 --unix-socket /run/garden-guard/admin.sock -H "Content-Type: application/json" --data-binary @- http://game/ai/take')"
     [[ "$r" == *'"ok":true'* ]] && echo "✓ 报上去了，新的 $(sed -E 's/.*"n":([0-9]+).*/\1/' <<<"$r") 条" || no "没报上去：游戏服务器还是老版本，或者后台没装" ;;
   *) sed -n 2,8p "$0"; exit 1 ;;
