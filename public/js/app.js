@@ -1110,6 +1110,8 @@ const teamReadyCount = (d) => (d.team ? d.team.now.ready.length + (d.team.last?.
 // right：顶栏右边的 html（阳光数）
 // foot：返回底栏的 html（主按钮固定在页面底部，内容再长也不用滚到底才看见）
 const playHouse = (f, a) => withLoad('play', () => import('./play/house.js')).then((x) => (a ? x[f](a) : x[f]()), () => null);
+// 我的创作（cls/make.js）：做题、做卡不受游戏时间限制，创作对战才算。小游戏的外壳在 play 分包，从这里传进去
+export const openMakePage = (o = {}) => withLoad('make', () => import('./cls/make.js')).then((x) => x.openMake({ kit: () => import('./play/kit.js'), ...o }), () => null);
 export function openPage(title, draw, onClick, { foot, footCls = '', full, right } = {}) {
   const html = () => `
     <header class="cp-top">${TOP_BG}
@@ -1614,6 +1616,7 @@ function lobbyHtml(d) {
     ${w && left !== 0 && classOpenNow(d) ? `<button class="gh-tip" data-go="study">${uiIcon('book', 24)}<span><b>已记下 ${w} 件，等爸妈确认</b>去课堂学一组，马上就能玩</span><em>›</em></button>` : ''}
     ${list.map((x, i) => lobbyCard(x, i === 0)).join('')}
     ${S.isPlayOn('mini', d.kid) ? `<div class="gh-c${left === 0 ? ' off' : ''}">${posterHtml('lb-play', 'play/hall', 'data-act="playhouse"', '小游戏屋', '', left === 0 ? '明天再玩' : '学一组，玩一局')}</div>` : ''}
+    ${S.isPlayOn('make', d.kid) ? `<div class="gh-c">${posterHtml('lb-make', 'make/hall', 'data-act="make"', '我的创作', '', '做卡牌，当老师')}</div>` : ''}
     ${expRowHtml(d)}
   </div>`;
 }
@@ -3806,6 +3809,7 @@ $('#view').addEventListener('click', async (e) => {
   if (b.dataset.act === 'review') { sfx.tap(); openReview(render); return; }
   if (b.dataset.act === 'expedition') { sfx.tap(); openExpeditions(); return; }
   if (b.dataset.act === 'playhouse') { sfx.tap(); playHouse('openHouse'); return; }
+  if (b.dataset.act === 'make') { sfx.tap(); openMakePage({ after: render }); return; }
   if (b.dataset.act === 'lvtip') { sfx.tap(); openLevelRoad(); return; }
   if (b.dataset.act === 'xmas') { sfx.tap(); openXmas(); return; }
   if (b.dataset.go) go(b.dataset.go);

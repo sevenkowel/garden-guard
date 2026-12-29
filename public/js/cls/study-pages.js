@@ -1,6 +1,6 @@
 // 课堂大厅、选课、讲解、复习和结算共用一个分包。游戏里只答题时无需加载这些页面。
 import * as S from '../store.js';
-import { modal, toast, esc, openPage, posterHtml, subTop } from '../app.js';
+import { modal, toast, esc, openPage, openMakePage, posterHtml, subTop } from '../app.js';
 import { uiIcon, sunSvg, artIcon, starRow, medalSvg, seedSvg, plantSvg } from '../art.js';
 import { sfx } from '../sound.js';
 import { LESSON, BADGES, SUBJ_SEED, PLANTS, ARENA, arenaBox, MBOSS } from '../data.js';
@@ -106,7 +106,7 @@ export function openLessonPage(id, after, step = null) {
     .catch(() => null);
 }
 // 拍题讲解：单元表给服务器，好知道这道题对上课本哪一课
-function askPage(after) { const g = S.gradeNum() || 4; const lessons = [g, g - 1].filter((x) => x > 0).flatMap((x) => LEARN?.unitsOf('math', x) || []).map((u) => ({ id: u.id, name: u.name })); return openAsk({ after, lessons, L: LEARN, read: zhSay, canRead: canZh }); }
+function askPage(after) { const g = S.gradeNum() || 4; const lessons = [g, g - 1].filter((x) => x > 0).flatMap((x) => LEARN?.unitsOf('math', x) || []).map((u) => ({ id: u.id, name: u.name })); return openAsk({ after, lessons, L: LEARN, read: zhSay, canRead: canZh, toLesson: S.isPlayOn('make') ? (raw, r) => import('./mk-rule.js').then((R) => openMakePage({ lesson: R.fromAsk(raw, r), after })) : null }); }
 // 好奇屋分几类：从哪一个问题起，换成哪个小标题（顺序跟着 lessons.js 的 CURIO）
 const CURIO_SET = { melon: '动手试一试', goose: '我们的身体', spider: '动物', sunfl: '植物', thunder: '天气和太空', oilfire: '遇到危险怎么办', wall: '世界那么大' };
 function learningGarden(after) {

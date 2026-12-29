@@ -128,6 +128,8 @@ async function handle(req, res) {
       const { code, ...rest } = b; void code; const r = await game('/family/set', rest); if (!r) return json(res, 200, { ok: false, error: '游戏服务器没有回应，再试一次' });
       if (r.ok && FAM_SAY[b.op]) audit(req, FAM_SAY[b.op], `${r.name || ''}${b.op === 'until' || b.op === 'add' ? `，${Number(b.months) ? `${Number(b.months)} 个月` : '永久'}` : ''}`.slice(0, 40)); return json(res, 200, r); // 新密钥只给这一次，不写进操作记录
     }
+    if (on('GET', '/api/works')) { const d = await game('/works'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
+    if (on('POST', '/api/works')) { const op = b.op === 'on' ? 'on' : 'off'; const r = await game('/works/set', { fam: String(b.fam || ''), id: String(b.id || ''), op }); if (r?.ok) audit(req, op === 'on' ? '放回了作品' : '收起了作品', String(b.id).slice(0, 24)); return json(res, 200, r || { ok: false }); }
     if (on('POST', '/api/look')) { audit(req, '看了家庭数据', String(b.name || '').slice(0, 20)); return json(res, 200, { ok: true }); }
     if (on('GET', '/api/audit')) return json(res, 200, { ok: true, list: auditList() });
     if (on('GET', '/api/account')) return json(res, 200, { ok: true, devices: auth.devices(me.id), codes: auth.codesLeft() });

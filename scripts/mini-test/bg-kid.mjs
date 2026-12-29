@@ -17,7 +17,7 @@ try {
   const key = S.activeTasks().find((t) => t.key !== 'hw_all').key; S.completeTask(key, { approved: false }); A.go('tasks', 'today'); await tap('[data-takeback]'); ok(!!(await until(() => !S.derive().pending.length)), '「今天要做」里点撤回，刚记下的就没了');
 
   // 大厅：一张大的，其余小的；张数跟着名单走
-  A.go('sport'); await until(() => m.$('.gh-c')); const cards = m.$$('.gh-c'); ok(m.$$('.gh-c.big').length === 1 && cards[0].className.includes('big'), `大厅 ${cards.length} 张海报，第一张最大`); ok(A.lobbyOrder(S.derive()).length === cards.length - 1, '名单里有几个就画几张');
+  A.go('sport'); await until(() => m.$('.gh-c')); const cards = m.$$('.gh-c'); ok(m.$$('.gh-c.big').length === 1 && cards[0].className.includes('big'), `大厅 ${cards.length} 张海报，第一张最大`); ok(!!m.$('.gh-c [data-act="make"]') && A.lobbyOrder(S.derive()).length === cards.length - 2, '名单里有几个就画几张（小游戏屋、我的创作另算）');
   ok(!m.$$('.gh-c').some((c) => /钥匙 \d 把|不限局数|做完 1 个任务就能打/.test(c.textContent)), '能不能玩只有两种说法');
   // 答题页的叉：做过题了先问一句
   const L = m.load('web/study.js'); let quit = 0; L.runQuiz([{ type: 'choice', q: '哪个是声母？', opts: ['o', 'ao', 'ang', 'f'], a: 'f' }, { type: 'tf', q: '3 比 5 大', opts: ['对', '错'], a: '错' }], { title: '拼音', onDone: (r) => { if (r.quit) quit++; } });

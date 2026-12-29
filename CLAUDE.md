@@ -382,6 +382,12 @@
   · 照片只在内存里，只发题目和年级，不发名字；讲过的同一道存 `ask-book.json`，再拍不花钱、不算次数。每个孩子每天 `askMax`（默认 10），`askOn` 开关，都能单独调。不给阳光（免得为了阳光乱拍）；卡住过的放一道同类题进错题本，记成 `ask` 事件。
   · 加一种图：`ask-recipe.js` 的检查 + `cls/ask.js` 的 `picHtml` + `ask-ai.js` 的提示词，三处一起。小程序里照片要先 `arrayBuffer()` 再发，直接发 Blob 发不出去。
   · 自测 `node scripts/test-ask.mjs`（1 秒，在 `check.sh` 里，不花钱）、`node scripts/mini-test/bg-ask.mjs`（约 5 秒，假照片假 AI 从头点到尾）；真的试样 `node scripts/ask-trial.mjs --go`（10 道约 3 毛钱，**先问用户**）；截图 `check-ui.mjs --shots askhome askok askedit askbar askpad askrect askclock askshow askend askagain pcasks`。
+- 2026-12-29 我的创作（同一份方案的第 5 步第 1 次）：游戏大厅「我的创作」，做卡牌、出课、三对三对战。**作品是配方不是代码**，家长看过全文同意了才给家里人；不发阳光、不进排行榜，自创卡只在创作对战里用。
+  · 状态全从 `mk` 事件推（`public/js/make-log.mjs`，服务器后台也用它）：别人只看得到同意过的那一版，改了要再看一次。规则 `cls/mk-rule.js`（只算数：点数 `POWER`、绝招 `MOVES`、课的长度 `LIM`、给 AI 的话 `prompt`、粘回来的查 `check`），页面 `cls/make.js`（首页、做卡、选队、请 AI）、`make-lesson.js`（出课、上课），对战 `mk-duel.js`（规则）+ `mk-view.js`（画面，外壳是小游戏的 `kit.js`，由 `app.js` 引了传进去），家长那边 `learn/pc-make.js`。答题的几种框和拍题共用 `cls/ans.js`。
+  · 作品里的字都是孩子或 AI 写的：显示一律先转义；给 AI 的话里不带孩子名字；后台只给数，**不给作品名字和内容**。
+  · 只有对战算游戏时间，所以页面的类名故意不带 `nq`（带了会被当成答题，不计时）。
+  · 加一种作品：`mk-rule.js` 的 `check` / `prompt` + 页面 + 家长中心的全文，三处一起。加绝招：`MOVES` + `mk-duel.js` + 画面，再跑 `node scripts/sim-duel.mjs 1500`（看有没有哪样强得没道理）。
+  · 自测 `test-make.mjs`、`sim-duel.mjs`（约 4 秒，都在 `check.sh` 里）、`node scripts/mini-test/bg-make.mjs`（约 10 秒，做卡、对战、出课、家长同意、换成兄弟全走一遍）；截图 `check-ui.mjs --shots makehome makecard1 makeduel makeedit makeai pcmakes`；海报 `python3 scripts/make-hall.py`。
 - 2026-12-29 管理后台（方案和后面几步 `docs/design/2026-12-29-管理后台、拍题讲解和我的创作方案.md`）：`admin/` 是单独一个程序、单独一个网址 `https://admin.mylearing.site`，坏了不影响游戏。零依赖：`server.js` 接口和 Wiki、`auth.js` 登录、`qr.js` 二维码、`public/` 页面。
   · 数字从游戏服务器的本机通道要（`admin-data.js`，unix socket，环境变量 `ADMIN_SOCK`）。**孩子写的字（悄悄话、坦白、心愿、备注、错题原文）在这里就不往外给**，加新数字也只给次数、时长、对错。后台别直接读写 `state.json`。
   · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。

@@ -7,10 +7,9 @@ import * as S from '../../web/store.js';
 import { modal, esc, toast, confirmBox } from '../../web/app.js';
 import { sfx } from '../../web/sound.js';
 import { confetti } from '../../web/fx.js';
+import { answerBox, shuffle } from './ans.js';
 
 const TIPS = ['一次只拍一道题', '靠近一点，把字拍清楚', '图也要拍进来'];
-const shuffle = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-const right = (q, v) => (q.type === 'num' ? Math.abs(Number(v) - q.a) < 1e-6 : v === q.a);
 const box = (x, y, w, h, body) => `<svg viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
 // 配方里的图：线段图、一排排的点、钟面、角、长方形、竖式
@@ -25,7 +24,7 @@ export function picHtml(p, L) {
   return '';
 }
 
-export function openAsk({ after, lessons = [], L = null, read = null, canRead = null, photo = null } = {}) {
+export function openAsk({ after, lessons = [], L = null, read = null, canRead = null, photo = null, toLesson = null } = {}) {
   const kid = S.currentKid(); const grade = S.gradeNum(kid) || 4; let on = true; let quota = null; let url = ''; let it = null; let recipe = null; let job = null; let turn = 0; let mine = null; let run = null; let after1 = null; let key = null; const stuck = [];
   const m = modal('', { className: 'cp-page nq cl ak', onClose: () => { on = false; turn++; if (url) URL.revokeObjectURL(url); after?.(); } });
   m.el.parentElement.classList.add('cp-bg'); m.el.insertAdjacentHTML('beforebegin', '<img class="cp-paper" src="/sprites/ui/page_paper.webp" alt="" data-fill draggable="false">');
@@ -76,14 +75,7 @@ export function openAsk({ after, lessons = [], L = null, read = null, canRead = 
   }
   function sad(t, again = false) { page({ small: '没有讲错的，才讲给你听', big: t || '这道我拿不准，问问爸爸妈妈吧', body: `${card()}<div class="ak-wait"><img src="/sprites/study/owl_teacher_think.webp" alt="" draggable="false"></div>`, foot: `<div class="cl-two">${again ? btn('再试一次', 'same', 'ghost') : btn('好的', 'quit', 'ghost')}${btn('换一道拍', 'home')}</div>` }); }
   // ---------- 答一道 ----------
-  // fn(对不对, 填的)；选错的那个灰掉，键盘自己清空
-  function answer(x, fn) {
-    if (x.type === 'num') {
-      let v = ''; q('.cl-foot').innerHTML = `<div class="nq-in"></div><div class="nq-keys cl-keys">${['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', '.'].map((k) => `<button data-n="${k}">${k}</button>`).join('')}</div>${btn('交答案', 'send')}`;
-      const show = () => { q('.nq-in').innerHTML = esc(v) || '<i>点下面的数字</i>'; q('[data-k="send"]').disabled = !v || v === '.'; }; show();
-      key = (k) => { if (k === '⌫') v = v.slice(0, -1); else if (k === '.' ? v && !v.includes('.') : v.length < 9) v += k; sfx.tap(); tip(''); show(); }; run = () => { const w = v; v = ''; show(); fn(right(x, w), w); };
-    } else { q('.cl-foot').innerHTML = `<div class="nq-ops ${x.type === 'tf' ? 'tf' : ''}">${x.opts.map((o, i) => `<button class="nq-op" data-o="${i}">${esc(o)}</button>`).join('')}</div>`; run = (b) => { const w = x.opts[Number(b.dataset.o)]; const ok = right(x, w); b.classList.add(ok ? 'ok' : 'no'); b.disabled = true; fn(ok, w); }; }
-  }
+  function answer(x, fn) { const b = answerBox(q, x, fn, { btn, tip }); run = b.run; key = b.key; }
   function tell(h, p, go, b = '下一步') { run = null; key = null; tip(''); q('.cl-foot').innerHTML = ''; q('.cl-dr').innerHTML = `<section class="nq-dr ms-fb ok"><img class="nq-owl" src="/sprites/study/owl_teacher_happy.webp" alt="" draggable="false"><h3>${esc(h)}</h3><p>${esc(p)}</p>${btn(b, 'dr')}</section>`; after1 = go; }
   async function check() { // 「我算出来了」：先填自己的得数
     if (!await ready()) return; const z = recipe.steps.at(-1); page({ small: '写上你的得数', big: '你算出来是多少？', p: 0.16, body: card() }); if (recipe.unit) q('.cl-hd small').textContent = `单位是「${recipe.unit}」，只写数`;
@@ -103,11 +95,11 @@ export function openAsk({ after, lessons = [], L = null, read = null, canRead = 
   }
   function finish(won) {
     const help = stuck.length > 0 || mine === false || won === false; const back = recipe.similar[1] || recipe.similar[0]; S.recordAsk({ raw: it.raw, a: `${recipe.a} ${recipe.unit}`.trim(), point: recipe.point, unit: recipe.lesson, n: recipe.steps.length, stuck: stuck.map((i) => recipe.steps[i].q), mine, won, wrong: help && back ? [{ ...back, unit: recipe.lesson || 'ask' }] : [] });
-    page({ small: recipe.point, big: help ? '这道弄明白了' : '你真会想', p: 1, body: `<div class="ak-wait"><img src="/sprites/study/owl_teacher_happy.webp" alt="" draggable="false"></div>${help && back ? '<p class="ak-line">错题本里放了一道差不多的，过几天再来做，看看还记不记得。</p>' : ''}`, foot: `<div class="cl-two">${btn('好了', 'quit', 'ghost')}${btn('再拍一道', 'home')}</div>` });
+    page({ small: recipe.point, big: help ? '这道弄明白了' : '你真会想', p: 1, body: `<div class="ak-wait"><img src="/sprites/study/owl_teacher_happy.webp" alt="" draggable="false"></div>${help && back ? '<p class="ak-line">错题本里放了一道差不多的，过几天再来做，看看还记不记得。</p>' : ''}${toLesson ? '<button class="ak-link" data-k="lesson">把这道题做成一节课，给家里人学</button>' : ''}`, foot: `<div class="cl-two">${btn('好了', 'quit', 'ghost')}${btn('再拍一道', 'home')}</div>` });
   }
   const K = {
     async quit() { if (recipe && stuck.length && q('.nq-prog i')?.style.width !== '100%' && !await confirmBox({ title: '先不做了？', body: '这道题就不记下来了。', ok: '先不做了' })) return; m.close(); },
-    home: () => home(), edit: () => confirm(true), same, async start() { if (await ready()) step(0); }, mine: check, again, send: () => run?.(), dr() { const f = after1; after1 = null; q('.cl-dr').innerHTML = ''; f?.(); }, read: () => read?.(said), none() {},
+    home: () => home(), edit: () => confirm(true), same, async start() { if (await ready()) step(0); }, mine: check, again, send: () => run?.(), dr() { const f = after1; after1 = null; q('.cl-dr').innerHTML = ''; f?.(); }, read: () => read?.(said), none() {}, lesson() { const x = [it.raw, recipe]; m.close(); toLesson(...x); },
   };
   m.el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; if (d.n) { key?.(d.n); return; } if (d.o) { run?.(b); return; } if (d.k) { if (d.k !== 'send') sfx.tap(); K[d.k]?.(); } });
   m.el.addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) { shoot(f); e.target.value = ''; } });
