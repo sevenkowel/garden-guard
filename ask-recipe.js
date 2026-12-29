@@ -46,14 +46,17 @@ function check(x, raw) {
   const e0 = sum(x, last.a, '答案'); if (e0) return no(e0);
   const list = Array.isArray(x.steps) ? x.steps : []; if (list.length < 2 || list.length > 6) return no('步骤要 2～6 步'); const steps = []; let known = [...given];
   for (const [i, s] of list.entries()) {
-    const at = `第 ${i + 1} 步`; const q = question(s, { q: 70 }); if (!q) return no(`${at}的题目格式不对`); const e = sum(s, q.a, at); if (e) return no(e);
+    const at = `第 ${i + 1} 步`; const q = question(s, { q: 70 }); if (!q) return no(`${at}的题目格式不对`); const e = sum(s, q.a, at); if (e) return no(e); if (q.type === 'num' && /(几|多少)[^，。？]{0,4}、[^，。？]{0,4}(几|多少)/.test(q.q)) return no(`${at}一次问了两样`);
     const hint = str(s.hint, 70); const show = str(s.show, 100); if (!hint || !show) return no(`${at}没有提示或演示`);
     if (tells(q.q, q.a, known) && q.type !== 'choice') return no(`${at}的问题里就有答案`); if (tells(hint, q.a, known)) return no(`${at}的提示把答案说出来了`);
     if (i < list.length - 1 && typeof last.a === 'number' && q.type === 'num' && !near(q.a, last.a) && tells(q.q + hint, last.a, [...known, q.a])) return no(`${at}提前说了最后的答案`);
     const n = (Array.isArray(s.pic?.n) ? s.pic.n : []).map(Number); const t = (Array.isArray(s.pic?.t) ? s.pic.t : []).map((v) => str(v, 8)); let pic = null;
     if (Object.hasOwn(PICS, s.pic?.k) && PICS[s.pic.k](n, t)) { // 图里带着这一步的答案：线段图把那一段写成「？」，别的图不要了，题照用
       const leak = n.map((v, k) => (typeof q.a === 'number' && near(v, q.a) && !known.some((g) => near(g, v)) ? k : -1)).filter((k) => k >= 0);
-      if (s.pic.k === 'bar' || s.pic.k === 'clock' || s.pic.k === 'angle' || !leak.length) pic = { k: s.pic.k, n, t, ...(s.pic.k === 'bar' && leak.length ? { hide: leak } : {}) };
+      const count = s.pic.k === 'bar' && n.length > 1 && q.a === n.length && !known.some((g) => near(g, q.a)); // 5 段正好答 5：数一数就知道了
+      const total = n.reduce((v, w) => v + w, 0); const mixed = s.pic.k === 'bar' && n.length > 1 && ![q.a, last.a, ...known].some((v) => typeof v === 'number' && near(v, total)); // 几段合起来要正好是题里的一个数；「24 盒」和「3 箱」不能画在一条线上
+      const early = ['dots', 'rect', 'vert'].includes(s.pic.k) && typeof last.a === 'number' && n.some((v) => near(v, last.a) && !known.some((g) => near(g, v))); // 前几步的图里别露最后的答案
+      if (count || mixed || early) pic = null; else if (s.pic.k === 'bar' || s.pic.k === 'clock' || s.pic.k === 'angle' || !leak.length) pic = { k: s.pic.k, n, t, ...(s.pic.k === 'bar' && leak.length ? { hide: leak } : {}) };
     }
     delete q.why; steps.push({ ...q, hint, show, pic }); if (q.type === 'num') known.push(q.a);
   }
