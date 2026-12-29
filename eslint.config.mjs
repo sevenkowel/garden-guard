@@ -30,7 +30,7 @@ export default [
   // 服务器和脚本
   { files: ['server.js', 'paper-ai.js', 'admin-data.js', 'use-store.js', 'families.js', 'family-store.js', 'make-cli.js', 'coop-rooms.js', 'ai-hub.js', 'ai-try.js', 'ask-ai.js', 'ask-recipe.js', 'admin/*.js', 'deploy/**/*.js'], languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } } },
   { files: ['admin/public/*.js'], languageOptions: { globals: { ...globals.browser } } }, // 管理后台的页面
-  { files: ['scripts/*.mjs', '.agents/**/*.mjs', 'eslint.config.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  { files: ['scripts/*.mjs', 'scripts/gun3/*.mjs', '.agents/**/*.mjs', 'eslint.config.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['scripts/test-motion-page.mjs'], languageOptions: { globals: on(['wx', '__said']) } }, // 这个自测自己往 globalThis 上挂了假的 wx
   // 小程序自己写的那部分
   { files: ['miniprogram/**/*.js'], languageOptions: { globals: wx } },
