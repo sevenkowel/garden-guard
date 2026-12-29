@@ -14,7 +14,7 @@ export const ENTRIES = {
   home: [`location.hash=''`],
   tasks: [tab('tasks')], taskday: [tab('tasks', 'today', `q('[data-tasksec=today]')`)],
   study: [tab('study')],
-  lobby: [tab('sport')],
+  lobby: [tab('sport')], make: [`q('[data-tab=sport]');await S(60);q('[data-act=make]')`],
   shop: [tab('shop')], reward: [tab('shop', 'reward', `q('[data-shopsec=reward]')`)], skins: [tab('shop', 'skin', `q('[data-shopsec=skin]')`)],
   room: [`q('[data-bm=cards]')`], me: [`go('me')`],
   bank: [tab('shop', 'bank', `q('[data-bank]')`)],

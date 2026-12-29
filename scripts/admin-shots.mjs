@@ -22,7 +22,7 @@ try {
   await ev("document.querySelector('[data-act=enter]').click()"); await till("!!document.querySelector('.chart')", '总览');
   for (const [n, w, h, dark] of process.env.DBG ? [] : [['电脑', 1180, 800], ['手机', 390, 844], ['深色', 1180, 800, true]]) {
     await size(w, h); await cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] });
-    for (const [p, sel] of [['home', '.chart'], ['family', '.chart'], ['stats', '.tips li'], ['watch', '.state'], ['providers', '.key'], ['models', '.err1'], ['usage', 'td'], ['cost', 'td'], ['wiki', 'iframe'], ['log', 'table'], ['account', 'table']]) { await ev(`location.hash='${p}'`); await till(`document.querySelector('main').dataset.p==='${p}'&&!!document.querySelector('main ${sel}')`, p); await new Promise((r) => setTimeout(r, 250)); await shot(`${n}-${p}`); }
+    for (const [p, sel] of [['home', '.chart'], ['family', '.chart'], ['stats', '.tips li'], ['works', 'td'], ['watch', '.state'], ['providers', '.key'], ['models', '.err1'], ['usage', 'td'], ['cost', 'td'], ['wiki', 'iframe'], ['log', 'table'], ['account', 'table']]) { await ev(`location.hash='${p}'`); await till(`document.querySelector('main').dataset.p==='${p}'&&!!document.querySelector('main ${sel}')`, p); await new Promise((r) => setTimeout(r, 250)); await shot(`${n}-${p}`); }
   }
   // 真的打开游戏（不是测试模式）：走两页、故意弄一个错，切到后台就传上来，后台看得到
   { await size(1180, 800); await cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); const bad0 = bad;

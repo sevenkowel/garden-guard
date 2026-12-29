@@ -19,6 +19,8 @@ export function fakeState(today = new Date()) {
     for (const [i, subj] of ['数学', '英语', '语文'].entries()) if ((back + i) % 2 === 0) add({ type: 'lesson', unit: `u${i}`, label: `课堂·${subj}：第 ${i + 1} 单元`, correct: 3 + ((back + i) % 3), total: 5 });
     add({ type: 'task', key: 'read', label: '阅读' }); add({ type: 'battle', wave: 5 }); add({ type: 'whisper', note: SECRET_WORDS }); add({ type: 'zombie', note: SECRET_WORDS, sun: 0 });
   }
+  const mk = (key, kid, op, more = {}) => { const e = { id: `e${++id}`, ts: today.getTime() - 5e5 + id, day: today.toISOString().slice(0, 10), type: 'mk', key, kid, op, sun: 0, ...more }; events.push(e); return e.id; }; const card = { name: SECRET_WORDS, plant: 'pea', el: 'fire', hp: 4, atk: 4, spd: 4, move: 'heavy', lines: [SECRET_WORDS, ''] };
+  const v = mk('w1', 'k1', 'save', { k: 'card', w: card }); mk('w1', 'k1', 'ok', { v }); mk('w1', 'k2', 'like'); mk('w1', 'k2', 'play'); mk('w2', 'k2', 'save', { k: 'lesson', w: { title: SECRET_WORDS, subj: 'math', cards: [], qs: [], end: '' } }); mk('w2', 'k2', 'ask');
   return { version: 1, profile: null, kids, settings: { pin: '1234' }, events };
 }
 // 编的使用统计：青青世界老是一打开就走；一个真的错、一个没网的错

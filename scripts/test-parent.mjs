@@ -23,7 +23,7 @@ S.markRestDay(); ok(S.playCap() === 90, '今天没作业：按休息日'); day(1
 S.setScopedSettings('all', { appCapOn: false }); ok(S.playCap() === null && S.playLeft() === null && !S.playOver(), '不设上限'); S.setScopedSettings('all', { appCapOn: true });
 S.setScopedSettings('all', { appCap: 0 }); ok(S.playOver(), '设成 0 就是上学日不玩'); S.setScopedSettings('all', { appCap: 40 });
 for (const p of D.PLAYS) ok(S.logPlay(p.key, 60), `${p.name}能记`); ok(S.logPlay('other', 60) && !S.logPlay('nope', 60), '没登记的整屏游戏记成其它');
-{ const w = S.weekStats(S.derive(), S.weekStart(S.derive().day)); ok(w.appMin === 10 && Object.keys(w.appBy).length === 10, `周报 10 分钟、10 样（${w.appMin}）`); }
+{ const w = S.weekStats(S.derive(), S.weekStart(S.derive().day)); ok(w.appMin === D.PLAYS.length + 1 && Object.keys(w.appBy).length === D.PLAYS.length + 1, `周报每样 1 分钟、一样不少（${w.appMin}）`); }
 
 // ---------- 玩法开关、小游戏 ----------
 S.setPlayOff('raid', true, A); ok(!S.isPlayOn('raid', A) && S.isPlayOn('raid', B) && S.isPlayOn('dig', A), '只关一个孩子的一样'); S.setPlayOff('raid', false, 'all'); ok(S.isPlayOn('raid', A), '全家打开，单独关的也打开');

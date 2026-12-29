@@ -110,7 +110,7 @@ function clampTimes(incoming, now) {
 // 记录的形状不对就不收：不是对象、没有编号、时间不是数字、没有类型、单条太大。已经存着的老记录不动。
 // 单条上限 8KB；几种本来就大的单独放宽（按 store.js 里各自的字数上限估的）：
 //   paper 试卷错题：最多 25 道 × 7 题，算下来最多 150KB 左右；lesson 课堂（带 5 道错题原文）、dg_run 地下城（带装备）、chess 棋局（带棋盘）
-const EVENT_MAX = 8 * 1024; const EVENT_MAX_BY_TYPE = { paper: 256 * 1024, lesson: 64 * 1024, dg_run: 64 * 1024, chess: 64 * 1024 };
+const EVENT_MAX = 8 * 1024; const EVENT_MAX_BY_TYPE = { paper: 256 * 1024, lesson: 64 * 1024, dg_run: 64 * 1024, chess: 64 * 1024, mk: 24 * 1024 }; // mk 我的创作：10 道题写满约 12KB
 function goodEvent(e) {
   return M.validEvent(e) && !Array.isArray(e) && e.id.length <= 64 && e.type.length > 0 && e.type.length <= 32
     && Buffer.byteLength(JSON.stringify(e)) <= (EVENT_MAX_BY_TYPE[e.type] || EVENT_MAX);
@@ -120,7 +120,7 @@ const TYPE_NAME = {
   task: '任务', exercise: '运动', reps: '运动(未通关)', zombie: '捣蛋虫', redeem: '赶走捣蛋虫', spend: '兑换',
   approve: '确认', reject: '这次不算', undo: '撤销', bonus: '奖励', card: '夸夸卡', restday: '休息日', plan: '今日计划',
   wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿暂不行', boss: '每周 Boss', graduate: '任务毕业',
-  ask: '拍题讲解', fusion: '植物融合', adventure: '冒险', upgrade: '植物升级', raid: '夜袭', battle: '每日对战', sport: '运动打卡', skin: '买皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录',
+  ask: '拍题讲解', mk: '我的创作', fusion: '植物融合', adventure: '冒险', upgrade: '植物升级', raid: '夜袭', battle: '每日对战', sport: '运动打卡', skin: '买皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录',
 };
 
 function csvCell(v) {
@@ -639,11 +639,13 @@ const server = http.createServer((req, res) => {
   });
 });
 
-loadMerge().then((mod) => {
+loadMerge().then(async (mod) => {
   M = mod;
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
   for (const f of FAMS.list()) { try { homeOf(f.id).store.get(); } catch (err) { console.error(`⚠️ 数据文件读不了（${f.id}）：`, err.message); } }
-  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ sock: process.env.ADMIN_SOCK, fams: FAMS, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, hub: HUB });
+  // 后台下架、恢复作品：往那一家的存档里加一条记录，编号和同步那边一样接着编。中间没有等待，不会和同步交叉
+  const write = async (id, e) => { const { store } = homeOf(id); const s = store.get(); if (!s.epoch) throw new Error('这一家还没同步过'); const ts = Math.max(Date.now(), ...s.events.slice(-1).map((x) => x.ts + 1)); const seq = (Number(s.seq) || 0) + 1; await store.put({ ...s, seq, events: [...s.events, { id: crypto.randomUUID(), ts, day: today(), device: 'admin', sun: 0, ...e, sq: seq }] }); };
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: (await import(pathToFileURL(path.join(PUBLIC_DIR, 'js', 'make-log.mjs')).href)).makes, sock: process.env.ADMIN_SOCK, fams: FAMS, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, hub: HUB });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

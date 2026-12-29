@@ -21,6 +21,7 @@ export const LOADS = {
   sport: ['准备运动', '站到宽一点的地方', `${P}plants/pea.webp`],
   dg: ['走进地下城', '带好装备，跟紧队友', `${P}dungeon/hero_boy_idle.webp`],
   tower: ['开始爬塔', '一层比一层高', `${P}dungeon/hero_boy_idle.webp`],
+  make: ['我的创作', '把纸和笔摆好', `${P}plants/sunflower.webp`],
   dig: ['青青世界', '带上小锤子出发', `${P}icons/eq_weapon_hammer.webp`],
   evo: ['万象进化', '打得越多，变得越厉害', `${P}plants/sprout.webp`],
   dun: ['迷雾森林', '握紧剑，往雾里走', `${P}dun/face.webp`],

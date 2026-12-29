@@ -3,11 +3,11 @@ import aiPages from './ai.js';
 import famBox from './fam.js';
 const $ = document.getElementById('app'); const tip = document.getElementById('tip');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const PAGES = [['home', '总览'], ['family', '家庭'], ['stats', '使用统计'], ['watch', '监控'], ['providers', '供应商'], ['models', '大模型'], ['usage', '用量'], ['cost', '费用'], ['wiki', 'Wiki'], ['log', '操作记录'], ['account', '账号']];
+const PAGES = [['home', '总览'], ['family', '家庭'], ['stats', '使用统计'], ['works', '创作'], ['watch', '监控'], ['providers', '供应商'], ['models', '大模型'], ['usage', '用量'], ['cost', '费用'], ['wiki', 'Wiki'], ['log', '操作记录'], ['account', '账号']];
 // 菜单的小图标：线条，跟着字的颜色走
 const ICON = Object.fromEntries(Object.entries({
   home: 'M4 20V10M10 20V4M16 20v-7M21 20H3', family: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6', wiki: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6',
-  stats: 'M4 19l5-6 4 3 7-9M15 7h5v5', watch: 'M3 12h4l3-8 4 16 3-8h4',
+  works: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', stats: 'M4 19l5-6 4 3 7-9M15 7h5v5', watch: 'M3 12h4l3-8 4 16 3-8h4',
   providers: 'M7 3v6M17 3v6M5 9h14v3a7 7 0 0 1-14 0zM12 19v3', models: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', usage: 'M4 5h16M4 10h10M4 15h13M4 20h7', cost: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 7l4 5 4-5M12 12v6M8.500 13h7M8.500 16h7',
   log: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', account: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0', fold: 'M4 4h16v16H4zM10 4v16M17 9l-3 3 3 3',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`]));
@@ -149,10 +149,18 @@ async function account() {
   <div class="grid g2"><div class="card"><h2>备用码</h2><p>还剩 <b>${d.codes}</b> 个。手机不在身边时，登录那一格填一个备用码，用过就作废。</p><p class="dim">快用完了、手机丢了、忘了密码：在你的电脑上运行 <span class="key">./deploy/admin.sh bind</span>，重新绑定一次。</p></div>
   <div class="card"><h2>放进程序坞</h2><p>用 Safari 打开这个后台，点菜单「文件 → 添加到程序坞」，它就有自己的图标和窗口。</p><p class="dim">Chrome 在地址栏右边点「安装」图标。</p></div></div>`;
 }
+// ---------- 我的创作：只有数，没有作品名字和内容（那是孩子写的字） ----------
+const WK = { own: '没分享', wait: '等家长看', ok: '家里能玩', no: '家长说先不' };
+async function works() {
+  const d = await api('works'); if (!d.ok) return noData(d); const all = d.fams.flatMap((f) => f.list); const n = (f) => all.filter(f).length;
+  return `<div class="head"><h1>创作</h1></div><div class="grid g4">${tile('一共做了', `${all.length} 件`, `卡牌 ${n((x) => x.k === 'card')}，课 ${n((x) => x.k === 'lesson')}`)}${tile('分享给家里人', `${n((x) => x.pub && !x.off)} 件`, `等家长看 ${n((x) => x.st === 'wait')}`)}${tile('点赞', `${all.reduce((a, x) => a + x.likes, 0)} 个`, '')}${tile('家里人玩过', `${all.reduce((a, x) => a + x.plays, 0)} 次`, '')}</div>
+  ${d.fams.filter((f) => f.list.length).map((f) => `<div class="card"><h2>${esc(f.name)}</h2><div class="scroll"><table><tr><th>谁做的</th><th>什么</th><th>哪天</th><th>状态</th><th>赞</th><th>玩过</th><th></th></tr>${f.list.map((x) => `<tr><td>${esc(f.kids[x.kid] || x.kid)}</td><td>${x.k === 'card' ? '卡牌' : '一节课'}</td><td class="one">${time(x.first)}</td><td class="one">${x.off ? '<span class="warn">收起来了</span>' : WK[x.st]}</td><td>${x.likes}</td><td>${x.plays}</td><td><button data-work="${esc(x.id)}" data-wfam="${esc(f.id)}" data-op="${x.off ? 'on' : 'off'}">${x.off ? '放回去' : '收起来'}</button></td></tr>`).join('')}</table></div></div>`).join('') || '<div class="card"><p class="dim">还没有孩子做过作品</p></div>'}
+  <p class="dim">作品的名字和内容是孩子写的，后台不显示。要看内容，去那一家的家长中心。收起来以后，只有做的孩子自己看得到。</p>`;
+}
 const wiki = () => '<div class="wikibar"><span>小园丁 Wiki</span><a href="/wiki/" target="_blank" rel="noopener">在新窗口打开</a></div><iframe src="/wiki/" title="小园丁 Wiki"></iframe>';
 const AI = aiPages({ esc, api, noData, md, tile, ago, segBtn, NET, show: () => show() });
 const FAM = famBox({ esc, api, ago, NET, show: () => show() });
-const VIEW = { home, family, stats, watch, ...AI, usage: () => AI.usage(span), log, account, wiki };
+const VIEW = { home, family, stats, works, watch, ...AI, usage: () => AI.usage(span), log, account, wiki };
 
 let turn = 0;
 async function show() {
@@ -211,7 +219,7 @@ const ACT = {
   async logoutAll() { if (!confirm('所有设备都要重新登录，包括这一台。确定吗？')) return; await api('logout-all', {}); start(); },
   async copy(b) { try { await navigator.clipboard.writeText(b.dataset.codes); b.textContent = '复制好了'; } catch { b.textContent = '复制不了，请手动抄下来'; } },
 };
-document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) ACT[b.dataset.act](b); else if (b.dataset.fam) { fam = b.dataset.fam; who = ''; show(); } else if (b.dataset.who !== undefined) { who = b.dataset.who; show(); } else if (b.dataset.done) { b.disabled = true; api('error-done', { id: b.dataset.done }).then(show); } else if (b.dataset.span) { span = Number(b.dataset.span); show(); } });
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) ACT[b.dataset.act](b); else if (b.dataset.work) { b.disabled = true; api('works', { fam: b.dataset.wfam, id: b.dataset.work, op: b.dataset.op }).then((r) => { if (r.ok) show(); else { b.disabled = false; b.textContent = '没成，再点一次'; } }); } else if (b.dataset.fam) { fam = b.dataset.fam; who = ''; show(); } else if (b.dataset.who !== undefined) { who = b.dataset.who; show(); } else if (b.dataset.done) { b.disabled = true; api('error-done', { id: b.dataset.done }).then(show); } else if (b.dataset.span) { span = Number(b.dataset.span); show(); } });
 const over = (e) => { const g = e.target.closest?.('[data-tip],[data-side]'); tip.hidden = !g; if (!g) return; tip.textContent = g.dataset.tip || g.dataset.side; const r = g.getBoundingClientRect(); if (g.dataset.side && innerWidth > 760) { tip.style.left = `${r.right + 10}px`; tip.style.top = `${r.top + r.height / 2 - tip.offsetHeight / 2}px`; return; } if (g.dataset.side) { tip.hidden = true; return; } const w = tip.offsetWidth; tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`; tip.style.top = `${Math.max(6, r.top - 34)}px`; };
 document.addEventListener('pointerover', over); document.addEventListener('focusin', over); document.addEventListener('scroll', () => { tip.hidden = true; }, true);
 
