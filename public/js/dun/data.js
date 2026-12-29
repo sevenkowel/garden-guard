@@ -59,11 +59,11 @@ export const SKILLS = {
   s3: { n: '幻影剑舞', at: 15, cd: 14, btn: 11, say: '一口气十几剑，最后压低一刺', up: '多出四剑', a: ['剑风', '把远处的怪也吸过来'], b: ['终结', '最后一刺更疼'] },
   s0: { n: '银光落刃', at: 18, cd: 7, sk: 2, say: '从高处直扎下来，震开几圈', up: '震开的圈更大', a: ['带电', '落地时劈下三道雷'], b: ['轻落', '冷却短三成，落地马上能接招'] },
   s7: { n: '狂暴双刀', at: 20, cd: 26, btn: 14, say: '左手变出红色气刃，左右开弓', up: '多撑 4 秒', a: ['吸血', '砍中一下回一点血'], b: ['飞快', '出刀再快一截'] },
-  ult: { n: '时空斩', at: 1, cd: 0, btn: 10, say: '连斩三刀，把时空斩开，怪全冻住', up: '用完留两成气', a: ['斩王', '打大王更疼'], b: ['护体', '放完得到一层盾'] },
+  ult: { n: '时空斩', at: 55, cd: 0, btn: 10, say: '连斩三刀，把时空斩开，怪全冻住', up: '用完留两成气', a: ['斩王', '打大王更疼'], b: ['护体', '放完得到一层盾'] },
 }; export const SK_KEYS = Object.keys(SKILLS); export const SK_MAX = 10; export const SLOTS = 7; export const skK = (lv) => 1 + 0.11 * (max(1, lv) - 1); // 一级多打一成一
 // 几级学哪招，三个职业各排各的：这里只写和上面 at 不一样的，没写的照上面。比如 fist: { s0: 20 }；这个职业没有的招写 NEVER。换职业时由 cls.js 的 useCls 换上
 export const NEVER = Infinity; export const LEARN = { sword: {}, fist: {}, gun: {}, mage: {} };
-export const ownSkills = (L) => SK_KEYS.filter((k) => SKILLS[k].at <= L); // 到了等级就自动会 1 级，不花技能点；往上每级 1 点
+export const ownSkills = (L) => SK_KEYS.filter((k) => SKILLS[k].at <= L); /* 大招到 55 级还要觉醒（awaken.js）才真的会 */ // 到了等级就自动会 1 级，不花技能点；往上每级 1 点
 // 八个被动，最高 5 级，每级 1 点
 export const PASSIVE = {
   p1: { n: '剑意', at: 2, sk: 4, per: 2, say: (v) => `暴击 +${v}%` }, p2: { n: '追空', at: 6, sk: 5, per: 6, say: (v) => `打空中的怪，伤害 +${v}%` }, p3: { n: '铁骨', at: 9, sk: 7, per: 3, say: (v) => `挨打少掉 ${v}% 的血` }, p4: { n: '连斩', at: 13, sk: 6, per: 4, say: (v) => `连击 20 下以上，伤害 +${v}%` },
