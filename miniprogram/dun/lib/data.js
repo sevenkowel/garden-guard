@@ -67,18 +67,20 @@ export const SKILLS = {
   flash: { n: '闪电连环踢', at: Infinity, cd: 20, sk: 0, say: '在怪之间闪来闪去，一脚接一脚', up: '最后一脚炸开，打到旁边的怪', a: ['麻痹', '踢中的怪短暂动不了'], b: ['追风', '多踢三脚'] }, // 只有格斗家有，40 级学
   fg: { n: '喷火枪', at: Infinity, cd: 10, sk: 0, say: '按住一直喷火', up: '喷得更久', a: ['烈火', '松手再喷一大口，把怪轰飞'], b: ['快装', '冷却短三成'] },
   ig: { n: '喷冰枪', at: Infinity, cd: 11, sk: 0, say: '按住一直喷冰', up: '小怪冻得更久', a: ['急冻', '小怪快一倍冻住'], b: ['快装', '冷却短三成'] },
+  nu: { n: '怒气爆发', at: Infinity, cd: 15, cic: 0, sheet: 'sword_icon2', say: '围着自己炸一圈，把怪掀起来', up: '炸得更大', a: ['再爆一次', '停一下再炸一圈'], b: ['越打越快', '炸到一只怪，冷却少 1 秒'] }, // 只有剑客有；规则 nu.js
   ult: { n: '时空斩', at: 55, cd: 0, btn: 10, say: '连斩三刀，把时空斩开，怪全冻住', up: '用完留两成气', a: ['斩王', '打大王更疼'], b: ['护体', '放完得到一层盾'] },
 }; export const SK_KEYS = Object.keys(SKILLS); export const SK_MAX = 10; export const SLOTS = 7; export const skK = (lv) => 1 + 0.11 * (max(1, lv) - 1); // 一级多打一成一
-// 几级学哪招，三个职业各排各的：这里只写和上面 at 不一样的，没写的照上面。比如 fist: { s0: 20 }；这个职业没有的招写 NEVER。换职业时由 cls.js 的 useCls 换上
-export const NEVER = Infinity; export const LEARN = { sword: {}, fist: { cradle: 20, flash: 40, s7: 50 }, gun: { fg: 25, ig: 30, sn: 35, nk: 45 }, mage: {} };
+// 几级学哪招，三个职业各排各的：这里只写和上面 at 不一样的，没写的照上面。比如 fist: { s0: 20 }；这个职业没有的招写 NEVER（下面的被动也认，wu 就是 30 级学）。换职业时由 cls.js 的 useCls 换上
+export const NEVER = Infinity; export const LEARN = { sword: { nu: 40 }, fist: { cradle: 20, wu: 30, flash: 40, s7: 50 }, gun: { fg: 25, ig: 30, sn: 35, nk: 45 }, mage: {} };
 // 学习等级往后挪过的招，以前是几级学：老记录里早就升过的点先收着退回来，到了新等级原样接上（meta.js 的 sk.wait）
 export const WAS = { fist: { s7: 20 } };
 export const ownSkills = (L) => SK_KEYS.filter((k) => SKILLS[k].at <= L); /* 大招到 55 级还要觉醒（awaken.js）才真的会 */ // 到了等级就自动会 1 级，不花技能点；往上每级 1 点
-// 八个被动，最高 5 级，每级 1 点
+// 被动，最高 5 级，每级 1 点：八个三个职业都有，wu 只有格斗家有（几级学写在 LEARN）。加多少 = base + per × 级，用 pasV 算
 export const PASSIVE = {
   p1: { n: '剑意', at: 2, sk: 4, per: 2, say: (v) => `暴击 +${v}%` }, p2: { n: '追空', at: 6, sk: 5, per: 6, say: (v) => `打空中的怪，伤害 +${v}%` }, p3: { n: '铁骨', at: 9, sk: 7, per: 3, say: (v) => `挨打少掉 ${v}% 的血` }, p4: { n: '连斩', at: 13, sk: 6, per: 4, say: (v) => `连击 20 下以上，伤害 +${v}%` },
   p5: { n: '血气', at: 16, sk: 8, per: 0.4, say: (v) => `暴击时回 ${v}% 的血` }, p6: { n: '背水', at: 22, sk: 9, per: 6, say: (v) => `血少于四成时，伤害 +${v}%` }, p7: { n: '破势', at: 26, sk: 11, per: 10, say: (v) => `破招时伤害 +${v}%，大王多晕一会儿` }, p8: { n: '附刃', at: 30, sk: 12, per: 5, say: (v) => `刀带上一种属性，伤害 +${v}%`, el: 1 },
-}; export const PAS_KEYS = Object.keys(PASSIVE); export const PAS_MAX = 5;
+  wu: { n: '武神步', at: Infinity, sheet: 'wu_icon', cic: 0, base: 2.5, per: 1.5, say: (v) => `跑起来快 ${v}%，脚后有花瓣光` }, // 12-30：4、5.5、7、8.5、10%。只加跑步（core.js 的 sp），走路、出招、镇上都不加；花瓣光在 petal.js
+}; export const pasV = (k, lv) => (lv > 0 ? Math.round(((PASSIVE[k].base || 0) + PASSIVE[k].per * lv) * 10) / 10 : 0); export const PAS_KEYS = Object.keys(PASSIVE); export const PAS_MAX = 5;
 export const EL = { fire: { n: '火', c: '#ff8a3d', sk: 13 }, ice: { n: '冰', c: '#7fd3ff', sk: 12 }, light: { n: '光', c: '#ffe07a', sk: 14 }, dark: { n: '暗', c: '#c08bff', sk: 15 } };
 // 一把武器什么脾气：短剑中规中矩，太刀快，巨剑慢而重，钝器容易打晕
 export const WTYPE = { sword: { n: '短剑', aspd: 0, dmg: 1, reach: 1, stun: 0 }, katana: { n: '太刀', aspd: 12, dmg: 0.93, reach: 1.06, stun: 0 }, great: { n: '巨剑', aspd: -10, dmg: 1.16, reach: 1.16, stun: 5 }, mace: { n: '钝器', aspd: -4, dmg: 1.05, reach: 0.95, stun: 16 } };

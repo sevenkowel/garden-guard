@@ -1,5 +1,5 @@
 // 格斗家跑起来，脚后散开的花瓣光（12-29）：每一脚落地散开一扇，往后上方飘，不到半秒就没；停下就不再出，剩下的自己散掉
-//   只是好看，不加伤害、不用学。走路没有；脚上着火（烈焰焚步）时没有，那时是 fist3-view.js 的火；放闪电连环踢时也没有，等蓝光带散完再出
+//   只是好看，不加伤害。花点学了「武神步」才有（data.js 的 PASSIVE.wu，view.js 里判断），走路没有；脚上着火（烈焰焚步）时没有，那时是 fist3-view.js 的火；放闪电连环踢时也没有，等蓝光带散完再出
 //   画在地上那一层（怪、人、地上的红圈下面），所以什么都挡不住。图是 fx_k_petal_*.webp，由 scripts/ship-fist3.py 切
 import { ART3 } from './fist3-art.js'; import { isFlash } from './flash.js'; const { sin, min, max, floor, random, abs, hypot } = Math; const cl = (v, a = 0, b = 1) => max(a, min(b, v));
 export const PETAL_IMG = ['fx_k_petal_run', 'fx_k_petal_bit'];

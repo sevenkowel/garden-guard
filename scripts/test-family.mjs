@@ -22,7 +22,7 @@ const DAY = 864e5; const OLD = process.argv.includes('--old') ? path.resolve(pro
 }
 
 // ---------- 2. 真的起服务器：我家是「老数据」 ----------
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ggF-')); const sock = path.join(dir, 's.sock'); const data = path.join(dir, 'data'); const port = await freePort(); const KEY = 'Home-Key-1'; const today = new Date().toLocaleDateString('sv-SE'); // 本机的今天：半夜到早上 8 点，标准时间还是昨天
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ggF-')); const sock = path.join(dir, 's.sock'); const data = path.join(dir, 'data'); const port = await freePort(); const KEY = 'Home-Key-1'; const today = new Date().toLocaleDateString('sv'); /* 按本机时间算今天：用格林威治时间的话，北京零点到八点这条必不过 */
 const ev = (id, more = {}) => ({ id, ts: Date.now() - 6e4, day: today, type: 'task', key: 'read', kid: 'k1', label: '读书', sun: 5, ...more });
 const old = { version: 1, profile: { nickname: '甲家孩子', updatedAt: 1 }, kids: { k1: { nickname: '甲家孩子', updatedAt: 1 } }, settings: { pin: '1234', updatedAt: 1 }, events: Array.from({ length: 300 }, (_, i) => ({ ...ev(`old${i}`), sq: i + 1 })), seq: 300, epoch: 'aaaaaaaaaaaa' };
 fs.mkdirSync(path.join(data, 'images'), { recursive: true }); fs.writeFileSync(path.join(data, 'state.json'), JSON.stringify(old)); const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), crypto.randomBytes(40)]);

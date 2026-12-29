@@ -367,6 +367,7 @@
   · 镇上的音乐 `python3 scripts/dun-tune.py`；镇上的人说话 `talk.js`（走过去一句、点开一句，不超过 16 个字），声音 `node scripts/gen-voice-dun.mjs --dry` 先看钱，用户点头再生成（50 句 12-29 已生成，要传服务器）
   · 还能借哪些招：`docs/design/2026-12-27-鬼剑士枪手技能对照.md`
   · 给用户检查的动图在 Wiki「雾海传说」：开着 8788 跑 `wiki-dun.mjs [sword|fist|gun|foe|boss]`（`ONLY=s1,s2` 只录几段）再 `wiki.mjs`；文字在 `wiki-dun-data.mjs`，改了特效要一起改
+  · **剑客的怒气爆发 `nu`（40 级）**（12-29，用户看过样片点头）：规则和时间表 `nu.js`，姿势和画面 `nu-view.js`，图 `python3 -W ignore scripts/ship-nu.py` 切，带了这一招才下。起手到炸开不受伤，大王掀不起来只掉血；碎片要一直往上飘、慢慢散，别停在半空。格斗家以前也有一招叫「怒气爆发」（`s7`，现在是烈焰焚步），两招没关系
   · 双刀 `s7`（用户要照「血之狂暴」）：左手是红色气刃（`rig.js` 的 `redPic`，照手里那把变的），普攻换成 `acts.js` 的 `r1`～`r4`（`w2` 是远手那把朝哪），站和跑是 `LOOP.rage`（跑起来一把拖在身后、一把架在身前，别两把都甩在后面），红色的图是 `ship-dun.py red` 换色出的 `fx_rslash|rspin|raura`
   · **血条、技能页、加载**（12-29 用户要的）：血条是斜边铁灰细框（`view.js` 的 `vbar`），掉血顺着滑、后面留一截亮的追上来（`flow`），别一格一格跳；大王的血拆成很多条写 `×99`（`layN`，只是显示，血量没动）。技能页按等级一段段排（`pages.js` 的 `STEP`），不分主动、被动。
     加载页有自己的样子（`loading.js` 的 `LOOK` / `TIPS`，图 `load.webp` 从海报裁的），**别放一个头上下浮**；整条街的图（`town.js` 的 `townImgs`）到齐才进镇子，`patient` = 图一直在到就一直等、8 秒没动静才放行，没齐时进度条不许假装走完。进了镇子再悄悄下后面的（`view.js` 的 `ahead`），进下一间缺图会盖上等
@@ -382,7 +383,7 @@
   · **崩山裂地斩**（12-29 用户给录像，整招重做）：先裂地、溅一下，人蹲着停 0.3 秒，再一根根喷岩浆柱（先鼓红光 → 蹿高 → 碎成液滴），地缝慢慢变红再淡掉。图是任务单「崩山裂地斩特效」，`python3 -W ignore scripts/fx-dun.py beng` 切成 `fx_bground|bsplash|bcol|bglow`；要像黏稠的液体，别用橙色火苗，也别压成全深红（像血）；一排格子总宽别过 4096。蓄力的架子也照录像：胳膊横过额头、剑斜垂到前脚外面，暗红火气从手往剑尖爬（`view.js` 的 `gore`，现算的），别再让剑垂在身子正中、别发白；岩浆从人前面开始喷，别盖住人
   · **剑客喊话**（12-29 用户要的，照 DNF）：词和规则 `shout.js`——三段斩一刀一句；能蓄力的四招，点一下喊短的，按住先憋气、松手才喊招名，闪开就不喊；重要的能盖过不重要的。改了词跑 `node scripts/gen-shout-dun.mjs`（豆包，全部约 1 毛；`TRY=音色` 先出试听），同名的手机不会重下，要把 `VER` 加一；`test-dun.mjs` 会查。格斗家只有三招有，枪手还没有
   · **格斗家三招**（12-29 接入）：地狱摇篮 `cradle`（20 级）、烈焰焚步 `s7`（50 级，原来那招 20 级学）、极武霸皇踢 `ult`。规则和时间表 `fist3.js`，画面 `fist3-view.js`；大王绝不能抱、不能拖。招的学习等级往后挪时在 `data.js` 的 `WAS` 写以前几级，老记录自己退点、到级接上。图 `ship-fist3.py`、图标 `ship-fist3-icon.py`；看画面 `PORT=8791 node server.js` 再 `node scripts/mini-test/fist3/shot.mjs g1,g2,g3`。格斗家喊话的键是 `f_` 开头
-  · **格斗家跑动的花瓣光**（12-29）：`petal.js`，每一脚落地散一扇，只是外观、不用学；着火（烈焰焚步）、放闪电连环踢到蓝色光带散完、走路、在镇上都没有。大小、浓淡、数量上限在 `PT`；画在怪和地上红圈下面，别挪到上面。图和三招一起由 `ship-fist3.py petal_run petal_bit` 切；看画面 `fist3/shot.mjs p1,pf,pz`
+  · **格斗家的「武神步」= 跑得快一点 + 脚后的花瓣光**（12-30 用户定：30 级能学、要花技能点，学了才有；镇上不要）：和别的被动同一种写法，`data.js` 的 `PASSIVE.wu`，几级学写在 `LEARN`；加多少用 `pasV` 算（4、5.5、7、8.5、10%），只加跑步，和装备的合起来封顶 `core.js` 的 `RUN_CAP`（70%）。以后给某个职业单独加被动照这个写。画面 `petal.js`，每一脚落地散一扇；没学照旧扬土，着火（烈焰焚步）、放闪电连环踢到蓝色光带散完、走路、在镇上都没有。大小、浓淡、数量上限在 `PT`；画在怪和地上红圈下面，别挪到上面。图由 `ship-fist3.py petal_run petal_bit` 切，图标 `ship-fist3-icon.py wu`；量难度 `CLS=fist WU=5 sim-dun.mjs`；看画面 `fist3/shot.mjs p1,pf,pz`（默认学满，`WU=0` 看没学的，`SLOT4=flash` 加 `pk` 看接闪电连环踢）
   · **闪电连环踢 `flash`**（12-29 接入，格斗家 40 级，主人看过样片定的快慢和光带）：规则和时间表 `flash.js`（每脚多疼按人的等级查 `POW4`，和地狱摇篮的 `POW` 一样：**升级时实际伤害不许往下掉**，自测会查），画面 `flash-view.js`，姿势在 `acts2.js` 末尾（`fk1`～`fk4` 四种踢法、`fkb` 往回闪、`fkz` 收招、`fkm` 没有怪）。踢的时候镜头对准一群怪的正中，不跟着人跑；大王不推、不麻。收招能接下一招之前人一定要落地，不然会停在半空。图和单独一张的图标 `flash_icon` 用 `ship-flashkick.py` 切；看画面 `node scripts/mini-test/flashkick/shot.mjs m3,m5,ma`（先 `PORT=8791 node server.js`；大王要写 `DUN=z3 … mb`）
   · 声音：`python3 scripts/dun-sfx.py [名字…]` 现算的原创声音（换了声音要换文件名）
   · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王

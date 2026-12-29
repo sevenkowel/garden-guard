@@ -2,7 +2,7 @@
 //   lean 身子前倾  head 头  hx hy 胯往前、往下蹲（腿长的几成）  n / f 近远两条胳膊 [上臂, 小臂]  a / b 近远两只脚 [前后, 抬多高, 脚尖]  w 刀朝哪  two 远的那只手扶不扶刀  rot 整个人转  py 整个人往下  sx sy 压扁拉长  face 换哪张脸  key 这一下用整张的关键姿势
 //   tw 肩膀往前拧（近的那边往前是正的）  hw 胯往前拧，和肩膀反着来，走路才像真人
 //   没写的照站着的样子。伤害在第几毫秒算写在 core.js 的 MV，改这里要一起改
-const { sin, cos, PI, max, min, abs } = Math; const P2 = PI * 2;
+import { NU_ACT } from './nu-view.js'; const { sin, cos, PI, max, min, abs } = Math; const P2 = PI * 2;
 export const Z = { head: 0, hx: 0, w: 0, two: 0, rot: 0, py: 0, sx: 1, sy: 1, hipr: 0, tw: 0, hw: 0 };
 export const LOOP = {
   sword: { gait: gait([0.84, 0.6, 1.02, 0.38, 2.3, 3.6]), turn: 0.17,
@@ -88,7 +88,7 @@ export const ACTS = {
     s4: [[0, {}], [66, HANG, 'out'], [98, { ...HANG, hy: 0.24 }], [146, { ...LEAP, sx: 0.95, sy: 1.06 }, 'out'], [196, LEAP], ...RISE(250), [302, APEX2], ...SMASH(355, 800)],
     s4c: SHAKE(HANG, HANG2, 1000, 60),
     s4x: [[0, HANG2], [48, { ...HANG2, hy: 0.36, lean: 4, sx: 1.05, sy: 0.94 }, 'out'], [100, { ...LEAP, sx: 0.93, sy: 1.08, blow: -160 }, 'out'], [240, LEAP], ...RISE(318), [404, APEX2], ...SMASH(460, 1180, 460)],
-    s3: DANCE,
+    s3: DANCE, nu: NU_ACT,
     // 冰刃波动斩：举剑 → 插进地里 → 拔出来
     s5: [[0, {}], [70, TRAIL, 'out'], [140, LUNGE], ...SCOOP(175, 580)],
     s5c: SHAKE(TRAIL, TRAIL2, 1000, 60), s5x: [[0, TRAIL2], [58, LUNGE, 'out'], [90, { ...LUNGE, lean: 34 }], ...SCOOP(120, 700)],
