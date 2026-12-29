@@ -53,6 +53,12 @@ export function request(path, { method = 'GET', headers = {}, body, timeout = 80
   });
 }
 
+// 没接住的错（使用统计 usage.js 用）
+export function onCrash(fn) {
+  wx.onError?.((e) => { const s = String((e && e.message) || e); fn({ message: s.split('\n').find((l) => l.trim() && !/^MiniProgramError/.test(l)) || s, stack: (e && e.stack) || s }); });
+  wx.onUnhandledRejection?.((e) => { if (!e.reason || !e.reason.quit) fn(e.reason); });
+}
+
 export function onResume(fn) {
   wx.onAppShow(() => fn());
   wx.onNetworkStatusChange((r) => { if (r.isConnected) fn(); });

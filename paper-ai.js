@@ -2,14 +2,10 @@
 // 怎么认才准（拿一张真卷子试出来的）：整张一次认，模型要想 4 分钟还出不来；手机上先切成几块（learn/paper.js 的 tiles），
 //   每块不让它长想、逐题抄，同时认 3 遍再投票：两遍以上判错算错题，只有一遍判错或者有红圈的算「拿不准」，让家长挑
 // 照片只放在内存里（最多 20 分钟，加起来最多 64MB），不写硬盘、不进备份；识别在后台跑，页面隔几秒来问一次（手机切到后台也不会断）
-// 密钥：环境变量 ARK_KEY，或者数据目录里的 ark-key，或者代码目录里的 .ark-key（都不进仓库）。没有密钥时这个功能关着
+// 请求都走 ai-hub.js（用途 paper）：用哪个模型、密钥、预算、花了多少都在那里。没有密钥时这个功能关着
 const crypto = require('crypto');
 const fs = require('fs');
-const path = require('path');
 
-const MODEL = process.env.PAPER_MODEL || 'doubao-seed-2-2-turbo-261215';
-const API = process.env.ARK_BASE || 'https://ark.cn-beijing.volces.com/api/v3';
-const PRICE = [3, 15]; // 元 / 百万 token（输入、输出），只用来估这次花了多少
 const DAY_MAX = 20; // 每天最多识别几次
 const TTL = 20 * 60_000; const MAX_IMG = 4 * 1024 * 1024; const MAX_MEM = 64 * 1024 * 1024; // 内存里的照片加起来最多这么大（以前按张数算，60 张 × 4MB 小内存的机器扛不住）
 const MAX_TILES = 24; const ROUNDS = 3; const POOL = 8;
@@ -91,17 +87,11 @@ function merge(rounds) {
 }
 
 // dayFile：今天识别了几次记在这个小文件里（只有日期和次数），服务重启不清零；不给就只记在内存里
-module.exports = function paperAi({ dataDir, root, dayFile = '' }) {
+module.exports = function paperAi({ dataDir, root, dayFile = '', hub = require('./ai-hub.js')({ dataDir, root }) }) {
   const imgs = new Map(); const jobs = new Map(); const day = { d: '', n: 0, m: '', mn: 0, yuan: 0 }; // m、mn、yuan：这个月、认了几次、一共花了多少元（家长中心「试卷」那页写出来）
   const monthOf = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; const roll = () => { const t = new Date().toDateString(); if (day.d !== t) Object.assign(day, { d: t, n: 0 }); if (day.m !== monthOf()) Object.assign(day, { m: monthOf(), mn: 0, yuan: 0 }); };
   if (dayFile) { try { const j = JSON.parse(fs.readFileSync(dayFile, 'utf8')); if (typeof j.d === 'string' && Number.isFinite(j.n)) Object.assign(day, { d: j.d, n: Math.max(0, Math.round(j.n)), m: typeof j.m === 'string' ? j.m : '', mn: Math.max(0, Math.round(Number(j.mn) || 0)), yuan: Math.max(0, Number(j.yuan) || 0) }); } catch { /* 还没有这个文件 */ } }
   const keep = () => { if (!dayFile) return; try { fs.writeFileSync(`${dayFile}.tmp`, JSON.stringify(day)); fs.renameSync(`${dayFile}.tmp`, dayFile); } catch (e) { console.warn('⚠️ 今天的识别次数没记到硬盘上：', e.code || e.message); } };
-  const key = () => {
-    const pick = (t) => (/ark-[A-Za-z0-9-]+/.exec(t || '') || [''])[0];
-    if (pick(process.env.ARK_KEY)) return pick(process.env.ARK_KEY);
-    for (const f of [path.join(dataDir, 'ark-key'), path.join(root, '.ark-key')]) { try { const k = pick(fs.readFileSync(f, 'utf8')); if (k) return k; } catch { /* 没有这个文件 */ } }
-    return '';
-  };
   const sweep = () => { const now = Date.now(); for (const m of [imgs, jobs]) for (const [k, v] of m) if (now - v.at > TTL) m.delete(k); };
   const id = () => crypto.randomBytes(9).toString('hex');
 
@@ -119,26 +109,8 @@ module.exports = function paperAi({ dataDir, root, dayFile = '' }) {
       }
     }
   };
-  // 方舟报错 → 给家长看的话。stop：再试也没用；slow：等一会儿就好（错误码见 https://docs.volcengine.com/docs/82379/1299023）
-  function why(status, code) {
-    const e = (msg, more) => Object.assign(new Error(msg), more); const stop = { stop: true };
-    if (code === 'ModelNotOpen' || code === 'OperationDenied.ServiceNotOpen') return e('识别用的模型还没开通，要在火山方舟控制台开通', stop);
-    if (code === 'SetLimitExceeded') return e('方舟的用量上限到了：去控制台「开通管理」关掉安心体验模式，或把上限调高', stop);
-    if (/^(QuotaExceeded|AccountQuotaExceeded|ModelAccountTpd)/.test(code)) return e('方舟的额度用完了：去火山方舟控制台「开通管理」看一下', stop);
-    if (/Overdue/.test(code)) return e('火山引擎账户欠费了，充值以后就能用', stop);
-    if (status === 429 || status === 503) return e('方舟这会儿太忙，自动试了几次都没成，过几分钟再点一次', { slow: true });
-    if (status === 401 || status === 403) return e('识别服务的密钥不能用了', stop);
-    return e('识别服务出错了，等一会儿再试', { stop: status === 400 || status === 404 });
-  }
   async function ask1(messages, name, schema, job) {
-    const res = await fetch(`${API}/chat/completions`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key()}` }, signal: AbortSignal.timeout(100_000),
-      body: JSON.stringify({ model: MODEL, messages, thinking: { type: 'disabled' }, max_completion_tokens: 12000, response_format: { type: 'json_schema', json_schema: { name, schema, strict: true } } }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) { const code = str(body.error?.code, 60); console.warn('⚠️ 试卷识别失败：', res.status, code, str(body.error?.message, 200)); throw why(res.status, code); }
-    const u = body.usage || {}; job.cost += ((u.prompt_tokens || 0) * PRICE[0] + (u.completion_tokens || 0) * PRICE[1]) / 1e6;
-    try { return JSON.parse(body.choices[0].message.content); } catch { throw new Error('这次没认出来，换一张清楚的照片再试'); }
+    try { const r = await hub.chat({ use: 'paper', messages, name, schema }); job.cost += r.yuan; return r.data; } catch (e) { job.cost += e.yuan || 0; throw e; }
   }
   // 模型给的题目：不合格式的扔掉
   function question(x) {
@@ -192,8 +164,8 @@ module.exports = function paperAi({ dataDir, root, dayFile = '' }) {
     // 返回 [状态码, 内容]
     async handle(method, name, { raw, json, query }) {
       sweep();
-      if (name === 'state') { roll(); return [200, { ok: true, on: !!key(), left: Math.max(0, DAY_MAX - day.n), max: DAY_MAX, month: day.mn, yuan: Math.round(day.yuan * 100) / 100 }]; }
-      if (!key()) return [503, { ok: false, error: '服务器上还没放识别用的密钥' }];
+      if (name === 'state') { roll(); return [200, { ok: true, on: hub.ready('paper'), left: Math.max(0, DAY_MAX - day.n), max: DAY_MAX, month: day.mn, yuan: Math.round(day.yuan * 100) / 100 }]; }
+      if (!hub.ready('paper')) return [503, { ok: false, error: '服务器上还没放识别用的密钥' }];
       if (name === 'img' && method === 'POST') {
         const buf = await raw(MAX_IMG); const mime = buf[0] === 0xff && buf[1] === 0xd8 ? 'image/jpeg' : buf.length > 8 && buf.readUInt32BE(0) === 0x89504e47 ? 'image/png' : null;
         if (!mime) return [400, { ok: false, error: '只能传 JPEG、PNG 照片' }];

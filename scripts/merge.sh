@@ -28,6 +28,8 @@ if [[ -n "$RED$WAIT$ODD" ]]; then
   echo "  细节：gh pr checks $N"; exit 1
 fi
 (( PASS > 0 )) || { echo "✗ PR #$N 的检查全是跳过的，没有一项真的跑过，不合并"; exit 1; }
+# 电脑上记的「电脑全套检查」也会列在这里：GitHub 那边没启动（比如付款没成功）时只剩它一个绿的，不能算过（12-29）
+grep -qxF $'pass\t快检查' <<<"$ROWS" || { echo "✗ PR #$N 在 GitHub 上没跑过「快检查」（多半是自动检查没启动，看看付款设置），不合并"; exit 1; }
 echo "✓ PR #${N}「${TITLE}」：$PASS 项检查通过$( (( SKIP )) && echo "，$SKIP 项跳过")"
 if [[ "$(gh repo view --json isPrivate -q .isPrivate)" != false ]]; then
   FILES="$(gh api "repos/{owner}/{repo}/pulls/$N/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" || { echo "✗ 查不到这个 PR 改了什么"; exit 1; }

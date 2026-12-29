@@ -24,7 +24,7 @@ export function rng(seed) { let a = (seed * 2654435761) >>> 0; return () => { a 
 export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }) {
   const { makeStage } = await require.async('../../learn/lib/raid-ui.js');
   const root = document.createElement('div'); root.className = `arena rd-arena da-arena pl-arena${def.wide ? ' pl-wide' : ''}`; root.innerHTML = '<canvas class="rd-cv da-cv" data-touch="1"></canvas>'; document.body.append(root); document.body.dataset.exercising = '1'; document.body.style.overflow = 'hidden';
-  const st = makeStage(root.querySelector('canvas'), { turn: false }); const { ctx, rr } = st; st.start(); const sfx = soundsOf(def.key);
+  const st = makeStage(root.querySelector('canvas'), { turn: false }); const { ctx, rr } = st; st.start(); const sfx = soundsOf(def.tune || def.key); /* tune：借别的游戏的曲子和声音 */
   // def.wide（摩托、赛车、越野车）：平板横着拿时画面铺满，高固定 500 份、宽跟着屏幕；别的都是竖着一条 400 宽
   let W = 400; const span = () => { W = def.wide && st.w > st.h * 1.05 ? Math.round((500 * st.w) / st.h) : 400; };
   const k = () => st.w / W; let round = 0; let g = null; let pause = false; let over = null; let shut = false; let T = 0; let used = 0; let fx = []; let shake = 0; let hold = new Map(); let pads = []; let note = null; let stop = 0; let race = null; let passed = false;
@@ -69,7 +69,7 @@ export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }
   };
   for (const c of ['green', 'yellow', 'cream']) for (const p of 'lmr') st.img(UI(`btn_${c}_${p}`)); (game.IMGS || []).forEach((s) => st.img(s)); artOf(def.key).forEach((s) => st.img(s));
   const close = () => { if (shut) return; shut = true; st.stop(); stopMusic(); root.remove(); delete document.body.dataset.exercising; document.body.style.overflow = ''; onClose?.(); };
-  const begin = () => { fx = []; K.wait = false; K.away(false); hold.clear(); stick = null; K.joy = [0, 0]; pads = []; K.stickAt = null; K.noteY = 0; note = null; over = null; T = 0; used = 0; race = opt.raceOf?.(lv) || null; passed = false; for (const u of game.need?.(lv, opt) || []) K.img(u); g = game.make(K, lv, opt); playLevel(def.key, lv); };
+  const begin = () => { fx = []; K.wait = false; K.away(false); hold.clear(); stick = null; K.joy = [0, 0]; pads = []; K.stickAt = null; K.noteY = 0; note = null; over = null; T = 0; used = 0; race = opt.raceOf?.(lv) || null; passed = false; for (const u of game.need?.(lv, opt) || []) K.img(u); g = game.make(K, lv, opt); playLevel(def.tune || def.key, lv); };
   // win：过关没有；text：面板上那句话；next：不许接着下一关
   K.end = (o) => { if (over) return; const r = onLevel?.({ lv, ...o, t: used / 1000 }) || {}; over = { ...o, sun: r.sun || 0, own: r.own, t: 0 }; hold.clear(); stick = null; K.joy = [0, 0]; stopMusic(); if (o.win) { sfx.win(); st.confetti(60); } else sfx.lose(); };
   const panel = (y, h, title) => { ctx.fillStyle = 'rgba(30,16,6,.5)'; ctx.fillRect(0, 0, W, K.H); K.nine(UI('panel9'), W / 2 - 164, y, 328, h, 110, 28); K.tx(title, W / 2, y + 46, 27, '#7a4416'); };
@@ -79,7 +79,7 @@ export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }
     const y = K.H / 2 - 150 - ex / 2; const h = (over.own ? 330 : 288) + ex; ctx.globalAlpha = min(1, over.t / 220); panel(y, h, over.title || (over.win ? '过关！' : '差一点点'));
     if (over.art) over.art(W / 2, y + 116); else K.pic(over.win ? '/sprites/ui/ui_trophy.webp' : UI('empty_sprout'), W / 2, y + 116, over.win ? 84 : 58); K.para(say, W / 2, y + 178, 270, 15, SUB, 'center');
     if (over.sun) { K.pic('/sprites/icons/res_sun.webp', W / 2 - 24, y + 200 + ex, 24); K.tx(`+${over.sun}`, W / 2 + 12, y + 201 + ex, 20, '#b26a00'); } const by = y + h - 74; if (over.own) { const ow = over.own; K.pill(W / 2 - 144, y + 218 + ex, 288, 32, ow.mine ? '#ffe08a' : '#ecdcb8'); K.pic('/sprites/ui/lv_flag.webp', W / 2 - 124, y + 233 + ex, 26); K.tx(ow.text, W / 2 + 10, y + 235 + ex, ow.text.length > 17 ? 13 : 15, '#6b3a12'); } if (over.t < 350) { ctx.globalAlpha = 1; return; }
-    if (more) { K.btn(W / 2 - 140, by, 130, 48, '不玩了', close, 'cream'); K.btn(W / 2 + 8, by, 132, 48, '下一关', () => { round++; lv++; begin(); st.fresh('play', { title: `第 ${lv} 关`, sub: def.sub, need: game.need?.(lv, opt) || [] }); }, 'yellow'); } else K.btn(W / 2 - 90, by, 180, 48, '好的', close, 'yellow'); ctx.globalAlpha = 1;
+    if (more) { K.btn(W / 2 - 140, by, 130, 48, '不玩了', close, 'cream'); K.btn(W / 2 + 8, by, 132, 48, '下一关', () => { round++; lv++; begin(); st.fresh('play', { title: `第 ${lv} 关`, sub: def.sub, art: `play/${def.key}`, need: game.need?.(lv, opt) || [] }); }, 'yellow'); } else K.btn(W / 2 - 90, by, 180, 48, '好的', close, 'yellow'); ctx.globalAlpha = 1;
   };
   // 追赶条（12-26 用户要的）：这一关被别的孩子占着时，顶上木板加高一截，横着一条。自己的头像往右跑，他在终点
   //   游戏交 now()：数字 = 现在几分；{ time } = 分数人人一样，比谁快；{ less, of } = 越少越好（推箱子）

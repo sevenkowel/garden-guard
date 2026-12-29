@@ -1,10 +1,11 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-import { screen, Image } from '../dom/globals.js';
+import { document, screen, Image } from '../dom/globals.js';
 // 卡通植物和怪物（SVG），都是自己画的
 // 「零件式」画法：身体形状 + 配色 + 配件自由组合，60 种植物风格统一又各有特点
 // 立体感来自：径向渐变 + 粗描边 + 高光 + 地面阴影
 
 import { ownArt } from './redraw.js';
+import { TINTS, tintCss, madeLayout } from './made.js';
 import { query } from './platform.js';
 import { watchImg } from './loading.js';
 import { SKINS, SKIN_THEMES, SKIN_V3, SKIN_V3_KIDS, SKIN_V3_READY, PLANTS, CARD_SKILLS, CARD_SKILL_OF_BODY, RARITY_TAG, HIDDEN_PLANTS, GAME_PLANTS, ZTYPES, ADV_BOSS2 } from './data.js';
@@ -567,7 +568,9 @@ export const SKIN_FX = { basic: 0.54, quest: 0.83, delta: 0.33, ninja: 0.6, bamb
 export const skinFxUrl = (series, kind) => (series in SKIN_FX ? `${SKIN_IMG_DIR}fx_${series}_${kind}.webp` : null);
 
 export const plantSkins = new Map();
-const skinDef = (skin) => (!skin ? null : typeof skin === 'object' ? skin : plantSkins.get(skin) || SKIN_DEFS[skin] || null);
+// 孩子自己做的（made.js）：编号 mk 开头，store.js 告诉这里是哪一件；做的时候直接传 { made: 样子 }
+let madeOf = () => null; export const setMadeOf = (fn) => { madeOf = fn; }; export const isMade = (skin) => typeof skin === 'string' && /^mk/.test(skin);
+const skinDef = (skin) => (!skin ? null : typeof skin === 'object' ? skin : isMade(skin) ? madeOf(skin) : plantSkins.get(skin) || SKIN_DEFS[skin] || null);
 // 这件皮肤带哪一套攻击特效（没有就 null）：先看这件皮肤自己有没有单独的一套（SKIN_FX 里用皮肤 key，
 // 图是 fx_<皮肤>_shot / _hit），没有再用它所在系列的那套
 export function skinFxOf(skin) {
@@ -602,6 +605,7 @@ export const isDarkSkin = (skin) => DARK_SKINS.has(skinDef(skin)?.key);
 export const isCharSkin = (skin) => { const sk = skinDef(skin); return !!sk && !sk.img && CHAR_SKINS.has(sk.key); };
 export function plantImgUrl(key, skin = null) {
   const sk = skinDef(skin);
+  if (sk?.made) return PLANT_IMG.has(key) ? ownArt(`${PLANT_IMG_DIR}${key}.webp`) : null;
   const s2 = skin2Url(key, skin); if (s2) return s2;
   if (isV3(skin)) return PLANT_IMG.has(key) ? ownArt(`${PLANT_IMG_DIR}${key}.webp`) : null;
   const mu = morphUrl(key, sk); if (mu) return mu;
@@ -613,7 +617,7 @@ export function plantImgUrl(key, skin = null) {
 
 // 装饰皮肤的排版（都是占植物方图的比例）：植物缩小一点给装饰让位置，以土堆底边为中心缩，土堆位置不变
 export function skinLayout(key, skin) {
-  const sk = skinDef(skin);
+  const sk = skinDef(skin); if (sk?.made) return PLANT_IMG.has(key) ? madeLayout(sk.made) : null;
   const acc = sk && !sk.img && ACC_SKINS[sk.key];
   if (!acc || !PLANT_IMG.has(key) || morphUrl(key, sk)) return null; // 变身皮肤是整张图，不叠装饰
   const s = acc.layer === 'head' ? 0.8 : 0.86;
@@ -648,9 +652,9 @@ export function plantSvg(key, size = 64, locked = false, skin = null) {
   const lay = sk && skinLayout(key, sk);
   if (!lay) return `<img class="plant-svg plant-img${locked ? ' locked' : ''}" src="${url}" width="${size}" height="${size}" alt="" draggable="false">`;
   // 装饰皮肤：一个外框（宽度和普通植物图一样由外面定），植物在里面缩小，装饰按比例叠上去
-  const layer = (l) => `<img class="sk-l" src="${l.url}" style="left:${pct(l.x)};top:${pct(l.y)};width:${pct(l.w)}" alt="" draggable="false">`;
+  const layer = (l) => `<img class="sk-l" src="${l.url}" style="left:${pct(l.x)};top:${pct(l.y)};width:${pct(l.w)}${l.r || l.f ? `;transform:rotate(${l.r || 0}deg)${l.f ? ' scaleX(-1)' : ''}` : ''}" alt="" draggable="false">`;
   return `<span class="plant-svg plant-img skinned${lay.paint ? ` paint-${lay.paint}` : ''}" style="width:${size}px">${lay.back.map(layer).join('')}`
-    + `<img class="sk-base" src="${url}" style="transform:scale(${lay.base.s})" alt="" draggable="false">${lay.front.map(layer).join('')}</span>`;
+    + `<img class="sk-base" src="${url}" style="transform:scale(${lay.base.s})${lay.tint ? `;filter:${tintCss(lay.tint)}` : ''}" alt="" draggable="false">${lay.front.map(layer).join('')}</span>`;
 }
 
 // 画布上的装饰皮肤：各层图片（加载一次缓存起来）+ 植物本体怎么缩、怎么染
@@ -662,6 +666,18 @@ export function skinCanvas(key, skin) {
   const withImg = (l) => ({ ...l, img: layerImg(l.url) });
   return { ...lay, back: lay.back.map(withImg), front: lay.front.map(withImg), filter: PAINT_FILTER[lay.paint] || '' };
 }
+// 自己做的皮肤换颜色：小程序、老 Safari 的画布没有 ctx.filter，一张图换一次颜色存起来（算法和样式里的 hue-rotate 一样，白和黑不变）
+const tinted = new WeakMap();
+export function tintImg(img, k) {
+  if (!img.complete || !img.width) return img; let m = tinted.get(img); if (!m) tinted.set(img, m = {}); if (m[k]) return m[k];
+  try {
+    const n = Math.min(384, img.width); const c = document.createElement('canvas'); c.width = n; c.height = Math.round((n * img.height) / img.width); const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height); const p = d.data;
+    const [, deg, sat, lum] = TINTS[k]; const a = (deg * Math.PI) / 180; const C = Math.cos(a); const N = Math.sin(a); const H = [0.213 + C * 0.787 - N * 0.213, 0.715 - C * 0.715 - N * 0.715, 0.072 - C * 0.072 + N * 0.928, 0.213 - C * 0.213 + N * 0.143, 0.715 + C * 0.285 + N * 0.14, 0.072 - C * 0.072 - N * 0.283, 0.213 - C * 0.213 - N * 0.787, 0.715 - C * 0.715 + N * 0.715, 0.072 + C * 0.928 + N * 0.072];
+    const cl = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+    for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const r = p[i]; const e = p[i + 1]; const b = p[i + 2]; const x = cl(H[0] * r + H[1] * e + H[2] * b); const y = cl(H[3] * r + H[4] * e + H[5] * b); const z = cl(H[6] * r + H[7] * e + H[8] * b); const q = 0.213 * x + 0.715 * y + 0.072 * z; p[i] = cl((q + (x - q) * sat) * lum); p[i + 1] = cl((q + (y - q) * sat) * lum); p[i + 2] = cl((q + (z - q) * sat) * lum); }
+    g.putImageData(d, 0, 0); return (m[k] = c);
+  } catch { return (m[k] = img); } // 换不了就用原来的颜色，别不见了
+}
 // 在画布的 (x, y, w, h) 方框里：先画身后的装饰，再画植物（缩小、染色），最后画头顶 / 周围的
 export function drawSkinned(ctx, img, sc, x, y, w, h) {
   const layers = (list) => {
@@ -669,10 +685,11 @@ export function drawSkinned(ctx, img, sc, x, y, w, h) {
       const im = l.img;
       if (!im.complete || !im.width) continue;
       const lw = l.w * w;
+      if (l.r || l.f) { const lh = ((lw * im.height) / im.width) * (h / w); ctx.save(); ctx.translate(x + l.x * w + lw / 2, y + l.y * h + lh / 2); ctx.rotate(((l.r || 0) * Math.PI) / 180); if (l.f) ctx.scale(-1, 1); ctx.drawImage(im, -lw / 2, -lh / 2, lw, lh); ctx.restore(); continue; }
       ctx.drawImage(im, x + l.x * w, y + l.y * h, lw, ((lw * im.height) / im.width) * (h / w));
     }
   };
-  layers(sc.back);
+  layers(sc.back); if (sc.tint) img = tintImg(img, sc.tint);
   const f = sc.filter && 'filter' in ctx ? sc.filter : '';
   if (f) ctx.filter = f;
   ctx.drawImage(img, x + sc.base.x * w, y + sc.base.y * h, sc.base.w * w, sc.base.w * h);
@@ -1197,7 +1214,7 @@ const UI_IMG = {
   cards: 'icons/ui_cardbook', calendar: 'icons/ui_calendar', cap: 'icons/ui_gradcap',
   back: 'icons/ui_back', // 12-12 左上角返回 / 退出
   // 12-13 美术盘点：这些以前是代码画的，找到了现成的图
-  tasks: 'ui/nav_tasks', friends: 'icons/cat_family', chart: 'battle/stat_btn', plants: 'icons/badge_first_plant',
+  tasks: 'ui/nav_tasks', trash: 'icons/task_trash', friends: 'icons/cat_family', chart: 'battle/stat_btn', plants: 'icons/badge_first_plant',
   shirt: 'skins/hanger', music: 'icons/reward_music', badges: 'ui/week_rosette', cold: 'cards/el_ice',
   // 12-26 换奖励的图标早就有画好的图（reward_*），以前代码画的那几个删掉
   candy: 'icons/reward_snack', icecream: 'icons/reward_icecream', boba: 'icons/reward_drink', noodle: 'icons/reward_pick_dinner', burger: 'icons/reward_burger',

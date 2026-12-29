@@ -3,7 +3,8 @@
 // 做法：把 server.js 和 public 里的代码复制到临时文件夹（图、声音这些大的只做链接），在那边改文件来「发新版」，仓库里的文件一个都不动；
 // 数据也在临时文件夹里（不碰 data/），FAMILY_KEY 为空。浏览器的找法和 check-ui.mjs 一样（CHROME=路径 可以指定）
 import { spawn } from 'node:child_process';
-import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { freePort, openChrome, up } from './open-chrome.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PUB = path.resolve(ROOT, process.argv[2] || 'public');
@@ -13,7 +14,7 @@ if (!fs.existsSync(path.join(PUB, 'sw.js'))) { console.log(`✗ ${PUB} 里没有
 
 // ---------- 临时的一份 ----------
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-sw-')); const pub = path.join(tmp, 'public'); fs.mkdirSync(pub);
-for (const f of ['server.js', 'paper-ai.js']) fs.copyFileSync(path.join(ROOT, f), path.join(tmp, f));
+for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith('.js'))) fs.copyFileSync(path.join(ROOT, f), path.join(tmp, f));
 for (const e of fs.readdirSync(PUB, { withFileTypes: true })) {
   if (e.name === '.DS_Store' || e.name === '_mock') continue;
   if (e.isDirectory() && e.name !== 'js') fs.symlinkSync(path.join(PUB, e.name), path.join(pub, e.name)); // sprites audio vendor fonts：不复制
@@ -23,7 +24,6 @@ for (const e of fs.readdirSync(PUB, { withFileTypes: true })) {
 const release = (n) => fs.appendFileSync(path.join(pub, 'js/app.js'), `\nwindow.__ver = ${n};\n`);
 
 // ---------- 起服务、起浏览器 ----------
-const freePort = () => new Promise((ok) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 function findChrome() {
   const dir = `${os.homedir()}/Library/Caches/ms-playwright`; const list = [process.env.CHROME];
   if (fs.existsSync(dir)) for (const d of fs.readdirSync(dir).filter((x) => x.startsWith('chromium_headless_shell')).sort().reverse()) for (const s of ['chrome-mac', 'chrome-headless-shell-mac-arm64', 'chrome-mac-arm64']) list.push(`${dir}/${d}/${s}/headless_shell`, `${dir}/${d}/${s}/chrome-headless-shell`);
@@ -32,15 +32,15 @@ function findChrome() {
 }
 const chrome = findChrome();
 if (!chrome) { console.log('✗ 没找到浏览器：装 Chrome，或者用 CHROME=路径 指定'); process.exit(1); }
-const port = await freePort(); const cport = await freePort(); const base = `http://127.0.0.1:${port}`;
+const port = await freePort(); const base = `http://127.0.0.1:${port}`;
 let srv = null;
-const up = async (u) => { for (let i = 0; i < 100; i++) { try { await fetch(u); return true; } catch { await sleep(100); } } return false; };
 const serverOn = async () => { srv = spawn(process.execPath, ['server.js'], { cwd: tmp, stdio: 'ignore', env: { ...process.env, PORT: port, HOST: '127.0.0.1', DATA_DIR: path.join(tmp, 'data'), FAMILY_KEY: '' } }); return up(`${base}/sw.js`); };
 const serverOff = async () => { const p = srv; srv = null; if (!p) return; await new Promise((r) => { p.once('exit', r); p.kill(); }); };
-const br = spawn(chrome, ['--headless', `--remote-debugging-port=${cport}`, `--user-data-dir=${path.join(tmp, 'prof')}`, '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
-const stop = () => { srv?.kill(); br.kill(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* 留着也没事，在系统临时文件夹里 */ } };
+let br = null; const stop = () => { srv?.kill(); br?.kill(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* 留着也没事，在系统临时文件夹里 */ } };
 process.on('exit', stop); process.on('SIGINT', () => process.exit(1));
-if (!(await serverOn()) || !(await up(`http://127.0.0.1:${cport}/json/version`))) { console.log('✗ 本机服务或浏览器没起来'); process.exit(1); }
+if (!(await serverOn())) { console.log('✗ 本机服务没起来'); process.exit(1); }
+const opened = await openChrome(chrome, tmp); if (!opened) { console.log('✗ 浏览器没起来（试了 3 次）：检查没跑，不是页面的问题'); process.exit(1); }
+br = opened.br; const { cport } = opened;
 
 function conn(url) {
   return new Promise((ok, no) => {

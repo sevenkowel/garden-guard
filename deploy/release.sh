@@ -8,10 +8,10 @@ cd "$(dirname "$0")/.."; ROOT="$PWD"
 source deploy/host.sh; H="$(gg_host)"; SITE="https://mylearing.site"; CLI=/Applications/wechatwebdevtools.app/Contents/MacOS/cli
 say() { echo "✓ $1"; }; no() { echo "✗ $1"; exit 1; }
 code() { curl -s -m 15 -o /dev/null -w '%{http_code}' "$SITE$1"; }
-# 发完（退完）都看一遍：没登录打不开首页和接口（401）才对，图、Wiki 打得开，服务在跑
+# 发完（退完）都看一遍：没登录打不开首页和接口（401）才对，图打得开，服务在跑。Wiki 搬进后台以后，老网址是转过去（30x）
 look() {
   local bad=0 u w g; for _ in 1 2 3 4 5 6 7 8; do [[ "$(code /sw.js)" == 200 ]] && break; sleep 1; done
-  for u in "/ 401" "/api/sync 401" "/sw.js 200" "/sprites/plants/pea.webp 200" "/wiki/ 200"; do w="${u#* }"; u="${u% *}"; g="$(code "$u")"; [[ "$g" == "$w" ]] || { echo "✗ $u 应该是 $w，现在是 $g"; bad=1; }; done
+  for u in "/ 401" "/api/sync 401" "/sw.js 200" "/sprites/plants/pea.webp 200" "/wiki/ 200|30[0-9]"; do w="${u#* }"; u="${u% *}"; g="$(code "$u")"; [[ "$g" =~ ^($w)$ ]] || { echo "✗ $u 应该是 $w，现在是 $g"; bad=1; }; done
   [[ "$(ssh "$H" systemctl is-active garden-guard)" == active ]] || { echo "✗ 服务没在跑"; bad=1; }
   [[ $bad == 0 ]] && say "线上正常，离线缓存是 $(curl -s "$SITE/sw.js" | grep -o 'garden-guard-v[0-9]*' | head -1)"; return $bad
 }

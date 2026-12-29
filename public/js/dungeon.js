@@ -247,7 +247,7 @@ async function openRun({ mode, theme, floor = 1, best = 0, firstClear = false, o
   try {
     if (as) hero.weapon = as[1];
     const [look, hv] = as || [d.dg.look, heroVar(d.dg.equip)]; const G = look === 'girl' ? 'girl' : 'boy'; const D = '/sprites/dungeon/'; const pose = (p) => (hv ? `${D}hero/hero_${G}_${hv}_${p}.webp` : `${D}hero_${G}_${p}.webp`);
-    const [m, man] = await withLoad(mode === 'tower' ? 'tower' : 'dg', () => Promise.all([import('./learn/dgrun-ui.js'), import('./play/man.js').catch(() => null)]), { pic: pose('idle'), title: mode === 'tower' ? `第 ${floor} 层` : t.name, imgs: () => [mode === 'tower' ? `${D}tower_arena.webp` : `${D}dg_${t.key}_arena.webp`, `/sprites/hero/${G}${/^set_/.test(hv) ? `_${hv}` : ''}.webp`, '/sprites/hero/arms.webp'] });
+    const [m, man] = await withLoad(mode === 'tower' ? 'tower' : 'dg', () => Promise.all([import('./learn/dgrun-ui.js'), import('./play/man.js').catch(() => null)]), { title: mode === 'tower' ? `第 ${floor} 层` : t.name, imgs: () => [mode === 'tower' ? `${D}tower_arena.webp` : `${D}dg_${t.key}_arena.webp`, `/sprites/hero/${G}${/^set_/.test(hv) ? `_${hv}` : ''}.webp`, '/sprites/hero/arms.webp'] });
     return m.openDgRun({
       mode, theme: t.key, floor, best, hero, followers, look, hv, newbie, ease: newbie || S.gradeNum() <= 2 ? 0.8 : 1, drops, balance: d.balance, man,
       itemImg: (it) => `/sprites/icons/${itemImgName(it)}.webp`, itemText: (it) => { const [k, v] = Object.entries(itemStats(it))[0]; return [itemName(it), `${STATS[k].name} +${STATS[k].pct ? `${Math.round(v * 100)}%` : Math.round(v)}`]; },

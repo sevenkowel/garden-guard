@@ -3,8 +3,9 @@
 import { DIR, PL, W } from './kit.js';
 import { LV, PAR } from './box-lv.js'; import { makePup, pupSrc } from './pup.js'; export const IMGS = [pupSrc('nut')];
 const { min, max, abs, floor } = Math;
-export function make(K, lv) {
-  const rows = LV[(lv - 1) % LV.length].split('/'); const h = rows.length; const w = rows[0].length; const wall = (x, y) => rows[y]?.[x] === '#' || rows[y]?.[x] == null; const goal = (x, y) => '.*+'.includes(rows[y]?.[x] || '#');
+// opt.map：孩子自己做的一关（cls/mk-level.js），par 是做的人自己推了几下
+export function make(K, lv, { map } = {}) {
+  const own = map?.(); const rows = own ? own.rows : LV[(lv - 1) % LV.length].split('/'); const par = own ? own.par : PAR[lv - 1]; const h = rows.length; const w = rows[0].length; const wall = (x, y) => rows[y]?.[x] === '#' || rows[y]?.[x] == null; const goal = (x, y) => '.*+'.includes(rows[y]?.[x] || '#');
   let me; let boxes; let face = 2; const back = []; let push = 0; let path = []; let walkT = 0; let slide = null; let endT = 0; let from = null; let pushing = 0; let warn = 0; const pup = makePup(); let gone = 0; let still = 999;
   const reset = () => { boxes = []; rows.forEach((r, y) => [...r].forEach((c, x) => { if ('$*'.includes(c)) boxes.push({ x, y }); if ('@+'.includes(c)) me = { x, y }; })); back.length = 0; push = 0; path = []; slide = null; }; reset();
   const boxAt = (x, y) => boxes.find((b) => b.x === x && b.y === y); const stuck = (b) => !goal(b.x, b.y) && (wall(b.x - 1, b.y) || wall(b.x + 1, b.y)) && (wall(b.x, b.y - 1) || wall(b.x, b.y + 1));
@@ -15,10 +16,10 @@ export function make(K, lv) {
   const geo = () => { const c = min((W - 16) / w, (K.y1 - K.y0 - 190) / h); return [c, (W - c * w) / 2, K.y0 + 66 + max(0, (K.y1 - K.y0 - 190 - c * h) / 2.4)]; };
   return {
     now: () => ({ less: push, of: (r) => Math.round((1000 - r.s) / 5), unit: '下' }), dbg: { step, get boxes() { return boxes; }, get me() { return me; }, undo, solveEnd() { endT = 10; } },
-    step(dt) { if (slide) { gone += dt / 110; still = 0; } else still += dt; if (slide && (slide.t += dt) > 110) slide = null; pushing -= dt; warn -= dt; if (endT > 0 && (endT -= dt) <= 0) { K.end({ win: true, score: max(1, 1000 - push * 5), text: push <= PAR[lv - 1] ? `推了 ${push} 下，不能再少了` : `推了 ${push} 下，最少 ${PAR[lv - 1]} 下就行` }); return; } if (!slide && !endT) { if (path.length) step(path.shift()); else if ((walkT -= dt) <= 0) { const d = K.d4(); if (d >= 0) { step(d); walkT = 60; } } } },
+    step(dt) { if (slide) { gone += dt / 110; still = 0; } else still += dt; if (slide && (slide.t += dt) > 110) slide = null; pushing -= dt; warn -= dt; if (endT > 0 && (endT -= dt) <= 0) { K.end({ win: true, score: max(1, 1000 - push * 5), push, text: own ? `推了 ${push} 下${par ? (push < par ? `，比做这关的人还少 ${par - push} 下` : push > par ? `，做这关的人推了 ${par} 下` : '，和做这关的人一样') : ''}` : push <= par ? `推了 ${push} 下，不能再少了` : `推了 ${push} 下，最少 ${par} 下就行` }); return; } if (!slide && !endT) { if (path.length) step(path.shift()); else if ((walkT -= dt) <= 0) { const d = K.d4(); if (d >= 0) { step(d); walkT = 60; } } } },
     draw() {
       const { ctx } = K; const [c, X, Y] = geo(); ctx.fillStyle = '#8b6b45'; ctx.fillRect(0, 0, W, K.H); ctx.fillStyle = '#7a5b38'; for (let y = K.y0; y < K.H; y += 40) ctx.fillRect(0, y, W, 2);
-      K.tx(`推了 ${push} 下`, 20, K.y0 + 28, 19, '#fff3cf', 'left'); K.tx(`最少 ${PAR[lv - 1]} 下`, W - 20, K.y0 + 28, 17, '#fff3cf', 'right');
+      K.tx(`推了 ${push} 下`, 20, K.y0 + 28, 19, '#fff3cf', 'left'); if (par) K.tx(own ? `做的人推了 ${par} 下` : `最少 ${par} 下`, W - 20, K.y0 + 28, 17, '#fff3cf', 'right');
       const at = (x, y) => [X + (x + 0.5) * c, Y + (y + 0.5) * c]; const inside = (x, y) => !wall(x, y) || DIR.concat([[1, 1], [1, -1], [-1, 1], [-1, -1]]).some(([a, b]) => !wall(x + a, y + b));
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!inside(x, y)) continue; const [px, py] = at(x, y); if (wall(x, y)) { if (!K.cell('box_tile', 1, 3, 2, px, py, c + 1)) { K.rr(px - c / 2 + 0.5, py - c / 2 + 0.5, c - 1, c - 1, 7); ctx.fillStyle = '#8f949c'; ctx.fill(); K.rr(px - c / 2 + 0.5, py - c / 2 + 0.5, c - 1, c * 0.76, 7); ctx.fillStyle = '#b9bec5'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#5d6168'; K.rr(px - c / 2 + 1, py - c / 2 + 1, c - 2, c - 2, 7); ctx.stroke(); } } else { ctx.fillStyle = (x + y) % 2 ? '#ecd3a0' : '#e4c78f'; ctx.fillRect(px - c / 2, py - c / 2, c + 0.5, c + 0.5); K.cell('box_tile', 0, 3, 2, px, py, c + 1, { a: 0.22 }); if (goal(x, y) && !K.cell('box_tile', 2, 3, 2, px, py, c + 1)) { const p = 0.9 + Math.sin(K.T / 300) * 0.06; ctx.lineWidth = 4; ctx.strokeStyle = '#4f9a2a'; ctx.beginPath(); ctx.arc(px, py, c * 0.3 * p, 0, 6.29); ctx.stroke(); ctx.fillStyle = 'rgba(150,220,80,.55)'; ctx.fill(); } } }
       const u = slide ? 1 - slide.t / 110 : 0;

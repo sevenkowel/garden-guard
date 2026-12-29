@@ -1,7 +1,7 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 课堂大厅、选课、讲解、复习和结算共用一个分包。游戏里只答题时无需加载这些页面。
 import * as S from '../../web/store.js';
-import { modal, toast, esc, openPage, posterHtml, subTop } from '../../web/app.js';
+import { modal, toast, esc, openPage, openMakePage, posterHtml, subTop } from '../../web/app.js';
 import { uiIcon, sunSvg, artIcon, starRow, medalSvg, seedSvg, plantSvg } from '../../web/art.js';
 import { sfx } from '../../web/sound.js';
 import { LESSON, BADGES, SUBJ_SEED, PLANTS, ARENA, arenaBox, MBOSS } from '../../web/data.js';
@@ -15,6 +15,7 @@ import { playVoice } from '../../web/platform.js';
 import { worth } from '../../web/today.js';
 import { gainHtml } from './gains.js';
 import { openPapers } from './papers.js';
+import { openAsk } from './ask.js';
 
 import { fallbackQuiz, studyPos, learnedUnits, loadLearn, kidGrade, runQuiz, mixSet, canZh, zhSay, SAY_IMG, coverOf, coverHtml, owl } from '../../web/study.js';
 
@@ -101,10 +102,12 @@ export function openLessonPage(id, after, step = null) {
       after?.();
     } });
   };
-  return withLoad('study', () => require.async('./shell.js'), { title: l.name, imgs: () => [`/sprites/${askArt(l)}.webp`],
+  return withLoad('study', () => require.async('./shell.js'), { title: l.name, art: askArt(l), imgs: () => [`/sprites/${askArt(l)}.webp`],
     open: x => kid === S.currentKid() && x.openLesson(id, { step, hot: !!u && isHot(u), onDone, read: zhSay, canRead: canZh }) })
     .catch(() => null);
 }
+// 拍题讲解：单元表给服务器，好知道这道题对上课本哪一课
+function askPage(after) { const g = S.gradeNum() || 4; const lessons = [g, g - 1].filter((x) => x > 0).flatMap((x) => LEARN?.unitsOf('math', x) || []).map((u) => ({ id: u.id, name: u.name })); return openAsk({ after, lessons, L: LEARN, read: zhSay, canRead: canZh, toLesson: S.isPlayOn('make') ? (raw, r) => require.async('./mk-rule.js').then((R) => openMakePage({ lesson: R.fromAsk(raw, r), after })) : null }); }
 // 好奇屋分几类：从哪一个问题起，换成哪个小标题（顺序跟着 lessons.js 的 CURIO）
 const CURIO_SET = { melon: '动手试一试', goose: '我们的身体', spider: '动物', sunfl: '植物', thunder: '天气和太空', oilfire: '遇到危险怎么办', wall: '世界那么大' };
 function learningGarden(after) {
@@ -152,6 +155,7 @@ function hallHtml() {
     <div class="cw-subjects">${sj('math', 'cw-sub') }${sj('eng', 'cw-sub')}${sj('chn', 'cw-sub sh-warm')}</div>
     ${p('sprint', 'sh-half', 'data-sprint="1"', '口算', m.sprintBest ? `最好 ${m.sprintBest} 题` : '60 秒能对几题')}
     ${p('wrong', 'sh-half', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
+    ${S.settings().askOn !== false ? p('ask', 'sh-wide sh-low sh-ask', 'data-ask="1"', '拍一道不会的题', '一步一步陪你做') : ''}
     ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/hall_paper', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
     ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
     ${multi ? p('arena', 'sh-half sh-w2', 'data-arena="1"', '知识擂台', mine ? `这周答对 ${mine.correct}/${mine.total}` : '这周还没比') : ''}
@@ -317,6 +321,7 @@ function classClick(b, rd) {
   if (b.dataset.unit) { sfx.tap(); openUnit(b.dataset.unit, rd); return true; }
   if (b.dataset.lesson) { sfx.tap(); openLessonPage(b.dataset.lesson, rd); return true; }
   if (b.dataset.wrong) { sfx.tap(); openMistakes(rd); return true; }
+  if (b.dataset.ask) { sfx.tap(); askPage(rd); return true; }
   if (b.dataset.papers) { sfx.tap(); openPapers((id) => LEARN?.unitById(id), resultModal, rd); return true; }
   if (b.dataset.review) { sfx.tap(); openReview(rd); return true; }
   if (b.dataset.sprint) { sfx.tap(); openSprintGame(rd); return true; }

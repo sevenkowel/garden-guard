@@ -4,7 +4,9 @@ import { window } from '../../dom/globals.js';
 //   现在只在 ?nosync / 开发版看得到，局数不限；正式放出来以后和花园行动、万象进化合用每天的局数（raid-base.js，打过第一间才算一局）
 //   直接打开：?nosync&dun=1 到镇上；dun=f3 直接打那一处，再加 diff=1（勇士）room=6（从第几间开始）
 import * as S from '../../web/store.js'; import { confirmBox } from '../../web/app.js'; import { isDev } from '../../web/platform.js'; import { goLearn } from '../../web/study.js';
-import { openView } from './view.js'; import { metaOf, can, eventOf, itemInfo, rollLoot, rewardOf, cheat } from './meta.js'; import { DUN, isOpen } from './data.js'; import { CARDS } from './items.js'; import { CLS, CLS_KEYS, useCls } from './cls.js';
+import { openView } from './view.js'; import { metaOf, can, eventOf, itemInfo, rollLoot, rewardOf, cheat } from './meta.js'; import { DUN, isOpen } from './data.js'; import { townImgs } from './town.js'; import { CARDS } from './items.js'; import { CLS, CLS_KEYS, useCls } from './cls.js';
+// 进镇子之前要到齐的图（整条街），加载页按这张单子数。直接开打的不用
+export const firstImgs = (more = {}) => { if (more.dun) return []; const l = S.derive(S.currentKid()).events.filter((e) => e?.key === 'dn:cls').sort((a, b) => (a.ts || 0) - (b.ts || 0)); const k = more.cls || l.pop()?.c; return townImgs(CLS_KEYS.includes(k) ? k : 'sword').map((n) => `/sprites/dun/${n}.webp`); };
 export async function openGate(after, more = {}) {
   const { base } = await require.async('../../learn/lib/raid-base.js'); const kid = S.currentKid(); const low = (S.gradeNum(kid) || 4) <= 2; const b = base(kid); const free = b.test || isDev; let mem = null; let begun = 0; let day = S.derive(kid).day;
   // 三个职业各算各的：事件上写 c（没写的是剑客）；现在玩哪个也是一条事件，换设备也记得
@@ -18,12 +20,12 @@ export async function openGate(after, more = {}) {
   const d = more.dun; delete more.dun; const at = d && DUN.some((q) => q.id === d) ? { dun: d } : {};
   window.__dun = await openView({ easy: low ? 0.5 : 0.8, test: free, meta, allow, info: (it) => itemInfo(it, meta()),
     act(op) { const m = meta(); const r = can(m, op); if (!r.ok) return r; const ev = eventOf(m, op); if (!ev) return { ok: false, why: '现在还不行' }; add(ev); return { ...r, ok: true, ev, m: meta() }; },
-    cls: () => cls, lvOf: (c) => metaOf(mine(c), { free, day }).lv, setCls(c) { if (!CLS[c] || c === cls) return; add({ key: 'dn:cls', c, label: `新地下城：换成${CLS[c].n}` }); cls = useCls(c); mem = null; },
-    cheat(lv) { if (free) add(cheat(lv)); },
+    cls: () => cls, lvOf: (c) => metaOf(mine(c), { free, day }).lv, setCls(c) { if (!CLS[c] || c === cls) return; add({ key: 'dn:cls', c, label: `雾海传说：换成${CLS[c].n}` }); cls = useCls(c); mem = null; },
+    cheat(lv, aw) { if (free) add(cheat(lv, aw)); },
     roll: ({ dun, diff, n, src, seed, have }) => { void have; const m = meta(); return rollLoot({ dun, diff, n, src, seed, have: m.have, luck: luckOf(m) }); },
-    go() { if (!free && !begun) { begun = 1; add({ key: 'dn:go', label: '新地下城：打一趟' }); } },
+    go() { if (!free && !begun) { begun = 1; add({ key: 'dn:go', label: '雾海传说：打一趟' }); } },
     // 一趟打完：记下来，再把升了几级、拿到哪些件算给结算页
-    end(r) { const m0 = meta(); begun = 0; const w = rewardOf({ dun: r.dun, diff: r.diff, win: r.win, grade: r.grade, rooms: r.rooms, lv: m0.lv, first: r.win && (m0.clear[r.dun] ?? -1) < r.diff }); const D = DUN.find((q) => q.id === r.dun); add({ key: 'dn:end', ...r, label: `新地下城：${D.n}${r.win ? '，打赢了' : ''}` }); const m1 = meta(); const loot = m1.bag.concat(Object.values(m1.on).map((u) => m1.by[u]).filter(Boolean)).filter((p) => !m0.by[p.uid]); const mats = ['gold', 'stone', 'ore', 'frag'].map((k) => [k, (w[k] || 0) + (r.mats?.[k] || 0)]).filter((x) => x[1]); const i = DUN.indexOf(D); const nx = DUN[i + 1];
+    end(r) { const m0 = meta(); begun = 0; const w = rewardOf({ dun: r.dun, diff: r.diff, win: r.win, grade: r.grade, rooms: r.rooms, lv: m0.lv, first: r.win && (m0.clear[r.dun] ?? -1) < r.diff }); const D = DUN.find((q) => q.id === r.dun); add({ key: 'dn:end', ...r, label: `雾海传说：${D.n}${r.win ? '，打赢了' : ''}` }); const m1 = meta(); const loot = m1.bag.concat(Object.values(m1.on).map((u) => m1.by[u]).filter(Boolean)).filter((p) => !m0.by[p.uid]); const mats = ['gold', 'stone', 'ore', 'frag'].map((k) => [k, (w[k] || 0) + (r.mats?.[k] || 0)]).filter((x) => x[1]); const i = DUN.indexOf(D); const nx = DUN[i + 1];
       return { win: r.win, grade: { n: r.grade }, s: { time: r.t, best: r.best, hurt: r.hurt, breaks: r.breaks, perfect: r.perfect }, dun: r.dun, diff: r.diff, exp: w.exp, from: { lv: m0.lv, exp: m0.exp, need: m0.need }, loot, mats, gems: r.mats?.gems || [], card: cardOf(r.cards?.[0], D), next: r.win && nx && isOpen(nx.id, r.diff, m1.clear) ? nx.id : null }; },
     leave: () => { window.__dun = null; after?.(); }, ...at, ...more }); return window.__dun;
 }

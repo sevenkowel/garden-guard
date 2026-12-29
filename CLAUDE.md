@@ -164,10 +164,10 @@
   · 池塘、流星石两张图由 `python3 scripts/raid-spot-art.py` 用现成图改出来。
   · 改了地图、怪、空地规则跑两样：`node scripts/sim-raid.mjs [局数]`（假人自动打几百局，看撤离率、有没有走不到的地方，约 1 分钟；`--js 旧代码的 public/js` 可以和旧的比）、`node scripts/mini-test/bg-spots.mjs`（每种都玩一遍，约 10 秒，截图 `out/bg-spot-*.jpg`）。
 - **题目不打断正在玩的游戏**（2026-12-23 用户定）：题只放在出发前，或者孩子自己走进去 / 点开的地方；开打前也不弹说明框。
-- 小园丁 Wiki（2026-12-26 从素材库 wiki 扩成完整说明书）：使用说明、每个功能、31 个小游戏、素材玩法、规范、全部素材。外网看 `https://mylearing.site/wiki/`（不用登录），本机看 `public/_mock/wiki/index.html`（双击就能开）。
+- 小园丁 Wiki（2026-12-26 从素材库 wiki 扩成完整说明书）：使用说明、每个功能、31 个小游戏、素材玩法、规范、全部素材。外网看 `https://admin.mylearing.site/wiki/`（12-29 起搬进管理后台，**要登录**），本机看 `public/_mock/wiki/index.html`（双击就能开）。
   · 文章在 `docs/wiki/*.md`，一个小游戏一篇 `docs/wiki/games/<key>.md`，格式和规矩见 `docs/wiki/写法.md`。数字、名单、Boss、装备、限定植物、音乐尽量由 `scripts/wiki-docs.mjs` 从代码里现读，不手抄。**加了新功能、新小游戏、改了规则，要顺手改对应的一篇。**
-  · 重新生成 `node scripts/wiki.mjs`（约 3 秒，最后一行「文章里要改的」会报没写的游戏、少的截图）→ 整站检查 `node scripts/test-wiki.mjs`（约 15 秒：坏链接、少图、手机上超出屏幕）→ 发布 `./deploy/wiki.sh ubuntu@服务器`（约 30 秒，只传变了的；改了网址设置才加 `--setup`）。
-  · 发布的是单独的 `/opt/garden-wiki`，和游戏互不影响。**谁有网址谁能看**：`scripts/wiki-site.mjs` 发布前会查服务器地址、密钥、邮箱、手机号、孩子名字，查到就不发；截图只用自测的假名字画面，开发者工具截的（`out/land/`、`out/bank/`）不能用。
+  · 重新生成 `node scripts/wiki.mjs`（约 3 秒，最后一行「文章里要改的」会报没写的游戏、少的截图）→ 整站检查 `node scripts/test-wiki.mjs`（约 15 秒：坏链接、少图、手机上超出屏幕）→ 发布 `./deploy/wiki.sh ubuntu@服务器`（约 30 秒，只传变了的）。
+  · 发布的是单独的 `/opt/garden-wiki`，和游戏互不影响。虽然要登录才能看，文章原稿还在公开仓库里：`scripts/wiki-site.mjs` 发布前会查服务器地址、密钥、邮箱、手机号、孩子名字，查到就不发；截图只用自测的假名字画面，开发者工具截的（`out/land/`、`out/bank/`）不能用。
   · 截图：`node scripts/check-ui.mjs --shots [页名]` 重拍，文章里写 `shot:页名`；家长中心的六张要点名才拍（`pctoday pccards pczombie pcweek pctasks pcsettings`）。
   · 动效 `node scripts/wiki-clips.mjs [atk|ult] [植物…]`（全部约 4 分钟，平常只录改过的），成品卡片 `node scripts/wiki-cards.mjs [哪几类]`（约 30 秒，加新卡在 `JOBS` 里加一段）。
   · **大厅的每个游戏单独一个菜单**（2026-12-28 用户定：不进游戏就能看完，哪里要改直接标）：每个都有「全部内容」一页（`#/gm/<游戏>`，新地下城是 `#/dn-all`），把真实画面、人物、怪、特效、场景、界面、声音接在一起，再分成几页。内容在 `scripts/wiki-games.mjs`，加新的大厅游戏在里面加一段；小游戏的动图自动放进它自己那页。
@@ -241,15 +241,15 @@
   · 图：任务单 42 的 8 张 12-26 已接入（`art-inbox/2026-12-26-cls/`，`python3 -W ignore scripts/cls-art.py`）；拿抹布的手 `cls/cloth` 是从「擦桌子」图标剪的。换图要一起对位置：教室改 `cls/window.js` 的 `SPOT` 和 `GLASS`（四样东西、窗玻璃），江面改 `cls/river.js` 的 `HZ`（水天相接的线），实验桌改 `cls/melon.js` 的 `tankBack`。
   · 自测：`node scripts/mini-test/bg-lesson.mjs [课]`（约 20 秒，真的点、真的拖一遍再查奖励）；截图 `check-ui.mjs --shots --size=390x844 les_field_2 les_field_2w …`（后面加 w 做错、d 半路、s 讲解）；真实排版 `REUSE=1 node scripts/mini-test/lesson.js`（先开 8788）。
 - 2026-12-25 每日对战宽屏铺满：地图是 9:16 竖图，平板、电脑上两边接画好的风景 `battle/bg3_<图>_side.webp`（左右各半张，只有屏幕比地图宽才加载；路、坑位、难度都不变），由 `python3 scripts/battle-sides.py [图…]` 用地图自己的地面、边上的树和第 2 版地图里的摆件拼；有整张画好的放 `art-inbox/battle_maps3/side_<图>.png` 再跑。两边别再糊掉、压暗。换了地图底图要重跑。自测 `node scripts/mini-test/bg-wide.mjs [宽x高]`（约 10 秒，截图 `out/bg-wide-*.jpg`）。
-- 2026-12-25 公用加载页（`js/loading.js`，用户定：全局同一个样子，只换角色和文案）：花园背景 + 石台上的角色 + 木牌（一个词 + 一句话）+ 木槽进度条。**新的入口别再干等或另写「加载中」**：
-  · 打开一页 / 一个游戏：`withLoad('名字', () => import('./learn/xx.js'), { imgs: () => [要等的图] })`，文案和角色登记在 `LOADS`；很快就好（0.16 秒内）的不出现，不会闪。弹框类加 `mini: true`（一张小纸卡）。页面里的一块用 `loadBlock('名字')`。
-  · **加载页一消失，第一屏的图必须都在**（12-27，用户：「loading 完成之后进去，图片还是在慢慢地下载」）。现在代码到了加载页不马上收，先让后面那一屏打开、停住不走，数它真的还缺哪几张（页面上的图、样式里的底图、画布里要画的），齐了才收，进度条也按这个走；代码到了以后最多等 8 秒（`LIMIT`），超时放人进去，坏图不算。所以新页面、新游戏**不登记图也不会露馅**，`imgs` 只是让它早点开始下。只有这几样要自己记着：
+- 2026-12-25 公用加载页（`js/loading.js`，用户定：全局同一个样子，只换画和文案；12-29 重做）：一整张画 + 大字 + 一句话 + 细进度条 +「下载图片 几 / 几」。**不放单独的角色、不上下跳**（用户：一个脑袋上下浮动，看起来吓人）；竖屏画在上、字在下，横屏画在右、字在左；底色照画挑深的。**新的入口别再干等或另写「加载中」**：
+  · 打开一页 / 一个游戏：`withLoad('名字', () => import('./learn/xx.js'), { imgs: () => [要等的图] })`，文案、画、底色登记在 `LOADS`，画也能传 `art: 'play/moto'`（小游戏、小节课用自己的海报）；很快就好（0.16 秒内）的不出现，不会闪。弹框类加 `mini: true`（一张小纸卡）。页面里的一块用 `loadBlock('名字')`。
+  · **加载页一消失，第一屏的图必须都在**（12-27，用户：「loading 完成之后进去，图片还是在慢慢地下载」）。现在代码到了加载页不马上收，先让后面那一屏打开、停住不走，数它真的还缺哪几张（页面上的图、样式里的底图、画布里要画的），齐了才收，进度条也按这个走；**图一直在到就一直等**（12-29），连着 8 秒（`LIMIT`）一张都没到、或者一共等了 90 秒才放人进去，这时条停在原地，不假装走完；等过 15 秒给一个「不等了，先进去」；坏图不算。所以新页面、新游戏**不登记图也不会露馅**，`imgs` 只是让它早点开始下。只有这几样要自己记着：
     打开时还要再 `import` 别的，写在 `open: (结果) => 打开()` 里，别写在 `.then` 里（写在外面加载页会先收掉）；不走 `makeStage` 自己 `new Image()` 的，包一层 `watchImg`；画布游戏在里面换场（局外 → 开打、下一关）叫一声 `st.fresh('名字', { need: [马上要出来的] })`，后面才用的给 `st.later([…])`；画布底色用 `st.back` 画，超时了露出花园背景，不是白板；已经打开的弹框用 `coverTill`。
   · 没下到：`withLoad` 自己在加载页上写「没加载出来」，给「再试一次 / 先不去了」，`open` 里断了也一样；调用的地方只写 `.catch(() => null)`，别再弹提示。页面里已经有 `loadBlock` 或外面盖着一张的，加 `quiet: true`（只有没下到才出来，也不管后面缺不缺图）。
   · 小程序：加载页盖着时，图先下到手机上再显示（`miniprogram/platform.js` 的 `cover`、`grabSprite`，插在后台下载前面，同时 6 张），以前同一张图要从网上下两遍，页面那一遍加载页管不着。写在样式里的底图（`web.wxss`）小程序数不到。
   · 自测 `node scripts/check-ui.mjs --load [入口…]`（约 1 分钟，每张图慢 0.7 秒，真的点进每个入口、每个小游戏，第一屏缺图就报；`--table` 出表格，截图 `out/ui/load-*.jpg`）、`--late`（约 1 分半，图一直不来：几秒放行、放行后什么样）；小程序 `node scripts/mini-test/bg-load.mjs`（约 17 秒）。小游戏自动算进去；**大厅加了海报，要在 `scripts/check-load.mjs` 的 `ENTRIES` 写怎么点开**，没写会报。
   · 图多的几页（花园、收藏屋、各个大厅、冒险地图）第一次进来等图齐了一起露出来（`app.js` 的 `waitPage` → `pageLoad`）。
-  · 启动画面有两份静态的：网页 `index.html` 的 `#boot`、小程序 `web.wxml` 的 `.ld-boot`，改样子要一起改；样式都是 `styles.css` 末尾的 `.ld*`。花园行动自己的横竖屏过渡没动，加载页在它前面。
+  · 启动画面有几份静态的：网页 `index.html` 的 `#boot`（样式也抄了一份）、小程序 `web.wxml` 的 `.ld-boot`、小程序青青世界自己的 `dig/game/game.wxml` 的 `.load`，改样子要一起改；画大多用现成海报，裁出来不对的 7 张由 `python3 scripts/ship-load.py` 出到 `sprites/load/`；样式都是 `styles.css` 末尾的 `.ld*`。花园行动自己的横竖屏过渡没动，加载页在它前面。
   · 自测 `node scripts/check-ui.mjs --slow [入口…]`（约 25 秒，故意放慢网速，截图 `out/ui/slow-*.jpg`）；小程序真实排版 `node scripts/mini-test/load.js`。
 - 2026-12-25 没得到的植物「怎么得到」（`learn/card.js` 的 `LOCK` / `openLocked`，数据是 `app.js` 的 `plantProgress`）：一句话 + 画出来的线索 + 进度 + 一个直接过去的按钮（`lockGo`），不写「收藏 → 实验室 → …」这种路。
 - 2026-12-25 小卡：宽不到 120 的用 `cards/*_s.webp`（名牌高一些，字不会溢出；`python3 scripts/mini-frames.py` 出，大框换了要重跑）。选卡的格子不满一排时居中（`styles.css` 的「选卡的格子」那一段，新格子加进选择器）。
@@ -305,6 +305,7 @@
   · 自测 `node scripts/mini-test/bg-man.mjs [boy|girl] [剑数盾数]`（约 20 秒：每个动作都出现过、没有乱跳，截图 `out/man/`）；单看一个动作：开着 8787 跑 `node public/_mock/主角动作/man-shot.mjs "act=run,fin&look=girl&wear=set_frost" 输出.jpg`。
 - 2026-12-26 青青世界（`public/js/dig/`，真 3D，小程序单独的分包 `dig`：共用的规则同步到 `miniprogram/dig/lib/`，界面网页版是 `web.js`、小程序是 `miniprogram/dig/game/`，**改界面两边都要改**）：
   · 镜头（用户要的）：右边一竖条三个按钮 拉近 / 拉远 / 锁住，两指捏、电脑滚轮和 `+ - L` 也行。`view.js` 的 `zoomTo`（`NEAR`～`FAR`）、`lockView`，跟着存档走。左下角是摇杆，第二根手指落在那里不算捏。
+  · 墙挡住镜头（12-28 用户定，照《我的世界》《迷你世界》）：**走路时方块永远实心，不许化掉、挖洞、变透明**（化掉的做法改过两次都被否了），镜头自己靠过来：`view.js` 的 `look` 里先抬高、再靠近，太近就不画小园丁；挡不挡得住由 `play.js` 的 `clearTo` 算，只认看得见的方块，空气墙不算。只有坐车、弹飞、小花圃里还是老办法。改了镜头跑 `node scripts/mini-test/dig-cam.mjs [--shots]`（约 15 秒，24 座地标各转一圈）。
   · 地图（用户嫌翻页、点「更多」才看得到海洋）：左边竖着五片——星际月球、天上、地上（大地 + 冰雪国）、海洋、地下，右边整页是那一片。分法在 `quest.js` 的 `WORLDS`，加新世界加一行，别再翻页。
   · 自测 `node scripts/mini-test/dig-view.mjs [--shots]`（约 12 秒，四种屏幕，假手指真的捏）、`dig-marks.mjs`（24 座地标真的走到，要先跑 `public/_mock/方块花园3D/build.py`）、`bg-dig.mjs`；小程序真实排版 `node scripts/mini-test/digmini.js`（先开 8788；画布会盖住截图，脚本截按钮和地图时把它挪开）。页面里的方法别起名叫 `view`，和小程序自带的撞名。
 - 2026-12-26 小游戏第二辑（方案 `docs/design/2026-12-26-小游戏第二辑方案.md`，8 个全部做完）：花园摩托 `moto`、极速赛车 `race`、登山越野车 `hill`、冰火兄弟 `duo`、挖洞淘金 `dig`、接水管 `pipe`、一路往上跳 `jump`、盖高楼 `high`
@@ -344,7 +345,7 @@
   · 图：`python3 -W ignore scripts/ship-evo.py` 从 `art-inbox/2026-12-26-play4/evo_*.png` 切（任务单 55，12-26 全部接入；`evo_ground2`、`evo_ground3` 留给第二版的地图），没到的先拼一张顶着
   · 12-26 真机上只剩草地：手机的 `ctx.canvas` 是锁死的，`miniprogram/dom/bom.js` 的画布外壳要包在空对象外面，别直接包 ctx（电脑、开发者工具上看不出来；`bg-lib.mjs` 的假画布现在也锁上了）。画布游戏出错时，手机开发版会在屏幕底下显示红条写原因（`raid-ui.js` 的 `oops`），孩子的版本不显示
   · 自测 `test-evo.mjs`（3 秒，在 `check.sh` 里；加参数 `1` 打印打到第几局有什么）、`mini-test/bg-evo.mjs [种子]`（真的打一整局再进副本；`SHOT=1` 存图、`MS=1` 量一帧多久、`LV=5` 难度）、`bg-evoui.mjs [page|ask|line|dun]`（每一页、每种弹框、每条线、每个副本）、`bg-evogate.mjs`（局数、记录）
-- 2026-12-27 新地下城（`public/js/dun/`，小程序单独的分包 `dun`；接口说明 `docs/design/2026-12-27-新地下城接口.md`）：横着打的动作游戏，三个职业（剑客、格斗家、枪手）× 5 个地方 15 处副本 × 3 档难度，有小镇、装备、技能树、任务、成就。**用户定：旧地下城永远保留，这是另外加的一个，别拿它替换、别删旧的**；玩法拿不准就参考《地下城与勇士》，人物、图、声音都要自己做。还在打磨（用户定）：孩子的版本看得到海报、点了只说「即将上新」（`app.js` 的 `DUN_OPEN`，要放开就改成 true），`?nosync` / 开发版照常玩；直达 `?nosync&dun=1`（到镇上），`dun=s2&diff=1&room=6&cls=gun` 直接打一处
+- 2026-12-27 新地下城，12-29 用户改名「**雾海传说**」（给人看的字一律写这个，代码、注释、文件名还叫新地下城；`public/js/dun/`，小程序单独的分包 `dun`；接口说明 `docs/design/2026-12-27-新地下城接口.md`）：横着打的动作游戏，三个职业（剑客、格斗家、枪手）× 5 个地方 15 处副本 × 3 档难度，有小镇、装备、技能树、任务、成就。**用户定：旧地下城永远保留，这是另外加的一个，别拿它替换、别删旧的**；玩法拿不准就参考《地下城与勇士》，人物、图、声音都要自己做。还在打磨（用户定）：孩子的版本看得到海报、点了只说「即将上新」（`app.js` 的 `DUN_OPEN`，要放开就改成 true），`?nosync` / 开发版照常玩；直达 `?nosync&dun=1`（到镇上），`dun=s2&diff=1&room=6&cls=gun` 直接打一处
   · 只算数的（Node 里能跑）：内容表 `data.js`、装备任务成就 `items.js`、局外成长 `meta.js`（全从 `dn:*` 事件推，两台设备重复按不多扣；事件写 `c` 是哪个职业，没写的是剑客）、一局 `core.js`、大王的招 `boss.js`、枪手和格斗家的招 `cls.js`。画面：`view.js`（按 `g.ev` 的事件放特效、声音、震屏）、骨架 `rig.js`、姿势 `acts.js` + `acts2.js`（枪手、格斗家）、镇上 `town.js`、各页 `pages.js`、公用的板子按钮 `ui.js`、门口 `gate.js`、声音 `snd.js`
   · **颜色（用户说过）：主角特效不要默认绿色；每招一个颜色、一个形状、一种动法，不许都是一团蓝白**（剑客的表在 `view.js` 的 `SC`，刀光是 `fx-dun.py` 算的：软的光、一丝丝拖痕、不要黑边；**改动作和特效前先去看《地下城与勇士》的动图，一格一格对着做，别凭空想**（用户说过），参考图不进仓库）；怪的刀光是橙红的，敌人的子弹粉红加白边
   · **走、跑、跳要像真人，不能像木偶（用户说过三次）**：膝盖弯多少照真人走路跑步的数据，步子在 `acts.js` 的 `gait` / `step`；肩、胯反着拧，胳膊、上身慢半拍，零件接缝有弯曲的皮（`rig.js`）。改了跑 `dun-gait.mjs`（1 秒，踩住的脚滑过 22% 就报）
@@ -354,17 +355,32 @@
   · **剑客普攻是三刀**（12-27 用户要的：左一下、右一下、最后重击）：`acts.js` 的 `a1` → `a2` → `a4`，**上一刀停在哪，下一刀就从哪起手**，剑不许在两刀中间转一圈，每刀砍完停一小下；`a3` 只有双刀时有，双刀的时间在 `core.js` 的 `RMV`
   · **颜色压下来、装备要朴素**（12-27 用户：饱和度太高，装备看着都很好、太复杂太炫）：切完图跑 `python3 scripts/tone-dun.py`（约 20 秒，压过的不会再压）；背景、按钮、板子、装备都收颜色，技能特效不收，画面里最亮的只能是招式。装备格子全用同一个铁框，只靠一点颜色分品质，不许再有宝石花边；装备图标一件最多两种材料加一个点缀
   · **两条胳膊都要看得见**（用户：「像残疾人一样」）：换站姿时看远处那条有没有被身子挡住、有没有和剑身交叉（像断了一样）。**剑和小臂要差 60 度以上**，连成一条线就像插在手腕上；空着的手握拳，不张开手掌
-  · **镇上只走不跑、收着武器；副本里是战斗姿势**（用户定）。剑客照《地下城与勇士》鬼剑士的架子（`acts.js` 的 `GRIP`）：剑举在**身前**、剑尖朝前上方，脚下颠着、重心前后换、剑尖慢半拍跟着晃（用户嫌过「蹲着马步、剑朝下、一动不动」），跑的时候才拖在身后；站着拖在身后用户嫌像拿不动；四种武器拿法有点差别），背剑要贴着背、别往外撇，主角身上不描白边：`rig.step` 传 `calm: 1` 就用 `LOOP.calm`。换武器手里要跟着变：`lookWp`（没有地方的普通武器是 `wp_base` 九把，`ship-duncls.py base`）；剑客不用整张画的姿势了，全用零件。强化发光五档在 `rig.js` 的 `GLOW`
+  · **镇上只走不跑、收着武器；副本里是战斗姿势**（用户定）。剑客照《地下城与勇士》鬼剑士的架子（`acts.js` 的 `GRIP`）：剑举在**身前**、剑尖朝前上方，脚下颠着、重心前后换、剑尖慢半拍跟着晃（用户嫌过「蹲着马步、剑朝下、一动不动」），跑的时候才拖在身后；站着拖在身后用户嫌像拿不动；四种武器拿法有点差别）；**镇上剑客的剑拿在手里**（12-29 用户给了录屏：上身笔直、近手垂着几乎不摆、剑尖斜指前下方、一秒两步半多，写在 `LOOP.calm`，别再背回背后），主角身上不描白边：`rig.step` 传 `calm: 1` 就用 `LOOP.calm`。换武器手里要跟着变：`lookWp`（没有地方的普通武器是 `wp_base` 九把，`ship-duncls.py base`）；剑客不用整张画的姿势了，全用零件。强化发光五档在 `rig.js` 的 `GLOW`
   · **特效分四档**（12-27，用户嫌普攻和初始技能太华丽）：`view.js` 的 `hit` 看是哪个技能——普攻只溅几点火星、前两个技能小小一下、后面的技能才有光、剑舞和大招才炸开。普攻的刀光只用细的那一格（`thin`），子弹、枪口火光都要小。加新招先想清楚是哪一档
   · **普攻要素**（用户说了两次，照《地下城与勇士》）：一开始打的是普通黄铜子弹，有技能加上去才有特效。普攻的图是 `fx_brass`、`fx_swish|swirl|poke`（`ship-dun.py plain`），格斗家只有一点风，别往普攻上加光
   · **术士 12-27 换成了格斗家**（用户嫌打击感弱）：能选的写在 `cls.js` 的 `CLS_KEYS`，术士的招和图还留着，等用户点头再删。打击感弱是因为站得远、停顿短（0.025 秒）、怪不怎么退、光太软，以后加远程的招要避开。格斗家贴身打，武器套在拳头上（`rig.js` 的 `fst`，没有地方的普通武器是 `wp_fbase`）
+  · 12-29：背包页素净样子（用户嫌杂乱）是 `ui.flat`（深灰底加一根细线、品质只是底下一条线、字不描边），现在只有背包用；点一件装备占满右边、操作竖着排在最右（照用户给的图）。有的手机横屏也露出电池那条，**右上角别放东西**，微信没有关掉它的办法
+  · 零件缓存 `bake` 要比画出来大一半多，缩到正好再转着画会糊
+  · 剑客四招 12-29 照用户的录屏重做：幻影剑舞已定稿，别动。崩山只用 `fx_lavaf` 那种稠的岩浆（`view.js` 的 `lava` / `pool`，贴着地慢慢往前漫），**别用放射的光针、细火柱、黑石坑**（用户：像彩花礼花，没有液体感）；拔刀圈要看得清颜色、由小推大，冰一根根慢慢往前长，都别太快
+  · **镇子是海边小镇**（12-29 用户从 11 张里选的「A1 原样加重 + 远处城堡」；前一版藤叶、小灯、光斑满地，用户嫌眼花缭乱；压淡的那版也嫌太淡）：地面最素、铺子之间留空看得见海、不加串灯花草，房子颜色要扎实。图由 `python3 -W ignore scripts/dun-town.py` 从 `art-inbox/2026-12-29-townart/` 切成 `th_*`（约 6 秒），旧的 `t_*` 是线上版本在用，先别删。街长 3680，人前后错开站（`town.js` 的 `NPCS`，`y` 别超过 48，会被底下按钮挡住），城堡整条街只有一座
+  · 三个职业通关都别把手举到天上：剑客甩剑扛肩，枪手转枪两圈接住，格斗家碰拳、打一拳、收回腰边。武器转圈时角度要一直往下减（-40、-130…-760），别折回 ±180，不然会倒着晃回来
+  · 镇上的音乐 `python3 scripts/dun-tune.py`；镇上的人说话 `talk.js`（走过去一句、点开一句，不超过 16 个字），声音 `node scripts/gen-voice-dun.mjs --dry` 先看钱，用户点头再生成（50 句 12-29 已生成，要传服务器）
   · 还能借哪些招：`docs/design/2026-12-27-鬼剑士枪手技能对照.md`
-  · 给用户检查的动图在 Wiki「新地下城」：开着 8788 跑 `wiki-dun.mjs [sword|fist|gun|foe|boss]`（`ONLY=s1,s2` 只录几段）再 `wiki.mjs`；文字在 `wiki-dun-data.mjs`，改了特效要一起改
+  · 给用户检查的动图在 Wiki「雾海传说」：开着 8788 跑 `wiki-dun.mjs [sword|fist|gun|foe|boss]`（`ONLY=s1,s2` 只录几段）再 `wiki.mjs`；文字在 `wiki-dun-data.mjs`，改了特效要一起改
   · 双刀 `s7`（用户要照「血之狂暴」）：左手是红色气刃（`rig.js` 的 `redPic`，照手里那把变的），普攻换成 `acts.js` 的 `r1`～`r4`（`w2` 是远手那把朝哪），站和跑是 `LOOP.rage`（跑起来一把拖在身后、一把架在身前，别两把都甩在后面），红色的图是 `ship-dun.py red` 换色出的 `fx_rslash|rspin|raura`
+  · **血条、技能页、加载**（12-29 用户要的）：血条是斜边铁灰细框（`view.js` 的 `vbar`），掉血顺着滑、后面留一截亮的追上来（`flow`），别一格一格跳；大王的血拆成很多条写 `×99`（`layN`，只是显示，血量没动）。技能页按等级一段段排（`pages.js` 的 `STEP`），不分主动、被动。
+    加载页有自己的样子（`loading.js` 的 `LOOK` / `TIPS`，图 `load.webp` 从海报裁的），**别放一个头上下浮**；整条街的图（`town.js` 的 `townImgs`）到齐才进镇子，`patient` = 图一直在到就一直等、8 秒没动静才放行，没齐时进度条不许假装走完。进了镇子再悄悄下后面的（`view.js` 的 `ahead`），进下一间缺图会盖上等
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
+  · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
+  · **觉醒**（12-29，方案 TAI-58 第二步）：55 级接任务 → 王者「王的大厅」一次 → 3 个觉醒之证 → 打败自己的影子，才有大招、气槽、头像框和称号。规则 `awaken.js`（掉不掉只看这局的种子，至少一趟一个），影子 `shadow.js`（血、伤害在 `SH`，输一次弱多少在 `helpOf`），页面和动画 `aw-page.js`；开关只有 `stat.aw`（0 就不攒气、没大招）。以前花在大招上的点重放时不收，等于退回，练到过几级记在 `ult0`；跟大招有关的装备觉醒前折成技能伤害（`earlyFx`），新加这类词条要写进去。图 `python3 -W ignore scripts/ship-dunaw.py`
+    试玩跳级 `cheat(级, 0 没觉醒 | 1 只差影子 | 2 觉醒了)`；难度 `AW=0 sim-dun.mjs z3 2 20`、影子 `sim-dun.mjs trial`（`LOST=2` 输过两次、`SLOW=2` 刚学会）；真 Chrome 走一遍 `CLS=gun node scripts/mini-test/dun-awaken.mjs`（约 1 分钟）
+  · **枪手的尼尔狙击 `sn`（35 级）、量子爆弹 `nk`（45 级）**（12-29，用户看过样片点头）：规则 `gun2.js`、姿势和画面 `gun2-view.js`，图由 `python3 -W ignore scripts/gun-new-art.py` 切，带了这两招才下。瞄准时打不到人；爆弹**先斜着扎进地里、停一下再炸**（用户说过「在空中就爆炸」不对），停多久是 `NK.wait`（0.6 秒），点一下砸最近的怪，按住能选地方。看画面 `node scripts/gun-new-rec.mjs s1|s10|nk|nk2 look`（先开 8788）。新招的键别叫 `s10`、`s11`：好几处只看前两个字
   · 改数字以后看难度：`sim-dun.mjs [f1,s2…] [难度] [几局]`（`CLS=gun|fist` 换职业，`SLOW=1` 手慢的孩子）、`sim-dun-life.mjs`（从 1 级真的打到通关）。普通难度手慢的也要过得去；远程两个挨打少疼一点（`cls.js` 的 `take`）才和剑客一样难
   · 加一个职业：`cls.js` 的 `CLS` 加一行（名字、技能的字、武器）和一套招 → `acts2.js` 的 `LOOP` / `ACTS` → `ship-duncls.py` 切图 → `view.js` 的 `HERO2` → `snd.js` 的 `C` → `bg-dun.mjs` 的 `CS`
   · 图（都写 `parts.js`，**切图脚本别同时跑**）：剑客 `ship-dun.py`、地图怪大王装备镇上 `ship-dunall.py`、枪手、格斗家 `ship-duncls.py [base|fig|wp|fx|icon|ult] [gun|fist]`、大王 `ship-dunboss.py [body|key] [名字]`（12-27 整套重画，用户嫌像积木木偶：身子、胳膊、腿各是**一整张图**，`rig.js` 的 `buildBig` 横着切条弯过去，**别再拆成带关节球的小件**；十五个的站姿在 `acts.js` 的 `BSTY`，举拳、砸地、跪下三个大动作是整张画的 `key_<大王>`）；原图在 `art-inbox/2026-12-27-dgstep*/`、`dgall`、`dgcls`、`dgboss`。`ic_*`、`btn`、`*_icon` 都是一行排开。图一共约 30MB，按地方下，只下这一处用得到的
+  · **崩山裂地斩**（12-29 用户给录像，整招重做）：先裂地、溅一下，人蹲着停 0.3 秒，再一根根喷岩浆柱（先鼓红光 → 蹿高 → 碎成液滴），地缝慢慢变红再淡掉。图是任务单「崩山裂地斩特效」，`python3 -W ignore scripts/fx-dun.py beng` 切成 `fx_bground|bsplash|bcol|bglow`；要像黏稠的液体，别用橙色火苗，也别压成全深红（像血）；一排格子总宽别过 4096。蓄力的架子也照录像：胳膊横过额头、剑斜垂到前脚外面，暗红火气从手往剑尖爬（`view.js` 的 `gore`，现算的），别再让剑垂在身子正中、别发白；岩浆从人前面开始喷，别盖住人
+  · **剑客喊话**（12-29 用户要的，照 DNF）：词和规则 `shout.js`——三段斩一刀一句；能蓄力的四招，点一下喊短的，按住先憋气、松手才喊招名，闪开就不喊；重要的能盖过不重要的。改了词跑 `node scripts/gen-shout-dun.mjs`（豆包，全部约 1 毛；`TRY=音色` 先出试听），同名的手机不会重下，要把 `VER` 加一；`test-dun.mjs` 会查。格斗家只有三招有，枪手还没有
+  · **格斗家三招**（12-29 接入）：地狱摇篮 `cradle`（20 级）、烈焰焚步 `s7`（50 级，原来那招 20 级学）、极武霸皇踢 `ult`。规则和时间表 `fist3.js`，画面 `fist3-view.js`；大王绝不能抱、不能拖。招的学习等级往后挪时在 `data.js` 的 `WAS` 写以前几级，老记录自己退点、到级接上。图 `ship-fist3.py`、图标 `ship-fist3-icon.py`；看画面 `PORT=8791 node server.js` 再 `node scripts/mini-test/fist3/shot.mjs g1,g2,g3`。格斗家喊话的键是 `f_` 开头
   · 声音：`python3 scripts/dun-sfx.py [名字…]` 现算的原创声音（换了声音要换文件名）
   · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王
   · 自测：`test-dun.mjs`（3 秒，在 `check.sh` 里，查内容表、成长、每个按钮）、`bg-dun.mjs [种子] [段]`（九段，假小程序里真的点）。技能的表在 `docs/wiki/dun.md`，改了名字、冷却要一起改
@@ -376,6 +392,46 @@
   · 图：任务单 40 的 51 张（`art-inbox/2026-12-26-gameplants/`）12-26 全部接入，`python3 -W ignore scripts/ship-gameplants.py [名字…]`（全部约 30 秒）切；眼白、白头巾记在脚本的 `KEEP`，小空隙记在 `DIG`，透明的、自己很暗的大招图记在 `GLOW`、`DARK`。再加新株：切完把名字写进 `art.js` 的 `GP_IMG` / `GP_AWK`，脸的位置写进 `arena-ult.js` 的 `AW2_FACE`
 - 2026-12-25 派遣页：派出去的植物在场景里干活（`learn/expedition.js` 的 `WORK`：每个地方三个站位、拿什么工具、敲在哪儿、东西飞进哪儿，都是场景图上的百分比）；加新地方要在这里配一份。植物图都朝左，往右干活的翻过来；一下 1.8 秒，几样动画时长要一致才对得上。
   每 30 秒只改倒计时，不整页重画（动画会断）。自测 `node scripts/mini-test/bg-exped.mjs`（约 8 秒）。
+- 2026-12-29 拍题讲解（同一份方案的第 3 步）：课堂大厅「拍一道不会的题」，只做数学。页面 `cls/ask.js`，服务器 `ask-ai.js`（`/api/ask/state|photo|teach|job`）+ `ask-recipe.js`（查 AI 写的配方）。
+  · AI 只写「配方」（每一步问什么、答案、提示、用哪种图），**程序逐条查**：算式自己再算一遍、提示和图里不许露答案、线段图各段要是题里的数，再不看答案另算两遍；有一样不对就说「这道我拿不准」，不硬讲。放宽检查之前先想清楚，讲错比不讲坏得多。
+  · 照片只在内存里，只发题目和年级，不发名字；讲过的同一道存 `ask-book.json`，再拍不花钱、不算次数。每个孩子每天 `askMax`（默认 10），`askOn` 开关，都能单独调。不给阳光（免得为了阳光乱拍）；卡住过的放一道同类题进错题本，记成 `ask` 事件。
+  · 加一种图：`ask-recipe.js` 的检查 + `cls/ask.js` 的 `picHtml` + `ask-ai.js` 的提示词，三处一起。小程序里照片要先 `arrayBuffer()` 再发，直接发 Blob 发不出去。
+  · 自测 `node scripts/test-ask.mjs`（1 秒，在 `check.sh` 里，不花钱）、`node scripts/mini-test/bg-ask.mjs`（约 5 秒，假照片假 AI 从头点到尾）；真的试样 `node scripts/ask-trial.mjs --go`（10 道约 3 毛钱，**先问用户**）；截图 `check-ui.mjs --shots askhome askok askedit askbar askpad askrect askclock askshow askend askagain pcasks`。
+- 2026-12-29 我的创作（同一份方案的第 5 步第 1 次）：游戏大厅「我的创作」，做卡牌、出课、三对三对战。**作品是配方不是代码**，家长看过全文同意了才给家里人；不发阳光、不进排行榜，自创卡只在创作对战里用。
+  · 状态全从 `mk` 事件推（`public/js/make-log.mjs`，服务器后台也用它）：别人只看得到同意过的那一版，改了要再看一次。规则 `cls/mk-rule.js`（只算数：点数 `POWER`、绝招 `MOVES`、课的长度 `LIM`、给 AI 的话 `prompt`、粘回来的查 `check`），页面 `cls/make.js`（首页、做卡、选队、请 AI）、`make-lesson.js`（出课、上课），对战 `mk-duel.js`（规则）+ `mk-view.js`（画面，外壳是小游戏的 `kit.js`，由 `app.js` 引了传进去），家长那边 `learn/pc-make.js`。答题的几种框和拍题共用 `cls/ans.js`。
+  · 作品里的字都是孩子或 AI 写的：显示一律先转义；给 AI 的话里不带孩子名字；后台只给数，**不给作品名字和内容**。
+  · 只有对战算游戏时间，所以页面的类名故意不带 `nq`（带了会被当成答题，不计时）。
+  · 第 2 次（12-29）：**皮肤** `cls/make-skin.js`，配件、特效、颜色和怎么叠都在主包 `made.js`（纯数据），`art.js` 照着画：页面、画布同一份位置，换颜色在画布上是一像素一像素算的（`tintImg`，小程序画布没有 `filter`）。编号 `mk` 开头的皮肤就是自己做的，`S.wornSkin` / `equipSkin` 都认，没有本事、不加数字；卡牌的 `look` 是抄一份进去，皮肤改了卡不变。
+  · **关卡** `cls/mk-level.js`（只算数：格子 `LG`、底图 `START`、画一格 `paint`、查 `level`、变成游戏的地图 `build`）+ `cls/make-level.js`（画图页）。四个小游戏的 `make(K, lv, opt)` 收 `opt.map()`，每局给一份新的；大王、怪的快慢借 `lvOf` 那一关的。**自己过一次关（`clear` 记录）才能请爸妈看**。加一样格子：`LG` + `build` + 图 `python3 scripts/make-tiles.py`；再接一个游戏还要让它的 `make` 收 `opt.map`。
+  · 看一件作品那一页（12-29 重排，用户嫌「布局太粗糙」）：上面舞台、中间纸卡、底下按钮，借植物详情页的 `.pd-*`，四种作品共用 `make.js` 的 `show`；每种只交出 `{ bg, art, rows }`（`SP.info` 这几个）。页面中间的次要按钮一律用 `U.sub(图标, 字, 键)`，别再写一行灰字。列表里卡牌蓝框、皮肤木框，同一个 `faceCard`。
+  · **写在 `<button>` 上的类别用 `display: block`，要 `display: flex` 加居中**：小程序里按钮其实是普通的块，写 block 字会贴在上边；浏览器自己会居中，电脑上看不出来。
+  · 加一种作品：`mk-rule.js` 的 `check` / `prompt` + 页面 + 家长中心的全文，三处一起。加绝招：`MOVES` + `mk-duel.js` + 画面，再跑 `node scripts/sim-duel.mjs 1500`（看有没有哪样强得没道理）。
+  · 自测 `test-make.mjs`、`sim-duel.mjs`（约 4 秒，都在 `check.sh` 里）、`node scripts/mini-test/bg-make.mjs`（约 10 秒，做卡、对战、出课、家长同意、换成兄弟全走一遍）、`bg-make2.mjs`（约 10 秒，做皮肤穿上、四个游戏各画一关真的闯过去、兄弟来玩）；截图 `check-ui.mjs --shots makehome makecard1 makeduel makeedit makeai pcmakes mkskin3 mkdraw_box mkset_tank mkplay_mush`；海报 `python3 scripts/make-hall.py`。
+- 2026-12-29 创作密钥和命令行（`make-cli.js`，第 5 步第 2 次后一半）：家长在电脑上让 AI 陪孩子做作品，直接传进来。
+  · 密钥 `mk-…` 在家长中心开（`learn/pc-make.js` 的 `mkkey` 页，接口 `/api/mkkey/`），一个孩子一把，只存指纹（各家文件夹的 `make-key.json`）。它只认 `/api/make/` 下的 `rules` / `list` / `check` / `up`，**别的接口一律进不去；回的东西里不许有孩子名字、打卡、孩子自己做的作品**，加接口要守这条。
+  · 内容照样过 `cls/mk-rule.js`；记录是 `mk` 的 `save` 带 `via: 'cli'`，后面的规矩不变（孩子试玩、家长同意）。孩子在小园丁里改过的（最后一版没有 `via`）不能再盖。
+  · 能用的伙伴、年级是手机报上来的（开密钥、打开那一页时更新），服务器自己算不出来。
+  · 命令行 `make.mjs` 和说明 `SKILL.md` 在 `.agents/skills/garden-make/`（Codex 读这里），`.claude/skills/` 里是指过去的软链接（Claude Code 读那里；本机 git 可能忽略 `.claude`，加新 skill 的链接要 `git add -f`）；格式说明由服务器现给，**不要抄进 SKILL.md**。这个 skill 只产出作品，不改代码。
+  · 服务器自己往存档里加记录一律用 `family-store.js` 的 `append`。自测 `node scripts/test-makecli.mjs`（约 4 秒，在 `check.sh` 里）；页面在 `bg-parent.mjs`，截图 `check-ui.mjs --shots pcmkkey pcmkkeyshow`。
+- 2026-12-29 管理后台（方案和后面几步 `docs/design/2026-12-29-管理后台、拍题讲解和我的创作方案.md`）：`admin/` 是单独一个程序、单独一个网址 `https://admin.mylearing.site`，坏了不影响游戏。零依赖：`server.js` 接口和 Wiki、`auth.js` 登录、`qr.js` 二维码、`public/` 页面。
+  · 数字从游戏服务器的本机通道要（`admin-data.js`，unix socket，环境变量 `ADMIN_SOCK`）。**孩子写的字（悄悄话、坦白、心愿、备注、错题原文）在这里就不往外给**，加新数字也只给次数、时长、对错。后台别直接读写 `state.json`。
+  · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。
+  · 第一次装 `./deploy/admin.sh setup`，以后更新 `./deploy/admin.sh`，关 Wiki 老网址 `./deploy/admin.sh wiki`：都是动线上，要用户说了才跑。
+  · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs`（约 25 秒，`DBG=1` 不拍每一页、只点一遍约 12 秒；编的数据，存到 `mini-test/out/admin/`）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
+  · **AI 请求都走 `ai-hub.js`**（12-29 第 2.5 步）：`hub.chat({ use, messages, name, schema })`，选哪家哪个模型、换备用、记用量、看预算都在里面，新功能别自己去 `fetch`；加用途在 `USES` 加一行。三家：豆包、DeepSeek、腾讯云（TokenHub）。接口网址写死在代码里，不许改成后台能填（进了后台的人能把密钥骗走）。
+    密钥只在后台「供应商」页填，存服务器数据目录的 `ai-keys.json`，不外给、不备份到电脑、不写日志，页面只有后 4 位；设置在 `ai.json`，用量在 `ai-log.json`（只有数字）。老的 `ark-key` 照样认。预算到 80% 发邮件、100% 停 AI。
+    单价会变，在「大模型」页改；代码里的默认价是 12-29 照官网抄的。电脑上跑的配音、配乐由 `scripts/ai-report.mjs` 记在 `.ai-use.jsonl`，`./deploy/admin.sh use` 报上去。页面在 `admin/public/ai.js`。自测 `node scripts/test-ai.mjs`（1 秒，假的三家，不花钱）
+  · **自动账单在后台这边**（12-29，`admin/bill.js`，不经过游戏服务器）：火山引擎、腾讯云每天下午拉一次，这个月和上个月一起，和估算差 5 元以上又差三成以上才提醒。两把**只读账单**的密钥主人自己在「供应商」页填，存后台数据目录的 `bill-keys.json`，只写不外给；报错只留错误码，不留供应商的原话。拉不到就照旧手填，页面写明原因。
+    接口网址写死；`BILL_TEST_BASE` 是自测用的，只认 127.0.0.1。官方文档链接和权限名写在方案文档第 2.5 步。自测 `node scripts/test-bill.mjs`（约 2 秒，假接口，在 `check.sh` 里）。
+  · 出图用量：`scripts/art-use.mjs` 数 `art-inbox/` 里新到的图，按文件夹归用途，`./deploy/admin.sh use` 会先跑它（`--dry` 只看）。Codex 画的拿不到价钱，**只记张数，不许编金额**；用接口画的、知道价钱的用 `add 图… --for 用途 --by ark --yuan 多少` 报。
+- 2026-12-29 使用统计和监控（后台第二步）：游戏里 `public/js/usage.js` 记「哪一页、哪个游戏开了几次、待了几秒、是不是不到 30 秒就走、报了什么错」，每 5 分钟传 `/api/use`，服务器 `use-store.js` 存进数据目录的 `use.json`（和存档分开，留 90 天）。**只记次数和秒数，不记孩子写的字**；测试模式不记。
+  · 加了新的大厅、分页，不用另外接（跟着 `render` 和 `playtime.js` 走），只要在 `admin/public/app.js` 的 `PAGE` 里写中文名。报错接在 `console.error` 上：抓住了错又想让后台看到，就 `console.error(e)`。
+  · `admin/watch.js` 每分钟查一次（停了、同步失败、没备份、硬盘、内存、证书、新的错），`admin/mail.js` 发邮件，`admin/insight.js` 出每周结论（写死的规则，不用 AI）。收件邮箱和授权码在后台「监控」页填，存在服务器上，**别写进仓库**。整台服务器停了由 `.github/workflows/alive.yml` 看着（每小时一次，GitHub 发邮件）。
+- 2026-12-29 多家庭（后台第四步）：一家一把密钥，在后台「家庭」页开、续、换、停。**我家（第一家）的存档原地不动**，还在数据目录根上，密钥还是环境变量 `FAMILY_KEY`，后台不能换、停、删；别家在 `families/<编号>/`，名单 `families.json` 只存密钥的指纹。这样退回旧版程序我家也照样能用，别为了整齐把它搬进文件夹。
+  · 规则 `families.js`（能用多久：永久或 1 / 3 / 6 / 12 个月，可以续），每家一套存档和备份 `family-store.js`、一套合作对战房间 `coop-rooms.js`。服务器里凡是读写孩子的东西，先用 `whoIs(req)` 认出是哪一家再用 `homeOf(编号)`，**别再写全局的存档变量**。
+  · 到期、停用回 403（`expired` / `off`）：孩子照样能玩，记录留在设备上，续上以后自动补传。设备换成别家的密钥回 409（`other`），问过再换，**两家的记录绝不合并**（`store.js` 的 `otherFam`）。停用满 30 天才能删，删之前压缩一份到 `gone/`。
+  · AI 花的是用户的钱：每家每月上限单独设，新开的默认 0 元（不开）。
+  · 自测 `node scripts/test-family.mjs`（3 秒，在 `check.sh` 里；加 `--old 旧代码文件夹` 多测一遍退回旧版）。后台页面在 `admin/public/fam.js`。
 - 小程序后台自测（不开开发者工具）：`node scripts/mini-test/bg.mjs`、`bg-battle.mjs`，能查什么见那里的 README。
   大招和皮肤：`bg-ults.mjs [植物…]`（54 个大招各放一遍，看伤害、报错，截图在 `out/ults/`，约 45 秒）、`bg-skins.mjs`（82 件皮肤都穿上打几下，约 15 秒）。
 - 自动化测试：`scripts/mini-test/`（`npm install` 一次，`node scripts/mini-test/battle.js`），说明见那里的 README。
@@ -404,7 +460,7 @@
 - **流程（2026-12-26 用户定，全文 `docs/发布流程.md`）**：分支 → PR → GitHub 自动检查 → 手机开发版试玩 → 用户说「合并」才合并 → 用户说「发布」才跑 `./deploy/release.sh 版本号 --go`（不写 `--go` 只检查）。**不直接提交、推送到 main**（推送有拦截，新电脑跑一次 `./scripts/install-hooks.sh`）。「合并」「发布」每次都要用户亲口说。
   · 发布命令只发 main 上检查过的代码，顺序是服务器 → 小程序上传 → 打版本号；发错了 `./deploy/release.sh --back` 换回上一版。体验版还是用户自己在微信后台选。`upload.sh` 不再单独用。
   · **每次 main 正式发布，都要更新 Wiki 并发到外网**（2026-12-27 用户定，跟着「发布」走，不用另外问）：文章在发布前改好进 PR，发布成功后在 main 主目录重新生成、检查、`./deploy/wiki.sh`，步骤见 `docs/发布流程.md`。
-  · 仓库是私人的（2026-12-28 起）：GitHub 只跑快检查，界面、加载、试玩在电脑上跑 `./scripts/check-all.sh`，没过合并不了、发布不了。
+  · 仓库改成私人以后（公开时 GitHub 照旧全跑）：GitHub 只跑快检查，界面、加载、试玩在电脑上跑 `./scripts/check-all.sh`，没过合并不了、发布不了。
   · 自动检查是 `.github/workflows/check.yml`；加了新的 `bg-xxx.mjs`，要写进 `scripts/test-play.mjs` 的 `GROUPS` 或 `SKIP`，不然会报错。
     GitHub 的机器慢好几倍：自测别「等 0.4 秒就看」，要等到东西出现（最多等几秒）；没过的会自动单独再跑一次，写着「第二次才过」的要去改。一个自测超过一分钟就拆开。
 - 发布前先跑 `./scripts/check.sh --ui` 和 `scripts/mini-test/` 的 `bg*.mjs`，都没有 ✗ 再发。

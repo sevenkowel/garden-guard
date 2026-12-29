@@ -394,7 +394,7 @@ export function shuffleWaves(waves) {
 export function runLevel(lv0, o = {}) {
   const lv = modeLevel(lv0, o.mode); const w = WORLDS.find((x) => x.key === lv.world); const pic = worldLook(w, o.mode).pic; const mp = mainPlant();
   const imgs = () => [advArt(pic, pic !== w.key && window.innerWidth > window.innerHeight ? 'wide' : 'tall'), `/sprites/adventure/house_${w.key}.webp`, '/sprites/ui/frame_ring30.webp', ...[...lv.waves.map(([t]) => t), lv.boss?.look].filter(Boolean).flatMap((t) => [ztypeImgUrl(t), ztypeImgUrl(t, true)])];
-  return withLoad('adv', () => import('./learn/adv-run.js'), { pic: plantSvg(mp, 148, false, S.skinOf(mp)), title: lv.name && lv.name.length <= 8 ? lv.name : '', imgs }).then((m) => m.runLevel(lv0, o), () => null);
+  return withLoad('adv', () => import('./learn/adv-run.js'), { title: lv.name && lv.name.length <= 8 ? lv.name : '', imgs }).then((m) => m.runLevel(lv0, o), () => null);
 }
 
 // ---------- 选出战植物 / 升级 ----------

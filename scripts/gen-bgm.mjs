@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { report } from './ai-report.mjs';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const args = process.argv.slice(2);
 const FORCE = args.includes('--force');
@@ -60,12 +61,13 @@ async function gen(name) {
 
 const todo = Object.keys(BGM).filter((n) => (!ONLY.length || ONLY.includes(n)) && (FORCE || !fs.existsSync(path.join(out, `${n}.mp3`))));
 console.log(`要生成 ${todo.length} 首：${todo.join(' ')}`);
-let sec = 0;
+let sec = 0; let done = 0;
 const q = todo.slice();
 await Promise.all([0, 1, 2].map(async () => {
   while (q.length) {
     const n = q.shift();
-    try { const s = await gen(n); sec += s; console.log('好了', n, `${s} 秒`); } catch (e) { console.log('失败', n, e.message); }
+    try { const s = await gen(n); sec += s; done++; console.log('好了', n, `${s} 秒`); } catch (e) { console.log('失败', n, e.message); }
   }
 }));
 console.log(`计费时长一共 ${sec.toFixed(1)} 秒`);
+report({ use: 'music', model: 'doubao-seed-audio-1-5-261128', n: done, yuan: sec / 60 }); // 1 元 / 分钟（12-29 方舟价格页）

@@ -16,6 +16,9 @@ art-inbox/
 scripts/mini-test/out/
 .tts-key
 .ark-key
+.ai-use.jsonl
+.art-use.json
+ai-keys.json
 
 # 密钥、证书（带点不带点的都算）；服务器地址（deploy/.host 里一行 ubuntu@服务器IP，见 deploy/host.sh）
 ark-key
