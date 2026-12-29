@@ -24,7 +24,9 @@ case "$MODE" in
   bind) ssh "$H" "sudo systemctl is-active -q garden-admin || { echo '✗ 后台没在跑：先 ./deploy/admin.sh setup' >&2; exit 1; }
     sudo -u gardenadmin env ADMIN_DATA=/var/lib/garden-admin ADMIN_URL=https://$ADMIN /usr/local/bin/node /opt/garden-admin/server.js --bind"; echo "10 分钟内用浏览器打开上面的链接，只能用一次。别发给别人。" ;;
   update) on_main; push; ssh "$H" 'sudo systemctl restart garden-admin'; look ;;
-  setup) on_main; push; scp -q deploy/garden-admin.service "$H:/tmp/garden-admin.service"
+  setup) on_main
+    ssh "$H" 'systemctl is-active -q garden-admin || ! ss -ltnH | grep -q ":8795 "' || no "服务器上 8795 端口被别的程序占着：换一个（admin/server.js、garden-admin.service、本文件三处一起改）"
+    push; scp -q deploy/garden-admin.service "$H:/tmp/garden-admin.service"
     ssh "$H" "ADMIN=$ADMIN bash -s" <<'R'
 set -euo pipefail
 id gardenadmin >/dev/null 2>&1 || sudo useradd --system --user-group --home /var/lib/garden-admin --shell /usr/sbin/nologin gardenadmin
@@ -37,7 +39,7 @@ sudo systemctl daemon-reload; sudo systemctl restart garden-guard; sudo systemct
 sleep 2; systemctl is-active garden-guard garden-admin >/dev/null || { echo '✗ 服务没起来'; systemctl --no-pager status garden-guard garden-admin | tail -20; exit 1; }
 # 网址：检查不过就退回原来的，别的网站不受影响
 C=/etc/caddy/Caddyfile; F=/etc/caddy/sites/admin.caddy; B="$(mktemp -d)"; sudo mkdir -p /etc/caddy/sites; sudo cp $C "$B/Caddyfile"; [ -e $F ] && sudo cp $F "$B/admin.caddy"
-printf '%s {\n\tencode zstd gzip\n\theader {\n\t\tStrict-Transport-Security "max-age=31536000"\n\t\t-Server\n\t}\n\treverse_proxy 127.0.0.1:8790\n}\n' "$ADMIN" | sudo tee $F >/dev/null
+printf '%s {\n\tencode zstd gzip\n\theader {\n\t\tStrict-Transport-Security "max-age=31536000"\n\t\t-Server\n\t}\n\treverse_proxy 127.0.0.1:8795\n}\n' "$ADMIN" | sudo tee $F >/dev/null
 grep -q '^import /etc/caddy/sites/' $C || printf '\nimport /etc/caddy/sites/*.caddy\n' | sudo tee -a $C >/dev/null
 if sudo caddy validate --config $C --adapter caddyfile >"$B/log" 2>&1; then sudo systemctl reload caddy; echo '✓ 装好了'
 else tail -5 "$B/log"; sudo cp "$B/Caddyfile" $C; if [ -e "$B/admin.caddy" ]; then sudo cp "$B/admin.caddy" $F; else sudo rm -f $F; fi; echo '✗ 网址设置没过，已经退回原来的'; exit 1; fi
