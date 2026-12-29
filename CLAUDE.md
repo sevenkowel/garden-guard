@@ -367,6 +367,7 @@
   · 镇上的音乐 `python3 scripts/dun-tune.py`；镇上的人说话 `talk.js`（走过去一句、点开一句，不超过 16 个字），声音 `node scripts/gen-voice-dun.mjs --dry` 先看钱，用户点头再生成（50 句 12-29 已生成，要传服务器）
   · 还能借哪些招：`docs/design/2026-12-27-鬼剑士枪手技能对照.md`
   · 给用户检查的动图在 Wiki「雾海传说」：开着 8788 跑 `wiki-dun.mjs [sword|fist|gun|foe|boss]`（`ONLY=s1,s2` 只录几段）再 `wiki.mjs`；文字在 `wiki-dun-data.mjs`，改了特效要一起改
+  · **剑客的怒气爆发 `nu`（40 级）**（12-29，用户看过样片点头）：规则和时间表 `nu.js`，姿势和画面 `nu-view.js`，图 `python3 -W ignore scripts/ship-nu.py` 切，带了这一招才下。起手到炸开不受伤，大王掀不起来只掉血；碎片要一直往上飘、慢慢散，别停在半空。格斗家以前也有一招叫「怒气爆发」（`s7`，现在是烈焰焚步），两招没关系
   · 双刀 `s7`（用户要照「血之狂暴」）：左手是红色气刃（`rig.js` 的 `redPic`，照手里那把变的），普攻换成 `acts.js` 的 `r1`～`r4`（`w2` 是远手那把朝哪），站和跑是 `LOOP.rage`（跑起来一把拖在身后、一把架在身前，别两把都甩在后面），红色的图是 `ship-dun.py red` 换色出的 `fx_rslash|rspin|raura`
   · **血条、技能页、加载**（12-29 用户要的）：血条是斜边铁灰细框（`view.js` 的 `vbar`），掉血顺着滑、后面留一截亮的追上来（`flow`），别一格一格跳；大王的血拆成很多条写 `×99`（`layN`，只是显示，血量没动）。技能页按等级一段段排（`pages.js` 的 `STEP`），不分主动、被动。
     加载页有自己的样子（`loading.js` 的 `LOOK` / `TIPS`，图 `load.webp` 从海报裁的），**别放一个头上下浮**；整条街的图（`town.js` 的 `townImgs`）到齐才进镇子，`patient` = 图一直在到就一直等、8 秒没动静才放行，没齐时进度条不许假装走完。进了镇子再悄悄下后面的（`view.js` 的 `ahead`），进下一间缺图会盖上等
