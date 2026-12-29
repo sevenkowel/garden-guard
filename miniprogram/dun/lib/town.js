@@ -1,7 +1,7 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 藤光镇（12-27）：先进镇子，再出发。一条街左右走，十个人各开一间铺子；走到跟前点一下（或者直接点人、点下面的图标）打开那一页
 //   画面单位和 view.js 一样（高 390）。局外的页面在 pages.js，画画的小工具在 ui.js；规则和存档都在 meta.js，这里只问 K.meta()、K.act()
-import { makeRig, drawList } from './rig.js'; import { ART } from './parts.js'; import { makeUI, cl, mix, CREAM, GOLD, SOFT } from './ui.js'; import { makePages } from './pages.js'; import { NPC } from './items.js'; import { CLS_KEYS } from './cls.js'; import { makeTalk } from './talk.js'; import { soundPrefs, duck } from '../../web/sound.js';
+import { makeRig, drawList } from './rig.js'; import { ART } from './parts.js'; import { makeUI, cl, mix, CREAM, GOLD, SOFT } from './ui.js'; import { makePages } from './pages.js'; import { awFrame } from './aw-page.js'; import { NPC } from './items.js'; import { CLS_KEYS } from './cls.js'; import { makeTalk } from './talk.js'; import { soundPrefs, duck } from '../../web/sound.js';
 const { min, max, abs, sin, cos, PI, floor, hypot, sign } = Math; const GY = 246; const DEEP = 118; const W = 3680; const HK = 1 / 2.4; // 海边的街（用户选的），图由 scripts/dun-town.py 出。分四段：练武场、集市、法师塔和收藏馆、公会和码头；段和段之间空着，看得见远处（12-29 用户：太花、太小、人排成一排）
 // 从左到右十间铺子：at y 站在街上哪儿（前后错开站，别排成一条线），hx 铺子在哪儿，lv 几级来，page 打开哪一页，say 平时说的话
 export const NPCS = [
@@ -18,7 +18,7 @@ export function makeTown(K) {
   // 谁头上有记号：! 有新东西能做，? 有奖等着领
   const markOf = () => { try { return pages.marks?.() || {}; } catch { return {}; } };
   const open = (page, arg) => { go = null; joy.id = null; joy.dx = joy.dy = 0; pages.open(page, arg); };
-  const talk = (n) => { const m = K.meta(); if (!npcOpen(m, n)) { ui.toast(`${n.n}还没来，${n.lv} 级的时候见`); K.snd?.('tap'); return; } K.snd?.('tap'); open(n.page, { npc: n.k, hi: voiced(talker.hi(n.k)) }); };
+  const talk = (n) => { const m = K.meta(); if (!npcOpen(m, n)) { ui.toast(`${n.n}还没来，${n.lv} 级的时候见`); K.snd?.('tap'); return; } K.snd?.('tap'); const a = pages.awAt?.(n.k); if (a) { open(a[0], a[1]); return; } open(n.page, { npc: n.k, hi: voiced(talker.hi(n.k)) }); };
   const walkTo = (x, y, then = null, face = 0) => { go = { x: cl(x, 40, W - 60), y: cl(y, 6, DEEP - 2), then, face }; };
   const step = (dt) => {
     const keys = K.keys || st.keys; let mx = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0); let my = (keys.has('arrowdown') || keys.has('s') ? 1 : 0) - (keys.has('arrowup') || keys.has('w') ? 1 : 0);
@@ -44,7 +44,7 @@ export function makeTown(K) {
   const bubble = (VW) => { const n = near; if (!n || !line || nearT > 5) return; const t = line; const w = ui.wide(t, 15, 800) + 34; const x = cl(sx(n.at), w / 2 + 12, VW - w / 2 - 12); const y = max(70, sy(n.y) - 184); const a = cl(min(nearT / 0.15, (5 - nearT) / 0.3)); c.globalAlpha = a; ui.rr(x - w / 2, y, w, 34, 15); c.fillStyle = '#fff8e2'; c.fill(); c.strokeStyle = '#6e4a1a'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(sx(n.at) - 7, y + 33); c.lineTo(sx(n.at) + 7, y + 33); c.lineTo(sx(n.at), y + 43); c.closePath(); c.fillStyle = '#fff8e2'; c.fill(); ui.tx(t, x, y + 17.5, 15, '#4a2a12', 'center', 800); c.globalAlpha = 1; };
   const BT = [['cls', '换人', 'me'], ['gear', '装备', 'bag'], ['skill', '技能', 'book'], ['quest', '任务', 'frag'], ['ach', '成就', 'badge'], ['map', '出发', 'map']];
   const hud = (VW, VH, m) => {
-    const g0 = c.createLinearGradient(0, 0, 0, 84); g0.addColorStop(0, 'rgba(20,24,50,.42)'); g0.addColorStop(1, 'rgba(20,12,40,0)'); c.fillStyle = g0; c.fillRect(0, 0, VW, 84); const L = ui.L; const X = L + 30; const Y = 38; c.fillStyle = '#1f2a58'; c.beginPath(); c.arc(X, Y, 26, 0, 7); c.fill(); const F = K.cls?.() || 'sword'; const si = img(F); ui.disc(X, Y, 26, () => { if (ok(si)) { const q = ART.FIG[F].head6 || ART.FIG[F].head; c.drawImage(si, q[0], q[1], q[2], q[3], X - q[2] * 0.28, Y - q[3] * 0.24, q[2] * 0.5, q[3] * 0.5); } }); ui.hit(X - 26, 12, 190, 52, () => { K.snd?.('tap'); open('gear', { tab: 'stat' }); }, 'me');
+    const g0 = c.createLinearGradient(0, 0, 0, 84); g0.addColorStop(0, 'rgba(20,24,50,.42)'); g0.addColorStop(1, 'rgba(20,12,40,0)'); c.fillStyle = g0; c.fillRect(0, 0, VW, 84); const L = ui.L; const X = L + 30; const Y = 38; c.fillStyle = '#1f2a58'; c.beginPath(); c.arc(X, Y, 26, 0, 7); c.fill(); const F = K.cls?.() || 'sword'; const si = img(F); ui.disc(X, Y, 26, () => { if (ok(si)) { const q = ART.FIG[F].head6 || ART.FIG[F].head; c.drawImage(si, q[0], q[1], q[2], q[3], X - q[2] * 0.28, Y - q[3] * 0.24, q[2] * 0.5, q[3] * 0.5); } }); if (m.aw) awFrame(c, img(`aw_${F}`), X, Y, 25); ui.hit(X - 26, 12, 190, 52, () => { K.snd?.('tap'); open('gear', { tab: 'stat' }); }, 'me');
     ui.tx(`${m.lv} 级`, X + 34, 25, 17, CREAM, 'left', 900, 'rgba(24,14,40,.95)', 4); ui.bar(X + 34, 38, 112, 7, m.need ? m.exp / m.need : 1, ['#bfe6ff', '#4a9aff']); ui.gold(X + 41, 58, 7.5); ui.tx(`${m.gold ?? 0}`, X + 53, 58.5, 14, '#ffe49a', 'left', 900, 'rgba(24,14,40,.95)', 3.6);
     ui.round('ui_back', VW - ui.TR - 22, 30, 20, () => leave()); if (K.test) { const x = VW - ui.TR - 74; ui.hit(x - 22, 8, 44, 44, () => { K.snd?.('tap'); open('test'); }, 'test'); ui.disc(x, 27, 18, () => { c.fillStyle = '#4a2a6a'; c.fillRect(x - 20, 6, 40, 42); ui.mat('time', x, 27, 26); }); ui.tx('试玩', x, 53, 12, CREAM, 'center', 800, 'rgba(24,14,40,.95)', 3); }
     // 下面一排：不想走就点这里

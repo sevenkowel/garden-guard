@@ -21,7 +21,7 @@ export async function openGate(after, more = {}) {
   window.__dun = await openView({ easy: low ? 0.5 : 0.8, test: free, meta, allow, info: (it) => itemInfo(it, meta()),
     act(op) { const m = meta(); const r = can(m, op); if (!r.ok) return r; const ev = eventOf(m, op); if (!ev) return { ok: false, why: '现在还不行' }; add(ev); return { ...r, ok: true, ev, m: meta() }; },
     cls: () => cls, lvOf: (c) => metaOf(mine(c), { free, day }).lv, setCls(c) { if (!CLS[c] || c === cls) return; add({ key: 'dn:cls', c, label: `雾海传说：换成${CLS[c].n}` }); cls = useCls(c); mem = null; },
-    cheat(lv) { if (free) add(cheat(lv)); },
+    cheat(lv, aw) { if (free) add(cheat(lv, aw)); },
     roll: ({ dun, diff, n, src, seed, have }) => { void have; const m = meta(); return rollLoot({ dun, diff, n, src, seed, have: m.have, luck: luckOf(m) }); },
     go() { if (!free && !begun) { begun = 1; add({ key: 'dn:go', label: '雾海传说：打一趟' }); } },
     // 一趟打完：记下来，再把升了几级、拿到哪些件算给结算页

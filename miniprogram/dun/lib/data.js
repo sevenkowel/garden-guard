@@ -65,13 +65,13 @@ export const SKILLS = {
   sn: { n: '尼尔狙击', at: Infinity, cd: 20, sk: 0, say: '瞄准了再开枪', up: '开枪更快', a: ['爆头', '打中要害更疼'], b: ['炸裂', '旁边的怪也会疼'] },
   nk: { n: '量子爆弹', at: Infinity, cd: 30, sk: 0, say: '叫来一颗大炸弹', up: '炸得更大', a: ['燃烧', '炸到的怪一直着火'], b: ['快呼', '冷却短三成'] },
   flash: { n: '闪电连环踢', at: Infinity, cd: 15, sk: 0, say: '在怪之间闪来闪去，一脚接一脚', up: '最后一脚炸开，打到旁边的怪', a: ['麻痹', '踢中的怪短暂动不了'], b: ['追风', '多踢三脚'] }, // 只有格斗家有，40 级学
-  ult: { n: '时空斩', at: 1, cd: 0, btn: 10, say: '连斩三刀，把时空斩开，怪全冻住', up: '用完留两成气', a: ['斩王', '打大王更疼'], b: ['护体', '放完得到一层盾'] },
+  ult: { n: '时空斩', at: 55, cd: 0, btn: 10, say: '连斩三刀，把时空斩开，怪全冻住', up: '用完留两成气', a: ['斩王', '打大王更疼'], b: ['护体', '放完得到一层盾'] },
 }; export const SK_KEYS = Object.keys(SKILLS); export const SK_MAX = 10; export const SLOTS = 7; export const skK = (lv) => 1 + 0.11 * (max(1, lv) - 1); // 一级多打一成一
 // 几级学哪招，三个职业各排各的：这里只写和上面 at 不一样的，没写的照上面。比如 fist: { s0: 20 }；这个职业没有的招写 NEVER。换职业时由 cls.js 的 useCls 换上
 export const NEVER = Infinity; export const LEARN = { sword: {}, fist: { cradle: 20, flash: 40, s7: 50 }, gun: { sn: 35, nk: 45 }, mage: {} };
 // 学习等级往后挪过的招，以前是几级学：老记录里早就升过的点先收着退回来，到了新等级原样接上（meta.js 的 sk.wait）
 export const WAS = { fist: { s7: 20 } };
-export const ownSkills = (L) => SK_KEYS.filter((k) => SKILLS[k].at <= L); // 到了等级就自动会 1 级，不花技能点；往上每级 1 点
+export const ownSkills = (L) => SK_KEYS.filter((k) => SKILLS[k].at <= L); /* 大招到 55 级还要觉醒（awaken.js）才真的会 */ // 到了等级就自动会 1 级，不花技能点；往上每级 1 点
 // 八个被动，最高 5 级，每级 1 点
 export const PASSIVE = {
   p1: { n: '剑意', at: 2, sk: 4, per: 2, say: (v) => `暴击 +${v}%` }, p2: { n: '追空', at: 6, sk: 5, per: 6, say: (v) => `打空中的怪，伤害 +${v}%` }, p3: { n: '铁骨', at: 9, sk: 7, per: 3, say: (v) => `挨打少掉 ${v}% 的血` }, p4: { n: '连斩', at: 13, sk: 6, per: 4, say: (v) => `连击 20 下以上，伤害 +${v}%` },
