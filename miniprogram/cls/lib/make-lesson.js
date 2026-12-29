@@ -25,12 +25,12 @@ export function lessonPages(U) {
     page({ title: '出一节课', back: U.home, get: grab, body: `${inp('mk-tt', w.title, R.LIM.title, '比如：怎么看半点', '这节课叫什么')}<div class="mk-chips" data-long>${Object.entries(R.SUBJ).map(([k, n]) => `<button class="${k === w.subj ? 'on' : ''}" data-k="subj" data-v="${k}">${n}</button>`).join('')}</div>
       <h3 class="mk-h">先讲一讲</h3>${w.cards.map((c, i) => line(c.t || '一张图', c.pic ? '有图' : '讲解', 'card', i)).join('')}${w.cards.length < R.LIM.cards ? '<button class="mk-add" data-k="add-card">加一段讲解</button>' : ''}
       <h3 class="mk-h">再考一考</h3>${w.qs.map((x, i) => { const r = R.checkQ(x); return line(x.q || '还没写题目', r.bad ? r.bad.replace('这道题', '') : TYPE[x.type], 'q', i, r.bad); }).join('')}${w.qs.length < R.LIM.qs ? `<button class="mk-add" data-k="add-q">加一道题</button>` : ''}
-      ${inp('mk-end', w.end, R.LIM.end, '比如：你学会了，真棒', '上完课，你想对 TA 说')}<button class="ak-link" data-k="ai">请 AI 出个主意</button>`, foot: two(btn('试上一遍', 'try', 'ghost'), btn('做好了', 'save')),
+      ${inp('mk-end', w.end, R.LIM.end, '比如：你学会了，真棒', '上完课，你想对 TA 说')}${U.sub('spark', '请 AI 出个主意', 'ai', 'mk-ai')}`, foot: two(btn('试上一遍', 'try', 'ghost'), btn('做好了', 'save')),
     on: { subj: (v) => { w.subj = v; qa('.mk-chips button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }, card: (i) => { grab(); cardEdit(Number(i)); }, q: (i) => { grab(); qEdit(Number(i)); }, 'add-card': () => { grab(); w.cards.push({ t: '' }); cardEdit(w.cards.length - 1); }, 'add-q': () => { grab(); w.qs.push({ type: 'num', q: '', a: '', hint: '', why: '' }); qEdit(w.qs.length - 1); }, ai: () => { grab(); U.ai(); }, save: U.save,
       try: () => { grab(); U.keep(); const r = R.check('lesson', w); if (r.bad) { tip(r.bad[0]); return; } U.learn(null, r.w); } } });
   }
   const picBtn = (p) => `<div class="mk-pic">${p ? pic(p) : ''}<button class="mk-add" data-k="pic">${p ? '换一张图' : '配一张图'}</button></div>`;
-  const tail = (l, i, name) => `<div class="mk-lks">${i ? '<button class="ak-link" data-k="up">往前挪</button>' : ''}<button class="ak-link" data-k="del">删掉这${name}</button></div>`; const acts = (l, i, grab) => ({ up: () => { grab(); [l[i - 1], l[i]] = [l[i], l[i - 1]]; overview(); }, del: () => { l.splice(i, 1); overview(); } });
+  const tail = (l, i, name) => `<div class="mk-acts">${i ? U.sub('up', '往前挪', 'up') : ''}${U.sub('trash', `删掉这${name}`, 'del', 'mk-del')}</div>`; const acts = (l, i, grab) => ({ up: () => { grab(); [l[i - 1], l[i]] = [l[i], l[i - 1]]; overview(); }, del: () => { l.splice(i, 1); overview(); } });
   function cardEdit(i) {
     const l = D().cards; const c = l[i]; const grab = () => { c.t = R.str(q('.mk-ct').value, R.LIM.t); }; const leave = () => { if (!c.t && !c.pic) l.splice(l.indexOf(c), 1); overview(); };
     page({ title: `讲解第 ${i + 1} 段`, back: leave, get: grab, body: `${area('mk-ct', c.t, R.LIM.t, '比如：分针指着 6，就是半点', `一段只讲一件事，最多 ${R.LIM.t} 个字`, 4)}${picBtn(c.pic)}${tail(l, i, '段')}`, foot: btn('好了', 'ok'), on: { ...acts(l, i, grab), pic: () => { grab(); picEdit(c, () => cardEdit(i)); }, ok: () => { grab(); leave(); } } });
@@ -56,7 +56,7 @@ export function lessonPages(U) {
     const read = () => { if (!p) return; const n = qa('.mk-n'); if (n.length) p.n = n.map((e) => (e.value.trim() === '' ? NaN : Number(e.value))); const t = qa('.mk-t'); if (t.length) p.t = t.map((e) => R.str(e.value, 6)); };
     const see = () => { const g = good(); q('.mk-see').innerHTML = g ? pic(g) : g === false ? '<p class="mk-none">这几个数画不出来，改一改</p>' : ''; }; draw();
   }
-  const info = (w) => `<div class="mk-les">${w.cards[0] ? `<p class="mk-txt">${esc(w.cards[0].t)}</p>${pic(w.cards[0].pic)}` : `<p class="mk-txt">${esc(w.qs[0].q)}</p>`}<small>${R.SUBJ[w.subj]}，${w.cards.length ? `讲 ${w.cards.length} 段，` : ''}${w.qs.length} 道题</small></div>`;
+  const info = (w) => ({ rows: [], bg: '<img class="pd-bg" data-fill="cover" src="/sprites/cls/room.webp" alt="" draggable="false">', art: `<div class="mk-les">${w.cards[0] ? `<p class="mk-txt">${esc(w.cards[0].t)}</p>${pic(w.cards[0].pic)}` : `<p class="mk-txt">${esc(w.qs[0].q)}</p>`}<small>${R.SUBJ[w.subj]}，${w.cards.length ? `讲 ${w.cards.length} 段，` : ''}${w.qs.length} 道题</small></div>` });
   return { overview, info };
 }
 

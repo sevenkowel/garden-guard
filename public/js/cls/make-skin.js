@@ -10,12 +10,11 @@ import { stage, clamp } from './shell.js';
 const KINDS = [['帽子', ['straw', 'crown', 'pirate', 'santa', 'flowers', 'cone', 'tophat', 'helmet', 'frost', 'flame', 'patch', 'band']], ['身上', ['shades', 'phones', 'cape', 'cloak', 'pack', 'acorn', 'clover']], ['手里', ['sword', 'blade', 'bow', 'hammer', 'staff', 'can', 'shovel']], ['别的', ['boots', 'shoes', 'star', 'sun']]];
 const T = 12; const Z = 366; const HI = 390; // 画布里植物那块方图放哪儿、多大
 export const skinPic = (w, s) => plantSvg(w.plant, s, false, { made: w });
-export const skinHtml = (w, cls = '', attrs = '', extra = '') => { const inner = `<span class="mk-sk">${skinPic(w, 92)}<b>${esc(w.name)}</b></span>${extra}`; return attrs ? `<button class="mk-c ${cls}" ${attrs}>${inner}</button>` : `<div class="mk-c ${cls}">${inner}</div>`; };
 const name = (u) => u.slice(9, -5); // '/sprites/skins/x.webp' → 'skins/x'
 
 export function skinPages(U) {
   const { q, qa, page, btn, hd, tip } = U; const D = () => U.draft.w; const N = 4; let sel = -1; let cat = 0; const back = [];
-  const info = (w) => `<div class="mk-big">${skinPic(w, 190)}</div><p class="mk-num mk-mid">给${esc(PLANTS[w.plant]?.name || '一株植物')}穿的${w.parts.length ? `，戴了${w.parts.map((p) => PARTS[p.p][0]).join('、')}` : ''}</p>`;
+  const info = (w) => ({ bg: '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg.webp" alt="" draggable="false">', art: `<div class="pd-spot"><img class="pd-plat" src="/sprites/ui/ob_stage.webp" alt="" draggable="false"><div class="pd-pl">${skinPic(w, 240)}</div></div>`, rows: [[plantSvg(w.plant, 40, false, null), `给${esc(PLANTS[w.plant]?.name || '一株植物')}穿的`, w.parts.length ? `戴了${w.parts.map((p) => PARTS[p.p][0]).join('、')}` : '']] });
 
   function step(i) {
     const w = D(); const go = (n) => { U.keep(); step(n); }; const base = { title: '做皮肤', top: (i + 1) / N, rt: `${i + 1} / ${N}`, back: i ? () => go(i - 1) : U.home }; const next = { next: () => { sfx.tap(); go(i + 1); } }; const nb = btn('下一步', 'next');
@@ -28,7 +27,7 @@ export function skinPages(U) {
         <h3 class="mk-h">身后的特效</h3><div class="mk-ts g">${[['', '没有'], ...Object.entries(GLOWS).map(([k, v]) => [k, v[0], v[1]])].map(([k, n, u]) => `<button class="${k === w.glow ? 'on' : ''}" data-k="glow" data-v="${k}">${u ? `<img src="${u}" width="40" height="40" alt="" draggable="false">` : ''}<small>${n}</small></button>`).join('')}</div>`, foot: nb, on: { ...next, tint: (v) => pick('tint', v), glow: (v) => pick('glow', v) } }); see(); return;
     }
     if (i === 2) { dress(base, nb, next); return; }
-    page({ ...base, get: () => { w.name = R.str(q('.mk-name').value, R.SKIN_NAME); }, body: `${hd('最后一步', '给这件皮肤起个名字')}<input class="mk-in mk-name" maxlength="${R.SKIN_NAME}" placeholder="最多 ${R.SKIN_NAME} 个字" value="${esc(w.name)}" aria-label="名字"><div class="mk-big">${skinPic(w, 200)}</div><button class="ak-link" data-k="ai">请 AI 出个主意</button>`, foot: btn('做好了', 'save'), on: { save: U.save, ai: () => { w.name = R.str(q('.mk-name').value, R.SKIN_NAME); U.ai(); } } });
+    page({ ...base, get: () => { w.name = R.str(q('.mk-name').value, R.SKIN_NAME); }, body: `${hd('最后一步', '给这件皮肤起个名字')}<input class="mk-in mk-name" maxlength="${R.SKIN_NAME}" placeholder="最多 ${R.SKIN_NAME} 个字" value="${esc(w.name)}" aria-label="名字"><div class="mk-big">${skinPic(w, 200)}</div>${U.sub('spark', '请 AI 出个主意', 'ai', 'mk-ai')}`, foot: btn('做好了', 'save'), on: { save: U.save, ai: () => { w.name = R.str(q('.mk-name').value, R.SKIN_NAME); U.ai(); } } });
   }
 
   // 戴配件：画布上拖着放，底下的按钮改大小、转、翻面、放到身后

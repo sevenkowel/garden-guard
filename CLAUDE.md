@@ -404,6 +404,8 @@
   · 只有对战算游戏时间，所以页面的类名故意不带 `nq`（带了会被当成答题，不计时）。
   · 第 2 次（12-29）：**皮肤** `cls/make-skin.js`，配件、特效、颜色和怎么叠都在主包 `made.js`（纯数据），`art.js` 照着画：页面、画布同一份位置，换颜色在画布上是一像素一像素算的（`tintImg`，小程序画布没有 `filter`）。编号 `mk` 开头的皮肤就是自己做的，`S.wornSkin` / `equipSkin` 都认，没有本事、不加数字；卡牌的 `look` 是抄一份进去，皮肤改了卡不变。
   · **关卡** `cls/mk-level.js`（只算数：格子 `LG`、底图 `START`、画一格 `paint`、查 `level`、变成游戏的地图 `build`）+ `cls/make-level.js`（画图页）。四个小游戏的 `make(K, lv, opt)` 收 `opt.map()`，每局给一份新的；大王、怪的快慢借 `lvOf` 那一关的。**自己过一次关（`clear` 记录）才能请爸妈看**。加一样格子：`LG` + `build` + 图 `python3 scripts/make-tiles.py`；再接一个游戏还要让它的 `make` 收 `opt.map`。
+  · 看一件作品那一页（12-29 重排，用户嫌「布局太粗糙」）：上面舞台、中间纸卡、底下按钮，借植物详情页的 `.pd-*`，四种作品共用 `make.js` 的 `show`；每种只交出 `{ bg, art, rows }`（`SP.info` 这几个）。页面中间的次要按钮一律用 `U.sub(图标, 字, 键)`，别再写一行灰字。列表里卡牌蓝框、皮肤木框，同一个 `faceCard`。
+  · **写在 `<button>` 上的类别用 `display: block`，要 `display: flex` 加居中**：小程序里按钮其实是普通的块，写 block 字会贴在上边；浏览器自己会居中，电脑上看不出来。
   · 加一种作品：`mk-rule.js` 的 `check` / `prompt` + 页面 + 家长中心的全文，三处一起。加绝招：`MOVES` + `mk-duel.js` + 画面，再跑 `node scripts/sim-duel.mjs 1500`（看有没有哪样强得没道理）。
   · 自测 `test-make.mjs`、`sim-duel.mjs`（约 4 秒，都在 `check.sh` 里）、`node scripts/mini-test/bg-make.mjs`（约 10 秒，做卡、对战、出课、家长同意、换成兄弟全走一遍）、`bg-make2.mjs`（约 10 秒，做皮肤穿上、四个游戏各画一关真的闯过去、兄弟来玩）；截图 `check-ui.mjs --shots makehome makecard1 makeduel makeedit makeai pcmakes mkskin3 mkdraw_box mkset_tank mkplay_mush`；海报 `python3 scripts/make-hall.py`。
 - 2026-12-29 创作密钥和命令行（`make-cli.js`，第 5 步第 2 次后一半）：家长在电脑上让 AI 陪孩子做作品，直接传进来。
