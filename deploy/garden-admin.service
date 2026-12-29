@@ -1,0 +1,30 @@
+# 小园丁管理后台 · systemd 服务（deploy/admin.sh setup 装的）。和游戏分开：用另一个用户，读不到孩子的存档，只能走游戏服务器的本机通道要数字
+[Unit]
+Description=Garden Guard admin
+After=network.target
+
+[Service]
+Type=simple
+User=gardenadmin
+Group=gardenadmin
+Environment=HOST=127.0.0.1 PORT=8790 ADMIN_DATA=/var/lib/garden-admin GAME_SOCK=/run/garden-guard/admin.sock WIKI_DIR=/opt/garden-wiki ADMIN_URL=https://admin.mylearing.site
+WorkingDirectory=/opt/garden-admin
+ExecStart=/usr/local/bin/node /opt/garden-admin/server.js
+Restart=always
+RestartSec=3
+StateDirectory=garden-admin
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

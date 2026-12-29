@@ -1,0 +1,128 @@
+// 小园丁管理后台（2026-12-29）。单独一个程序、单独一个网址，坏了不影响孩子玩。零依赖：node admin/server.js
+//   node admin/server.js --bind    打印一个 10 分钟有效的绑定链接（第一次用、手机丢了、忘了密码）。平时用 ./deploy/admin.sh bind
+// 环境变量：PORT（默认 8790）、HOST（默认 127.0.0.1）、ADMIN_DATA（密码、操作记录放哪）、GAME_SOCK（游戏服务器的本机通道，见 admin-data.js）、
+//   WIKI_DIR（Wiki 放哪，见 deploy/wiki.sh）、ADMIN_URL（后台的网址，打印绑定链接用）
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const makeAuth = require('./auth.js');
+const qr = require('./qr.js');
+
+const PORT = Number(process.env.PORT) || 8790; const HOST = process.env.HOST || '127.0.0.1';
+const DATA = path.resolve(process.env.ADMIN_DATA || path.join(__dirname, '..', 'data', 'admin'));
+const URL0 = (process.env.ADMIN_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
+const GAME = process.env.GAME_SOCK || ''; const WIKI = process.env.WIKI_DIR ? path.resolve(process.env.WIKI_DIR) : '';
+const PUB = path.join(__dirname, 'public'); const LOG = path.join(DATA, 'audit.jsonl');
+const auth = makeAuth(DATA);
+
+if (process.argv.includes('--bind')) {
+  console.log(`${URL0}/#bind=${auth.makeBind()}`); // 放在 # 后面：不会被发到服务器，也不会留在访问记录里
+  process.exit(0);
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+const CSP = "default-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+// Wiki 是自己生成的网页，脚本、样式有写在页面里的；只许后台自己把它嵌进来
+const WIKI_CSP = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
+const SAFE = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
+
+const https = (req) => req.headers['x-forwarded-proto'] === 'https';
+const cookieName = (req) => (https(req) ? '__Host-gg_admin' : 'gg_admin');
+const setCookie = (req, v, age) => `${cookieName(req)}=${v}; Path=/; Max-Age=${Math.floor(age / 1000)}; HttpOnly; SameSite=Lax${https(req) ? '; Secure' : ''}`;
+const tokenOf = (req) => { const n = `${cookieName(req)}=`; return (String(req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(n)) || '').slice(n.length); };
+// 前面只有 Caddy：它把真实地址写在最后一个；前面几个是对方自己能乱写的
+const ipOf = (req) => String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || '';
+const json = (res, status, body, extra = {}) => { res.writeHead(status, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store', ...SAFE, ...extra }); res.end(JSON.stringify(body)); };
+function body(req) {
+  return new Promise((ok, no) => { let s = ''; req.setEncoding('utf8'); req.on('data', (c) => { s += c; if (s.length > 8192) { no(new Error('太大')); req.destroy(); } }); req.on('end', () => { try { const o = JSON.parse(s || '{}'); ok(o && typeof o === 'object' ? o : {}); } catch (e) { no(e); } }); req.on('error', no); });
+}
+
+// 操作记录：一行一条，只往后加
+function audit(req, act, note = '') { try { fs.appendFileSync(LOG, `${JSON.stringify({ ts: Date.now(), act, ...(note ? { note } : {}), ip: ipOf(req) })}\n`, { mode: 0o600 }); } catch (e) { console.warn('⚠️ 操作记录没写上：', e.message); } }
+function auditList(n = 200) {
+  let s = ''; try { const size = fs.statSync(LOG).size; const len = Math.min(size, 256 * 1024); const b = Buffer.alloc(len); const f = fs.openSync(LOG, 'r'); try { fs.readSync(f, b, 0, len, size - len); } finally { fs.closeSync(f); } s = b.toString('utf8'); } catch { /* 还没有 */ }
+  return s.split('\n').map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).slice(-n).reverse();
+}
+
+function game(url) {
+  return new Promise((ok) => {
+    if (!GAME) return ok(null);
+    const r = http.request({ socketPath: GAME, path: url, timeout: 5000 }, (m) => { const c = []; m.on('data', (x) => c.push(x)); m.on('end', () => { try { ok(m.statusCode === 200 ? JSON.parse(Buffer.concat(c)) : null); } catch { ok(null); } }); m.on('error', () => ok(null)); });
+    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null)); r.end();
+  });
+}
+
+function file(req, res, root, rel, extra) {
+  let f; try { f = path.normalize(path.join(root, decodeURIComponent(rel))); } catch { return json(res, 400, { ok: false }); }
+  if (f.includes('\0') || (f !== root && !f.startsWith(root + path.sep)) || /(^|\/)\./.test(path.relative(root, f))) return json(res, 404, { ok: false });
+  if (f === root || rel.endsWith('/')) f = path.join(f, 'index.html');
+  fs.stat(f, (err, st) => {
+    if (err || !st.isFile()) return json(res, 404, { ok: false });
+    const etag = `W/"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const head = { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', ETag: etag, 'Accept-Ranges': 'bytes', ...SAFE, ...extra };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
+    // 声音在苹果设备上要能一段一段拿（Range），不然放不出来
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''); let a = 0; let b = st.size - 1; let status = 200;
+    if (m && (m[1] || m[2])) {
+      if (m[1]) { a = Number(m[1]); if (m[2]) b = Math.min(b, Number(m[2])); } else a = Math.max(0, st.size - Number(m[2]));
+      if (a > b) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}`, ...SAFE }); return res.end(); }
+      status = 206; head['Content-Range'] = `bytes ${a}-${b}/${st.size}`;
+    }
+    head['Content-Length'] = Math.max(0, b - a + 1); res.writeHead(status, head);
+    if (req.method === 'HEAD' || !st.size) return res.end();
+    fs.createReadStream(f, { start: a, end: b }).on('error', () => res.destroy()).pipe(res);
+  });
+}
+
+async function handle(req, res) {
+  const url = new URL(req.url, 'http://x'); const p = url.pathname; const ua = req.headers['user-agent'];
+  const me = auth.session(tokenOf(req)); const ip = ipOf(req);
+
+  if (p.startsWith('/api/')) {
+    let b = {};
+    if (req.method === 'POST') {
+      // 别的网站的页面不能替你点：要带自己的标记，来源也要是自己
+      const from = req.headers.origin; let host = ''; try { host = from ? new URL(from).host : req.headers.host; } catch { /* 当成不是自己 */ }
+      if (req.headers['x-admin'] !== '1' || host !== req.headers.host) return json(res, 403, { ok: false });
+      try { b = await body(req); } catch { return json(res, 400, { ok: false, error: '请求不对' }); }
+    }
+    const on = (m, u) => req.method === m && p === u;
+    if (on('GET', '/api/me')) return json(res, 200, { ok: true, in: !!me, ready: auth.ready() });
+    if (on('POST', '/api/bind/start')) { const r = auth.bindStart(b.token, ip); return json(res, r.status, r.status === 200 ? { ok: true, secret: r.secret, qr: qr.toSvg(r.uri) } : { ok: false }); }
+    if (on('POST', '/api/bind/finish')) {
+      const r = await auth.bindFinish(b, ua, ip); if (r.status !== 200) return json(res, r.status, { ok: false, error: r.error });
+      audit(req, '绑定了管理员', '以前登录着的设备都退出了'); return json(res, 200, { ok: true, codes: r.codes }, { 'Set-Cookie': setCookie(req, r.token, r.age) });
+    }
+    if (on('POST', '/api/login')) {
+      const r = await auth.login(b, ua, ip);
+      if (r.status !== 200) { if (r.status === 401 || r.lockedNow) audit(req, '登录没成', r.lockedNow ? '连错 5 次，这个地址锁 15 分钟' : ''); return json(res, r.status, { ok: false }); }
+      audit(req, '登录', r.backup ? `用了一个备用码，还剩 ${r.left} 个` : ''); return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, r.token, r.age) });
+    }
+    if (!me) return json(res, 401, { ok: false });
+    if (on('POST', '/api/logout')) { auth.logout(me.id); audit(req, '退出'); return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, '', 0) }); }
+    if (on('POST', '/api/logout-all')) { auth.logoutAll(); audit(req, '全部设备退出'); return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, '', 0) }); }
+    if (on('GET', '/api/overview')) { const d = await game('/overview'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
+    if (on('POST', '/api/look')) { audit(req, '看了家庭数据', String(b.name || '').slice(0, 20)); return json(res, 200, { ok: true }); }
+    if (on('GET', '/api/audit')) return json(res, 200, { ok: true, list: auditList() });
+    if (on('GET', '/api/account')) return json(res, 200, { ok: true, devices: auth.devices(me.id), codes: auth.codesLeft() });
+    return json(res, 404, { ok: false });
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { ok: false });
+
+  if (p === '/wiki') { res.writeHead(302, { Location: '/wiki/', ...SAFE }); return res.end(); }
+  if (p.startsWith('/wiki/')) {
+    if (!me) { // 没登录：打开网页的送去登录页，要图、要文件的什么都不给
+      if (/text\/html/.test(req.headers.accept || '')) { res.writeHead(302, { Location: '/#wiki', 'Cache-Control': 'no-store', ...SAFE }); return res.end(); }
+      return json(res, 401, { ok: false });
+    }
+    if (!WIKI) return json(res, 404, { ok: false });
+    const media = /\.(webp|jpe?g|png|gif|mp3|m4a|woff2|svg)$/.test(p);
+    return file(req, res, WIKI, p.slice(6), { 'Content-Security-Policy': WIKI_CSP, 'Cache-Control': media ? 'private, max-age=86400' : 'private, no-cache' });
+  }
+  // 登录页、样式、图标：没有任何数据，谁都能打开
+  return file(req, res, PUB, p, { 'Content-Security-Policy': CSP, 'X-Frame-Options': 'DENY', 'Cache-Control': 'no-cache' });
+}
+
+http.createServer((req, res) => {
+  handle(req, res).catch((e) => { if (!e.busy) console.error('请求出错：', e); if (!res.headersSent) json(res, e.busy ? 503 : 500, { ok: false }); else res.destroy(); });
+}).listen(PORT, HOST, () => console.log(`小园丁后台已启动：${URL0}${auth.ready() ? '' : '（还没绑定管理员：node admin/server.js --bind）'}`));

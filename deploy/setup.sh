@@ -85,7 +85,7 @@ if [[ "$DOMAIN" == "none" ]]; then
   # 还没有域名：Caddy 先不对外提供任何网站，程序只监听本机
   echo "# 域名备案通过后运行：sudo bash setup.sh 你的域名" > /etc/caddy/Caddyfile
 else
-  mkdir -p "/etc/caddy/paths/${DOMAIN}"
+  mkdir -p "/etc/caddy/paths/${DOMAIN}" /etc/caddy/sites
   sed "s/__DOMAIN__/${DOMAIN}/g" "$HERE/Caddyfile.template" > /etc/caddy/Caddyfile
   # 带 www 的地址自动跳到不带 www 的（DNS 里要有 www 的解析记录）
   if [[ "$DOMAIN" != www.* ]]; then
