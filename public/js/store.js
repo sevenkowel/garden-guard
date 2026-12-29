@@ -17,7 +17,7 @@ import { makes as makesOf, MK_MAX as MK_TOP } from './make-log.mjs';
 import { mapKeyFor, mapOf, DUAL, BATTLE_MAPS } from './maps.js';
 import { rollItem, ENHANCE, SALVAGE, BAG_MAX, TOKEN, tokenOk, leadOf, LEAD_MAX, itemScore, SETS } from './gear.js';
 import { heroLevel } from './dgcore.js';
-import { canWear, SKIN_OWNER, plantSkins } from './art.js';
+import { canWear, SKIN_OWNER, plantSkins, isMade, setMadeOf } from './art.js';
 import { CH, gameSun, WEEK_TIERS, rankGain, rankOf } from './chessrank.js';
 import { habitName } from './foes.js';
 import { MOBS, MOB_BOSSES, chessThemeIdx, towerThemeIdx } from './monsters.js';
@@ -750,7 +750,12 @@ export async function askApi(name, { kid = currentKid(), grade = 4, id = '', met
   if (!res.ok || !res.body.ok) { const e = new Error(res.body.error || (res.status === 404 ? '拍题还没准备好，过两天再来' : '网络不通，再试一次')); e.status = res.status; throw e; } return res.body;
 }
 export const MK_MAX = MK_TOP;
-export const makes = () => makesOf(state.events); // 我的创作：作品现在什么样（make-log.mjs）
+let mkMemo = { ev: null, n: -1, v: null };
+export const makes = () => { const ev = state.events; if (mkMemo.ev !== ev || mkMemo.n !== ev.length) mkMemo = { ev, n: ev.length, v: makesOf(ev) }; return mkMemo.v; }; // 我的创作：作品现在什么样（make-log.mjs）；画皮肤时一帧要问好多次，记录没变就用上次算的
+// 自己做的皮肤：自己的用最新一版，家里人的用爸妈同意过的那一版；没有就 null（穿着的植物照原样画）
+export function madeSkin(id, kid = currentKid()) { const x = makes().get(id); const w = x?.k === 'skin' ? makes().see(id, kid) : null; return w && PLANTS[w.plant] ? { key: id, name: w.name, made: w, plant: w.plant, by: x.kid, v: x.v } : null; }
+export const madeSkins = (plant, kid = currentKid()) => makes().list.filter((x) => x.k === 'skin').map((x) => madeSkin(x.id, kid)).filter((x) => x && (!plant || x.plant === plant));
+setMadeOf((id) => madeSkin(id));
 // 问完一道：不给阳光（不然会为了阳光乱拍）；卡住过的，把一道同类题放进错题本
 export function recordAsk({ raw, a, point, unit = '', n, stuck = [], mine = null, won = null, wrong = [] }) {
   if (wrong.length) recordGameQuiz({ src: 'ask', wrong });
@@ -1119,6 +1124,7 @@ export function skinCount(d = derive()) {
   const l = [...skinList(), ...wardrobe.values()]; return [l.filter((sk) => d.skinsOwned.has(sk.key)).length, l.length];
 }
 export function findSkin(key) {
+  if (isMade(key)) return madeSkin(key);
   return wardrobe.get(key) || allSkins().find((x) => x.key === key);
 }
 
@@ -1212,7 +1218,7 @@ export function equipSkin(plant, skin) {
   const cur = { ...(profile()?.skins || {}) };
   if (skin) {
     if (wardrobe.has(skin) && (!derive().skinsOwned.has(skin) || skinOwnerLocked(skin))) fail('先解锁植物和皮肤');
-    if (!canWear(findSkin(skin), plant)) fail(`${PLANTS[plant]?.name || '这株植物'}穿不了这件`);
+    if (isMade(skin) ? madeSkin(skin)?.plant !== plant : !canWear(findSkin(skin), plant)) fail(`${PLANTS[plant]?.name || '这株植物'}穿不了这件`);
     for (const k of Object.keys(cur)) if (cur[k] === skin) delete cur[k];
     cur[plant] = skin;
   } else delete cur[plant];
@@ -1256,6 +1262,7 @@ export function skinPerk(plant, kid = currentKid()) {
 // 某个皮肤穿上后的战斗效果（不管现在穿没穿）：皮肤页预览、确认穿戴时用
 export function perkOfSkin(sk) {
   if (!sk) return { skin: null, crit: 0, raid: 0, skill: null };
+  if (sk.made) return { skin: sk, crit: 0, raid: 0, skill: null, skillDef: null }; // 自己做的：只换样子
   if (sk.theme) return { skin: sk, crit: 0, raid: 0, skill: null, skillDef: null, theme: sk.theme, themeDef: sk.themeDef || SKIN_THEMES[sk.theme] || null }; // 12-26 新皮肤：不加数字，只有主题的本事
   const r = SKIN_RARITY_PERK[sk.rarity] || SKIN_RARITY_PERK.普通;
   const skill = SKIN_SKILLS[sk.series] ? sk.series : null;
@@ -1263,7 +1270,7 @@ export function perkOfSkin(sk) {
 }
 // 这株穿着的皮肤（加成看这个）
 export function wornSkin(plant, kid = currentKid()) {
-  const k = profile(kid)?.skins?.[plant];
+  const k = profile(kid)?.skins?.[plant]; if (isMade(k)) return madeSkin(k, kid)?.plant === plant ? k : null;
   return k && derive(kid).skinsOwned.has(k) && findSkin(k) ? k : null; // 已经没有的皮肤（12-27 下架的 68 件、家长删掉的）：记录还在，读到就当没穿
 }
 // 这株现在露出来的皮肤（画图看这个）：觉醒了又穿着皮肤的，孩子自己选露哪一个，没选过就露皮肤；加成两样都算

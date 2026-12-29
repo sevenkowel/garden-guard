@@ -386,8 +386,10 @@
   · 状态全从 `mk` 事件推（`public/js/make-log.mjs`，服务器后台也用它）：别人只看得到同意过的那一版，改了要再看一次。规则 `cls/mk-rule.js`（只算数：点数 `POWER`、绝招 `MOVES`、课的长度 `LIM`、给 AI 的话 `prompt`、粘回来的查 `check`），页面 `cls/make.js`（首页、做卡、选队、请 AI）、`make-lesson.js`（出课、上课），对战 `mk-duel.js`（规则）+ `mk-view.js`（画面，外壳是小游戏的 `kit.js`，由 `app.js` 引了传进去），家长那边 `learn/pc-make.js`。答题的几种框和拍题共用 `cls/ans.js`。
   · 作品里的字都是孩子或 AI 写的：显示一律先转义；给 AI 的话里不带孩子名字；后台只给数，**不给作品名字和内容**。
   · 只有对战算游戏时间，所以页面的类名故意不带 `nq`（带了会被当成答题，不计时）。
+  · 第 2 次（12-29）：**皮肤** `cls/make-skin.js`，配件、特效、颜色和怎么叠都在主包 `made.js`（纯数据），`art.js` 照着画：页面、画布同一份位置，换颜色在画布上是一像素一像素算的（`tintImg`，小程序画布没有 `filter`）。编号 `mk` 开头的皮肤就是自己做的，`S.wornSkin` / `equipSkin` 都认，没有本事、不加数字；卡牌的 `look` 是抄一份进去，皮肤改了卡不变。
+  · **关卡** `cls/mk-level.js`（只算数：格子 `LG`、底图 `START`、画一格 `paint`、查 `level`、变成游戏的地图 `build`）+ `cls/make-level.js`（画图页）。四个小游戏的 `make(K, lv, opt)` 收 `opt.map()`，每局给一份新的；大王、怪的快慢借 `lvOf` 那一关的。**自己过一次关（`clear` 记录）才能请爸妈看**。加一样格子：`LG` + `build` + 图 `python3 scripts/make-tiles.py`；再接一个游戏还要让它的 `make` 收 `opt.map`。
   · 加一种作品：`mk-rule.js` 的 `check` / `prompt` + 页面 + 家长中心的全文，三处一起。加绝招：`MOVES` + `mk-duel.js` + 画面，再跑 `node scripts/sim-duel.mjs 1500`（看有没有哪样强得没道理）。
-  · 自测 `test-make.mjs`、`sim-duel.mjs`（约 4 秒，都在 `check.sh` 里）、`node scripts/mini-test/bg-make.mjs`（约 10 秒，做卡、对战、出课、家长同意、换成兄弟全走一遍）；截图 `check-ui.mjs --shots makehome makecard1 makeduel makeedit makeai pcmakes`；海报 `python3 scripts/make-hall.py`。
+  · 自测 `test-make.mjs`、`sim-duel.mjs`（约 4 秒，都在 `check.sh` 里）、`node scripts/mini-test/bg-make.mjs`（约 10 秒，做卡、对战、出课、家长同意、换成兄弟全走一遍）、`bg-make2.mjs`（约 10 秒，做皮肤穿上、四个游戏各画一关真的闯过去、兄弟来玩）；截图 `check-ui.mjs --shots makehome makecard1 makeduel makeedit makeai pcmakes mkskin3 mkdraw_box mkset_tank mkplay_mush`；海报 `python3 scripts/make-hall.py`。
 - 2026-12-29 管理后台（方案和后面几步 `docs/design/2026-12-29-管理后台、拍题讲解和我的创作方案.md`）：`admin/` 是单独一个程序、单独一个网址 `https://admin.mylearing.site`，坏了不影响游戏。零依赖：`server.js` 接口和 Wiki、`auth.js` 登录、`qr.js` 二维码、`public/` 页面。
   · 数字从游戏服务器的本机通道要（`admin-data.js`，unix socket，环境变量 `ADMIN_SOCK`）。**孩子写的字（悄悄话、坦白、心愿、备注、错题原文）在这里就不往外给**，加新数字也只给次数、时长、对错。后台别直接读写 `state.json`。
   · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。
