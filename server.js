@@ -36,6 +36,8 @@ const MAX_IMAGE = 2 * 1024 * 1024;
 const KEEP_BACKUPS = 30;
 const HUB = require('./ai-hub.js')({ dataDir: DATA_DIR, root: ROOT }); // 所有 AI 请求走这里：选模型、记用量、看预算
 const PAPER = require('./paper-ai.js')({ hub: HUB, dataDir: DATA_DIR, root: ROOT, dayFile: path.join(DATA_DIR, 'paper-day.json') });
+// 拍题讲解：开没开、每天几道是家长定的（settings.askOn / askMax，单独给某个孩子调的写成 askOn@孩子）
+const ASK = require('./ask-ai.js')({ hub: HUB, dataDir: DATA_DIR, rule: (kid) => { const s = getState().settings || {}; const v = (k) => s[`${k}@${kid}`] ?? s[k]; return { on: v('askOn') !== false, max: v('askMax') ?? 10 }; } });
 const USE = require('./use-store.js')(DATA_DIR); // 使用统计：哪一页有人用、哪里报错
 const MAX_BODY = 5 * 1024 * 1024;
 const BACKUP_EVERY = 10 * 60_000; // 当天备份最多多久重写一次
@@ -251,7 +253,7 @@ const TYPE_NAME = {
   task: '任务', exercise: '运动', reps: '运动(未通关)', zombie: '捣蛋虫', redeem: '赶走捣蛋虫', spend: '兑换',
   approve: '确认', reject: '这次不算', undo: '撤销', bonus: '奖励', card: '夸夸卡', restday: '休息日', plan: '今日计划',
   wish: '心愿', wish_price: '心愿定价', wish_decline: '心愿暂不行', boss: '每周 Boss', graduate: '任务毕业',
-  fusion: '植物融合', adventure: '冒险', upgrade: '植物升级', raid: '夜袭', battle: '每日对战', sport: '运动打卡', skin: '买皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录',
+  ask: '拍题讲解', fusion: '植物融合', adventure: '冒险', upgrade: '植物升级', raid: '夜袭', battle: '每日对战', sport: '运动打卡', skin: '买皮肤', activate: '激活卡牌', gift: '送种子', growth: '成长记录',
 };
 
 function csvCell(v) {
@@ -699,6 +701,13 @@ async function handle(req, res) {
     let out;
     try { out = await PAPER.handle(req.method, url.pathname.slice(11), { raw: (limit) => readBody(req, { raw: true, limit }), json: async () => JSON.parse(await readBody(req, { limit: 64 * 1024 })), query: url.searchParams }); } catch (err) { out = [400, { ok: false, error: err.message === '数据太大' ? '照片太大了' : '请求不对' }]; }
     if (url.pathname === '/api/paper/state') out[1].locked = !!KEY_DIGEST; // 忘了家长密码时用：能走到这里又带着密钥，就是输对了；没设密钥的家没法这样验
+    return send(res, ...out);
+  }
+
+  // 拍题讲解（ask-ai.js）：照片同样只在内存里
+  if (url.pathname.startsWith('/api/ask/')) {
+    let out; const kids = Object.keys(getState().kids || {});
+    try { out = await ASK.handle(req.method, url.pathname.slice(9), { raw: (limit) => readBody(req, { raw: true, limit }), json: async () => JSON.parse(await readBody(req, { limit: 32 * 1024 })), query: url.searchParams, kids }); } catch (err) { out = [400, { ok: false, error: err.message === '数据太大' ? '照片太大了' : '请求不对' }]; }
     return send(res, ...out);
   }
 

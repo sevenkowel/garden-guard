@@ -451,6 +451,7 @@ export const DEFAULT_SETTINGS = {
   taskSun: {}, // 家长自定义：{ taskKey: 阳光 }
   teamGoal: 0, // 兄弟合力目标：每周全家一起完成几件，任务、课堂过关一组都算一件（0 = 按孩子数，每人 TEAM_GOAL.perKid 件）
   // App 里每天玩多久（12-28）：和上面「阳光换游戏时间」分开算；只管整屏游戏（PLAYS），课堂、任务、日常运动不算
+  askOn: true, askMax: 10, // 拍题讲解：开没开、每天几道（服务器 ask-ai.js 也按这个拦）
   appCapOn: true, appCap: 40, appCapRest: 90, // 上学的日子、周末和休息日各几分钟
   gameSun: 100, // 游戏里发的阳光按百分之几给（0～200）
   rankOff: false, // 这个孩子不参加排行榜
@@ -590,7 +591,7 @@ export const GAME_PLANT = Object.fromEntries(GAME_PLANTS.map((g) => [g.key, g]))
 export const GP_SHARD = { every: 10, n: 5 }; // 拿到这个游戏的第 1 株以后，每多过 10 关送它 5 个碎片
 export const HIDDEN = new Set(HIDDEN_PLANTS.map((h) => h.key));
 // 可以给每个孩子单独设置的项（年龄不同，规则可以不同）
-export const KID_FIELDS = ['rate', 'dailyCap', 'preGateCap', 'hwEarlyHour', 'hwEarlySun', 'moneyRate', 'moneyWeekCap', 'piggyRate', 'piggyCap', 'bankOn', 'bankDay', 'bankDayCap', 'bank3', 'bank7', 'bank14', 'bankMax', 'mathClass', 'studyAt', 'penaltyCap', 'zombieCapCut', 'zombieCutMax', 'enabledTasks', 'taskSun', 'appCapOn', 'appCap', 'appCapRest', 'gameSun', 'rankOff', 'playOff', 'miniSet'];
+export const KID_FIELDS = ['rate', 'dailyCap', 'preGateCap', 'hwEarlyHour', 'hwEarlySun', 'moneyRate', 'moneyWeekCap', 'piggyRate', 'piggyCap', 'bankOn', 'bankDay', 'bankDayCap', 'bank3', 'bank7', 'bank14', 'bankMax', 'mathClass', 'studyAt', 'askOn', 'askMax', 'penaltyCap', 'zombieCapCut', 'zombieCutMax', 'enabledTasks', 'taskSun', 'appCapOn', 'appCap', 'appCapRest', 'gameSun', 'rankOff', 'playOff', 'miniSet'];
 export const MAP_FIELDS = ['taskSun', 'enabledTasks', 'playOff', 'miniSet']; // 这几项是一张表，孩子单独调的只盖住动过的那几格
 export const PLAN_BONUS = 10;
 export const PLAN_SIZE = 3;
