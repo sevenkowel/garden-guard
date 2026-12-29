@@ -45,7 +45,7 @@ const NOT_IP = /^scripts\/play-tunes\.py$/; // 里面是简谱（一串带点的
 const lineOf = (s, i) => s.slice(0, i).split('\n').length;
 
 for (const f of files) {
-  const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue; const n = fs.statSync(p).size;
+  const p = path.join(ROOT, f); if (!fs.existsSync(p) || fs.lstatSync(p).isSymbolicLink()) continue; const n = fs.statSync(p).size; // 软链接：指着的那份自己会被查到
   if (NAME.test(f)) bad.push(`${f} 不能进仓库`);
   if (n > 20e6) bad.push(`${f} 太大（${Math.round(n / 1e6)}MB）`);
   if (n >= 5e6 || !isText(f)) continue;

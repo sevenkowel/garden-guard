@@ -67,8 +67,9 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   const close = (over) => { if (shut) return; shut = true; st.stop(); stopMusic(); root.remove(); delete document.body.dataset.exercising; document.body.style.overflow = ''; onEnd?.({ ...g.got, over, cleared: !!g.cleared }); };
 
   // 要先下好的（12-27）：这一间要出来的怪、一动手就看得见的特效；同一处别的怪、Boss 等露出来以后再下
-  const both = (u) => [u, poseB(u)].filter(Boolean); const soon = () => [...g.waves.flat(), ...g.spawns.map((o) => o.e), ...g.foes].flatMap((e) => both(e.img));
-  st.fresh(mode === 'tower' ? 'tower' : 'dg', { need: [...new Set([...soon(), ...pimg, ...pimgB, ...fxAll(['fx_dust', 'fx_poof', 'fx_impact', 'fx_slash', 'fx_sun_hit', ...new Set(Object.values(SHOT).map((s) => s.i))])])].filter((u) => typeof u === 'string') });
+  const both = (u) => [u, poseB(u)].filter(Boolean); const soon = () => crowd.flatMap((e) => both(e.img));
+  const crowd = [...g.waves.flat(), ...g.spawns.map((o) => o.e), ...g.foes]; const now = [HITC[g.w.el], crowd.some((e) => e.trait === 'drum') && 'fx_aura_ring_haste', crowd.some((e) => e.trait === 'healAura') && 'fx_aura_ring_heal', crowd.some((e) => e.kind === 'elite' || e.elite) && 'fx_elite_aura'].filter(Boolean); // 暴击、光圈看运气才出来，也要先下好；ai 落地时才算，排队的怪只有 trait
+  st.fresh(mode === 'tower' ? 'tower' : 'dg', { need: [...new Set([...soon(), ...pimg, ...pimgB, ...fxAll(['fx_dust', 'fx_poof', 'fx_impact', 'fx_impact_crit', 'fx_slash', 'fx_slash_crit', 'fx_ko', 'fx_warn_ring', 'fx_sun_hit', ...now, ...new Set(Object.values(SHOT).map((s) => s.i))])])].filter((u) => typeof u === 'string') });
   st.later([...(g.theme.mobs || []), g.theme.boss].filter(Boolean).flatMap((m) => both(m[1])));
 
   // ---------- 规则那边发生了什么 → 特效和声音 ----------

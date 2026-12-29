@@ -1,5 +1,5 @@
 // 我的创作：作品现在是什么样（2026-12-29，方案第 5 步）。全部从 mk 记录推出来，跟着存档同步，不另外存
-//   mk 记录 { key: 作品编号, op, ... }：save 存一版（k 种类、w 内容）、ask 请爸妈看、ok 同意（v 是哪一版）、no 先不分享（why）、back 收回、del 自己删掉、off / on 后台下架和恢复、like 点赞（再点取消）、play 玩过一次、clear 过了这一关（做的人自己过了才能请爸妈看；v 是哪一版，s 是推箱子推了几下）、deck 出战的三张卡
+//   mk 记录 { key: 作品编号, op, ... }：save 存一版（k 种类、w 内容；via: 'cli' 是电脑上用命令行传来的，见 make-cli.js）、ask 请爸妈看、ok 同意（v 是哪一版）、no 先不分享（why）、back 收回、del 自己删掉、off / on 后台下架和恢复、like 点赞（再点取消）、play 玩过一次、clear 过了这一关（做的人自己过了才能请爸妈看；v 是哪一版，s 是推箱子推了几下）、deck 出战的三张卡
 //   别人只看得到家长同意过的那一版（pub）：同意以后又改了，兄弟玩的还是旧的，新的要再看一次
 //   这里只有状态；内容合不合规矩在 cls/mk-rule.js
 export const MK_MAX = 20; // 每个孩子每种最多几件
@@ -18,7 +18,7 @@ export function makes(events) {
       if (!x) { x = { id: e.key, kid, k: e.k, first: e.ts, pub: null, likes: new Set(), plays: 0, days: new Set(), clear: '', par: 0, wins: new Set(), off: false, gone: false, today: (id, day) => x.days.has(`${id}|${day}`) }; all.set(e.key, x); }
       if (x.kid !== kid || x.k !== e.k) continue; // 只有自己能改自己的
       if (x.clear && x.clear === x.v && look(x.w) === look(e.w)) x.clear = e.id; // 只改了名字：不用再过一次
-      Object.assign(x, { w: e.w, v: e.id, ts: e.ts, st: 'own', why: '', from: e.from || x.from || '' }); vers.set(e.id, [e.key, e.w]); continue;
+      Object.assign(x, { w: e.w, v: e.id, ts: e.ts, st: 'own', why: '', via: e.via || '', from: e.from || x.from || '' }); vers.set(e.id, [e.key, e.w]); continue;
     }
     if (!x) continue;
     if (e.op === 'ask') { if (kid === x.kid && x.st !== 'ok' && (x.k !== 'level' || x.clear === x.v)) { x.st = 'wait'; x.askTs = e.ts; } }

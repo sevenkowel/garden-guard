@@ -49,7 +49,7 @@ function back() { if (P.stack.length < 2) return false; P.stack.pop(); draw(true
 Object.assign(H, { draw: () => { if (P.m) draw(); }, go, back, touch });
 
 // 底下亮哪个：这一页是哪一组的就亮哪组，不管从哪儿走进来的；没列出来的都在「设置」里
-const HOME = { today: 'today todo day makes', act: 'act cards cardlog zombie redeem whisper growth', week: 'week near wrongs asks units', lib: 'lib tasks check focus shop skins' };
+const HOME = { today: 'today todo day makes mkkey', act: 'act cards cardlog zombie redeem whisper growth', week: 'week near wrongs asks units', lib: 'lib tasks check focus shop skins' };
 const homeOf = (p) => Object.keys(HOME).find((k) => HOME[k].split(' ').includes(p)) || 'set';
 function draw(fresh = false) {
   const { p, a } = top(); const on = homeOf(p); const pg = PAGE[p]; const deep = P.stack.length > 1; const y = S.getSyncStatus(); const old = P.m.el.querySelector('.pa-body'); const keep = !fresh && old ? old.scrollTop : 0; const k = scopeKid();

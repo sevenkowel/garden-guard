@@ -41,7 +41,7 @@ function homeOf(id) {
   const hub = HUB.forFam(id, () => FAMS.cap(id));
   // 拍题讲解：开没开、每天几道是家长定的（settings.askOn / askMax，单独给某个孩子调的写成 askOn@孩子）
   const rule = (kid) => { const s = store.get().settings || {}; const v = (k) => s[`${k}@${kid}`] ?? s[k]; return { on: v('askOn') !== false, max: v('askMax') ?? 10 }; };
-  const h = { id, store, use: require('./use-store.js')(dir), paper: require('./paper-ai.js')({ hub, dataDir: dir, root: ROOT, dayFile: path.join(dir, 'paper-day.json') }), ask: require('./ask-ai.js')({ hub, dataDir: dir, rule }), coop: require('./coop-rooms.js')() };
+  const h = { id, store, use: require('./use-store.js')(dir), paper: require('./paper-ai.js')({ hub, dataDir: dir, root: ROOT, dayFile: path.join(dir, 'paper-day.json') }), ask: require('./ask-ai.js')({ hub, dataDir: dir, rule }), coop: require('./coop-rooms.js')(), make: require('./make-cli.js')({ dir, store, digest: FAMS.digest, today, lib: () => MAKE }) };
   homes.set(id, h); return h;
 }
 const MAX_BODY = 5 * 1024 * 1024;
@@ -77,7 +77,7 @@ const MIME = {
 };
 
 // 合并规则和平板共用一份代码
-let M = null;
+let M = null; let MAKE = null; // MAKE：我的创作的规矩（命令行上传要查）
 const loadMerge = () => import(pathToFileURL(path.join(PUBLIC_DIR, 'js', 'merge.mjs')).href);
 
 function today() {
@@ -302,8 +302,12 @@ function whoIs(req) {
   if (fam) { if (fam.id === 'home') failures.delete(ip); const shut = FAMS.shut(fam); return shut ? { status: 403, fam, ...shut } : { fam }; }
   const rec = failures.get(ip) || { n: 0, until: 0, tried: new Set(), at: now };
   if (rec.until > now) return { status: 429, error: '密钥错太多次，请 15 分钟后再试' };
-  const no = { status: 401, error: '需要家庭密钥' };
-  if (!given) return no;
+  if (!given) return { status: 401, error: '需要家庭密钥' };
+  return wrongKey(ip, given, '需要家庭密钥');
+}
+// 记一次猜错；创作密钥也算在一起
+function wrongKey(ip, given, error) {
+  const now = Date.now(); const rec = failures.get(ip) || { n: 0, until: 0, tried: new Set(), at: now }; const no = { status: 401, error };
   const h = FAMS.digest(given);
   if (!rec.tried.has(h)) {
     rec.tried.add(h); rec.n++; rec.at = now;
@@ -311,6 +315,13 @@ function whoIs(req) {
     failures.set(ip, rec);
   }
   return no;
+}
+// 创作密钥（make-cli.js）：只能走 /api/make/，是哪一家、哪个孩子的看密钥
+function whoMakes(req) {
+  const given = String(req.headers['x-make-key'] || ''); const ip = clientIp(req); if (!given) return { status: 401, error: '要带创作密钥' };
+  for (const f of FAMS.list()) { let x = null; try { x = homeOf(f.id).make.byKey(given); } catch { /* 那一家的存档读不了：跳过 */ } if (!x) continue; const shut = FAMS.shut(f); if (shut) return { status: 403, ...shut }; if (!homeOf(f.id).make.live(x)) return { status: 403, error: '创作密钥到期了，去家长中心再开一把' }; return { H: homeOf(f.id), x }; }
+  if ((failures.get(ip)?.until || 0) > Date.now()) return { status: 429, error: '密钥错太多次，请 15 分钟后再试' };
+  return wrongKey(ip, given, '创作密钥不对，或者已经关掉、换过了');
 }
 // 缓存检查页的上报（不用密钥）：同一个地址一分钟最多 5 次，不然可以拿来刷日志
 const fixHits = new Map(); // ip -> { n, at: 这一分钟从什么时候算起 }
@@ -357,6 +368,13 @@ async function handle(req, res) {
     let ver = '?';
     try { ver = (fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8').match(/garden-guard-v\d+/) || ['?'])[0]; } catch { /* 忽略 */ }
     return send(res, 200, FIX_HTML.replaceAll('__VER__', ver), 'text/html; charset=utf-8');
+  }
+
+  // 命令行传作品：认的是创作密钥，不认家庭密钥，也碰不到下面任何一个接口
+  if (url.pathname.startsWith('/api/make/')) {
+    const w = whoMakes(req); if (w.status) return send(res, w.status, { ok: false, error: w.error }); let out;
+    try { out = await w.H.make.cli(w.x, req.method, url.pathname.slice(10), { q: Object.fromEntries(url.searchParams), json: async () => JSON.parse(await readBody(req, { limit: 32 * 1024 })) }); } catch (err) { if (err.message !== '数据太大' && !(err instanceof SyntaxError)) throw err; out = [400, { ok: false, error: err.message === '数据太大' ? '这件作品太大了' : '传来的不是 JSON' }]; }
+    return send(res, ...out);
   }
 
   let H = null; let fam = null; // 这个请求是哪一家的：下面所有数据都从 H 里拿，别的家碰不到
@@ -477,6 +495,12 @@ async function handle(req, res) {
     let out; const kids = Object.keys(H.store.get().kids || {});
     try { out = await H.ask.handle(req.method, url.pathname.slice(9), { raw: (limit) => readBody(req, { raw: true, limit }), json: async () => JSON.parse(await readBody(req, { limit: 32 * 1024 })), query: url.searchParams, kids }); } catch (err) { out = [400, { ok: false, error: err.message === '数据太大' ? '照片太大了' : '请求不对' }]; }
     return send(res, ...out);
+  }
+
+  // 家长中心：开、换、关创作密钥
+  if (url.pathname.startsWith('/api/mkkey/') && req.method === 'POST') {
+    let b; try { b = JSON.parse(await readBody(req, { limit: 64 * 1024 })); } catch { return send(res, 400, { ok: false, error: '请求不对' }); }
+    return send(res, ...H.make.home(url.pathname.slice(11), b));
   }
 
   if (url.pathname.startsWith('/api/')) return send(res, 404, { ok: false });
@@ -640,12 +664,11 @@ const server = http.createServer((req, res) => {
 });
 
 loadMerge().then(async (mod) => {
-  M = mod;
+  M = mod; const made = (n) => import(pathToFileURL(path.join(PUBLIC_DIR, 'js', n)).href); MAKE = { R: await made('cls/mk-rule.js'), L: await made('make-log.mjs') };
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
   for (const f of FAMS.list()) { try { homeOf(f.id).store.get(); } catch (err) { console.error(`⚠️ 数据文件读不了（${f.id}）：`, err.message); } }
-  // 后台下架、恢复作品：往那一家的存档里加一条记录，编号和同步那边一样接着编。中间没有等待，不会和同步交叉
-  const write = async (id, e) => { const { store } = homeOf(id); const s = store.get(); if (!s.epoch) throw new Error('这一家还没同步过'); const ts = Math.max(Date.now(), ...s.events.slice(-1).map((x) => x.ts + 1)); const seq = (Number(s.seq) || 0) + 1; await store.put({ ...s, seq, events: [...s.events, { id: crypto.randomUUID(), ts, day: today(), device: 'admin', sun: 0, ...e, sq: seq }] }); };
-  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: (await import(pathToFileURL(path.join(PUBLIC_DIR, 'js', 'make-log.mjs')).href)).makes, sock: process.env.ADMIN_SOCK, fams: FAMS, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, hub: HUB });
+  const write = (id, e) => homeOf(id).store.append({ device: 'admin', ...e }); // 后台下架、恢复作品
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: MAKE.L.makes, sock: process.env.ADMIN_SOCK, fams: FAMS, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, hub: HUB });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

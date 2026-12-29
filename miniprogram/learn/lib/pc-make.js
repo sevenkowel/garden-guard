@@ -2,11 +2,12 @@
 // 家长中心 ·「我的创作」（2026-12-29）：孩子想分享的作品，内容全文列出来，点头以后家里人才玩得到；同意过的随时能收回
 //   这里只看字，不画卡面、不放课（那些在 cls 分包，跨分包拿不到）；规矩在 cls/mk-rule.js，状态在 ../make-log.mjs
 import { PLANTS } from '../../web/data.js';
-import { plantSvg } from '../../web/art.js';
+import { plantSvg, PLANT_IMG } from '../../web/art.js';
+import { copyText } from '../../web/platform.js';
 import * as S from '../../web/store.js';
 import { toast, esc } from '../../web/app.js';
 import { sfx } from '../../web/sound.js';
-import { PAGE, ACT, H, whoKids, mixed, kidAv, nameOf, ta, head, card, none, note, main, dayName, form } from './pc-kit.js';
+import { PAGE, ACT, H, whoKids, mixed, kidAv, nameOf, ta, head, card, none, note, main, link, ic, dayName, ago, form } from './pc-kit.js';
 
 const EL = { fire: '火', ice: '冰', poison: '毒', thunder: '电', light: '光', earth: '土' }; const SUBJ = { math: '数学', eng: '英语', chn: '语文', curio: '好奇' };
 const ids = () => new Set(whoKids().map((k) => k.id)); const KIND = { card: '卡牌', lesson: '一节课', skin: '皮肤', level: '一关游戏' }; const kind = (x) => KIND[x.k]; const title = (x, w = x.w) => esc(w.name || w.title);
@@ -35,6 +36,27 @@ ACT['mk-back'] = (b) => { const x = S.makes().get(b.dataset.id); if (!x) return;
 export const makeCount = () => { const s = ids(); return S.makes().list.filter((x) => s.has(x.kid)).length; };
 PAGE.makes = { title: '孩子的作品', draw() {
   const d = S.derive(); const s = ids(); const l = S.makes().list.filter((x) => s.has(x.kid)); const wait = waitMakes(); const pub = l.filter((x) => x.pub && !x.off); const own = l.filter((x) => !x.pub && x.st !== 'wait'); const av = (x) => (mixed() ? `<span class="pa-av">${kidAv(x.kid, 28)}</span>` : '');
-  const num = (x) => `${kind(x)}，${x.likes.size} 个赞，${use(x)}过 ${x.plays} 次`; if (!l.length) return none('还没有作品。孩子在「游戏」里点「我的创作」就能做');
-  return `${wait.length ? card(`${head('想分享的')}${wait.map((x) => makeRow(x, d)).join('')}`) : ''}${pub.length ? card(`${head('家里人能玩、能穿的')}${pub.map((x) => `<div class="pa-row">${av(x)}${main(title(x, x.pub), num(x))}<button class="btn small ghost" data-a="mk-back" data-id="${x.id}">收回</button></div>`).join('')}`) : ''}${own.length ? card(`${head('只有自己看得到')}${own.map((x) => `<div class="pa-row">${av(x)}${main(title(x), x.off ? '管理员收起来了' : kind(x))}</div>`).join('')}`) : ''}`;
+  const num = (x) => `${kind(x)}，${x.likes.size} 个赞，${use(x)}过 ${x.plays} 次`; const pc = card(link({ pic: ic('lock', 24), t: '在电脑上做', s: '你陪着孩子，用自己的 AI 做好传进来', a: 'mkk' })); if (!l.length) return `${none('还没有作品。孩子在「游戏」里点「我的创作」就能做')}${pc}`;
+  return `${wait.length ? card(`${head('想分享的')}${wait.map((x) => makeRow(x, d)).join('')}`) : ''}${pub.length ? card(`${head('家里人能玩、能穿的')}${pub.map((x) => `<div class="pa-row">${av(x)}${main(title(x, x.pub), num(x))}<button class="btn small ghost" data-a="mk-back" data-id="${x.id}">收回</button></div>`).join('')}`) : ''}${own.length ? card(`${head('只有自己看得到')}${own.map((x) => `<div class="pa-row">${av(x)}${main(title(x), x.off ? '管理员收起来了' : kind(x))}</div>`).join('')}`) : ''}${pc}`;
 } };
+
+// ---------- 创作密钥：在电脑上用命令行传作品（服务器 make-cli.js，说明在 .agents/skills/garden-make） ----------
+//   一把只管一个孩子，只能查、传作品；密钥只在开的那一次看得到
+export const KS = { list: null, err: '' }; const DAYS = [[7, '7 天'], [30, '30 天'], [0, '一直能用']];
+const about = (kid) => { const plants = {}; for (const k of S.derive(kid).unlockedPlants) if (PLANT_IMG.has(k) && PLANTS[k]) plants[k] = PLANTS[k].name; return { kid, grade: S.gradeNum(kid) || 4, plants }; };
+const call = async (name, body) => { try { return await S.mkKeyApi(name, body); } catch (e) { toast(esc(e.message)); return null; } };
+async function loadKeys() { try { KS.list = (await S.mkKeyApi('state')).list; KS.err = ''; for (const x of KS.list) if (x.live) S.mkKeyApi('plants', about(x.kid)).catch(() => {}); } catch (e) { KS.err = e.message; } H.draw(); } // 顺便把新得到的伙伴报上去
+ACT.mkk = () => { KS.list = null; KS.err = ''; H.go('mkkey'); loadKeys(); };
+ACT['mkk-again'] = () => { KS.err = ''; H.draw(); loadKeys(); };
+PAGE.mkkey = { title: '在电脑上做', draw() {
+  const d = S.derive(); const of = (kid) => KS.list?.find((x) => x.kid === kid); const row = (k) => { const x = of(k.id); const s = !x ? '还没开' : !x.live ? '到期了' : `${x.until ? `能用到 ${dayName(S.dayOf(x.until), d.day)}` : '一直能用'}${x.n ? `，传过 ${x.n} 次，上次 ${ago(x.last)}` : '，还没传过'}`; const at = `data-kid="${k.id}"`; return `<div class="pa-row"><span class="pa-av">${kidAv(k.id, 28)}</span>${main(nameOf(k.id), s)}${x ? `<button class="btn small ghost" data-a="mkk-off" ${at}>关掉</button>` : ''}<button class="btn small" data-a="mkk-new" ${at}>${x ? '换一把' : '开一把'}</button></div>`; };
+  return `${card(`${head('创作密钥')}${KS.list ? whoKids().map(row).join('') : KS.err ? `<div class="pa-row">${main('没连上', esc(KS.err))}<button class="btn small" data-a="mkk-again">再试一次</button></div>` : `<div class="pa-row">${main('正在看…')}</div>`}`)}
+    ${card(`${head('怎么用')}<ul class="pa-ul"><li>在这里给孩子开一把密钥。</li><li>在电脑上用 Claude Code 或 Codex 打开小园丁的文件夹，说「用 garden-make 做一张卡牌」。</li><li>第一次它会告诉你密钥填在哪儿，填一次就行。</li><li>做好的会出现在孩子的「我的创作」里。</li></ul>`)}
+    ${card(`${head('这把密钥能做什么')}<ul class="pa-ul"><li>只能查作品、传作品，看不到打卡、阳光和孩子的名字。</li><li>传进来的先只有孩子自己看得到，要给兄弟玩，还是你点头。</li><li>不用了就关掉，传好的作品还在。</li></ul>`)}`;
+} };
+ACT['mkk-new'] = (b) => {
+  const { kid } = b.dataset; const had = KS.list?.some((x) => x.kid === kid);
+  form(`给${nameOf(kid)}开一把`, `<div class="pa-row">${main('能用多久')}<select class="pa-inp pa-sel" aria-label="能用多久">${DAYS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>${had ? note('原来那把马上就不能用了') : ''}`, { ok: '开一把', onOk: (el) => { const days = Number(el.querySelector('select').value); call('new', { ...about(kid), days }).then((r) => { if (!r) return; KS.list = [...(KS.list || []).filter((x) => x.kid !== kid), r]; H.draw(); showKey(r.key, kid); }); } });
+};
+export const showKey = (key, kid) => form(`${nameOf(kid)}的创作密钥`, `<textarea class="pa-ta" rows="2" readonly aria-label="创作密钥">${esc(key)}</textarea>${note('只显示这一次，忘了就换一把。运行 login 的时候粘进去，不要发在聊天里')}`, { ok: '复制', cancel: '抄好了', onOk: () => { copyText(key).then((ok) => { if (ok) sfx.confirm(); toast(ok ? '复制好了' : '这台设备不让复制，照着抄下来'); }); return false; } });
+ACT['mkk-off'] = async (b) => { const r = await call('off', { kid: b.dataset.kid }); if (!r) return; KS.list = r.list; toast('关掉了，这把密钥不能用了'); H.draw(); };
