@@ -24,6 +24,7 @@ const MODELS = [
 // local：在自己电脑上跑的，只报用量，不从这里走
 const USES = {
   paper: { name: '试卷识别', img: true, model: process.env.PAPER_MODEL || 'doubao-seed-2-2-turbo-261215' },
+  ask: { name: '拍题讲解', img: true, model: 'doubao-seed-2-2-turbo-261215' },
   voice: { name: '配音（电脑上跑的）', local: true }, music: { name: '配乐（电脑上跑的）', local: true },
 };
 const ID = /^(?!__)[\w.:/-]{2,60}$/; const text = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
