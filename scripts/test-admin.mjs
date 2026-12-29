@@ -1,7 +1,7 @@
 // 管理后台自测（2026-12-29，约 3 秒，在 check.sh 里）：登录、锁、绑定、没登录什么都拿不到、数字算得对、孩子写的字不外传、Wiki 要登录
 // node scripts/test-admin.mjs    看画面用 node scripts/admin-shots.mjs
 import fs from 'node:fs'; import os from 'node:os'; import http from 'node:http'; import path from 'node:path';
-import { startLab, fakeState, fakeUse, need, code, PW, SECRET_WORDS, ROOT } from './admin-lab.mjs';
+import { startLab, fakeState, fakeUse, need, code, PW, SECRET_WORDS, BILL, ROOT } from './admin-lab.mjs';
 const makeAuth = need('../admin/auth.js'); const D = need('../admin-data.js');
 let bad = 0; const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) bad++; };
 
@@ -85,6 +85,10 @@ try {
   const setMail = async (pass, c) => (await call('/api/mail', { cookie, body: { to: 'me@qq.com', pass, code: c } })).j; ok(/6 位/.test((await setMail('goodpassgoodpass', '000000')).error) && (await call('/api/watch', { cookie })).j.mail === null, '改邮箱要再输 6 位数字');
   { const ai = await call('/api/ai', { cookie }); const set = async (body) => (await call('/api/ai/set', { cookie, body })).j; ok(ai.j.ok && ai.j.providers[0].tail === '7788' && !ai.s.includes('NOTREAL'), 'AI 那几页：密钥只看得到后 4 位');
     ok(/6 位/.test((await set({ op: 'key', p: 'deepseek', key: 'sk-lab0000000000', code: '000000' })).error) && /6 位/.test((await set({ op: 'keyoff', p: 'ark' })).error) && (await call('/api/ai', { cookie })).j.providers[1].tail === '', '换密钥、删密钥都要再输 6 位数字');
+    // 账单密钥：存在后台自己这边，同样要 6 位数字、不外传、不写日志
+    const pay = async (body, who = cookie) => call('/api/bill', { ...(who ? { cookie: who } : {}), body, headers: { 'X-Forwarded-For': '192.0.2.9' } }); // 换个地址：输错太多次会锁，别连累后面的
+    ok((await pay({ op: 'pull', p: 'ark' }, '')).status === 401 && /6 位/.test((await pay({ op: 'key', p: 'ark', ...BILL.ark, code: '000000' })).j.error) && /6 位/.test((await pay({ op: 'keyoff', p: 'ark' })).j.error) && ai.j.bill.on.every((x) => !x.tail), '账单密钥：没登录不行，填、删都要再输 6 位数字');
+    ok(!/undefined|NaN/.test(JSON.stringify(ai.j.bill)) && !fs.existsSync(path.join(L.adm, 'bill-keys.json')) && /没填/.test((await pay({ op: 'pull', p: 'ark' })).j.error), '没填账单密钥：说得清楚，不去连外面');
     ok((await set({ op: 'budget', k: 'all', v: '20' })).ok && (await call('/api/ai', { cookie })).j.budget.all === 20 && (await call('/api/ai/set', { body: { op: 'budget', k: 'all', v: '1' } })).status === 401, '预算改得了，没登录的改不了'); }
   { const fam = async (body) => (await call('/api/family', { cookie, body })).j; const r = await fam({ op: 'add', name: '新一家', months: 3 }); const ov = await call('/api/overview', { cookie }); const f = ov.j.families.find((x) => x.name === '新一家'); ok(/^(\w{4}-){3}\w{4}$/.test(r.key) && f.left > 80 && f.left < 95 && !ov.s.includes(r.key), '开一家：给出密钥，以后再也看不到');
     ok(/6 位/.test((await fam({ op: 'off', id: f.id, code: '000000' })).error) && (await fam({ op: 'until', id: f.id, months: 0 })).ok && (await call('/api/family', { body: { op: 'add', name: 'x', months: 0 } })).status === 401, '换密钥、停用要再输 6 位数字；没登录的动不了');
@@ -94,6 +98,10 @@ try {
     await call('/api/works', { cookie, body: { fam: 'home', id: 'w1', op: 'off' } }); const s1 = await sync(); const n = s1.events.filter((e) => e.device === 'admin'); ok(w1(await home()).off && n.length === 1 && n[0].sq === s0.cursor + 1 && s1.cursor === s0.cursor + 1, '收起来：记录进了那一家的存档，家里的设备同步得到'); await call('/api/works', { cookie, body: { fam: 'home', id: 'w1', op: 'on' } }); ok(!w1(await home()).off, '还能放回去'); }
   L.procs.game.kill('SIGKILL'); await new Promise((r) => L.procs.game.on('exit', r)); const dn = await call('/api/overview', { cookie }); ok(dn.status === 200 && dn.j.why === 'down', '游戏服务器停了：后台照样开着，说得清楚'); await L.startGame(); ok((await call('/api/overview', { cookie })).j.ok, '游戏服务器又起来：自己接上（上次留下的通道不碍事）');
   const log = (await call('/api/audit', { cookie })).j.list; ok(log.some((x) => x.act === '登录') && log.length >= 3 && !JSON.stringify(log).includes('sk-lab') && log.some((x) => x.act === '绑定了管理员'), '操作记录写上了');
+  { // 真的填一次账单密钥：验证码一组只能用一次，不等 30 秒，把「上次用到哪一组」拨回去
+    L.stopAdmin(); const af = path.join(L.adm, 'auth.json'); const A = JSON.parse(fs.readFileSync(af, 'utf8')); A.step = 0; fs.writeFileSync(af, JSON.stringify(A)); await L.startAdmin();
+    const post = (body) => call('/api/bill', { cookie, body }); const r = await post({ op: 'key', p: 'ark', ...BILL.ark, code: code(s.secret) }); const r2 = await post({ op: 'pull', p: 'ark' }); const v = await call('/api/ai', { cookie }); const lg = await call('/api/audit', { cookie });
+    ok(r.j.ok && r2.j.ok && v.j.bill.on[0].ok > 0 && v.j.bill.on[0].tail === BILL.ark.id.slice(-4) && v.j.bill.rows.some((x) => x.p === 'ark' && x.from === 'auto' && x.bill > 0), '填好账单密钥就拉得到账单'); ok(lg.s.includes('换了账单密钥') && ![r.s, r2.s, v.s, lg.s, L.procs.admin.out, L.procs.game.out].some((t) => t.includes(BILL.ark.secret) || t.includes(BILL.ark.id)), '页面、操作记录、两边的日志里都没有账单密钥'); }
   await call('/api/logout-all', { cookie, body: {} }); ok((await call('/api/overview', { cookie })).status === 401, '全部设备退出以后，旧的通行证没用了');
 } finally { L.stop(); }
 console.log(bad ? `✗ ${bad} 处没过` : '管理后台没问题'); process.exit(bad ? 1 : 0);

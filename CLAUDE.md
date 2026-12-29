@@ -404,6 +404,9 @@
   · **AI 请求都走 `ai-hub.js`**（12-29 第 2.5 步）：`hub.chat({ use, messages, name, schema })`，选哪家哪个模型、换备用、记用量、看预算都在里面，新功能别自己去 `fetch`；加用途在 `USES` 加一行。三家：豆包、DeepSeek、腾讯云（TokenHub）。接口网址写死在代码里，不许改成后台能填（进了后台的人能把密钥骗走）。
     密钥只在后台「供应商」页填，存服务器数据目录的 `ai-keys.json`，不外给、不备份到电脑、不写日志，页面只有后 4 位；设置在 `ai.json`，用量在 `ai-log.json`（只有数字）。老的 `ark-key` 照样认。预算到 80% 发邮件、100% 停 AI。
     单价会变，在「大模型」页改；代码里的默认价是 12-29 照官网抄的。电脑上跑的配音、配乐由 `scripts/ai-report.mjs` 记在 `.ai-use.jsonl`，`./deploy/admin.sh use` 报上去。页面在 `admin/public/ai.js`。自测 `node scripts/test-ai.mjs`（1 秒，假的三家，不花钱）
+  · **自动账单在后台这边**（12-29，`admin/bill.js`，不经过游戏服务器）：火山引擎、腾讯云每天下午拉一次，这个月和上个月一起，和估算差 5 元以上又差三成以上才提醒。两把**只读账单**的密钥主人自己在「供应商」页填，存后台数据目录的 `bill-keys.json`，只写不外给；报错只留错误码，不留供应商的原话。拉不到就照旧手填，页面写明原因。
+    接口网址写死；`BILL_TEST_BASE` 是自测用的，只认 127.0.0.1。官方文档链接和权限名写在方案文档第 2.5 步。自测 `node scripts/test-bill.mjs`（约 2 秒，假接口，在 `check.sh` 里）。
+  · 出图用量：`scripts/art-use.mjs` 数 `art-inbox/` 里新到的图，按文件夹归用途，`./deploy/admin.sh use` 会先跑它（`--dry` 只看）。Codex 画的拿不到价钱，**只记张数，不许编金额**；用接口画的、知道价钱的用 `add 图… --for 用途 --by ark --yuan 多少` 报。
 - 2026-12-29 使用统计和监控（后台第二步）：游戏里 `public/js/usage.js` 记「哪一页、哪个游戏开了几次、待了几秒、是不是不到 30 秒就走、报了什么错」，每 5 分钟传 `/api/use`，服务器 `use-store.js` 存进数据目录的 `use.json`（和存档分开，留 90 天）。**只记次数和秒数，不记孩子写的字**；测试模式不记。
   · 加了新的大厅、分页，不用另外接（跟着 `render` 和 `playtime.js` 走），只要在 `admin/public/app.js` 的 `PAGE` 里写中文名。报错接在 `console.error` 上：抓住了错又想让后台看到，就 `console.error(e)`。
   · `admin/watch.js` 每分钟查一次（停了、同步失败、没备份、硬盘、内存、证书、新的错），`admin/mail.js` 发邮件，`admin/insight.js` 出每周结论（写死的规则，不用 AI）。收件邮箱和授权码在后台「监控」页填，存在服务器上，**别写进仓库**。整台服务器停了由 `.github/workflows/alive.yml` 看着（每小时一次，GitHub 发邮件）。

@@ -26,7 +26,11 @@ const USES = {
   paper: { name: '试卷识别', img: true, model: process.env.PAPER_MODEL || 'doubao-seed-2-2-turbo-261215' },
   ask: { name: '拍题讲解', img: true, model: 'doubao-seed-2-2-turbo-261215' },
   voice: { name: '配音（电脑上跑的）', local: true }, music: { name: '配乐（电脑上跑的）', local: true },
+  // 出图也在电脑上：scripts/art-use.mjs 数张数，归到这五样
+  img_role: { name: '出图：植物、怪、皮肤、人物', local: true }, img_play: { name: '出图：小游戏和大厅游戏', local: true }, img_home: { name: '出图：界面、海报、勋章', local: true }, img_class: { name: '出图：课堂', local: true }, img: { name: '出图：别的', local: true },
 };
+// 出图用的工具，不是这里发请求的供应商：拿不到价钱，只有张数
+const MAKERS = ['codex', 'doubao', 'hand'];
 const ID = /^(?!__)[\w.:/-]{2,60}$/; const text = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
 const money = (v, top = 1e6) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= top ? Math.round(n * 1e4) / 1e4 : null; };
 const KEEP = 400; // 用量留多少天
@@ -53,9 +57,9 @@ module.exports = function makeHub({ dataDir, root = '', clock = Date.now }) {
   const pick = (use) => { const c = C.uses[use] || {}; return [model(c.model || USES[use].model), model(c.backup)].filter(usable); };
 
   // ---------- 用量、预算 ----------
-  function note({ use, id, p, fam = '', n = 1, fail = 0, tin = 0, tout = 0, img = 0, chars = 0, ms = 0, yuan = 0, day = today() }) {
+  function note({ use, id, p, fam = '', n = 1, fail = 0, tin = 0, tout = 0, img = 0, chars = 0, ms = 0, yuan = 0, nf = 0, day = today() }) {
     const k = `${use}|${id}`; const r = ((L.days[day] ||= {})[k] ||= { p, n: 0, fail: 0, in: 0, out: 0, img: 0, chars: 0, ms: 0, yuan: 0 });
-    r.n += n; r.fail += fail; r.in += tin; r.out += tout; r.img += img; r.chars += chars; r.ms += ms; r.yuan = Math.round((r.yuan + yuan) * 1e6) / 1e6;
+    r.n += n; r.fail += fail; r.in += tin; r.out += tout; r.img += img; r.chars += chars; r.ms += ms; r.yuan = Math.round((r.yuan + yuan) * 1e6) / 1e6; if (nf) r.nf = (r.nf || 0) + nf; // nf：这里面有几次不知道多少钱
     if (fam) { const f = ((L.fam ||= {})[day.slice(0, 7)] ||= {}); f[fam] = Math.round(((f[fam] || 0) + yuan) * 1e6) / 1e6; } // 每家每月花了多少
     const old = Object.keys(L.days).sort(); for (const d of old.slice(0, Math.max(0, old.length - KEEP))) delete L.days[d];
     try { write('ai-log.json', L); } catch (e) { console.warn('⚠️ AI 用量没记到硬盘上：', e.code || e.message); }
@@ -153,8 +157,8 @@ module.exports = function makeHub({ dataDir, root = '', clock = Date.now }) {
     async set(b) { const f = b && Object.hasOwn(OPS, b.op) && OPS[b.op]; return f ? f(b) : '不认识的操作'; },
     // 值班要看的：预算用了多少、哪样快到期
     alarm: () => ({ budgets: budgets(), due: C.fixed.filter((x) => x.due).map((x) => ({ name: x.name, days: Math.round((Date.parse(x.due) - Date.parse(today())) / 864e5) })) }),
-    // 在自己电脑上跑的配音、配乐报上来的用量（scripts/ai-report.mjs）；同一条报两遍只算一次
-    take(list) { let n = 0; for (const x of (Array.isArray(list) ? list : []).slice(0, 5000)) { if (!x || !/^[\w-]{6,40}$/.test(x.id) || L.ids.includes(x.id) || !USES[x.use]?.local || !Object.hasOwn(PROVIDERS, x.p) || !ID.test(x.model) || !/^20\d\d-\d\d-\d\d$/.test(x.day)) continue; L.ids.push(x.id); L.ids = L.ids.slice(-3000); note({ use: x.use, id: x.model, p: x.p, n: money(x.n) || 1, chars: money(x.chars, 1e9) || 0, yuan: money(x.yuan, 1e4) || 0, day: x.day }); n++; } return n; },
+    // 在自己电脑上跑的配音、配乐、出图报上来的用量（scripts/ai-report.mjs）；同一条报两遍只算一次
+    take(list) { let n = 0; for (const x of (Array.isArray(list) ? list : []).slice(0, 5000)) { if (!x || typeof x.use !== 'string' || !/^[\w-]{6,40}$/.test(x.id) || L.ids.includes(x.id) || !USES[x.use]?.local || !(Object.hasOwn(PROVIDERS, x.p) || (MAKERS.includes(x.p) && x.use.startsWith('img'))) || !ID.test(x.model) || !/^20\d\d-\d\d-\d\d$/.test(x.day)) continue; L.ids.push(x.id); L.ids = L.ids.slice(-3000); const k = Math.round(money(x.n, 1e5) || 1); const free = x.yuan === null || MAKERS.includes(x.p); note({ use: x.use, id: x.model, p: x.p, n: k, img: x.use.startsWith('img') ? k : 0, nf: free ? k : 0, chars: money(x.chars, 1e9) || 0, yuan: free ? 0 : money(x.yuan, 1e4) || 0, day: x.day }); n++; } return n; },
   };
 };
 Object.assign(module.exports, { PROVIDERS, MODELS, USES });
