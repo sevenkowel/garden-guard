@@ -22,7 +22,7 @@ export function makeBossView(V) {
     // 镜头：大王和主角都要在画面里，往中间让，主角离边不少于两成
     // open：[左, 右]，画面上没被摇杆和按钮挡住的一段。玩法里要孩子去的地方（focus）尽量放在这一段：平时别的都顾到了再顾它；must 是现在就要用，先顾它，主角在画面里就行
     cam(h, b, VW, to, open) { if (!kitOf(b)) return to; const { min, max } = Math; const keep = (v, x, l, r) => max(x - r, min(x - l, v)); const q = kit(b.pic).focus(b, h); to = (h.x + b.x) / 2 - VW * 0.45; if (q) to = keep(to, q.x, open[0], open[1]); if (q?.must) return keep(to, h.x, VW * 0.07, VW * 0.93); to = keep(to, b.x, VW * 0.2, VW * 0.7); return keep(to, h.x, VW * 0.16, VW * 0.74); },
-    // 远近：这个动作里最高的那一张，头顶也要在血条下面（top：平常 54，血条在第二排时 124）；画面放大时绕着高 320 那条线，缩小时贴着底边 390
+    // 远近：这个动作里最高的那一张，头顶也要在血条下面（top：平常 54，血条在第二排时 131）；画面放大时绕着高 320 那条线，缩小时贴着底边 390
     zoom(b, g, slow, foot, top) { if (!kitOf(b)) return 0; const k = kit(b.pic); const D = KITS[b.pic].pose; if (g.st === 'win') return 1.06; if (k.away(b)) return k.zoom(b); /* 人在画面外面：不用让头顶 */ const l = b.st === 'atk' || b.act === 'mad' ? D.SEQ[b.act] || D.SEQ[D.any] : null; const h = Math.max(l ? Math.max(...l.map((q) => D.art.P[q[1]][4])) : b.st === 'move' ? D.tall : D.art.H, top > 100 ? D.tall : 0 /* 血条在第二排时地方紧：远近不跟着动作来回变，一直按走路的高度让 */) * k.P.K(b); const a = (320 - top) / (320 - foot + h); const z = Math.max(0.76, Math.min(1.06, a > 1 ? a : (390 - top) / (390 - foot + h))); return Math.min(z, k.zoom(b) || (slow > 0 ? 1.1 : z)); }, pose: (e) => kit(e.pic).P.pose(e), at: (e) => kit(e.pic).P.get(e),
   };
 }
