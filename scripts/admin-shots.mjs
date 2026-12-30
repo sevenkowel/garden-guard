@@ -3,7 +3,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { startLab, code, PW, BILL, ROOT } from './admin-lab.mjs'; import { openChrome } from './open-chrome.mjs';
 const OUT = path.join(ROOT, 'scripts/mini-test/out/admin'); fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const L = await startLab(); const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'; const c = await openChrome(chrome, L.dir, { args: ['--hide-scrollbars'] }); let bad = 0;
-if (!c) { L.stop(); console.log('✗ 浏览器没起来'); process.exit(1); }
+if (!c) { await L.stop(); console.log('✗ 浏览器没起来'); process.exit(1); }
 try {
   const tab = (await (await fetch(`http://127.0.0.1:${c.cport}/json`)).json()).find((t) => t.type === 'page'); const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const wait = new Map();
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { wait.get(d.id)?.(d.result || d.error); return; } if (d.method === 'Inspector.targetCrashed') console.log('· 页面崩了'); if (d.method === 'Page.javascriptDialogOpening') { console.log('· 弹了系统提示：', d.params.type, d.params.message); cmd('Page.handleJavaScriptDialog', { accept: true }); } if (d.method === 'Runtime.exceptionThrown') { bad++; console.log('✗ 页面报错：', d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); } if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/40[139]|400/.test(d.params.entry.text)) { bad++; console.log('✗ 控制台：', d.params.entry.text); } };
@@ -65,5 +65,5 @@ try {
   await ev("location.hash='home'"); await till("!!document.querySelector('[data-span=\"30\"]')", '切换天数'); await ev("document.querySelector('[data-span=\"30\"]').click()"); await till("document.querySelectorAll('.chart g').length===30", '30 天的图'); await shot('30天');
   await cmd('Emulation.setEmulatedMedia', { features: [] }); await ev("location.hash='account'"); await till("!!document.querySelector('[data-act=logout]')", '账号页'); await ev("document.querySelector('[data-act=logout]').click()"); await till("!!document.querySelector('#login')", '退出以后回登录页'); await shot('4-登录');
   await fill({ password: 'wrong-wrong-1', code: '000000' }); await till("document.querySelector('.err').textContent.includes('不对')", '输错的提示'); await fill({ password: PW, code: code(secret, 1) }); await till("!!document.querySelector('.shell .chart, .shell table')", '重新登录');
-} finally { c.br.kill('SIGKILL'); L.stop(); }
+} finally { c.br.kill('SIGKILL'); await L.stop(); }
 console.log(bad ? `✗ ${bad} 处要看` : `画面都拍好了：${path.relative(ROOT, OUT)}`); process.exit(bad ? 1 : 0);

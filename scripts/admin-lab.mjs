@@ -1,7 +1,7 @@
 // 管理后台自测共用的（2026-12-29）：起一套临时的游戏服务器 + 后台，数据全是编的，用完删掉。test-admin.mjs（规则）和 admin-shots.mjs（画面）用
 import { spawn, spawnSync } from 'node:child_process'; import { createRequire } from 'node:module';
 import fs from 'node:fs'; import http from 'node:http'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { freePort, up } from './open-chrome.mjs';
+import { freePort, up } from './open-chrome.mjs'; import { quit, drop } from './tidy.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const need = createRequire(import.meta.url); const { totp } = need('../admin/auth.js');
 export const AI_KEY = ['ark', 'lab00000000', 'NOTREAL7788'].join('-');
@@ -78,5 +78,5 @@ export async function startLab() {
   await startGame(); await startAdmin();
   return { dir, famKey, adm, url, bill, game: `http://127.0.0.1:${gp}`, sock, data, smtp, procs, startGame, startAdmin, stopAdmin: () => procs.admin.kill('SIGKILL'),
     bind: () => spawnSync(process.execPath, ['admin/server.js', '--bind'], { cwd: ROOT, env: { ...process.env, ...adminEnv } }).stdout.toString().trim(),
-    stop() { smtp.stop(); bill.stop(); for (const c of Object.values(procs)) c.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); } };
+    async stop() { smtp.stop(); bill.stop(); await Promise.all(Object.values(procs).map((c) => quit(c, { sig: 'SIGKILL' }))); await drop(dir); } };
 }
