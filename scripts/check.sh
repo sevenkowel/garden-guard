@@ -64,6 +64,7 @@ has scripts/pack-web.mjs && run 网页大小 node scripts/pack-web.mjs --check
 run 样式规矩 node scripts/test-style.mjs
 run 小程序一致 ./scripts/sync-core.sh --check
 run 试玩分组 env LIST=1 node scripts/test-play.mjs
+run 开发版换图名单 python3 scripts/ship-sprites.py --check
 run 小程序引用 node scripts/test-mini-paths.mjs
 run 小程序样式 ./scripts/test-wxss.sh
 run 小程序大小 node scripts/pack-mini.mjs --check
