@@ -21,7 +21,7 @@ export function makeFlashView(V) {
     end(e) { if (cam) cam.out = 0; const b = bands[bands.length - 1]; if (b) b.d = BAND_LAST; V.dust(e.x, e.y, 56, 3); },
   };
   return {
-    ev: (e) => EV[e.k]?.(e),
+    ev: (e) => EV[e.k]?.(e), get busy() { return bands.length > 0; }, // 蓝光带还没散：脚后的花瓣光等它（petal.js）
     // 镜头：放招时对准这一群怪的正中，不跟着人来回跑；踢完 0.8 秒回到人身上
     at(x, dt = 0) { if (!cam) return x; cam.t += dt; if (cam.out != null) { cam.out += dt; const u = io(cam.out / 0.8); if (u >= 1) { cam = null; return x; } return mix(cam.x, x, u); } return mix(cam.x0 ??= x, cam.x, io(cam.t / 0.35)); },
     step(d, dt) { const { g } = V; const { h } = g; if (G0 !== g) { G0 = g; cam = foe = null; L = []; bands = []; } const on = isFlash(h.act); if (on && foe) { foe.face = foeF; foe.flash = min(foe.flash, 0.022); } /* 大王被踢的时候不跟着来回翻身，也不整个变白 */ if (!on) { foe = null; if (cam && cam.out == null) cam.out = 0; } const v = g.hold > 0 ? dt * 0.5 : max(d, dt * 0.5); for (const e of L) e.t += v; L = L.filter((e) => e.t < e.d); for (const b of bands) b.t += v; bands = bands.filter((b) => b.t < b.d); if (h.ghost > 0 && on && d > 0 && random() < 0.7) V.bit('shard', h.x - h.face * 20, h.y, 30 + random() * 60, -h.face * 120, 0, 0.3, 4, BLU[floor(random() * 4)], 0); },
