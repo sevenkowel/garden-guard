@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""格斗家 12-30 重画的两样，ship-fist3.py 切不了的：python3 -W ignore scripts/ship-fistfx.py [ring|petal|band]
+"""格斗家 12-30 重画的两样，ship-fist3.py 切不了的：python3 -W ignore scripts/ship-fistfx.py [ring|band]
 ring  旋风腿的火环：把一条火带（x_strip.png，头在右、尾巴在左）绕着人卷成一圈，火头转到 16 个角度各出一张；后半圈、前半圈分开存（fx_k_x_ringb / fx_k_x_ringf），人站在中间
-petal 武神步的花瓣：12 片真花瓣排成一行 fx_k_x_petal.webp
 band  闪电连环踢的蓝光带：拿原来那张 fx_q_band，把两头往中间收尖，条纹和颜色不变 → fx_k_q_band.webp"""
 import os, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = ROOT + '/art-inbox/2026-12-30-fistpose/'; OUT = ROOT + '/public/sprites/dun/'; do = sys.argv[1:] or ['ring', 'petal', 'band']
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = ROOT + '/art-inbox/2026-12-30-fistpose/'; OUT = ROOT + '/public/sprites/dun/'; do = sys.argv[1:] or ['ring', 'band']
 def save(o, n): f = OUT + n + '.webp'; Image.fromarray(o.clip(0, 255).astype(np.uint8)).save(f, quality=86, method=6, alpha_quality=90); print(n, o.shape[1], o.shape[0], os.path.getsize(f) // 1024, 'KB')
 if 'ring' in do:
     im = Image.open(SRC + 'x_strip.png').convert('RGBA'); b = Image.new('RGBA', im.size, (0, 0, 0, 255)); b.alpha_composite(im); g = np.asarray(b.convert('RGB')).astype(float)
@@ -32,12 +31,6 @@ if 'ring' in do:
             m = side(front, 360 * i / N, ROWS[i % 3]); mb = m if not front else mb; m = m * np.clip(1 - (mb - m) / 50, 0, 1) if front else m  # 前半圈的暗火不盖在后半圈的亮火上，不然发粉
             a = np.clip((m - 5) / 105, 0, 1) ** .85; k = np.clip(m, 0, 255); j = k.astype(int); j1 = np.minimum(j + 1, 255); g = LUT[j] + (LUT[j1] - LUT[j]) * (k - j)[..., None]; c = np.clip(g / np.maximum(a[..., None], .12), 0, 255); c = np.where(a[..., None] > .97, g, np.minimum(c, np.maximum(g, [255, 200, 90]))); y, x = i // 8 * CH, i % 8 * CW; S[y:y + CH, x:x + CW] = np.dstack([c, a * 255])
     save(B, 'fx_k_x_ringb'); save(F, 'fx_k_x_ringf')
-if 'petal' in do:
-    a = np.asarray(Image.open(SRC + 'x_petal.png').convert('RGBA')).astype(float); lb, n = nd.label(a[..., 3] > 200); sl = nd.find_objects(lb); big = sorted([i for i in range(n) if (lb[sl[i]] == i + 1).sum() > 4000], key=lambda i: (sl[i][0].start // 330, sl[i][1].start)); print(len(big), '片'); S = 84; o = Image.new('RGBA', (S * len(big), S))
-    for k, i in enumerate(big):
-        y, x = sl[i]; y = slice(max(0, y.start - 3), y.stop + 3); x = slice(max(0, x.start - 3), x.stop + 3); q = a[y, x].copy(); m = nd.binary_dilation(lb[y, x] == i + 1, iterations=1); q[..., 3] *= m; al = q[..., 3:] / 255; p = np.dstack([q[..., :3] * al, q[..., 3]]); z = 78 / max(p.shape[:2]); w, h = max(1, round(p.shape[1] * z)), max(1, round(p.shape[0] * z)); r = np.dstack([np.asarray(Image.fromarray(p[..., j].astype(np.float32)).resize((w, h), Image.LANCZOS)) for j in range(4)]); A = np.clip(r[..., 3:], 0, 255); c = np.where(A > 1, r[..., :3] / np.maximum(A / 255, .01), 0)
-        o.paste(Image.fromarray(np.dstack([c, A]).clip(0, 255).astype(np.uint8)), (k * S + (S - w) // 2, (S - h) // 2))
-    save(np.asarray(o), 'fx_k_x_petal')
 if 'band' in do:
     a = np.asarray(Image.open(OUT + 'fx_q_band.webp').convert('RGBA')).astype(float); H, W = a.shape[:2]; CW = W // 4; cy = H * .5283; o = np.zeros_like(a); y = np.arange(H) + .5
     for i in range(4):
