@@ -1102,16 +1102,7 @@ export const zombieImage = (key, size = 200, b = false) => loadImage(b ? poseB(h
 
 // ---------- 院子场景（首页花园的背景）：天空、篱笆、房子，白天 / 傍晚 / 夜晚会变 ----------
 
-export function timeOfDay(date = new Date()) {
-  // 想提前看看别的时间的样子：地址后面加 ?tod=morning / day / dusk / night（只改画面，不影响任何数据）
-  const tod = query('tod');
-  if (['morning', 'day', 'dusk', 'night'].includes(tod)) return tod;
-  const h = date.getHours();
-  if (h >= 5 && h < 8) return 'morning';
-  if (h >= 8 && h < 17) return 'day';
-  if (h >= 17 && h < 19) return 'dusk';
-  return 'night';
-}
+export { timeOfDay } from './tod.js';
 
 const SKY = {
   morning: ['#8fd3ff', '#ffe0c2'], day: ['#6ec3ff', '#d6f0ff'],

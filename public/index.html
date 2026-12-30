@@ -21,12 +21,15 @@
   <style>@font-face { font-family: "GG Door"; src: url(/sprites/login/door.woff2) format("woff2"); font-display: swap; }
 .dr { font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }</style>
   <link rel="stylesheet" href="door.css">
+  <link rel="preload" as="script" href="door.js">
   <!-- 电脑上：有的页面不够一屏时滚动条会消失、页面跟着变宽一截（商店切到「心愿」）→ 一直给滚动条留位置。只放网页版，不进小程序 -->
   <style>html { overflow-y: scroll; } html:has(> body[style*="overflow: hidden"]) { overflow-y: hidden; }</style>
 </head>
 <body>
   <!-- 代码还没到之前先有的加载页（样子和 js/loading.js 的 boot 一样）；app.js 画完第一屏就拿掉 -->
-  <div class="dr ld dr-run" id="boot"><div class="dr-sc"><picture><source media="(orientation: landscape) and (min-width: 560px)" srcset="/sprites/login/door_wide.webp"><img class="dr-bg" src="/sprites/login/door_tall.webp" alt=""></picture><div class="dr-who"><img class="dr-hero" src="/sprites/login/boy.webp" alt=""></div></div><div class="dr-ray"></div><div class="dr-col"><div class="dr-logo"><div class="dr-w"><i>小<u>小</u></i><i>园<u>园</u></i><i>丁<u>丁</u></i></div><span class="dr-s">习惯打卡</span></div><div class="dr-panel"><div class="ld-box"><b class="ld-t">花园开门啦</b><div class="ld-line"><span class="ld-fill" style="width:40%"></span></div><span class="ld-n">正在准备</span></div></div></div></div>
+  <div class="dr ld dr-run" id="boot"><div class="dr-sc"></div><div class="dr-ray"></div><div class="dr-col"><div class="dr-logo"><div class="dr-w"><i>小<u>小</u></i><i>园<u>园</u></i><i>丁<u>丁</u></i></div><span class="dr-s">习惯打卡</span></div><div class="dr-panel"><div class="ld-box"><b class="ld-t">花园开门啦</b><div class="ld-line"><span class="ld-fill" style="width:40%"></span></div><span class="ld-n">正在准备</span></div></div></div></div>
+  <!-- 早上、白天、傍晚、夜里：只放现在这个时间的画。单独一个小文件，不写在页面里（安全策略不许） -->
+  <script src="door.js"></script>
   <!-- 整份样式放在启动画面后面（12-27）：放在 <head> 里的话，浏览器要等它 1MB 下完才肯画任何东西，启动画面也出不来；
        放这里，上面的启动画面先画出来，后面的内容（和 app.js）还是等样式到了才出来，不会闪没有样式的页面 -->
   <link rel="stylesheet" href="styles.css">

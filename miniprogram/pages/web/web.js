@@ -4,6 +4,9 @@ import { elementByUid, resetUidMap, makeEvent, Element } from '../../dom/dom.js'
 import { build, diff, compact, setRedraw, allImages, HSCROLL } from '../../dom/render.js';
 import { loadGameFonts, svgStat, remoteImage, apiBase, camHub, land, idlePacks, packStat, spStat, cover } from '../../platform.js';
 
+import { bootArt } from '../../web/door.js';
+
+const [bt, bp, bh] = bootArt();
 let started = false;
 // 性能记录（2026-12-03）：getApp().perf = { boot: 启动时加载网页代码花了几毫秒, flushes: 最近 60 次重画 [算树, 比较, 发给界面到画完, 改了几处] }
 // cvFix：对战画布自检发现位置不对、重新放画布的记录（最近 20 次）
@@ -13,8 +16,8 @@ const perf = { boot: 0, flushes: [], svg: svgStat, cvFix: [], whole: 0, sub: 0, 
 try { getApp().perf = perf; } catch (e) { /* 还没有 App */ }
 
 Page({
-  // bp、bh：启动画面的门和小园丁（和网页的 js/door.js 一样），手机上存过的直接读本地文件
-  data: { bp: remoteImage(`${apiBase}/sprites/login/door_tall.webp`), bh: remoteImage(`${apiBase}/sprites/login/boy.webp`), camv: null, r: null, img: {}, hs: '', nav: nav.css, nt: true, lock: false, ori: 'portrait' },
+  // bt、bp、bh：启动画面的时间（早上、白天、傍晚、夜里）、门和小园丁（和网页的 js/door.js 一样），手机上存过的直接读本地文件
+  data: { bt, bp: remoteImage(apiBase + bp), bh: remoteImage(apiBase + bh), camv: null, r: null, img: {}, hs: '', nav: nav.css, nt: true, lock: false, ori: 'portrait' },
 
   onLoad() {
     camHub.page = this; land.hold = false;
