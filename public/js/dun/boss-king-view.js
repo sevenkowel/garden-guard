@@ -43,5 +43,5 @@ export function makeKingView(V, P, { prop: prop0, picOk }) {
   return { step, over, zone, items, ev, fx, bits: K.draw, reset() { K.reset(); lure = null; cnt = null; was = ''; bolts = []; wrongT = -9; },
     // 镜头：城主、孩子、云都要看得见
     focus(b) { if (b.st !== 'cloud') return null; const l = (V.g.clouds || []).filter((q) => q.st !== 'spent' && q.st !== 'top').map((q) => q.x); if (!l.length) { if (!/worry|zap/.test(b.jp)) return null; l.push(b.x); /* 云到他头顶了：镜头也别被开火拉近，云会顶到血条 */ } const m = l.reduce((p, q) => p + q, 0) / l.length; return { x: m + (b.x - m) * 0.4, /* 云飘得高，摇杆挡不到它：镜头往城主那边偏，别把他挤出画面 */ wide: [min(...l, b.x), max(...l, b.x)], side: 74, must: true, all: 1 }; },
-    zoom: (b) => (b.st === 'cloud' ? 0.8 : 0), hot: () => 0, tips: { go: '乌云飘来，往城主那边打', weak: '雷劈到他自己了！快打' } };
+    zoom: (b) => (b.st === 'cloud' ? 0.8 : 0), high: (b) => b.st !== 'weak', /* 他站着就高：格斗家的近镜头先不推，不然头顶到血条后面；跪下时照旧推近 */ hot: () => 0, tips: { go: '乌云飘来，往城主那边打', weak: '雷劈到他自己了！快打' } };
 }
