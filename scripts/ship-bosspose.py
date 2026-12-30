@@ -24,10 +24,12 @@ def shrink(b, s):  # 先乘透明度再缩，边上不会发白
     p = b.copy() / 255; p[..., :3] *= p[..., 3:]; w, h = max(1, round(b.shape[1] * s)), max(1, round(b.shape[0] * s)); ch = [np.array(Image.fromarray(p[..., i]).resize((w, h), Image.LANCZOS)) for i in range(4)]; o = np.clip(np.stack(ch, -1), 0, 1); al = np.maximum(o[..., 3:], 1e-4); o[..., :3] = np.clip(o[..., :3] / al, 0, 1); return (o * 255 + 0.5).astype(np.uint8)
 def capof(o, A):  # 头顶那块的正中
     q = C.get('cap'); h, w = A.shape
-    if q: r, g, b = [o[..., i].astype(int) for i in range(3)]; m = A & (r >= q['r'][0]) & (r <= q['r'][1]) & (g >= q['g'][0]) & (g <= q['g'][1]) & (b >= q['b'][0]) & (b <= q['b'][1]) & (r - g > q['rg']) & (r - b > q['rb']); lab, c = nd.label(nd.binary_dilation(m, iterations=4))
+    if q: r, g, b = [o[..., i].astype(int) for i in range(3)]; m = A & (r >= q['r'][0]) & (r <= q['r'][1]) & (g >= q['g'][0]) & (g <= q['g'][1]) & (b >= q['b'][0]) & (b <= q['b'][1]) & (r - g > q['rg']) & (r - b > q['rb']) & (g - b > q.get('gb', -255)); m[int(h * q.get('low', 1)):] = False; lab, c = nd.label(nd.binary_dilation(m, iterations=4))  # gb、low：绿比蓝多多少、只在上面几成里找（熔心巨人的脸）
     else: m = A.copy(); m[h // 3:] = False; lab, c = nd.label(m)
     if not c: return w / 2, 0
-    sz = nd.sum(m, lab, range(1, c + 1)); cy, cx = nd.center_of_mass(lab == int(np.argmax(sz)) + 1); return float(cx), float(cy)
+    sz = nd.sum(m, lab, range(1, c + 1)); i = int(np.argmax(sz))
+    if q and q.get('top'): i = min([j for j in range(c) if sz[j] > sz.max() * q['top']], key=lambda j: nd.center_of_mass(lab == j + 1)[0])  # top：几大块里最靠上的那块（大毛怪的蓝脸，手脚也是蓝的）
+    cy, cx = nd.center_of_mass(lab == i + 1); return float(cx), float(cy)
 def pack(P, ns, W0):  # 换着宽度、换着顺序多试几百次，挑最省地方的
     rnd = random.Random(7); best = None
     for t in range(1500):
@@ -62,7 +64,7 @@ def main():
         l = l.split(); parts = cut(name, len(l))
         if s0 is None: s0 = H / parts[0].shape[0]
         for n, b in zip(l, parts):
-            fx = n[0] in FX; o = shrink(b, s0 * C['k'].get(name, 1) * C['nk'].get(n, 1) if not fx else s0 * 0.8)
+            fx = n[0] in FX; o = shrink(b, s0 * C['k'].get(name, 1) * C['nk'].get(n, 1) if not fx else s0 * 0.8 * C.get('fk', {}).get(name, 1))
             if not fx: o = o[:, ::-1]
             h, w = o.shape[:2]; A = o[..., 3] > 128; rows = A[int(h - max(8, H * 0.05)):]; col = np.where(rows.any(0))[0]; seg = np.split(col, np.where(np.diff(col) > 14)[0] + 1) if len(col) else [np.array([w // 2])]; seg = [q for q in seg if len(q) > 10] or [col]; F = C['fix'].get(n, {}); cx, cy = capof(o, A)
             P[n] = dict(im=o, w=w, h=h, b=F.get('b', float(seg[0].mean())), f=F.get('f', float(seg[-1].mean())), cx=F.get('cx', cx), cy=F.get('cy', cy))
