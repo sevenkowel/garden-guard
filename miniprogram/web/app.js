@@ -768,7 +768,8 @@ function openSettings() {
       <button class="set-row" data-a="talk" role="switch" aria-checked="${p.talk}">${uiIcon(p.talk ? 'sound' : 'mute', 28)}<span class="set-lb">植物说话<small>上场、放大招时说台词</small></span>${swImg(p.talk)}</button>
       <button class="set-row" data-a="shk" role="switch" aria-checked="${p.shake}"><img class="ui-ic${p.shake ? '' : ' off'}" src="/sprites/icons/bskill_slam.webp" width="28" height="28" alt="" draggable="false"><span class="set-lb">震动<small>画面晃动、手机振动</small></span>${swImg(p.shake)}</button>
       <div class="set-vol${p.shake ? '' : ' off'}"><span class="set-vl">强弱</span><span class="set-steps">${volSteps('kv', p.sk, SHK_STEPS)}</span></div>
-      <button class="set-row" data-a="calm" role="switch" aria-checked="${p.calm}">${uiIcon('spark', 28)}<span class="set-lb">少一点闪光<small>放大招时屏幕不闪，保护眼睛</small></span>${swImg(p.calm)}</button>`;
+      <button class="set-row" data-a="calm" role="switch" aria-checked="${p.calm}">${uiIcon('spark', 28)}<span class="set-lb">少一点闪光<small>放大招时屏幕不闪，保护眼睛</small></span>${swImg(p.calm)}</button>${S.derive().events.some((e) => e?.key === 'dn:pet') ? `
+      <button class="set-row" data-a="pet" role="switch" aria-checked="${p.pet}"><img class="ui-ic${p.pet ? '' : ' off'}" src="/sprites/dun/pet_icon.webp" width="28" height="28" alt="" draggable="false"><span class="set-lb">宠物<small>雾海传说里${p.pet ? '显示' : '不显示，属性照样有'}</small></span>${swImg(p.pet)}</button>` : ''}`;
   };
   let soundChanged = false;
   const m = modal(`
@@ -791,12 +792,13 @@ function openSettings() {
     const b = e.target.closest('button[data-a]');
     if (!b) return;
     const a = b.dataset.a;
-    if (a === 'music' || a === 'sfx' || a === 'mv' || a === 'sv' || a === 'talk' || a === 'shk' || a === 'kv' || a === 'calm') {
+    if (a === 'music' || a === 'sfx' || a === 'mv' || a === 'sv' || a === 'talk' || a === 'shk' || a === 'kv' || a === 'calm' || a === 'pet') {
       const p = soundPrefs();
       if (a === 'music') setSoundPrefs({ music: !p.music });
       else if (a === 'talk') setSoundPrefs({ talk: !p.talk });
       else if (a === 'shk') setSoundPrefs({ shake: !p.shake });
       else if (a === 'calm') setSoundPrefs({ calm: !p.calm });
+      else if (a === 'pet') setSoundPrefs({ pet: !p.pet });
       else if (a === 'kv') setSoundPrefs({ shake: true, sk: Number(b.dataset.v) });
       else if (a === 'sfx') setSoundPrefs({ sfx: !p.sfx });
       else if (a === 'mv') setSoundPrefs({ music: true, mv: Number(b.dataset.v) });

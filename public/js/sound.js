@@ -43,13 +43,13 @@ function prefs() {
     try { m = localStorage.getItem(LS_MUTE) === '1'; } catch { /* ignore */ }
     c = { music: !m, sfx: !m };
   }
-  prefsCache = { music: c.music !== false, sfx: c.sfx !== false, mv: step(c.mv), sv: step(c.sv), talk: c.talk !== false, shake: c.shake !== false, sk: sk3(c.sk), calm: c.calm === true };
+  prefsCache = { music: c.music !== false, sfx: c.sfx !== false, mv: step(c.mv), sv: step(c.sv), talk: c.talk !== false, shake: c.shake !== false, sk: sk3(c.sk), calm: c.calm === true, pet: c.pet !== false };
   return prefsCache;
 }
 export function soundPrefs() { return { ...prefs() }; }
 export function setSoundPrefs(patch) {
   const p = { ...prefs(), ...patch };
-  prefsCache = { music: !!p.music, sfx: !!p.sfx, mv: step(p.mv), sv: step(p.sv), talk: p.talk !== false, shake: p.shake !== false, sk: sk3(p.sk), calm: p.calm === true };
+  prefsCache = { music: !!p.music, sfx: !!p.sfx, mv: step(p.mv), sv: step(p.sv), talk: p.talk !== false, shake: p.shake !== false, sk: sk3(p.sk), calm: p.calm === true, pet: p.pet !== false };
   try {
     localStorage.setItem(LS_SND, JSON.stringify(prefsCache));
     localStorage.setItem(LS_MUTE, !prefsCache.music && !prefsCache.sfx ? '1' : '0');
