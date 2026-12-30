@@ -3044,6 +3044,7 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .pk-top h1 { position: relative; display: table; margin: 0 auto; font-family: var(--game-font); font-weight: 400; font-size: 42px; line-height: 1.1; white-space: nowrap; color: var(--ln); -webkit-text-stroke: 7px var(--ln); text-shadow: 0 3px 0 var(--ln); }
 .pk-top h1 u { position: absolute; left: 0; top: 0; text-decoration: none; color: var(--f1); -webkit-text-stroke: 0; text-shadow: none; }
 .pk-top span { display: table; margin: 10px auto 0; padding: 4px 14px; border-radius: 99px; font-size: 16px; line-height: 1.35; font-weight: 700; background: rgba(107, 58, 30, .86); color: #fff3cf; }
+.pk-top .pk-hi { margin-right: 4px; font-weight: 900; }
 .pk-grid { position: absolute; left: 0; right: 0; bottom: var(--kd); display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; }
 .pk-card { position: relative; flex: none; display: block; width: var(--k); padding: calc(var(--k) * .13 + 30px) 0 0; border: 0; background: none; font: inherit; font-size: max(12px, calc(var(--k) * .104)); cursor: pointer; }
 .picker.intro .pk-card { animation: pkIn .55s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--i, 0) * 120ms); }

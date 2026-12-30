@@ -4,7 +4,8 @@ import { GAME_PLANT, TROPHY, EXERCISES, ZOMBIES, BADGES, PLANTS, CATEGORIES, WEE
 import { deEmoji } from './emoji.js';
 import * as S from './store.js';
 import { plantSvg, zombieSvg, sunSvg, bossSvg, seedSvg, medalSvg, tierCoinSvg, skinPreview, canWear, SKIN_OWNER, rarityTag, ztypeSvg, registerSkins, timeOfDay, yardSkySvg, cloudSvg, butterflySvg, uiIcon, gameIcon, taskIcon, starImg, rewardImgUrl, badgeIcon, artIcon, wearIcons, SEG_TRACK, segOn, pill3 } from './art.js';
-import { doorScene, doorCls } from './door.js';
+import { doorScene, doorCls, todCls } from './door.js';
+import { doorTod, hello, wakeTod } from './tod.js';
 import { sfx, preload as preloadSound, isMuted, setMuted, soundPrefs, setSoundPrefs, VOL_STEPS, SHK_STEPS } from './sound.js';
 // 几个点开的弹框：选计划、运动记录、背包、全家榜、日历：在分包里（cls/pages.js），点开才加载
 const loadPages = () => withLoad('page', () => require.async('../cls/lib/pages.js'), { mini: true }).catch(() => null);
@@ -3166,7 +3167,7 @@ export function firstConnect({ force = false } = {}) {
   const st = S.getSyncStatus();
   if (!st.firstSync && !(st.needKey && S.hasUnsyncedLocal())) return;
   const m = modal('', { className: 'dr-modal', dismissible: false, onClose: () => { connectBox = null; } });
-  connectBox = m; m.el.parentElement.classList.add('dr-at'); m.el.parentElement.insertAdjacentHTML('afterbegin', doorScene(false)); // 站在花园门口选，后面不露出别的页面
+  connectBox = m; m.el.parentElement.classList.add('dr-at', todCls()); m.el.parentElement.insertAdjacentHTML('afterbegin', doorScene(false)); // 站在花园门口选，后面不露出别的页面
   const draw = (err = '') => {
     const s = S.getSyncStatus();
     if (s.firstSync) {
@@ -3552,7 +3553,7 @@ function pickerView() {
   const list = S.kids(); const n = list.length;
   $('#view').innerHTML = `
     <div class="${doorCls()} picker ${PK_N[Math.min(n, 7)]}${pickerIntro ? ' intro' : ''}">${doorScene(false)}
-      <div class="pk-top"><h1>谁来花园？<u aria-hidden="true">谁来花园？</u></h1><span>点你自己的头像${list.some((k) => k.pinHash) ? '，输入你的密码' : ''}</span></div>
+      <div class="pk-top"><h1>谁来花园？<u aria-hidden="true">谁来花园？</u></h1><span><b class="pk-hi">${hello(doorTod())}</b>点你自己的头像${list.some((k) => k.pinHash) ? '，输入你的密码' : ''}</span></div>
       <div class="pk-grid">${list.map((k, i) => {
         const av = k.avatar || 'pea';
         return `<button class="pk-card" data-pick="${k.id}" style="--i:${i}">
@@ -3605,6 +3606,7 @@ window.addEventListener('learn-ready', () => { if (tab === 'study') render(); })
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && wakeTod(Date.now() - hiddenAt) && $('#view .picker') && !isBusy()) render(); // 门口的早晚跟着换
   if (hiddenAt && Date.now() - hiddenAt > 5 * 60_000 && S.kids().length > 1 && !S.boundKid() && !isBusy()) lockToPicker({ force: false });
 });
 
