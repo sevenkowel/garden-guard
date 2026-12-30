@@ -1,7 +1,7 @@
 // 新地下城的装备和成长自测（12-30 拆成七段）：node scripts/test-dun.mjs [段]，不写就全部（约 8 秒）；写 1 是全部，还打印每一趟
 //   check.sh 里一段一项，互不相等。每段开头用固定的编号（part 的第二个数），单独跑和一起跑结果一模一样；加新检查放进「规矩」，一段在电脑上超过 2 秒就再拆
 import * as D from '../public/js/dun/data.js'; import * as I from '../public/js/dun/items.js'; import * as M from '../public/js/dun/meta.js';
-let bad = 0; let n = 0; const ok = (v, t) => { n++; if (!v) { bad++; console.log('✗', t); } }; const { max, min, round } = Math; const show = process.argv[2] === '1'; const PART = show ? '' : process.argv[2] || '';
+let bad = 0; let n = 0; let note = ''; /* 写在最后一行：check.sh 通过时只印最后一行 */ const ok = (v, t) => { n++; if (!v) { bad++; console.log('✗', t); } }; const { max, min, round } = Math; const show = process.argv[2] === '1'; const PART = show ? '' : process.argv[2] || '';
 const PARTS = ['规矩', '升级1', '升级2', '新招', '半路剑客', '半路格斗家', '半路枪手']; if (PART && !PARTS.includes(PART)) { console.log(`✗ 没有「${PART}」这一段，有：${PARTS.join('、')}`); process.exit(1); }
 const T0 = 1e12; let clock = 0; const ev = (e, day) => ({ id: `e${++clock}`, ts: T0 + clock, type: 'rdup', day: day || '2026-12-27', ...e }); const part = (k, at) => { clock = at; return !PART || PART === k; };
 if (part('规矩', 0)) {
@@ -32,7 +32,9 @@ const pic = (m) => JSON.stringify([m.lv, m.exp, m.gold, m.mats, m.gems, m.cards,
 if (part('升级1', 444)) { const s1 = sim(7); console.log(s1.log.join('\n')); simSay([s1]); simOk(s1);
 // ---------- 重放多少遍都一样，打乱、重复、两台设备 ----------
 const e1 = s1.evs; const p1 = pic(M.metaOf(e1)); ok(pic(M.metaOf(e1)) === p1, '重放两遍不一样'); ok(pic(s1.m) === p1, '一条一条接着算和整份重放不一样'); ok(pic(M.metaOf([...e1].reverse())) === p1, '倒着给不一样'); ok(pic(M.metaOf([...e1, ...e1.slice(0, 200)])) === p1, '重复的事件算了两次'); ok(s1.m.gold >= 0 && Object.values(s1.m.mats).every((v) => v >= 0), '东西变成负的了');
-{ const l = s1.evs; const t = Date.now(); for (let i = 0; i < 20; i++) M.metaOf(l); const ms = (Date.now() - t) / 20; ok(ms < 60, `重放一次 ${ms} 毫秒`); console.log(`${l.length} 条记录重放一次 ${round(ms * 10) / 10} 毫秒`); }
+/* 重放快不快：存档每按一下就整份重放，慢了孩子会卡。机器忙的时候什么都慢，所以不看毫秒，和同一时刻跑的一段固定计算（尺子）比：两样轮着跑，各取最快的一次。
+   没过就接着量，最多 6 秒：机器忙的，总会轮到一次没人抢的；真变慢了，量多久都过不去。12-30 平时是尺子的 1.6 倍，到 2.2 倍就是真的变慢了，去查慢在哪，别改大这个数，也别改尺子 */
+{ const l = s1.evs; const ruler = () => { let n = 0; for (let k = 0; k < 400; k++) { const o = {}; const a = []; for (let i = 0; i < 60; i++) { const q = { id: `r${(i * 7 + k) % 40}`, v: (i * k) % 97 }; o[q.id] = (o[q.id] || 0) + q.v; a.push(q); } n += Object.entries(o).filter(([, v]) => v > 9).reduce((x, [, v]) => x + v, 0) + a.sort((x, y) => x.v - y.v)[0].v; } return n; }; const once = (f) => { const t = performance.now(); f(); return performance.now() - t; }; const MOST = 2.2; let rul = 1e9; const all = []; const T0 = performance.now(); let x = 9; while (all.length < 40 || (x >= MOST && performance.now() - T0 < 6000)) { rul = min(rul, once(ruler)); all.push(once(() => M.metaOf(l))); x = min(...all) / rul; } const ms = min(...all); const N = all.length; const mid = all.sort((a, b) => a - b)[N >> 1]; const say = `${l.length} 条记录重放一次：最快 ${ms.toFixed(1)} 毫秒，中间 ${mid.toFixed(1)}，尺子 ${rul.toFixed(1)}，是尺子的 ${x.toFixed(2)} 倍（要在 ${MOST} 以内，量了 ${N} 次）`; ok(x < MOST, `重放变慢了：${say}`); console.log(say); note = `，${l.length} 条重放一次最快 ${ms.toFixed(1)} 毫秒、中间 ${mid.toFixed(1)}，是尺子的 ${x.toFixed(2)} 倍`; }
 }
 if (part('升级2', 1112)) { const s2 = sim(99); const s3 = show ? sim(2024) : s2; simSay(show ? [s2, s3] : [s2]); simOk(s2); simOk(s3); }
 if (part('规矩', 1862)) {
@@ -193,4 +195,4 @@ if (part('规矩', 4423)) {
     for (let i = 0; i < 600 && !(g.st === 'fight' && g.foes.some((f) => f.st === 'move')); i++) { g.input = { mx: 1, my: 0 }; go(1); } const f = g.foes.find((q) => q.st === 'move'); for (const q of g.foes) q.hp = q.max = 1e9; f.y = g.h.y; f.x = g.h.x + 60; g.h.face = 1; g.input = { mx: 0, my: 0 }; g.gauge = 100; g.press(s); g.held = { [s]: 1 };
     go(at); if (how === 'ice') { f.st = 'ice'; f.iceT = 2; } for (let i = 0; i < 5 && !f.dead; i++) { f.hp = 1; if (how === 'fire') { g.fires = [{ x: f.x, y: f.y, t: 0, r: 0, k: 1, hot: true }]; f.fireT = 0; } else f.burn = { t: 3, tick: 0 }; go(1); } if (!f.dead) continue; tried++; g.held = {}; f.again = 0; go(330); if (g.foes.includes(f) && f.dead) left.add(`${cls} ${s} ${how}`); }
     ok(tried > 400, `${cls} 怪死在半路上的情形试得太少：${tried}`) /* 三个职业加起来要过 1200 */; ok(!left.size, `怪死了却留在场上：${[...left].join('、')}`); useCls('sword'); } }
-console.log(bad ? `✗ ${bad} 处不对` : `✓ 新地下城${PART || '装备和成长'} ${n} 项都对`); process.exit(bad ? 1 : 0);
+console.log(bad ? `✗ ${bad} 处不对` : `✓ 新地下城${PART || '装备和成长'} ${n} 项都对${note}`); process.exit(bad ? 1 : 0);
