@@ -11,6 +11,7 @@
 //   t1 点一下虎啸、t2 蓄满再放、t3 双虎、t4 连啸、t5 蓄一半、t6 走到右边再朝左蓄（12-31）
 //   gw 抱着怪推右、推左、最后往右踢；gwl 推左边一路走、往左踢；gwu 上下走
 //   bl 大王在右边滚过去、br 大王在左边、bm 大王走动、bw 大王贴墙、bx 自己背贴着墙（都要 DUN=z3）
+//   bt 大王正玩它的招牌招时滚过去、bv 大王露破绽坐着时滚过去（DUN=i1|i2|i3，12-31）
 //   g1 地狱摇篮、gb 在大王身边放、g2 烈焰焚步、gf 学了「炎步」的地火、g3 极武霸皇踢
 //   HUD=1 SIZE=667x375 node shot.mjs hud              → 带按钮、血条的整屏，每种情况一张：hud_<宽x高>_<蓄力|蓄满|焚步|焚步快灭|抱着走|对大王滚>.png
 import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; const w = (m) => new Promise((r) => setTimeout(r, m)); const list = (process.argv[2] || 'g1').split(','); const [T0 = 0, T1 = 3400, DT = 100] = process.argv.slice(3).map(Number); const VID = !!process.env.VIDEO; const CLOSE = !!process.env.CLOSE; /* 只录人附近，存成 <名字>c.mp4 */ const ZOOM = +process.env.ZOOM || 0;
@@ -33,6 +34,8 @@ await J(`(()=>{const d=__dun;window.R=(n)=>{for(let i=0;i<n;i++)d.st.render(1000
   gw:{f:[['grunt',84,0],['grunt',230,14]],d:4300,at:[[150,()=>d.g.press('cradle')],[380,()=>KEY('d',1)],[1500,()=>{KEY('d',0);KEY('a',1)}],[2150,()=>{KEY('a',0);KEY('d',1)}],[2900,()=>KEY('d',0)]]},
   gwl:{f:[['grunt',84,0],['grunt',-190,14]],d:4300,at:[[150,()=>d.g.press('cradle')],[380,()=>KEY('a',1)],[2900,()=>KEY('a',0)]]},
   gwu:{f:[['grunt',84,0],['grunt',190,14]],d:4300,at:[[150,()=>d.g.press('cradle')],[380,()=>{KEY('w',1);KEY('d',1)}],[1400,()=>{KEY('w',0);KEY('s',1)}],[2700,()=>{KEY('s',0);KEY('d',0)}]]},
+  bt:{boss:1,f:[],d:7600,at:[[0,()=>{putBoss(-190);d.g.boss.nextK={i1:'puff',i2:'vent',i3:'ram'}['${process.env.DUN}'];window.GO=0}]],tick:()=>{const b=d.g.boss,h=d.g.h;h.inv=Math.max(h.inv,.1);if(!window.GO&&/^(inhale|suck|lit)/.test(b.jp||'')&&b.t>300){window.GO=1;h.x=b.x+b.face*190;h.y=b.y;h.face=-b.face;h.act='';d.g.press('cradle')}}},
+  bv:{boss:1,f:[],d:4300,at:[[0,()=>{putBoss(-170);const b=d.g.boss;b.st='weak';b.act='weak';b.t=1200;b.weakT=5;b.flop=1}],[150,()=>d.g.press('cradle')]]},
   bl:RB(-170),br:RB(170),bm:RB(-170,'',[110,-24]),bw:RB(-170,'wall'),bx:RB(110,'back'),
   g1:{f:[['grunt',84,0],['grunt',190,14]],d:4300,at:[[150,()=>d.g.press('cradle')]]},
   gb:{boss:1,f:[],d:4700,at:[[150,()=>d.g.press('cradle')]]},
@@ -52,7 +55,7 @@ await J(`(()=>{const d=__dun;window.R=(n)=>{for(let i=0;i<n;i++)d.st.render(1000
   r2:{f:[['grunt',420,0]],d:3800,at:[[100,()=>KEY('d',1)],[900,()=>d.g.press('s7')],[2000,()=>{KEY('d',0);d.g.press('s3')}],[3200,()=>KEY('a',1)]]},
   gf:{pick:'a',f:[['grunt',150,0],['grunt',-120,6]],d:5200,at:[[150,()=>d.g.press('s7')],[950,()=>KEY('d',1)],[1700,()=>KEY('d',0)],[1750,()=>KEY('a',1)],[2600,()=>KEY('a',0)],[2650,()=>KEY('d',1)],[3400,()=>KEY('d',0)],[3450,()=>{window.PIN=1}],[4700,()=>{window.PIN=0}]]},
  };
- window.run=async(k,t0,t1,dt,cb)=>{const p=PLAY[k];if(${+process.env.SEED||0}){let q=${+process.env.SEED||0};Math.random=()=>{q=(q*16807)%2147483647;return q/2147483647}}window.BURN=k==='g2'||k==='gf';window.FAR=0;window.WALK=0;window.KF=null;window.MOV=null;if(p.pk){for(let i=2;i<=10;i++)d.o.act({k:'sk',s:p.pk[0],lv:i});d.o.act({k:'pick',s:p.pk[0],p:p.pk[1]})}if(p.pick){for(let i=2;i<=10;i++)d.o.act({k:'sk',s:'s7',lv:i});d.o.act({k:'pick',s:'s7',p:p.pick})}if(p.boss){setBoss();/* 直接跳到大王房，图还没下：等它到齐再拍 */const X=[d.g.h.x,d.g.boss.x];for(let i=0;i<40;i++){d.g.boss.cd=99;R(1);await new Promise(r=>setTimeout(r,90))}d.g.h.x=X[0];d.g.boss.x=X[1];d.g.h.hp=d.g.h.max;d.g.h.act='';d.g.h.st=''}else{setup(p.f);await new Promise(r=>setTimeout(r,900));setup(p.f)}let t=0,i=0,next=t0;for(const q of p.at)q[2]=0;d.st.keys.clear();window.SL=[];window.SB=undefined;while(t<=Math.min(t1,p.d)){if(window.VIDON)window.ST=t;for(const q of p.at)if(!q[2]&&t>=q[0]){q[2]=1;q[1]()}keep();R(1);t+=1000/60;if(t>=next){next+=dt;await cb(t,i++)}}window.ST=null;d.st.keys.clear();return i}})()`);
+ window.run=async(k,t0,t1,dt,cb)=>{const p=PLAY[k];if(${+process.env.SEED||0}){let q=${+process.env.SEED||0};Math.random=()=>{q=(q*16807)%2147483647;return q/2147483647}}window.BURN=k==='g2'||k==='gf';window.FAR=0;window.WALK=0;window.KF=null;window.MOV=null;if(p.pk){for(let i=2;i<=10;i++)d.o.act({k:'sk',s:p.pk[0],lv:i});d.o.act({k:'pick',s:p.pk[0],p:p.pk[1]})}if(p.pick){for(let i=2;i<=10;i++)d.o.act({k:'sk',s:'s7',lv:i});d.o.act({k:'pick',s:'s7',p:p.pick})}if(p.boss){setBoss();/* 直接跳到大王房，图还没下：等它到齐再拍 */const X=[d.g.h.x,d.g.boss.x];for(let i=0;i<40;i++){d.g.boss.cd=99;R(1);await new Promise(r=>setTimeout(r,90))}d.g.h.x=X[0];d.g.boss.x=X[1];d.g.h.hp=d.g.h.max;d.g.h.act='';d.g.h.st=''}else{setup(p.f);await new Promise(r=>setTimeout(r,900));setup(p.f)}let t=0,i=0,next=t0;for(const q of p.at)q[2]=0;d.st.keys.clear();window.SL=[];window.SB=undefined;while(t<=Math.min(t1,p.d)){if(window.VIDON)window.ST=t;for(const q of p.at)if(!q[2]&&t>=q[0]){q[2]=1;q[1]()}p.tick?.();keep();R(1);t+=1000/60;if(t>=next){next+=dt;await cb(t,i++)}}window.ST=null;d.st.keys.clear();return i}})()`);
 const get = async (n) => { let o = ''; for (let i = 0; i < n; i += 4e5) o += await J(`__u.slice(${i},${i + 4e5})`); return o; };
 for (const k of list) {
   if (k === 'sk' || k === 'skw') { // 技能页：三招各点一下，再看一眼打的时候右下角的按键
