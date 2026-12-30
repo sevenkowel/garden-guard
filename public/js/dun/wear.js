@@ -14,7 +14,7 @@ const CHEST = { sword: [0.56, 0.36], gun: [0.56, 0.36], fist: [0.56, 0.36] }; co
 // o：{ c, st, img, ok, meta(), cls(), SP(图名 → 网址) }
 export function makeWear({ c, st, img, ok, meta, cls, SP }) {
   const TT = makeTitles({ c, img, ok }); const br = makeBreath(); const lite = lowMem; const Fo = { fight: makeFollow(), town: makeFollow(), bag: makeFollow(), res: makeFollow() }; const A = {}; const ease = (k, to, dt, v = 9) => { const q = A[k] ?? to; return (A[k] = q + (to - q) * (1 - exp(-dt * v))); };
-  let key = ''; let had = []; let lastT = -1; let box = null; let bub = null; let bagT = 0; let mA = 1; let seen9 = null; let fresh = 0; let won = null; const log = []; // log 只有自测时才记
+  let key = ''; let had = []; let lastT = -1; let box = null; let bagT = 0; let mA = 1; let seen9 = null; let fresh = 0; let won = null; const log = []; // log 只有自测时才记
   // 现在戴的是哪个；设置里关了头顶称号就没有。换了一个：先放掉旧的图，再完整亮一次
   const id = () => { const t = meta()?.title; return t && titleOn() && has(t) ? t : null; }; const sync = () => { const t = id(); const k = t ? `${t}|${cls()}` : ''; if (k !== key) { const now = t ? titleImgs(t, cls(), lite) : []; const old = had.filter((n) => !now.includes(n)); if (old.length) { TT.drop(); st.drop?.(old.map(SP)); } had = now; now.forEach(img); key = k; bagT = 0; if (t) { br.lit(); fresh = 1; } } return t; };
   const put = (t, x, y, o) => TT.draw(t, x, y, { cls: cls(), lite, ...o }); const note = (k, o) => { if (api.log) { log.push({ k, ...o }); if (log.length > 9000) log.shift(); } };
@@ -26,7 +26,7 @@ export function makeWear({ c, st, img, ok, meta, cls, SP }) {
     list.pin = { i: last + 1, draw(x, y, px) { const z = (MZ * h) / 118; const pc = medalPic(m, z, px); if (!pc) return; const wide = Math.hypot(M[0], M[1]); const tall = Math.hypot(M[2], M[3]) || 1; const sq = cl(wide / tall, 0.2, 1); const g0 = c.globalAlpha; c.save(); c.globalAlpha = g0 * a; c.translate(x + M[0] * X + M[2] * Y + M[4], y + M[1] * X + M[3] * Y + M[5]); c.rotate(Math.atan2(-M[2], M[3])); /* 人朝左时上身是翻过来的，勋章不跟着翻 */ c.scale(sq, 1); c.drawImage(pc, -z / 2, -z / 2, z, z); c.restore(); if (api.log) note('pin', { x: x + M[0] * X + M[2] * Y + M[4], y: y + M[1] * X + M[3] * Y + M[5], sq }); } }; };
   // 结算里的人是整张画：胸口在哪儿是量好的，跟着身子的起伏走；胳膊挡住胸口的姿势里收起来，再出来时慢慢显出来
   const chest = (v) => { const a = meta()?.medal; const q = a && v.s.at && v.s.part !== 'main' && MED[v.set === 's1' ? 'S' : v.set[0]]?.[v.s.f]; if (!q) { A.rm = 0; return; } const al = ease('rm', 1, v.dt, 9); const z = (v.h / 600) * 66 * q[2]; const pc = medalPic(a, z, v.px); if (!pc) return; const [X, Y] = v.s.at(q[0], q[1]); const g0 = c.globalAlpha; c.globalAlpha = g0 * al; c.drawImage(pc, v.x + (X * v.h) / 600 - z / 2, v.y + (Y * v.h) / 600 - z / 2, z, z); c.globalAlpha = g0; note('chest', { f: v.s.f, a: al }); };
-  const api = { log: null, get logs() { return log; }, breath: br, TT, lite, id, get title() { return id(); }, sync,
+  const api = { log: null, get logs() { return log; }, breath: br, TT, lite, id, get title() { return id(); }, get dn() { return A.dn || 0; }, /* 镇上牌子往下坐了多少 */ sync,
     lit() { br.lit(); }, enter() { fresh = 1; won = null; }, // 进副本：等黑幕拉开、大王亮完相再亮
     imgs: () => { const t = id(); return t ? titleImgs(t, cls(), lite) : []; }, bytes: () => TT.bytes(),
     drop() { TT.drop(); meds.clear(); st.drop?.(had.map(SP)); had = []; key = ''; }, pin,
@@ -48,18 +48,21 @@ export function makeWear({ c, st, img, ok, meta, cls, SP }) {
     },
     keep(f) { if (box) f(...box); }, // 牌子亮着时伤害数字让开它；淡的时候不用让
     // ---------- 镇上 ----------
-    //   牌子一直贴着自己的头，不往上抬（12-31 退回过一次：抬到屋顶上就看不出是谁的）。快碰到镇上的人的名字、脸先淡到 20%，真碰到就收起来，走开再慢慢亮
+    //   牌子贴着自己的头、画在镇上的人后面，照平常那样一轮一轮亮（12-31 主人两次退回：抬高了看不出是谁的；碰到人就收起来又几乎看不见）
+    //   名字由 town.js 的 nameAt 往上让开；这里只管站在人旁边时往空的一边挪，最多三分之一块。返回牌子占的框，没牌子返回 null
     town(v) {
-      mA = 1; pin(v.rig.list); const t = sync(); bub = null; if (!t) return; if (v.fresh) fresh = 1; const [hx, hy] = headOf(v.rig, v.cls); const Z = TT.size(t, v.cls); const half = Z.w / 2; let [x, y] = Fo.town(v.dt, v.x, v.y, hx, hy - UP[v.cls] - 5); x = cl(x, half + 6, v.VW - half - 6);
-      const wx = v.x - v.sx(0); if (v.dt > 0) { const q = (wx - (A.wx ?? wx)) / v.dt; A.vx = abs(q) > 900 ? 0 : (A.vx || 0) + (q - (A.vx || 0)) * min(1, v.dt * 12); A.wx = wx; }
-      let gap = 999; let on = 0; const soon = (A.vx || 0) * (min(br.a, A.ta ?? 1) * 0.42 + 0.22); /* 离最近的名字、脸还有多远；正往那边走就提前算，越亮提前越多，赶在碰到之前淡完 */ for (const n of v.npcs) { const d = x - v.sx(n.at); if (abs(d) > 320) continue; const top = v.sy(n.y) - v.tall(n); for (const [w, a, b] of [[v.wide(n) / 2 + 3, top - 24, top - 2], [17, top - 2, top + 30]]) { if (y + 2 < a || y - Z.h - 2 > b) continue; const g = abs(d) - half - w; if (g < 0) on = 1; gap = min(gap, g, d * (d + soon) < 0 ? -1 : abs(d + soon) - half - w); } }
-      // 三档：0 离得远、1 快碰到了、2 碰到了。退回上一档要多走开一点，在边上来回走不会一闪一闪
-      const lv = A.lv || 0; A.lv = gap < (lv > 1 ? 12 : 6) ? 2 : gap < (lv ? 28 : 16) ? 1 : 0; if (fresh && !A.lv) { fresh = 0; br.lit(); } if (A.lv && (A.ta ?? 1) <= 0.2) br.wait(); br.step(v.dt);
-      let a = [1, 0.2, 0][A.lv]; if (A.talk > 0) { A.talk -= v.dt; if (A.bad || y - Z.h < 54) a = 0; } /* 气泡没地方让：牌子整个收起来 */ if (v.hide) a = 0; A.VW = v.VW; A.dt = v.dt; const av = (A.ta = (A.ta ?? a) + cl(a - (A.ta ?? a), -v.dt / 0.4, v.dt / 0.8)); const al = min(br.a, av);
-      put(t, x, y, { t: v.T, a: al, k: min(br.k, io((av - 0.5) / 0.4)), beat: br.beat, px: v.px }); if (al > 0.02) bub = [x - half, y - Z.h - 2, x + half, y]; note('town', { T: v.T, x: v.x + hx, y: v.y + hy, tx: x, ty: y, a: al, b: br.a, off: v.y + hy - UP[v.cls] - y, h: Z.h, on, lv: A.lv });
+      mA = 1; pin(v.rig.list); const t = sync(); if (!t) return null; if (v.fresh) { br.lit(); fresh = 0; } br.step(v.dt); const [hx, hy] = headOf(v.rig, v.cls); const Z = TT.size(t, v.cls); const half = Z.w / 2; const [x0, y0] = Fo.town(v.dt, v.x, v.y, hx, hy - UP[v.cls] - 5); const keep = (q) => cl(q, half + 6, v.VW - half - 6);
+      const wx = v.x - v.sx(0); if (v.dt > 0) { const q = abs(wx - (A.wx ?? wx)) / v.dt; A.vx = q > 900 ? 0 : (A.vx || 0) + (q - (A.vx || 0)) * min(1, v.dt * 8); A.wx = wx; }
+      // 镇上的人挡住多宽：人比牌子窄，按身子左右各 22 算（披羽毛的乌羽、磐石宽一点）；高低够不着的不算
+      const who = v.npcs.filter((n) => abs(v.sx(n.at) - x0) < 200).map((n) => { const z = (v.tall(n) / 122) * (n.k === 'witch' || n.k === 'chief' ? 1.25 : 1); const top = v.sy(n.y) - v.tall(n); return [v.sx(n.at) - 22 * z, v.sx(n.at) + 23 * z, cl((y0 - top) / Z.h) * (y0 - Z.h < v.sy(n.y) ? 1 : 0)]; }); const cover = (x, e = half) => who.reduce((q, [a, b, k]) => q + max(0, min(b, x + e) - max(a, x - e)) * k, 0) / (e * 2);
+      // 往哪边挪、挪多少：站着才挪，走起来回到头顶正中。换主意要好得多才换，免得左右摇摆
+      const far = (Z.w / 3) * cl(1.25 - (A.vx || 0) / 70); let to = 0; if (far > 1) { const cost = (s) => cover(keep(x0 + s), half * 0.76) /* 看挡住多少字，不看花边 */ + (abs(s) / Z.w) * 0.25; let best = cost(cl(A.to || 0, -far, far)) - 0.05; to = cl(A.to || 0, -far, far); for (let i = -6; i <= 6; i++) { const s = (far * i) / 6; const q = cost(s); if (q < best) { best = q; to = s; } } } A.to = to;
+      const sh0 = A.sh || 0; const want = (to - sh0) * (1 - exp(-v.dt * 5)); A.sh = sh0 + cl(want, -v.dt * 90, v.dt * 90); const x = keep(x0 + A.sh); A.dn = (A.dn || 0) + cl((v.sink || 0) - (A.dn || 0), -v.dt * 40, v.dt * 70); const y = y0 + A.dn;
+      const cov = cover(x); A.cov = cov > (A.cov ? 0.42 : 0.5); /* 一大半被挡住了：收起来，露出一小截反而难看 */ const a = v.hide || A.cov ? 0 : 1; const av = (A.ta = (A.ta ?? a) + cl(a - (A.ta ?? a), -v.dt / 0.4, v.dt / 0.8)); const al = min(br.a, av);
+      put(t, x, y, { t: v.T, a: al, k: min(br.k, io((av - 0.5) / 0.4)), beat: br.beat, px: v.px }); const r = [x - half, y - Z.h, x + half, y]; note('town', { T: v.T, x: v.x + hx, y: v.y + hy, tx: x, ty: y, a: al, b: br.a, off: v.y + hy - UP[v.cls] - y, h: Z.h, w: Z.w, sh: A.sh, dn: A.dn, cov, r, names: [], wx }); return r;
     },
-    // 店里的人说话：气泡让到牌子上面。往上让会钻到左上角等级框、右上角按钮底下的，就不让，改成收牌子
-    bubble(y, x, w) { if (!bub) return y; A.talk = 0.2; const r = [x - w / 2 - 6, y, x + w / 2 + 6, y + 44]; const to = r[2] > bub[0] && r[0] < bub[2] && y + 46 > bub[1] && y < bub[3] ? max(0, y - max(10, bub[1] - 46)) : 0; const far = y - to < 56 && (r[0] < 214 || r[2] > A.VW - 112); A.bad = to > 0 && far; return y - ease('bb', far ? 0 : to, A.dt || 0.03, 12); },
+    // 自测用：这一帧镇上的名字、气泡画在哪儿
+    see(o) { for (let i = log.length - 1; i >= max(0, log.length - 4); i--) if (log[i].k === 'town') { Object.assign(log[i], o); return; } },
     // ---------- 背包、成就页里的人：一直完整，每 4.4 秒动一回 ----------
     bag(v) { mA = 1; pin(v.rig.list, v.h, 1, v.medal === undefined ? meta()?.medal : v.medal); const mine = sync(); const t = v.title === undefined ? mine : v.title && has(v.title) ? v.title : null; /* 成就页里试戴：别的称号只下一张牌子图，换着看时看过的就放掉 */ if (t !== seen9 && v.title !== undefined) { if (seen9) { const old = titleImgs(seen9, cls(), true).filter((n) => !had.includes(n)); if (old.length) st.drop?.(old.map(SP)); } seen9 = t; bagT = 0; } if (!t) return; if (t !== mine) titleImgs(t, cls(), true).forEach(img); bagT += v.dt; const b = bagT % 4.4; const k = io(b / 0.3) * (1 - io((b - 2.4) / 0.6)); const [hx, hy] = headOf(v.rig, v.cls); const u = v.h / 118; const Z = TT.size(t, v.cls); const s = min(1.32, u * 0.84, (v.y + hy - UP[v.cls] * u - 5 - v.top) / Z.h, v.wide ? v.wide / Z.w : 9); const [x, y] = Fo.bag(v.dt, v.x, v.y, hx, hy - UP[v.cls] * u - 6); put(t, x, y, { t: bagT, s, beat: b, k, px: v.px, ...(t !== mine ? { lite: true, k: 0 } : {}) }); note('bag', { tx: x, ty: y, s, r: [x - Z.w * s / 2, y - Z.h * s, x + Z.w * s / 2, y] }); },
     // ---------- 结算：整张画的姿势，头在哪儿是量好的 ----------
