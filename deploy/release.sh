@@ -30,6 +30,8 @@ say "代码就是 main 上的 ${SHA:0:8}，没有漏提交的"
 git rev-parse -q --verify "refs/tags/v$V" >/dev/null && no "v$V 已经发过了，换一个版本号"
 R="$(gh run list --workflow check.yml --branch main --commit "$SHA" --limit 1 --json status,conclusion -q '.[0] | .status + " " + (.conclusion // "")')"
 [[ "$R" == "completed success" ]] || no "GitHub 上的自动检查还没通过（${R:-还没开始}）"; say "GitHub 自动检查全过"
+# 私人仓库：GitHub 只跑快检查，界面和试玩在电脑上跑（12-28）
+if [[ "$(gh repo view --json isPrivate -q .isPrivate)" != false ]]; then ./scripts/check-all.sh --ok "$SHA" || no "main 这一版还没在电脑上全跑过：先跑 ./scripts/check-all.sh"; say "电脑全套检查全过"; fi
 grep -q "id: '$V'" public/js/changelog.js && say "更新说明有 $V" || echo "! 更新说明里没有 $V（只修小毛病可以不写）"
 N="$(grep -o "garden-guard-v[0-9]*" public/sw.js | head -1 | tr -dc 0-9)"; O="$(curl -s "$SITE/sw.js" | grep -o "garden-guard-v[0-9]*" | head -1 | tr -dc 0-9)"
 (( N > O )) || no "离线缓存版本号没加：线上 v$O，这里 v$N（public/sw.js 的 CACHE）"; say "离线缓存 v$O → v$N"

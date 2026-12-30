@@ -434,7 +434,7 @@
   · 出图用量：`scripts/art-use.mjs` 数 `art-inbox/` 里新到的图，按文件夹归用途，`./deploy/admin.sh use` 会先跑它（`--dry` 只看）。Codex 画的拿不到价钱，**只记张数，不许编金额**；用接口画的、知道价钱的用 `add 图… --for 用途 --by ark --yuan 多少` 报。
 - 2026-12-29 使用统计和监控（后台第二步）：游戏里 `public/js/usage.js` 记「哪一页、哪个游戏开了几次、待了几秒、是不是不到 30 秒就走、报了什么错」，每 5 分钟传 `/api/use`，服务器 `use-store.js` 存进数据目录的 `use.json`（和存档分开，留 90 天）。**只记次数和秒数，不记孩子写的字**；测试模式不记。
   · 加了新的大厅、分页，不用另外接（跟着 `render` 和 `playtime.js` 走），只要在 `admin/public/app.js` 的 `PAGE` 里写中文名。报错接在 `console.error` 上：抓住了错又想让后台看到，就 `console.error(e)`。
-  · `admin/watch.js` 每分钟查一次（停了、同步失败、没备份、硬盘、内存、证书、新的错），`admin/mail.js` 发邮件，`admin/insight.js` 出每周结论（写死的规则，不用 AI）。收件邮箱和授权码在后台「监控」页填，存在服务器上，**别写进仓库**。整台服务器停了由 `.github/workflows/alive.yml` 看着（每小时一次，GitHub 发邮件）。
+  · `admin/watch.js` 每分钟查一次（停了、同步失败、没备份、硬盘、内存、证书、新的错），`admin/mail.js` 发邮件，`admin/insight.js` 出每周结论（写死的规则，不用 AI）。收件邮箱和授权码在后台「监控」页填，存在服务器上，**别写进仓库**。整台服务器停了由 `.github/workflows/alive.yml` 看着（每 3 小时一次，GitHub 发邮件）。
 - 2026-12-29 多家庭（后台第四步）：一家一把密钥，在后台「家庭」页开、续、换、停。**我家（第一家）的存档原地不动**，还在数据目录根上，密钥还是环境变量 `FAMILY_KEY`，后台不能换、停、删；别家在 `families/<编号>/`，名单 `families.json` 只存密钥的指纹。这样退回旧版程序我家也照样能用，别为了整齐把它搬进文件夹。
   · 规则 `families.js`（能用多久：永久或 1 / 3 / 6 / 12 个月，可以续），每家一套存档和备份 `family-store.js`、一套合作对战房间 `coop-rooms.js`。服务器里凡是读写孩子的东西，先用 `whoIs(req)` 认出是哪一家再用 `homeOf(编号)`，**别再写全局的存档变量**。
   · 到期、停用回 403（`expired` / `off`）：孩子照样能玩，记录留在设备上，续上以后自动补传。设备换成别家的密钥回 409（`other`），问过再换，**两家的记录绝不合并**（`store.js` 的 `otherFam`）。停用满 30 天才能删，删之前压缩一份到 `gone/`。
@@ -470,6 +470,7 @@
 - **流程（2026-12-26 用户定，全文 `docs/发布流程.md`）**：分支 → PR → GitHub 自动检查 → 手机开发版试玩 → 用户说「合并」才合并 → 用户说「发布」才跑 `./deploy/release.sh 版本号 --go`（不写 `--go` 只检查）。**不直接提交、推送到 main**（推送有拦截，新电脑跑一次 `./scripts/install-hooks.sh`）。「合并」「发布」每次都要用户亲口说。
   · 发布命令只发 main 上检查过的代码，顺序是服务器 → 小程序上传 → 打版本号；发错了 `./deploy/release.sh --back` 换回上一版。体验版还是用户自己在微信后台选。`upload.sh` 不再单独用。
   · **每次 main 正式发布，都要更新 Wiki 并发到外网**（2026-12-27 用户定，跟着「发布」走，不用另外问）：文章在发布前改好进 PR，发布成功后在 main 主目录重新生成、检查、`./deploy/wiki.sh`，步骤见 `docs/发布流程.md`。
+  · 仓库改成私人以后（公开时 GitHub 照旧全跑）：GitHub 只跑快检查，界面、加载、试玩在电脑上跑 `./scripts/check-all.sh`，没过合并不了、发布不了。
   · 自动检查是 `.github/workflows/check.yml`；加了新的 `bg-xxx.mjs`，要写进 `scripts/test-play.mjs` 的 `GROUPS` 或 `SKIP`，不然会报错。
     GitHub 的机器慢好几倍：自测别「等 0.4 秒就看」，要等到东西出现（最多等几秒）；没过的会自动单独再跑一次，写着「第二次才过」的要去改。一个自测超过一分钟就拆开。
 - 发布前先跑 `./scripts/check.sh --ui` 和 `scripts/mini-test/` 的 `bg*.mjs`，都没有 ✗ 再发。
