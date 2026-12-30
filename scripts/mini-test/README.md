@@ -45,6 +45,7 @@ node scripts/mini-test/stats-chess.js # 棋局：长按卡、打的时候「数�
 - `node scripts/mini-test/bg-dunboss.mjs [看 375x667|死|会|网|字 sword]`：雾海传说里有自己打法的大王（现在是蘑菇爷爷）：要踩的东西挡没挡住、头顶碰不碰血条、各种死法、图没到时打不打得了、提示字对不对（十段一起约 45 秒）。看真画面用 `boss-rec.mjs`（录整场），量内存用 `boss-mem.mjs`，量难度用 `boss-stat.mjs`
 - `node scripts/mini-test/bg-dunboss2.mjs [f2|f3] [看 375x667|死 sword|会 sword|网]`：罐子精、树心守卫的同一套检查：石头、花苞挡没挡住、长在走不走得到的地方，每一步被打倒收不收得了尾，三个职业各种等级破不破得了，图没到时打不打得了（一段 10～60 秒，不写就全跑）
 - `node scripts/mini-test/bg-dunboss3.mjs [i1|i2|i3] [看 375x667|死 sword|会 sword 1|字 gun|网]`：雪山大毛怪、熔心巨人、冰火双角兽的同一套检查：冰墙后面、火口、要站的那一边挡没挡住，每一步被打倒收不收得了尾，提示字对不对（一段 10～60 秒，不写就全跑）
+- `node scripts/mini-test/bg-dunpier.mjs [w1|w2|w3] [看 375x667|死 sword|会 sword 1|字 sword|网]`：铁钳船长、灯笼鱼婆婆、潮汐之王的同一套检查：三个圆点、灯笼、珍珠挡没挡住，每一步被打倒收不收得了尾，三个职业各种等级破不破得了，提示字对不对，图没到时打不打得了（一段 10～60 秒，不写就全跑）
 
 `bg-lib.mjs` 在 Node 里造一个假的 `wx`，直接跑 `miniprogram/` 的代码，图片从 `public/` 读，`/api` 当作没网。
 能查代码报错、引用、点击、多指触摸、缺图，画布会真的画出来（截图 `out/bg-*.jpg`）。
