@@ -3532,10 +3532,11 @@ function lockToPicker({ force = true } = {}) {
 
 // 选人页 = 花园门口（12-30 和登录同一个地方，js/door.js）：孩子的植物站在树墩舞台上，名字写在木牌上；点谁，谁的舞台亮起光圈、植物跳一下再进花园
 // 不显示等级和阳光：选人页上不比较兄弟俩。图在 /sprites/picker/；没下到也有底色、名字、绿按钮，照样能点
+const PK_N = ['', 'pk-n1', 'pk-n2', 'pk-n3', 'pk-n4', 'pk-n5', 'pk-n6', 'pk-n7']; // 名字要整个写出来：拼出来的，小程序减肥时会当成没用的删掉
 // 几个孩子怎么排：两个、三个一排，四个两排，五六个一排三个，再多可以往下滑（styles.css 的 .pk-n*）
 const PK_DIR = '/sprites/picker/';
 let pkBusy = false; // 点了一个孩子、光圈还在亮：别的点击先不理
-const nameSize = (n) => { let w = 0; for (const c of n) w += c.charCodeAt(0) > 255 ? 2 : 1; return w > 11 ? 'two' : ''; }; // 长名字写两行，不截断
+const nameSize = (n) => { let w = 0; for (const c of n) w += c.charCodeAt(0) > 255 ? 2 : 1; return w <= 11 ? '' : /^[\x20-\x7e]+$/.test(n) ? 'two en' : 'two'; }; // 长名字写两行，不截断
 
 function pickerView() {
   $('#topbar').hidden = true;
@@ -3543,7 +3544,7 @@ function pickerView() {
   pkBusy = false;
   const list = S.kids(); const n = list.length;
   $('#view').innerHTML = `
-    <div class="${doorCls()} picker pk-n${Math.min(n, 7)}${pickerIntro ? ' intro' : ''}">${doorScene(false)}
+    <div class="${doorCls()} picker ${PK_N[Math.min(n, 7)]}${pickerIntro ? ' intro' : ''}">${doorScene(false)}
       <div class="pk-top"><h1>谁来花园？<u aria-hidden="true">谁来花园？</u></h1><span>点你自己的头像${list.some((k) => k.pinHash) ? '，输入你的密码' : ''}</span></div>
       <div class="pk-grid">${list.map((k, i) => {
         const av = k.avatar || 'pea';

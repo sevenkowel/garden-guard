@@ -1959,6 +1959,7 @@ page { background: #377062; }
 .pk-sign .t-b > .bi{ display: contents; }
 .pk-sign .t-b{ position: absolute; left: 13%; right: 13%; top: 0; bottom: 6%; display: flex; align-items: center; justify-content: center; font-family: var(--game-font); font-weight: 400; line-height: 1.08; color: #6b3a1e; white-space: nowrap; }
 .pk-sign.two .t-b{ white-space: normal; word-break: break-all; text-align: center; text-wrap: balance; }
+.pk-sign.en .t-b{ left: 18%; right: 18%; }
 .pk-sign.two{ height: calc(var(--k) * .44); margin: calc(var(--k) * -.121) 0 calc(var(--k) * -.05); }
 .pk-go{ position: relative; display: block; width: calc(var(--k) * .74); height: calc(var(--k) * .352); margin: 2px auto 0; }
 .pk-go .t-b > .bi{ display: contents; }
@@ -1975,10 +1976,21 @@ page { background: #377062; }
 @keyframes pkIn{ from { opacity: 0; transform: translateY(18px) scale(.9); } to { opacity: 1; transform: none; } }
 @keyframes pkGlow{ from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(1); } }
 @keyframes pkJump{ 0% { transform: none; } 30% { transform: translateY(-28px) scale(1.04, .97); } 62% { transform: translateY(0) scale(1.08, .9); } 100% { transform: translateY(-4px); } }
+.pk-n3{ --k: min(30vw, 150px); }
+.pk-n3 .pk-grid,.pk-n5 .pk-grid,.pk-n6 .pk-grid,.pk-n7 .pk-grid{ gap: 0 2vw; }
+.pk-n4{ --k: min(40vw, calc((100vh - var(--kt) - var(--kd) - var(--nt)) / 4 - 17px)); }
+.pk-n4 .pk-grid{ padding: 0 calc(50vw - var(--k) - 14px); gap: 0 20px; }
+.pk-n5,.pk-n6{ --k: min(30vw, calc((100vh - var(--kt) - var(--kd) - var(--nt)) / 4 - 17px)); }
+.pk-n7{ --k: min(30vw, 150px); }
+.pk-n7 .pk-grid{ top: calc(var(--nt) + var(--kt)); overflow-y: auto; align-content: flex-start; -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent); mask-image: linear-gradient(#000 calc(100% - 40px), transparent); padding-bottom: 34px; box-sizing: border-box; }
 @media (max-height: 700px) and (orientation: portrait){
 .picker{ --kt: 136px; --kd: 78px; --k: min(40vw, 150px); }
 .pk-top .t-h1{ font-size: 36px; }
 .pk-top .t-span{ font-size: 15px; }
+.picker.pk-n3,.picker.pk-n7{ --k: min(30vw, 150px); }
+.pk-n4 .pk-go,.pk-n5 .pk-go,.pk-n6 .pk-go{ display: none; }
+.picker.pk-n4{ --k: min(40vw, calc((100vh - var(--kt) - var(--kd) - var(--nt)) / 3.28 - 18px)); }
+.picker.pk-n5,.picker.pk-n6{ --k: min(30vw, calc((100vh - var(--kt) - var(--kd) - var(--nt)) / 3.28 - 18px)); }
 
 }
 @media (min-width: 760px) and (min-height: 700px){
@@ -1996,6 +2008,11 @@ page { background: #377062; }
 .pk-top{ top: calc(var(--nt) + 4%); }
 .pk-grid{ gap: 0 40px; }
 .pk-parent{ bottom: 34px; }
+.picker.pk-n3,.picker.pk-n7{ --k: 29vw; }
+.picker.pk-n4{ --k: 22vw; }
+.pk-n4 .pk-grid{ padding: 0; gap: 0 1.5vw; }
+.picker.pk-n5,.picker.pk-n6{ --k: min(29vw, calc((100vh - var(--kt) - var(--kd)) / 4 - 23px)); }
+.pk-n5 .pk-grid,.pk-n6 .pk-grid{ padding: 0 calc(50vw - var(--k) * 1.5 - 5vw); }
 
 }
 @media (orientation: landscape) and (min-width: 560px){
@@ -2003,6 +2020,17 @@ page { background: #377062; }
 .pk-top{ left: 45%; top: 4%; }
 .pk-grid{ left: 45%; flex-wrap: nowrap; gap: 0 4vw; }
 .pk-parent{ left: 22px; bottom: 16px; margin-left: 0; }
+.picker.pk-n3{ --k: min(16vw, 33vh); }
+.pk-n3 .pk-grid{ gap: 0 1.6vw; }
+.picker.pk-n4{ --k: min(18vw, 33vh); }
+.pk-n4 .pk-grid{ padding: 0; }
+.picker.pk-n5,.picker.pk-n6{ --k: min(14.6vw, 33vh); }
+.picker.pk-n7{ --k: min(14vw, 33vh); }
+.pk-n7 .pk-grid{ flex-wrap: wrap; }
+.pk-n4 .pk-top,.pk-n5 .pk-top,.pk-n6 .pk-top,.pk-n7 .pk-top{ left: 24%; }
+.pk-n4 .pk-grid,.pk-n5 .pk-grid,.pk-n6 .pk-grid,.pk-n7 .pk-grid{ left: 0; gap: 0 1.4vw; }
+.pk-n4 .pk-grid{ gap: 0 3vw; }
+.pk-n4 .pk-parent,.pk-n5 .pk-parent,.pk-n6 .pk-parent,.pk-n7 .pk-parent{ top: 4%; bottom: auto; }
 
 }
 @media (max-height: 480px) and (orientation: landscape) and (min-width: 560px){
@@ -2017,6 +2045,8 @@ page { background: #377062; }
 @media (min-width: 760px) and (min-height: 700px) and (orientation: landscape){
 .picker{ --k: min(20vw, 30vh, 250px); --kd: 7vh; --kt: 210px; }
 .pk-top{ left: 48%; top: 7%; }
+.pk-n1 .pk-grid,.pk-n2 .pk-grid,.pk-n3 .pk-grid{ left: 48%; }
+.pk-n2 .pk-grid{ gap: 0 3vw; }
 
 }
 .mode-ic{ width: 20px; height: 20px; object-fit: contain; flex: none; }

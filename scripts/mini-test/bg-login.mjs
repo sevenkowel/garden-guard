@@ -1,5 +1,6 @@
 // 小程序的登录前后几页：node scripts/mini-test/bg-login.mjs（约 10 秒）。启动画面、正在连接、填密钥（错、锁、没网、到期、对）、键盘弹出、选孩子、起名字时键盘；数据都是编的
 import { boot, sleep, testState } from './bg-lib.mjs';
+import fs from 'node:fs';
 let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };
 const until = async (f, ms = 9000) => { for (const t = Date.now(); Date.now() - t < ms;) { try { const v = f(); if (v) return v; } catch { /* 还没画出来 */ } await sleep(50); } return null; };
 const real = { getAccountInfoSync: () => ({ miniProgram: { envVersion: 'release' } }) }; // 当成正式版：开发版不同步，走不到密钥这一步
@@ -8,6 +9,7 @@ const home = () => { const s = JSON.parse(testState()['garden-guard-state-v1']);
 const wxMore = (wx) => { const req = wx.request; return { ...real, request(o) { if (!o.url.includes('/api/sync')) return req(o); sent.push(o.header['X-Family-Key'] || ''); setTimeout(() => (mode === 'off' ? o.fail?.({ errMsg: 'request:fail timeout' }) : o.success({ statusCode: mode[0], header: {}, data: JSON.stringify(mode[1]) })), 60); return { abort() {} }; } }; };
 // 界面树里找一个节点（wxml 里真的会画的那棵）
 const find = (n, f) => { if (!n) return null; if (f(n)) return n; for (const k of Array.isArray(n.k) ? n.k : []) { const r = find(k, f); if (r) return r; } return null; };
+const wxss = fs.readFileSync(new URL('../../miniprogram/web/web.wxss', import.meta.url), 'utf8'); ok([1, 2, 3, 4, 5, 6, 7].every((n) => n === 1 || wxss.includes(`.pk-n${n}`)), '几个孩子的排法都在小程序样式里（没被当成没用的删掉）');
 try {
   let m = await boot({ storage: {}, wxMore, platform: 'ios' }); const kb = (h) => m.wx._kb.forEach((f) => f({ height: h }));
   ok(await until(() => m.$('#fk')), '新手机：走到填密钥那一页'); ok(!!m.$('.dr .dr-hero') && !m.$('.dr picture'), '还是花园门口（小程序不认 picture，直接放竖的那张）'); ok(await until(() => !m.$$('.ld').length), '加载页收掉了');

@@ -3058,7 +3058,7 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .pk-sign { position: relative; z-index: 4; display: block; width: var(--k); height: calc(var(--k) * .339); margin-top: calc(var(--k) * -.07); }
 .pk-sign img, .pk-go img, .pk-parent img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .pk-sign b { position: absolute; left: 13%; right: 13%; top: 0; bottom: 6%; display: flex; align-items: center; justify-content: center; font-family: var(--game-font); font-weight: 400; line-height: 1.08; color: #6b3a1e; white-space: nowrap; }
-.pk-sign.two b { white-space: normal; word-break: break-all; text-align: center; text-wrap: balance; }
+.pk-sign.two b { white-space: normal; word-break: break-all; text-align: center; text-wrap: balance; } .pk-sign.en b { left: 18%; right: 18%; }
 .pk-sign.two { height: calc(var(--k) * .44); margin: calc(var(--k) * -.121) 0 calc(var(--k) * -.05); } /* 长名字写两行、木牌高一点，不截断 */
 .pk-go { position: relative; display: block; width: calc(var(--k) * .74); height: calc(var(--k) * .352); margin: 2px auto 0; }
 .pk-go b { position: absolute; left: 6%; right: 0; top: 4%; bottom: 22%; display: flex; align-items: center; justify-content: center; font-family: var(--game-font); font-weight: 400; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .3); white-space: nowrap; }
