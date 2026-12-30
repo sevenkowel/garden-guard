@@ -111,7 +111,7 @@ export function makeAura({ c, st, img, ok, SP, look }) {
   const get = (n) => { used.set(n, now); return img(n); }; const body = (k) => (B[k] ||= { b: makeBody({ c, img: get, ok }), at: 0 }); const suit = (F) => (auraOn() ? look(F)?.suit || null : null);
   // 过一会儿没人用的图、没在画的地方，放掉
   const tidy = () => { for (const k in B) if (now - B[k].at > 3) { B[k].b.drop(); delete B[k]; } const old = [...used].filter(([, t]) => now - t > 12).map(([n]) => n); if (old.length) { old.forEach((n) => used.delete(n)); st.drop?.(old.map(SP)); } };
-  const go = (k, dt, F, v) => { if (dt > 0) { now += dt; /* 一直跑不动（不到 28 帧）：换简单的，不再换回来 */ slow += ((dt > 1 / 28 ? 1 : 0) - slow) * min(1, dt); if (slow > 0.75) easy = true; if (floor(now) !== floor(now - dt)) tidy(); } const s = suit(F); const q = body(k); q.at = now; q.b.draw(dt, { id: s?.s ?? null, full: !!s?.full, lite: easy, z: 0, face: 1, vx: 0, ...v }); if (log) log.push({ k, s: s?.s, why: v.why, a: q.b.a.map((x) => +x.toFixed(2)) }); };
+  const go = (k, dt, F, v) => { if (dt > 0) { now += dt; /* 一直跑不动（不到 28 帧）：换简单的，不再换回来 */ slow += ((dt > 1 / 28 ? 1 : 0) - slow) * min(1, dt); if (slow > 0.75) easy = true; if (floor(now) !== floor(now - dt)) tidy(); } const s = suit(F); const q = body(k); q.at = now; q.b.draw(dt, { id: s?.s ?? null, full: !!s?.full, lite: easy, z: 0, face: 1, vx: 0, ...v, p: v.p * (look(F)?.glow >= 18 ? 0.75 : 1) /* 武器上盘着光龙：虚影让一让 */ }); if (log) log.push({ k, s: s?.s, why: v.why, a: q.b.a.map((x) => +x.toFixed(2)) }); };
   return {
     // 背包十二格：list 是 [{ x, y, z, s }]
     slots(list, cnt, dt, px) { if (auraOn()) SL.draw(list, cnt || {}, dt, px); },
