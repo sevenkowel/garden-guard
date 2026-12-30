@@ -1,4 +1,4 @@
-// 雾海传说成就页和几张弹出页的按钮，在假小程序里真的点（12-30，约 10 秒）：node scripts/mini-test/bg-dunach.mjs   SIZE=375x667 换屏幕（竖着的宽x高，进去会转成横屏），SHOT=1 存图到 out/dunach/
+// 雾海传说成就页和几张弹出页的按钮，在假小程序里真的点（12-30，约 20 秒）：node scripts/mini-test/bg-dunach.mjs   SIZE=375x667 换屏幕（竖着的宽x高，进去会转成横屏），SHOT=1 存图到 out/dunach/
 //   手指点的是画面上看得见的字。三个职业的每枚勋章、每个称号都打开一遍：字不出屏幕、不被微信按钮挡、不叠在一起、不用省略号；再走一遍领奖、全部领、戴上、摘下、关闭、返回、上下滑
 //   按钮的规矩：要做的事排最上面，「关闭」永远最后；收起来写「关闭」，退回上一张写「返回」
 import fs from 'node:fs'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
@@ -30,6 +30,16 @@ X.o.setCls('sword'); [['w3', 1], ['i1', 1]].forEach(([dun, diff], i) => X.o.end(
 { const isB = (u) => M().book[M().by[u]?.id] === u; const set = new Set(); X.town.enter('gear'); R(20); const on = Object.values(M().on).find((u) => !isB(u)); if (on) { P.S.sel = on; R(3); const l = col(); ok(l[0] === '强化' && l.at(-1) === '关闭', `身上的一件：${l}`); look('身上的一件', set); shot('on'); }
   const own = Object.keys(M().book).filter((id) => !Object.values(M().on).includes(M().book[id])); P.open('gear', { tab: 'book' }); for (const id of own) { P.S.v = { k: 'item', id }; R(2); const h = X.st.h / 390; const l = words.filter((q) => /没那么|慢一点|更疼|更耐打|更快/.test(q.t)); const right = words.find((q) => q.t === '穿上'); for (const q of l) if (q.x + q.w / 2 > right.x - 50 * h) set.add(`${id} 写到按钮底下 ${q.t}`); if (col().at(-1) !== '关闭') set.add(`${id} ${col()}`); } ok(own.length > 5 && !set.size, `图鉴里 ${own.length} 件都点开过，好坏写在框里 ${[...set].slice(0, 5).join('；')}`); P.S.v = { k: 'item', id: own[0] }; shot('item');
   P.S.v = { k: 'set', s: 'f_a' }; R(3); ok(col().at(-1) === '关闭', '从列表点开一整套：关闭'); shot('set'); const id = M().book.f_head ? 'f_head' : 'f_coat'; P.S.v = { k: 'item', id, up: P.S.v }; R(3); ok(col().at(-1) === '返回', '从整套里点开一件：返回'); shot('itemset'); tap('返回'); ok(P.S.v?.k === 'set', '返回：退回那一整套'); tap('关闭'); ok(!P.S.v && P.page === 'gear', '关闭：收起来，还在图鉴'); }
+// ---------- 说明里的小标题不单独落在底部：每样都打开，再一点一点滑到底 ----------
+{ const HD = ['属性', '效果', '宝石', '套装', '怎么拿到的', '亮了就一直有', '奖励', '戴上以后']; const set = new Set(); let n = 0; let step = 0; const h = X.st.h / 390;
+  const lone = (tag) => { const l = words.filter((q) => q.t.trim() && q.x > X.st.w * 0.3); for (const q of l) if (HD.includes(q.t) && q.z < 14.5 * h && !l.some((v) => v.y - q.y > 9 * h && v.y - q.y < 30 * h && v.x - v.w / 2 < q.x + 60 * h && v.x + v.w / 2 > q.x - q.w / 2 - 2) && !(q.t === '宝石')) set.add(`${tag}「${q.t}」`); };
+  const x = X.st.w * 0.66; const at = () => new Map(words.filter((q) => Math.abs(q.x - x) < X.st.w * 0.16).map((q) => [q.t, q.y])); /* 只看说明那一块 */
+  const sweep = (tag) => { R(3); n++; lone(tag); let y = X.st.h * 0.8; X.st.down(1, x, y); let was = at(); for (let i = 0; i < 90; i++) { y -= i ? 3 * h : 10 * h; X.st.scene.move(1, x, y); R(1); lone(`${tag} 滑了 ${i} 下 `); const now = at(); const go = Math.max(0, ...[...now].map(([t, v]) => (was.has(t) ? was.get(t) - v : 0))); was = now; if (go < 2 * h) break; /* 到底了：字不跟着手指走 */ step++; } X.st.scene.up(1); R(1); };
+  X.o.cheat(60, 2); X.town.enter('gear'); R(5); for (const uid of [...Object.values(M().on), ...M().bag.map((q) => q.uid)].filter((u) => M().book[M().by[u]?.id] !== u)) { P.S.sel = uid; sweep(M().by[uid].id); }
+  P.open('gear', { tab: 'book' }); for (const id of m.load('dun/lib/items.js').NAMED_IDS) { P.S.v = { k: 'item', id }; sweep(id); if (M().book[id] && !Object.values(M().on).includes(M().book[id])) { P.S.v = { k: 'cmp', id }; sweep(`对比 ${id}`); } }
+  for (const s of Object.keys(m.load('dun/lib/items.js').SETS)) { P.S.v = { k: 'set', s }; sweep(`整套 ${s}`); } P.S.v = null;
+  P.open('ach'); for (const q of M().ach) { P.S.a = q.id; sweep(q.n); } P.open('ach', { tab: 'title' }); for (const q of M().titles) { P.S.a = q.id; sweep(q.n); }
+  ok(n > 150 && step > 100 && !set.size, `${n} 份说明都滑了一遍（真的滑动 ${step} 下），小标题没有单独落在底部 ${[...set].slice(0, 6).join('；')}`); }
 // ---------- 觉醒试炼没过：没有箭头，走得出去 ----------
 { X.o.cheat(55, 1); X.town.enter('awk', { lost: 1, left: 30 }); R(10); shot('lost'); press(X.st.w * 0.08, X.st.h * 0.07); ok(P.page === 'awk' && P.S.lost, '左上角没有箭头了'); tap('先回去'); ok(P.page === 'awk' && !P.S.lost && has('觉醒'), '先回去：到觉醒那一页'); shot('awk'); P.key('escape'); ok(!P.page, '那一页的箭头回镇上'); X.town.enter('awk', { lost: 1, left: 30 }); R(3); P.key('escape'); ok(P.page === 'awk' && !P.S.lost, '按返回键和「先回去」一样'); }
 ok(!errs.length, `没有报错 ${errs[0] || ''}`); X.close?.(); process.exit(bad ? 1 : 0);
