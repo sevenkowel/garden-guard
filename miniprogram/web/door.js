@@ -11,7 +11,7 @@ let calm = false; // 手机慢：少一点会动的
 export const TODS = {
   morning: ['dr-morning', 'door_tall', 'door_wide', 'boy'],
   day: ['dr-day', 'door_day_tall', 'door_day_wide', 'boy'],
-  dusk: ['dr-dusk', 'door_dusk_tall', 'door_dusk_wide', 'boy_dusk'],
+  dusk: ['dr-dusk', 'door_dusk_tall', 'door_dusk2_wide', 'boy_dusk'],
   night: ['dr-night', 'door_night_tall', 'door_night_wide', 'boy_night'],
 };
 export const todCls = () => TODS[doorTod()][0];

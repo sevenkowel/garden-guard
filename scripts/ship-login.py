@@ -27,7 +27,8 @@ def boy(src, out):
 def times():
     for t in ('day', 'dusk', 'night'):
         for k, size in (('tall', (941, 1672)), ('wide', (1672, 941))):
-            f = OUT / f'door_{t}_{k}.webp'; im = Image.open(B / f'{t}_{k}.png').convert('RGB')
+            n = f'{t}2_{k}' if (t, k) == ('dusk', 'wide') else f'{t}_{k}'  # 傍晚横的是第二版：去掉门右边那盏灯，会被小园丁的帽子挡得只剩铁钩
+            f = OUT / f'door_{n}.webp'; im = Image.open(B / f'{n}.png').convert('RGB')
             if im.size != size: im = im.resize(size, Image.LANCZOS)
             im.save(f, quality=78, method=6); print(f.name, f.stat().st_size // 1024, 'KB')
         if t != 'day' and (B / f'boy_{t}.png').exists(): boy(B / f'boy_{t}.png', f'boy_{t}.webp')  # 白天和早上用同一张小园丁
