@@ -51,7 +51,7 @@ for (const s of L.SUBJECTS) {
 for (let g = 1; g <= 5; g++) for (let t = 0; t < 500; t++) { const q = L.sprintQ(g); if (!/^\d+(\.\d)?$/.test(q.a) || /NaN|undefined|\d\.\d{2,}/.test(q.q)) { bad[`sprint g${g}`] = JSON.stringify(q); } }
 console.log('units', L.SUBJECTS.map((s) => `${s.name} ${s.units.length}`).join('，'), '· 题目', total, JSON.stringify(types));
 const ks = Object.keys(bad);
-console.log(ks.length ? `有问题 ${ks.length} 处：` : '全部通过');
+console.log(ks.length ? `✗ 有问题 ${ks.length} 处：` : '全部通过'); if (ks.length) process.exitCode = 1;
 for (const k of ks.slice(0, 40)) console.log(' -', k, '\n    ', bad[k]);
 
 // ---------- 错选项（2026-12-26 重出）：英语每句都有三句近似句；答错的提示写得出来；填数题认得出常见的错 ----------

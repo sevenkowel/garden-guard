@@ -14,7 +14,7 @@ export const GROUPS = {
   // bg-play、bg-playboss 一口气跑完太久，按游戏切成几片；加了新游戏要写进其中一片（没写会报错）
   play: ['bg-play plane', 'bg-play go pac road link brick2 slice', 'bg-play mushlv mush snake', 'bg-play runlv run runboss', 'bg-play rules tank bubble gold box match sudoku five xq jungle two snow bomb', 'bg-planesim', 'bg-tune', 'bg-rank', 'bg-playquiz'],
   boss: ['bg-tower', 'bg-gameplants', 'bg-play2', 'bg-playboss snow bomb mush pac', 'bg-playboss gear', 'bg-playboss tank run', 'bg-dun 7 gun', 'bg-dun 7 fist', 'bg-dun 7 sword', 'bg-race'],
-  battle: ['bg-ults', 'bg-skin3', 'bg-skinhall', 'bg-skinlook', 'bg-dun 7 boss1', 'bg-dun 7 boss2', 'bg-dun 7 rule', 'bg-evoui'],
+  battle: ['bg-ults', 'bg-skin3', 'bg-skinhall', 'bg-skinlook', 'bg-dun 7 boss1', 'bg-dun 7 boss2', 'bg-dun 7 rule', 'bg-dunbook', 'bg-evoui'],
   adv: ['bg-adv2', 'bg-dunskill', 'bg-dun 7 foe1', 'bg-dun 7 foe2', 'bg-dun 7 foe3', 'bg-cam', 'bg-battle', 'bg-dgman', 'bg-dgmob', 'bg-skins', 'bg-skingone', 'bg-chessfx', 'bg-land', 'bg-man', 'bg-adv'],
   pages: ['bg-load', 'bg-shop', 'bg-fuse', 'bg-teaching', 'bg-room', 'bg-lesson', 'bg-task', 'bg-me', 'bg-evo', 'bg-study', 'bg-ask', 'bg-make', 'bg-make2', 'bg-stick', 'bg-card', 'bg-whole', 'bg-bridge', 'bg-playsim', 'bg-pose', 'bg-tale', 'bg-onboard', 'bg-wide', 'bg-exped', 'bg-usage', 'bg-dig', 'bg-parent', 'bg-evogate', 'bg-kid'],
 };
