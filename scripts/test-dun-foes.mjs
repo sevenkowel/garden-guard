@@ -52,6 +52,7 @@ if (!PART || PART === '小怪') {
   // 抄下来的排法：现在的 layRooms 没改过时要一模一样；改了以后这一条可以删，old-foes.js 不许跟着改（下面那串数看着它）
   const C = { grunt: 'g', stump: 't', shaman: 's', bee: 'b' }; let off = 0; for (const d of D.DUN) for (const diff of [0, 1, 2]) for (let s = 1; s < 12; s++) { const seed = s * 99991; const now2 = makeRun({ seed, dun: d.id, diff }).rooms.slice(0, 5).map((r, i) => (i === 2 ? '' : r.waves.flatMap((w) => w.foes).map((f) => C[f.toLowerCase()]).join(''))).join('|'); if (![2, 3, 4].some((q) => oldRooms(d.id, diff, seed, q).join('|') === now2)) off++; } ok(!off, `抄的排法有 ${off} 份对不上`);
   let h = ''; for (const d of D.DUN) for (const diff of [0, 1, 2]) for (const q of [2, 3, 4]) h += oldRooms(d.id, diff, 20261230, q).join('|'); ok(M.hash(h) === 3378164745, `old-foes.js 的排法被改了，孩子以前补上的数会变（${M.hash(h)}）`);
+  { const e = older(runs[0]); ok(oldFoes(e) === oldFoes({ ...e }) && Object.isFrozen(oldFoes(e)), '同一条老记录每次重放都重新数一遍，存档一多就卡'); }
   // 一只都算不出来的不猜；掉过卡的那种至少打倒过一只；大王照旧
   const z = (e) => M.metaOf([end({ dun: 'f1', diff: 0, win: false, kills: 9, ...e })], O).foes; ok(!Object.keys(z({ rooms: 3 })).length && !Object.keys(z({ seed: 7, rooms: 0 })).length && !Object.keys(z({ seed: 7, rooms: 'x' })).length, '没有种子、一间没清完的，不该补'); ok(JSON.stringify(z({ rooms: 0, cards: ['bee', 'x'] })) === '{"f_bee":1}', '掉过卡的那种要亮'); ok(!Object.keys(z({ seed: 7, rooms: 5, kills: 0 })).length, '一只没打倒的也补了');
   // 两台设备：一台新一台旧，混在一起

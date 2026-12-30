@@ -32,7 +32,9 @@ const pic = (m) => JSON.stringify([m.lv, m.exp, m.gold, m.mats, m.gems, m.cards,
 if (part('升级1', 444)) { const s1 = sim(7); console.log(s1.log.join('\n')); simSay([s1]); simOk(s1);
 // ---------- 重放多少遍都一样，打乱、重复、两台设备 ----------
 const e1 = s1.evs; const p1 = pic(M.metaOf(e1)); ok(pic(M.metaOf(e1)) === p1, '重放两遍不一样'); ok(pic(s1.m) === p1, '一条一条接着算和整份重放不一样'); ok(pic(M.metaOf([...e1].reverse())) === p1, '倒着给不一样'); ok(pic(M.metaOf([...e1, ...e1.slice(0, 200)])) === p1, '重复的事件算了两次'); ok(s1.m.gold >= 0 && Object.values(s1.m.mats).every((v) => v >= 0), '东西变成负的了');
-{ const l = s1.evs; const t = Date.now(); for (let i = 0; i < 20; i++) M.metaOf(l); const ms = (Date.now() - t) / 20; ok(ms < 60, `重放一次 ${ms} 毫秒`); console.log(`${l.length} 条记录重放一次 ${round(ms * 10) / 10} 毫秒`); }
+/* 重放快不快：存档每按一下就整份重放，慢了孩子会卡。机器忙的时候什么都慢，所以不看毫秒，和同一时刻跑的一段固定计算（尺子）比：两样轮着跑，各取最快的一次。
+   没过就接着量，最多 6 秒：机器忙的，总会轮到一次没人抢的；真变慢了，量多久都过不去。12-30 平时是尺子的 1.6 倍，到 2.2 倍就是真的变慢了，去查慢在哪，别改大这个数，也别改尺子 */
+{ const l = s1.evs; const ruler = () => { let n = 0; for (let k = 0; k < 400; k++) { const o = {}; const a = []; for (let i = 0; i < 60; i++) { const q = { id: `r${(i * 7 + k) % 40}`, v: (i * k) % 97 }; o[q.id] = (o[q.id] || 0) + q.v; a.push(q); } n += Object.entries(o).filter(([, v]) => v > 9).reduce((x, [, v]) => x + v, 0) + a.sort((x, y) => x.v - y.v)[0].v; } return n; }; const once = (f) => { const t = performance.now(); f(); return performance.now() - t; }; const MOST = 2.2; let rul = 1e9; const all = []; const T0 = performance.now(); let x = 9; while (all.length < 40 || (x >= MOST && performance.now() - T0 < 6000)) { rul = min(rul, once(ruler)); all.push(once(() => M.metaOf(l))); x = min(...all) / rul; } const ms = min(...all); const N = all.length; const mid = all.sort((a, b) => a - b)[N >> 1]; const say = `${l.length} 条记录重放一次：最快 ${ms.toFixed(1)} 毫秒，中间 ${mid.toFixed(1)}，尺子 ${rul.toFixed(1)}，是尺子的 ${x.toFixed(2)} 倍（要在 ${MOST} 以内，量了 ${N} 次）`; ok(x < MOST, `重放变慢了：${say}`); console.log(say); }
 }
 if (part('升级2', 1112)) { const s2 = sim(99); const s3 = show ? sim(2024) : s2; simSay(show ? [s2, s3] : [s2]); simOk(s2); simOk(s3); }
 if (part('规矩', 1862)) {
