@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
+import { tidy } from './tidy.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -96,8 +97,7 @@ try {
   const r8 = await post({ ...base, events: [], incr: 1, since: 6, epoch });
   ok(r8.epoch !== epoch && r8.events.length > 0, `从备份恢复：批次换了（${r8.epoch}），从头给 ${r8.events.length} 条`);
 } finally {
-  srv.kill();
-  fs.rmSync(DIR, { recursive: true, force: true });
+  await tidy(DIR, srv);
 }
 console.log(fails ? `\n${fails} 项没通过` : '\n全部通过');
 process.exit(fails ? 1 : 0);

@@ -3,6 +3,7 @@
 // node scripts/test-server.mjs（约 2 秒）
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { quit, drop } from './tidy.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -235,9 +236,9 @@ try {
   ok(got.slice(0, 15).every((c) => c === 200) && got[16] === 429 && got[17] === 429, `照片加起来超过 64MB 就不收了（第 ${got.indexOf(429) + 1} 张开始 429）`);
   console.log = say;
 } finally {
-  srv.kill('SIGKILL');
+  await quit(srv, { sig: 'SIGKILL' });
   try { fs.chmodSync(DIR, 0o700); fs.chmodSync(path.join(DIR, 'state.json'), 0o600); } catch { /* 没有这个文件 */ }
-  fs.rmSync(DIR, { recursive: true, force: true });
+  await drop(DIR);
 }
 say(fails ? `\n${fails} 项没通过` : '\n全部通过');
 process.exit(fails ? 1 : 0);

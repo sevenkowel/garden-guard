@@ -1,0 +1,11 @@
+// 自测收尾的小工具（tidy.mjs，约 3 秒）：node scripts/test-tidy.mjs
+//   造一个「叫它关还赖着、一直往文件夹里写」的进程，就是 GitHub 上那次的情形；再看文件夹怎么都删不掉时，检查结果不受影响
+import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { quit, drop, tidy } from './tidy.mjs';
+let bad = 0; const ok = (c, s) => { console.log(c ? '✓' : '✗', s); if (!c) bad++; }; const mk = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gg-tidy-')); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const busy = (dir, late) => new Promise((r) => { const p = spawn(process.execPath, ['-e', `const fs=require('fs'),d=process.argv[1]+'/prof1/Default';let n=0;const f=()=>{try{fs.mkdirSync(d,{recursive:true});for(let i=0;i<20;i++)fs.writeFileSync(d+'/'+n++,'x')}catch{}};process.on('SIGTERM',()=>{${late < 0 ? '' : `setTimeout(()=>process.exit(0),${late})`}});f();setInterval(f,1);console.log('好了')`, dir], { stdio: ['ignore', 'pipe', 'ignore'] }); p.stdout.once('data', () => r(p)); });
+{ const d = mk(); const p = await busy(d, 700); const t = Date.now(); const r = await tidy(d, p); ok(r && !fs.existsSync(d) && p.exitCode === 0 && Date.now() - t >= 650, `关得慢的：等它自己退出再删（${Date.now() - t} 毫秒）`); }
+{ const d = mk(); const p = await busy(d, -1); const r = await quit(p, { ms: 300 }); ok(r && p.signalCode === 'SIGKILL' && await drop(d) && !fs.existsSync(d), '怎么叫都不关的：强行关掉再删'); }
+{ const d = mk(); const p = await busy(d, 0); await quit(p); ok(await quit(p) && await quit(null) && await tidy(d, p, null), '已经退出的、没开起来的，不会一直等'); }
+{ const real = fs.rmSync; let n = 0; fs.rmSync = () => { n++; throw Object.assign(new Error('x'), { code: 'ENOTEMPTY' }); }; let r; try { r = await drop('没有', 2); } catch { r = 'throw'; } fs.rmSync = real; ok(r === false && n === 2, '一直删不掉：试几次，只提醒，不抛错'); }
+{ const run = (code) => spawnSync(process.execPath, ['--input-type=module', '-e', `import fs from 'node:fs';import {drop} from ${JSON.stringify(new URL('./tidy.mjs', import.meta.url).href)};fs.rmSync=()=>{throw new Error('删不掉')};await drop('x',1);process.exit(${code})`]).status; ok(run(0) === 0 && run(1) === 1, '删不掉时：检查过了还是过，没过还是没过'); }
+await sleep(0); console.log(bad ? `✗ ${bad} 处不对` : '✓ 收尾没问题'); process.exit(bad ? 1 : 0);

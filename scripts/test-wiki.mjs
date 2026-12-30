@@ -1,5 +1,5 @@
 // 把 Wiki 每一页都打开一遍，查：打不开、坏链接、少图、手机上超出屏幕（约 20 秒）：node scripts/test-wiki.mjs [index.html 在哪个文件夹]
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { tidy } from './tidy.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..'); const DIR = path.resolve(process.argv[2] || `${ROOT}/public/_mock/wiki`);
 const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'; const port = 9700 + (process.pid % 200); const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-'));
@@ -37,5 +37,5 @@ const ok = new Set(keys); const det = await open(); await det.cmd('Page.enable')
 const rest = [...links].map(([a, k]) => [decodeURIComponent(a), a, k]).filter(([b]) => !ok.has(b) && !seen.has(b));
 for (let i = 0; i < rest.length; i += 60) { const part = rest.slice(i, i + 60); const r = await det.js(`(()=>{const o=[];for(const a of ${JSON.stringify(part.map((x) => x[1]))}){history.replaceState(null,'','#/'+a);draw();const t=document.querySelector('#v h1')?.textContent||'';o.push(!!t&&!t.includes('没找到'))}return o})()`); part.forEach(([b, , k], n) => { if (!r?.[n]) bad.add(`${k}：链接 #/${b} 点不开`); }); }
 for (const [f, k] of miss) if (k) bad.add(`${k}：少图 ${path.relative(DIR, f)}`);
-br.kill(); await sleep(300); fs.rmSync(tmp, { recursive: true, force: true });
+await tidy(tmp, br);
 console.log(`${seen.size} 页，${links.size} 个站内链接，${miss.size} 张图`); console.log(bad.size ? [...bad].map((x) => `✗ ${x}`).join('\n') : '✓ 都能打开'); process.exit(bad.size ? 1 : 0);
