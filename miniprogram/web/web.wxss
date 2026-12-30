@@ -8872,7 +8872,9 @@ page { background: #377062; }
 .cw-subjects .cw-sub{ height: 23vh; min-height: 120px; }
 .sh-hall.cw-hall > .sh-wide{ grid-column: span 2; }
 .sh-hall.cw-hall > .sh-boss{ grid-column: 1 / -1; }
-
+.sh-hall.cw-hall.sh-pap > .sh-w2{ grid-column: span 2; }
+.sh-hall.cw-hall.sh-pap > .sh-w4{ grid-column: 1 / -1; }
+ 
 }
 .cw-board{ margin: 18px 0 6px; padding: 18px 10px; background: #fffaf1; border-radius: 16px; color: #49311c; font-size: 18px; line-height: 1.8; font-weight: 800; text-align: center; }
 .cw-cells{ display: flex; justify-content: center; min-height: 30px; }

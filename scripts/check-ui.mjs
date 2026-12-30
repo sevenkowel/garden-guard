@@ -71,6 +71,7 @@ const PAGES = {
   taskday: `tabTo('tasks');await S(300);q('[data-tasksec=today]')`,
   taskcat: `tabTo('tasks');await S(300);q('[data-tasksec=home]')`,
   study: `tabTo('study');await S(900)`,
+  studylow: `tabTo('study');await S(900);scrollTo(0,99999);await S(300)`, // 大厅最底下：少了哪张海报（拍题默认关着），看有没有留空位
   studygarden: `tabTo('study');await S(900);q('[data-garden]')`,
   studycurio: `tabTo('study');await S(900);q('[data-garden]');await S(500);document.querySelector('.ms-les[data-lesson=spoon]').scrollIntoView({block:'start'});await S(400)`, // 好奇屋列表：小方图里主角有没有被裁掉
   studybars: `const L=await import('/js/study.js');const M=await import('/js/learn/math4.js');

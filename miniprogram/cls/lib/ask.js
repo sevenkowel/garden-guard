@@ -43,7 +43,7 @@ export function openAsk({ after, lessons = [], L = null, read = null, canRead = 
   // ---------- 一、拍 ----------
   function home(msg = '') {
     turn++; it = null; recipe = null; job = null; mine = null; stuck.length = 0; if (url) URL.revokeObjectURL(url); url = '';
-    const no = quota && (quota.off ? '没连上网，等一会儿再拍' : !quota.on ? '爸爸妈妈把拍题关了' : !quota.ready ? '拍题还没准备好，请爸爸妈妈看一下' : quota.left <= 0 ? `今天的 ${quota.max} 道用完了，明天再来` : '');
+    const no = quota && (quota.off ? '没连上网，等一会儿再拍' : !quota.on ? '拍题现在关着，请爸爸妈妈在家长中心打开' : !quota.ready ? '拍题还没准备好，请爸爸妈妈看一下' : quota.left <= 0 ? `今天的 ${quota.max} 道用完了，明天再来` : '');
     page({ small: quota && !no ? `今天还能问 ${quota.left} 道` : '数学题', big: '拍一道不会的题', n: '', body: `<div class="ak-home"><img src="/sprites/study/owl_teacher_explain.webp" alt="" draggable="false"><ul>${TIPS.map((t) => `<li>${t}</li>`).join('')}</ul><p>照片会发给豆包看一眼，看完就丢，不会存。</p></div>`,
       foot: no ? btn(no, 'none', 'ghost').replace('data-k', 'disabled data-k') : quota ? '<label class="btn big block sun ak-pick">拍照或选图<input type="file" accept="image/*" data-full="1" hidden></label>' : btn('正在看今天还剩几道', 'none', 'ghost').replace('data-k', 'disabled data-k') });
     if (msg) tip(msg);

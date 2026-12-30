@@ -446,7 +446,7 @@
   每 30 秒只改倒计时，不整页重画（动画会断）。自测 `node scripts/mini-test/bg-exped.mjs`（约 8 秒）。
 - 2026-12-29 拍题讲解（同一份方案的第 3 步）：课堂大厅「拍一道不会的题」，只做数学。页面 `cls/ask.js`，服务器 `ask-ai.js`（`/api/ask/state|photo|teach|job`）+ `ask-recipe.js`（查 AI 写的配方）。
   · AI 只写「配方」（每一步问什么、答案、提示、用哪种图），**程序逐条查**：算式自己再算一遍、提示和图里不许露答案、线段图各段要是题里的数，再不看答案另算两遍；有一样不对就说「这道我拿不准」，不硬讲。放宽检查之前先想清楚，讲错比不讲坏得多。
-  · 照片只在内存里，只发题目和年级，不发名字；讲过的同一道存 `ask-book.json`，再拍不花钱、不算次数。每个孩子每天 `askMax`（默认 10），`askOn` 开关，都能单独调。不给阳光（免得为了阳光乱拍）；卡住过的放一道同类题进错题本，记成 `ask` 事件。
+  · 照片只在内存里，只发题目和年级，不发名字；讲过的同一道存 `ask-book.json`，再拍不花钱、不算次数。`askOn` **默认关着**（12-30 主人定，没设过也算关，页面和服务器都拦），家长在「规则 → 课堂」打开才有；每个孩子每天 `askMax`（默认 10），都能单独调。不给阳光（免得为了阳光乱拍）；卡住过的放一道同类题进错题本，记成 `ask` 事件。
   · 加一种图：`ask-recipe.js` 的检查 + `cls/ask.js` 的 `picHtml` + `ask-ai.js` 的提示词，三处一起。小程序里照片要先 `arrayBuffer()` 再发，直接发 Blob 发不出去。
   · 自测 `node scripts/test-ask.mjs`（1 秒，在 `check.sh` 里，不花钱）、`node scripts/mini-test/bg-ask.mjs`（约 5 秒，假照片假 AI 从头点到尾）；真的试样 `node scripts/ask-trial.mjs --go`（10 道约 3 毛钱，**先问用户**）；截图 `check-ui.mjs --shots askhome askok askedit askbar askpad askrect askclock askshow askend askagain pcasks`。
 - 2026-12-29 我的创作（同一份方案的第 5 步第 1 次）：游戏大厅「我的创作」，做卡牌、出课、三对三对战。**作品是配方不是代码**，家长看过全文同意了才给家里人；不发阳光、不进排行榜，自创卡只在创作对战里用。

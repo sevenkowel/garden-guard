@@ -86,8 +86,8 @@ PAGE.r_class = { title: '课堂', draw() {
   const s = now(); const c = Object.keys(CLS).find((k) => CLS[k] === s.mathClass) || 'auto';
   return `${scopeBar()}${card(`<div class="pa-row">${main('数学、英语、语文', `一到五年级${own('mathClass', (v) => (v == null ? '按年级' : v ? '开' : '关'))}`)}</div><div class="pa-seg">${[['auto', '按年级'], ['on', '开'], ['off', '关']].map(([k, l]) => `<button class="${c === k ? 'on' : ''}" data-a="cls" data-k="${k}">${l}</button>`).join('')}</div>`)}
     ${card(whoKids().map((k) => link({ pic: `<span class="pa-av">${kidAv(k.id, 30)}</span>`, t: many() ? `${esc(k.nickname)}学到哪了` : '学到哪了', s: S.mathOn(k.id) ? '不设就按年级和日期估' : '课堂现在关着', a: 'study-at', attrs: `data-kid="${k.id}"` })).join(''))}
-    ${rows(onRow('askOn', '拍题讲解', '拍一道不会的数学题，一步一步讲'), ...(s.askOn !== false ? [numRow('askMax')] : []))}
-    ${note('拍题的照片会发给火山方舟（豆包）看一眼，看完就丢，不存；拍之前会提醒盖住姓名。一道大约 2 分钱')}
+    ${rows(onRow('askOn', '拍题讲解', `照片会发给豆包识别，不保存。每天最多 ${s.askMax} 道`, s.askOn === true), ...(s.askOn === true ? [numRow('askMax')] : []))}
+    ${note('孩子拍一道不会的数学题，一步一步讲给 TA 听。默认关着，打开以后，课堂里才有「拍一道不会的题」。拍完会先让 TA 盖住姓名。一道大约 2 分钱')}
     ${note('「按年级」：档案里填了年级的孩子自动打开，六年级先按五年级的内容来。对战里的答题、知识护盾只从学过的单元里出')}`;
 } };
 ACT.cls = (b) => setRule('mathClass', CLS[b.dataset.k]);

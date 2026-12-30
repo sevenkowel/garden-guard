@@ -39,8 +39,8 @@ function homeOf(id) {
   if (homes.has(id)) return homes.get(id);
   const dir = FAMS.dirOf(id); const store = makeStore({ dir, merge: () => M, today, buildCsv, csvFile: id === 'home' && !FAMILY_KEY ? CSV_FILE : '' });
   const hub = HUB.forFam(id, () => FAMS.cap(id));
-  // 拍题讲解：开没开、每天几道是家长定的（settings.askOn / askMax，单独给某个孩子调的写成 askOn@孩子）
-  const rule = (kid) => { const s = store.get().settings || {}; const v = (k) => s[`${k}@${kid}`] ?? s[k]; return { on: v('askOn') !== false, max: v('askMax') ?? 10 }; };
+  // 拍题讲解：没设过就是关着；开没开、每天几道是家长定的（settings.askOn / askMax，单独给某个孩子调的写成 askOn@孩子）
+  const rule = (kid) => { const s = store.get().settings || {}; const v = (k) => s[`${k}@${kid}`] ?? s[k]; return { on: v('askOn') === true, max: v('askMax') ?? 10 }; };
   const h = { id, store, use: require('./use-store.js')(dir), paper: require('./paper-ai.js')({ hub, dataDir: dir, root: ROOT, dayFile: path.join(dir, 'paper-day.json') }), ask: require('./ask-ai.js')({ hub, dataDir: dir, rule }), coop: require('./coop-rooms.js')(), make: require('./make-cli.js')({ dir, store, digest: FAMS.digest, today, lib: () => MAKE }) };
   homes.set(id, h); return h;
 }
