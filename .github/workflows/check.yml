@@ -11,6 +11,9 @@ permissions:
 # 用北京时间，和孩子的手机一样：不然北京 0 点到 8 点之间「今天」差一天，开战说明会弹出来挡住对战，自测白白不过（12-27）
 env:
   TZ: Asia/Shanghai
+# 12-28：仓库是私人的时候只跑「快检查」（免费时间每月有限，全跑一次约 45 分钟）；界面、加载、试玩改在电脑上跑：./scripts/check-all.sh，merge.sh 和 release.sh 会看它过没过。
+#   每个任务不满 1 分钟也按 1 分钟算钱，所以「看改了什么」「全部通过」这两个几秒钟的私人时也不跑，只剩「快检查」一个
+#   仓库改回公开的，这里自动恢复全跑，不用改文件
 # 同一个 PR 又推了新的，前一次就不用跑完了（免费的时间有限）
 concurrency:
   group: check-${{ github.event.pull_request.number || github.sha }}
@@ -21,6 +24,7 @@ jobs:
   # 这里不能用整个工作流的 paths-ignore：那样 main 上会没有运行记录，发布会被卡住
   changes:
     name: 看改了什么
+    if: ${{ !github.event.repository.private }} # 私人的时候不跑，后面的界面、加载、试玩也就跟着跳过
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -163,7 +167,7 @@ jobs:
   all-green:
     name: 全部通过
     needs: [changes, quick, ui, load, play]
-    if: always()
+    if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
