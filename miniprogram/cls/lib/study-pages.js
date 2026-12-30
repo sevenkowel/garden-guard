@@ -146,7 +146,8 @@ function hallHtml() {
   const tag = tl && (stage ? `继续第 ${stage.i + 1} 步` : nowUnit(tl.subj)?.id === tl.unit ? '校内同步' : m.units[tl.unit]?.due ? '回顾难点' : '今天这一节');
   const learned = new Set(d.lessons.map(l => l.cls).filter(Boolean)).size;
   const current = nowUnit('math');
-  return `<div class="lb sh-hall cw-hall ${papers.length ? 'sh-pap' : ''}">
+  const askOn = S.settings().askOn === true; // 拍题默认关着：关着时整张海报不出现
+  return `<div class="lb sh-hall cw-hall ${!!papers.length !== askOn ? 'sh-pap' : ''}">
     <button class="gh-tip" data-rules="1">${stIc('rules', 'gh-tip-ic')}<span>${m.leftToday ? `<b>今天还剩 ${m.leftToday} 组有奖</b>过关一组：阳光、种子，还有 1 把学习钥匙` : '<b>今天的奖励领完了</b>还想学照样能学，记得更牢'}</span><em>›</em></button>
     ${tl ? posterHtml('sh-wide sh-warm sh-today', tl.art, `data-lesson="${tl.id}"`, tl.name, `${tag} · 约 ${tl.mins} 分钟`, `${tl.sub} ›`)
       : current ? posterHtml('sh-wide sh-warm', 'study/hall_math', `data-unit="${current.id}"`, uName(current), '今天学数学', '打开课本 ›') : ''}
@@ -155,9 +156,9 @@ function hallHtml() {
     <div class="cw-subjects">${sj('math', 'cw-sub') }${sj('eng', 'cw-sub')}${sj('chn', 'cw-sub sh-warm')}</div>
     ${p('sprint', 'sh-half', 'data-sprint="1"', '口算', m.sprintBest ? `最好 ${m.sprintBest} 题` : '60 秒能对几题')}
     ${p('wrong', 'sh-half', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
-    ${S.settings().askOn !== false ? p('ask', 'sh-wide sh-low sh-ask', 'data-ask="1"', '拍一道不会的题', '一步一步陪你做') : ''}
+    ${askOn ? p('ask', 'sh-wide sh-low sh-ask', 'data-ask="1"', '拍一道不会的题', '一步一步陪你做') : ''}
     ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/hall_paper', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
-    ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
+    ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low sh-w4', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
     ${multi ? p('arena', 'sh-half sh-w2', 'data-arena="1"', '知识擂台', mine ? `这周答对 ${mine.correct}/${mine.total}` : '这周还没比') : ''}
     ${mb.open ? p('boss', 'sh-wide sh-low sh-boss', 'data-mboss="1"', '错题大王', mb.beaten ? '这周打倒啦' : `还剩 ${mb.left} 格血`) : ''}
   </div>`;

@@ -71,7 +71,7 @@ module.exports = function askAi({ hub, wait = 3000, dataDir = '', rule = () => (
   const save = (f, o) => { if (!dataDir) return; const at = path.join(dataDir, f); try { fs.writeFileSync(`${at}.tmp`, JSON.stringify(o), { mode: 0o600 }); fs.renameSync(`${at}.tmp`, at); } catch (e) { console.warn(`⚠️ ${f} 没存上：`, e.code || e.message); } };
   const day = { d: '', kids: {}, ...load('ask-day.json', {}) }; const book = load('ask-book.json', {}); const jobs = new Map(); // book：讲过的题，同一道不再花钱
   const of = (kid) => { if (day.d !== today()) Object.assign(day, { d: today(), kids: {} }); return (day.kids[kid] ||= { n: 0, shot: 0 }); };
-  const limit = (kid) => { const r = rule(kid); const n = Math.round(Number(r?.max)); return r && r.on !== false ? Math.min(TOP, Math.max(0, Number.isFinite(n) ? n : DEF)) : 0; };
+  const limit = (kid) => { const r = rule(kid); const n = Math.round(Number(r?.max)); return r && r.on === true ? Math.min(TOP, Math.max(0, Number.isFinite(n) ? n : DEF)) : 0; };
   const begin = (kid, step, fn) => {
     for (const [k, j] of jobs) if (Date.now() - j.at > TTL) jobs.delete(k); const id = crypto.randomBytes(9).toString('hex'); const job = { at: Date.now(), kid, step, state: 'run' }; jobs.set(id, job);
     fn().then((r) => { const { yuan, why, ...out } = r; void yuan; if (why?.length) console.log('📝 拍题讲解重写过：', why.join('；').slice(0, 200)); Object.assign(job, { state: 'ok', out }); }, (e) => Object.assign(job, { state: 'err', error: e.name === 'TimeoutError' ? '等太久了，再试一次' : str(e.message, 80) || '出错了，再试一次' })); return [200, { ok: true, job: id }];
@@ -81,7 +81,7 @@ module.exports = function askAi({ hub, wait = 3000, dataDir = '', rule = () => (
     if (name === 'job') { const j = jobs.get(String(query.get('id'))); return j && j.kid === kid ? [200, { ok: true, state: j.state, step: j.step, error: j.error, out: j.out }] : no(404, '这道题找不到了，请重新拍'); }
     if (!kids.includes(kid)) return no(400, '没有这个孩子'); const u = of(kid); const max = limit(kid); const left = Math.max(0, max - u.n);
     if (name === 'state') return [200, { ok: true, ready: hub.ready('ask'), on: max > 0, left, max }];
-    if (method !== 'POST') return no(404, ''); if (!max) return no(403, '爸爸妈妈把拍题关了'); if (!hub.ready('ask')) return no(503, '拍题还没准备好，请爸爸妈妈看一下'); if (left <= 0) return no(429, `今天的 ${max} 道用完了，明天再来`);
+    if (method !== 'POST') return no(404, ''); if (!max) return no(403, '拍题现在关着，请爸爸妈妈在家长中心打开'); if (!hub.ready('ask')) return no(503, '拍题还没准备好，请爸爸妈妈看一下'); if (left <= 0) return no(429, `今天的 ${max} 道用完了，明天再来`);
     if ([...jobs.values()].some((j) => j.kid === kid && j.state === 'run' && Date.now() - j.at < 180_000)) return no(429, '上一道还在看，等一下');
     const grade = Math.min(6, Math.max(1, Number(query.get('grade')) || 4));
     if (name === 'photo') { // 拍了没讲的也要钱，照片最多拍次数的 3 倍
