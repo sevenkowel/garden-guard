@@ -798,6 +798,7 @@ function openSettings() {
       else if (a === 'talk') setSoundPrefs({ talk: !p.talk });
       else if (a === 'shk') setSoundPrefs({ shake: !p.shake });
       else if (a === 'calm') setSoundPrefs({ calm: !p.calm });
+      else if (a === 'aura') setSoundPrefs({ aura: !p.aura });
       else if (a === 'kv') setSoundPrefs({ shake: true, sk: Number(b.dataset.v) });
       else if (a === 'sfx') setSoundPrefs({ sfx: !p.sfx });
       else if (a === 'mv') setSoundPrefs({ music: true, mv: Number(b.dataset.v) });

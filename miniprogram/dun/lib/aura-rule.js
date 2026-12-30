@@ -2,8 +2,8 @@
 // 雾海传说：套装展示的规矩（12-31）。只算数：每套什么颜色、几件、露哪一套。画面在 aura.js，存档里孩子选的那套是 meta.js 的 m.halo
 //   背包格子：穿到 2 件就绕着转光；人物脚下：3 件；背后：5 件穿齐。同时有两套够露出来的，让孩子自己选（主人 12-31 定），没选过先露更厉害的
 export const SUITS = {
-  f_a: { n: '林语', of: 5, c: '#62dd6b' }, f_b: { n: '萤火', of: 3, c: '#f4ee3e' }, f_c: { n: '古树', of: 3, c: '#c98544' },
-  s_a: { n: '凌云', of: 5, c: '#d8ecff' }, s_b: { n: '流星', of: 3, c: '#bfa4ff' }, s_c: { n: '日晷', of: 3, c: '#ff9a0f' },
+  f_a: { n: '林语', of: 5, c: '#62dd6b' }, f_b: { n: '萤火', of: 3, c: '#f4ee3e' }, f_c: { n: '古树', of: 3, c: '#b97a42' },
+  s_a: { n: '凌云', of: 5, c: '#d8ecff' }, s_b: { n: '流星', of: 3, c: '#b3a8ff' }, s_c: { n: '日晷', of: 3, c: '#ff9a0f' },
   w_a: { n: '深潮', of: 5, c: '#1486ff' }, w_b: { n: '珍珠', of: 3, c: '#ffa3cb' }, w_c: { n: '海螺', of: 3, c: '#ff8f7a' },
   i_a: { n: '双极', of: 5, c: '#ff5a3c', c2: '#58c8ff' }, i_b: { n: '霜花', of: 3, c: '#52e6dc' }, i_c: { n: '熔心', of: 3, c: '#ff5512' },
   z_a: { n: '弑王', of: 5, c: '#b033ff' }, z_b: { n: '血誓', of: 3, c: '#d8123f' }, z_c: { n: '残响', of: 3, c: '#ff55c8' },
@@ -12,7 +12,7 @@ export const SUITS = {
 const FAR = 'fswiz'; export const canShow = (cnt) => Object.entries(cnt || {}).filter(([s, n]) => SUITS[s] && n >= 3).map(([s, n]) => { const five = SUITS[s].of === 5; return { s, full: five && n >= 5, v: (five ? (n >= 5 ? 3 : 1) : 2) * 10 + FAR.indexOf(s[0]) }; }).sort((a, b) => b.v - a.v);
 // 露哪一套：孩子选过、现在还穿着的就是它；没选过，或者那套脱掉了，就露最厉害的。一套都不够是 null
 export const shown = (cnt, halo) => { const l = canShow(cnt); const q = l.find((x) => x.s === halo) || l[0]; return q ? { s: q.s, full: q.full } : null; };
-// 每套长什么样：ring 光环多宽、spin 转多快（tick：像日晷那样一格一格走）、under 垫在底下的深色（石板路很亮，没有它光就看不见）、bit 小东西怎么动、n 几个、z 多大、ph 背后是什么、beat 往外推的那圈光怎么推
+// 每套长什么样：ring 光环多宽、spin 转多快（tick：像日晷那样一格一格走）、under 垫在底下的深色（石板路很亮，没有它光就看不见）、bit 小东西怎么动、n 几个、z 多大、ph 背后是什么、beat 往外推的那圈光怎么推、pa 虚影再淡几成
 export const LOOK = {
   f_a: { ring: 146, spin: 0.42, under: '8,44,26', bit: 'leaf', n: 6, z: 17, ph: 'wing' },
   f_b: { ring: 142, spin: 0.16, under: '52,34,6', bit: 'fly', n: 7, z: 26, glow: 0.55 },
@@ -26,7 +26,7 @@ export const LOOK = {
   i_a: { ring: 150, spin: 0.7, under: '30,16,44', bit: 'pole', n: 8, z: 17, ph: 'wolf' },
   i_b: { ring: 146, spin: 0.24, under: '4,46,54', bit: 'snow', n: 9, z: 15 },
   i_c: { ring: 146, spin: 0.26, under: '46,8,2', bit: 'spark', n: 9, z: 14, beat: 'heart' },
-  z_a: { ring: 150, spin: 0.32, under: '30,6,62', bit: 'shard', n: 6, z: 19, ph: 'king' },
+  z_a: { ring: 150, spin: 0.32, under: '30,6,62', bit: 'shard', n: 6, z: 19, ph: 'king', pa: 0.86 },
   z_b: { ring: 146, spin: 0.28, under: '52,2,16', bit: 'petal', n: 7, z: 17, beat: 'heart' },
   z_c: { ring: 146, spin: 0.34, under: '66,8,50', bit: 'bell', n: 4, z: 20, beat: 'echo' },
 };

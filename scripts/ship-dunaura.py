@@ -9,11 +9,11 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A=R+'/art-inbox/2
 def cut(n,gain=1.18,lo=10):
     a=np.asarray(Image.open(A+n+'.png').convert('RGB')).astype(float); m=a.max(-1); al=np.clip((m-lo)/(255-lo)*gain,0,1); c=np.where(m[...,None]>1,a/np.maximum(m,1)[...,None]*255,0)
     k=np.clip(m/255*1.15,0,1)**.35; return np.dstack([c*(.55+.45*k)[...,None],al*255])   # 暗的地方往深里收，别变成荧光色
-def tint(p,hue=None,sat=1.,mix=1.):
-    if hue is None and sat==1: return p
+def tint(p,hue=None,sat=1.,mix=1.,val=1.):
+    if hue is None and sat==1 and val==1: return p
     h=np.asarray(Image.fromarray(np.clip(p[...,:3],0,255).astype('uint8')).convert('HSV')).astype(float).copy()
     if hue is not None: h[...,0]=(h[...,0]+(((hue/360*255-h[...,0]+128)%256)-128)*mix)%256
-    h[...,1]*=sat; return np.dstack([np.asarray(Image.fromarray(np.clip(h,0,255).astype('uint8'),'HSV').convert('RGB')).astype(float),p[...,3]])
+    h[...,1]*=sat; h[...,2]*=val; return np.dstack([np.asarray(Image.fromarray(np.clip(h,0,255).astype('uint8'),'HSV').convert('RGB')).astype(float),p[...,3]])
 def small(p,w):
     q=p.copy(); q[...,:3]*=q[...,3:]/255; h=max(1,round(p.shape[0]*w/p.shape[1])); b=np.stack([np.asarray(Image.fromarray(q[...,i].astype('float32')).resize((w,h),Image.LANCZOS)) for i in range(4)],-1); al=np.clip(b[...,3:],0,255); b[...,:3]=np.where(al>.6,b[...,:3]*255/np.maximum(al,.6),0); b[...,3:]=al; return Image.fromarray(np.clip(b,0,255).astype('uint8'),'RGBA')
 def box(p,t=26): ys,xs=np.where(nd.binary_opening(p[...,3]>t,iterations=1)); return xs.min(),ys.min(),xs.max()+1,ys.max()+1
@@ -44,17 +44,17 @@ def bits(src,row,s,Z=84,same=False,**k):
 DO={
  'f_a':lambda:(ring('f_a',hue=112,sat=.82,mix=.45),bits('bits',0,'f_a',same=True,hue=112,sat=.82,mix=.45),ph('wing_f_a','sa_ph_f_a',520,(14,66,40),hue=118,sat=.8,mix=.4)),
  'f_b':lambda:(ring('f_b',gain=1.7,hue=55,mix=.8),bits('bits',2,'f_b',same=True)),
- 'f_c':lambda:(ring('f_c',sat=.86),bits('bits_1',0,'f_c')),
+ 'f_c':lambda:(ring('f_c',gain=1.6,sat=.76,val=.86),bits('bits_1',0,'f_c',sat=.8,val=.92)),
  's_a':lambda:(ring('s_a',sat=.42),bits('bits_1',1,'s_a',sat=.6),ph('wing_s_a','sa_ph_s_a',520,(62,92,150),.62,sat=.62)),
- 's_b':lambda:(ring('s_b',sat=.8),bits('bits_1',2,'s_b')),
+ 's_b':lambda:(ring('s_b',hue=246,sat=.6,mix=.6),bits('bits_1',2,'s_b',hue=246,sat=.7,mix=.6)),
  's_c':lambda:(ring('s_c'),bits('bits_2',0,'s_c')),
  'w_a':lambda:(ring('w_a',sat=.9),bits('bits',1,'w_a'),ph('whale2_w_a','sa_ph_w_a',560,(8,38,104),.72,sat=.88)),
- 'w_b':lambda:(ring('w_b'),bits('bits_2',1,'w_b')),
- 'w_c':lambda:(ring('w_c'),bits('bits_2',2,'w_c')),
+ 'w_b':lambda:(ring('w_b',sat=.8),bits('bits_2',1,'w_b')),
+ 'w_c':lambda:(ring('w_c',sat=.92),bits('bits_2',2,'w_c')),
  'i_a':lambda:(ring('i_a'),bits('bits_3',0,'i_a'),ph('wolfa_i_a','sa_ph_i_a',420,(16,58,120),.68),ph('wolfb_i_a','sa_ph2_i_a',420,(104,22,20),.68)),
  'i_b':lambda:(ring('i_b'),bits('bits_3',1,'i_b')),
  'i_c':lambda:(ring('i_c'),bits('bits_3',2,'i_c')),
- 'z_a':lambda:(ring('z_a'),bits('bits_4',0,'z_a'),ph('crown_z_a','sa_ph_z_a',520,(46,14,92),.7,mid=True),ph('sword_z_a','sa_ph2_z_a',170,(46,14,92),.7)),
+ 'z_a':lambda:(ring('z_a',hue=279,mix=.6),bits('bits_4',0,'z_a',hue=279,mix=.6),ph('crown_z_a','sa_ph_z_a',520,(46,14,92),.7,mid=True,hue=279,mix=.6),ph('sword_z_a','sa_ph2_z_a',170,(46,14,92),.7,hue=279,mix=.6)),
  'z_b':lambda:(ring('z_b'),bits('bits_4',1,'z_b')),
  'z_c':lambda:(ring('z_c'),bits('bits_4',2,'z_c',same=True)),
 }
