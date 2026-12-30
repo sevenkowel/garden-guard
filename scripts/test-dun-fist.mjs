@@ -1,4 +1,5 @@
 // 雾海传说格斗家三招的自测（12-31 主人改的那几样）：node scripts/test-dun-fist.mjs [虎啸|焚步|摇篮|滚]，不写就全部（约 3 秒）
+import fs from 'node:fs';
 import * as D from '../public/js/dun/data.js';
 import { useCls } from '../public/js/dun/cls.js';
 import { makeRun } from '../public/js/dun/core.js';
@@ -84,6 +85,10 @@ if (part('虎啸')) {
   let ck = 0; const S = makeShout({ pre: 'f_', rnd: () => 0, now: () => (ck += 5000), play: () => {} });
   for (const e of full.E) { if (e.ev === 'skill') S.skill(e); if (e.ev === 'chg') S.chg(e); if (e.ev === 'chgOff') S.chgOff(''); if (e.ev === 'chgGo') S.chgGo(e); }
   ok(S.log.some((x) => x.startsWith('f_s6x')), `蓄满松手要喊招名：${S.log}`);
+  // 画面是先建好、后来才知道是哪个职业的：喊的词要跟着换；点一下也要喊
+  let who = ''; ck = 0; const S2 = makeShout({ pre: () => who, rnd: () => 0, now: () => (ck += 400), play: () => {} }); who = 'f_'; S2.skill({ s: 's6' }); S2.step('s6');
+  ok(S2.log.join() === 'f_s61', `点一下喊「虎啸」，不能喊成剑客的：${S2.log}`);
+  const view = fs.readFileSync(new URL('../public/js/dun/view.js', import.meta.url), 'utf8'); ok(/makeShout\(\{ pre: \(\) =>/.test(view) && /cls !== 'gun'\) shout\.step/.test(view), '游戏里喊话要跟着职业换，格斗家也要每帧看一眼');
 }
 
 // ---------- 焚步：拳法 2 倍、腿法 4～5 倍；熄了要歇，不能自己接自己 ----------
