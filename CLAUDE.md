@@ -409,6 +409,7 @@
     图走到大王前面一间才下，离开就放掉（`BV.drop` + `rig.js` 的 `unbake`，以前缩好的图从来不放，连打几处会越积越多）；旧手机用小一号的（`platform.js` 的 `lowMem`，两边各写各的）。没重做的大王照旧用 `buildBig`。玩法里要孩子跑去哪儿的，**孩子正放着走不开的招（狙击、抱摔、大招）时要等他放完**，不然枪手开着镜子就来不及（`boss-mush.js` 的 `busy`）。自测 `bg-dunboss.mjs`，真的开发者工具里看 `dunboss.js`。旧图 `f_mush.webp`、`key_f_mush.webp` 游戏里不再下，手机上的旧版还在用，下一次发布以后再删
     罐子精（引它撞石头）、树心守卫（打掉花苞）12-30 照样片接入：规则 `boss-jar.js` / `boss-tree.js`，两个共用的道具画法 `boss-prop.js`。花苞是 `g.foes` 里带 `thing: 1` 的东西，挨打走它自己的 `take`；大王 `f.soft` 是多疼、`f.hard` 是少疼。**自己记在怪身上的数，名字先搜一遍 `gun*.js`、`core.js`**：记时间的 `pt` 和喷冰枪的重名，孩子一喷花苞就全收走了。
     要孩子跑过去的，时间按路有多远留（`boss-jar.js` 的 `walk`），不能写死；端着狙击枪的最多等 9 秒。自测 `bg-dunboss2.mjs [f2|f3]`；`f.nextK = 'roll' | 'plant'` 可以马上来一次玩法。
+    大雾之城三个（锁门将军绕背打金把手、丧钟修女一二三木头人、大雾之王点灯）12-31 接入：公用的 `boss-mist.js`，各自 `boss-gate|bell|fog.js`。给孩子看的字写「金把手」，不写别的叫法。王者关门必须从正面也打得松，不然枪手打不完（`GR.loose`）。自测 `test-dun-city.mjs`、`bg-duncity.mjs`。
     两样平常招之间歇多久是 `rest`（普通 1 倍，勇士和王者 0.3 倍，12-30 定的，再短也不会更难）；预告的时间不许缩短。量难度 `DIFF=2 EASY=0.5 boss-stat.mjs 16 f2,f3`，`REST=0.6` 可以试别的倍数。镜头拉远时背景两头不许露黑边（`view.js` 的 `outX`），大王的 `zoom(b, VW)` 自己说这会儿要多远。
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
