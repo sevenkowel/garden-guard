@@ -46,7 +46,10 @@ export const runExp = (L, diff, win, rooms, top = LV_MAX) => round(need(min(L, t
 // 小怪和大王这一级多硬、多疼（core.js 的 FOE 是 1 级的数）
 // 头一回进新地方时，身上的装备大约只有「该有的」七成五（sim-dun-life.mjs 从 1 级打上去量的），所以怪按这个打折；王者只打一点点折
 const SOFT = [[0.2, 0.32], [0.1, 0.18], [0.04, 0.06]];
-export const foeK = (L, diff) => { const r = min(1, (L - 1) / 5); return { hp: (refAtk(L) / 30) * (1 + min(0.7, L * 0.018)) * DIFF[diff].hp * (1 - SOFT[diff][0] * r), dmg: (refHp(L) / 120) * (1 + min(0.55, L * 0.014)) * DIFF[diff].dmg * (1 - SOFT[diff][1] * r) }; };
+// 后半段的怪更结实（12-30 主人定，63 万局假人量过）：勇士从鲸尾码头（26 级）起，王者从潮汐神殿（37 级）起，血乘 hp、伤害乘 dmg。王者「王的大厅」不加，前半段不加。要改只改这张表，自测在 test-dun.mjs
+export const LATE = { hp: 1.25, dmg: 1.15, at: [[], ['w1', 'w2', 'w3', 'i1', 'i2', 'i3', 'z1', 'z2', 'z3'], ['w3', 'i1', 'i2', 'i3', 'z1', 'z2']] };
+const lateK = (id, diff) => (LATE.at[diff].includes(id) ? LATE : { hp: 1, dmg: 1 });
+export const foeK = (id, diff) => { const L = dunLv(id, diff); const E = lateK(id, diff); const r = min(1, (L - 1) / 5); return { hp: (refAtk(L) / 30) * (1 + min(0.7, L * 0.018)) * DIFF[diff].hp * E.hp * (1 - SOFT[diff][0] * r), dmg: (refHp(L) / 120) * (1 + min(0.55, L * 0.014)) * DIFF[diff].dmg * E.dmg * (1 - SOFT[diff][1] * r) }; };
 // ---------- 技能：10 个主动（带 7 个上场）+ 大招，最高 10 级；5 级自己多一样，10 级二选一 ----------
 //   at 几级能学；cd 冷却；ic 图标：btn 是 btn.webp 第几格，sk 是 ic_skill.webp 第几格
 export const SKILLS = {

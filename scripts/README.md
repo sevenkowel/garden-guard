@@ -72,6 +72,7 @@
 | `gen-box.mjs` | 推箱子出关卡（12-25）：随机屋子 → 从「箱子都在圈上」倒着拉，挑推得最多的摆法，再正着解一遍确认能过 → 写进 public/js/play/box-lv.js |
 | `gen-bridge-plan.mjs` | 造桥「看搭法」的备选桥（12-26）：每一关找三座样子不一样的桥，打印出来，再由人配上讲解写进 public/js/play/bridge-plan.js |
 | `gen-bridge.mjs` | 造桥出关（12-26）：每一关先由程序自己搭一座过得去、又省材料的桥，再按它用掉的多少定给孩子几根。 |
+| `gen-dun-jump.mjs` | 雾海传说试玩「跳级」穿什么（12-30）：编的孩子从 1 级真的打到 60 → 每个职业每一级挑胜率、用时最居中的那个 → public/js/dun/jump.js。三步，写在文件开头，一共约 15 分钟 |
 | `gen-duo.mjs` | 辣椒和冰豆的房间（12-26）：随机摆 → 电脑真的解一遍（一个人换着操作也走得通、每样机关都用得上）→ 挑好的写进 public/js/play/duo-map.js |
 | `gen-tower.mjs` | 摆塔（12-26）：node scripts/gen-tower.mjs [第几座…]（约 1 分钟，15 座一起摆）→ public/js/play/tower-lv.js |
 | `sim-chess.mjs` | 棋局难度模拟：node scripts/sim-chess.mjs [怪硬多少，不写用游戏里的] [几毫秒点一次大招]。 |
