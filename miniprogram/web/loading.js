@@ -123,7 +123,7 @@ export function startLoad(kind, { delay = 0, mini = false, quiet = false, ms = L
   // 有 .ld-n 的样子才写：下好几张、一共几张
   L.count = (n, all) => { const e = el?.querySelector('.ld-n'); const t = `下载图片 ${n} / ${all}，下次进来就快了`; if (e && t !== said) { said = t; e.textContent = t; } };
   // quiet：平时不出现、也不管后面缺不缺图（多半有别的加载页或 loadBlock 在管），只有没下到时才出来
-  const begin = () => { ending0 = skipped = wait = false; over = ending = false; to = at = 0.03; shown = -1; end = 0; live.push(L); cover.on = live.length; };
+  const begin = () => { ending0 = skipped = wait = false; over = ending = false; to = at = o.at || 0.03; /* at：接着上一条走，不从头来，也不再报一遍张数 */ shown = -1; end = 0; live.push(L); cover.on = live.length; };
   if (!quiet) { begin(); if (delay) timer = setTimeout(open, delay); else open(); } else over = true;
   const quit = () => { over = true; const i = live.indexOf(L); if (i >= 0) live.splice(i, 1); cover.on = live.length; if (el && !mini) cover.up--; if (!live.length) cover.done?.(); clearTimeout(timer); clearInterval(iv); };
   const hide = () => { if (!el) return; const x = el; x.classList.add('ld-out'); setTimeout(() => x.remove(), 240); };
@@ -134,7 +134,7 @@ export function startLoad(kind, { delay = 0, mini = false, quiet = false, ms = L
     wait = true; let calm = 0; let most = 0; let was = 1e9; const from = to; end ||= Date.now() + ms; await sleep(0);
     while (!over) {
       const n = left(true); most = Math.max(most, n);
-      if (n || (!isMini && sliding())) { calm = 0; if (n && !el) open(); if (n) { L.set(from + (1 - from) * (1 - n / most)); if (!listed) L.count(most - n, most); } if (was < 1e9 && n < was && Date.now() - t00 < LONG) end = Math.max(end, Date.now() + ms); was = n; } else if (++calm >= (isMini ? 3 : 2)) return;
+      if (n || (!isMini && sliding())) { calm = 0; if (n && !el) open(); if (n) { L.set(from + (1 - from) * (1 - n / most)); if (!listed && !o.at) L.count(most - n, most); } if (was < 1e9 && n < was && Date.now() - t00 < LONG) end = Math.max(end, Date.now() + ms); was = n; } else if (++calm >= (isMini ? 3 : 2)) return;
       if (skipped || Date.now() >= end) { full = !n; return; } await sleep(n ? 60 : 24);
     }
   };

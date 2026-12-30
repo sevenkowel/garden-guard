@@ -370,7 +370,10 @@
     **揭晓以前成和没成必须是同一段画面**，铺子也照老数字画（`shops.m0`）；点一下只是直接到结果；图用到才下、离开 3 秒就放掉，没下好就按了便不演、直接写结果。升阶只涨装备等级、品质不变，光用它自己品质的颜色。敲满了原地留一颗灰按钮，别让「关闭」跳上来。
     图 `python3 -W ignore scripts/ship-forge.py [scene|icon]`：炉子那套 `fg_*`，装备大图标 `fi_<表>_<格>`（一件一张，加了新图标要重跑 `icon`）；声音 `fg*.mp3` 在 `dun-sfx.py`。
     自测 `node scripts/mini-test/bg-dunforge.mjs [pix|same|quit]`（约 20 秒：揭晓前逐像素一样、有没有动画结果都一样、演到一半退出不多扣）；看画面 `dun-forge.mjs p9,p8x,c5,l5,quick`（`SIZE`、`CLS`、`VID=1` 出录像，`CPU=4` 量一帧多久）。
+    **连点保护**（12-30，`ui.js` 开头）：换页、弹出以后 0.35 秒内，离上一下很近、手指底下已经换了按钮的那一下不算；自己冒出来的弹窗要叫 `ui.pop()`。连点两下一般隔 0.1～0.3 秒，看清再点至少 0.4 秒，所以别改大（会迟钝）。同一个按钮连着点、点别的地方都马上算。自测里点之前先 `ui.rest()`。
+    小提示一律 `ui.toast`，写在左边的人身上（`ui.spot`），换页就收；换页差一两张图用 `st.fresh(…, { after: 500 })`，先停在原画面等，不闪加载页。镇上摇杆按在人身上也推得动（`town.js` 的 `grip`），切后台回来停在「歇一会儿」（`view.js` 的 `away`）。自测 `node scripts/mini-test/bg-duntap.mjs [cell|page]`（各约 10 秒，`SIZE=667x375` 换屏幕）；试玩面板跳级会给够金币、材料、技能点（`cheat` 第三个参数），正式版碰不到。
     自测 `node scripts/mini-test/bg-dunshop.mjs [look|tap1|tap2|buy]`（各约 20 秒：每一页每种情况量字有没有叠、出框、碰到微信按钮；每个能点的都点一遍；买卖强化扣得对不对；`SIZE=375x667` 换屏幕，`SHOT=1` 存图）；看画面 `dun-pages.mjs smith,smithplay,makerplay,liftplay,gem,maker,witch,shop,foe,quest,today,skill,map,cls`
+  · **换人页**（12-30）：点一个人他亮个相，人和武器从头到尾要留在自己那张卡里，不用普攻那段（长剑会伸到隔壁）：剑客是 `show`（把剑扛上肩），另两位是 `win`，各站偏多少写在 `shops.js` 的 `SHOW`。改了动作、大小、加了武器跑 `bg-duncard.mjs [sword|fist|gun]`（各约 30 秒，逐帧量像素）
   · **成就页** `ach-page.js`（12-30 主人看过设计图定的）：会长、公会屋子、头上的牌子留在左边四分之一，屋子往右暗下去接上素底；点一枚会长不动，右边分成 3 列勋章 + 说明，点称号先看说明再「戴上」。说明里的字用 `ui.read`：整行整行地露，不会切掉半行；小标题用 `ui.sec`，下面第一行放不下就一起藏，不单独落在底部；不是字的小图先问 `ui.fits`。自测 `node scripts/mini-test/bg-dunach.mjs`（约 20 秒，三个职业每枚勋章、每个称号都打开，也查别的弹出页的按钮；`SIZE=375x667` 换屏幕，`SHOT=1` 存图）
   · 零件缓存 `bake` 要比画出来大一半多，缩到正好再转着画会糊
   · 剑客四招 12-29 照用户的录屏重做：幻影剑舞已定稿，别动。崩山只用 `fx_lavaf` 那种稠的岩浆（`view.js` 的 `lava` / `pool`，贴着地慢慢往前漫），**别用放射的光针、细火柱、黑石坑**（用户：像彩花礼花，没有液体感）；拔刀圈要看得清颜色、由小推大，冰一根根慢慢往前长，都别太快
@@ -428,7 +431,7 @@
   · **格斗家出招时的人是整张画的姿势**（12-30 重画，用户嫌零件摆出来的僵）：霸皇踢、地狱摇篮、闪电连环踢用 `fist-pose.js`（按时间换姿势、让脚底碰到怪、抱着的怪夹在怀里），别的招还是零件小人。拳套单独套上去，孩子换哪副就是哪副，所以新姿势里手要画成光手，手的位置写在 `scripts/fistpose-data.py`；切图 `python3 -W ignore scripts/ship-fistpose.py`（加 `看 [名字]` 只预览）→ `pose_king|flash|crad` + `pose-art.js`（别手改）。旋风腿的火圈是 `ship-fistfx.py ring`。
     霸皇踢最后一脚三只怪错开飞、摇篮把怪抡过头顶，都只是画的位置（`soar`、`carry`），真的位置不动。蓝光带是 `ship-fistfx.py band` 收尖的，人一离开 0.13 秒就淡掉。
     **爆光和弧光一律画在人后面**（`under`），踢出去的腿要一直看得见；对大王画在大王前、人后。看画面 `fist3/shot.mjs g3,g1,gb,g2,ps,pm,pb,g3l`，`ZOOM=2` 放大，`WP=great,i,0` 换拳套
-  · **格斗家的「武神步」= 跑得快一点 + 脚后的花瓣光**（12-30 用户定：30 级能学、要花技能点，学了才有；镇上不要）：和别的被动同一种写法，`data.js` 的 `PASSIVE.wu`，几级学写在 `LEARN`；加多少用 `pasV` 算（4、5.5、7、8.5、10%），只加跑步，和装备的合起来封顶 `core.js` 的 `RUN_CAP`（70%）。以后给某个职业单独加被动照这个写。画面 `petal.js`，每一脚落地散一扇；没学照旧扬土，着火（烈焰焚步）、放闪电连环踢到蓝色光带散完、走路、在镇上都没有。大小、浓淡、数量上限在 `PT`；画在怪和地上红圈下面，别挪到上面。图由 `ship-fist3.py petal_run petal_bit` 切，图标 `ship-fist3-icon.py wu`；量难度 `CLS=fist WU=5 sim-dun.mjs`；看画面 `fist3/shot.mjs p1,pf,pz`（默认学满，`WU=0` 看没学的，`SLOT4=flash` 加 `pk` 看接闪电连环踢）
+  · **格斗家的「武神步」= 跑得快一点 + 脚后的紫色拖尾**（给人看的字写「紫光」，别写「花瓣光」；12-30 用户定：30 级能学、要花技能点，学了才有；镇上不要）：和别的被动同一种写法，`data.js` 的 `PASSIVE.wu`，几级学写在 `LEARN`；加多少用 `pasV` 算（4、5.5、7、8.5、10%），只加跑步，和装备的合起来封顶 `core.js` 的 `RUN_CAP`（70%）。以后给某个职业单独加被动照这个写。画面 `petal.js`，每一脚落地散一扇；没学照旧扬土，着火（烈焰焚步）、放闪电连环踢到蓝色光带散完、走路、在镇上都没有。大小、浓淡、数量上限在 `PT`；画在怪和地上红圈下面，别挪到上面。图由 `ship-fist3.py petal_run petal_bit` 切，图标 `ship-fist3-icon.py wu`；量难度 `CLS=fist WU=5 sim-dun.mjs`；看画面 `fist3/shot.mjs p1,pf,pz`（默认学满，`WU=0` 看没学的，`SLOT4=flash` 加 `pk` 看接闪电连环踢）
   · **闪电连环踢 `flash`**（12-29 接入，格斗家 40 级，主人看过样片定的快慢和光带）：规则和时间表 `flash.js`（每脚多疼按人的等级查 `POW4`，和地狱摇篮的 `POW` 一样：**升级时实际伤害不许往下掉**，自测会查），画面 `flash-view.js`，姿势在 `acts2.js` 末尾（`fk1`～`fk4` 四种踢法、`fkb` 往回闪、`fkz` 收招、`fkm` 没有怪）。踢的时候镜头对准一群怪的正中，不跟着人跑；大王不推、不麻。收招能接下一招之前人一定要落地，不然会停在半空。图和单独一张的图标 `flash_icon` 用 `ship-flashkick.py` 切；看画面 `node scripts/mini-test/flashkick/shot.mjs m3,m5,ma`（先 `PORT=8791 node server.js`；大王要写 `DUN=z3 … mb`）
   · 声音：`python3 scripts/dun-sfx.py [名字…]` 现算的原创声音（换了声音要换文件名）
   · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王
@@ -527,7 +530,7 @@
 - 发布前先跑 `./scripts/check.sh --ui` 和 `scripts/mini-test/` 的 `bg*.mjs`，都没有 ✗ 再发。
 - 更新说明：这次有孩子能感觉到的新功能，就在 `public/js/changelog.js` 的 `NEWS` 最上面加一条（id 用这次的小程序版本号，date 用发布日期，每条一句孩子看得懂的话）。
   孩子打开时会弹一次「小园丁更新啦」，档案页「更新说明」里能看到全部历史。只修 bug 的版本不用加
-- 只传图给手机开发版试（不部署）：`python3 scripts/ship-sprites.py`（约 10 秒，`--dry` 只看）。新名字的图直接传；和线上同名的传到 `/sprites/_next/`，名单在 `miniprogram/next-list.js`，只有手机开发版去那里拿，孩子的体验版不受影响。**别再直接 rsync 盖同名图**：线上代码是旧的，走路图、子弹、卡框会切歪。样式里写死的图走不了这条路，换图要换名字（如 `ui/zcard2_*`）。正式部署前先 `--clear` 清空名单（部署会把 `_next` 清掉）。
+- 只传图给手机开发版试（不部署）：`python3 scripts/ship-sprites.py`（约 10 秒，`--dry` 只看；图已经传过、只是名单漏了用 `--list`，只核对、不传）。换了同名图没进名单，`check.sh` 的「开发版换图名单」会报。新名字的图直接传；和线上同名的传到 `/sprites/_next/`，名单在 `miniprogram/next-list.js`，只有手机开发版去那里拿，孩子的体验版不受影响。**别再直接 rsync 盖同名图**：线上代码是旧的，走路图、子弹、卡框会切歪。样式里写死的图走不了这条路，换图要换名字（如 `ui/zcard2_*`）。正式部署前先 `--clear` 清空名单（部署会把 `_next` 清掉）。
 - 发布前把 `public/sw.js` 里的 `CACHE` 版本号加一（`release.sh` 会查）。
 - 小程序：微信开发者工具打开仓库根目录 `garden-guard-miniapp/`（AppID wxdf6bd0d1898a1782，配置里已指向 `miniprogram/`）→ 上传 → 后台设为体验版（不需要审核）。
   开发者工具里小程序连本机测试服务器 `http://localhost:8788`（在本目录运行 `PORT=8788 node server.js`，数据在本目录 data/，和真实数据分开）；

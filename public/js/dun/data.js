@@ -82,7 +82,7 @@ export const ownSkills = (L) => SK_KEYS.filter((k) => SKILLS[k].at <= L); /* 大
 export const PASSIVE = {
   p1: { n: '剑意', at: 2, sk: 4, per: 2, say: (v) => `暴击 +${v}%` }, p2: { n: '追空', at: 6, sk: 5, per: 6, say: (v) => `打空中的怪，伤害 +${v}%` }, p3: { n: '铁骨', at: 9, sk: 7, per: 3, say: (v) => `挨打少掉 ${v}% 的血` }, p4: { n: '连斩', at: 13, sk: 6, per: 4, say: (v) => `连击 20 下以上，伤害 +${v}%` },
   p5: { n: '血气', at: 16, sk: 8, per: 0.4, say: (v) => `暴击时回 ${v}% 的血` }, p6: { n: '背水', at: 22, sk: 9, per: 6, say: (v) => `血少于四成时，伤害 +${v}%` }, p7: { n: '破势', at: 26, sk: 11, per: 10, say: (v) => `破招时伤害 +${v}%，大王多晕一会儿` }, p8: { n: '附刃', at: 30, sk: 12, per: 5, say: (v) => `刀带上一种属性，伤害 +${v}%`, el: 1 },
-  wu: { n: '武神步', at: Infinity, sheet: 'wu_icon', cic: 0, base: 2.5, per: 1.5, say: (v) => `跑起来快 ${v}%，脚后有花瓣光` }, // 12-30：4、5.5、7、8.5、10%。只加跑步（core.js 的 sp），走路、出招、镇上都不加；花瓣光在 petal.js
+  wu: { n: '武神步', at: Infinity, sheet: 'wu_icon', cic: 0, base: 2.5, per: 1.5, say: (v) => `跑起来快 ${v}%，脚后拖着紫光` }, // 12-30：4、5.5、7、8.5、10%。只加跑步（core.js 的 sp），走路、出招、镇上都不加；脚后的光在 petal.js：一扇一扇紫色的，像拖着尾巴，夹几片小花瓣
 }; export const pasV = (k, lv) => (lv > 0 ? Math.round(((PASSIVE[k].base || 0) + PASSIVE[k].per * lv) * 10) / 10 : 0); export const PAS_KEYS = Object.keys(PASSIVE); export const PAS_MAX = 5;
 export const EL = { fire: { n: '火', c: '#ff8a3d', sk: 13 }, ice: { n: '冰', c: '#7fd3ff', sk: 12 }, light: { n: '光', c: '#ffe07a', sk: 14 }, dark: { n: '暗', c: '#c08bff', sk: 15 } };
 // 一把武器什么脾气：短剑中规中矩，太刀快，巨剑慢而重，钝器容易打晕
