@@ -50,6 +50,7 @@ export function openMake({ kit, games, lesson = null, after } = {}) {
   const btn = (t, k, cls = 'sun', more = '') => `<button class="btn big block ${cls}" data-k="${k}" ${more}>${t}</button>`; const two = (a, b) => `<div class="cl-two">${a}${b}</div>`;
   const sub = (ic, t, k, cls = '') => `<button class="btn ghost block ${cls}" data-k="${k}">${uiIcon(ic, 20)}${t}</button>`; // 页面中间的次要按钮：改一改、删掉、请 AI 出个主意（以前是一行灰字，看不出能点）
   const hd = (small, big) => `<div class="cl-hd"><small>${small}</small><b>${esc(big)}</b></div>`;
+  m.el.addEventListener('input', () => { if (q('.cl-note .nq-tip')) tip(''); }); // 一动手改，上一句提醒就收掉（「皮肤还没有名字」写了名字还留着）
   const tip = (t) => { q('.cl-note').innerHTML = t ? `<p class="nq-tip">${esc(t)}</p>` : ''; };
   const back = () => { const f = up; read?.(); keep(); if (f) f(); else m.close(); };
 

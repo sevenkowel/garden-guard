@@ -32,7 +32,7 @@ for (const [W, H] of sizes) {
   for (const p of list) { const n0 = bad; await J(`(async()=>{small.clear();${p === 'result' ? 'back0();' : 'set(null);'}${PG[p]};R(3)})()`); await w(p === list[0] ? 1500 : 220); const r = await J(`(()=>{R(${p.startsWith('result') || p === 'lose' ? 150 : 60});return [...small].join(' | ')})()`); if (r) console.log('  字小', W, p, r.slice(0, 260)); const s = await S('Page.captureScreenshot', { format: 'jpeg', quality: 86 }); if (s.result) fs.writeFileSync(`${out}${W}_${p}.jpg`, Buffer.from(s.result.data, 'base64')); if (bad > n0) console.log('  ↑', W, p); }
 }
 // 乱点一通：每页点 TAP 下（默认 60），看会不会报错；再从头到尾走一遍：强化、换上、领奖、出发真的有用
-await J(`(()=>{let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;window.tapAt=(x,y)=>{T.down(1,x,y);R(1);T.up(1);R(2)};window.monkey=(n)=>{const V=K.view();for(let i=0;i<n;i++){const x=rnd()*V.VW,y=rnd()*V.VH;if(rnd()<0.2){T.down(1,x,y);T.move(1,x,y-60);R(1);T.up(1)}else tapAt(x,y);if(i%9===0)T.move(3,x,y)}}})()`);
+await J(`(()=>{let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;window.tapAt=(x,y)=>{T.ui.rest();T.down(1,x,y);R(1);T.up(1);R(2)};window.monkey=(n)=>{const V=K.view();for(let i=0;i<n;i++){const x=rnd()*V.VW,y=rnd()*V.VH;if(rnd()<0.2){T.down(1,x,y);T.move(1,x,y-60);R(1);T.up(1)}else tapAt(x,y);if(i%9===0)T.move(3,x,y)}}})()`);
 if (process.env.TAP !== '0') for (const p of list) { const n0 = bad; await J(`(async()=>{back0();${PG[p]};R(2);monkey(${+process.env.TAP || 60})})()`); if (bad > n0) console.log('  ↑ 乱点', p); }
 // 真的点：铺子的按钮按名字找，在它正中间点一下；别的点哪儿写成页面里的几成宽、几成高（只在 844x390 走）
 if (!process.argv[2] && sizes.some((z) => z[0] === 844)) {
