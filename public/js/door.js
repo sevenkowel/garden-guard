@@ -1,16 +1,27 @@
 // 花园门口（12-30，TAI-67「花园开门了」）：载入、密钥、建档、选孩子、第一次连上家里的数据，都站在同一扇门前。样子在 public/door.css
 //   没登录看到的密钥页在 server.js（那时还拿不到脚本，自己带一份键盘、慢手机的小脚本），启动画面在 index.html 的 #boot、小程序 web.wxml 的 .ld-boot：改这里的结构要一起改
 import { isMini, onKeyboard, slowPhone } from './platform.js';
+import { doorTod } from './tod.js';
 
 const D = '/sprites/login/';
 let calm = false; // 手机慢：少一点会动的
+// 四个时间各一套画（早上的是最早那张，名字没有后缀）。白天的小园丁和早上同一张。只下现在这个时间的。类名要整个写出来，不然会被小程序减肥删掉
+export const TODS = {
+  morning: ['dr-morning', 'door_tall', 'door_wide', 'boy'],
+  day: ['dr-day', 'door_day_tall', 'door_day_wide', 'boy'],
+  dusk: ['dr-dusk', 'door_dusk_tall', 'door_dusk_wide', 'boy_dusk'],
+  night: ['dr-night', 'door_night_tall', 'door_night_wide', 'boy_night'],
+};
+export const todCls = () => TODS[doorTod()][0];
+// 小程序的启动画面（pages/web/web.js）用的：[类名, 门, 小园丁]
+export const bootArt = () => { const [c, tall, , boy] = TODS[doorTod()]; return [c, `${D}${tall}.webp`, `${D}${boy}.webp`]; };
 // 门口的画。hero：小园丁推门（下面要放孩子、长卡片的几页不放人）
-export const doorScene = (hero = true) => `<div class="dr-sc">${isMini ? `<img class="dr-bg" data-fill src="${D}door_tall.webp" alt="" draggable="false">` : `<picture><source media="(orientation: landscape) and (min-width: 560px)" srcset="${D}door_wide.webp"><img class="dr-bg" src="${D}door_tall.webp" alt="" draggable="false"></picture>`}${hero ? `<div class="dr-who"><img class="dr-hero" src="${D}boy.webp" alt="" draggable="false"></div>` : ''}</div><div class="dr-ray"></div><div class="dr-lf"><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
+export const doorScene = (hero = true) => { const [, tall, wide, boy] = TODS[doorTod()]; return `<div class="dr-sc">${isMini ? `<img class="dr-bg" data-fill src="${D}${tall}.webp" alt="" draggable="false">` : `<picture><source media="(orientation: landscape) and (min-width: 560px)" srcset="${D}${wide}.webp"><img class="dr-bg" src="${D}${tall}.webp" alt="" draggable="false"></picture>`}${hero ? `<div class="dr-who"><img class="dr-hero" src="${D}${boy}.webp" alt="" draggable="false"></div>` : ''}</div><div class="dr-ray"></div><div class="dr-lf"><i></i><i></i><i></i><i></i><i></i><i></i></div>`; };
 const LOGO = `<div class="dr-logo"><div class="dr-w"><i>小<u>小</u></i><i>园<u>园</u></i><i>丁<u>丁</u></i></div><span class="dr-s">习惯打卡</span></div>`;
 // 门口 + 名字 + 一块内容（框、载入的条）
 export const doorHtml = (panel, cls = '') => `${doorScene()}<div class="dr-col">${LOGO}<div class="dr-panel ${cls}">${panel}</div></div>`;
 export const doorLoad = (t, w, n) => `<div class="ld-box"><b class="ld-t">${t}</b><span class="ld-s"></span><div class="ld-line"><span class="ld-fill" style="width:${w}%"></span></div><span class="ld-n">${n}</span></div>`;
-export const doorCls = () => (calm ? 'dr dr-calm' : 'dr');
+export const doorCls = () => `dr ${todCls()}${calm ? ' dr-calm' : ''}`;
 
 // ---------- 键盘 ----------
 // 键盘挡住多高记在 --kb，正在用的门口页、卡片弹框加上 .dr-kb；画面、框自己让开（door.css）

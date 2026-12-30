@@ -262,16 +262,17 @@ document.getElementById('fix').onclick = async () => {
 
 // 没登录看到的密钥页：花园门口（public/door.css，12-30）。这时还拿不到别的文件，样式抄进页面里；图和字体在 /sprites/login/（本来就不用登录）。结构和 js/door.js 一样，要一起改
 let DOOR_CSS = ''; try { DOOR_CSS = fs.readFileSync(path.join(ROOT, 'public', 'door.css'), 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/\n+/g, '\n'); } catch { /* 没有样式也能输密钥 */ }
+let DOOR_JS = ''; try { DOOR_JS = `${fs.readFileSync(path.join(ROOT, 'public', 'door.js'), 'utf8').replace(/^\/\/.*\n/gm, '')}\n`; } catch { /* 没有画也能输密钥 */ } // 早上、白天、傍晚、夜里各一套画
 const LOGIN_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#6b4220"><title>小园丁习惯打卡</title>
 <link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" as="font" type="font/woff2" crossorigin href="/sprites/login/door.woff2">
 <style>@font-face{font-family:"GG Door";src:url(/sprites/login/door.woff2) format("woff2");font-display:swap}
 html,body{height:100%;margin:0;overflow:hidden;background:#6d8244}.dr{font-family:"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
 ${DOOR_CSS}</style></head>
-<body><div class="dr" id="door"><div class="dr-sc"><picture><source media="(orientation: landscape) and (min-width: 560px)" srcset="/sprites/login/door_wide.webp"><img class="dr-bg" src="/sprites/login/door_tall.webp" alt=""></picture><div class="dr-who"><img class="dr-hero" src="/sprites/login/boy.webp" alt=""></div></div><div class="dr-ray"></div><div class="dr-lf"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<body><div class="dr" id="door"><div class="dr-sc"></div><div class="dr-ray"></div><div class="dr-lf"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="dr-col"><div class="dr-logo"><div class="dr-w"><i>小<u>小</u></i><i>园<u>园</u></i><i>丁<u>丁</u></i></div><span class="dr-s">习惯打卡</span></div>
 <div class="dr-panel dr-key" id="box"><form class="dr-card" id="f"><div class="dr-h"><img src="/sprites/ui/ui_lock_s.webp" alt="">请输入家庭密钥</div><div class="dr-p">这台设备输入一次，以后就不用再输了。</div>
 <input class="dr-in" id="k" type="password" autocomplete="current-password" placeholder="家庭密钥" aria-label="家庭密钥" required><div class="dr-er" id="err" role="alert"></div><button class="dr-btn" id="go">进入</button></form></div></div></div>
-<script>const $=(i)=>document.getElementById(i),door=$('door'),login=(k)=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);return fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k}),signal:c.signal})};
+<script>${DOOR_JS}const $=(i)=>document.getElementById(i),door=$('door'),login=(k)=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);return fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k}),signal:c.signal})};
 (async()=>{let k='';try{k=localStorage.getItem('garden-guard-family-key')||''}catch(_){}
 if(!k||sessionStorage.getItem('gg-auto-login'))return;sessionStorage.setItem('gg-auto-login','1');
 try{const r=await login(k);if(r.ok)location.replace('/')}catch(_){}})();

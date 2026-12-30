@@ -191,7 +191,8 @@ export const coverTill = (kind, o) => startLoad(kind, { delay: LIMIT, ...o }).do
 const seen = new Set();
 export function pageLoad(key, kind, root, sel, o = {}) {
   if (seen.has(key) || !root) return; const first = !seen.size; seen.add(key); // 打开后的第一页：接着启动画面，不留空当
-  const urls = [...root.querySelectorAll(sel)].map((i) => i.getAttribute('src')).filter((u) => u && u.startsWith(P)).slice(0, 24);
+  const real = (i) => [...i.parentElement.querySelectorAll('source')].find((x) => window.matchMedia(x.media).matches)?.getAttribute('srcset') || i.getAttribute('src'); // <picture>：等真的会放出来的那张，不多下一张
+  const urls = [...root.querySelectorAll(sel)].map(real).filter((u) => u && u.startsWith(P)).slice(0, 24);
   withLoad(kind, () => Promise.resolve(), { imgs: () => urls, delay: first ? 0 : 120, ...o });
 }
 // 加载页自己的画先下好，不然加载页自己也要等。只先下公用的和天天进的：别的画多半就是刚点的那张海报，已经在手机上了

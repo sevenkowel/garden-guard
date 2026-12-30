@@ -61,6 +61,7 @@ run 创作命令行 node scripts/test-makecli.mjs
 run 多家庭 node scripts/test-family.mjs
 has scripts/test-spcache.mjs && run 图片缓存 node scripts/test-spcache.mjs
 has scripts/pack-web.mjs && run 网页大小 node scripts/pack-web.mjs --check
+run 四个时间 node scripts/test-tod.mjs
 run 样式规矩 node scripts/test-style.mjs
 run 小程序一致 ./scripts/sync-core.sh --check
 run 试玩分组 env LIST=1 node scripts/test-play.mjs
