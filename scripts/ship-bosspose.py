@@ -23,7 +23,20 @@ def cut(name, n):
 def shrink(b, s):  # 先乘透明度再缩，边上不会发白
     p = b.copy() / 255; p[..., :3] *= p[..., 3:]; w, h = max(1, round(b.shape[1] * s)), max(1, round(b.shape[0] * s)); ch = [np.array(Image.fromarray(p[..., i]).resize((w, h), Image.LANCZOS)) for i in range(4)]; o = np.clip(np.stack(ch, -1), 0, 1); al = np.maximum(o[..., 3:], 1e-4); o[..., :3] = np.clip(o[..., :3] / al, 0, 1); return (o * 255 + 0.5).astype(np.uint8)
 def capof(o, A):  # 头顶那块的正中
-    q = C.get('cap'); h, w = A.shape
+    q = C.get('cap'); h, w = A.shape; fc = C.get('face')
+    if fc:  # 先找脸（眼白、牙最白的那一团），头顶 = 脸往上 dy，再贴着最高的角
+        r, g, b = [o[..., i].astype(int) for i in range(3)]; m = nd.binary_dilation(A & (r > 222) & (g > 208) & (b > 168) & (r - b < 62), iterations=4); lab, c = nd.label(m)
+        if c:
+            sz = nd.sum(m, lab, range(1, c + 1)); gm = A & (g > r + 25) & (g > 90)
+            if fc.get('gem') and gm.sum() > 60:  # 胸口有宝石的：只认宝石上方不远的白（钳子的锯齿也是白的）
+                l2, c2 = nd.label(gm); gy, gx = nd.center_of_mass(l2 == int(np.argmax(nd.sum(gm, l2, range(1, c2 + 1)))) + 1)
+                for i, (y, x) in enumerate(nd.center_of_mass(m, lab, range(1, c + 1))): d = ((y - gy) ** 2 + (x - gx) ** 2) ** 0.5; sz[i] *= 1 if d < 95 and y < gy + 12 else 0
+            k = int(np.argmax(sz))
+            if sz[k] > 150: fy, fx = nd.center_of_mass(lab == k + 1); return float(fx), float(max(0, fy - fc['dy']))
+    if C.get('crown'):  # 王冠：金色的几块里，四周头发最多的那一块（护腕、腰带边上没有头发）
+        r, g, b = [o[..., i].astype(int) for i in range(3)]; hair = A & (g > r + 12) & (b > 165) & (g > 195) & (r > 100); m = nd.binary_opening(A & (r > 170) & (g > 100) & (b < 110) & (r - b > 90)); lab, c = nd.label(nd.binary_dilation(m, iterations=2))
+        if c:
+            best = max(range(1, c + 1), key=lambda i: (nd.binary_dilation(lab == i, iterations=9) & hair).sum() if (lab == i).sum() > 300 and np.where(lab == i)[0].min() < h * 0.32 else 0); y, x = np.where(lab == best); return float(x.mean()), float(y.min())
     if q: r, g, b = [o[..., i].astype(int) for i in range(3)]; m = A & (r >= q['r'][0]) & (r <= q['r'][1]) & (g >= q['g'][0]) & (g <= q['g'][1]) & (b >= q['b'][0]) & (b <= q['b'][1]) & (r - g > q['rg']) & (r - b > q['rb']) & (g - b > q.get('gb', -255)); m[int(h * q.get('low', 1)):] = False; lab, c = nd.label(nd.binary_dilation(m, iterations=4))  # gb、low：绿比蓝多多少、只在上面几成里找（熔心巨人的脸）
     else: m = A.copy(); m[h // 3:] = False; lab, c = nd.label(m)
     if not c: return w / 2, 0
@@ -64,7 +77,7 @@ def main():
         l = l.split(); parts = cut(name, len(l))
         if s0 is None: s0 = H / parts[0].shape[0]
         for n, b in zip(l, parts):
-            fx = n[0] in FX; o = shrink(b, s0 * C['k'].get(name, 1) * C['nk'].get(n, 1) if not fx else s0 * C.get('fk', {}).get(n, 0.8) * C.get('fk', {}).get(name, 1))  # fk：写小图的名字是它自己多大，写大图的名字是整张再乘几倍
+            fx = n[0] in FX; o = shrink(b, s0 * C['k'].get(name, 1) * C['nk'].get(n, 1) if not fx else s0 * (C['fk'][n] if n in C.get('fk', {}) else 0.8 * C.get('fk', {}).get(name, 1)))
             if not fx: o = o[:, ::-1]
             h, w = o.shape[:2]; A = o[..., 3] > 128; rows = A[int(h - max(8, H * 0.05)):]; col = np.where(rows.any(0))[0]; seg = np.split(col, np.where(np.diff(col) > 14)[0] + 1) if len(col) else [np.array([w // 2])]; seg = [q for q in seg if len(q) > 10] or [col]; F = C['fix'].get(n, {}); cx, cy = capof(o, A)
             P[n] = dict(im=o, w=w, h=h, b=F.get('b', float(seg[0].mean())), f=F.get('f', float(seg[-1].mean())), cx=F.get('cx', cx), cy=F.get('cy', cy))
