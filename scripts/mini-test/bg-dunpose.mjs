@@ -1,5 +1,5 @@
-// 雾海传说「学会新招」左边那个人（12-30，约 20 秒）：node scripts/mini-test/bg-dunpose.mjs   三个职业每一招、长短武器，从头摆到尾一帧一帧量：人和武器有没有出屏幕、有没有压到右边的字
-//   平常只量最窄的两种屏幕、最长的两种武器；ALL=1 四种屏幕、每一把武器都量（约 1 分半）；SIZE=390x844 只量一种
+// 雾海传说「学会新招」左边那个人（12-30，约 15 秒）：node scripts/mini-test/bg-dunpose.mjs   三个职业每一招、长短武器，从头摆到尾一帧一帧量：人和武器有没有出屏幕、有没有压到右边的字
+//   平常只量最窄的两种屏幕、最长的两种武器；ALL=1 四种屏幕、每一把武器都量（约 11 分钟，后台跑）；SIZE=390x844 只量一种
 import { spawn } from 'node:child_process'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
 const CS = ['sword', 'fist', 'gun']; const ALL = process.env.ALL; const cls = process.argv[2];
 if (!CS.includes(cls)) { const Z = process.env.SIZE ? [process.env.SIZE] : ALL ? ['375x667', '390x844', '430x932', '820x1180'] : ['375x667', '820x1180']; const jobs = Z.flatMap((z) => CS.map((c) => [z, c])); let bad = 0;
