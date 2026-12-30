@@ -5,6 +5,7 @@
   gp_<x>.png         → sprites/plants/gp_<x>.webp（平时）、gp_<x>_b.webp（出招）
   awaken_gp_<x>.png  → sprites/awaken/gp_<x>_a.webp、gp_<x>_b.webp
   ult_gp_<x>.png     → sprites/awaken/ult_gp_<x>.webp
+  别的植物也能切：点名写出来就行，原图放同一个文件夹、按代号起名（pomegranate.png → plants/pomegranate.webp、_b.webp）
 切完会列出 art.js 里 GP_IMG、GP_AWK 要写哪些名字。被误挖的白、没挖掉的空隙：写进下面的 KEEP / DIG（原图上的坐标）。"""
 import sys, os, glob, importlib.util
 from concurrent.futures import ProcessPoolExecutor
@@ -39,7 +40,7 @@ def opt(a, k, d):
 def job(t):
     k, src, out = t; T = load('ship-1225'); C, AW = T.C, T.AD.AW; f = f'{src}/{k}.png'
     try:
-        if k.startswith('gp_'):
+        if not k.startswith(('awaken_', 'ult_')):
             AW.unwhite = lambda rgb, **o: C.RAW(rgb, KEEP.get(k, ()), dig=DIG.get(k, ()), **{**{a: b for a, b in o.items() if a not in ('keep', 'dig')}, **({'solid': True} if k in WHOLE else {})})
             T.SP = out; msg = T.two(k, f, f'plants/{k}', 384); return f'✓ {k} {msg or ""}', [f'{out}/plants/{k}.webp', f'{out}/plants/{k}_b.webp']
         A = load('ship-awaken'); A.SRC = src; A.OUT = f'{out}/awaken'; A.KEEP.update(KEEP); A.DIG.update(DIG); A.GLOW |= GLOW; A.SOLID |= SOLID; U = A.unblack; A.unblack = lambda rgb, glow, key='': dark(rgb) if key in DARK else U(rgb, glow, key); r = A.one(k + '.png')
@@ -48,7 +49,7 @@ def job(t):
     except Exception as e: return f'✗ {k} {e!r}', []
 if __name__ == '__main__':
     a = sys.argv[1:]; src = opt(a, '--src', f'{ROOT}/art-inbox/2026-12-26-gameplants'); out = opt(a, '--out', f'{ROOT}/public/sprites'); sheet = opt(a, '--sheet', '')
-    ks = [os.path.basename(f)[:-4] for f in sorted(glob.glob(f'{src}/*.png'))]; ks = [k for k in ks if k.startswith(('gp_', 'awaken_gp_', 'ult_gp_')) and (not a or k in a)]
+    ks = [os.path.basename(f)[:-4] for f in sorted(glob.glob(f'{src}/*.png'))]; ks = [k for k in ks if (k in a if a else k.startswith(('gp_', 'awaken_gp_', 'ult_gp_')))]
     for d in ('plants', 'awaken'): os.makedirs(f'{out}/{d}', exist_ok=True)
     with ProcessPoolExecutor(6) as p: rs = list(p.map(job, [(k, src, out) for k in ks]))
     ps = [p for _, l in rs for p in l]; print('\n'.join(m for m, _ in rs)); print(f'切好 {sum(m[0] == "✓" for m, _ in rs)}/{len(ks)} 张原图')
