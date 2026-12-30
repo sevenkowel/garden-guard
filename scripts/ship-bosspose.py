@@ -31,7 +31,7 @@ def capof(o, A):  # 头顶那块的正中
 def pack(P, ns, W0):  # 换着宽度、换着顺序多试几百次，挑最省地方的
     rnd = random.Random(7); best = None
     for t in range(1500):
-        W = W0 - 4 * rnd.randrange(0, W0 // 10) if t else W0; e = rnd.choice([0, 0.08, 0.2, 0.4]); q = sorted(ns, key=lambda n: -(P[n]['h'] + P[n]['w'] * rnd.choice([0, 0.3])) * (1 + e * (rnd.random() - 0.5)))
+        W = W0 - 4 * rnd.randrange(0, W0 // 10) if t else W0; W = max(W, max(-(-(P[n]['w'] + 4) // 4) * 4 for n in ns)); e = rnd.choice([0, 0.08, 0.2, 0.4]); q = sorted(ns, key=lambda n: -(P[n]['h'] + P[n]['w'] * rnd.choice([0, 0.3])) * (1 + e * (rnd.random() - 0.5)))
         pos, hh = place(P, q, W); W = max(x + P[n]['w'] + 2 for n, (x, y) in pos.items()); W += -W % 4
         if hh <= 4096 and (best is None or W * hh < best[1] * best[2]): best = (pos, W, hh)
     return best
@@ -62,7 +62,7 @@ def main():
         l = l.split(); parts = cut(name, len(l))
         if s0 is None: s0 = H / parts[0].shape[0]
         for n, b in zip(l, parts):
-            fx = n[0] in FX; o = shrink(b, s0 * C['k'].get(name, 1) * C['nk'].get(n, 1) if not fx else s0 * 0.8)
+            fx = n[0] in FX; o = shrink(b, s0 * C['k'].get(name, 1) * C['nk'].get(n, 1) if not fx else s0 * C.get('fk', {}).get(n, 0.8))
             if not fx: o = o[:, ::-1]
             h, w = o.shape[:2]; A = o[..., 3] > 128; rows = A[int(h - max(8, H * 0.05)):]; col = np.where(rows.any(0))[0]; seg = np.split(col, np.where(np.diff(col) > 14)[0] + 1) if len(col) else [np.array([w // 2])]; seg = [q for q in seg if len(q) > 10] or [col]; F = C['fix'].get(n, {}); cx, cy = capof(o, A)
             P[n] = dict(im=o, w=w, h=h, b=F.get('b', float(seg[0].mean())), f=F.get('f', float(seg[-1].mean())), cx=F.get('cx', cx), cy=F.get('cy', cy))
