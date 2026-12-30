@@ -35,6 +35,18 @@ export const CARD = {
   s_king: { n: '雷云城主', bits: 0, mv: '', rim: [[255, 255, 224], [150, 150, 255], [66, 40, 190]], bolt: 1, boss: 1 },
   i_yeti: { n: '雪山大毛怪', bits: 1, only: [0, 1], mv: 'cold', rim: [[246, 254, 255], [150, 220, 255], [48, 120, 200]], rate: 6, ice: 1, boss: 1 },
   i_lava: { n: '熔心巨人', bits: 0, mv: '', rim: [[255, 246, 190], [255, 120, 24], [170, 20, 6]], drip: 1, boss: 1 },
+  f_mush: { n: '蘑菇爷爷', bits: 1, mv: 'bubble', rim: [[255, 240, 200], [240, 70, 190], [120, 20, 110]], rate: 7, boss: 1 },
+  f_jar: { n: '罐子精', bits: 1, mv: 'leaf', rim: [[255, 244, 190], [240, 150, 60], [140, 56, 20]], rate: 5, boss: 1 },
+  f_tree: { n: '树心守卫', bits: 1, mv: 'leaf', rim: [[255, 246, 180], [240, 170, 40], [110, 66, 14]], rate: 5, boss: 1 },
+  s_wing: { n: '断翅石像', bits: 1, mv: 'feather', rim: [[255, 255, 240], [110, 180, 255], [60, 70, 150]], rate: 5, boss: 1 },
+  s_clock: { n: '停摆钟匠', bits: 1, mv: 'leaf', rim: [[255, 246, 196], [255, 170, 50], [140, 70, 10]], rate: 5, boss: 1 },
+  w_crab: { n: '铁钳船长', bits: 1, mv: 'leaf', rim: [[255, 230, 190], [255, 80, 60], [140, 14, 24]], rate: 5, boss: 1 },
+  w_fish: { n: '灯笼鱼婆婆', bits: 1, mv: 'bubble', rim: [[230, 255, 246], [60, 230, 210], [10, 96, 120]], rate: 7, boss: 1 },
+  w_sea: { n: '潮汐之王', bits: 1, mv: 'bubble', rim: [[240, 255, 255], [50, 190, 240], [10, 70, 150]], rate: 7, boss: 1 },
+  i_twin: { n: '冰火双角兽', bits: 1, mv: 'snow', rim: [[255, 246, 220], [255, 150, 70], [50, 110, 220]], rate: 7, boss: 1, keep: 1 },
+  z_gate: { n: '锁门将军', bits: 1, mv: 'leaf', rim: [[220, 255, 210], [80, 220, 110], [60, 50, 90]], rate: 5, boss: 1 },
+  z_bell: { n: '丧钟修女', bits: 1, mv: 'feather', rim: [[255, 246, 200], [230, 170, 60], [120, 30, 130]], rate: 5, boss: 1 },
+  z_king: { n: '大雾之王', bits: 1, mv: 'mist', rim: [[255, 240, 190], [210, 70, 240], [84, 14, 120]], rate: 7, boss: 1 },
 };
 for (const k in CARD) CARD[k].id = k; export const cardOf = (id) => (id ? CARD[id] || CARD[id[0]] || null : null);
 // 龙的坐标（量好的，别手改）：每套龙的姿势在大图上哪一块（t：图上 x y 宽 高，放回画里 x y 宽 高）、头在哪儿（h）、脖子根（base）

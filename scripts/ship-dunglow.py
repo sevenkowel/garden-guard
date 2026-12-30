@@ -26,18 +26,37 @@ def cells(p,nx,ny,j,cw,ch,keep=False,anchor=.5,n=None):
             ys,xs=np.where(q[...,3]>16); q=q[ys.min():ys.max()+1,xs.min():xs.max()+1]
         h,w=q.shape[:2]; s=min((cw-4)/w,(ch-4)/h); a,b=max(1,round(w*s)),max(1,round(h*s)); r=small(q,a,b); y=2+round((ch-4-b)*anchor) if not keep else (ch-b)//2; x=(cw-a)//2; o[y:y+b,i*cw+x:i*cw+x+a]=r
     return o
+def hit4(p,j,c=200,pad=14):
+    """打中的 4 格：大图不是正好四等分，在格子交界附近最空的地方下刀，再放回原来的正中间（几格要对得上）"""
+    def cuts(v,n):
+        L=len(v); r=[0]
+        for k in range(1,n):
+            m=round(k*L/n); w=v[m-pad:m+pad+1]; e=np.where(w<=w.min()+.5)[0]; r.append(m-pad+int(e[np.argmin(abs(e-pad))]))
+        return r+[L]
+    A=np.where(p[...,3]>8,p[...,3],0); Y=cuts(A.sum(1),4); band=A[Y[j]:Y[j+1]]; X=cuts(band.sum(0),4); D=p.shape[0]/4; Z=round(D)+pad*2; o=np.zeros((c,c*4,4),'uint8')
+    for i in range(4):
+        z=np.zeros((Z,Z,4)); y=Y[j]-round(j*D)+pad; x=X[i]-round(i*D)+pad; q=p[Y[j]:Y[j+1],X[i]:X[i+1]]; z[y:y+q.shape[0],x:x+q.shape[1]]=q; o[2:c-2,i*c+2:i*c+c-2]=small(z,c-4,c-4)
+    return o
 def tex(n,j,i,full=False):
-    p=src(n,cut,1.3); Hh=p.shape[0]//2; q=p[j*Hh+3:(j+1)*Hh-3,i*Hh+3:(i+1)*Hh-3].copy(); k=40; a=q[:,:k].copy(); u=np.linspace(0,1,k)[None,:,None]; q[:,:k]=q[:,-k:]*(1-u)+a*u; q=q[:,:-k]  # 左右接上，流动时没有缝
+    p=src(n,cut,1.3); Hh=p.shape[0]//2; e=12 if n=='texE' else 3; q=p[j*Hh+3:(j+1)*Hh-3,i*Hh+e:(i+1)*Hh-e].copy()  # texE 格子边上有一道细黑缝，多去掉一点
+    k=40; a=q[:,:k].copy(); u=np.linspace(0,1,k)[None,:,None]; q[:,:k]=q[:,-k:]*(1-u)+a*u; q=q[:,:-k]  # 左右接上，流动时没有缝
     if not full: q=q[int(q.shape[0]*.2):int(q.shape[0]*.8)]
     return small(q,256,256)
 # 每张卡从哪几张大图上来：t 花纹（图、行、列）b 飘的东西（图、行、一共几行）x 另外一排（冰刺、熔岩滴）h 打中（图、行）
 CARD={'f':dict(t=('texA',0,0),b=('bitsA',0,5),h=('hitA',0)),'s':dict(t=('texA',0,1),b=('bitsA',1,5),h=('hitA',1)),'w':dict(t=('texA',1,0),b=('bitsA',2,5),h=('hitA',2)),'i':dict(t=('texB',0,0),b=('bitsA',3,5),h=('hitA',3)),'z':dict(t=('texA',1,1),b=('bitsA',4,5),h=('hitB',0)),
- 's_king':dict(t=('texB',0,1),h=('hitB',1)),'i_yeti':dict(t=('texB',1,0),full=1,b=('bitsA',3,5),x=('bitsB',0,2),h=('hitB',2)),'i_lava':dict(t=('texB',1,1),x=('bitsB',1,2),h=('hitB',3))}
+ 's_king':dict(t=('texB',0,1),h=('hitB',1)),'i_yeti':dict(t=('texB',1,0),full=1,b=('bitsA',3,5),x=('bitsB',0,2),h=('hitB',2)),'i_lava':dict(t=('texB',1,1),x=('bitsB',1,2),h=('hitB',3)),
+ 'f_mush':dict(t=('texC',0,0),b=('bitsC',0,4),h=('hitC',0)),'f_jar':dict(t=('texC',0,1),b=('bitsC',1,4),h=('hitC',1)),'f_tree':dict(t=('texC',1,0),b=('bitsC',2,4),h=('hitC',2)),'s_wing':dict(t=('texC',1,1),b=('bitsC',3,4),h=('hitC',3)),
+ 's_clock':dict(t=('texD',0,0),b=('bitsD',0,4),h=('hitD',0)),'w_crab':dict(t=('texD',0,1),b=('bitsD',1,4),h=('hitD',1)),'w_fish':dict(t=('texD',1,0),b=('bitsD',2,4),h=('hitD',2)),'w_sea':dict(t=('texD',1,1),b=('bitsD',3,4),h=('hitD',3)),
+ 'i_twin':dict(t=('texE',0,0),b=('bitsE',0,4),h=('hitE',0)),'z_gate':dict(t=('texE',0,1),b=('bitsE',1,4),h=('hitE',1)),'z_bell':dict(t=('texE',1,0),b=('bitsE',2,4),h=('hitE',2),rd=1),'z_king':dict(t=('texE',1,1),b=('bitsE',3,4),h=('hitE',3))}
 def card(k):
     q=CARD[k]; o=np.zeros((456,800,4),'uint8'); o[:256,:256]=tex(*q['t'],full=q.get('full',False)) if q['t'] else 0
     if q.get('b'): o[8:118,300:740]=cells(cutof(q['b'][0]),4,q['b'][2],q['b'][1],110,110)
     if q.get('x'): o[130:240,300:740]=cells(cutof(q['x'][0]),4,q['x'][2],q['x'][1],110,110,anchor=0)
-    o[256:456]=cells(cutof(q['h'][0]),4,4,q['h'][1],200,200,keep=True); save(o,'gc_'+k)
+    o[256:456]=hit4(cutof(q['h'][0]),q['h'][1]) if q['h'][0][-1] in 'CDE' else cells(cutof(q['h'][0]),4,4,q['h'][1],200,200,keep=True)
+    if q.get('rd'):  # 钟的紫光画成了方的：越往外越淡，修成圆的
+        y,x=np.mgrid[:200,:200]; m=np.clip((90-np.hypot(x-99.5,y-99.5))/30,0,1)
+        for i in range(4): v=o[256:456,i*200:i*200+200,3]; v[:]=(v*m).astype('uint8')
+    save(o,'gc_'+k)
 def cutof(n):
     if n+'C' not in P: P[n+'C']=cut(Image.open(A+n+'.png'))
     return P[n+'C']
