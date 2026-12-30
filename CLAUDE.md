@@ -496,6 +496,13 @@
   · 教具题型在 `learn/tools.js`（量角器、钟面、计数器、竖式、方格、拼字、听音排句），全部是点按操作，不用拖。
   · 兄弟知识擂台的宝箱按自己答对几题给（`data.js` 的 `ARENA.boxes`：木 / 银 / 金），冠军只拿奖杯，不另给奖（年级高的孩子不会把奖全拿走）；答完当场开箱（和派遣开箱同一套样式 `exr-*`）。
   · 兄弟知识擂台、错题巨尸记成 `lesson` 事件带 `side: true`（不算单元、不占每天有奖次数）；家长中心「学习周报」在 `learn/parent.js` 的 `mathReportHtml`；对战底栏「口算炮」在 `learn/arena.js`（对战本身在分包里）。
+- 2026-12-30 登录前后几页「花园开门了」（主人从三套里选的 A）：载入、填密钥、起名字和后面几步、选孩子、输密码、两份数据选一份，都在同一个花园门口。样子只有一份：`public/door.css` + `js/door.js`（`doorScene` 画门口、`doorTune` 看手机慢不慢），改样子只改这里。
+  · **五处一起用**：网页 `index.html` 的 `#boot`、服务器的密钥页（`server.js` 的 `LOGIN_HTML`，启动时把 door.css 整个塞进去，那时还没登录，拿不到别的文件）、加载页的 `boot`、`onboard.js`、`app.js` 的选孩子和弹框；小程序的 `tree.wxml` 是 `gen-tree-wxml.mjs` 出的。`door.css` 里不能用 `styles.css` 的变量。
+  · 人和门是两张图，手要贴着门板：位置按场景的百分比定，别给人单独挪位置。没登录时能拿的文件只有 `OPEN_FILES` 和 `/sprites/`，要加必须逐个写名字。旧图（`picker/bg_*`、`ui/ob_bg`、`base/home_scene`）老版本还在用，别删。
+  · 键盘弹出时根元素加 `.dr-kb`，让开的高度是 `--kb`；小程序的输入框写 `adjust-position=false`，不然微信会把整页顶上去。
+  · 选孩子的排法是 `pk-n1`～`pk-n7`（7 = 7 个以上，能滑）；**类名要整个写出来**，拼出来的会被小程序减肥删掉，自己的浏览器里看不出来。
+  · 图：`python3 scripts/ship-login.py`（原图在 `art-inbox/2026-12-30-login/`），图标、小程序头像也是它出；小程序头像要主人自己在微信后台传。
+  · 自测 `node scripts/check-login.mjs [哪组…]`（约 1 分钟，每种状态几种屏幕，量脸挡没挡、手贴没贴门、字出没出框）、`mini-test/bg-login.mjs`（约 10 秒）、`node scripts/test-login-up.mjs`（约 20 秒，从上一个发布的版本升级上来，只在电脑上跑）；小程序真实排版 `node scripts/mini-test/login.js`（约 50 秒，自己起服务，不碰原来的档案）。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 

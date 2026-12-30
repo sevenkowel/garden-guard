@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="light">
   <title>小园丁习惯打卡</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -16,38 +16,17 @@
   <!-- 12-27 启动快一点：字体早点开始下（以前要等 1MB 的样式下完、读到 @font-face 才知道要它）；样式挪到 body 里启动画面的后面（见那里的说明） -->
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/kuaile2.woff2">
   <link rel="preload" as="style" href="styles.css">
-  <!-- 启动画面（#boot）自己的样式：从 styles.css 末尾「公用加载页」那一段原样抄来的（那边留着，后面的加载页和小程序还要用）。
-       改加载页的样子：styles.css、这里、小程序 web.wxml 的 .ld-boot 要一起改 -->
-  <style>
-.ld { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 400; overflow: hidden; background: #1f4032; transition: opacity .22s ease-in; }
-.ld-boot { font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; } /* 和 styles.css 里整页的字体一样：样式没到时别先用衬线字 */
-.ld-art { position: absolute; left: 0; top: 0; right: 0; height: 66%; }
-.ld-pic { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.ld-dim { position: absolute; left: 0; right: 0; bottom: -1px; height: 46%; }
-.ld-box { position: absolute; left: 50%; bottom: 15%; width: 300px; margin-left: -150px; display: flex; flex-direction: column; align-items: center; }
-.ld-t { position: relative; font-size: 30px; line-height: 1.2; font-weight: 900; color: #f6ead0; letter-spacing: 3px; text-align: center; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
-.ld-s { position: relative; margin-top: 10px; font-size: 15px; line-height: 1.3; color: #e2e2dc; text-align: center; }
-.ld-line { width: 100%; height: 6px; margin-top: 22px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .2); }
-.ld-fill { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #d99a3c, #f1d98a); transition: width .2s linear; }
-.ld-n { margin-top: 9px; font-size: 13px; line-height: 1.3; color: #c3ccc8; }
-.ld-out { opacity: 0; pointer-events: none; }
-.ld-boot .ld-fill { animation: ld-run 1.3s ease-in-out infinite alternate; }
-@keyframes ld-run { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
-/* 横屏：画在右边，字在左边 */
-@media (min-aspect-ratio: 1/1) {
-  .ld > .ld-art { left: 36%; height: 100%; }
-  .ld > .ld-art .ld-dim { --ld-to: 270deg; top: 0; right: auto; bottom: 0; left: -1px; width: 46%; height: 100%; }
-  .ld > .ld-box { left: 18%; top: 0; bottom: 0; justify-content: center; width: 26%; margin-left: -13%; }
-}
-@media (min-width: 700px) and (min-height: 700px) { .ld > .ld-box { transform: scale(1.2); } }
-@media (max-height: 420px) { .ld > .ld-box { transform: scale(.85); } }
-  </style>
+  <!-- 启动画面（#boot）= 花园门口：样式单独一个小文件（10KB），和密钥页、小程序共用；里面的结构和 js/door.js 一样，要一起改 -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/sprites/login/door.woff2">
+  <style>@font-face { font-family: "GG Door"; src: url(/sprites/login/door.woff2) format("woff2"); font-display: swap; }
+.dr { font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }</style>
+  <link rel="stylesheet" href="door.css">
   <!-- 电脑上：有的页面不够一屏时滚动条会消失、页面跟着变宽一截（商店切到「心愿」）→ 一直给滚动条留位置。只放网页版，不进小程序 -->
   <style>html { overflow-y: scroll; } html:has(> body[style*="overflow: hidden"]) { overflow-y: hidden; }</style>
 </head>
 <body>
-  <!-- 代码还没到之前先有的加载页（样子和 js/loading.js 一样）；app.js 画完第一屏就拿掉 -->
-  <div class="ld ld-boot" id="boot"><div class="ld-art"><img class="ld-pic" src="/sprites/base/home_scene.webp" alt=""><i class="ld-dim" style="background-image:linear-gradient(var(--ld-to, 180deg), rgba(31, 64, 50, 0), rgba(31, 64, 50, 1) 94%)"></i></div><div class="ld-box"><b class="ld-t">小园丁</b><span class="ld-s">花园开门啦</span><div class="ld-line"><span class="ld-fill" style="width:40%"></span></div><span class="ld-n">正在准备</span></div></div>
+  <!-- 代码还没到之前先有的加载页（样子和 js/loading.js 的 boot 一样）；app.js 画完第一屏就拿掉 -->
+  <div class="dr ld dr-run" id="boot"><div class="dr-sc"><picture><source media="(orientation: landscape) and (min-width: 560px)" srcset="/sprites/login/door_wide.webp"><img class="dr-bg" src="/sprites/login/door_tall.webp" alt=""></picture><div class="dr-who"><img class="dr-hero" src="/sprites/login/boy.webp" alt=""></div></div><div class="dr-ray"></div><div class="dr-col"><div class="dr-logo"><div class="dr-w"><i>小<u>小</u></i><i>园<u>园</u></i><i>丁<u>丁</u></i></div><span class="dr-s">习惯打卡</span></div><div class="dr-panel"><div class="ld-box"><b class="ld-t">花园开门啦</b><div class="ld-line"><span class="ld-fill" style="width:40%"></span></div><span class="ld-n">正在准备</span></div></div></div></div>
   <!-- 整份样式放在启动画面后面（12-27）：放在 <head> 里的话，浏览器要等它 1MB 下完才肯画任何东西，启动画面也出不来；
        放这里，上面的启动画面先画出来，后面的内容（和 app.js）还是等样式到了才出来，不会闪没有样式的页面 -->
   <link rel="stylesheet" href="styles.css">

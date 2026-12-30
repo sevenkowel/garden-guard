@@ -1,4 +1,4 @@
-// 把网页版样式 public/styles.css 转成小程序能用的 miniprogram/web/web.wxss
+// 把网页版样式 public/styles.css、public/door.css 转成小程序能用的 miniprogram/web/web.wxss
 // 小程序里每个元素都渲染成 view，所以：标签选择器 → .t-标签，#id → .id-xxx，[hidden] → .a-hidden，:disabled → .a-disabled …
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ const root = new URL('..', import.meta.url);
 // 样式里的 /sprites/ 图换成哪台服务器的完整地址（wxss 里的本地路径找不到图）。
 // 新图还没部署时，在开发者工具里先验：MINI_SPRITE_HOST=http://localhost:8788 ./scripts/sync-core.sh，验完再正常同步一次
 const SPRITE_HOST = process.env.MINI_SPRITE_HOST || 'https://mylearing.site';
-const src = fs.readFileSync(new URL('public/styles.css', root), 'utf8');
+const src = ['styles', 'door'].map((n) => fs.readFileSync(new URL(`public/${n}.css`, root), 'utf8')).join('\n'); // door.css：花园门口（载入、密钥、建档、选孩子）
 
 // 第一行的 autoprefixer: off 不能删（2026-12-26 主包减肥）：微信上传时会给每条动画、弹性布局再抄一份 iOS 8 时代的老前缀
 //（project.config.json 里 postcss 关了也照抄），主包白白多 220KB。还用得着的前缀由下面的 prefix() 自己加

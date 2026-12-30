@@ -3,7 +3,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open('onboard');
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); await t.closeModals(); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); await t.closeModals(); }
   console.log(await t.call(new Function(`const S = require('web/store.js'); try { S.profile = () => null; } catch (e) { return '换不掉：' + e.message; }
     if (S.profile() !== null) return '没换掉'; require('web/app.js').render(); return '开始';`)));
   await t.wait(3500);

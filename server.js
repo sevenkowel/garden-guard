@@ -260,23 +260,33 @@ document.getElementById('fix').onclick = async () => {
 };
 </script></body></html>`;
 
-const LOGIN_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>小园丁习惯打卡</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#8fd16a;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:#3a2a14}
-form{box-sizing:border-box;background:#fff8e7;border:5px solid #7a4b22;border-radius:22px;padding:24px;width:min(340px,calc(100vw - 48px));box-shadow:0 8px 0 rgba(0,0,0,.2)}
-h1{font-size:22px;margin:0 0 6px}p{margin:0 0 14px;color:#6e5a3a;font-size:15px}
-input{box-sizing:border-box;width:100%;font-size:18px;padding:12px;border:3px solid #7a4b22;border-radius:12px;margin-bottom:12px}
-button{width:100%;font-size:18px;font-weight:800;padding:12px;border:0;border-radius:12px;background:#43a047;color:#fff;cursor:pointer}
-#err{color:#c62828;font-size:15px;min-height:20px;margin-top:10px}
-.logo{display:block;width:96px;height:96px;margin:0 auto 6px;border-radius:24px;box-shadow:0 4px 0 rgba(0,0,0,.15)}.app{text-align:center;font-size:20px;font-weight:900;color:#7a4b22;margin-bottom:14px}</style></head>
-<body><form id="f"><img class="logo" src="/icon.svg" alt=""><div class="app">小园丁习惯打卡</div><h1>🔐 请输入家庭密钥</h1><p>这台设备输入一次，以后就不用再输了。</p>
-<input id="k" type="password" autocomplete="current-password" autofocus required><button>进入</button><div id="err"></div></form>
-<script>(async()=>{let k='';try{k=localStorage.getItem('garden-guard-family-key')||''}catch(_){}
+// 没登录看到的密钥页：花园门口（public/door.css，12-30）。这时还拿不到别的文件，样式抄进页面里；图和字体在 /sprites/login/（本来就不用登录）。结构和 js/door.js 一样，要一起改
+let DOOR_CSS = ''; try { DOOR_CSS = fs.readFileSync(path.join(ROOT, 'public', 'door.css'), 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/\n+/g, '\n'); } catch { /* 没有样式也能输密钥 */ }
+const LOGIN_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#6b4220"><title>小园丁习惯打卡</title>
+<link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" as="font" type="font/woff2" crossorigin href="/sprites/login/door.woff2">
+<style>@font-face{font-family:"GG Door";src:url(/sprites/login/door.woff2) format("woff2");font-display:swap}
+html,body{height:100%;margin:0;overflow:hidden;background:#6d8244}.dr{font-family:"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+${DOOR_CSS}</style></head>
+<body><div class="dr" id="door"><div class="dr-sc"><picture><source media="(orientation: landscape) and (min-width: 560px)" srcset="/sprites/login/door_wide.webp"><img class="dr-bg" src="/sprites/login/door_tall.webp" alt=""></picture><div class="dr-who"><img class="dr-hero" src="/sprites/login/boy.webp" alt=""></div></div><div class="dr-ray"></div><div class="dr-lf"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="dr-col"><div class="dr-logo"><div class="dr-w"><i>小<u>小</u></i><i>园<u>园</u></i><i>丁<u>丁</u></i></div><span class="dr-s">习惯打卡</span></div>
+<div class="dr-panel dr-key" id="box"><form class="dr-card" id="f"><div class="dr-h"><img src="/sprites/ui/ui_lock_s.webp" alt="">请输入家庭密钥</div><div class="dr-p">这台设备输入一次，以后就不用再输了。</div>
+<input class="dr-in" id="k" type="password" autocomplete="current-password" placeholder="家庭密钥" aria-label="家庭密钥" required><div class="dr-er" id="err" role="alert"></div><button class="dr-btn" id="go">进入</button></form></div></div></div>
+<script>const $=(i)=>document.getElementById(i),door=$('door'),login=(k)=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);return fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k}),signal:c.signal})};
+(async()=>{let k='';try{k=localStorage.getItem('garden-guard-family-key')||''}catch(_){}
 if(!k||sessionStorage.getItem('gg-auto-login'))return;sessionStorage.setItem('gg-auto-login','1');
-try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})});if(r.ok)location.replace('/')}catch(_){}})();
-document.getElementById('f').onsubmit=async(e)=>{e.preventDefault();const k=document.getElementById('k').value.trim();const err=document.getElementById('err');err.textContent='';
-try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})});
+try{const r=await login(k);if(r.ok)location.replace('/')}catch(_){}})();
+let busy=0;const say=(t)=>{$('err').textContent=t;$('box').classList.toggle('dr-bad',!!t)};
+$('f').onsubmit=async(e)=>{e.preventDefault();const k=$('k').value.trim();if(!k||busy)return;const b=$('go');busy=1;say('');b.disabled=true;b.textContent='正在进入…';
+try{const r=await login(k);
 if(r.ok){try{localStorage.setItem('garden-guard-family-key',k)}catch(_){}location.replace('/');return}
-const j=await r.json().catch(()=>({}));err.textContent=r.status===403&&j.error?j.error:r.status===429?'错太多次了，请 15 分钟后再试':'密钥不对，请再检查一下'}catch(_){err.textContent='连不上，请检查网络'}}</script></body></html>`;
+const j=await r.json().catch(()=>({}));say(r.status===403&&j.error?j.error:r.status===429?'错太多次了，请 15 分钟后再试':r.status>=500?'服务器出了点问题，过一会儿再试':'密钥不对，请再检查一下')}catch(_){say('连不上，请检查网络')}busy=0;b.disabled=false;b.textContent='进入'};
+// 键盘弹出：框停在键盘上面（和 js/door.js 的 doorTune 一样）
+const vv=window.visualViewport,full={};const tune=()=>{const H=innerHeight,s=innerWidth>H?'w':innerWidth,ty=document.activeElement===$('k');if(!ty||!full[s])full[s]=Math.max(H,ty?full[s]||0:0);const kb=vv&&vv.scale<1.05?Math.max(0,Math.round(H-vv.height-vv.offsetTop)):0,on=ty&&(kb>80||full[s]-H>120);
+document.documentElement.style.setProperty('--kb',(on?kb:0)+'px');door.classList.toggle('dr-kb',on);door.classList.toggle('dr-low',on&&H-kb<420)};
+tune();addEventListener('resize',tune);addEventListener('focusin',tune);addEventListener('focusout',()=>setTimeout(tune,60));if(vv){vv.addEventListener('resize',tune);vv.addEventListener('scroll',tune)}
+if(matchMedia('(pointer: fine)').matches)$('k').focus({preventScroll:true});
+// 手机慢：光和多出来的叶子不动了
+let n=0,t0=0;const slow=(t)=>{if(!t0)t0=t;if(++n<40)return requestAnimationFrame(slow);if(t-t0>40*34)door.classList.add('dr-calm')};setTimeout(()=>requestAnimationFrame(slow),1200);if((navigator.deviceMemory||8)<=2)door.classList.add('dr-calm');</script></body></html>`;
 
 function clientIp(req) {
   // 只有请求来自本机（也就是 Caddy 转发过来的）才相信 X-Forwarded-For

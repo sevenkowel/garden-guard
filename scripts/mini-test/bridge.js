@@ -2,7 +2,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open('bridge-mini'); let bad = 0; const ok = (c, s) => { console.log(`${c ? '✓' : '✗'} ${s}`); if (!c) bad++; };
-  await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(5000); if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
+  await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(5000); if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
   // 模拟器里可能没建过档（或者档案不全）：临时造一个孩子，跑完把原来的记录放回去。本机 8788 要用空的数据目录开，别连着别人的数据
   const KEY = 'garden-guard-state-v1'; const old = await t.call((k) => wx.getStorageSync(k), KEY);
   if (!await t.get(`typeof (require('web/store.js').profile() || {}).grade === 'string'`)) console.log('临时孩子', await t.run(`const S = require('web/store.js'); S.setProfile({ createdAt: Date.now(), nickname: '测试豆', avatar: 'pea', birthday: '', grade: '四年级', gender: 'boy', battleDeck: ['pea'], agreedRules: { values: {}, at: Date.now() } })`));
