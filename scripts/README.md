@@ -37,6 +37,7 @@
 | `test-raid-base.mjs` | 花园行动局外规则自测（12-22）：node scripts/test-raid-base.mjs。 |
 | `test-raid.mjs` | 花园行动出题自测：node scripts/test-raid.mjs [每种场景出几题]。五个年级 × 数学 / 语文 × 换弹 / 开锁，查题目在画布上能不能画、能不能答对 |
 | `test-safe.mjs` | 不该进仓库的东西（12-26，在 check.sh 里）：密钥、孩子的数据、太大的文件。只看 git 管着的和准备提交的 |
+| `test-safe-links.mjs` | 密钥检查的自测（12-31，约 1 秒，在 check.sh 里）：临时仓库里放文件夹链接、文件链接、断掉的链接，要能走完；放了假密钥照样拦下 |
 | `test-sync.mjs` | 增量同步自测（2026-12-12 夜）：起一个临时服务器（临时数据目录、随机端口），模拟老客户端、新客户端、从备份恢复 |
 | `test-tale.mjs` | 木剑传说自测（12-26）：node scripts/test-tale.mjs。剧情对不对得上、东西走不走得到、让电脑假扮孩子从头打到尾，三种打法各走一遍 |
 | `test-tower.mjs` | 用心闯塔自测（12-26）：node scripts/test-tower.mjs [每座爬几次]（约 3 秒，在 check.sh 里）。 |
