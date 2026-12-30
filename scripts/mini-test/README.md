@@ -42,7 +42,7 @@ node scripts/mini-test/stats-chess.js # 棋局：长按卡、打的时候「数�
 - `node scripts/mini-test/bg-cam.mjs [adv|ex|side|manual|fold]`：假摄像头 + 假人体识别，真的玩一关冒险、一次日常运动（五段可以同时跑，最长约 45 秒）
 - `node scripts/mini-test/bg-skins.mjs`：旧系列皮肤 14 件穿到主人身上打几下，截图 `out/skins/`（约 5 秒）
 - `node scripts/mini-test/bg-skingone.mjs`：存档里买过、还穿着已经下架的 68 件，打开各页、打一局都正常（约 15 秒）
-- `node scripts/mini-test/bg-dunboss.mjs [看 375x667|死|会|网]`：雾海传说里有自己打法的大王（现在是蘑菇爷爷）：要踩的东西挡没挡住、头顶碰不碰血条、各种死法、图没到时打不打得了（七段一起约 45 秒）。看真画面用 `boss-rec.mjs`（录整场），量内存用 `boss-mem.mjs`，量难度用 `boss-stat.mjs`
+- `node scripts/mini-test/bg-dunboss.mjs [看 375x667|死|会|网|字 sword]`：雾海传说里有自己打法的大王（现在是蘑菇爷爷）：要踩的东西挡没挡住、头顶碰不碰血条、各种死法、图没到时打不打得了、提示字对不对（十段一起约 45 秒）。看真画面用 `boss-rec.mjs`（录整场），量内存用 `boss-mem.mjs`，量难度用 `boss-stat.mjs`
 
 `bg-lib.mjs` 在 Node 里造一个假的 `wx`，直接跑 `miniprogram/` 的代码，图片从 `public/` 读，`/api` 当作没网。
 能查代码报错、引用、点击、多指触摸、缺图，画布会真的画出来（截图 `out/bg-*.jpg`）。
