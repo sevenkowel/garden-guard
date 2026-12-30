@@ -6,6 +6,7 @@
 //   LV=29 换等级；武神步默认练满，WU=0 看没学的（没有花瓣光）；skw 技能页的武神步一张
 //   g3l / g1l 朝左放，ps 闪电连环踢只有一只怪、pm 没有怪、pb 对大王（这三个要 SLOT4=flash，pb 再加 DUN=z3）
 //   WP=mace,w,0 换一副拳套（哪种,哪个地方,发不发光；地方空着是普通的）
+//   r3 / r1 / r2 跑着直接接霸皇踢、摇篮、焚步（看接上去那一下人变没变样）；SEED=1 随机数固定，两份代码录出来能逐格比
 //   sk 技能页三招各一张（sk_cradle.jpg…）
 //   g1 地狱摇篮、gb 在大王身边放、g2 烈焰焚步、gf 学了「炎步」的地火、g3 极武霸皇踢
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; const w = (m) => new Promise((r) => setTimeout(r, m)); const list = (process.argv[2] || 'g1').split(','); const [T0 = 0, T1 = 3400, DT = 100] = process.argv.slice(3).map(Number); const VID = !!process.env.VIDEO; const CLOSE = !!process.env.CLOSE; /* 只录人附近，存成 <名字>c.mp4 */ const ZOOM = +process.env.ZOOM || 0;
@@ -34,9 +35,12 @@ await J(`(()=>{const d=__dun;window.R=(n)=>{for(let i=0;i<n;i++)d.st.render(1000
   ps:{f:[['grunt',150,0]],d:3600,at:[[150,()=>d.g.press('flash')]]},
   pm:{f:[],d:1600,at:[[150,()=>d.g.press('flash')]]},
   pb:{boss:1,f:[],d:3600,at:[[150,()=>d.g.press('flash')]]},
+  r3:{f:[['grunt',420,0],['stump',490,-14],['grunt',530,12]],d:3800,at:[[100,()=>KEY('d',1)],[900,()=>{d.g.press('ult');KEY('d',0)}]]},
+  r1:{f:[['grunt',330,0],['grunt',400,14]],d:4600,at:[[100,()=>KEY('d',1)],[900,()=>{d.g.press('cradle');KEY('d',0)}],[4100,()=>KEY('a',1)]]},
+  r2:{f:[['grunt',420,0]],d:3800,at:[[100,()=>KEY('d',1)],[900,()=>d.g.press('s7')],[2000,()=>{KEY('d',0);d.g.press('s3')}],[3200,()=>KEY('a',1)]]},
   gf:{pick:'a',f:[['grunt',150,0],['grunt',-120,6]],d:5200,at:[[150,()=>d.g.press('s7')],[950,()=>KEY('d',1)],[1700,()=>KEY('d',0)],[1750,()=>KEY('a',1)],[2600,()=>KEY('a',0)],[2650,()=>KEY('d',1)],[3400,()=>KEY('d',0)],[3450,()=>{window.PIN=1}],[4700,()=>{window.PIN=0}]]},
  };
- window.run=async(k,t0,t1,dt,cb)=>{const p=PLAY[k];window.BURN=k==='g2'||k==='gf';window.FAR=0;window.WALK=0;window.KF=null;if(p.pick){for(let i=2;i<=10;i++)d.o.act({k:'sk',s:'s7',lv:i});d.o.act({k:'pick',s:'s7',p:p.pick})}if(p.boss)setBoss();else setup(p.f);let t=0,i=0,next=t0;for(const q of p.at)q[2]=0;d.st.keys.clear();while(t<=Math.min(t1,p.d)){for(const q of p.at)if(!q[2]&&t>=q[0]){q[2]=1;q[1]()}keep();R(1);t+=1000/60;if(t>=next){next+=dt;await cb(t,i++)}}d.st.keys.clear();return i}})()`);
+ window.run=async(k,t0,t1,dt,cb)=>{const p=PLAY[k];if(${+process.env.SEED||0}){let q=${+process.env.SEED||0};Math.random=()=>{q=(q*16807)%2147483647;return q/2147483647}}window.BURN=k==='g2'||k==='gf';window.FAR=0;window.WALK=0;window.KF=null;if(p.pick){for(let i=2;i<=10;i++)d.o.act({k:'sk',s:'s7',lv:i});d.o.act({k:'pick',s:'s7',p:p.pick})}if(p.boss)setBoss();else setup(p.f);let t=0,i=0,next=t0;for(const q of p.at)q[2]=0;d.st.keys.clear();while(t<=Math.min(t1,p.d)){for(const q of p.at)if(!q[2]&&t>=q[0]){q[2]=1;q[1]()}keep();R(1);t+=1000/60;if(t>=next){next+=dt;await cb(t,i++)}}d.st.keys.clear();return i}})()`);
 const get = async (n) => { let o = ''; for (let i = 0; i < n; i += 4e5) o += await J(`__u.slice(${i},${i + 4e5})`); return o; };
 for (const k of list) {
   if (k === 'sk' || k === 'skw') { // 技能页：三招各点一下，再看一眼打的时候右下角的按键
