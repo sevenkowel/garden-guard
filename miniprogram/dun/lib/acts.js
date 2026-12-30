@@ -3,7 +3,7 @@
 //   lean 身子前倾  head 头  hx hy 胯往前、往下蹲（腿长的几成）  n / f 近远两条胳膊 [上臂, 小臂]  a / b 近远两只脚 [前后, 抬多高, 脚尖]  w 刀朝哪  two 远的那只手扶不扶刀  rot 整个人转  py 整个人往下  sx sy 压扁拉长  face 换哪张脸  key 这一下用整张的关键姿势
 //   tw 肩膀往前拧（近的那边往前是正的）  hw 胯往前拧，和肩膀反着来，走路才像真人
 //   没写的照站着的样子。伤害在第几毫秒算写在 core.js 的 MV，改这里要一起改
-import { NU_ACT } from './nu-view.js'; import { T0 as S0T } from './s0.js'; const { sin, cos, PI, max, min, abs } = Math; const P2 = PI * 2;
+import { NU_ACT } from './nu-view.js'; import { T0 as S0T } from './s0.js'; import { T4 } from './s4.js'; const { sin, cos, PI, max, min, abs } = Math; const P2 = PI * 2;
 export const Z = { head: 0, hx: 0, w: 0, two: 0, rot: 0, py: 0, sx: 1, sy: 1, hipr: 0, tw: 0, hw: 0 };
 export const LOOP = {
   sword: { gait: gait([0.84, 0.6, 1.02, 0.38, 2.3, 3.6]), turn: 0.17,
@@ -88,9 +88,10 @@ export const ACTS = {
     // 上挑斩：压低肩膀撞进去 → 蹲 → 一路撩到头顶
     s1: [[0, { lean: 14 }], [50, { lean: 48, head: -30, hx: 0.12, hy: 0.36, n: [168, 150], f: [40, 10], w: 170, a: [-0.86, 0.04, 44], b: [0.5, 0.04, 0], face: 'head2' }, 'out'], [150, { ...S0, lean: 44, head: -22, hx: 0.08, hy: 0.44, n: [124, 104], w: 158, a: [-0.7, 0, 30], b: [0.46, 0, 0], face: 'head2', key: 0 }], [188, { ...S0, lean: 40, head: -18, hy: 0.42, n: [118, 96], w: 152, a: [-0.5, 0, 0], b: [0.42, 0, 0], face: 'head3' }], [206, { ...S0, lean: 4, hy: 0.06, hx: 0.1, n: [16, -24], w: -10, face: 'head3' }, 'in'], [236, { ...S0, lean: -18, head: -12, hx: 0.12, hy: -0.16, n: [-68, -94], w: -104, a: [-0.4, 0.14, 40], b: [0.3, 0.2, 20], face: 'head3', key: 1 }, 'out'], [390, { ...S0, lean: -18, head: -10, hy: -0.08, n: [-72, -100], w: -118, a: [-0.4, 0.06, 40], b: [0.3, 0.12, 20], face: 'head3' }], [520, {}]],
     // 崩山：蹲 → 举剑跳起、在最高处停一下 → 整个人砸下去 → 跪在剑后面
-    s4: [[0, {}], [66, HANG, 'out'], [98, { ...HANG, hy: 0.24 }], [146, { ...LEAP, sx: 0.95, sy: 1.06 }, 'out'], [196, LEAP], ...RISE(250), [302, APEX2], ...SMASH(355, 800)],
+    /* 对战里换成整张画的姿势（s4-view.js），图没下好、学会新招那一屏用这份：快慢一样。s4o 是以前的快慢，觉醒试炼的影子还照它跳 */ s4: [[0, {}], [66, HANG, 'out'], [T4.s4.go, { ...HANG, hy: 0.24 }], [T4.s4.go + 70, { ...LEAP, sx: 0.95, sy: 1.06 }, 'out'], [T4.s4.go + 150, LEAP], ...RISE(T4.s4.top), [T4.s4.drop, APEX2], ...SMASH(T4.s4.hit, T4.s4.end)],
+    s4o: [[0, {}], [66, HANG, 'out'], [98, { ...HANG, hy: 0.24 }], [146, { ...LEAP, sx: 0.95, sy: 1.06 }, 'out'], [196, LEAP], ...RISE(250), [302, APEX2], ...SMASH(355, 800)],
     s4c: SHAKE(HANG, HANG2, 1000, 60),
-    s4x: [[0, HANG2], [48, { ...HANG2, hy: 0.36, lean: 4, sx: 1.05, sy: 0.94 }, 'out'], [100, { ...LEAP, sx: 0.93, sy: 1.08, blow: -160 }, 'out'], [240, LEAP], ...RISE(318), [404, APEX2], ...SMASH(460, 1180, 460)],
+    s4x: [[0, HANG2], [48, { ...HANG2, hy: 0.36, lean: 4, sx: 1.05, sy: 0.94 }, 'out'], [100, { ...LEAP, sx: 0.93, sy: 1.08, blow: -160 }, 'out'], [240, LEAP], ...RISE(T4.s4x.top), [T4.s4x.drop, APEX2], ...SMASH(T4.s4x.hit, T4.s4x.end, 460)],
     s3: DANCE, nu: NU_ACT,
     // 冰刃波动斩：举剑 → 插进地里 → 拔出来
     s5: [[0, {}], [70, TRAIL, 'out'], [140, LUNGE], ...SCOOP(175, 580)],
