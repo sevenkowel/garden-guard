@@ -19,6 +19,8 @@ export function makeStage(cv, { turn = true } = {}) {
   const S = { ctx, w: 0, h: 0, L: 14, R: 14, TL: 14, TR: 14, CY: 0, land: false, u: 1, rot: false, hits: [], scene: null, keys };
   let asking = null; let gate = null; let queue = [];
   S.img = (src) => { let i = IMG.get(src); if (!i) { i = onBad(new Image()); i.src = ownArt(src); IMG.set(src, i); } if (asking && imgBusy(i)) asking.add(i); return i; };
+  // 用完的大图放掉：下次要用再要一次（浏览器、手机存着文件，不会重新下载）
+  S.drop = (l) => { for (const s of l) { const i = IMG.get(s); if (!i) continue; IMG.delete(s); if (isMini && i._img) { i._img.onload = i._img.onerror = null; i._img.src = ''; } } };
   S.ok = (i) => i.complete !== false && i.width > 0;
   // 换到新的一屏（12-27）：先画一帧看它要哪些图，缺的话盖上加载页、游戏停住，都到了再接着走（最多等 8 秒，loading.js 的 LIMIT）
   //   打开时加载页已经盖着的，S.start 自己会这样做；局外 → 开打、下一关这种在里面换的，换完叫一声 S.fresh('evo', { need: [马上要用的] })
