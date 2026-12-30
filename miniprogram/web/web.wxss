@@ -1955,6 +1955,9 @@ page { background: #377062; }
 .pk-plant{ position: absolute; left: 0; bottom: calc(var(--k) * .4); z-index: 3; width: var(--k); line-height: 0; transform-origin: 50% 85%; animation: pkBob 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
 .pk-plant .plant-img,.pk-plant > .t-svg,.pk-plant .skinned{ width: var(--k); height: auto; }
 .pk-sign{ position: relative; z-index: 4; display: block; width: var(--k); height: calc(var(--k) * .339); margin-top: calc(var(--k) * -.07); }
+.pk-sign::before,.pk-go::before,.pk-parent::before{ content: ''; position: absolute; left: 13%; right: 13%; top: 10%; bottom: 20%; border-radius: 10px; background: #fff3cf; }
+.pk-go::before{ left: 11%; right: 9%; border-radius: 99px; background: #4f9a2b; }
+.pk-parent::before{ background: #6b3a1e; }
 .pk-sign .t-img,.pk-go .t-img,.pk-parent .t-img{ position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .pk-sign .t-b > .bi{ display: contents; }
 .pk-sign .t-b{ position: absolute; left: 13%; right: 13%; top: 0; bottom: 6%; display: flex; align-items: center; justify-content: center; font-family: var(--game-font); font-weight: 400; line-height: 1.08; color: #6b3a1e; white-space: nowrap; }
@@ -4608,12 +4611,16 @@ page { background: #377062; }
 .dr-face{ height: 72px; }
  }
 @media (max-height: 480px) and (orientation: landscape) and (min-width: 560px){
+.ob-p1 .ob-show{ zoom: 1.25; }
 .modal.dr-modal{ max-width: 640px; padding: 14px; }
 .dr-pin.modal{ max-width: 620px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 20px; align-content: center; padding: 14px 18px; }
 .dr-pin > .n{ grid-column: 1; }
 .dr-pin > .pinpad{ grid-column: 2; grid-row: 1 / 9; align-self: center; }
 
 }
+@media (max-height: 480px) and (orientation: landscape) and (min-width: 800px){
+.ob-p1 .ob-show{ zoom: 1.5; }
+ }
 .chs-u > .chs-aura{ position: absolute; left: -10%; bottom: 4%; z-index: 0; width: 120%; height: auto; margin: 0; pointer-events: none; animation: chsAura 1.6s ease-in-out infinite alternate; }
 .chs-board .chs-u > .chs-aura{ left: 50%; bottom: 10%; width: calc(var(--cu, 56px) * 1.3); max-width: none; margin-left: calc(var(--cu, 56px) * -.65); }
 @keyframes chsAura{ from { opacity: .7; } to { opacity: 1; } }
