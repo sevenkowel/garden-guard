@@ -9,9 +9,11 @@ export async function openGate(after, more = {}) {
   const { base } = await import('../learn/raid-base.js'); const kid = S.currentKid(); const low = (S.gradeNum(kid) || 4) <= 2; const b = base(kid); const free = b.test || isDev; let mem = null; let begun = 0; let day = S.derive(kid).day;
   // 三个职业各算各的：事件上写 c（没写的是剑客）；现在玩哪个也是一条事件，换设备也记得
   const dnOf = () => S.derive(kid).events.filter((e) => e?.type === 'rdup' && typeof e.key === 'string' && e.key.startsWith('dn:')); const last = () => dnOf().filter((e) => e.key === 'dn:cls').sort((a, b) => (a.ts || 0) - (b.ts || 0)).pop()?.c; let cls = useCls(more.cls || CLS_KEYS.find((k) => k === last()) || 'sword'); delete more.cls; const mine = (c) => dnOf().filter((e) => (e.c || 'sword') === c && e.key !== 'dn:cls');
-  const meta = () => { const t = S.derive(kid).day; if (t !== day) { day = t; mem = null; } return (mem ??= metaOf(mine(cls), { free, day })); };
+  const meta = () => { const t = S.derive(kid).day; if (t !== day) { day = t; mem = null; kins = {}; } return (mem ??= metaOf(mine(cls), { free, day })); };
+  // 换人页要看另外两个人几级、拿什么：推一次记住，有新记录再重推（以前每一帧都推）
+  let kins = {}; const kin = (c) => { const m = meta(); /* 过了一天、有新记录会把 kins 清掉 */ return c === cls ? m : (kins[c] ??= metaOf(mine(c), { free, day })); };
   // ns：这条是会提醒「学会新招」的新版记的（12-30，skill-tip.js）。升级学会的招有空位就放进去、说一声，满了才问；没写的是以前的记录，不补说。写 2 的（12-30 晚起）被动能学了也说一声
-  const NS = ['dn:end', 'dn:claim', 'dn:claimall', 'dn:slots']; const add = (e, who = cls) => { S.addEvent({ type: 'rdup', kid, sun: 0, ...(who === 'sword' ? {} : { c: who }), ...(NS.includes(e.key) ? { ns: 2 } : {}), ...e }); mem = null; };
+  const NS = ['dn:end', 'dn:claim', 'dn:claimall', 'dn:slots']; const add = (e, who = cls) => { S.addEvent({ type: 'rdup', kid, sun: 0, ...(who === 'sword' ? {} : { c: who }), ...(NS.includes(e.key) ? { ns: 2 } : {}), ...e }); mem = null; kins = {}; };
   // 装备图鉴（12-29）：每个职业第一次用新版打开时记一条，从这一条起按图鉴的规矩算。只认第一条，两台设备都记了也没事
   const toBook = () => { if (!mine(cls).some((e) => e.key === 'dn:book')) add({ key: 'dn:book', label: '雾海传说：装备图鉴' }); };
   // 打到一半先存一份在这台机器上：点「回大厅」、直接关掉、手机没电，下次打开补记，捡到的不会丢。同一趟（seed）只算一次，补重了也没事
@@ -23,8 +25,8 @@ export async function openGate(after, more = {}) {
   const d = more.dun; delete more.dun; const at = d && DUN.some((q) => q.id === d) ? { dun: d } : {};
   window.__dun = await openView({ easy: low ? 0.5 : 0.8, test: free, meta, allow, info: (it) => itemInfo(it, meta()),
     act(op) { const m = meta(); const r = can(m, op); if (!r.ok) return r; const ev = eventOf(m, op); if (!ev) return { ok: false, why: '现在还不行' }; add(ev); return { ...r, ok: true, ev, m: meta() }; },
-    cls: () => cls, lvOf: (c) => metaOf(mine(c), { free, day }).lv, setCls(c) { if (!CLS[c] || c === cls) return; add({ key: 'dn:cls', c, label: `雾海传说：换成${CLS[c].n}` }); cls = useCls(c); mem = null; toBook(); },
-    cheat(lv, aw) { if (free) add(cheat(lv, aw)); }, keep: (r) => keep(r), tags: (l) => lootTags(meta(), l),
+    cls: () => cls, lvOf: (c) => kin(c).lv, lookOf: (c) => kin(c).stat?.look, setCls(c) { if (!CLS[c] || c === cls) return; add({ key: 'dn:cls', c, label: `雾海传说：换成${CLS[c].n}` }); cls = useCls(c); mem = null; kins = {}; toBook(); },
+    cheat(lv, aw) { if (free) add(cheat(lv, aw, 1)); }, keep: (r) => keep(r), tags: (l) => lootTags(meta(), l),
     // 局里看图鉴用：存档加上这一趟捡到的。只给看，不记
     withRun(r) { if (!r.loot?.length) return null; const m = meta(); const z = metaOf([...mine(cls), { type: 'rdup', id: 'peek', ts: Date.now(), day, key: 'dn:end', ...r }], { free, day }); return { ...m, book: z.book, by: { ...m.by, ...z.by }, on: z.on, have: z.have }; },
     roll: ({ dun, diff, n, src, seed, have }) => { void have; const m = meta(); return rollLoot({ dun, diff, n, src, seed, have: m.have, luck: luckOf(m) }); },

@@ -18,7 +18,7 @@ export const newOf = (m) => Object.keys(m?.sk?.fresh || {}).filter((s) => !m.sk.
 export function makeSkillTip(K, ui, pages) {
   const { c, img, ok } = K; const { tx, fit, hit } = ui; const pl = makePlain(K, ui); let mode = ''; let s = ''; let t = 0; let T = 0; let wait = 0; let load = 0; let after = null; let from = null; let at = -1; let op = 0; let fresh = []; let ps = []; let rig = null;
   const close = () => { mode = ''; wait = 0; const f = after; after = null; f?.(); };
-  const show = (k) => { if (!mode) { ui.drop(); op = 0; } /* 手指正按着底下的按钮：这一下不算 */ mode = k; t = 0; rig = null; const m = K.meta(); if (k === 'got' || k === 'ask') s = m.sk[k][0]; if (k === 'pas') ps = pasOf(m); if (k === 'hint') fresh = newOf(m); if (k !== 'pick') K.snd?.(k === 'done' ? 'gear' : 'ready'); };
+  const show = (k) => { if (!mode) { ui.drop(); ui.pop(); op = 0; } /* 手指正按着底下的按钮：这一下不算 */ mode = k; t = 0; rig = null; const m = K.meta(); if (k === 'got' || k === 'ask') s = m.sk[k][0]; if (k === 'pas') ps = pasOf(m); if (k === 'hint') fresh = newOf(m); if (k !== 'pick') K.snd?.(k === 'done' ? 'gear' : 'ready'); };
   // 这一招说完、问完了：还有下一招就接着来，没有了就收起来
   const next = () => { const m = K.meta(); if (m.sk.got.length) show('got'); else if (m.sk.ask.length) show('ask'); else if (pasOf(m).length) show('pas'); else close(); };
   const heard = () => { K.act({ k: 'skpas', ps }); close(); };
