@@ -1,6 +1,6 @@
 @import "../../web/web.wxss";
 
-/* 启动画面：代码还在加载、第一屏还没画出来时先显示；样子和加载页一样（web.wxss 的 .ld，来自 public/styles.css） */
+/* 启动画面：代码还在加载、第一屏还没画出来时先显示；花园门口（public/door.css） */
 .ld { z-index: 1200; }
 
 /* ---------- 自己画的导航栏（app.json: navigationStyle custom） ----------
@@ -44,7 +44,8 @@
 .t-html .modal-bg { padding-top: calc(var(--nav-h) + 8px); }
 .t-html .modal { max-height: calc(100vh - var(--nav-h) - 24px - env(safe-area-inset-bottom)); }
 .t-html .modal.pc-sheet { height: calc(100vh - var(--nav-h) - 24px); max-height: none; }
-.t-html .picker { min-height: calc(100vh - var(--nav-h)); }
+/* 花园门口（door.css）：整屏，盖住导航栏；名字、标题从胶囊下面开始 */
+.t-html .dr-logo, .t-html .pk-top { top: calc(var(--nav-h) + 1.4%); }
 .t-html .home-grid .lawn-wrap { max-width: calc((100vh - var(--nav-h) - 230px) * 1.55 + 28px); }
 .t-html .rm.rm { top: calc(var(--nav-h) - 4px); } /* 收藏屋铺满 */
 .t-html .hm-scene { --hm-top: var(--nav-h); } /* 首页整屏花园（12-13）：小程序的顶栏在导航栏里，画从导航栏下面开始 */

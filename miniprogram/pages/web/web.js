@@ -13,8 +13,8 @@ const perf = { boot: 0, flushes: [], svg: svgStat, cvFix: [], whole: 0, sub: 0, 
 try { getApp().perf = perf; } catch (e) { /* 还没有 App */ }
 
 Page({
-  // bp：启动画面的画（和网页的加载页 js/loading.js 的 boot 一样），手机上存过的直接读本地文件
-  data: { bp: remoteImage(`${apiBase}/sprites/base/home_scene.webp`), camv: null, r: null, img: {}, hs: '', nav: nav.css, nt: true, lock: false, ori: 'portrait' },
+  // bp、bh：启动画面的门和小园丁（和网页的 js/door.js 一样），手机上存过的直接读本地文件
+  data: { bp: remoteImage(`${apiBase}/sprites/login/door_tall.webp`), bh: remoteImage(`${apiBase}/sprites/login/boy.webp`), camv: null, r: null, img: {}, hs: '', nav: nav.css, nt: true, lock: false, ori: 'portrait' },
 
   onLoad() {
     camHub.page = this; land.hold = false;
@@ -62,8 +62,8 @@ Page({
     const nt = !tb || tb.hidden;
     if (nt !== this.data.nt) patch.nt = nt;
     if (nav.css !== this.data.nav) patch.nav = nav.css;
-    // 铺满一屏的页面（花园、收藏屋）：整页锁住，手指划不动
-    const v = document.getElementById('view'); const lock = !!v && [...v.children].some((e) => /^(rm|hm-scene)( |$)/.test(e.getAttribute('class') || ''));
+    // 铺满一屏的页面（花园、收藏屋、门口）：整页锁住，手指划不动
+    const v = document.getElementById('view'); const lock = !!v && [...v.children].some((e) => /^(rm|hm-scene|dr)( |$)/.test(e.getAttribute('class') || ''));
     if (lock !== this.data.lock) patch.lock = lock;
     const n = Object.keys(patch).length; const t2 = Date.now();
     if (n) this.setData(patch, () => { perf.flushes.push([t1 - t0, t2 - t1, Date.now() - t2, n]); if (perf.flushes.length > 60) perf.flushes.shift(); this.afterRender(); idlePacks(() => document.hidden); /* 首页画出来了：过 3 秒开始预先下其余分包（只会开始一次） */ });

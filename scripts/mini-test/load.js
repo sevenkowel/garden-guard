@@ -2,7 +2,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open('load'); await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(5000);
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
   await t.closeModals();
   const show = async (n, code) => { await t.run(`const L = require('web/loading.js'); document.querySelectorAll('.ld').forEach((x) => x.remove()); ${code}`); await t.shot(n, 1200); };
   await show('1_对战', `L.startLoad('battle')`); await show('2_地下城', `L.startLoad('dg', { title: '冰窟' })`); await show('3_弹框', `L.startLoad('page', { mini: true, title: '翻开卡片' })`);

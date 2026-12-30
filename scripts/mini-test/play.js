@@ -2,7 +2,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open('play'); await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(5000);
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
   await t.closeModals(); await t.run(`require('dom/globals.js').location.search = '?nosync'`);
   await t.run(`require('web/app.js').go('sport')`); await t.wait(2500);
   let bad = 0;

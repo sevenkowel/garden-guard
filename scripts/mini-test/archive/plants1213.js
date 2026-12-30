@@ -8,7 +8,7 @@ const SETS = [
 (async () => {
   const t = await open('plants1213');
   await t.shot('00_选人', 2500);
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); await t.closeModals(); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); await t.closeModals(); }
   await t.run(`document.querySelector('[data-bm="cards"]').click()`); await t.wait(2000);
   await t.run(`document.querySelector('.card-grid').scrollIntoView()`); await t.shot('01_卡册', 3000);
   await t.run(`const g = require('dom/globals.js'); g.location.search = '?nosync'; g.window.__auto = null;
