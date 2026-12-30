@@ -3,5 +3,8 @@
 import { makeMush } from './boss-mush.js'; import mushPose from './boss-mush-pose.js'; import { makeMushView } from './boss-mush-view.js';
 import { makeJar } from './boss-jar.js'; import jarPose from './boss-jar-pose.js'; import { makeJarView } from './boss-jar-view.js';
 import { makeTree } from './boss-tree.js'; import treePose from './boss-tree-pose.js'; import { makeTreeView } from './boss-tree-view.js';
-export const KITS = { f_mush: { make: makeMush, pose: mushPose, view: makeMushView }, f_jar: { make: makeJar, pose: jarPose, view: makeJarView }, boss: { make: makeTree, pose: treePose, view: makeTreeView } }; // 左边是图名；boss 是树心守卫
+import { makeCrab } from './boss-crab.js'; import crabPose from './boss-crab-pose.js'; import { makeCrabView } from './boss-crab-view.js';
+import { makeFish } from './boss-fish.js'; import fishPose from './boss-fish-pose.js'; import { makeFishView } from './boss-fish-view.js';
+import { makeSea } from './boss-sea.js'; import seaPose from './boss-sea-pose.js'; import { makeSeaView } from './boss-sea-view.js';
+export const KITS = { f_mush: { make: makeMush, pose: mushPose, view: makeMushView }, f_jar: { make: makeJar, pose: jarPose, view: makeJarView }, boss: { make: makeTree, pose: treePose, view: makeTreeView }, w_crab: { make: makeCrab, pose: crabPose, view: makeCrabView }, w_fish: { make: makeFish, pose: fishPose, view: makeFishView }, w_sea: { make: makeSea, pose: seaPose, view: makeSeaView } }; // 左边是图名；boss 是树心守卫
 export const kitOf = (f) => (f && !f.B?.sh && KITS[f.pic]) || null; // sh：影子试炼里的影子，不是大王
