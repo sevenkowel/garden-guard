@@ -1,4 +1,4 @@
-// 雾海传说：鲸背码头三个大王，在假小程序里真的打（12-31）：node scripts/mini-test/bg-dunboss3.mjs [w1|w2|w3] [看 375x667|死 sword|会 sword 1|字 sword|网]   不写就全跑（分开同时跑）
+// 雾海传说：鲸背码头三个大王，在假小程序里真的打（12-31）：node scripts/mini-test/bg-dunpier.mjs [w1|w2|w3] [看 375x667|死 sword|会 sword 1|字 sword|网]   不写就全跑（分开同时跑）
 //   看：四种屏幕、三个职业，孩子要看的东西（三个圆点、灯笼的脸、滚过来的珍珠）没被摇杆、技能键、药水挡住，主角在画面里，头顶不碰血条   死：玩法走到哪一步被打倒，都躺得好、走得到结算，主角不再掉血
 //   会：60 级觉醒了的、招带满的，边打边玩都破得了；只会站着打的也不会卡住   字：做对了就换话，露破绽当下就出字，它一倒什么打斗提示都不剩，不压连击数和药水   网：图没到用小图顶、小图也没到用老样子，照样打；离开就放掉
 import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs'; const DUN = process.argv[2]; const PART = process.argv[3];
