@@ -399,6 +399,9 @@
     加了新怪、新大王、新装备、新成就，跑 `node scripts/test-dun-foes.mjs`（约 6 秒，在 `check.sh` 里分三段）：真的打一遍 15 处，再从记录推，遇不到的、记不上的都会报
   · **打完几间只有一个数**（12-30 修）：`core.js` 的 `result().rooms`（走出去的 + 清完了还没走的），找到暗门的那间照样算，暗室自己不算，一处最多 5 间；别处别再自己加。以前找到暗门的记录少写一间，`old-foes.js` 是照那个老规矩数的，别改。自测 `test-dun-foes.mjs 间数`
   · **存档每按一下就整份重放**，所以推存档的代码（`meta.js`、`old-foes.js`）要省：`test-dun.mjs 升级1` 会打印毫秒数，和一段固定计算比，超过 2.2 倍就报；报了去查慢在哪，别改大。老记录的怪一条只数一次、记住结果
+  · **结算「胜利舞台」**（12-30 主人选的乙）：`result.js`（版面、点开一件）、`win.js` + `win-data.js`（六套动作，已经定稿，别动；`win-data.js` 自动生成）、`stage.js`（台子、旗、门外、六档评分的光）。五个地方各有打赢、没打赢两个样子，按副本名字的头一个字母选。人是 `python3 scripts/ship-dunwin.py` 切的，台子是 `python3 -W ignore scripts/ship-dunstage.py [地方:哪样]`。
+    大王那一间就悄悄下图，打倒大王以后一格一格先画过一遍（`view.js` 的 `resStep` → `res.ahead` / `warm`），所以打开时不顿；图没到先用平时的小人和大王的画顶着，按钮一开始就能点；离开时 `res.leave()` 把大图放掉。慢手机自动换成省力的画法（`WN.lite`）。手里拿的是身上那把，枪背在背上的位置在 `BACK`，旋棍撑地、插地的剑按武器长短自己算。怪物卡要全部写出来；「+几」是位置的，这里不写
+    看画面 `node scripts/mini-test/dun-result.mjs [place|grade|loot|open|sword|gun|fist]`（先开 8788；`ONE="cls=gun wp=w_great dun=w2 gr=SS loot=8 card=3"` 自己配，`MS=1` 量快慢）
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
   · **装备图鉴**（12-29，方案 `docs/design/2026-12-29-雾海传说装备图鉴方案.md`）：有名字的 75 件在 `m.book`，不占背包、不能分解；强化、锻造、宝石、怪物卡**跟着位置走**（`m.slot`），件上的那几个数只是抄的一份，别去改。每个职业有一条 `dn:book` 记录，它前面的照老规矩重放、后面的照新的，所以**老规矩的代码（传承也算）不能删**。页面 `book.js`，局里只能看
