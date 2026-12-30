@@ -47,7 +47,7 @@ CARD={'f':dict(t=('texA',0,0),b=('bitsA',0,5),h=('hitA',0)),'s':dict(t=('texA',0
  's_king':dict(t=('texB',0,1),h=('hitB',1)),'i_yeti':dict(t=('texB',1,0),full=1,b=('bitsA',3,5),x=('bitsB',0,2),h=('hitB',2)),'i_lava':dict(t=('texB',1,1),x=('bitsB',1,2),h=('hitB',3)),
  'f_mush':dict(t=('texC',0,0),b=('bitsC',0,4),h=('hitC',0)),'f_jar':dict(t=('texC',0,1),b=('bitsC',1,4),h=('hitC',1)),'f_tree':dict(t=('texC',1,0),b=('bitsC',2,4),h=('hitC',2)),'s_wing':dict(t=('texC',1,1),b=('bitsC',3,4),h=('hitC',3)),
  's_clock':dict(t=('texD',0,0),b=('bitsD',0,4),h=('hitD',0)),'w_crab':dict(t=('texD',0,1),b=('bitsD',1,4),h=('hitD',1)),'w_fish':dict(t=('texD',1,0),b=('bitsD',2,4),h=('hitD',2)),'w_sea':dict(t=('texD',1,1),b=('bitsD',3,4),h=('hitD',3)),
- 'i_twin':dict(t=('texE',0,0),b=('bitsE',0,4),h=('hitE',0)),'z_gate':dict(t=('texE',0,1),b=('bitsE',1,4),h=('hitE',1)),'z_bell':dict(t=('texE',1,0),b=('bitsE',2,4),h=('hitE',2),rd=1),'z_king':dict(t=('texE',1,1),b=('bitsE',3,4),h=('hitE',3))}
+ 'i_twin':dict(t=('texE',0,0),b=('bitsE',0,4),h=('hitE',0)),'z_gate':dict(t=('texE',0,1),full=1,b=('bitsE',1,4),h=('hitE',1)),'z_bell':dict(t=('texE',1,0),full=1,b=('bitsE',2,4),h=('hitE',2),rd=1),'z_king':dict(t=('texE',1,1),b=('bitsE',3,4),h=('hitE',3))}
 def card(k):
     q=CARD[k]; o=np.zeros((456,800,4),'uint8'); o[:256,:256]=tex(*q['t'],full=q.get('full',False)) if q['t'] else 0
     if q.get('b'): o[8:118,300:740]=cells(cutof(q['b'][0]),4,q['b'][2],q['b'][1],110,110)

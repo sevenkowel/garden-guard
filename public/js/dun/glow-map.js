@@ -45,7 +45,7 @@ export const CARD = {
   i_twin: { n: '冰火双角兽', bits: 1, mv: 'snow', rim: [[255, 246, 220], [255, 150, 70], [50, 110, 220]], rate: 7, boss: 1, keep: 1 },
   z_gate: { n: '锁门将军', bits: 1, mv: 'leaf', rim: [[220, 255, 210], [80, 220, 110], [60, 50, 90]], rate: 5, boss: 1 },
   z_bell: { n: '丧钟修女', bits: 1, mv: 'feather', rim: [[255, 246, 200], [230, 170, 60], [120, 30, 130]], rate: 5, boss: 1 },
-  z_king: { n: '大雾之王', bits: 1, mv: 'mist', rim: [[255, 240, 190], [210, 70, 240], [84, 14, 120]], rate: 7, boss: 1 },
+  z_king: { n: '大雾之王', bits: 1, mv: 'bubble', rim: [[255, 240, 190], [210, 70, 240], [84, 14, 120]], rate: 7, boss: 1 },
 };
 for (const k in CARD) CARD[k].id = k; export const cardOf = (id) => (id ? CARD[id] || CARD[id[0]] || null : null);
 // 龙的坐标（量好的，别手改）：每套龙的姿势在大图上哪一块（t：图上 x y 宽 高，放回画里 x y 宽 高）、头在哪儿（h）、脖子根（base）
