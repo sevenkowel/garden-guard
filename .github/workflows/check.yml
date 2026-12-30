@@ -99,6 +99,10 @@ jobs:
       - name: 离线缓存
         if: matrix.part == 1
         run: if [ -f scripts/test-sw.mjs ]; then CHROME="$(command -v google-chrome)" node scripts/test-sw.mjs; fi
+      # 登录前后几页的早上、白天、傍晚、夜里；别的状态在「加载检查」里
+      - name: 登录的四个时间
+        if: ${{ !cancelled() && matrix.part == 2 }}
+        run: CHROME="$(command -v google-chrome)" node scripts/check-login.mjs times
       - name: 红了就把截图传上来（留 5 天）
         if: failure()
         uses: actions/upload-artifact@v7
@@ -119,7 +123,7 @@ jobs:
       # 登录前后几页（12-30）：填密钥、建档、选孩子，每种状态几种屏幕，键盘、没网、慢网、图不到都走一遍
       - name: 登录前后几页
         if: ${{ !cancelled() }}
-        run: CHROME="$(command -v google-chrome)" node scripts/check-login.mjs
+        run: CHROME="$(command -v google-chrome)" node scripts/check-login.mjs --no-times
       - name: 红了就把截图传上来（留 5 天）
         if: failure()
         uses: actions/upload-artifact@v7

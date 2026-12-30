@@ -26,6 +26,7 @@ export default [
   { linterOptions: { reportUnusedDisableDirectives: 'off' }, languageOptions: { ecmaVersion: 'latest', sourceType: 'module' }, rules },
   // 网页版
   { files: ['public/js/**/*.js'], languageOptions: { globals: { ...globals.browser, wx: 'readonly' /* 只用来认「现在是不是在小程序里」，都先 typeof 过 */ } } },
+  { files: ['public/door.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser } } },
   { files: ['public/sw.js'], languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } } },
   // 服务器和脚本
   { files: ['server.js', 'paper-ai.js', 'admin-data.js', 'use-store.js', 'families.js', 'family-store.js', 'make-cli.js', 'coop-rooms.js', 'ai-hub.js', 'ai-try.js', 'ask-ai.js', 'ask-recipe.js', 'admin/*.js', 'deploy/**/*.js'], languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } } },

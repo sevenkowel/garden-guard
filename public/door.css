@@ -4,10 +4,11 @@
    人和门：画铺满屏幕会裁边，人放在画里面（.dr-sc 和画一样大），手就一直贴着门板；换画只改 .dr 里的 --gx 手在哪、--gf 脚在哪、--gw 人多宽（都是占整张画的几成）、--gd 画底边是什么绿 */
 .dr, .dr-mb {
   --H: 100vh; --px: .5; --fw: max(100vw, calc(var(--H) * .5628)); --fh: max(var(--H), calc(100vw * 1.7768)); --gx: 29.7%; --gf: 35.7%; --gw: 34.27%;
-  --ln: #6b3a1e; --f1: #fffdf0; --f2: #ffd873; --nt: var(--nav-h, 0px); --up: 0px; --gd: #688147; --fd: .15;
+  --ln: #6b3a1e; --f1: #fffdf0; --f2: #ffd873; --nt: var(--nav-h, 0px); --up: 0px; --fd: .15;
+  --gd: #688147; --gd0: rgba(104, 129, 71, 0); --sky: linear-gradient(#8db4f2, #ffd9a8 32%, #ffe9a8 44%, #9fae4e 58%, #6d8244);
 }
 @supports (height: 1dvh) { .dr, .dr-mb { --H: 100dvh; } }
-.dr { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 30; overflow: hidden; background: linear-gradient(#8db4f2, #ffd9a8 32%, #ffe9a8 44%, #9fae4e 58%, #6d8244); color: #3a2a14; -webkit-user-select: none; user-select: none; }
+.dr { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 30; overflow: hidden; background: var(--sky); color: #3a2a14; -webkit-user-select: none; user-select: none; }
 .dr-sc { position: absolute; left: calc((100vw - var(--fw)) * var(--px)); top: calc((var(--H) - var(--fh)) / 2 - var(--up)); width: var(--fw); height: var(--fh); pointer-events: none; }
 .dr-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dr-who { position: absolute; left: var(--gx); bottom: var(--gf); width: var(--gw); transform-origin: 50% 97%; animation: dr-br 3.6s ease-in-out infinite; }
@@ -67,13 +68,13 @@
 .dr-run .ld-fill { animation: dr-run 1.3s ease-in-out infinite alternate; }
 @keyframes dr-run { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
 .dr.ld { z-index: 400; }
-.dr.ld, .modal-bg.dr-at { background: linear-gradient(#8db4f2, #ffd9a8 32%, #ffe9a8 44%, #9fae4e 58%, #6d8244); } /* dr-at：门口的弹框，后面是整张画 */
+.dr.ld, .modal-bg.dr-at { background: var(--sky); } /* dr-at：门口的弹框，后面是整张画 */
 
 /* 键盘弹出（door.js 量出 --kb，加 .dr-kb；看得见的高度不到 420 再加 .dr-low）：框停在键盘上面，门和人一起往上移，没地方了先收起名字 */
 .dr-kb { --up: max(0px, calc(var(--kb, 0px) + 254px - var(--H) / 2 - var(--fh) * .015)); }
 .dr-kb .dr-panel { bottom: calc(var(--kb, 0px) + 10px); }
 /* 画往上移了，底边会露出来：草地最下面这一截（--fd，脚底下那点）慢慢变成画底边的绿 --gd，再一直铺下去，看不到横线 */
-.dr-kb .dr-sc::after { content: ''; position: absolute; left: 0; right: 0; top: calc(var(--fh) * (1 - var(--fd))); height: 120vh; background: linear-gradient(rgba(104, 129, 71, 0), var(--gd) calc(var(--fh) * (var(--fd) - .01))); }
+.dr-kb .dr-sc::after { content: ''; position: absolute; left: 0; right: 0; top: calc(var(--fh) * (1 - var(--fd))); height: 120vh; background: linear-gradient(var(--gd0), var(--gd) calc(var(--fh) * (var(--fd) - .01))); }
 .dr-kb .dr-logo, .dr-low .dr-logo { display: none; }
 
 @media (max-height: 700px) and (orientation: portrait) {
@@ -82,7 +83,7 @@
 }
 /* 横屏：左边是画，右边一列是名字和框 */
 @media (orientation: landscape) and (min-width: 560px) {
-  .dr, .dr-mb { --px: .2; --fw: max(100vw, calc(var(--H) * 1.7768)); --fh: max(var(--H), calc(100vw * .5628)); --gx: 21.8%; --gf: 11.65%; --gw: 18.26%; --gd: #6b8940; --fd: .1; }
+  .dr, .dr-mb { --px: .2; --fw: max(100vw, calc(var(--H) * 1.7768)); --fh: max(var(--H), calc(100vw * .5628)); --gx: 21.8%; --gf: 11.65%; --gw: 18.26%; --gd: #6b8940; --gd0: rgba(107, 137, 64, 0); --fd: .1; }
   .dr-ray { background: conic-gradient(from 105deg at 34% 24%, transparent 0 4deg, rgba(255, 246, 200, .75) 9deg, transparent 15deg 24deg, rgba(255, 246, 200, .6) 31deg, transparent 38deg 46deg, rgba(255, 246, 200, .5) 52deg, transparent 60deg); }
   .dr-col { left: 74%; right: auto; bottom: 0; width: min(42vw, 380px); margin-left: calc(min(42vw, 380px) / -2); display: flex; flex-direction: column; justify-content: center; gap: 14px; }
   .dr-logo, .dr-panel { position: relative; left: auto; right: auto; top: auto; bottom: auto; transform: none; width: 100%; }
@@ -137,6 +138,27 @@
   .dr-kb .dr-w { font-size: 72px; }
   .dr-kb .dr-s { display: none; }
   .dr-kb .dr-panel { bottom: auto; }
+}
+/* 早上、白天、傍晚、夜里（js/tod.js 定，类名在 js/door.js 的 TODS）：上面写的都是早上，这里只写不一样的。--sky 图没到时的底色，--gd 画底边是什么绿（--gd0 是它的透明版） */
+.dr-day { --gd: #6ba034; --gd0: rgba(107, 160, 52, 0); --sky: linear-gradient(#1b9bfb, #7cc8fb 32%, #a9d9f2 44%, #8fc04a 58%, #6ba034); }
+.dr-dusk { --gd: #4e6816; --gd0: rgba(78, 104, 22, 0); --sky: linear-gradient(#5d54b9, #d9739f 26%, #ff9d62 42%, #97891f 58%, #4e6816); }
+.dr-night { --gd: #066859; --gd0: rgba(6, 104, 89, 0); --sky: linear-gradient(#021a72, #1c4bb0 30%, #2f6f9f 44%, #2f8a62 60%, #066859); }
+.dr-day .dr-ray, .dr-dusk .dr-ray, .dr-night .dr-ray { display: none; } /* 光束只有早上有；傍晚的长光画在图里了 */
+/* 夜里不飘叶子，那几个小片换成萤火：在草地和花丛附近慢慢飘，一亮一暗 */
+.dr-night .dr-lf i { left: 14%; top: 62%; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(#fffbd6 14%, rgba(255, 226, 105, .8) 30%, rgba(255, 214, 80, 0) 70%); animation: dr-fly 7s ease-in-out infinite; }
+.dr-night .dr-lf i:nth-child(2) { left: 84%; top: 57%; animation-duration: 8.6s; animation-delay: -3.1s; }
+.dr-night .dr-lf i:nth-child(3) { left: 70%; top: 66%; width: 11px; height: 11px; animation-duration: 9.4s; animation-delay: -5.6s; }
+.dr-night .dr-lf i:nth-child(4) { left: 6%; top: 43%; width: 11px; height: 11px; animation-duration: 10.2s; animation-delay: -1.7s; }
+.dr-night .dr-lf i:nth-child(5) { left: 93%; top: 41%; animation-duration: 7.8s; animation-delay: -6.4s; }
+.dr-night .dr-lf i:nth-child(6) { left: 34%; top: 69%; width: 11px; height: 11px; animation-duration: 11s; animation-delay: -8.2s; }
+@keyframes dr-fly { 0%, 100% { transform: translate(0, 0); opacity: .15; } 30% { opacity: 1; } 50% { transform: translate(22px, -26px); opacity: .5; } 75% { transform: translate(-6px, -14px); opacity: 1; } }
+/* 选孩子：豆豆、木桩、木牌跟着暗一点、暖一点。只压图，字和按钮不动 */
+.dr-dusk .pk-stage, .dr-dusk .pk-plant img, .dr-dusk .pk-sign img { filter: brightness(.94) sepia(.16) saturate(1.12); }
+.dr-night .pk-stage, .dr-night .pk-plant img, .dr-night .pk-sign img { filter: brightness(.88) sepia(.2) saturate(1.08); }
+@media (orientation: landscape) and (min-width: 560px) {
+  .dr-day { --gd: #68a826; --gd0: rgba(104, 168, 38, 0); }
+  .dr-dusk { --gd: #465213; --gd0: rgba(70, 82, 19, 0); }
+  .dr-night { --gd: #08615a; --gd0: rgba(8, 97, 90, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dr *, .dr-mb * { animation: none !important; transition: none !important; }

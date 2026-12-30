@@ -117,7 +117,7 @@ const app = fs.readdirSync(`${ROOT}public`).filter((f) => /\.(png|svg|ico)$/.tes
 const art = fs.readFileSync(`${ROOT}public/js/art.js`, 'utf8'); const ico = art.slice(art.indexOf('const ICO = {'), art.indexOf('const UI_IMG = {'));
 const drawn = [...ico.matchAll(/^ {2}(\w+): `/gm)].map((x) => x[1]).filter((k) => !A.uiImgUrl(k) && k !== 'star').map((k) => [k, A.uiIcon(k, 48)]);
 // 收齐了没有：public 里每一种文件都要有地方放
-const left = walk(`${ROOT}public/`).filter((f) => !/\/sprites\/.*\.png$|\/_mock\/|\/js\/|\/vendor\/|\.DS_Store|\.(webp|mp3|m4a|ogg|woff2|css|html|md|txt|json|webmanifest)$|\/sw\.js$/.test(f) && !app.some((a) => f.endsWith(`/${a.p}`))).map((f) => f.slice(ROOT.length));
+const left = walk(`${ROOT}public/`).filter((f) => !/\/sprites\/.*\.png$|\/_mock\/|\/js\/|\/vendor\/|\.DS_Store|\.(webp|mp3|m4a|ogg|woff2|css|html|md|txt|json|webmanifest)$|\/(sw|door)\.js$/.test(f) && !app.some((a) => f.endsWith(`/${a.p}`))).map((f) => f.slice(ROOT.length));
 
 const G = guide({ m, ROOT, OUT, has });
 const LB = await lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games: G.games, audio, songs, pages, kb: G.kb });
