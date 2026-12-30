@@ -373,6 +373,9 @@
     加载页有自己的样子（`loading.js` 的 `LOOK` / `TIPS`，图 `load.webp` 从海报裁的），**别放一个头上下浮**；整条街的图（`town.js` 的 `townImgs`）到齐才进镇子，`patient` = 图一直在到就一直等、8 秒没动静才放行，没齐时进度条不许假装走完。进了镇子再悄悄下后面的（`view.js` 的 `ahead`），进下一间缺图会盖上等
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
+  · **装备图鉴**（12-29，方案 `docs/design/2026-12-29-雾海传说装备图鉴方案.md`）：有名字的 75 件在 `m.book`，不占背包、不能分解；强化、锻造、宝石、怪物卡**跟着位置走**（`m.slot`），件上的那几个数只是抄的一份，别去改。每个职业有一条 `dn:book` 记录，它前面的照老规矩重放、后面的照新的，所以**老规矩的代码（传承也算）不能删**。页面 `book.js`，局里只能看
+    事件里的 `c` 是哪个职业，别的意思别再用 `c`（宝石颜色、任务号以前也写 `c`，记录就没人认了，现在写 `x`）。打完一间先在手机上存一份（`gate.js` 的 `keep`），半路走了、直接关掉，下次打开补记
+    自测 `test-dun-book.mjs`（约 9 秒，24 份编的老存档，在 `check.sh` 里）、`node scripts/mini-test/bg-dunbook.mjs`（约 25 秒，按画面上看得见的字真的点一遍，`SIZE=375x667` 换屏幕）
   · **觉醒**（12-29，方案 TAI-58 第二步）：55 级接任务 → 王者「王的大厅」一次 → 3 个觉醒之证 → 打败自己的影子，才有大招、气槽、头像框和称号。规则 `awaken.js`（掉不掉只看这局的种子，至少一趟一个），影子 `shadow.js`（血、伤害在 `SH`，输一次弱多少在 `helpOf`），页面和动画 `aw-page.js`；开关只有 `stat.aw`（0 就不攒气、没大招）。以前花在大招上的点重放时不收，等于退回，练到过几级记在 `ult0`；跟大招有关的装备觉醒前折成技能伤害（`earlyFx`），新加这类词条要写进去。图 `python3 -W ignore scripts/ship-dunaw.py`
     试玩跳级 `cheat(级, 0 没觉醒 | 1 只差影子 | 2 觉醒了)`；难度 `AW=0 sim-dun.mjs z3 2 20`、影子 `sim-dun.mjs trial`（`LOST=2` 输过两次、`SLOW=2` 刚学会）；真 Chrome 走一遍 `CLS=gun node scripts/mini-test/dun-awaken.mjs`（约 1 分钟）
   · **枪手的尼尔狙击 `sn`（35 级）、量子爆弹 `nk`（45 级）**（12-29，用户看过样片点头）：规则 `gun2.js`、姿势和画面 `gun2-view.js`，图由 `python3 -W ignore scripts/gun-new-art.py` 切，带了这两招才下。瞄准时打不到人；爆弹**先斜着扎进地里、停一下再炸**（用户说过「在空中就爆炸」不对），停多久是 `NK.wait`（0.6 秒），点一下砸最近的怪，按住能选地方。看画面 `node scripts/gun-new-rec.mjs s1|s10|nk|nk2 look`（先开 8788）。新招的键别叫 `s10`、`s11`：好几处只看前两个字
@@ -449,6 +452,8 @@
   · 教具题型在 `learn/tools.js`（量角器、钟面、计数器、竖式、方格、拼字、听音排句），全部是点按操作，不用拖。
   · 兄弟知识擂台的宝箱按自己答对几题给（`data.js` 的 `ARENA.boxes`：木 / 银 / 金），冠军只拿奖杯，不另给奖（年级高的孩子不会把奖全拿走）；答完当场开箱（和派遣开箱同一套样式 `exr-*`）。
   · 兄弟知识擂台、错题巨尸记成 `lesson` 事件带 `side: true`（不算单元、不占每天有奖次数）；家长中心「学习周报」在 `learn/parent.js` 的 `mathReportHtml`；对战底栏「口算炮」在 `learn/arena.js`（对战本身在分包里）。
+- 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
+  · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 
 ## 分支和目录
 
