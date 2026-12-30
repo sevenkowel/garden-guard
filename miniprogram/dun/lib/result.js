@@ -1,5 +1,4 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
-import { document } from '../../dom/globals.js';
 // 雾海传说：打完一趟的结算画面（12-30，主人选的「胜利舞台」）。左边人站在台子上做通关动作、评分砸下来，右边一块板子放这趟得到的全部东西
 //   S：{ win, grade:{n}, s:{time best hurt…}, dun, diff, exp 得了多少, from:{lv exp need}, loot:[件], mats:[[k,n]], gems:[], cards:[怪物 id，得了几张就几个], next 副本 id }
 //   人是 win.js，台子是 stage.js。图在大王那一间就悄悄下好、打倒大王以后一格一格先画过一遍（ahead / warm），打开那一下不顿
@@ -14,9 +13,9 @@ export function makeResult(h) {
   // ---------- 先准备好 ----------
   const list = (dun, win) => { const set = setOf(cls(), win, ui.wp()); return { set, l: [...winImgs(set, small()), clothImg(set), ...stageImgs(dun[0], win)] }; };
   const ahead = (dun, win, gr) => { ask([...list(dun, win).l, ...(gr ? [`rs_gr_${gr.toLowerCase()}`] : win ? [] : ['rs_gr_c'])]); ['ig_b', `ig_${cls()}`, `ig_${dun[0]}`].forEach(img); };
-  let seen = new Set(); let tiny = null; // 一次只做一件：先让浏览器把图解开，再把每一格画一遍
-  const warm = (dun, win, gr) => { ahead(dun, win, gr); const { set, l } = list(dun, win); if (gr) l.push(`rs_gr_${gr.toLowerCase()}`); for (const n of l) { const i = img(n); if (!ok(i)) continue; if (seen.has(n)) { if (i.decode && !seen.has(`${n}!`)) return false; continue; } seen.add(n); if (i.decode) { i.decode().catch(() => null).then(() => seen.add(`${n}!`)); return false; } tiny = tiny || Object.assign(document.createElement('canvas'), { width: 8, height: 8 }); tiny.getContext('2d').drawImage(i, 0, 0, 8, 8); return false; } const wp = ui.wp(); return WN.warm(set, small(), { wp, px: ui.px, h: 184 }); };
-  const leave = () => { if (!used.size) return; WN.drop(); ST.drop(); K.st.drop?.([...used].map(SP)); used = new Set(); seen = new Set(); };
+  let seen = {}; // 一次只做一件：先让浏览器把图解开，再在画布上淡淡画一下，最后把每一格动作画一遍
+  const warm = (dun, win, gr) => { ahead(dun, win, gr); const { set, l } = list(dun, win); if (gr) l.push(`rs_gr_${gr.toLowerCase()}`); const [big] = winImgs(set, small()); const cloth = clothImg(set); for (const n of l) { const i = img(n); if (!ok(i) || seen[n] === 3) continue; if (n === big && WN.grab(set, small())) { seen[n] = 3; continue; } /* 人物大图另外解开，不占这一帧 */ if (!seen[n] && i.decode) { const s = seen; s[n] = 1; i.decode().catch(() => null).then(() => { s[n] = 2; }); return false; } if (seen[n] === 1) return false; seen[n] = 3; if (n !== big && n !== cloth) { ST.touch(n, i, dun[0], win); return false; } } const wp = ui.wp(); return WN.warm(set, small(), { wp, px: ui.px, h: 184 }); };
+  const leave = () => { if (!used.size) return; WN.drop(); ST.drop(); K.st.drop?.([...used].map(SP)); used = new Set(); seen = {}; };
   // ---------- 打开 ----------
   const init = () => { const S = h.S(); Object.assign(S, { sel: null, v: null, res: 1, ev: {}, L: null, Lm: null }); const { set } = list(S.dun, S.win); ahead(S.dun, S.win, S.grade?.n || 'C'); for (const q of S.loot || []) img(ITEMS[q.id].ic[0]); S.set = set; S.wp = ui.wp(); S.old = !WN.ready(set, small(), S.wp); S.stg = ST.ready(S.dun[0], S.win) ? -9 : null; if (!S.old) WN.use(set, small()); };
   const dead = (q) => q.tag === 'same' || q.tag === 'full'; const val = (q) => (dead(q) ? -100 : 0) + q.q * 10 + (q.tag === 'better' || (q.uid && better(q)) ? 3 : 0) + (q.tag === 'new' ? 2 : 0);

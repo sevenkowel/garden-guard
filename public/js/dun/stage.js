@@ -24,6 +24,9 @@ export function makeStage2({ c, img, ok }) {
   const strip = (i, x0, W, y, h, T, sp, al, ph = 0) => { if (!ok(i) || al < 0.01) return; const w = (h * i.width) / i.height; let x = x0 - w + (((T * sp + ph * w) % w) + w) % w; c.globalAlpha = al; for (; x < x0 + W; x += w) c.drawImage(i, x, y, w + 0.6, h); c.globalAlpha = 1; };
   const flip = (i, cols, rows, fps, T, x, y, w, ax, ay, al, ph = 0) => { if (!ok(i) || al < 0.01) return; const n = cols * rows; const t = fr((T * fps) / n + ph) * n; const a = floor(t); const u = t - a; const fw = i.width / cols; const fh = i.height / rows; const h = (w * fh) / fw; for (const [k, v] of [[a, 1 - u], [(a + 1) % n, u]]) { c.globalAlpha = al * v; c.drawImage(i, (k % cols) * fw, floor(k / cols) * fh, fw, fh, x - w * ax, y - h * ay, w, h); } c.globalAlpha = 1; };
   const beamOf = (q) => { const i = img('rs_beam'); if (!ok(i)) return null; if (tints[q]) return tints[q]; const m = document.createElement('canvas'); m.width = i.width / 2; m.height = i.height / 2; const g = m.getContext('2d'); g.drawImage(i, 0, 0, m.width, m.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = rgba(q, 1); g.fillRect(0, 0, m.width, m.height); return (tints[q] = m); }; // 光柱染成这个地方的光色，只染一次
+  // 先在这张画布上淡到看不见地画一下，大小和真用时一样，打开那一帧就不用现搬图。光柱的染色也先做好
+  const WDS = { st: 875, stx: 875, dw: 224, dx: 224, tp: 330, fl: 58, flx: 58, mi: 770, cl: 194, fire: 168, fireb: 168, braz: 40, dust: 750, petal: 120 };
+  const touch = (n, i, reg, win) => { let q = i; const k = n.split('_').pop(); if (k === 'beam') { const Q = REGS[regOf(reg)]; q = beamOf(win ? Q.lit : Q.lit2); } if (!q) return; const w = WDS[k] || min(330, q.width); c.save(); c.globalAlpha = 0.004; c.drawImage(q, 0, 0, w, (w * q.height) / q.width); c.restore(); };
   const ready = (reg, win) => { const r = regOf(reg); return ok(img(`rs_${r}_${win ? 'st' : 'stx'}`)) && ok(img(`rs_${r}_${win ? 'dw' : 'dx'}`)); };
   // v：W H 画面 X 人站的正中 fy 脚底 rx 板子左边 T 几秒 win gr 评分 hit 发力那一下 hx 人在哪 gx 评分字在哪 tw 标题多宽 x0 左边
   const back = (reg, v) => {
@@ -65,5 +68,5 @@ export function makeStage2({ c, img, ok }) {
     const tw = v.x0 + (v.tw || 200); c.fillStyle = lin(0, 0, 0, 104, Q.ink, [[0, 0.7], [0.5, 0.4], [1, 0]]); c.fillRect(0, 0, W, 104); { c.save(); c.scale(1, 0.3); const R0 = tw * 0.95 + 40; const g = c.createRadialGradient(tw * 0.42, 128, 0, tw * 0.42, 128, R0); g.addColorStop(0, rgba(Q.ink, 0.86)); g.addColorStop(0.55, rgba(Q.ink, 0.74)); g.addColorStop(1, rgba(Q.ink, 0)); c.fillStyle = g; c.fillRect(0, 0, tw * 1.4 + 60, 128 + R0); c.restore(); }
     c.fillStyle = lin(0, H - 124, 0, H, Q.ink, [[0, 0], [0.3, 0.3], [0.55, 0.62], [1, 0.84]]); c.fillRect(0, H - 124, W, 124); c.fillStyle = lin(v.rx - 46, 0, v.rx + 70, 0, Q.ink, [[0, 0], [1, 0.42]]); c.fillRect(v.rx - 46, 0, W - v.rx + 46, H);
   };
-  return { back, ready, drop() { for (const m of Object.values(tints)) m.width = m.height = 1; tints = {}; } };
+  return { back, ready, touch, drop() { for (const m of Object.values(tints)) m.width = m.height = 1; tints = {}; } };
 }
