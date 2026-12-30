@@ -1,10 +1,10 @@
 // 把新地下城的名字、说明、数字从游戏里读出来，配上录好的动图，给 wiki.mjs 用（12-27）。看得见的样子写在 wiki-dun-data.mjs
 import fs from 'node:fs'; import { HERO, MOVE, REGFOE, FXN, WEAR, SCENE, PAGES } from './wiki-dun-data.mjs';
-import { SKILLS, PASSIVE, pasV, PAS_MAX, WTYPE, REG, REGS, FOES, BOSS, DUN } from '../public/js/dun/data.js'; import { ITEMS, NPC, Q, SLOT_N, TITLE, ACH } from '../public/js/dun/items.js'; import { CLS, CLS_KEYS, useCls } from '../public/js/dun/cls.js';
+import { SKILLS, PASSIVE, pasV, PAS_MAX, WTYPE, REG, REGS, FOES, BOSS, DUN } from '../public/js/dun/data.js'; import { ITEMS, NPC, Q, SLOT_N, TITLE, ACH } from '../public/js/dun/items.js'; import { CLS, CLS_KEYS, useCls } from '../public/js/dun/cls.js'; import { artOf, SK_ART } from '../public/js/dun/skic.js';
 export function dunData({ ROOT, OUT }) {
   const idx = {}; for (const j of ['sword', 'fist', 'gun', 'foe', 'boss0', 'boss1', 'boss2']) { const f = `${OUT}clips/dun_${j}.json`; if (fs.existsSync(f)) Object.assign(idx, JSON.parse(fs.readFileSync(f))); }
   const has = (p) => fs.existsSync(`${ROOT}public/sprites/dun/${p}.webp`); const clip = (id) => (idx[id] && fs.existsSync(`${OUT}clips/dun_${id}.webp`) ? { f: `dun_${id}`, ...idx[id] } : null); const miss = []; const need = (id) => { const c = clip(id); if (!c) miss.push(id); return c; };
-  const ic = (S) => (S.cic != null ? [S.sheet, S.cic, { gun_icon2: 2, gun_icon3: 2, flash_icon: 1, wu_icon: 1, sword_icon2: 1 }[S.sheet] || 12] : S.btn != null ? ['btn', S.btn, 16] : ['ic_skill', S.sk, 16]);
+  const ic = (S) => { const [n, k] = artOf(S); return [n, k, SK_ART[n].length]; };
   const heroes = CLS_KEYS.map((c) => { useCls(c); const H = HERO[c]; const row = ([k, n, d]) => ({ k, n, d, c: need(`${c}_${k}`) }); return { k: c, n: CLS[c].n, say: CLS[c].say, move: H.move.map(row), atk: H.atk.map(row), rage: H.rage.map(row), rageN: SKILLS.s7.n,
     sk: H.sk.map(([k, , fx]) => { const S = SKILLS[k.replace(/^(s\d)h$/, '$1')]; return { k, n: /^s\dh$/.test(k) ? `${S.n} · 按住` : S.n, at: S.at, cd: S.cd, say: S.say, up: S.up, a: S.a, b: S.b, fx, ic: ic(S), c: need(`${c}_${k}`) }; }),
     pas: Object.entries(PASSIVE).filter(([, P]) => P.at < 99).map(([k, P]) => ({ k, n: P.n, at: P.at, say: P.base ? `${P.say(pasV(k, 1))}；满级快 ${pasV(k, PAS_MAX)}%` : P.say(P.per), ic: ic(P) })),
