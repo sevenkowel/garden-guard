@@ -21,7 +21,7 @@ export async function openGate(after, more = {}) {
   late(); toBook(); const left = () => (free ? 99 : base(kid).left);
   // 每天的局数用完了：在镇上照样能养装备、练技能，只是不能出发
   const ask = async (o) => { const r = window.__dun?.root; if (r) r.style.zIndex = '90'; try { return await confirmBox(o); } finally { if (r) r.style.zIndex = ''; } }; // 弹框的层级比整屏游戏低，问的时候先把游戏放低
-  const allow = async () => { if (left() > 0) return true; const n = base(kid).tk.next; const go = n && await ask({ title: '再来一局', body: `${n.t}。几个大游戏一起算，一天最多 3 局`, ok: n.go === 'class' ? '去课堂' : '去做任务' }); if (go) { window.__dun?.close(); goLearn(n.go, after); } else if (!n) await ask({ title: '今天玩够啦', body: '几个大游戏一起算，一天 3 局。装备和技能还可以接着弄', ok: '好的', cancel: '回镇上' }); return false; };
+  const allow = async () => { if (left() > 0) return true; const n = base(kid).tk.next; const go = n && await ask({ title: '再来一局', body: `${n.t}。几个大游戏一起算，一天最多 3 局`, ok: n.go === 'class' ? '去课堂' : '去做任务' }); if (go) { window.__dun?.close(); goLearn(n.go, after); } else if (!n) await ask({ title: '今天玩够啦', body: '几个大游戏一起算，一天 3 局。装备和技能还可以接着弄', ok: '好的', cancel: '' }); return false; };
   const d = more.dun; delete more.dun; const at = d && DUN.some((q) => q.id === d) ? { dun: d } : {};
   window.__dun = await openView({ easy: low ? 0.5 : 0.8, test: free, meta, allow, info: (it) => itemInfo(it, meta()),
     act(op) { const m = meta(); const r = can(m, op); if (!r.ok) return r; const ev = eventOf(m, op); if (!ev) return { ok: false, why: '现在还不行' }; add(ev); return { ...r, ok: true, ev, m: meta() }; },
