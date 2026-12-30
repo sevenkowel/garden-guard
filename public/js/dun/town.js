@@ -69,7 +69,7 @@ export function makeTown(K) {
     move(id, x, y) { if (tip.on) { tip.move(id, x, y); return; } if (pages.page) { pages.move(id, x, y); return; } if (grip?.id === id && hypot(x - grip.x, y - grip.y) > 9) { ui.drop(); joy.id = id; joy.x = grip.x; joy.y = grip.y; /* 圆心就是按下的地方，往哪边推就往哪边走 */ go = null; grip = null; } ui.move(id, x, y); if (id === joy.id) { let dx = x - joy.x; let dy = y - joy.y; const l = hypot(dx, dy); if (l > 62) { joy.x += (dx / l) * (l - 62) * 0.6; joy.y += (dy / l) * (l - 62) * 0.6; dx = x - joy.x; dy = y - joy.y; } joy.dx = dx; joy.dy = dy; } else if (id === moveId) walkTo(x + cam, (y - GY) / 1.04); },
     up(id) { if (grip?.id === id) grip = null; if (id === joy.id) { joy.id = null; joy.dx = joy.dy = 0; } if (id === moveId) moveId = null; if (tip.on) { tip.up(id); return; } if (pages.page) pages.up(id); else ui.up(id); },
     key(k) { if (tip.on) { tip.key(k); return; } if (pages.page) { pages.key(k); return; } if (k === 'escape') leave(); else if ((k === 'j' || k === 'enter' || k === ' ' || k === 'z') && near) talk(near); else if (k === 'm') open('map'); else if (k === 'i' || k === 'b') open('gear'); else if (k === 'k') open('skill'); },
-    set clean(v) { clean = v; }, bookImgs: (r) => pages.bookImgs(r), gearImgs: () => pages.gearImgs(), resultPage: (r) => pages.open('result', r), pages, tip, ui, h, walkTo, get cam() { return cam; }, NPCS,
+    set clean(v) { clean = v; }, bookImgs: (r) => pages.bookImgs(r), gearImgs: (n) => pages.gearImgs(n), resultPage: (r) => pages.open('result', r), pages, tip, ui, h, walkTo, get cam() { return cam; }, NPCS,
   };
 }
 void mix; void sign; void cos; void PI;
