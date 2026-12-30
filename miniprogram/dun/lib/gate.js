@@ -12,8 +12,8 @@ export async function openGate(after, more = {}) {
   // 三个职业各算各的：事件上写 c（没写的是剑客）；现在玩哪个也是一条事件，换设备也记得
   const dnOf = () => S.derive(kid).events.filter((e) => e?.type === 'rdup' && typeof e.key === 'string' && e.key.startsWith('dn:')); const last = () => dnOf().filter((e) => e.key === 'dn:cls').sort((a, b) => (a.ts || 0) - (b.ts || 0)).pop()?.c; let cls = useCls(more.cls || CLS_KEYS.find((k) => k === last()) || 'sword'); delete more.cls; const mine = (c) => dnOf().filter((e) => (e.c || 'sword') === c && e.key !== 'dn:cls');
   const meta = () => { const t = S.derive(kid).day; if (t !== day) { day = t; mem = null; } return (mem ??= metaOf(mine(cls), { free, day })); };
-  // ns：这条是会提醒「学会新招」的新版记的（12-30，skill-tip.js）。升级学会的招有空位就放进去、说一声，满了才问；没写的是以前的记录，不补说
-  const NS = ['dn:end', 'dn:claim', 'dn:claimall', 'dn:slots']; const add = (e, who = cls) => { S.addEvent({ type: 'rdup', kid, sun: 0, ...(who === 'sword' ? {} : { c: who }), ...(NS.includes(e.key) ? { ns: 1 } : {}), ...e }); mem = null; };
+  // ns：这条是会提醒「学会新招」的新版记的（12-30，skill-tip.js）。升级学会的招有空位就放进去、说一声，满了才问；没写的是以前的记录，不补说。写 2 的（12-30 晚起）被动能学了也说一声
+  const NS = ['dn:end', 'dn:claim', 'dn:claimall', 'dn:slots']; const add = (e, who = cls) => { S.addEvent({ type: 'rdup', kid, sun: 0, ...(who === 'sword' ? {} : { c: who }), ...(NS.includes(e.key) ? { ns: 2 } : {}), ...e }); mem = null; };
   // 装备图鉴（12-29）：每个职业第一次用新版打开时记一条，从这一条起按图鉴的规矩算。只认第一条，两台设备都记了也没事
   const toBook = () => { if (!mine(cls).some((e) => e.key === 'dn:book')) add({ key: 'dn:book', label: '雾海传说：装备图鉴' }); };
   // 打到一半先存一份在这台机器上：点「回大厅」、直接关掉、手机没电，下次打开补记，捡到的不会丢。同一趟（seed）只算一次，补重了也没事
