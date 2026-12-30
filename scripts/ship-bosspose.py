@@ -70,7 +70,10 @@ def main():
     for gi, letters in enumerate(C['groups']):
         ns = [n for n in P if n[0] in letters]; pos, W, hh = pack(P, ns, 2040); nm = f'bp_{WHO}{gi}'; names.append(nm); tot += W * hh * 4 / 1e6; small += W * hh * 4 / 1e6 * Z * Z; big.append((nm, W, hh))
         if not look: S = paint(P, pos, W, hh); Image.fromarray(S).save(OUT / f'{nm}.webp', quality=76, alpha_quality=80, method=6); Image.fromarray(shrink(S, Z)).save(OUT / f'{nm}s.webp', quality=78, alpha_quality=80, method=6)
-        for n in ns: p = P[n]; ax = p['w'] / 2 if n in AIR else (p['b'] + p['f']) / 2; ay = p['h'] / 2 if n in AIR else p['h'] - 2; art[n] = [gi, *pos[n], p['w'], p['h'], round(ax), round(ay), round(p['b'] - ax), round(p['f'] - ax), round(p['cx'] - ax), round(ay - p['cy'])]
+        for n in ns:
+            p = P[n]; ax = p['w'] / 2 if n in AIR else (p['b'] + p['f']) / 2; ay = p['h'] / 2 if n in AIR else p['h'] - 2; mid = C.get('mid', {}).get(n)
+            if mid: z = p['w'] / mid[3]; ax, ay = p['w'] - mid[1] * z, mid[2] * z  # 滚着的（罐子精）：转的中心是罐身正中，不是图正中，不然滚起来一颠一颠
+            art[n] = [gi, *pos[n], p['w'], p['h'], round(ax), round(ay), round(p['b'] - ax), round(p['f'] - ax), round(p['cx'] - ax), round(ay - p['cy'])]
     Q = {n: P[n] for n in P if n[0] in FX}
     for n in C['stand']: im = shrink(P[n]['im'], SZ); Q[n] = dict(im=im, w=im.shape[1], h=im.shape[0])
     pos, W, hh = pack(Q, list(Q), 1020); st = {n: [*pos[n], Q[n]['w'], Q[n]['h']] for n in Q}; nm = f'bp_{WHO}_s'; big.append((nm, W, hh)); tot += W * hh * 4 / 1e6; small += W * hh * 4 / 1e6
@@ -83,7 +86,7 @@ def main():
         for t in ('', 's'): f = OUT / f'{q[0]}{t}.webp'; f.exists() and print(q[0] + t, q[1:], f'{f.stat().st_size // 1024}KB')
     print(f'{len(P)} 张；解开占：大图 {tot:.1f}MB，小图 {small:.1f}MB'); assert look or max(q[2] for q in big) <= 4096, '一张图别超过 4096 高，旧手机放不下：再分一组'
     if tot > 45: print('✗ 太大了（上限 45MB）：少几个姿势，或者 h 改小')
-    W = 1960; x = y = 0; can = Image.new('RGB', (W, 6200), (118, 134, 124)); d = ImageDraw.Draw(can)
+    W = 1960; x = y = 0; can = Image.new('RGB', (W, 9500), (118, 134, 124)); d = ImageDraw.Draw(can)
     for n in P:
         p = P[n]
         if x + p['w'] > W: x, y = 0, y + 470
