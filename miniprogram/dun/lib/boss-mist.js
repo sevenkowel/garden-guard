@@ -2,9 +2,9 @@
 // 大雾之城三个大王（锁门将军、丧钟修女、大雾之王）共用的规则：走动、转身、出招的先后、生气、什么时候来一次自己的玩法。只算数
 //   每个大王自己的招和玩法在 boss-gate.js、boss-bell.js、boss-fog.js。血和伤害的表都没动，三种难度只差玩法怎么变、歇多久
 const { min, max, abs, sign, hypot } = Math;
-// 盯着孩子看他动没动（丧钟修女回头、大雾之王睁眼）：正放着的招、被撞飞、落地都不算；新出一招、起跳、翻滚、推着摇杆走才算。slack 头几毫秒按的不算，push 摇杆推了几秒才算；开始盯的时候先把 f.a0 = h.act、f.mvT = 0
+// 盯着孩子看他动没动（丧钟修女回头、大雾之王睁眼）：正放着的招、被撞飞、落地都不算；新出一招、起跳、翻滚、推着摇杆走才算。slack 头几毫秒按的不算，push 摇杆推了几秒才算；枪手已经开着的狙击镜：镜里推准星、开枪都不算，收镜以后还有 SNG 秒缓一缓（镜子关掉时手指多半还按着）；盯着的时候才掏枪开镜，算动。开始盯的时候先把 f.a0 = h.act、f.mvT = 0
 const NEW = /^(hurt|float|down|getup|roll|land|land2|brake|win|)$/; const HITS = /^((a|r)\d|up|thrust|bcut)$/; // 这些不是孩子自己动的
-export const movedBy = (g, h, { slack, push }) => (f, dt) => { const a = h.act || ''; const p = f.a0 || ''; const calm = NEW.test(p) || HITS.test(p); f.a0 = a; if (f.t < slack) return false; if (a !== p && !NEW.test(a) && calm) return true; const m = g.input || {}; const go = (hypot(m.mx || 0, m.my || 0) > 0.3) && NEW.test(a) && !/^(hurt|float|down|getup)$/.test(a) && !h.st; f.mvT = go ? f.mvT + dt : 0; return f.mvT > push; };
+export const SNG = 0.8; export const movedBy = (g, h, { slack, push }) => (f, dt) => { const a = h.act || ''; const p = f.a0 || ''; const calm = NEW.test(p) || HITS.test(p); f.a0 = a; if (f.t < slack) return false; if (f.snG > 0 && !(a === 'sn' && calm)) { f.mvT = 0; return false; } if (a !== p && !NEW.test(a) && calm) return true; const m = g.input || {}; const go = (hypot(m.mx || 0, m.my || 0) > 0.3) && NEW.test(a) && !/^(hurt|float|down|getup)$/.test(a) && !h.st; f.mvT = go ? f.mvT + dt : 0; return f.mvT > push; };
 // D：key 玩法那一段的状态名；B 每一招的毫秒；cd / late 隔几秒来一回玩法、上回没做成隔久一点；rest 两招之间歇多久（几倍）；weak 露破绽几秒
 //    intro / mad / getup / hurt 各多少毫秒、第几毫秒响一声；v 走多快；back 最多走到多靠里（高个子站太靠里，头会碰到血条）；fid 有几个小动作、各几秒
 export function makeMist({ g, h, R, ev, cl, setF, pickOf, slow }, D) {
@@ -22,7 +22,7 @@ export function makeMist({ g, h, R, ev, cl, setF, pickOf, slow }, D) {
   // 没做成：接着打；下一回隔久一点，不会玩的孩子别老碰上
   const end = (f) => { calm(f); D.clean?.(f); f.jcd = D.late; f.lost = 1; if (f.madN) { rage(f); return; } setF(f, 'move', ''); f.cd = 0.5; };
   const shove = (f) => { if (abs(h.x - f.x) < 230 && h.act !== 'ult' && h.act !== 'cradle') { h.vx = sign(h.x - f.x || -1) * 300; h.act = 'hurt'; h.t = 0; h.inv = 0.8; h.st = ''; h.z = 0; h.vz = 0; } };
-  const step = (f, dt, ms, t0) => { const fast = (f.phase === 3 ? 1.22 : f.phase === 2 ? 1.1 : 1) * (g.lvl < 3 ? 0.92 : 1); f.jcd = max(0, (f.jcd ?? 8) - dt); f.tough = max(0, (f.tough || 0) - dt); f.mv = 0; const [la, lb] = g.lock || [0, g.D.w]; const dx = h.x - f.x; D.tick?.(f, dt);
+  const step = (f, dt, ms, t0) => { if (f.dead) f.burn = null; /* 倒下就不烧了，火别盖住躺着的它和掉落 */ const fast = (f.phase === 3 ? 1.22 : f.phase === 2 ? 1.1 : 1) * (g.lvl < 3 ? 0.92 : 1); f.jcd = max(0, (f.jcd ?? 8) - dt); f.tough = max(0, (f.tough || 0) - dt); f.mv = 0; const [la, lb] = g.lock || [0, g.D.w]; const dx = h.x - f.x; f.snG = h.act === 'sn' ? SNG : max(0, (f.snG || 0) - dt); D.tick?.(f, dt);
     if (f.st === D.key) { f.t += ms; return D.own(f, dt, ms, t0); } if (f.jp) { const z = f.z; calm(f); f.z = z; if (f.st !== 'weak') D.clean?.(f); } f.t += ms * (f.st === 'atk' ? fast : 1); const past = (t) => t0 < t && f.t >= t; if (f.z > 0 && f.st !== 'atk') f.z = max(0, f.z - 620 * dt); /* 跳到半空被打断：落回地上 */
     if (f.st === 'intro') { for (const [t, k] of D.intro.beats) if (past(t)) say(k, f); if (f.t > D.intro.ms) { setF(f, 'move', ''); f.cd = 0.8; g.st = 'fight'; ev('bossGo'); } return; } if (f.st === 'dying') return;
     if (f.st === 'trans') { if (f.act === 'mad') { if (past(D.mad.at)) { say('mad', f); ev('phase', { n: f.phase, x: f.x, y: f.y }); shove(f); } if (f.t > D.mad.ms) { setF(f, 'move', ''); f.cd = 0.3; } } else { if (past(D.getup.at)) say('whole', f); if (f.t > D.getup.ms) { f.flop = 0; if (f.madN) { rage(f); return; } f.jcd = D.cd; setF(f, 'move', ''); f.cd = 0.5; } } return; }
