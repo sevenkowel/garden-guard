@@ -118,6 +118,8 @@ export const envName = (() => {
 const PLAT = (() => { try { return ((wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()).platform || '').toLowerCase(); } catch (e) { return ''; } })();
 export const canCamera = !!PLAT && !/devtools|windows|mac/.test(PLAT); // 微信版本太低、手机不支持的，打开时 engine.js 会说清楚
 // 手动计数（12-24 用户要求去掉）：手机上没有了，只在开发者工具里留着，不然没法试玩
+// 旧手机：内存 2GB 上下的安卓、屏幕窄边不到 380 又只有两倍点的老 iPhone。特别大的图（雾海传说的大王）给它们小一号的
+export const lowMem = (() => { try { const d = wx.getDeviceInfo ? wx.getDeviceInfo() : {}; const q = winNow(); return (d.memorySize || 9999) <= 3100 || (Math.min(q.screenWidth || 999, q.screenHeight || 999) < 380 && (q.pixelRatio || 1) <= 2); } catch (e) { return false; } })(); // memorySize 单位是 MB，只有安卓给
 export const canManual = /devtools/.test(PLAT);
 // <camera> 单独放在 pages/web/web.wxml 末尾（一页只能有一个，跟着树重画会重装）：谁在用（learn/motion/cam.js）、放哪儿，都从这里过
 export const camHub = {
