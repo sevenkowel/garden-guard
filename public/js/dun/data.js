@@ -40,6 +40,7 @@ export const BOSS = {
 const D = (id, n, boss, lv) => ({ id, reg: id[0], n, boss, lv }); export const DUN = [
   D('f1', '林间小道', 'f_mush', 1), D('f2', '蘑菇洼地', 'f_jar', 4), D('f3', '树心祭坛', 'f_tree', 7), D('s1', '断翅云梯', 's_wing', 11), D('s2', '停摆钟楼', 's_clock', 14), D('s3', '雷云王座', 's_king', 17), D('w1', '鲸尾码头', 'w_crab', 21), D('w2', '鲸腹洞窟', 'w_fish', 24), D('w3', '潮汐神殿', 'w_sea', 27),
   D('i1', '冰坡小路', 'i_yeti', 31), D('i2', '火山口', 'i_lava', 34), D('i3', '冰火祭坛', 'i_twin', 37), D('z1', '黑铁城门', 'z_gate', 40), D('z2', '丧钟塔', 'z_bell', 43), D('z3', '王的大厅', 'z_king', 46)]; export const dunOf = (id) => DUN.find((d) => d.id === id);
+export const FOE_IDS = REGS.flatMap((r) => [...Object.keys(FOES[r]).map((k) => `${r}_${k}`), ...DUN.filter((d) => d.reg === r).map((d) => d.boss)]); // 藏宝馆列出来的怪：每个地方四种小怪、三个大王。加了新怪，test-dun.mjs 会查 TA 真的遇得到、打倒了记得上
 export const dunLv = (id, diff = 0) => min(LV_MAX + 6, dunOf(id).lv + DIFF[diff].up); export const isOpen = (id, diff, clear) => { const i = DUN.findIndex((d) => d.id === id); if (diff > 0) return (clear[id] ?? -1) >= diff - 1; return i === 0 || clear[DUN[i - 1].id] != null; }; // clear：{ f1: 打过的最高难度 }
 export const runExp = (L, diff, win, rooms, top = LV_MAX) => round(need(min(L, top)) * (win ? 0.62 : 0.09 * rooms) * DIFF[diff].exp ** 0.4); // 打赢一趟大约升大半级
 // 小怪和大王这一级多硬、多疼（core.js 的 FOE 是 1 级的数）
