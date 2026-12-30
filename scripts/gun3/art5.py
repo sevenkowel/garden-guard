@@ -29,7 +29,7 @@ def heavy():  # 三档重弹，一档两格：弹头对在同一个地方，三�
     G = grid(crisp(rgba('heavy'), 40, 215), 2, 3); B = [bb(c) for c in G]; w = max(b[2] - b[0] for b in B) + 16; h = max(b[3] - b[1] for b in B) + 12; W = 300; k = W / w; L = []
     for c, b in zip(G, B): print('heavy', b); L.append(np.asarray(win(c, b[2] + 8 - w / 2, (b[1] + b[3]) / 2, w, h).resize((W, round(h * k)), L3)))
     put('fx_heavy', np.concatenate([np.concatenate(L[i:i + 2], 1) for i in (0, 2, 4)], 0), 90)
-def brk(): G = grid(rgba('break'), 2, 2); n = min(G[0].shape[:2]); put('fx_break', np.concatenate([np.asarray(win(c, c.shape[1] / 2, c.shape[0] / 2, n, n).resize((240, 240), L3)) for c in G], 1), 88)
+def brk(): G = grid(crisp(rgba('break'), 165, 240), 2, 2); n = min(G[0].shape[:2]); put('fx_break', np.concatenate([np.asarray(win(c, c.shape[1] / 2, c.shape[0] / 2, n, n).resize((240, 240), L3)) for c in G], 1), 88)
 def shell():  # 三种机枪弹头，一行一个：弹尖对在右边
     G = grid(crisp(rgba('shell'), 20, 215), 1, 3); B = [bb(c) for c in G]; w = max(b[2] - b[0] for b in B) + 12; h = max(b[3] - b[1] for b in B) + 12; W = 200
     for b in B: print('shell', b)

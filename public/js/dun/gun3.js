@@ -8,7 +8,7 @@ export const LZ = { in: 210, full: 1.2, tap: 0.42, on: 1.15, one: 3.6, lo: 1.1, 
 export const GAT = { in: 300, T: 2.1, gap: 0.11, v: 640, least: 0.4, reach: 560, far: 760, dmg: 0.483, r: 34 }; // 架枪几毫秒、最多扫几秒、几秒一颗、子弹一秒飞多远（一帧十来个像素，眼睛跟得上）、点一下至少扫多久、多远、一颗多疼、上下差多少还算碰到
 export const THR = { in: 260, T: 3.5, least: 0.45, vx: 74, vy: 44, reach: 565, v: 1180, wide: 24, open: 10, fire: 0.58, frost: 0.45, chill: 0.35, cold: 0.9, quick: 0.5, ice: 2.2, bossCold: 1.6, bossIce: 1.2, bossFree: 7 }; // 喷射：最多几秒、走多快、喷多远、火头一秒冲多远（画面也照这个，火到哪儿就打到哪儿）、刚喷和喷开以后上下多宽；喷冰：几秒冻住小怪、冻几秒；大王几秒冻住、冻几秒、多久内不再被冻（1.2 和 7 是主人定的）
 export const SKY = { rx: 330, wait: 5, land: 0.62, on: 3.7, out: 0.75, r: 130, hit: 6, tick: 0.7 }; // 光柱：能选多远、最多选几秒、松手几秒落下、持续几秒、几秒散完、多大、砸下来多疼、之后每 0.3 秒多疼
-export const CHASE = { vx: 46, vy: 26, soft: 2.4, near: 460 }; // 光柱追怪：左右、上下一秒最多走多远（比最慢的怪走路还慢）、起步和转弯多柔、「附近」是多远
+export const CHASE = { vx: 38, vy: 22, soft: 2.4, near: 460 }; // 光柱追怪：左右、上下一秒最多走多远（比最慢的怪走路还慢）、起步和转弯多柔、「附近」是多远
 export const CRK = { up: [0, 5, 10, 20], t: [0, 2.5, 2.5, 5], long: 7, r: 120 }; // 破防：三连重射第 1、2、3 枪打中以后，这只怪挨打多疼百分之几、撑几秒；5 级起第 4 枪撑几秒；10 级「炸裂」多大一圈一起破防
 export const frontOf = (e) => min(THR.reach, 62 + max(0, e) * THR.v); // 喷了 e 秒，火头到多远
 export const STAND = { take: 0.5 }; // 端着的时候挨打只掉一半的血

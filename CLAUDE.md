@@ -421,7 +421,11 @@
     试玩跳级 `cheat(级, 0 没觉醒 | 1 只差影子 | 2 觉醒了)`：穿的、会的和真打上来的孩子差不多（12-30，每个职业每几级一套，在 `jump.js`，自动生成别手改；带最近学会的七招、每趟两瓶药水，不弹新招提醒）。改了掉落、强化、升级快慢要重出：`gen-dun-jump.mjs`（三步，写在文件开头，一共约 15 分钟）。
     难度 `AW=0 sim-dun.mjs z3 2 20`、影子 `sim-dun.mjs trial`（`LOST=2` 输过两次、`SLOW=2` 刚学会）；真 Chrome 走一遍 `CLS=gun node scripts/mini-test/dun-awaken.mjs`（约 1 分钟）
   · **枪手的尼尔狙击 `sn`（35 级）、量子爆弹 `nk`（45 级）**（12-29，用户看过样片点头）：规则 `gun2.js`、姿势和画面 `gun2-view.js`，图由 `python3 -W ignore scripts/gun-new-art.py` 切，带了这两招才下。瞄准时打不到人；爆弹**先斜着扎进地里、停一下再炸**（用户说过「在空中就爆炸」不对），停多久是 `NK.wait`（0.6 秒），点一下砸最近的怪，按住能选地方。看画面 `node scripts/gun-new-rec.mjs s1|s10|nk|nk2 look`（先开 8788）。新招的键别叫 `s10`、`s11`：好几处只看前两个字
-  · **枪手的激光炮 `s6`、格林机枪 `s8`、喷火枪 `fg`（25 级）、喷冰枪 `ig`（30 级）、大招「天空光炮」`sky`**（12-29，用户看过样片点头）：规则 `gun3.js`、姿势和画面 `gun3-view.js`，图由 `python3 scripts/gun3/art.py` 切，带了哪招才下哪招的图，大招的图觉醒后才下。用户定的：激光炮蓄满了等松手才发；蓄力、扫射站着不动，喷火喷冰能慢慢走；光柱固定不动，那时人能走能开枪；大王冻 1.2 秒、之后 7 秒冻不住（`THR`）；机枪子弹要连成一条线（一颗伤害画成三颗，别拿画面的颗数算伤害）。端着重家伙时打不断、只掉一半血（`STAND`），去掉会比以前难很多。觉醒试炼的影子还用旧动作 `s6o`、`s8o`。看画面 `node scripts/gun3/rec.mjs lz|sky|fg|ig|bossig|gat look`（先 `python3 -m http.server 8798 -d public`）
+  · **枪手的激光炮 `s6`、格林机枪 `s8`、喷火枪 `fg`（25 级）、喷冰枪 `ig`（30 级）、大招「天空光炮」`sky`**（12-29，用户看过样片点头）：规则 `gun3.js`、姿势和画面 `gun3-view.js`，图由 `python3 scripts/gun3/art.py` 切，带了哪招才下哪招的图，大招的图觉醒后才下。用户定的：激光炮蓄满了等松手才发、站着不动；机枪、喷火、喷冰能慢慢走；光柱亮着时人能走能开枪；大王冻 1.2 秒、之后 7 秒冻不住（`THR`）；端着重家伙时打不断、只掉一半血（`STAND`），去掉会比以前难很多。觉醒试炼的影子还用旧动作 `s6o`、`s8o`。看画面 `node scripts/gun3/rec.mjs lz|sky|fg|ig|bossig|gat look`（先 `python3 -m http.server 8798 -d public`）
+  · **枪手五处又改过一次**（12-31 主人定的）：图 `python3 -W ignore scripts/gun3/art5.py`，规矩自测 `test-dun-gun5.mjs`（在 `check.sh` 里）。
+    喷火喷冰细长，火头走到哪儿规则就打到哪儿（`frontOf`，画面和规则用同一个，别分开写）；机枪一秒 9 颗、一颗一颗真的在飞（`shells`），画的就是规则里那颗的位置，别再加密成一条线；
+    光柱落下后自己追（`CHASE`，要比最慢的怪还慢，追谁看 `prey`）；三连重射打出「破防」（`CRK`，怪身上是 `crk` / `crkT` / `crkUp`，`hitFoe` 里乘一下），小骷髅由 `gun3-view.js` 的 `skull` 画。
+    录像 `node scripts/gun3/rec5.mjs fg|ig|gat|sky|hv|bosshv [old]`（先在 8811 开 `public`，`old` 是 8812 的旧代码；带声音，`RANGE=1` 画出打得到的地方）。
   · **后半段的怪更结实**（12-30 主人定）：勇士 26 级起九处、王者 37 级起六处，血 1.25 倍、伤害 1.15 倍，名单只在 `data.js` 的 `LATE`；前半段和王者「王的大厅」不许动，`test-dun.mjs` 会查
   · **抓人的招先看怪死没死**（12-30）：抱摔抓着的怪被烧死时，再去摆它的姿势就会变成打不到、不消失的怪，房间打不完。新写抓人、定住的招，每一步先看 `f.dead`；`test-dun.mjs` 会让怪死在每一招的半路上。
   · 改数字以后看难度：`sim-dun.mjs [f1,s2…] [难度] [几局]`（`CLS=gun|fist` 换职业，`SLOW=1` 手慢的孩子）、`sim-dun-life.mjs`（从 1 级真的打到通关）。普通难度手慢的也要过得去；远程两个挨打少疼一点（`cls.js` 的 `take`）才和剑客一样难
