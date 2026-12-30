@@ -1,0 +1,134 @@
+// 雾海传说：套装展示（12-31，主人看过样片定的「流光」）。背包格子外面绕着转的光、人物脚下的光环、背后的虚影，都从这里画
+//   用法：view.js 建一个 makeAura，交给镇上和各页（K.aura）。画人之前叫 bag / town / fight / res，画完人叫一声 over(哪儿)（转到身前的小东西）
+//   别人的地方不管：武器外面一圈光是强化的（rig.js 的 GLOW），头顶的牌子是称号的（wear.js）；这里只管脚下和背后，都画在人和牌子后面
+//   打怪时自己淡，大王出招、地上有圈、放大招时更淡；停下来再亮。只下身上这一套的图，换下来的过一会儿放掉。旧手机（lowMem）和跑不动时用简单的：光环照转，不飘小东西，虚影不弯
+//   图是黑底换透明的发光画（scripts/ship-dunaura.py 出）：光环是正上方看的圆，现转、现压扁；虚影每一帧现弯，不是几张图换来换去
+import { SUITS, LOOK, auraImgs } from './aura-rule.js'; import { auraOn } from '../sound.js'; import { lowMem } from '../platform.js';
+const { sin, cos, PI, min, max, abs, hypot, round, ceil, floor, exp } = Math; const cl = (u, a = 0, b = 1) => max(a, min(b, u)); const mix = (a, b, u) => a + (b - a) * u; const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); }; const eo = (u) => 1 - (1 - cl(u)) ** 3; const back = (u) => { u = cl(u) - 1; return 1 + 2.2 * u * u * u + 1.2 * u * u; };
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const lite = (h, u) => rgb(h).map((v) => round(mix(v, 255, u))).join(','); const base = (h) => rgb(h).join(',');
+const cvs = (w, h) => { const c = document.createElement('canvas'); c.width = max(1, ceil(w)); c.height = max(1, ceil(h)); return [c, c.getContext('2d')]; };
+// ---------- 背包格子外面转的光：一道光绕着走，集齐了是两道 ----------
+const PAD = 11; const OUT = 2.6; const R0 = 7; // 光走在格子外面 2.6，不碰品质的线、+N、图标
+const makeSlots = (c) => {
+  let T = 0; const buf = new Map(); const st = {}; const paths = new Map();
+  const path = (z) => { let p = paths.get(z); if (p) return p; const a = z + OUT * 2; const seg = a - 2 * R0; const arc = (PI * R0) / 2; const L = (seg + arc) * 4; const side = (k, d) => { const q = [[R0 + d, 0], [a, R0 + d], [a - R0 - d, a], [0, a - R0 - d]][k]; return [q[0] - OUT, q[1] - OUT]; }; const ctr = (k) => { const o = [[a - R0, R0], [a - R0, a - R0], [R0, a - R0], [R0, R0]][k]; return [o[0] - OUT, o[1] - OUT]; }; const turn = (k, d) => { const A = -PI / 2 + (k * PI) / 2 + d / R0; const o = ctr(k); return [o[0] + cos(A) * R0, o[1] + sin(A) * R0]; };
+    // 四条直边、四个圆角，各画一笔，接缝看不出来
+    p = { L, parts(from, to, f) { let d0 = floor(from / L) * L; for (let i = 0; i < 24 && d0 < to; i++) { const k = floor((i % 8) / 2); const bow = i % 2; const len = bow ? arc : seg; const u0 = max(from, d0) - d0; const u1 = min(to, d0 + len) - d0; if (u1 - u0 > 0.01) f(d0 + u0, d0 + u1, bow ? turn(k, u0) : side(k, u0), bow ? turn(k, u1) : side(k, u1), (g) => { g.beginPath(); if (bow) g.arc(...ctr(k), R0, -PI / 2 + (k * PI) / 2 + u0 / R0, -PI / 2 + (k * PI) / 2 + u1 / R0); else { g.moveTo(...side(k, u0)); g.lineTo(...side(k, u1)); } }); d0 += len; } },
+      at(s) { let d = (((s % 1) + 1) % 1) * L; for (let k = 0; k < 4; k++) { if (d < seg) return side(k, d); d -= seg; if (d < arc) return turn(k, d); d -= arc; } return side(0, 0); } }; paths.set(z, p); return p; };
+  const comet = (g, P, s, len, c1, a, c2) => { const h = ((((s % 1) + 1) % 1) + 1) * P.L; const n = len * P.L; g.lineCap = 'butt'; for (const [lw, al, li] of [[8, 0.12, 0], [5.4, 0.2, 0.05], [3.2, 0.5, 0.2], [1.7, 1, 0.65]]) P.parts(h - n, h, (d0, d1, p, q, go) => { const gd = g.createLinearGradient(p[0], p[1], q[0], q[1]); for (let i = 0; i <= 4; i++) { const u = cl((d0 + ((d1 - d0) * i) / 4 - h + n) / n); gd.addColorStop(i / 4, `rgba(${lite(c2 && u < 0.45 ? c2 : c1, li * (0.35 + 0.65 * u))},${al * u ** 1.6 * a})`); } g.strokeStyle = gd; g.lineWidth = lw; go(g); g.stroke(); }); const [x, y] = P.at(s); const gd = g.createRadialGradient(x, y, 0, x, y, 6.5); gd.addColorStop(0, `rgba(255,255,255,${0.95 * a})`); gd.addColorStop(0.3, `rgba(${lite(c1, 0.6)},${0.75 * a})`); gd.addColorStop(1, `rgba(${base(c1)},0)`); g.fillStyle = gd; g.fillRect(x - 7, y - 7, 14, 14); };
+  const box = (g, x, y, w, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + w, r); g.arcTo(x + w, y + w, x, y + w, r); g.arcTo(x, y + w, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }; const line = (g, z, col, a, lw) => { box(g, -OUT, -OUT, z + OUT * 2, R0); g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = lw; g.stroke(); };
+  return {
+    // list：[{ x, y, z, s 哪一套 }]，cnt：{ 哪一套: 穿了几件 }。一套每帧只画一次，再贴到它的每一格
+    draw(list, cnt, dt, px) {
+      T += dt; const by = {}; for (const q of list) if (SUITS[q.s] && cnt[q.s] >= 2) (by[q.s] ||= []).push(q); let k = 0;
+      for (const s in by) {
+        const S = SUITS[s]; const n = min(cnt[s], S.of); const full = n >= S.of; const m = st[s] || (st[s] = { n, f: 9, on: 0 }); if (m.n !== n) { if (n > m.n) m.f = full ? 0 : 0.35; m.n = n; } m.f += dt; m.on = min(1, m.on + dt * 3); const v = (full ? 1 : 0.8 + 0.14 * ((n - 2) / max(1, S.of - 2))) * m.on; /* 件数越多越亮 */ const z = by[s][0].z; const P = path(z); const ph = k++ * 0.31;
+        const N = ceil((z + PAD * 2) * px); let b = buf.get(s); if (!b || b[0].width !== N) buf.set(s, b = cvs(N, N)); const g = b[1]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N); g.setTransform(px, 0, 0, px, PAD * px, PAD * px);
+        line(g, z, base(S.c), 0.55 * v, 1.5); if (S.c2) { g.save(); g.beginPath(); g.rect(-PAD, -PAD, PAD + z / 2, z + PAD * 2); g.clip(); line(g, z, base(S.c2), 0.75 * v, 1.6); g.restore(); } const u = T / 2.5 + ph; const len = full ? 0.36 : 0.26 + 0.05 * n; comet(g, P, u, len, S.c, v, full ? null : S.c2); if (full) comet(g, P, u + 0.5, len, S.c2 || S.c, v);
+        if (m.f < 0.75) { const f = m.f / 0.75; line(g, z, lite(S.c, 0.75), (1 - f) ** 1.5, 1.5 + 1.8 * (1 - f)); line(g, z, lite(S.c, 0.35), 0.4 * (1 - f) ** 1.5, 6); }
+        const o = z + PAD * 2; for (const q of by[s]) { c.drawImage(b[0], q.x - PAD, q.y - PAD, o, o); if (full && m.f < 0.6) { /* 集齐那一下：每件往外推一圈光 */ const f = m.f / 0.6; const e = 9 * eo(f); box(c, q.x - e, q.y - e, z + e * 2, 8 + e * 0.6); c.strokeStyle = `rgba(${lite(S.c, 0.4)},${0.8 * (1 - f)})`; c.lineWidth = 2.2 * (1 - f) + 0.4; c.stroke(); } }
+      } for (const s in st) if (!by[s]) delete st[s];
+    }, drop() { for (const b of buf.values()) b[0].width = 1; buf.clear(); }, bytes() { let n = 0; for (const b of buf.values()) n += b[0].width ** 2 * 4; return n; },
+  };
+};
+// ---------- 人物身上 ----------
+const FLAT = 0.31; // 从斜上方看，圆压成多扁
+const makeBody = ({ c, img, ok }) => {
+  let T = 0; let id = null; let q = null; let aR = 0; let aP = 0; let open = 0; let ph = 0; let turn = 1; let away = 0; let wside = 1; let dive = 1; let tilt = 0; let o = null; let L = null; const pre = new Map(); const off = new Map();
+  const pic = (n) => { const i = img(n); return ok(i) ? i : null; }; const wipe = () => { for (const a of pre.values()) a.width = 1; pre.clear(); for (const a of off.values()) a[0].width = 1; off.clear(); };
+  // 图先缩到正好的大小存着，弯的时候一列一列原样搬，不糊、不出缝
+  const fit = (n, w, Z) => { const im = pic(n); if (!im) return null; const W = round(w * Z); const k = `${n}|${W}`; let a = pre.get(k); if (!a) { const H = round((W * im.height) / im.width); const [cv, g] = cvs(W, H); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W, H); pre.set(k, a = cv); if (pre.size > 4) { const f = pre.keys().next().value; pre.get(f).width = 1; pre.delete(f); } } return a; };
+  const buf = (k, w, h) => { let b = off.get(k); if (!b || b[0].width !== w || b[0].height !== h) off.set(k, b = cvs(w, h)); b[1].clearRect(0, 0, w, h); return b; };
+  // dy：一列一列上下挪；dx：再一行一行左右挪（尾巴）
+  const bend = (n, w, Z, pad, dy, dx = null) => { const s = fit(n, w, Z); if (!s) return null; const o1 = { cv: s, w: s.width / Z, h: s.height / Z, pad: 0, px: 0 }; if (o.lite) return o1; const P = ceil(pad * Z); const st = max(2, round(Z * 0.9)); const [cv, g] = buf(n, s.width, s.height + P * 2); for (let x = 0; x < s.width; x += st) { const ww = min(st, s.width - x); g.drawImage(s, x, 0, ww, s.height, x, P + dy((x + ww / 2) / s.width) * Z, ww, s.height); } o1.cv = cv; o1.pad = P / Z; if (!dx) return o1; const [c2, g2] = buf(`${n}x`, cv.width + P * 2, cv.height); for (let y = 0; y < cv.height; y += st) { const hh = min(st, cv.height - y); g2.drawImage(cv, 0, y, cv.width, hh, P + dx(cl((y + hh / 2 - P) / s.height)) * Z, y, cv.width, hh); } o1.cv = c2; o1.px = P / Z; return o1; };
+  const put = (b, ax, ay) => c.drawImage(b.cv, -b.w * ax - b.px, -b.h * ay - b.pad, b.w + b.px * 2, b.h + b.pad * 2);
+  const bit = (i, x, y, z, a, rot = 0, sx = 1) => { const im = pic(`sa_bit_${id}`); if (!im || a < 0.02) return; const n = im.height; c.save(); c.globalAlpha *= cl(a); c.translate(x, y); if (rot) c.rotate(rot); if (sx !== 1) c.scale(sx, 1); c.drawImage(im, i * n, 0, n, n, -z / 2, -z / 2, z, z); c.restore(); };
+  const spot = (x, y, r, col, a) => { const gd = c.createRadialGradient(x, y, 0, x, y, r); gd.addColorStop(0, `rgba(${lite(col, 0.5)},${0.8 * a})`); gd.addColorStop(0.35, `rgba(${base(col)},${0.34 * a})`); gd.addColorStop(1, `rgba(${base(col)},0)`); c.fillStyle = gd; c.fillRect(x - r, y - r, r * 2, r * 2); };
+  // 小东西：转到身后的先画，转到身前的后画；身前的只到膝盖那么高，不挡脸
+  //   每种一个动法：给第 i 个、走到第几成 v，回答 [绕到哪个角度, 多高, 第几格, 转多少, 压多窄, 多大, 多亮, 离中间多远]
+  const LIFE = { leaf: [3.6, 0.7], bubble: [3.6, 0.7], fly: [6.5, 1], fall: [4.6, 0.8], puff: [7, 1.1], star: [1.9, 0.35], mote: [3.4, 0.6], hop: [6.4, 0.9], sway: [6.2, 0.8], pole: [2.6, 0.5], snow: [5.2, 0.8], spark: [1.5, 0.35], shard: [7.4, 1], petal: [4.4, 0.7], bell: [8, 0] };
+  const MOVE = {
+    leaf: (i, v, s, a0, H) => [a0 + v * 2.6, v * H, i % 3, sin(T * 1.6 + s) * 0.8 + (a0 + v * 2.6) * 0.5, 0.5 + 0.5 * abs(cos(T * 1.9 + s)), 1, 1, 0.92 - 0.12 * v],
+    bubble: (i, v, s, a0, H) => [a0 + v * 2.6 + sin(T * 2.4 + s) * 0.05, v * H, i % 3, 0, 1, [1, 0.74, 0.5][i % 3] * (0.8 + 0.3 * v), 1, 0.92 - 0.12 * v],
+    fall: (i, v, s, a0, H) => { const D = i % 3 === 2; /* 树脂珠子贴着地亮一亮，叶子和翅果打着转落下来 */ return D ? [a0 + v * 0.9, 5 + 5 * sin(PI * v), 2, 0, 1, 0.8 + 0.12 * sin(T * 2 + s), 0.9, 0.9] : [a0 + v * 1.8 + 0.22 * sin(T * 1.7 + s), (1 - v) * H * 0.9, i % 3, i % 3 ? T * 3.4 + s : 0.9 * sin(T * 1.7 + s), 0.45 + 0.55 * abs(cos(T * 1.5 + s)), 1, 1, 0.8 + 0.12 * v]; },
+    puff: (i, v, s, a0, H, fr) => [a0 + v * 2.2, 5 + (fr ? 3 : 16) * (0.5 + 0.5 * sin(T * 0.7 + s)), i % 3, 0.05 * sin(T + s), 1, 0.85 + 0.2 * sin(PI * v), 0.75, 0.98],
+    star: (i, v, s, a0, H) => [a0 + v * 1.1, (1 - v) ** 1.25 * H * 1.05, i % 3, v * 2.2, 1, 1.1 - 0.35 * v, 1, 0.62 + 0.34 * v],
+    mote: (i, v, s, a0, H) => [a0, v * H * 0.85, i % 3, i % 3 ? 0 : T * 0.9, 1, 0.75 + 0.35 * abs(sin(T * 2.2 + s)), 0.9, 0.9],
+    hop: (i, v, s, a0) => { const b = abs(sin(T * 2.5 + s)); return [a0 + v * 2.4, 4 + 21 * b, i % 3, 0, 1 + 0.16 * (1 - b) ** 4, [1.15, 0.85, 0.62][i % 3], 1, 0.9]; },
+    sway: (i, v, s, a0) => [a0 + v * 1.9, 7 + 7 * sin(T * 1.3 + s), i % 3, 0.5 * sin(T * 1.8 + s), 1, 1, 1, 0.94],
+    pole: (i, v, s, a0, H) => { const hot = i % 2; /* 右边火往上蹿，左边冰往下落 */ const e = hot ? 0.75 * sin(s * 3.1) : PI + 0.75 * sin(s * 2.3); return hot ? [e + 0.15 * sin(T * 3 + s), v * H, 1 + (i % 4 === 3 ? 1 : 0), 0.2 * sin(T * 6 + s), 1, (1.05 - 0.55 * v) * (0.9 + 0.1 * sin(T * 11 + s)), 1, 0.9 - 0.18 * v] : [e, (1 - v) * H * 0.9, 0, 0.35 * sin(T * 1.1 + s), 1, 0.8 + (i % 3) * 0.12, 1, 0.78 + 0.14 * v]; },
+    snow: (i, v, s, a0, H) => [a0 + v * 0.7 + 0.16 * sin(T * 1.1 + s), (1 - v) * H * 1.1, i % 3, T * (i % 2 ? 0.7 : -0.6) + s, 1, [1.05, 0.8, 0.62][i % 3], 1, 0.62 + 0.3 * ((i * 0.37) % 1)],
+    spark: (i, v, s, a0, H) => { const r = i % 3 === 1; /* 石头渣蹦起来又掉回去，火星一直往上窜 */ return r ? [a0 + v * 0.5, 74 * v * (1 - v), 1, T * 4 + s, 1, 0.75, 1, 0.84 + 0.12 * v] : [a0 + 0.3 * sin(T * 2.6 + s) * v, v ** 0.8 * H, i % 3, 0.25 * sin(T * 5 + s), 1, (1 - 0.6 * v) * (0.85 + 0.15 * sin(T * 13 + s * 5)), 1, 0.86 - 0.2 * v]; },
+    shard: (i, v, s, a0, H, fr) => [a0 + v * 2, (fr ? 8 : 26) + 6 * sin(T * 1.2 + s), i % 3, s + 0.35 * sin(T * 0.8 + s), 1, 1, 0.95, 0.96],
+    petal: (i, v, s, a0, H) => [a0 + v * 3.1, (1 - v) * H * 0.95, i % 3, T * 1.3 + s, 0.35 + 0.65 * abs(cos(T * 2.1 + s)), 1, 1, 0.7 + 0.24 * v],
+    bell: (i, v, s, a0) => { const w = sin(T * 3.2 + s); return [(i / 4) * 2 * PI + T * 0.34, 12 + 3 * sin(T * 1.1 + s), 1 + round(w * 1.15), w * 0.16, 1, 1, 1, 0.95]; },
+  };
+  const bits = (front, k) => {
+    if (!L || o.lite || aR < 0.03) return; const N = L.n; const f = MOVE[L.bit]; const [D0, D1] = LIFE[L.bit]; const R1 = (L.ring / 2) * (o.rk || k);
+    for (let i = 0; i < N; i++) {
+      const s = i * 2.399; const D = D0 + (i % 3) * D1; const w = T / D + i / N; const v = w % 1; const a1 = s + floor(w) * 1.7;
+      if (!f) { /* 萤火虫：自己一亮一亮，翅膀一直扇 */ const a0 = a1 + v * 4.2; const d = sin(a0); if (d > 0 !== front) continue; const X = o.x + cos(a0) * R1 * (0.86 + 0.16 * sin(T * 0.9 + s)); const Y = o.y + d * R1 * 0.92 * FLAT - (13 + 16 * (0.5 + 0.5 * sin(T * 1.1 + s * 3)) + (front ? 0 : 26 * (0.5 + 0.5 * sin(T * 0.6 + s)))) * k; const al = aR * sin(PI * v) ** 0.6; const g = 0.7 + 0.3 * sin(T * 2.6 + s * 2); spot(X, Y, (13 + 4 * g) * k, '#ffd83c', al * g); const dir = -sin(a0) > 0 ? 1 : -1; bit([0, 1, 2, 1][floor(T * 22 + i) % 4], X - dir * 1.5 * k, Y - 3 * k, L.z * k, al, 0, -dir); continue; }
+      let r = f(i, v, s, a1, 74, false); if (sin(r[0]) > 0) r = f(i, v, s, a1, 40, true); const d = sin(r[0]); if (d > 0 !== front) continue; const X = o.x + cos(r[0]) * R1 * r[7]; const Y = o.y + d * R1 * r[7] * FLAT - r[1] * k; const al = aR * (L.bit === 'bell' ? 1 : sin(PI * v) ** 0.6) * (front ? 0.95 : 0.8) * r[6];
+      if (L.bit === 'star') { /* 流星拖一条尾巴 */ const l = f(i, max(0, v - 0.13), s, a1, front ? 40 : 74, front); const x0 = o.x + cos(l[0]) * R1 * l[7]; const y0 = o.y + sin(l[0]) * R1 * l[7] * FLAT - l[1] * k; const gd = c.createLinearGradient(x0, y0, X, Y); gd.addColorStop(0, `rgba(${base(SUITS[id].c)},0)`); gd.addColorStop(1, `rgba(${lite(SUITS[id].c, 0.4)},${0.75 * al})`); c.strokeStyle = gd; c.lineCap = 'round'; c.lineWidth = 2.6 * k; c.beginPath(); c.moveTo(x0, y0); c.lineTo(X, Y); c.stroke(); }
+      bit(r[2], X, Y, L.z * r[5] * k, al, r[3], r[4]);
+    }
+  };
+  // 往外推的一圈光：平常一圈；heart 像心跳连着两下；echo、wave 一圈追一圈
+  const RIPS = { heart: [[0, 1], [0.3, 0.7]], echo: [[0, 1], [0.34, 0.8], [0.68, 0.6]], wave: [[0, 1], [0.5, 0.7]] };
+  const ring = (k) => {
+    const im = pic(`sa_ring_${id}`); if (!im || aR < 0.02) return; const up = cl(o.z / 160); const R = (L.ring / 2) * (o.rk || k) * (0.6 + 0.4 * back(open)) * (1 - 0.18 * up); const a = aR * (1 - 0.35 * up); c.save(); c.translate(o.x, o.y + 1); c.scale(1, FLAT);
+    if (o.dark) { const g = c.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 1.12); const v = 0.5 * a * o.dark; g.addColorStop(0, `rgba(${L.under},${v * 0.35})`); g.addColorStop(0.72, `rgba(${L.under},${v})`); g.addColorStop(1, `rgba(${L.under},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 1.12, 0, 7); c.fill(); }
+    c.save(); c.rotate(L.tick ? ((floor(T) + io((T % 1) * 2.6)) * 2 * PI) / L.tick : T * L.spin); const lub = L.beat === 'heart' ? 0.1 * (exp(-((T % 3.2) * 5)) + 0.7 * exp(-(max(0, (T % 3.2) - 0.3) * 5)) * (T % 3.2 > 0.3 ? 1 : 0)) : 0; c.globalAlpha *= a * (0.9 + 0.1 * sin(T * 2.2)); const r = R * (1 + lub * 0.35); c.drawImage(im, -r, -r, r * 2, r * 2); const gl = (L.glow || 0) + lub * 4; if (gl > 0.02) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= gl; c.drawImage(im, -r, -r, r * 2, r * 2); } c.restore();
+    if (!o.lite) for (const [d, al] of RIPS[L.beat] || [[0, 1]]) { const u = ((T % 3.2) - d) / 1.1; if (u <= 0 || u >= 1) continue; c.strokeStyle = `rgba(${lite(L.ph === 'wolf' && floor(T / 3.2) % 2 ? SUITS[id].c2 : SUITS[id].c, 0.35)},${0.55 * al * a * (1 - u) * cl(u * 6)})`; c.lineWidth = 5 * (1 - u) * k + 0.6; c.beginPath(); c.arc(0, 0, R * (0.35 + 0.72 * eo(u)), 0, 7); c.stroke(); } c.restore();
+  };
+  const PH = {
+    // 翅膀：只画一边，另一边翻过来；从背上往外打开，梢慢半拍，跑起来往后收
+    wing(k, Z) { const soft = id === 's_a'; const f = sin(ph); const b = bend(`sa_ph_${id}`, soft ? 94 : 92, Z, 16, (x) => { const u = 1 - x; return -(soft ? 7.5 : 9.5) * sin(ph - u * (soft ? 2.1 : 1.5)) * u ** 1.5 + (soft ? 1.8 : 1.3) * sin(ph * (soft ? 1.2 : 1.7) - u * (soft ? 5 : 7)) * u; }); if (!b) return; const e = back(open); const F = q.face; const one = (side, sx, al) => { c.save(); c.globalAlpha *= al; c.translate(q.x + side * -3 * k, q.y); c.rotate(side * ((1 - e) * 1.15 + 0.05 * f) + tilt * (side * F > 0 ? 0.55 : 1)); c.scale(side * sx * (0.35 + 0.65 * e) * k, (0.55 + 0.45 * e) * k); put(b, 1, 0.62); c.restore(); }; /* 身子侧着站：身前那边的翅膀远一点，窄一些、淡一些 */ one(-F, mix(1, 0.8, abs(turn)) - 0.05 * cos(ph), aP * 0.85); one(F, 1 - 0.05 * cos(ph), aP); },
+    // 鲸：从脚边跃起来，尾巴一直在摆；转身时先潜下去，再从另一边出来，不会薄成一张纸
+    whale(k, Z) { const b = bend(`sa_ph_${id}`, 166, Z, 16, (x) => 6.5 * sin(ph - 1.2 - (1 - x) * 2.2) * cl((0.62 - x) / 0.62) ** 1.3 + 1.5 * sin(ph + 0.6) * x, (y) => 10 * sin(ph - y * 2.6) * cl((y - 0.3) / 0.7) ** 1.5); if (!b) return; const e = io(open) * io(dive); const s = (0.72 + 0.28 * e) * k; c.save(); c.globalAlpha *= aP * cl(e * 1.25); c.translate(q.x - wside * 3 * k, q.y + (54 + 52 * (1 - e)) * k + sin(T * 1.05) * 3.5 * k); c.rotate(wside * (0.035 * sin(T * 1.05 + 1.2) + 0.5 * (1 - e)) + tilt * 0.5); c.scale(wside * s, s); put(b, 0.53, 0.93); c.restore(); },
+    // 一冰一火两只狼：左边冰狼慢慢呼吸，右边火狼的鬃毛一直在烧；尾巴拖在后面
+    wolf(k, Z) { const e = back(open); for (const m of [-1, 1]) { const hot = m > 0; const p = hot ? ph * 1.5 : ph * 0.8; const b = bend(hot ? `sa_ph2_${id}` : `sa_ph_${id}`, 92, Z, 14, (x) => { const u = hot ? 1 - x : x; /* 鼻子这头不动，鬃毛那头飘 */ return (hot ? 3 : 2) * sin(p - u * 4.2) * (1 - u) ** 0 * u ** 1.2; }, (y) => (hot ? 7 : 5) * sin(p * 0.9 - y * 3.4) * cl((y - 0.4) / 0.6) ** 1.4 * -m); if (!b) continue; c.save(); c.globalAlpha *= aP * cl(open * 1.6); c.translate(q.x + m * (2 + 4 * (1 - e)) * k, q.y + (46 + 24 * (1 - e) + 1.6 * sin(p)) * k); c.rotate(m * (0.03 * sin(p * 0.8) - 0.5 * (1 - e)) + tilt * 0.6); const s = (0.6 + 0.4 * e) * k; c.scale(s, s * (1 + 0.012 * sin(p))); put(b, hot ? 0.06 : 0.94, 1); c.restore(); } },
+    // 裂开的王冠和两把交叉的剑：剑从地上升起来交叉，王冠合上又裂开
+    king(k, Z) { const e = back(open); const sw = o.lite ? 0 : 1; const b = fit(`sa_ph2_${id}`, 34, Z); if (b) for (const m of [-1, 1]) { const w = b.width / Z; const h = b.height / Z; c.save(); c.globalAlpha *= aP * 0.92 * cl(open * 1.6); c.translate(q.x, q.y + (2 + 40 * (1 - e) + sw * 1.5 * sin(ph * 0.7 + m)) * k); c.rotate(m * (0.62 * e + sw * 0.02 * sin(ph * 0.7 + m)) + tilt * 0.5); c.scale(m * k, k); c.drawImage(b, -w / 2, -h * 0.5, w, h); c.restore(); } const g = fit(`sa_ph_${id}`, 104, Z); if (!g) return; const W = g.width / Z; const H = g.height / Z; const gap = (1 - e) * 16 + sw * (2.2 + 2.2 * sin(ph * 0.55)); for (const m of [-1, 1]) { c.save(); c.globalAlpha *= aP * cl(open * 1.6); c.translate(q.x + m * gap * k, q.y + (sw * 2 * sin(ph * 0.55 + 0.8) + 8) * k); c.rotate(m * (0.012 * gap) + tilt * 0.4); c.scale(k, k); const x = m < 0 ? 0 : g.width / 2; c.drawImage(g, x, 0, g.width / 2, g.height, m < 0 ? -W / 2 : 0, -H * 0.62, W / 2, H); c.restore(); } },
+  };
+  const under = () => { if (!id || !L || !o) return; const k = o.k; c.save(); ring(k); bits(false, k); if (L.ph && aP > 0.015 && q) PH[L.ph](k, min(o.px * k, 4)); c.restore(); };
+  return {
+    // v：x y 脚在哪儿，z 跳多高，k 人放大几倍，rk 光环放大几倍，face，vx 横着多快，bx by 身子正中比脚偏多少，id 哪一套（null 就没有），full 有没有虚影，r p 光环、虚影要多亮，dark 底下垫多深，lite 简单版
+    draw(dt, v) {
+      T += dt; o = v; if (v.id !== id) { if (aR < 0.04 || !id) { if (v.id !== id) wipe(); id = v.id; open = 0; q = null; } else v = { ...v, r: 0, p: 0 }; } L = LOOK[id]; if (!L) return; const e = (n, t, up, dn) => n + (t - n) * (1 - exp(-dt * (t > n ? up : dn))); aR = e(aR, v.r, 5, 11); aP = e(aP, v.full ? v.p : 0, 3.5, 11); const got = pic(`sa_ring_${id}`) && (!L.ph || !v.full || pic(`sa_ph_${id}`)); /* 图到了才打开，不会先空转完 */ if (got) open = min(1, open + dt * (v.full && L.ph ? 1.5 : 2)); if (aP < 0.03 && v.full && L.ph && !v.p) open = min(open, 0.35); /* 收起来过的，再出来时重新展开 */
+      const X = v.x + v.bx; const Y = v.y - v.z + v.by; if (!q || hypot(X - q.x, Y - q.y) > 260 * v.k) q = { x: X, y: Y, face: v.face, vx: 0 }; const slow = L.ph === 'whale' ? 7 : 20; q.x += (X - q.x) * (1 - exp(-dt * slow)); q.y += (Y - q.y) * (1 - exp(-dt * slow * 0.8)); q.vx = v.vx || 0; q.face = v.face; turn += cl(v.face - turn, -dt * 5.2, dt * 5.2); away = v.face !== wside ? away + dt : 0; if (away > 0.1) { dive = max(0, dive - dt * 5.5); if (dive === 0) { wside = v.face; away = 0; q.x = X; } } else dive = min(1, dive + dt * 2.1); const sp = cl(abs(q.vx) / 240); tilt += (cl(q.vx / 240, -1, 1) * (L.ph === 'wing' ? 0.2 : 0.1) - tilt) * (1 - exp(-dt * 6)); ph += dt * (L.ph === 'whale' ? 2.3 + sp * 3 : 2.5 + sp * 3.2 + (v.z > 12 ? 4.5 : 0)); under();
+    },
+    over() { if (!id || !L || !o) return; c.save(); bits(true, o.k); c.restore(); },
+    get a() { return [aR, aP, open]; }, get id() { return id; }, drop() { wipe(); id = null; aR = aP = 0; }, bytes() { let n = 0; for (const a of pre.values()) n += a.width * a.height * 4; for (const a of off.values()) n += a[0].width * a[0].height * 4; return n; },
+  };
+};
+// 身子正中在哪儿：找零件里的身子那一块
+const mid = (rig) => { for (const l of rig?.list || []) if (l[0] === 'torso') return [l[1][4], l[1][5]]; return [0, -56]; };
+// o：{ c, st, img, ok, SP(图名 → 网址), look(职业) → 身上的样子（suit 是露哪一套）}
+export function makeAura({ c, st, img, ok, SP, look }) {
+  const B = {}; const SL = makeSlots(c); const used = new Map(); let now = 0; let slow = 0; let easy = lowMem; let lastT = -1; let log = null;
+  const get = (n) => { used.set(n, now); return img(n); }; const body = (k) => (B[k] ||= { b: makeBody({ c, img: get, ok }), at: 0 }); const suit = (F) => (auraOn() ? look(F)?.suit || null : null);
+  // 过一会儿没人用的图、没在画的地方，放掉
+  const tidy = () => { for (const k in B) if (now - B[k].at > 3) { B[k].b.drop(); delete B[k]; } const old = [...used].filter(([, t]) => now - t > 12).map(([n]) => n); if (old.length) { old.forEach((n) => used.delete(n)); st.drop?.(old.map(SP)); } };
+  const go = (k, dt, F, v) => { if (dt > 0) { now += dt; /* 一直跑不动（不到 28 帧）：换简单的，不再换回来 */ slow += ((dt > 1 / 28 ? 1 : 0) - slow) * min(1, dt); if (slow > 0.75) easy = true; if (floor(now) !== floor(now - dt)) tidy(); } const s = suit(F); const q = body(k); q.at = now; q.b.draw(dt, { id: s?.s ?? null, full: !!s?.full, lite: easy, z: 0, face: 1, vx: 0, ...v }); if (log) log.push({ k, s: s?.s, why: v.why, a: q.b.a.map((x) => +x.toFixed(2)) }); };
+  return {
+    // 背包十二格：list 是 [{ x, y, z, s }]
+    slots(list, cnt, dt, px) { if (auraOn()) SL.draw(list, cnt || {}, dt, px); },
+    // 背包、换人页里的人。w 是能占多宽，别碰到两边的格子、隔壁的卡
+    bag(k, v) { const s = suit(v.cls)?.s; const wh = s === 'w_a'; const K = min(v.h / 118, v.w / (wh ? 188 : 208)); const [bx, by] = mid(v.rig); go(k, v.dt, v.cls, { x: v.x, y: v.y, k: K, rk: min((v.h / 118) * 0.92, v.w / 158, 1.2), bx: wh ? 7 * K : bx * 0.6, by: wh ? -53 * K : by, r: v.a ?? 0.95, p: 0.8 * (v.a ?? 1), dark: 0, px: v.px }); },
+    town(v) { const [bx, by] = mid(v.rig); go('town', v.dt, v.cls, { x: v.x, y: v.y, k: 1, face: v.h.face, vx: v.h.gx, bx, by, r: v.hide ? 0 : 1, p: v.hide ? 0 : 0.95, dark: 1, px: v.px }); },
+    // 副本：先看现在该多亮。why 只有自测时看
+    fight(v) {
+      const { g } = v; const h = g.h; const dt = v.T === lastT ? 0 : v.dt; lastT = v.T; let r = 0.95; let p = 0.8; let why = ''; const dim = (a, b, w) => { if (a < r || b < p) why = w; r = min(r, a); p = min(p, b); }; let n = 0; for (const f of g.foes) { if (f.dead) continue; n++; if (f.k !== 'boss') continue; dim(0.3, 0.14, '打大王'); if (f.st === 'atk' && f.atk && f.t < (f.atk.hit ?? 0) + 200) dim(0.14, 0.05, '大王出招'); } const rest = g.st === 'win' || g.st === 'out'; if (n && !rest) dim(0.42, 0.2, '打怪');
+      if (!rest) { for (const z of g.zones) { const w = z.r || 60; const near = z.own || z.art || (abs((z.y ?? h.y) - h.y) < w + 40 && (z.len ? abs(z.x + ((z.dir || 1) * z.len) / 2 - h.x) < z.len / 2 + 110 : abs(z.x - h.x) < w + 110)); if (near) { dim(0.12, 0.04, '地上有圈'); break; } } if (v.play) dim(0.1, 0.03, '大王的玩法'); for (const s of g.shots) if (!s.me && abs(s.x - h.x) < 170) { dim(0.2, 0.08, '子弹'); break; } }
+      if (v.whole) dim(0.3, 0, '整张画的姿势'); if (v.gone) dim(0, 0, '大招、瞄准镜'); if (h.act === 'down') dim(0.25, 0, '倒下'); if (h.st === 'ko' || g.st === 'boss') dim(0, 0, '出场、没血了'); const [bx, by] = mid(v.rig);
+      go('fight', dt, v.cls, { x: v.sx(h.x), y: v.sy(h.y), z: h.z, k: 1, face: h.face, vx: h.gx || 0, bx, by, r, p, dark: 0.7, px: v.px, why });
+    },
+    // 结算：人摆好了再亮；没打赢只留淡淡一圈
+    res(v) { const u = v.h / 118; c.save(); c.beginPath(); c.rect(0, 0, v.r, v.H); c.clip(); go('res', v.dt, v.cls, { x: v.x, y: v.y, k: u * 0.8, rk: u * 0.65, bx: 0, by: -58 * u, r: v.T < 0.35 ? 0 : v.win ? 0.95 : 0.3, p: v.T < 0.9 || !v.win ? 0 : 0.86, dark: 0.8, px: v.px }); c.restore(); },
+    over(k) { B[k]?.b.over(); },
+    imgs(F) { const s = suit(F); return s ? auraImgs(s.s, easy).filter((n) => s.full || !n.includes('_ph')) : []; },
+    drop() { for (const k in B) { B[k].b.drop(); delete B[k]; } SL.drop(); st.drop?.([...used.keys()].map(SP)); used.clear(); },
+    get had() { return [...used.keys()]; }, get easy() { return easy; }, set easy(v) { easy = v; }, get logs() { return log; }, set log(v) { log = v ? [] : null; }, bodies: B, bytes: () => SL.bytes() + Object.values(B).reduce((n, q) => n + q.b.bytes(), 0),
+  };
+}
