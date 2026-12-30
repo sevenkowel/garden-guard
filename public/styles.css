@@ -7464,7 +7464,7 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 /* 门口的弹框（输密码、忘了密码、第一次连上家里的数据）：和密钥那张卡片同一个样子 */
 .dr-mb { overflow: hidden; }
 .dr-mb > .modal.dr-modal { position: relative; z-index: 1; background: #fffaec; --mbg: #fffaec; --mbg0: rgba(255, 250, 236, 0); border: 3px solid #c99a5b; border-radius: 22px; box-shadow: 0 10px 26px rgba(40, 24, 6, .28); }
-.dr-modal h3 { color: #5a3416; text-align: center; } .dr-modal h3 + .muted { text-align: center; }
+.dr-modal h3 { color: #5a3416; text-align: center; } .dr-modal h3 + .muted { text-align: center; } .dr-modal h3 + .muted.dr-lt { text-align: left; } .dr-nw { white-space: nowrap; }
 .dr-mb.dr-kb { padding-bottom: calc(var(--kb, 0px) + 10px); } .dr-mb.dr-kb > .modal.dr-modal { max-height: calc(100vh - var(--kb, 0px) - var(--nt) - 20px); }
 .modal-bg.dr-mb.dr-low { padding-top: calc(var(--nt) + 4px); padding-bottom: calc(var(--kb, 0px) + 4px); } .dr-mb.dr-low > .modal.dr-modal { max-height: calc(100vh - var(--kb, 0px) - var(--nt) - 8px); }
 .dr-low > .dr-modal h3, .dr-low > .dr-modal .muted { display: none; } .dr-low .dr-modal .modal-foot { padding-top: 4px; } .dr-kb .dr-er { min-height: 20px; } .dr-low .dr-in { margin-top: 2px; } .dr-low .dr-er { margin: 2px 0; } /* 横着打字：只留框、红字、按钮 */

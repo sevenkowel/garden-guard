@@ -3171,21 +3171,26 @@ export function firstConnect({ force = false } = {}) {
     const s = S.getSyncStatus();
     if (s.firstSync) {
       const { local, remote } = s.firstSync;
-      const who = (k) => (k.kids.length ? `（${k.kids.map(esc).join('、')}）` : '');
+      // 两段都靠左（dr-lt）；每段最后几个字用 dr-nw 绑在一起，不会单独掉一两个字到下一行
+      const who = (k, end = '') => {
+        const a = k.kids; if (!a.length) return end; let n = a.length - 1; if (n && (a[n - 1] + a[n]).length < 8) n--; // 最后一个名字很短，就和前面那个绑在一起
+        return `（${a.slice(0, n).map((x) => `${esc(x)}、`).join('')}<span class="dr-nw">${a.slice(n).map(esc).join('、')}）${end}</span>`;
+      };
       if (s.firstSync.other) { // 换成了别家的密钥：两家的记录绝不合在一起，只能换家，或者把密钥换回去
         m.el.innerHTML = `
         <h3>${uiIcon('lock', 26)} 这是另一家的密钥</h3>
-        <div class="muted" style="margin:6px 0">这台设备上是原来那家的 <b>${local.events} 条</b>记录${who(local)}。新密钥是另一家的，${remote.events ? `有 <b>${remote.events} 条</b>记录${who(remote)}` : '还没有记录'}。</div>
-        <div class="banner" style="margin-top:10px">换过去以后，这台设备只看得到新的那一家。原来那家已经同步过的都在服务器上，填回原来的密钥就能看到。</div>
+        <div class="muted dr-lt" style="margin:6px 0">这台设备上：<b>${local.events} 条</b>记录${who(local, '，')}<span class="dr-nw">是原来那家的。</span></div>
+        <div class="muted">新密钥那一家：${remote.events ? `<b>${remote.events} 条</b>记录${who(remote, '。')}` : '还没有记录。'}</div>
+        <div class="banner" style="margin-top:10px">换过去以后，这台设备只看得到新的那一家。原来那家已经同步过的都在服务器上，填回原来的<span class="dr-nw">密钥就能看到。</span></div>
         ${err ? `<div class="banner danger" style="margin-top:10px">${esc(err)}</div>` : ''}
         <div class="row even-btns modal-foot" style="margin-top:14px"><button class="btn ghost" data-a="later">先不换</button><button class="btn" data-a="server">换成这一家</button></div>`;
         return;
       }
       m.el.innerHTML = `
         <h3>🏡 家里已经有数据了</h3>
-        <div class="muted" style="margin:6px 0">这台设备上有 <b>${local.events} 条</b>记录${who(local)}，还没和家里的数据同步过，可能是没连上服务器时在这里试用留下的。</div>
-        <div class="muted">家里的数据：<b>${remote.events} 条</b>记录${who(remote)}。</div>
-        <div class="banner" style="margin-top:10px">一般选「用家里的数据」：这台设备上的记录不要了（会在这台设备上另存一份），家长密码也换回平时用的那个。</div>
+        <div class="muted dr-lt" style="margin:6px 0">这台设备上：<b>${local.events} 条</b>记录${who(local, '，')}还没和家里同步过，可能是没连上服务器时<span class="dr-nw">试用留下的。</span></div>
+        <div class="muted">家里的数据：<b>${remote.events} 条</b>记录${who(remote, '。')}</div>
+        <div class="banner" style="margin-top:10px">一般选「用家里的数据」：这台设备上的记录不要了（会在这台设备上另存一份），家长密码也换回<span class="dr-nw">平时用的那个。</span></div>
         ${err ? `<div class="banner danger" style="margin-top:10px">${esc(err)}</div>` : ''}
         <div class="modal-foot" style="margin-top:14px">
           <button class="btn block" data-a="server">用家里的数据</button>
