@@ -371,6 +371,8 @@
   · 双刀 `s7`（用户要照「血之狂暴」）：左手是红色气刃（`rig.js` 的 `redPic`，照手里那把变的），普攻换成 `acts.js` 的 `r1`～`r4`（`w2` 是远手那把朝哪），站和跑是 `LOOP.rage`（跑起来一把拖在身后、一把架在身前，别两把都甩在后面），红色的图是 `ship-dun.py red` 换色出的 `fx_rslash|rspin|raura`
   · **血条、技能页、加载**（12-29 用户要的）：血条是斜边铁灰细框（`view.js` 的 `vbar`），掉血顺着滑、后面留一截亮的追上来（`flow`），别一格一格跳；大王的血拆成很多条写 `×99`（`layN`，只是显示，血量没动）。技能页按等级一段段排（`pages.js` 的 `STEP`），不分主动、被动。
     加载页有自己的样子（`loading.js` 的 `LOOK` / `TIPS`，图 `load.webp` 从海报裁的），**别放一个头上下浮**；整条街的图（`town.js` 的 `townImgs`）到齐才进镇子，`patient` = 图一直在到就一直等、8 秒没动静才放行，没齐时进度条不许假装走完。进了镇子再悄悄下后面的（`view.js` 的 `ahead`），进下一间缺图会盖上等
+  · **学会新招要提醒**（12-30 主人定的）：`skill-tip.js`，只在镇上和局外的页面弹，结算页不弹，等点了「回镇上」「再来一趟」才弹；换掉哪一招让孩子自己挑，不自动替换。谁该问、谁是「新」的在 `meta.js` 的 `sk.ask` / `sk.fresh`。
+    新版记的事件带 `ns: 1`（`gate.js` 的 `NS`）：学会的招不自己进空位；没带的是以前的记录，照旧自己进，**别去掉这个区别**，不然老存档带的招会变。规则自测在 `test-dun.mjs`，真的点一遍 `bg-dunskill.mjs`（约 15 秒），看画面 `dun-pages.mjs tipfree,tipfull,tippick,tipdone,tiptwo,tippas,tipold,skillnew`（`CLS=gun` 换职业）
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
   · **觉醒**（12-29，方案 TAI-58 第二步）：55 级接任务 → 王者「王的大厅」一次 → 3 个觉醒之证 → 打败自己的影子，才有大招、气槽、头像框和称号。规则 `awaken.js`（掉不掉只看这局的种子，至少一趟一个），影子 `shadow.js`（血、伤害在 `SH`，输一次弱多少在 `helpOf`），页面和动画 `aw-page.js`；开关只有 `stat.aw`（0 就不攒气、没大招）。以前花在大招上的点重放时不收，等于退回，练到过几级记在 `ult0`；跟大招有关的装备觉醒前折成技能伤害（`earlyFx`），新加这类词条要写进去。图 `python3 -W ignore scripts/ship-dunaw.py`
