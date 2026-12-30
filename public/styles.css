@@ -11799,6 +11799,7 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
   .cw-subjects .cw-sub { height: 23vh; min-height: 120px; }
   .sh-hall.cw-hall > .sh-wide { grid-column: span 2; }
   .sh-hall.cw-hall > .sh-boss { grid-column: 1 / -1; }
+  .sh-hall.cw-hall.sh-pap > .sh-w2 { grid-column: span 2; } .sh-hall.cw-hall.sh-pap > .sh-w4 { grid-column: 1 / -1; } /* 试卷、拍题只有一张时，最后一排补满 */
 }
 
 .cw-board { margin: 18px 0 6px; padding: 18px 10px; background: #fffaf1; border-radius: 16px; color: #49311c; font-size: 18px; line-height: 1.8; font-weight: 800; text-align: center; }

@@ -4,7 +4,7 @@
 // /api 请求不缓存。
 // 12-27 换版：新版装好以后先等着，页面闲下来（孩子没在玩、没开弹框）才叫它接管，接管后页面马上刷新（见 install 那一段和 app.js 最后）。
 
-const CACHE = 'garden-guard-v162';
+const CACHE = 'garden-guard-v163';
 // 大文件（动作识别模型、音效、字体）单独放，平时不随版本号重新下载；这些文件改了才把这里的版本号加一
 const ASSETS = 'garden-guard-assets-v1';
 const IMG_CACHE = 'garden-guard-img'; // 皮肤图片：按内容起名，永远不变，跨版本保留
