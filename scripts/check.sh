@@ -50,6 +50,7 @@ run 木剑传说 node scripts/test-tale.mjs
 run 万象进化 node scripts/test-evo.mjs
 run 雾海伤害数字 node scripts/test-dun-nums.mjs
 run 雾海头顶称号 node scripts/test-dun-title.mjs
+run 雾海枪手五处 node scripts/test-dun-gun5.mjs
 run 自测收尾 node scripts/test-tidy.mjs
 run 增量同步 node scripts/test-sync.mjs
 run 本机存储 node scripts/test-bigstore.mjs
