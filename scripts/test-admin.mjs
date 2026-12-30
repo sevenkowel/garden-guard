@@ -103,5 +103,5 @@ try {
     const post = (body) => call('/api/bill', { cookie, body }); const r = await post({ op: 'key', p: 'ark', ...BILL.ark, code: code(s.secret) }); const r2 = await post({ op: 'pull', p: 'ark' }); const v = await call('/api/ai', { cookie }); const lg = await call('/api/audit', { cookie });
     ok(r.j.ok && r2.j.ok && v.j.bill.on[0].ok > 0 && v.j.bill.on[0].tail === BILL.ark.id.slice(-4) && v.j.bill.rows.some((x) => x.p === 'ark' && x.from === 'auto' && x.bill > 0), '填好账单密钥就拉得到账单'); ok(lg.s.includes('换了账单密钥') && ![r.s, r2.s, v.s, lg.s, L.procs.admin.out, L.procs.game.out].some((t) => t.includes(BILL.ark.secret) || t.includes(BILL.ark.id)), '页面、操作记录、两边的日志里都没有账单密钥'); }
   await call('/api/logout-all', { cookie, body: {} }); ok((await call('/api/overview', { cookie })).status === 401, '全部设备退出以后，旧的通行证没用了');
-} finally { L.stop(); }
+} finally { await L.stop(); }
 console.log(bad ? `✗ ${bad} 处没过` : '管理后台没问题'); process.exit(bad ? 1 : 0);

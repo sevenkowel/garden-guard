@@ -23,6 +23,7 @@
 //   node scripts/check-ui.mjs --stats       全站盘点：每种按钮、输入框、小零件长什么样、在哪几页
 // 画在画布里的（对战战场、花园行动）量不到，还是要看截图。
 import { spawn } from 'node:child_process';
+import { tidy } from './tidy.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -634,7 +635,7 @@ if (SELF) {
   const want = [['报错', '自检报错'], ['报错', '没有这张图'], ['字太小', 't-small'], ['字太淡', 't-pale'], ['难点中', 't-tap'], ['木框套', 't-wood2'], ['超出屏幕', 't-wide'], ['点击跑偏', 't-spill'], ['卡片挤', 't-paper'], ['没对齐', 't-head'], ['方按钮', 't-square'], ['按钮不齐', 't-btn'], ['输入框不齐', 't-box']];
   const miss = want.filter(([k, n]) => ![...found.values()].some((x) => x.kind === k && x.sel.includes(n)));
   for (const [k, n] of want) console.log(`${miss.some((m) => m[1] === n) ? '✗ 没抓到' : '✓ 抓到了'} ${k}（${n}）`);
-  stop(); await sleep(300); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); process.exit(miss.length ? 1 : 0);
+  await tidy(tmp, srv, br); process.exit(miss.length ? 1 : 0);
 }
 const KINDS = ['报错', '老图', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮', '输入框不齐', '按钮不齐', '字号太杂'];
 if (STATS) { console.log('—— 全站盘点：输入框、按钮、小零件各有几种样子 ——'); for (const [k, at] of [...inv].sort((a, b) => a[0].localeCompare(b[0], 'zh'))) console.log(`  ${k} × ${at.size} 页（${[...at].slice(0, 3).join(' ')}）`); stat.sort((a, b) => b[0] - a[0]); console.log('字号档数最多的 25 页：' + stat.slice(0, 25).map(([n, k]) => `${k} ${n}`).join('、')); const h = {}; for (const [n] of stat) h[n] = (h[n] || 0) + 1; console.log('档数分布：' + Object.entries(h).map(([k, n]) => `${k}档×${n}`).join(' ')); }
@@ -646,6 +647,5 @@ for (const kind of KINDS) {
   for (const x of list.sort((a, b) => b.n - a.n)) console.log(`    ${x.sel}${x.val !== '' ? ` = ${x.val}` : ''}${x.text ? ` 「${x.text}」` : ''} × ${x.n}，在 ${[...x.at].slice(0, 3).join('、')}${x.at.size > 3 ? ` 等 ${x.at.size} 处` : ''}`);
 }
 console.log(`${fail ? '✗ 有问题' : '✓ 界面检查通过'}：看了 ${total.pages} 页次、${total.texts} 处字、${total.btns} 个按钮，${kept ? `另有 ${kept} 种已确认留着，` : ''}用时 ${Math.round((Date.now() - t0) / 1000)} 秒`);
-stop(); await sleep(300);
-fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+await tidy(tmp, srv, br); // 等浏览器真的退出再删；删不掉也只提醒，不改检查结果
 process.exit(fail ? 1 : 0);

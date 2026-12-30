@@ -1,6 +1,6 @@
 // 多家庭自测（2026-12-29）：起一个临时服务器（数据全是编的，用完删掉），查：我家原来的存档一个字不动、照样能用；两家互相看不到任何东西；
 // 密钥永久 / 按月 / 到期 / 续；停用、换密钥、删；换家时手机上的记录不会合到别家；退回旧版程序我家照样能用。node scripts/test-family.mjs [--old 旧代码文件夹]（约 4 秒）
-import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import crypto from 'node:crypto'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { freePort } from './open-chrome.mjs';
+import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import { quit, drop } from './tidy.mjs'; import crypto from 'node:crypto'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { freePort } from './open-chrome.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const need = createRequire(import.meta.url); const say = console.log; let bad = 0; const ok = (c, t) => { say(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };
 const DAY = 864e5; const OLD = process.argv.includes('--old') ? path.resolve(process.argv[process.argv.indexOf('--old') + 1]) : '';
 
@@ -63,5 +63,5 @@ try {
   const n0 = disk().events.length; let y = await go(KEY); ok(y.online && S.getRaw().events.length === n0 && names() === '甲家孩子', '手机连上我家'); y = await go(nk.key); ok(!y.online && y.firstSync?.other && y.firstSync.remote.events === 1 && names() === '甲家孩子' && disk(A).events.length === 1, '换成乙家的密钥：停下来问，两家都没动');
   y = await go(KEY); ok(y.online && !y.firstSync && S.getRaw().events.length === n0, '密钥换回来：接着用，什么都没丢'); await go(nk.key); S.useServerData(); y = await go(nk.key); ok(y.online && S.getRaw().events.length === 1 && names() === '乙家孩子' && disk(A).events.length === 1 && disk().events.length === n0, '选「换成这一家」：只剩乙家的，没有带过去一条');
   await adm('/family/set', { op: 'off', id: A }); S.addEvent?.({ type: 'task', key: 'read', label: '停用时记的', sun: 1 }); const n = S.getRaw().events.length; y = await go(nk.key); ok(!y.online && /停用/.test(y.shut) && !y.needKey && S.getRaw().events.length === n, '停用、到期：说清楚，手机上的记录留着'); await adm('/family/set', { op: 'on', id: A }); await S.syncNow(); y = S.getSyncStatus(); ok(y.online && !y.shut && disk(A).events.length === n, `恢复以后自己补传（${disk(A).events.length} 条）`);
-} catch (e) { ok(false, e.stack); say(log.slice(-800)); } finally { srv.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); }
+} catch (e) { ok(false, e.stack); say(log.slice(-800)); } finally { await quit(srv, { sig: 'SIGKILL' }); await drop(dir); }
 say(bad ? `✗ ${bad} 处没过` : '多家庭没问题'); process.exit(bad ? 1 : 0);

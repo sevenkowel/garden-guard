@@ -95,8 +95,8 @@ export function makePages(K) {
   const shops = makeShops({ K, ui, c, img, ok, act, open, host, head, M, I, sOf, at12, all, regOpen, seenBoss, good, dropsOf, foePic, foeName, foeIds, cardOf, knows, aw, mem, costOf, P, init, waitGear, state: () => ({ m, S, T, inT }) });
   return {
     /* 觉醒：会长那儿接任务，三样齐了青岚带你进试炼 */ awAt: (k) => { const w = K.meta().awk; return !w?.on || w.got ? null : k === 'chief' && !w.took ? ['awk', { npc: 'chief' }] : k === 'sage' && w.ready ? ['awk', { npc: 'sage' }] : null; },
-    open, close, back, dots, marks, gearImgs, bookImgs: (r) => bookImgs(r, K.meta()), get page() { return page; }, get S() { return S; }, set T(v) { T = v; },
-    draw(dt) { T += dt; inT += dt; m = K.meta(); ui.begin(dt); const f = P[page]; if (!f) { page = ''; ui.end(); return; } ui.flat = page === 'gear' || page === 'ach' || shops.has(page); f(dt); ui.toastDraw(dt); ui.flat = false; if (inT < 0.16) { c.fillStyle = `rgba(12,12,34,${1 - inT / 0.16})`; c.fillRect(0, 0, ui.W, ui.H); } ui.end(); },
+    open, close, back, dots, marks, gearImgs, bookImgs: (r) => bookImgs(r, K.meta()), get page() { return page; }, get S() { return S; }, get fire() { return shops.fire; } /* 自测用 */, set T(v) { T = v; },
+    draw(dt) { T += dt; inT += dt; m = shops.m0 || K.meta(); ui.begin(dt); const f = P[page]; if (!f) { page = ''; ui.end(); return; } ui.flat = page === 'gear' || page === 'ach' || shops.has(page); f(dt); ui.toastDraw(dt); ui.flat = false; if (inT < 0.16) { c.fillStyle = `rgba(12,12,34,${1 - inT / 0.16})`; c.fillRect(0, 0, ui.W, ui.H); } ui.end(); },
     down: (id, x, y) => ui.down(id, x, y), move: (id, x, y) => ui.move(id, x, y), up: (id) => ui.up(id), key(k) { if (k === 'escape') back(); else if (page === 'map' && (k === 'enter' || k === 'j') && isOpen(S.dun, S.diff, m.clear)) { mem.dun = S.dun; mem.diff = S.diff; K.start(S.dun, S.diff); } }, names: Object.keys(P),
   };
 }
