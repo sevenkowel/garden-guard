@@ -41,6 +41,8 @@ export const landEdges = () => null; // 真横屏时要让开的边（只有小�
 export const setLand = async () => false; // 把手机真的转成横屏（只有小程序能，花园行动用）；网页版不转
 export const envName = '网页版'; // 设置里显示：网页版 / 小程序开发版 / 体验版 / 正式版
 export const canCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+// 旧手机：内存 2GB 上下的安卓、屏幕窄边不到 380 又只有两倍点的老 iPhone。特别大的图（雾海传说的大王）给它们小一号的
+export const lowMem = (navigator.deviceMemory || 9) <= 2 || (Math.min(window.screen?.width || 999, window.screen?.height || 999) < 380 && (window.devicePixelRatio || 1) <= 2);
 export const canManual = true; // 能不能自己点按钮计数（小程序 12-24 起去掉了，都用摄像头数）
 
 export const openMotionLab = null; // 动作识别试验页只有小程序开发版有

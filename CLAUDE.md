@@ -402,6 +402,8 @@
   · **结算「胜利舞台」**（12-30 主人选的乙）：`result.js`（版面、点开一件）、`win.js` + `win-data.js`（六套动作，已经定稿，别动；`win-data.js` 自动生成）、`stage.js`（台子、旗、门外、六档评分的光）。五个地方各有打赢、没打赢两个样子，按副本名字的头一个字母选。人是 `python3 scripts/ship-dunwin.py` 切的，台子是 `python3 -W ignore scripts/ship-dunstage.py [地方:哪样]`。
     大王那一间就悄悄下图，打倒大王以后一格一格先画过一遍（`view.js` 的 `resStep` → `res.ahead` / `warm`），所以打开时不顿；图没到先用平时的小人和大王的画顶着，按钮一开始就能点；离开时 `res.leave()` 把大图放掉。慢手机自动换成省力的画法（`WN.lite`）。手里拿的是身上那把，枪背在背上的位置在 `BACK`，旋棍撑地、插地的剑按武器长短自己算。怪物卡要全部写出来；「+几」是位置的，这里不写
     看画面 `node scripts/mini-test/dun-result.mjs [place|grade|loot|open|sword|gun|fist]`（先开 8788；`ONE="cls=gun wp=w_great dun=w2 gr=SS loot=8 card=3"` 自己配，`MS=1` 量快慢）
+  · **大王一个一个重做**（12-30，主人看过样片点头；先做了蘑菇爷爷）：动作是整张画的姿势，按时间表换，每个大王有一样只属于它的玩法。加一个大王 = 四个新文件 + `boss-kits.js` 名单一行，公用的 `boss-pose.js`、`boss-view.js` 不改；要哪些图、怎么接、怎么测写在 `docs/功能/大王接入.md`。
+    图走到大王前面一间才下，离开就放掉（`BV.drop` + `rig.js` 的 `unbake`，以前缩好的图从来不放，连打几处会越积越多）；旧手机用小一号的（`platform.js` 的 `lowMem`，两边各写各的）。没重做的大王照旧用 `buildBig`。玩法里要孩子跑去哪儿的，**孩子正放着走不开的招（狙击、抱摔、大招）时要等他放完**，不然枪手开着镜子就来不及（`boss-mush.js` 的 `busy`）。自测 `bg-dunboss.mjs`，真的开发者工具里看 `dunboss.js`。旧图 `f_mush.webp`、`key_f_mush.webp` 游戏里不再下，手机上的旧版还在用，下一次发布以后再删
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
   · **装备图鉴**（12-29，方案 `docs/design/2026-12-29-雾海传说装备图鉴方案.md`）：有名字的 75 件在 `m.book`，不占背包、不能分解；强化、锻造、宝石、怪物卡**跟着位置走**（`m.slot`），件上的那几个数只是抄的一份，别去改。每个职业有一条 `dn:book` 记录，它前面的照老规矩重放、后面的照新的，所以**老规矩的代码（传承也算）不能删**。页面 `book.js`，局里只能看

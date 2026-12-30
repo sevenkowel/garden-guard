@@ -1,5 +1,6 @@
 // 新地下城的大王（12-27）：三段血 + 蓄力可以打断；会哪些招写在 data.js 的 BOSS，这里是每一招怎么打。只算数
 //   姿势只有几套（acts.js 的 boss），别的招借用同一套，所以下面的 d / hit 要和借的那套对得上：冲撞借横扫，跳压借砸地，落雨、光线借放弹，浪、圈借插地
+import { KITS, kitOf } from './boss-kits.js';
 export const BM = {
   sweep: { d: 1250, warn: 300, hit: 740, box: [196, 52, 190], near: 1 }, slam: { d: 1500, warn: 300, hit: 850, near: 1 }, orbs: { d: 1400, warn: 260, hit: 670, far: 1 }, roots: { d: 1600, warn: 260, hit: 650, far: 1 }, dash: { d: 1500, warn: 260, hit: 740, far: 1 }, leap: { d: 1500, warn: 300, hit: 850, far: 1 }, rain: { d: 1400, warn: 260, hit: 670, far: 1 },
   spin: { d: 2500, warn: 300, hit: 600, near: 1 }, beam: { d: 1700, warn: 260, hit: 670, far: 1 }, waves: { d: 1600, warn: 260, hit: 650, far: 1 }, pools: { d: 1600, warn: 260, hit: 650, near: 1 }, pull: { d: 1900, warn: 300, hit: 1250, far: 1 }, summon: { d: 1300, warn: 9999, hit: 600, far: 1 },
@@ -9,7 +10,7 @@ export function makeBoss({ g, h, R, ev, cl, slow, stop, setF, near, strike, hurt
   const kit = (f) => [...f.B.mv, ...(f.phase > 1 ? f.B.p2 : []), ...(f.phase > 2 ? f.B.p3 : []), ...(g.diff > 0 && f.phase === 1 ? f.B.p2.slice(0, 1) : [])]; // 勇士、王者一上来就多会一招
   const phase = (f) => { if (f.dead) return; /* 一下打死的：不再「生气」站起来 */ const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) { f.phase = 2; f.want = 'charge'; change(f); } else if (f.phase === 2 && r < 0.3) { f.phase = 3; f.want = 'charge'; change(f); } else if (f.phase === 1 && r < 0.82 && !f.ult) { f.ult = 1; f.want = 'charge'; } };
   const change = (f) => { setF(f, 'trans', 'rise'); f.broke = 0; f.z = 0; ev('phase', { n: f.phase, x: f.x, y: f.y }); slow(0.4, 0.3); g.zones.length = 0; if (abs(h.x - f.x) < 230 && h.act !== 'ult' && h.act !== 'cradle') { h.vx = sign(h.x - f.x || -1) * 300; h.act = 'hurt'; h.t = 0; h.inv = 0.8; h.st = ''; h.z = 0; h.vz = 0; } };
-  const killBoss = (f) => { f.hp = 0; f.dead = 0.001; f.dying = 1; f.z = 0; setF(f, 'dying', 'dead'); g.s.kills++; g.shots.length = 0; g.zones.length = 0; for (const q of g.foes) if (q !== f && !q.dead) { q.hp = 0; q.again = 0; q.dead = 0.001; setF(q, 'air', 'float'); q.vz = 260; q.vx = 60; } stop(HOLD.last); slow(1.4, 0.22); ev('bossDead', { x: f.x, y: f.y }); g.st = 'win'; g.stT = 0; h.inv = 99; };
+  const killBoss = (f) => { f.hp = 0; f.dead = 0.001; f.dying = 1; f.fell = f.z; f.z = 0; setF(f, 'dying', 'dead'); g.s.kills++; g.shots.length = 0; g.zones.length = 0; for (const q of g.foes) if (q !== f && !q.dead) { q.hp = 0; q.again = 0; q.dead = 0.001; setF(q, 'air', 'float'); q.vz = 260; q.vx = 60; } stop(HOLD.last); slow(1.4, 0.22); ev('bossDead', { x: f.x, y: f.y }); g.st = 'win'; g.stT = 0; h.inv = 99; };
   const fxOf = (f, i = 0) => (f.B.fx2 && i % 2 ? f.B.fx2 : f.B.fx);
   // 预备动作结束那一刻：把要打哪儿画出来
   const tell = (f, k, la, lb, fast) => {
@@ -46,5 +47,7 @@ export function makeBoss({ g, h, R, ev, cl, slow, stop, setF, near, strike, hurt
     const far = abs(dx); if (f.cd <= 0) { const l = kit(f); const fit = l.filter((k) => (far < 210 ? BM[k].near || R() < 0.45 : BM[k].far)); let k = pickOf(fit.length ? fit : l); if (k === f.lastK) k = pickOf(l); f.lastK = k; setF(f, 'atk', k); f.atk = BM[k]; f.broke = 0; return; }
     const v = 58 * f.B.sp * fast; if (far > 130) { f.x += sign(dx) * v * dt; f.mv = v * dt; } const ty = h.y - f.y; if (abs(ty) > 6) { f.y += sign(ty) * 32 * f.B.sp * dt; f.mv = f.mv || 32 * dt; } f.x = cl(f.x, la + 60, lb - 60); f.y = cl(f.y, 20, 86); void sin;
   };
-  return { stepBoss, phase, killBoss };
+  // 有自己打法的大王（boss-kits.js 里登记的）：规则写在自己的文件里
+  const ctx = { g, h, R, ev, cl, setF, strike, hurtMe, pickOf, spawnAdd, slow, stop }; const made = {}; const own = (f) => (kitOf(f) ? (made[f.pic] ||= KITS[f.pic].make(ctx)) : null);
+  return { stepBoss: (f, ...a) => (own(f)?.step || stepBoss)(f, ...a), phase: (f) => (own(f)?.phase || phase)(f), killBoss };
 }

@@ -23,6 +23,8 @@ export function bake(im, id, z, kind) {
   if (kind !== 'n') { const n = bake(im, id, z, 'n'); const [cv, g] = cvs(w * zz, h * zz); if (FAT[kind]) for (let i = 0; i < 12; i++) g.drawImage(n.cv, cos(i * PI / 6) * FAT[kind] * zz, sin(i * PI / 6) * FAT[kind] * zz); else g.drawImage(n.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = TINT[kind]; g.fillRect(0, 0, w * zz, h * zz); e = { cv, z: zz }; bakes.set(key, e); return e; }
   let src = im; let q = 1; while (q * 0.5 > zz) { q *= 0.5; const [cv, g] = cvs(w * q, h * q); g.drawImage(src, 0, 0, cv.width, cv.height); src = cv; } const [cv, g] = cvs(w * zz, h * zz); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w * zz, h * zz); e = { cv, z: zz }; bakes.set(key, e); return e;
 }
+// 这几张图不用了：缩好的、染了色的一起放掉（12-30，以前打过的大王一直留着，一个要占几十 MB）
+export const unbake = (ids) => { const s = ids && new Set(ids); for (const [k, e] of bakes) if (!s || s.has(k.split('|')[0])) { e.cv.width = e.cv.height = 1; bakes.delete(k); } };
 // 两节骨头够一个点
 const ik = (ax, ay, bx, by, l1, l2, bend) => { const dx = bx - ax; const dy = by - ay; const q = cl(hypot(dx, dy), abs(l1 - l2) + 1, (l1 + l2) * 0.999); const a = atan2(dy, dx); const k = acos(cl((l1 * l1 + q * q - l2 * l2) / (2 * l1 * q), -1, 1)); const t1 = a + bend * k; const kx = ax + cos(t1) * l1; const ky = ay + sin(t1) * l1; return [t1, atan2(ay + sin(a) * q - ky, ax + cos(a) * q - kx)]; };
 
