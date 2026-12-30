@@ -66,6 +66,7 @@
   · 网页版 `sw.js`：脚本、样式同一版本内缓存优先，服务器发 `sw.js` 时自动把代码指纹拼进 CACHE（`server.js` 的 `codeVersion`）。
 - 2026-12-22 全项目整理：
   · **提交、发布前跑 `./scripts/check.sh`**（约 5 秒：离线清单、名字和导入、出题、增量同步、本机存储、小程序一致、小程序引用；「名字和导入」要先在 `scripts/mini-test` 里 `npm install`，没装会跳过）。
+    同时跑几项按机器有几个核来（12-30，`JOBS=几` 可以改），一项最多 60 秒。**一项在 GitHub 上超过 30 秒就拆成几段**（一段一行 `run`，慢的放最前面），别把 60 秒调大，也别减检查。
   · 新加 `public/js/` 或 `learn/` 文件，要加进 `public/sw.js` 的 CORE，不然断网打不开（`test-offline.mjs` 会报）。
   · 对战拆成 `learn/arena.js`（主循环）+ 9 个 `arena-*.js`（mush 蘑菇、flower 花、moves 招式、kids 小坚果、foedraw 画怪、ult 觉醒大招、cannon 炮、pick 选卡、end 结算）。
     每个文件导出 `initX(BF)`；`BF` 是共用变量：不变的在开头解构，会变的一律写 `BF.xxx`（解构出来就不更新了）。
@@ -383,7 +384,7 @@
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
   · **装备图鉴**（12-29，方案 `docs/design/2026-12-29-雾海传说装备图鉴方案.md`）：有名字的 75 件在 `m.book`，不占背包、不能分解；强化、锻造、宝石、怪物卡**跟着位置走**（`m.slot`），件上的那几个数只是抄的一份，别去改。每个职业有一条 `dn:book` 记录，它前面的照老规矩重放、后面的照新的，所以**老规矩的代码（传承也算）不能删**。页面 `book.js`，局里只能看
     事件里的 `c` 是哪个职业，别的意思别再用 `c`（宝石颜色、任务号以前也写 `c`，记录就没人认了，现在写 `x`）。打完一间先在手机上存一份（`gate.js` 的 `keep`），半路走了、直接关掉，下次打开补记
-    自测 `test-dun-book.mjs`（约 9 秒，24 份编的老存档，在 `check.sh` 里）、`node scripts/mini-test/bg-dunbook.mjs`（约 25 秒，按画面上看得见的字真的点一遍，`SIZE=375x667` 换屏幕）
+    自测 `test-dun-book.mjs [sword|fist|gun]`（全部约 9 秒，24 份编的老存档，`check.sh` 里一个职业一段）、`node scripts/mini-test/bg-dunbook.mjs`（约 25 秒，按画面上看得见的字真的点一遍，`SIZE=375x667` 换屏幕）
   · **觉醒**（12-29，方案 TAI-58 第二步）：55 级接任务 → 王者「王的大厅」一次 → 3 个觉醒之证 → 打败自己的影子，才有大招、气槽、头像框和称号。规则 `awaken.js`（掉不掉只看这局的种子，至少一趟一个），影子 `shadow.js`（血、伤害在 `SH`，输一次弱多少在 `helpOf`），页面和动画 `aw-page.js`；开关只有 `stat.aw`（0 就不攒气、没大招）。以前花在大招上的点重放时不收，等于退回，练到过几级记在 `ult0`；跟大招有关的装备觉醒前折成技能伤害（`earlyFx`），新加这类词条要写进去。图 `python3 -W ignore scripts/ship-dunaw.py`
     试玩跳级 `cheat(级, 0 没觉醒 | 1 只差影子 | 2 觉醒了)`：穿的、会的和真打上来的孩子差不多（12-30，每个职业每几级一套，在 `jump.js`，自动生成别手改；带最近学会的七招、每趟两瓶药水，不弹新招提醒）。改了掉落、强化、升级快慢要重出：`gen-dun-jump.mjs`（三步，写在文件开头，一共约 15 分钟）。
     难度 `AW=0 sim-dun.mjs z3 2 20`、影子 `sim-dun.mjs trial`（`LOST=2` 输过两次、`SLOW=2` 刚学会）；真 Chrome 走一遍 `CLS=gun node scripts/mini-test/dun-awaken.mjs`（约 1 分钟）
@@ -402,7 +403,7 @@
   · **闪电连环踢 `flash`**（12-29 接入，格斗家 40 级，主人看过样片定的快慢和光带）：规则和时间表 `flash.js`（每脚多疼按人的等级查 `POW4`，和地狱摇篮的 `POW` 一样：**升级时实际伤害不许往下掉**，自测会查），画面 `flash-view.js`，姿势在 `acts2.js` 末尾（`fk1`～`fk4` 四种踢法、`fkb` 往回闪、`fkz` 收招、`fkm` 没有怪）。踢的时候镜头对准一群怪的正中，不跟着人跑；大王不推、不麻。收招能接下一招之前人一定要落地，不然会停在半空。图和单独一张的图标 `flash_icon` 用 `ship-flashkick.py` 切；看画面 `node scripts/mini-test/flashkick/shot.mjs m3,m5,ma`（先 `PORT=8791 node server.js`；大王要写 `DUN=z3 … mb`）
   · 声音：`python3 scripts/dun-sfx.py [名字…]` 现算的原创声音（换了声音要换文件名）
   · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王
-  · 自测：`test-dun.mjs`（3 秒，在 `check.sh` 里，查内容表、成长、每个按钮）、`bg-dun.mjs [种子] [段]`（九段，假小程序里真的点）。技能的表在 `docs/wiki/dun.md`，改了名字、冷却要一起改
+  · 自测：`test-dun.mjs [段]`（全部约 8 秒；`check.sh` 里拆成七段各跑各的，名单是 `PARTS`，新检查放进「规矩」。查内容表、成长、每个按钮）、`bg-dun.mjs [种子] [段]`（九段，假小程序里真的点）。技能的表在 `docs/wiki/dun.md`，改了名字、冷却要一起改
 - 2026-12-26 旧特效、旧装备、青青世界地图底重画（任务单 54，21 张全部接入）：`python3 -W ignore scripts/ship-fill.py [名字…]`（特效 8、装备 10，几张一起切）；地图底三张在 `scripts/dig-map.py`。这 8 个特效都是四格（登记在 `FXF`），小游戏的 `K.fx` 现在也会按进度换格（`kit.js` 的 `frame`）
 - 2026-12-26 小游戏限定植物（方案 `docs/design/2026-12-26-小游戏限定植物方案.md`，31 株一次做完）：表在 `data.js` 的 `GAME_PLANTS`（一行一株：游戏、名字、品质、身体、元素、颜色、关、局、一句话、绝招），键是 `gp_<游戏>`，第 2 株加 `2`，总局数那株 `gp_all`（1000 局，拿到就觉醒）
   · 规则在 `store.js` 的 derive：`d.mg = { go 各游戏局数, lv 过到第几关, all 总局数, got 真拿到的 }`；试玩账号全解锁，界面上看进度一律用 `d.mg.got`，别用 `unlockedPlants`。拿到第 1 株以后每多过 10 关送 5 个碎片。限定、隐藏、平安果都不算进收集百分比
