@@ -48,6 +48,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   };
   const crash = {}; wx.onError = (f) => { crash.error = f; }; wx.onUnhandledRejection = (f) => { crash.reject = f; }; // 自测里自己叫：没接住的错
   for (const k of ['onAppShow', 'onAppHide', 'onNetworkStatusChange', 'pageScrollTo', 'vibrateShort', 'vibrateLong', 'showToast', 'showModal', 'setInnerAudioOption', 'loadFontFace', 'setClipboardData', 'reLaunch', 'offWindowResize']) wx[k] = noop;
+  wx._kb = []; wx.onKeyboardHeightChange = (f) => wx._kb.push(f); wx.getDeviceBenchmarkInfo = (o) => setTimeout(() => o.success?.({ benchmarkLevel: 30, modelLevel: 1 }), 3); // 键盘、机型档位（bg-login 用）
   wx._resize = []; wx.onWindowResize = (f) => wx._resize.push(f); if (wxMore) Object.assign(wx, typeof wxMore === 'function' ? wxMore(wx) : wxMore); /* 写成函数就能拿到原来的，包一层（bg-load 用） */
   const app = {}; const cache = new Map(); const ctx = vm.createContext({ wx: new Proxy(wx, { get: (t, k) => { if (!(k in t) && typeof k === 'string') errors.push(`假微信环境里没有 wx.${k}`); return t[k]; } }), App: (o) => { Object.assign(app, o); o.onLaunch?.call(app); }, getApp: () => app, Page: (o) => { page = o; }, console, setTimeout, clearTimeout, setInterval, clearInterval });
   if (SEED) vm.runInContext(`(() => { let a = ${SEED}; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`, ctx);
@@ -62,7 +63,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   const doc = load(path.join(MINI, 'dom/bom.js')).document; const uid = (el) => [...page.uidMap].find(([, e]) => e === el)?.[0];
   const kinds = new Set(); const types = new Set([...fs.readFileSync(path.join(MINI, 'pages/web/tree.wxml'), 'utf8').matchAll(/item\.n==='(\w+)'/g)].map((x) => x[1])); const walk = (n) => { if (!n) return; if (n.n) kinds.add(n.n); (Array.isArray(n.k) ? n.k : []).forEach(walk); };
   return {
-    app,
+    app, wx,
     get land() { return land; }, page, doc, crash, errors, lost, store, load: (p) => load(path.join(MINI, p)), get renders() { return renders; },
     $: (s) => doc.querySelector(s), $$: (s) => [...doc.querySelectorAll(s)],
     async tap(el, x = 0, y = 0) { if (typeof el === 'string') el = doc.querySelector(el); if (!el) throw new Error('要点的东西不在界面上'); page.flush(); let n = el; while (n && uid(n) == null) n = n.parentNode; if (!n) throw new Error('要点的东西没画出来'); page.tap({ currentTarget: { dataset: { i: uid(n) } }, target: { dataset: { i: uid(n) } }, changedTouches: [{ clientX: x, clientY: y }], touches: [], detail: {} }); await sleep(120); },

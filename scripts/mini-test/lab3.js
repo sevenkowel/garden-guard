@@ -3,7 +3,7 @@ const { open } = require('./lib');
 (async () => {
   const t = await open('lab3'); const { run, get, shot, wait, closeModals, mp } = t;
   if (process.env.REUSE) { await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await wait(6000); }
-  if (await get(`!!document.querySelector('.pk-hero')`)) { await run(`btn('进入花园').click()`); await wait(2500); } await closeModals();
+  if (await get(`!!document.querySelector('.pk-grid')`)) { await run(`btn('进入花园').click()`); await wait(2500); } await closeModals();
   // 测试服务器的数据里植物很少：只在这次运行里把 derive 包一层，假装植物都有、种子够（不写数据）
   await run(`const S = require('web/store.js'); const D = require('web/data.js'); const raw = S.derive; S.derive = (...a) => { const d = raw(...a); for (const k of Object.keys(D.PLANTS)) d.unlockedPlants.add(k); for (const k of Object.keys(d.seeds)) d.seeds[k] = 99; return d; };`);
   await run(`const b = document.createElement('button'); b.setAttribute('data-go', 'plants:lab'); $('#view').appendChild(b); b.click()`); await wait(2500); await closeModals();

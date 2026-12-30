@@ -2,7 +2,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open('study'); await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(6000);
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
   await t.closeModals();
   const go = async (attr, v) => { await t.run(`{ const b = document.createElement('button'); b.setAttribute('${attr}', '${v}'); $('#view').appendChild(b); b.click(); }`); await t.wait(2500); await t.closeModals(); };
   await go('data-go', 'study'); await t.shot('1_大厅', 900);

@@ -2,6 +2,7 @@ import { GAME_PLANT, TROPHY, EXERCISES, ZOMBIES, BADGES, PLANTS, CATEGORIES, WEE
 import { deEmoji } from './emoji.js';
 import * as S from './store.js';
 import { plantSvg, zombieSvg, sunSvg, bossSvg, seedSvg, medalSvg, tierCoinSvg, skinPreview, canWear, SKIN_OWNER, rarityTag, ztypeSvg, registerSkins, timeOfDay, yardSkySvg, cloudSvg, butterflySvg, uiIcon, gameIcon, taskIcon, starImg, rewardImgUrl, badgeIcon, artIcon, wearIcons, SEG_TRACK, segOn, pill3 } from './art.js';
+import { doorScene, doorCls } from './door.js';
 import { sfx, preload as preloadSound, isMuted, setMuted, soundPrefs, setSoundPrefs, VOL_STEPS, SHK_STEPS } from './sound.js';
 // 几个点开的弹框：选计划、运动记录、背包、全家榜、日历：在分包里（cls/pages.js），点开才加载
 const loadPages = () => withLoad('page', () => import('./cls/pages.js'), { mini: true }).catch(() => null);
@@ -167,11 +168,11 @@ export function patchInner(el) {
 }
 export function modal(html, { wide: isWide = false, dismissible = true, onClose, onBack, className = '', close: hasX = false } = {}) {
   const bg = document.createElement('div');
-  bg.className = 'modal-bg';
+  bg.className = /dr-modal/.test(className) ? 'modal-bg dr-mb' : 'modal-bg'; // dr-modal：花园门口的卡片（door.js），键盘弹出时自己让开
   // 孩子端的弹框：文字里的 emoji 换成项目图标（家长中心和从它打开的弹框不换，家长自己填的图标原样）
   const kidSide = !document.body.classList.contains('pc-open') && !/\bpc-/.test(className);
   // 12-12：孩子端普通弹框统一套木框（自己画了底子的几种除外）
-  const wf = kidSide && !/art-panel|spend-modal|cp-page|pc-/.test(className);
+  const wf = kidSide && !/dr-modal|art-panel|spend-modal|cp-page|pc-/.test(className);
   bg.innerHTML = `<div class="modal${isWide ? ' wide' : ''}${hasX ? ' has-x' : ''}${wf ? ' wf' : ''} ${className}" role="dialog" aria-modal="true">${kidSide ? deEmoji(html) : html}</div>`;
   let closed = false;
   openModals++;
@@ -321,14 +322,14 @@ export function spendBox({ name, art = '', price = 0, note = '', tags = '', ok =
 // 家长 PIN 输入
 // mode='check'：resolve(true/false/'later')；mode='set'：resolve(输入的 4 位数字 或 null)
 // who：传孩子 id 时检查这个孩子自己的密码，不传是家长密码
-export function askPin({ title = '请家长输入密码', sub = '', allowLater = false, mode = 'check', who = '' } = {}) {
+export function askPin({ title = '请家长输入密码', sub = '', allowLater = false, mode = 'check', who = '', face = '', className = '' } = {}) {
   return new Promise((resolve) => {
     let pin = '';
     let done = false;
     let wrong = 0;
     let lockTimer = null;
     const m = modal(`
-      <h3>🔒 ${esc(title)}</h3>
+      ${face ? `<div class="dr-face">${face}</div>` : ''}<h3>🔒 ${esc(title)}</h3>
       ${sub ? `<div class="muted">${esc(sub)}</div>` : ''}
       <div class="pin-dots">${'<i></i>'.repeat(4)}</div>
       <div class="pin-lock muted" hidden></div>
@@ -340,7 +341,7 @@ export function askPin({ title = '请家长输入密码', sub = '', allowLater =
       </div>
       ${allowLater ? '<button class="btn ghost block" data-act="later" style="margin-top:12px">先记下，等爸妈确认</button>' : ''}
       <button class="pin-forgot" data-act="forgot" hidden>忘了密码？</button>
-    `, { dismissible: false, onClose: () => { clearInterval(lockTimer); if (!done) { done = true; resolve(mode === 'set' ? null : false); } } });
+    `, { className, dismissible: false, onClose: () => { clearInterval(lockTimer); if (!done) { done = true; resolve(mode === 'set' ? null : false); } } });
     const dots = m.el.querySelector('.pin-dots');
     const lockEl = m.el.querySelector('.pin-lock');
     const paint = () => dots.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < pin.length));
@@ -386,7 +387,7 @@ function forgotPin() {
   let busy = false;
   const m = modal(`<h3>重新设家长密码</h3><div class="muted">输入家庭密钥，就是第一次打开小园丁时填的那一串</div>
     <div class="field" style="margin-top:12px"><input id="fg-key" type="password" autocomplete="off" placeholder="家庭密钥" aria-label="家庭密钥"></div><div class="pin-lock muted" hidden></div>
-    <div class="row even-btns" style="margin-top:16px"><button class="btn ghost" data-a="no">算了</button><button class="btn" data-a="yes">下一步</button></div>`, { dismissible: false });
+    <div class="row even-btns" style="margin-top:16px"><button class="btn ghost" data-a="no">算了</button><button class="btn" data-a="yes">下一步</button></div>`, { className: 'dr-modal', dismissible: false });
   m.el.addEventListener('click', async (e) => {
     const a = e.target.closest('button')?.dataset.a; if (!a || busy) return; if (a === 'no') { m.close(); return; }
     busy = true; const r = await S.verifyFamilyKey(m.el.querySelector('#fg-key').value); busy = false;
@@ -3162,8 +3163,8 @@ export function firstConnect({ force = false } = {}) {
   if (connectBox || (connectSkipped && !force)) return;
   const st = S.getSyncStatus();
   if (!st.firstSync && !(st.needKey && S.hasUnsyncedLocal())) return;
-  const m = modal('', { dismissible: false, onClose: () => { connectBox = null; } });
-  connectBox = m;
+  const m = modal('', { className: 'dr-modal', dismissible: false, onClose: () => { connectBox = null; } });
+  connectBox = m; m.el.parentElement.classList.add('dr-at'); m.el.parentElement.insertAdjacentHTML('afterbegin', doorScene(false)); // 站在花园门口选，后面不露出别的页面
   const draw = (err = '') => {
     const s = S.getSyncStatus();
     if (s.firstSync) {
@@ -3192,9 +3193,9 @@ export function firstConnect({ force = false } = {}) {
       m.el.innerHTML = `
         <h3>🔐 连接家里的数据</h3>
         <div class="muted" style="margin:6px 0">这台设备还没和家里的数据连过。输入家庭密钥后，会先问你用哪一份数据，不会直接合并。</div>
-        <div class="field" style="margin-top:12px"><label for="fc-key">家庭密钥</label><input id="fc-key" type="password" autocomplete="off" spellcheck="false"></div>
-        ${err ? `<div class="banner danger" style="margin-bottom:10px">${esc(err)}</div>` : ''}
-        <div class="row even-btns modal-foot" style="margin-top:14px"><button class="btn ghost" data-a="later">先不连</button><button class="btn" data-a="key">连接</button></div>`;
+        <input class="dr-in" id="fc-key" type="password" autocomplete="off" spellcheck="false" placeholder="家庭密钥" aria-label="家庭密钥">
+        <div class="dr-er" role="alert">${esc(err)}</div>
+        <div class="row even-btns modal-foot" style="margin-top:4px"><button class="btn ghost" data-a="later">先不连</button><button class="btn" data-a="key">连接</button></div>`;
     }
   };
   m.el.addEventListener('click', async (e) => {
@@ -3213,8 +3214,7 @@ export function firstConnect({ force = false } = {}) {
       const s = S.getSyncStatus();
       if (s.firstSync) draw();
       else if (s.online) { m.close(); toast('✅ 已连上家里的数据'); }
-      // 服务器对输错的密钥也回「需要家庭密钥」；错太多次被锁时原样显示
-      else draw(s.shut ? s.shut : s.needKey ? (s.error && s.error !== '需要家庭密钥' ? s.error : '密钥不对，请再检查一下') : '连不上服务器，请检查网络后再试');
+      else draw(S.syncWords());
     } else if (a === 'server') {
       const other = S.getSyncStatus().firstSync?.other;
       if (!S.useServerData()) { draw('没拿到家里的数据，请重新连接'); return; }
@@ -3228,7 +3228,7 @@ export function firstConnect({ force = false } = {}) {
       b.disabled = true;
       await S.mergeLocalData();
       const s = S.getSyncStatus();
-      if (s.online) { m.close(); toast('✅ 已合并'); } else draw(s.error || '没连上，请稍后再试');
+      if (s.online) { m.close(); toast('✅ 已合并'); } else draw(S.syncWords());
     }
   });
   draw();
@@ -3530,97 +3530,35 @@ function lockToPicker({ force = true } = {}) {
   render();
 }
 
-// 选人页 = 花园门口：一张整屏的门口画（早上 / 白天 / 傍晚 / 晚上各一张，手机竖版、平板横版），
-// 孩子的植物站在大门前草坪上的树墩舞台上，名字写在木牌上；点谁，谁的舞台亮起光圈、植物跳一下再进花园
-// 不显示等级和阳光：选人页上不比较兄弟俩
-// 图在 /sprites/picker/（scripts/art_picker.py 生成）；背景图下载失败就换回原来的画法（pickerFlatView）
+// 选人页 = 花园门口（12-30 和登录同一个地方，js/door.js）：孩子的植物站在树墩舞台上，名字写在木牌上；点谁，谁的舞台亮起光圈、植物跳一下再进花园
+// 不显示等级和阳光：选人页上不比较兄弟俩。图在 /sprites/picker/；没下到也有底色、名字、绿按钮，照样能点
+// 几个孩子怎么排：两个、三个一排，四个两排，五六个一排三个，再多可以往下滑（styles.css 的 .pk-n*）
 const PK_DIR = '/sprites/picker/';
-// 背景图贴着页面底部放；页面比图高时，上面露出来的部分用图最上面一行的颜色补
-const PK_TOP = {
-  morning_tall: '#e7a1a6', day_tall: '#53b1ec', dusk_tall: '#936a92', night_tall: '#0c1e4d',
-  morning_wide: '#e1959b', day_wide: '#46a8e2', dusk_wide: '#8c6286', night_wide: '#12234d',
-};
-let pkArtOk = true;
 let pkBusy = false; // 点了一个孩子、光圈还在亮：别的点击先不理
-$('#view').addEventListener('error', (e) => {
-  if (pkArtOk && e.target.classList?.contains('pk-bg')) { pkArtOk = false; if (picking()) render(); }
-}, true);
+const nameSize = (n) => { let w = 0; for (const c of n) w += c.charCodeAt(0) > 255 ? 2 : 1; return w > 11 ? 'two' : ''; }; // 长名字写两行，不截断
 
 function pickerView() {
   $('#topbar').hidden = true;
   $('#tabbar').hidden = true;
   pkBusy = false;
-  if (!pkArtOk) { pickerFlatView(); return; }
-  const list = S.kids();
-  const tod = timeOfDay();
-  const still = reducedMotion.matches;
-  const lay = wide.matches ? 'wide' : 'tall';
-  const h = new Date().getHours();
-  const hi = tod === 'morning' ? '早上好！' : tod === 'dusk' ? '傍晚好！' : tod === 'night' ? '晚上好！' : h < 11 ? '上午好！' : h < 13 ? '中午好！' : '下午好！';
-  // 会动的小东西：白天、早上有蝴蝶，晚上有萤火虫（都在草坪上方飞）
-  const fx = still || tod === 'dusk' ? '' : tod === 'night'
-    ? Array.from({ length: 7 }, (_, i) => `<i class="firefly" style="left:${6 + ((i * 41) % 88)}%;top:${10 + ((i * 29) % 80)}%;animation-delay:${i * 0.7}s"></i>`).join('')
-    : ['#ff8ac0', '#ffd23f'].map((c, i) => `<div class="butterfly b${i}">${butterflySvg(c)}</div>`).join('');
+  const list = S.kids(); const n = list.length;
   $('#view').innerHTML = `
-    <div class="picker pk-art tod-${tod} lay-${lay}${list.length >= 3 ? ' pk-n3' : ''}${pickerIntro ? ' intro' : ''}" style="background:${PK_TOP[`${tod}_${lay}`]}">
-      <img class="pk-bg" src="${PK_DIR}bg_${tod}_${lay}.webp" alt="" draggable="false" data-fill>
-      <div class="pk-fx">${fx}</div>
-      <div class="pk-hero">
-        <span class="pk-hi">${hi}</span>
-        <div class="pk-title"><img src="${PK_DIR}title.webp" alt="" draggable="false" data-fill><h1>谁来花园？</h1></div>
-        <div class="pk-sub">点你自己的头像${list.some((k) => k.pinHash) ? '，输入你的密码' : ''}</div>
-      </div>
+    <div class="${doorCls()} picker pk-n${Math.min(n, 7)}${pickerIntro ? ' intro' : ''}">${doorScene(false)}
+      <div class="pk-top"><h1>谁来花园？<u aria-hidden="true">谁来花园？</u></h1><span>点你自己的头像${list.some((k) => k.pinHash) ? '，输入你的密码' : ''}</span></div>
       <div class="pk-grid">${list.map((k, i) => {
         const av = k.avatar || 'pea';
         return `<button class="pk-card" data-pick="${k.id}" style="--i:${i}">
-          <span class="pk-lock ${k.pinHash ? 'on' : ''}">${uiIcon('lock', 14)}${k.pinHash ? '要密码' : '没设密码'}</span>
+          <span class="pk-lock">${uiIcon('lock', 16)}${k.pinHash ? '要密码' : '没设密码'}</span>
           <span class="pk-isle">
             <img class="pk-stage" src="${PK_DIR}stage.webp" alt="" draggable="false" data-fill>
             <img class="pk-glow" src="${PK_DIR}glow.webp" alt="" draggable="false" data-fill>
             <span class="pk-plant">${plantSvg(av, 150, false, S.skinOf(av, k.id))}</span>
           </span>
-          <span class="pk-sign"><img src="${BASE_DIR}ui_sign.webp" alt="" draggable="false" data-fill><b class="${k.nickname.length > 5 ? 'long' : ''}">${esc(k.nickname)}</b></span>
+          <span class="pk-sign ${nameSize(k.nickname)}"><img src="${BASE_DIR}ui_sign.webp" alt="" draggable="false" data-fill><b>${esc(k.nickname)}</b></span>
           <span class="pk-go"><img src="${PK_DIR}btn_go.webp" alt="" draggable="false" data-fill><b>进入花园</b></span>
         </button>`;
       }).join('')}</div>
       <button class="pk-parent" id="pk-parent"><img src="${PK_DIR}parent.webp" alt="" draggable="false" data-fill><b>家长中心</b></button>
-      <img class="pk-front" src="${PK_DIR}front.webp" alt="" draggable="false" data-fill>
-    </div>`;
-  pickerIntro = false;
-}
-
-// 原来的画法：CSS 天空 + 草地圆盘（新图下载失败时用）
-function pickerFlatView() {
-  const list = S.kids();
-  const tod = timeOfDay();
-  const still = reducedMotion.matches;
-  const h = new Date().getHours();
-  const hi = tod === 'morning' ? '早上好！' : tod === 'dusk' ? '傍晚好！' : tod === 'night' ? '晚上好！' : h < 11 ? '上午好！' : h < 13 ? '中午好！' : '下午好！';
-  const clouds = still || tod === 'night' ? '' : [0, 1, 2].map((i) => `<div class="cloud c${i}">${cloudSvg(80 + i * 26)}</div>`).join('');
-  const fx = still ? '' : tod === 'night'
-    ? Array.from({ length: 6 }, (_, i) => `<i class="firefly" style="left:${8 + ((i * 41) % 84)}%;top:${20 + ((i * 29) % 70)}%;animation-delay:${i * 0.8}s"></i>`).join('')
-    : tod === 'dusk' ? '' : ['#ff8ac0', '#ffd23f'].map((c, i) => `<div class="butterfly b${i}">${butterflySvg(c)}</div>`).join('');
-  // 草地上点几朵小花（位置固定，每次一样）
-  const flowers = [[5, 8], [14, 46], [9, 84], [91, 12], [95, 52], [86, 88], [50, 94], [30, 70], [70, 72]]
-    .map(([x, y], i) => `<i class="pk-flower f${i % 3}" style="left:${x}%;top:${y}%"></i>`).join('');
-  $('#view').innerHTML = `
-    <div class="picker tod-${tod}${pickerIntro ? ' intro' : ''}">
-      <div class="pk-scene">${yardSkySvg(tod)}${clouds}
-        <div class="pk-hero"><span class="pk-hi">${hi}</span><h1>谁来花园？</h1><div class="pk-sub">点你自己的头像${list.some((k) => k.pinHash) ? '，输入你的密码' : ''}</div></div>
-      </div>
-      <div class="pk-lawn">${flowers}${fx}
-        <div class="pk-grid">${list.map((k, i) => {
-          const av = k.avatar || 'pea';
-          return `<button class="pk-card" data-pick="${k.id}" style="--i:${i}">
-            <span class="pk-lock ${k.pinHash ? 'on' : ''}">${uiIcon('lock', 14)}${k.pinHash ? '要密码' : '没设密码'}</span>
-            <span class="pk-isle"><i class="pk-grass"></i><i class="pk-dot d0"></i><i class="pk-dot d1"></i><i class="pk-dot d2"></i>
-              <span class="pk-plant">${plantSvg(av, 150, false, S.skinOf(av, k.id))}</span></span>
-            <span class="pk-sign"><img src="${BASE_DIR}ui_sign.webp" alt="" draggable="false"><b class="${k.nickname.length > 5 ? 'long' : ''}">${esc(k.nickname)}</b></span>
-            <span class="pk-go">进入花园 ›</span>
-          </button>`;
-        }).join('')}</div>
-        <button class="pk-parent" id="pk-parent">${uiIcon('lock', 18)} 家长中心</button>
-      </div>
     </div>`;
   pickerIntro = false;
 }
@@ -3629,8 +3567,8 @@ async function onPick(id) {
   const k = S.kids().find((x) => x.id === id);
   if (!k || pkBusy) return;
   sfx.tap();
-  // 新画法：先让他的舞台亮起光圈、植物跳一下，再问密码 / 进花园
-  const card = $('#view .pk-art') && $(`#view .pk-card[data-pick="${id}"]`);
+  // 先让他的舞台亮起光圈、植物跳一下，再问密码 / 进花园
+  const card = $(`#view .pk-card[data-pick="${id}"]`);
   if (card) {
     pkBusy = true;
     card.classList.add('picked');
@@ -3638,7 +3576,7 @@ async function onPick(id) {
     pkBusy = false;
   }
   if (k.pinHash) {
-    const ok = await askPin({ title: `${k.nickname}，输入你的密码`, sub: '这是你自己的 4 位密码，不要告诉兄弟哦', who: id });
+    const ok = await askPin({ title: `${k.nickname}，输入你的密码`, sub: '这是你自己的 4 位密码，不要告诉兄弟哦', who: id, face: plantSvg(k.avatar || 'pea', 110, false, S.skinOf(k.avatar || 'pea', id)), className: 'dr-modal dr-pin' });
     if (ok !== true) { card?.classList.remove('picked'); return; }
   }
   pickedKid = id;
@@ -3800,7 +3738,7 @@ $('#view').addEventListener('click', async (e) => {
   if (b.dataset.gender) { sfx.tap(); askGender(() => render()); return; }
   if (b.dataset.homeback != null) { if (history.state?.ggSub) { skipPop++; history.back(); } subBack = null; go('home'); return; }
   if (b.dataset.badgeback != null) { if (history.state?.ggSub) { skipPop++; history.back(); } subBack = null; go('me'); return; }
-  if (b.id === 'pk-parent') { if (await askPin({ title: '进入家长中心' }) === true) openParent(); return; }
+  if (b.id === 'pk-parent') { if (await askPin({ title: '进入家长中心', className: 'dr-modal dr-pin' }) === true) openParent(); return; }
   if (b.dataset.bm) { onBaseBuilding(b.dataset.bm); return; }
   if (b.dataset.how) { sfx.tap(); openHow(b.dataset.how); return; }
   if (b.dataset.act === 'news') { sfx.tap(); openNews(); return; }
@@ -3903,7 +3841,7 @@ S.subscribe(() => { if (renderDue) return; renderDue = true; soon(flushRender); 
 const coopWatch = () => import('./cls/coop.js').then((m) => m.startCoopWatch((room, done) => openBattle({ join: room, onDone: done }))).catch(() => setTimeout(coopWatch, 60000)); // 分包没下到就过一分钟再试
 setTimeout(coopWatch, 3000);
 narrow.addEventListener('change', () => { if (S.profile() && tab === 'home') render(); });
-wide.addEventListener('change', () => { if (S.profile() && (picking() || (tab === 'sport' && advWorld))) render(); });
+wide.addEventListener('change', () => { if (S.profile() && tab === 'sport' && advWorld && !picking()) render(); });
 render(); document.getElementById('boot')?.remove(); setTimeout(warmLoad, 1200);
 if (isTest && query('dun')) openDunGame(render, { dun: query('dun'), diff: +query('diff') || 0, room: (+query('room') || 1) - 1, cls: query('cls') || '' }); // 直接打开新地下城：?nosync&dun=1 到镇上，加 cls=gun 换枪手、cls=fist 换格斗家；dun=f3&diff=1&room=6 直接打那一处的第 6 间
 // 浏览器要求有一次点击后才能放声音：第一次点屏幕时加载音效

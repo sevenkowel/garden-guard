@@ -5,7 +5,7 @@ const out = ['<!-- 自动生成：scripts/gen-tree-wxml.mjs，不要手改 -->']
 // 下面不会再套东西、又不常见的（输入框、选择器、画布……）只写一份，32 层共用（2026-12-26 主包减肥：每层抄一份要多占 48KB）
 out.push(`<template name="F">
 <view wx:if="{{item.n==='br'}}" class="n t-br"></view>
-<input wx:elif="{{item.n==='in'}}" class="{{item.c}}" style="{{item.s}}" type="{{item.ty}}" password="{{item.pw}}" value="{{item.v}}" placeholder="{{item.ph}}" maxlength="{{item.ml}}" disabled="{{item.d}}" focus="{{item.f}}" id="n{{item.i}}" data-i="{{item.i}}" bindinput="inp" bindblur="chg" bindconfirm="chg"/>
+<input wx:elif="{{item.n==='in'}}" class="{{item.c}}" style="{{item.s}}" type="{{item.ty}}" password="{{item.pw}}" value="{{item.v}}" placeholder="{{item.ph}}" maxlength="{{item.ml}}" disabled="{{item.d}}" focus="{{item.f}}" adjust-position="{{item.ap}}" id="n{{item.i}}" data-i="{{item.i}}" bindinput="inp" bindblur="chg" bindconfirm="chg"/>
 <textarea wx:elif="{{item.n==='ta'}}" class="{{item.c}}" style="{{item.s}}" value="{{item.v}}" placeholder="{{item.ph}}" maxlength="{{item.ml}}" id="n{{item.i}}" data-i="{{item.i}}" bindinput="inp" bindblur="chg"/>
 <view wx:elif="{{item.n==='cb'}}" class="{{item.c}}" style="{{item.s}}" id="n{{item.i}}" data-i="{{item.i}}" catchtap="tap"></view>
 <picker wx:elif="{{item.n==='pk'}}" range="{{item.r}}" value="{{item.x}}" disabled="{{item.d}}" data-i="{{item.i}}" bindchange="pick"><view class="{{item.c}}" style="{{item.s}}">{{item.r[item.x]}}</view></picker>

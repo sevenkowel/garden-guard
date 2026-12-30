@@ -2,7 +2,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open('land'); await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(5000);
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
   await t.closeModals(); await t.run(`$('#tabbar [data-tab="sport"]').click()`); await t.wait(1500); await t.closeModals();
   const info = () => t.call(() => { const w = wx.getWindowInfo(); const c = wx.getMenuButtonBoundingClientRect(); const { document } = require('dom/globals.js'); const cv = document.querySelector('canvas.rd-cv'); const r = cv && cv.getBoundingClientRect(); return JSON.stringify({ 窗口: [w.windowWidth, w.windowHeight], 状态栏: w.statusBarHeight, 胶囊: [c.left, c.top, c.right, c.bottom], 画布: r && [r.left, r.top, r.width, r.height], 像素: cv && cv._off && [cv._off.width, cv._off.height], 方向: getCurrentPages()[0].data.ori }); });
   await t.shot('1_大厅', 300); console.log('进之前', await info()); await t.run(`$('.lb-raid').click()`); await t.wait(4000); console.log('进去后', await info()); await t.shot('2_横屏', 300);

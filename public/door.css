@@ -1,0 +1,142 @@
+/* 花园门口「花园开门了」（12-30，TAI-67）：载入、密钥、建档、选孩子、第一次连上家里的数据，共用这一份
+   谁在用：index.html（启动画面，直接引这个文件）、server.js（没登录看到的密钥页，把这份抄进页面里）、js/door.js（进来以后的几页）、小程序（build-mini-css.mjs 接在 styles.css 后面）
+   所以这里不能引用 styles.css 的变量；图没到时也要好看：底色、名字、框、按钮都不靠图。
+   人和门：画铺满屏幕会裁边，人放在画里面（.dr-sc 和画一样大），手就一直贴着门板；换画只改 .dr 里的 --gx 手在哪、--gf 脚在哪、--gw 人多宽（都是占整张画的几成） */
+.dr, .dr-mb {
+  --H: 100vh; --px: .5; --fw: max(100vw, calc(var(--H) * .5628)); --fh: max(var(--H), calc(100vw * 1.7768)); --gx: 29.7%; --gf: 35.7%; --gw: 34.27%;
+  --ln: #6b3a1e; --f1: #fffdf0; --f2: #ffd873; --nt: var(--nav-h, 0px); --up: 0px;
+}
+@supports (height: 1dvh) { .dr, .dr-mb { --H: 100dvh; } }
+.dr { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 30; overflow: hidden; background: linear-gradient(#8db4f2, #ffd9a8 32%, #ffe9a8 44%, #9fae4e 58%, #6d8244); color: #3a2a14; -webkit-user-select: none; user-select: none; }
+.dr-sc { position: absolute; left: calc((100vw - var(--fw)) * var(--px)); top: calc((var(--H) - var(--fh)) / 2 - var(--up)); width: var(--fw); height: var(--fh); pointer-events: none; }
+.dr-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.dr-who { position: absolute; left: var(--gx); bottom: var(--gf); width: var(--gw); transform-origin: 50% 97%; animation: dr-br 3.6s ease-in-out infinite; }
+.dr-hero { display: block; width: 100%; height: auto; }
+@keyframes dr-br { 50% { transform: scale(1.006, 1.017); } }
+.dr-ray { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; mix-blend-mode: soft-light; background: conic-gradient(from 105deg at 24% 27%, transparent 0 4deg, rgba(255, 246, 200, .75) 9deg, transparent 15deg 24deg, rgba(255, 246, 200, .6) 31deg, transparent 38deg 46deg, rgba(255, 246, 200, .5) 52deg, transparent 60deg); animation: dr-ray 6s ease-in-out infinite; }
+@keyframes dr-ray { 50% { opacity: .35; } }
+.dr-lf { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.dr-lf i { position: absolute; left: 92%; top: 4%; display: block; width: 10px; height: 10px; border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #b6e65a, #5da32c); opacity: 0; animation: dr-leaf 9s linear infinite; }
+.dr-lf i:nth-child(2) { left: 58%; top: 10%; width: 14px; height: 14px; animation-duration: 10.7s; animation-delay: -2.6s; }
+.dr-lf i:nth-child(3) { left: 104%; top: 20%; width: 17px; height: 17px; animation-duration: 12.4s; animation-delay: -5.2s; }
+.dr-lf i:nth-child(4) { left: 76%; top: 0; animation-duration: 14.1s; animation-delay: -7.8s; }
+.dr-lf i:nth-child(5) { left: 38%; top: 6%; width: 14px; height: 14px; animation-duration: 15.8s; animation-delay: -10.4s; }
+.dr-lf i:nth-child(6) { left: 88%; top: 34%; width: 17px; height: 17px; animation-duration: 17.5s; animation-delay: -13s; }
+@keyframes dr-leaf { from { transform: translate(0, -30px) rotate(0); opacity: 0; } 8% { opacity: 1; } 88% { opacity: 1; } to { transform: translate(-120px, 78vh) rotate(420deg); opacity: 0; } }
+/* 手机慢（door.js 量的）：只留两片叶子和呼吸 */
+.dr-calm .dr-ray, .dr-calm .dr-lf i:nth-child(n+3) { display: none; }
+
+/* 名字 */
+.dr-col { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.dr-col > * { pointer-events: auto; }
+.dr-logo { position: absolute; left: 0; right: 0; top: calc(var(--nt) + 7.2%); text-align: center; pointer-events: none; }
+.dr-w { position: relative; display: inline-flex; font-size: 68px; line-height: 1; letter-spacing: 2px; font-family: "GG Door", "GG Kuaile", "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 400; }
+.dr-w i { position: relative; display: block; width: .922em; white-space: nowrap; font-style: normal; font-weight: 400; color: var(--f1); -webkit-text-stroke: .17em var(--ln); text-shadow: 0 .075em 0 var(--ln), 0 .14em .1em rgba(0, 0, 0, .28); transform: rotate(-5deg); }
+.dr-w i:nth-child(2) { transform: translateY(-.07em); }
+.dr-w i:nth-child(3) { transform: rotate(5deg); }
+.dr-w u { position: absolute; left: 0; top: 0; text-decoration: none; -webkit-text-stroke: 0; text-shadow: none; color: transparent; background: linear-gradient(var(--f1) 30%, var(--f2) 82%); -webkit-background-clip: text; background-clip: text; }
+.dr-s { display: table; margin: 12px auto 0; padding: 3px 14px 4px; border-radius: 99px; font-size: 16px; line-height: 1.35; letter-spacing: 3px; text-indent: 3px; background: rgba(107, 58, 30, .86); color: #fff3cf; font-family: "GG Door", "GG Kuaile", "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+/* 框 */
+.dr-panel { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); width: min(calc(100% - 32px), 380px); transform: translateX(-50%); }
+.dr-card { box-sizing: border-box; padding: 16px 16px 14px; border-radius: 22px; background: #fffaec; border: 3px solid #c99a5b; box-shadow: 0 10px 26px rgba(40, 24, 6, .28); }
+.dr-h { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 22px; line-height: 28px; font-weight: 900; color: #5a3416; text-align: center; }
+.dr-h img { width: 26px; height: 26px; }
+.dr-p { margin-top: 4px; text-align: center; font-size: 14px; line-height: 20px; color: #74553a; }
+.dr-in { box-sizing: border-box; display: block; width: 100%; height: 48px; margin: 12px 0 0; padding: 0 14px; border: 3px solid #7a4b22; border-radius: 12px; background: #fff; font-family: inherit; font-size: 16px; line-height: 42px; font-weight: 700; color: #3a2a14; text-align: center; outline: none; -webkit-user-select: text; user-select: text; }
+.dr-in::placeholder { color: #86705a; font-weight: 400; }
+.dr-in:focus { border-color: #4f9a2b; box-shadow: 0 0 0 4px rgba(124, 195, 66, .3); }
+.dr-er { display: flex; align-items: center; justify-content: center; min-height: 26px; margin: 5px 0; font-size: 14px; line-height: 18px; font-weight: 700; text-align: center; color: #b3261e; }
+.dr-bad .dr-in { border-color: #c62828; animation: dr-sk .4s; }
+@keyframes dr-sk { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+/* 按钮：手绘图没到时露出底下那块绿的，字一直看得见 */
+.dr-btn { --h: 56px; --cap: calc(var(--h) * .6); position: relative; z-index: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; height: var(--h); margin: 0; padding: 0 0 3px; border: 0; font-family: "GG Door", "GG Kuaile", "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 400; font-size: 20px; letter-spacing: .5px; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .25); cursor: pointer; -webkit-tap-highlight-color: transparent; background: none; }
+.dr-btn::before { content: ''; position: absolute; z-index: -1; left: 8px; right: 8px; top: 7px; bottom: 10px; border-radius: 16px; background: #57a535; }
+.dr-btn::after { content: ''; position: absolute; z-index: -1; left: 0; top: 0; right: 0; bottom: 0; background: url(/sprites/ui/btn_green_l.webp) left/var(--cap) 100% no-repeat, url(/sprites/ui/btn_green_r.webp) right/var(--cap) 100% no-repeat, url(/sprites/ui/btn_green_m.webp) center/calc(100% - var(--cap) * 2 + 2px) 100% no-repeat; }
+.dr-btn:active { transform: translateY(2px); }
+.dr-btn:disabled { opacity: .7; }
+
+/* 载入：直接写在草地上 */
+.dr .ld-box { position: relative; left: auto; bottom: auto; width: 100%; margin: 0; padding: 0 8px 20px; box-sizing: border-box; display: block; transform: none; text-align: center; color: #fff8e0; text-shadow: 0 2px 5px rgba(30, 30, 0, .75); }
+.dr .ld-t { display: block; font-family: "GG Door", "GG Kuaile", "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 400; font-size: 24px; line-height: 32px; letter-spacing: 0; color: inherit; text-align: center; text-shadow: inherit; }
+.dr .ld-s { display: none; }
+.dr .ld-bad .ld-s { display: block; margin-top: 4px; font-size: 14px; line-height: 20px; color: inherit; }
+.dr .ld-line { width: auto; height: 10px; margin: 14px 10px 0; border-radius: 6px; overflow: hidden; background: rgba(60, 40, 10, .55); box-shadow: 0 0 0 2px var(--ln); }
+.dr .ld-fill { display: block; height: 100%; border-radius: 6px; background: linear-gradient(#ffe88a, #f2ad2e); transition: width .25s linear; animation: none; }
+.dr .ld-n { display: block; margin-top: 10px; font-size: 14px; line-height: 20px; color: inherit; }
+.dr-run .ld-fill { animation: dr-run 1.3s ease-in-out infinite alternate; }
+@keyframes dr-run { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
+.dr.ld { z-index: 400; }
+.dr.ld, .modal-bg.dr-at { background: linear-gradient(#8db4f2, #ffd9a8 32%, #ffe9a8 44%, #9fae4e 58%, #6d8244); } /* dr-at：门口的弹框，后面是整张画 */
+
+/* 键盘弹出（door.js 量出 --kb，加 .dr-kb；看得见的高度不到 420 再加 .dr-low）：框停在键盘上面，门和人一起往上移，没地方了先收起名字 */
+.dr-kb { --up: max(0px, calc(var(--kb, 0px) + 254px - var(--H) / 2 - var(--fh) * .015)); }
+.dr-kb .dr-panel { bottom: calc(var(--kb, 0px) + 10px); }
+.dr-kb .dr-logo, .dr-low .dr-logo { display: none; }
+
+@media (max-height: 700px) and (orientation: portrait) {
+  .dr-w { font-size: 56px; }
+  .dr-s { margin-top: 8px; font-size: 14px; }
+}
+/* 横屏：左边是画，右边一列是名字和框 */
+@media (orientation: landscape) and (min-width: 560px) {
+  .dr, .dr-mb { --px: .2; --fw: max(100vw, calc(var(--H) * 1.7768)); --fh: max(var(--H), calc(100vw * .5628)); --gx: 21.8%; --gf: 11.65%; --gw: 18.26%; }
+  .dr-ray { background: conic-gradient(from 105deg at 34% 24%, transparent 0 4deg, rgba(255, 246, 200, .75) 9deg, transparent 15deg 24deg, rgba(255, 246, 200, .6) 31deg, transparent 38deg 46deg, rgba(255, 246, 200, .5) 52deg, transparent 60deg); }
+  .dr-col { left: 74%; right: auto; bottom: 0; width: min(42vw, 380px); margin-left: calc(min(42vw, 380px) / -2); display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .dr-logo, .dr-panel { position: relative; left: auto; right: auto; top: auto; bottom: auto; transform: none; width: 100%; }
+  .dr-w { font-size: 50px; }
+  .dr-s { margin-top: 7px; font-size: 14px; }
+  .dr-panel .dr-card { padding: 11px 14px 10px; }
+  .dr .ld-box { padding: 16px 20px; border-radius: 22px; background: rgba(74, 44, 16, .78); text-shadow: none; }
+  .dr .ld-t { font-size: 26px; }
+  .dr-kb { --up: 26vh; }
+  .dr-kb .dr-col { bottom: var(--kb, 0px); }
+  .dr-kb .dr-panel { bottom: auto; }
+}
+@media (max-height: 480px) and (orientation: landscape) and (min-width: 560px) {
+  .dr-p { font-size: 13px; letter-spacing: -.2px; }
+  .dr-kb .dr-panel .dr-p { display: none; }
+  .dr-kb .dr-panel .dr-card { padding: 8px 12px; }
+  .dr-kb .dr-panel .dr-in { margin-top: 6px; }
+  .dr-kb .dr-panel .dr-er { min-height: 20px; margin: 2px 0; }
+  .dr-kb .dr-panel .dr-h { font-size: 18px; line-height: 22px; }
+  .dr-kb .dr-panel .dr-btn { --h: 48px; }
+}
+@media (max-height: 380px) and (orientation: landscape) and (min-width: 560px) {
+  .dr-col { gap: 8px; }
+  .dr-w { font-size: 44px; }
+}
+/* 平板：人、框、名字、字一起放大 */
+@media (min-width: 760px) and (min-height: 700px) {
+  .dr-w { font-size: 118px; }
+  .dr-s { margin-top: 16px; padding: 5px 20px 6px; font-size: 24px; }
+  .dr-panel { width: 560px; bottom: 60px; }
+  .dr-key { zoom: 1.4; width: 400px; bottom: 24px; }
+  .dr-panel .dr-card { padding: 18px 18px 16px; }
+  .dr .ld-t { font-size: 36px; line-height: 46px; }
+  .dr .ld-line { height: 16px; margin-top: 20px; border-radius: 9px; }
+  .dr .ld-n, .dr .ld-bad .ld-s { margin-top: 16px; font-size: 20px; line-height: 28px; }
+  .dr-kb .dr-key { zoom: 1.2; }
+  .dr-kb .dr-panel { bottom: calc((var(--kb, 0px) + 10px) / 1.2); }
+}
+@media (min-width: 760px) and (min-height: 700px) and (orientation: portrait) {
+  .dr, .dr-mb { --up: calc((var(--H) - var(--fh)) * .1); } /* 方一点的平板：画往下一点，名字不压到花拱 */
+  .dr-kb { --up: max(0px, calc(var(--kb, 0px) + 254px - var(--H) / 2 - var(--fh) * .015)); }
+  .dr-logo { top: calc(var(--nt) + 3.6%); }
+  .dr-kb .dr-logo { display: block; }
+  .dr-kb .dr-s { display: none; }
+}
+@media (min-width: 760px) and (min-height: 700px) and (orientation: landscape) {
+  .dr-col { left: 73.5%; width: min(40vw, 500px); margin-left: calc(min(40vw, 500px) / -2); gap: 34px; }
+  .dr-panel { width: 100%; bottom: auto; }
+  .dr .ld-box { padding: 26px 30px 24px; }
+  .dr-kb .dr-col { gap: 12px; }
+  .dr-kb .dr-logo { display: block; }
+  .dr-kb .dr-w { font-size: 72px; }
+  .dr-kb .dr-s { display: none; }
+  .dr-kb .dr-panel { bottom: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dr *, .dr-mb * { animation: none !important; transition: none !important; }
+  .dr-lf { display: none; }
+}

@@ -63,6 +63,19 @@ export function onCrash(fn) {
   window.addEventListener('unhandledrejection', (e) => { if (!e.reason?.quit) fn(e.reason); });
 }
 
+// 键盘弹出、收起（door.js）：fn(挡住了多高)。手机浏览器的页面不会变矮，要看「看得见的那一块」
+export function onKeyboard(fn) {
+  const v = window.visualViewport; if (!v) return; let was = 0;
+  const see = () => { const h = v.scale > 1.05 ? 0 : Math.max(0, window.innerHeight - v.height - v.offsetTop); if (Math.abs(h - was) > 1) { was = h; fn(h); } }; // 双指放大时也会变小，不算键盘
+  v.addEventListener('resize', see); v.addEventListener('scroll', see);
+}
+// 这台设备慢不慢（door.js 用来少放会动的）：内存、核数特别小的直接算慢；别的真的量一秒，不到 40 帧算慢
+export async function slowPhone() {
+  if ((navigator.deviceMemory || 8) <= 1 || (navigator.hardwareConcurrency || 8) <= 2) return true;
+  await new Promise((ok) => { setTimeout(ok, 2500); }); if (document.hidden) return false; // 刚打开那两秒都在读代码，量出来不准
+  return new Promise((ok) => { let n = 0; let t0 = 0; const f = (t) => { t0 ||= t; n++; if (t - t0 < 1000) requestAnimationFrame(f); else ok(n < 40); }; requestAnimationFrame(f); setTimeout(() => ok(false), 4000); });
+}
+
 // 网络恢复、回到前台时
 export function onResume(fn) {
   window.addEventListener('online', fn);

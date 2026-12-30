@@ -3,7 +3,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open('ui24');
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); await t.closeModals(); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); await t.closeModals(); }
   const tab = async (k, n) => { await t.closeModals(); await t.run(`document.querySelector('#tabbar [data-tab="${k}"]').click()`); await t.shot(n, 3000); };
   await tab('shop', '01_商店');
   await tab('tasks', '02_任务');

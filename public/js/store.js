@@ -1758,7 +1758,7 @@ export async function testCopyFromHome() {
     body: JSON.stringify(emptyState()),
     timeout: 10000,
   });
-  if (res.status === 401 || res.status === 429) { const err = new Error(res.body?.error || '家庭密钥不对，拷不了'); err.status = res.status; throw err; }
+  if ([401, 403, 429].includes(res.status)) { const err = new Error(res.body?.error || '家庭密钥不对，拷不了'); err.status = res.status; throw err; }
   if (!res.ok || !Array.isArray(res.body?.events)) fail('没拷到，看看网络再试一次');
   state = mergeState(emptyState(), res.body);
   persist(); notify();
@@ -1768,7 +1768,7 @@ export async function testCopyFromHome() {
 function testSeed() {
   return testCopyFromHome().then(
     () => setSync({ online: true, needKey: false, error: null }),
-    (err) => setSync(err.status ? { online: false, needKey: true, error: err.message } : { online: false, needKey: false, error: err.message }),
+    (err) => setSync(!err.status ? { online: false, needKey: false, net: true, error: netWords(String(err.message || '')) } : err.status === 403 ? { online: false, needKey: false, shut: err.message, error: err.message } : { online: false, needKey: true, error: err.message }),
   );
 }
 const needSeed = () => NO_SYNC && P.isMini && !hasData(state);
@@ -3075,9 +3075,17 @@ const syncListeners = new Set();
 export function onSync(fn) { syncListeners.add(fn); }
 export function getSyncStatus() { return { ...syncStatus, disabled: NO_SYNC }; }
 function setSync(patch) {
-  syncStatus = { ...syncStatus, ...patch };
+  syncStatus = { ...syncStatus, ...('error' in patch ? { net: false } : {}), ...patch }; // net：这一次是没连上（不是密钥的事）
   for (const fn of syncListeners) fn(syncStatus);
 }
+
+// 没连上、密钥不对时给人看的一句话（12-30：以前断网会露出浏览器的英文；小程序里密钥填错只写「需要家庭密钥」）。先看是不是没网：上一次「要密钥」的记号还留着
+export function syncWords() {
+  const s = syncStatus; if (s.net) return s.error; if (s.shut) return s.shut;
+  if (s.needKey) return /错太多次/.test(s.error || '') ? '错太多次了，请 15 分钟后再试' : getFamilyKey() ? '密钥不对，请再检查一下' : '需要家庭密钥';
+  return s.error || '连不上，请检查网络';
+}
+const netWords = (m) => (/[一-鿿]/.test(m) ? m : /^HTTP/.test(m) ? '服务器出了点问题，过一会儿再试' : '连不上，请检查网络');
 
 function scheduleSync() {
   clearTimeout(syncTimer);
@@ -3192,7 +3200,7 @@ async function runSync(key) {
     if (famId) safeSet(LS_FAM, famId);
     setSync({ online: true, needKey: false, lastSync: now, error: null, firstSync: null, shut: null, until: Number(remote.fam?.until) || 0, skew: serverTime ? serverTime - now : 0 });
   } catch (err) {
-    setSync({ online: false, error: err.message });
+    setSync({ online: false, net: true, error: netWords(String(err.message || '')) });
   } finally {
     setSync({ syncing: false });
   }

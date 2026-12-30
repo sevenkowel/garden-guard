@@ -4,7 +4,7 @@ const { open } = require('./lib');
 (async () => {
   const t = await open('cards1212');
   await t.wait(2500);
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); await t.closeModals(); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); await t.closeModals(); }
   await t.run(`document.querySelector('[data-bm="cards"]').click()`); await t.wait(2500);
   const n = `document.querySelectorAll('#view .card-grid > *').length`;
   const out = [await t.get(n)];
