@@ -20,7 +20,7 @@ const SUB = { a0: 'a1', a2: 'a1', a4: 'a3', a5: 'a3', b0: 'b1', b2: 'b1', b3: 'b
 export default {
   art: ART, SEQ, stand: 'bp_mush_s', sub: (n) => SUB[n] || 'i0', any: 'summon', fall: 'd4', // any：没写时间表的招借哪个；fall：在半空被打倒时用哪张掉下来
   AIR: new Set(['d2', 'd3', 'd4', 'e0', 'e1']), LIE: new Set(['l0', 'l1', 'l2', 'l3', 'e2', 'd5', 'h0', 'h1', 'k2']), // 在空中的、躺着坐着的
-  tall: Math.max(...['i1', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'f2'].map((n) => ART.P[n][4])), // 走动时最高多高
+  tall: Math.max(...['i0', 'i1', 'i2', 'f0', 'f1', 'f2', 't0', 't1', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5'].map((n) => ART.P[n]?.[4] || 0)), // 走动时最高多高（站着、转身的也算，漏了一张头就顶到血条）
   weak: { first: 'flop', ms: 330, loop: ['l1', 'l0', 'l1', 'l0', 'l2', 'l2', 'l3', 'l3'], each: 250 }, dash: (e) => e.act === 'sweep' && e.t > 700 && e.t < 900, // dash：这一小段人整个往前冲，脚不钉着
   own: { jump(s, e, { play, one }) { const t = e.t; const j = e.jp; if (j === 'look') { one('d0'); s.q = { l: 6 }; s.hold = cl(t / ML.look); } else if (j === 'squat') { one('d1', 140); s.q = { s: -0.09, sh: 0.7 }; s.hold = cl(t / (ML.squat - ML.look)); s.nx = null; } else if (j === 'up' || j === 'chase' || j === 'lock') { one(j === 'up' && t < 210 ? 'd2' : 'd3'); if (s.n === 'd3') s.rot = (t - 210) / 210; } else if (j === 'fall') one('d4'); else if (j === 'land') play('land', t); else if (j === 'bounce') { one(t < 380 ? 'e0' : 'e1'); s.rot = t < 380 ? -0.25 * (t / 380) : -0.5 * ((t - 380) / 480); } } },
 };
