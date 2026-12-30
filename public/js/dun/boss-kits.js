@@ -3,5 +3,9 @@
 import { makeMush } from './boss-mush.js'; import mushPose from './boss-mush-pose.js'; import { makeMushView } from './boss-mush-view.js';
 import { makeJar } from './boss-jar.js'; import jarPose from './boss-jar-pose.js'; import { makeJarView } from './boss-jar-view.js';
 import { makeTree } from './boss-tree.js'; import treePose from './boss-tree-pose.js'; import { makeTreeView } from './boss-tree-view.js';
-export const KITS = { f_mush: { make: makeMush, pose: mushPose, view: makeMushView }, f_jar: { make: makeJar, pose: jarPose, view: makeJarView }, boss: { make: makeTree, pose: treePose, view: makeTreeView } }; // 左边是图名；boss 是树心守卫
+import { makeYeti } from './boss-yeti.js'; import yetiPose from './boss-yeti-pose.js'; import { makeYetiView } from './boss-yeti-view.js';
+import { makeLava } from './boss-lava.js'; import lavaPose from './boss-lava-pose.js'; import { makeLavaView } from './boss-lava-view.js';
+import { makeTwin } from './boss-twin.js'; import twinPose from './boss-twin-pose.js'; import { makeTwinView } from './boss-twin-view.js';
+export const KITS = { f_mush: { make: makeMush, pose: mushPose, view: makeMushView }, f_jar: { make: makeJar, pose: jarPose, view: makeJarView }, boss: { make: makeTree, pose: treePose, view: makeTreeView },
+  i_yeti: { make: makeYeti, pose: yetiPose, view: makeYetiView }, i_lava: { make: makeLava, pose: lavaPose, view: makeLavaView }, i_twin: { make: makeTwin, pose: twinPose, view: makeTwinView } }; // 左边是图名；boss 是树心守卫
 export const kitOf = (f) => (f && !f.B?.sh && KITS[f.pic]) || null; // sh：影子试炼里的影子，不是大王
