@@ -2,7 +2,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open('card'); await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(6000);
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
   await t.closeModals();
   const k = await t.get(`(() => { const S = require('web/store.js'); const d = S.derive(); const D = require('web/data.js'); return '${process.env.PLANT || ''}' || ['ice_dragon', 'popcorn_dragon'].find((x) => d.unlockedPlants.has(x)) || Object.keys(D.PLANTS).filter((x) => d.unlockedPlants.has(x)).sort((a, b) => (S.awakenCheck(a, d).no ? 1 : 0) - (S.awakenCheck(b, d).no ? 1 : 0))[0]; })()`);
   console.log('看的是', k);

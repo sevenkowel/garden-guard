@@ -2,7 +2,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open('lesson'); await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(6000);
-  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
+  if (await t.get(`!!document.querySelector('.pk-grid')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
   await t.closeModals(); await t.run(`require('web/app.js').go('study')`); await t.wait(2000); await t.shot('0_大厅', 900);
   const list = process.argv.slice(2).length ? process.argv.slice(2) : ['field:2', 'field:3', 'field:5', 'angle:4', 'window:1', 'window:4', 'window:6', 'river:2', 'river:5', 'melon:2'];
   for (const x of list) {

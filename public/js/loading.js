@@ -9,13 +9,14 @@
 
 import { cover, isMini } from './platform.js';
 import { ownArt } from './redraw.js';
+import { doorHtml, doorLoad, doorCls } from './door.js';
 
 const P = '/sprites/'; export const LIMIT = 8000; const SKIP = 15000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // [大字, 小字, 画, 底色]。底色照画的颜色挑深的（下半截的字是浅色）；画可以由 art 传进来（每个小游戏、每节小节课用自己的）
 //   新画：主角在正中间，大约 3:4，不在最下面 1/4（会被压暗）。现成海报裁出来不对的，写进 scripts/ship-load.py
 export const LOADS = {
-  boot: ['小园丁', '花园开门啦', 'base/home_scene', '#1f4032'],
+  boot: ['花园开门啦', '', 'login/door_tall', '#6d8244'], // 打开小园丁、回到花园：站在花园门口（door.js），和登录、选孩子是同一个地方
   page: ['马上就好', '正在摆东西', 'base/home_scene', '#1f4032'],
   battle: ['正在进入战场', '植物们在排队', 'load/battle', '#1d3f22'],
   adv: ['冒险出发', '先活动活动手脚', 'lobby/adv', '#1f4420'],
@@ -46,7 +47,7 @@ const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(',
 const words = (kind, { title, sub } = {}, w = 6) => { const [t, s] = LOADS[kind] || LOADS.page; return `<b class="ld-t">${title || t}</b><span class="ld-s">${sub || s}</span><div class="ld-line"><span class="ld-fill" style="width:${w}%"></span></div>`; };
 const colorOf = (kind) => (LOADS[kind] || LOADS.page)[3];
 // 画没下到就只剩底色和字，不露破图
-const inner = (kind, o = {}, w = 6) => { const c = rgb(colorOf(kind)); return `<div class="ld-art"><img class="ld-pic" data-fill="cover" src="${ownArt(urlOf(o.art || (LOADS[kind] || LOADS.page)[2]))}" alt="" draggable="false"><i class="ld-dim" style="background-image:linear-gradient(var(--ld-to, 180deg), rgba(${c}, 0), rgba(${c}, 1) 94%)"></i></div>
+const inner = (kind, o = {}, w = 6) => { if (kind === 'boot') return doorHtml(doorLoad(o.title || LOADS.boot[0], w, '正在准备')); const c = rgb(colorOf(kind)); return `<div class="ld-art"><img class="ld-pic" data-fill="cover" src="${ownArt(urlOf(o.art || (LOADS[kind] || LOADS.page)[2]))}" alt="" draggable="false"><i class="ld-dim" style="background-image:linear-gradient(var(--ld-to, 180deg), rgba(${c}, 0), rgba(${c}, 1) 94%)"></i></div>
   <div class="ld-box">${words(kind, o, w)}<span class="ld-n">正在准备</span></div>`; };
 // 页面里那一块还没好：直接放这段（进度条自己来回走）
 export const loadBlock = (kind, o) => `<div class="ld-in-page" style="background-color:${colorOf(kind)}">${inner(kind, o, 40)}</div>`;
@@ -109,7 +110,7 @@ export function startLoad(kind, { delay = 0, mini = false, quiet = false, ms = L
   const draw = () => { const v = Math.round(at * 100); if (v !== shown && bar) { shown = v; bar.style.width = `${v}%`; } };
   const open = () => {
     if (over || el) return; born = Date.now(); el = document.createElement('div'); el.className = mini ? 'ld ld-mini' : 'ld';
-    if (mini) el.innerHTML = `<div class="ld-box">${words(kind, o, Math.round(at * 100))}</div>`; else { if (o.art) el.className += ' ld-sq'; el.style.backgroundColor = colorOf(kind); el.innerHTML = inner(kind, o, Math.round(at * 100)); const im = el.querySelector('.ld-pic'); im.addEventListener('error', () => im.remove()); }
+    if (mini) el.innerHTML = `<div class="ld-box">${words(kind, o, Math.round(at * 100))}</div>`; else { if (kind === 'boot') el.className = `ld ${doorCls()}`; else el.style.backgroundColor = colorOf(kind); if (o.art) el.className += ' ld-sq'; el.innerHTML = inner(kind, o, Math.round(at * 100)); for (const im of el.querySelectorAll('.ld-pic,.dr-sc img')) im.addEventListener('error', () => im.remove()); }
     document.body.append(el); if (!mini) cover.up++; bar = el.querySelector('.ld-fill'); draw();
     // 条只往真的进度追；下代码那一小段量不出来，自己慢慢爬，最多到一成
     iv = setInterval(() => { if (to < 0.1) to += 0.002; at = Math.min(to, at + Math.max(0.01, (to - at) * 0.35)); draw(); const tips = !ending0 && TIPS[kind]; if (tips && ++tipT % 30 === 0) { const s = el?.querySelector('.ld-s'); if (s) s.textContent = tips[tipI++ % tips.length]; } if (wait && !ending0 && !skipped && Date.now() - born > SKIP) askSkip(); }, 120);

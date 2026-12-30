@@ -3,7 +3,7 @@
 //   node scripts/pack-web.mjs --check      只算不写：打印首屏脚本和样式压缩前后多大，超过下面的预算就报错
 // 怎么压：
 //   js/ 里的脚本      一个文件压成一个文件，名字、路径都不变（不合并）。所以 sw.js 的清单、import('./learn/x.js')、sync-core.sh 都不用动
-//   styles.css        一样只压不改名
+//   styles.css、door.css  一样只压不改名
 //   sw.js、index.html 等  原样复制。sw.js 不压：服务器发它的时候要找「const CACHE = 'garden-guard-v数字'」这一行把代码指纹拼进去
 //                     （server.js 的 codeVersion），压过以后引号、空格会变，就找不到了；它本来也只有 17KB
 //   sprites audio vendor fonts（约 300MB）  不复制，做硬链接（和原文件是同一份，不多占地方）；做不了硬链接（跨磁盘）才复制
@@ -63,7 +63,7 @@ function walk(rel) {
       try { fs.linkSync(from, to); nLink++; } catch { fs.copyFileSync(from, to); keepTime(from, to); nCopy++; }
       continue;
     }
-    const isJs = top === 'js' && /\.m?js$/.test(r); const isCss = r === 'styles.css';
+    const isJs = top === 'js' && /\.m?js$/.test(r); const isCss = r === 'styles.css' || r === 'door.css';
     if (!isJs && !isCss) { if (!check) { fs.copyFileSync(from, to); keepTime(from, to); } continue; }
     const src = fs.readFileSync(from, 'utf8'); let code;
     try {

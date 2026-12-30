@@ -244,7 +244,7 @@ function makeDyn(el, tag, base) {
     if (ty === 'file') return { ...base, n: 'fi', a: el.getAttribute('accept') || '' };
     if (ty === 'date') return { ...base, n: 'dt', v: el.value, ph: el.placeholder || '选择日期' };
     if (ty === 'hidden') return null;
-    return { ...base, n: 'in', e: el.uid, ty: ty === 'number' ? 'digit' : 'text', pw: ty === 'password', v: el.value, ph: el.placeholder, ml: Number(el.getAttribute('maxlength')) || 140, d: el.disabled, f: !!el._focus };
+    return { ...base, n: 'in', e: el.uid, ty: ty === 'number' ? 'digit' : 'text', pw: ty === 'password', v: el.value, ph: el.placeholder, ml: Number(el.getAttribute('maxlength')) || 140, d: el.disabled, f: !!el._focus, ap: !el.closest('.dr,.dr-mb') /* 门口那几页自己让开键盘（web/door.js），别的照微信的顶起来 */ };
   }
   if (tag === 'textarea') return { ...base, n: 'ta', e: el.uid, v: el.value, ph: el.placeholder, ml: Number(el.getAttribute('maxlength')) || 500 };
   if (tag === 'select') {
@@ -259,7 +259,7 @@ function makeDyn(el, tag, base) {
 // 后面多出来的按下标补上；后面少了的换成占位（n: 'z'，模板里什么都不画），不整列重发 —— 关弹框时整页不会重建。
 // 占位会留在 cur 里（这样下次比较时和小程序那边对得上）
 
-const FIELDS = ['n', 'c', 's', 't', 'p', 'src', 'm', 'v', 'ph', 'ty', 'pw', 'ml', 'd', 'r', 'x', 'h', 'w', 'a', 'f', 'e'];
+const FIELDS = ['n', 'c', 's', 't', 'p', 'src', 'm', 'v', 'ph', 'ty', 'pw', 'ml', 'd', 'r', 'x', 'h', 'w', 'a', 'f', 'e', 'ap'];
 const GAP = (i) => ({ i, n: 'z' });
 export function diff(old, cur, path, out = {}) {
   if (old === cur) return out; // 直接拿来用的节点：整棵没变

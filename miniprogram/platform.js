@@ -59,6 +59,14 @@ export function onCrash(fn) {
   wx.onUnhandledRejection?.((e) => { if (!e.reason || !e.reason.quit) fn(e.reason); });
 }
 
+// 键盘弹出、收起（web/door.js）：fn(键盘多高)；门口那几页的输入框关掉了微信自己的顶起（render.js 的 ap），由页面自己让开
+export function onKeyboard(fn) { wx.onKeyboardHeightChange?.((r) => fn(Number(r && r.height) || 0)); }
+// 手机慢不慢：微信自己给的机型档位（3 = 低端）；老基础库看安卓的性能分（1～50）
+export function slowPhone() {
+  const old = () => { try { const n = (wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()).benchmarkLevel; return n >= 1 && n <= 15; } catch (e) { return false; } };
+  return new Promise((ok) => { setTimeout(() => ok(old()), 1500); try { if (wx.getDeviceBenchmarkInfo) wx.getDeviceBenchmarkInfo({ success: (r) => ok(r.modelLevel === 3 || (!(r.modelLevel > 0) && old())), fail: () => ok(old()) }); else ok(old()); } catch (e) { ok(old()); } });
+}
+
 export function onResume(fn) {
   wx.onAppShow(() => fn());
   wx.onNetworkStatusChange((r) => { if (r.isConnected) fn(); });
