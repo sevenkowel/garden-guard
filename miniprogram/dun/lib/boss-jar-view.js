@@ -32,6 +32,6 @@ export function makeJarView(V, P, { prop: prop0, picOk }) {
   const fx = (e) => { if (e.fx !== 'pot') return false; rocks(e.x, e.y, 9, CLAY, 0.7); dust(e.x, e.y, 100, 5); leaves(e.x, e.y, 10, 4, 0.7); snd('smash'); rumble(2); return true; };
   const shot = (s) => { if (!s.art || !picOk()) return false; prop(`d${s.n}`, sx(s.x), sy(s.y, s.z + sin(s.t * 12) * 4), 34, { mid: 1, rot: sin(s.t * 16) * 0.14, flip: s.vx > 0 }); return true; };
   return { step, over, zone, items, ev, fx, shot, shoot: (e) => !!e.big, reset() { K.reset(); lure = null; onT = 0; }, bits: K.draw, hot: (e) => e.st === 'roll' && (e.jp === 'spin' || e.jp === 'roll'),
-    focus(b) { const z = V.g.zones.find((q) => q.k === 'rock' && !q.gone); return z ? { x: z.x - (sign(z.x - b.x) || 1) * 50, side: 74, must: b.st === 'roll' && /tuck|spin|roll|up/.test(b.jp) } : null; },
-    zoom: (b, VW) => { if (b.st !== 'roll') return 0; const z = V.g.zones.find((q) => q.k === 'rock' && !q.gone); const d = z ? Math.abs(z.x - b.x) : 0; return Math.max(0.76, Math.min(1, VW / (d + 330))); }, /* 石头离得远就拉远：石头、孩子、罐子精都要在画面里 */ tips: { go: '它要滚过来时，站到石头前面', weak: '罐子破了！快打小苗' } };
+    focus(b) { const z = V.g.zones.find((q) => q.k === 'rock' && !q.gone); return z ? { x: z.x - (sign(z.x - b.x) || 1) * (z.x > b.x ? 92 : 50) /* 石头在右边时让圈露出来就行，石头可以挨着技能键 */, side: 74, all: 1, must: b.st === 'roll' && /tuck|spin|roll|up/.test(b.jp) } : null; },
+    zoom: (b, VW) => { if (b.st !== 'roll') return 0; const z = V.g.zones.find((q) => q.k === 'rock' && !q.gone); const d = z ? Math.abs(z.x - b.x) : 0; return Math.max(VW < 620 ? 0.7 /* 平板画面窄 */ : 0.76, Math.min(1, VW / (d + 370))); }, /* 石头离得远就拉远：石头、孩子、罐子精都要在画面里 */ tips: { go: '它要滚过来时，站到石头前面', weak: '罐子破了！快打小苗' } };
 }
