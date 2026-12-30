@@ -57,12 +57,16 @@ for (const f of files) {
   }
   const h = HOME.exec(s); if (h) bad.push(`${f}:${lineOf(s, h.index)} 里有本机路径 /Users/…/（换成相对路径或环境变量）`);
 }
+// 断掉的链接（指着的东西没了）：没有内容可比，跳过，但要说一声
+const broken = files.filter((f) => { const st = fs.lstatSync(path.join(ROOT, f), { throwIfNoEntry: false }); return st?.isSymbolicLink() && !fs.existsSync(path.join(ROOT, f)); });
+for (const f of broken) console.log(`· ${f} 是断掉的链接，跳过没查`);
 // 本机存着的密钥，一个字都不能出现在别的文件里（GitHub 上没有这两个文件，跳过）
 for (const k of ['.tts-key', '.ark-key']) {
   const p = path.join(ROOT, k); if (!fs.existsSync(p)) continue; const v = fs.readFileSync(p, 'utf8').trim(); if (v.length < 12) continue;
   // 文件里可能是整段示例代码：整段比一遍，再把里面每一串 20 个字以上的单独比一遍
   const parts = [...new Set([v, ...(v.match(/[A-Za-z0-9_-]{20,}/g) || [])])];
-  for (const f of files) { const q = path.join(ROOT, f); if (!isText(f) || !fs.existsSync(q) || fs.statSync(q).size >= 5e6) continue; const s = fs.readFileSync(q, 'utf8'); if (parts.some((x) => s.includes(x))) bad.push(`${f} 里写了 ${k}`); }
+  // 指向文件夹的链接（.claude/skills/ 里那几个）读不了，跳过：文件夹里的文件自己会被查到。指向文件的链接照样比
+  for (const f of files) { const q = path.join(ROOT, f); if (!isText(f) || !fs.existsSync(q)) continue; const st = fs.statSync(q); if (st.isDirectory() || st.size >= 5e6) continue; const s = fs.readFileSync(q, 'utf8'); if (parts.some((x) => s.includes(x))) bad.push(`${f} 里写了 ${k}`); }
 }
 if (bad.length) { console.log(bad.map((x) => `✗ ${x}`).join('\n')); process.exit(1); }
-console.log(`✓ 没有密钥、孩子的数据、服务器地址、本机路径：查了 ${files.length} 个文件`);
+console.log(`✓ 没有密钥、孩子的数据、服务器地址、本机路径：查了 ${files.length - broken.length} 个文件${broken.length ? `，另有 ${broken.length} 个断掉的链接没查` : ''}`);

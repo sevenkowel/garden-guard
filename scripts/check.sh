@@ -28,6 +28,7 @@ run 出题 node scripts/test-learn.mjs
 has scripts/test-baddata.mjs && run 坏记录 node scripts/test-baddata.mjs
 run 创作对战强弱 node scripts/sim-duel.mjs
 run 密钥和数据 node scripts/test-safe.mjs
+run 密钥检查自测 node scripts/test-safe-links.mjs
 run 离线清单 node scripts/test-offline.mjs
 run 原创名字 node scripts/test-own.mjs
 run 名字和导入 node scripts/test-names.mjs
