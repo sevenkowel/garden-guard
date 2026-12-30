@@ -23,7 +23,7 @@ has() { [[ -f "$1" ]]; } # 别的分支加的自测：文件在才跑，合并�
 run 代码写法 bash -c 'E=scripts/mini-test/node_modules/.bin/eslint; [[ -x $E ]] || { echo "跳过：没装 eslint（npm ci --prefix scripts/mini-test）"; exit 0; }; $E . && echo "没有写错的地方"'
 for p in 规矩 升级1 升级2 新招 半路剑客 半路格斗家 半路枪手; do run "新地下城·$p" node scripts/test-dun.mjs $p; done
 for p in sword fist gun; do run "雾海装备图鉴·$p" node scripts/test-dun-book.mjs $p; done
-for p in 小怪 收集; do run "雾海藏宝馆·$p" node scripts/test-dun-foes.mjs $p; done
+for p in 小怪 收集 间数; do run "雾海藏宝馆·$p" node scripts/test-dun-foes.mjs $p; done
 run 出题 node scripts/test-learn.mjs
 has scripts/test-baddata.mjs && run 坏记录 node scripts/test-baddata.mjs
 run 创作对战强弱 node scripts/sim-duel.mjs
