@@ -62,7 +62,7 @@ import { MOBS, MOB_BOSSES, MOB_TRAIT_OF, MOB_AFFIX_OF, ownName } from './monster
 import { THEMES } from './dgcore.js';
 const MOB_ARCH = { walk: '普通', tough: '皮厚', fast: '跑得快', fly: '会飞' };
 import { PLANT_ART, TOP_BG, slice3, poseHtml, moodHtml } from './art.js';
-import { canCamera, envName, isTest, isDev, isMini, openMotionLab, query } from './platform.js';
+import { canCamera, envName, isTest, isDev, isMini, openMotionLab, query, lowMem, storageGet, storageSet } from './platform.js';
 import './wake.js';
 import { confetti, burst, floatText, flash, centerOf } from './fx.js';
 
@@ -768,8 +768,11 @@ function openSettings() {
       <button class="set-row" data-a="talk" role="switch" aria-checked="${p.talk}">${uiIcon(p.talk ? 'sound' : 'mute', 28)}<span class="set-lb">植物说话<small>上场、放大招时说台词</small></span>${swImg(p.talk)}</button>
       <button class="set-row" data-a="shk" role="switch" aria-checked="${p.shake}"><img class="ui-ic${p.shake ? '' : ' off'}" src="/sprites/icons/bskill_slam.webp" width="28" height="28" alt="" draggable="false"><span class="set-lb">震动<small>画面晃动、手机振动</small></span>${swImg(p.shake)}</button>
       <div class="set-vol${p.shake ? '' : ' off'}"><span class="set-vl">强弱</span><span class="set-steps">${volSteps('kv', p.sk, SHK_STEPS)}</span></div>
-      <button class="set-row" data-a="calm" role="switch" aria-checked="${p.calm}">${uiIcon('spark', 28)}<span class="set-lb">少一点闪光<small>放大招时屏幕不闪，保护眼睛</small></span>${swImg(p.calm)}</button>`;
+      <button class="set-row" data-a="calm" role="switch" aria-checked="${p.calm}">${uiIcon('spark', 28)}<span class="set-lb">少一点闪光<small>放大招时屏幕不闪，保护眼睛</small></span>${swImg(p.calm)}</button>${DUN_OPEN || NO_SYNC ? glowRow() : ''}`;
   };
+  // 雾海传说「武器光效」（12-31）：完整 / 简单；没选过的旧手机用简单的。键和规矩跟 dun/glow.js 是同一份，下次进雾海传说就换
+  const glowLite = () => (storageGet('dun_glow') ? storageGet('dun_glow') === 'lite' : !!lowMem);
+  const glowRow = () => `<button class="set-row" data-a="glow">${uiIcon('spark', 28)}<span class="set-lb">武器光效<small>雾海传说里武器上的光；卡的话选简单</small></span><span class="set-val">${glowLite() ? '简单' : '完整'}</span></button>`;
   let soundChanged = false;
   const m = modal(`
     <h3>设置</h3>
@@ -791,9 +794,10 @@ function openSettings() {
     const b = e.target.closest('button[data-a]');
     if (!b) return;
     const a = b.dataset.a;
-    if (a === 'music' || a === 'sfx' || a === 'mv' || a === 'sv' || a === 'talk' || a === 'shk' || a === 'kv' || a === 'calm') {
+    if (a === 'music' || a === 'sfx' || a === 'mv' || a === 'sv' || a === 'talk' || a === 'shk' || a === 'kv' || a === 'calm' || a === 'glow') {
       const p = soundPrefs();
-      if (a === 'music') setSoundPrefs({ music: !p.music });
+      if (a === 'glow') storageSet('dun_glow', glowLite() ? 'full' : 'lite');
+      else if (a === 'music') setSoundPrefs({ music: !p.music });
       else if (a === 'talk') setSoundPrefs({ talk: !p.talk });
       else if (a === 'shk') setSoundPrefs({ shake: !p.shake });
       else if (a === 'calm') setSoundPrefs({ calm: !p.calm });

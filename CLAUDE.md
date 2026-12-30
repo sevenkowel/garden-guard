@@ -411,6 +411,10 @@
     要孩子跑过去的，时间按路有多远留（`boss-jar.js` 的 `walk`），不能写死；端着狙击枪的最多等 9 秒。自测 `bg-dunboss2.mjs [f2|f3]`；`f.nextK = 'roll' | 'plant'` 可以马上来一次玩法。
     两样平常招之间歇多久是 `rest`（普通 1 倍，勇士和王者 0.3 倍，12-30 定的，再短也不会更难）；预告的时间不许缩短。量难度 `DIFF=2 EASY=0.5 boss-stat.mjs 16 f2,f3`，`REST=0.6` 可以试别的倍数。镜头拉远时背景两头不许露黑边（`view.js` 的 `outX`），大王的 `zoom(b, VW)` 自己说这会儿要多远。
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
+  · **强化到 +20、武器的光、附魔的花纹**（12-31，主人看过样片点头，样子别改）：数字在 `plus.js`（+1～+10 一个都不许动），规则在 `meta.js` 的 `OPS.plus`；平均约 60 天，改了 +11 以后的数跑 `node scripts/sim-dun-plus.mjs`（1 秒，真的敲两万遍）。记录带 `pv: 1` 是新版敲的；旧版的手机把 +11 以上当 +10 看，回到新版级和攒的把握都在，**别去掉 `pv`**。
+    光只认手里那把的图，外形、边、朝向全从透明度现算，新武器放进来不用改：画法 `glow.js`（`GL`），每一档、每张卡、龙的位置在 `glow-map.js`，图 `python3 -W ignore scripts/ship-dunglow.py [名字…]`。画人之前叫 `GL.scene({ id, dt, … })`，一个画面一个 id；画武器走 `rig.js` 的 `drawList` 就自动有光；只画武器用 `ui.blade`。副本里有怪、怪抬手、脚边有红圈时自己变暗（`GL.fight`）。「武器光效」完整 / 简单在大设置里，存 `dun_glow`，没选过的旧手机用简单的。
+    加一张卡的样子：`ship-dunglow.py` 和 `glow-map.js` 的 `CARD` 各一行。卡的本事发动时 `core.js` 叫 `lit(本事)`，花纹亮一下；新写卡的本事要接上。
+    铁匠铺成了 +13 / 15 / 18 / 20 多演一段（`forge-grand.js`），只在揭晓以后画。自测 `test-dun-plus.mjs`（1 秒，在 `check.sh` 里）、`mini-test/bg-dunglow.mjs [sword|fist|gun|smith]`（约 2 分钟）；看画面 `PLUS=20 CARD=i_yeti dun-frames.mjs`、`dun-forge.mjs p13,p20`、`dun-pages.mjs witch_i_yeti,smith20`。
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
   · **装备图鉴**（12-29，方案 `docs/design/2026-12-29-雾海传说装备图鉴方案.md`）：有名字的 75 件在 `m.book`，不占背包、不能分解；强化、锻造、宝石、怪物卡**跟着位置走**（`m.slot`），件上的那几个数只是抄的一份，别去改。每个职业有一条 `dn:book` 记录，它前面的照老规矩重放、后面的照新的，所以**老规矩的代码（传承也算）不能删**。页面 `book.js`，局里只能看
     事件里的 `c` 是哪个职业，别的意思别再用 `c`（宝石颜色、任务号以前也写 `c`，记录就没人认了，现在写 `x`）。打完一间先在手机上存一份（`gate.js` 的 `keep`），半路走了、直接关掉，下次打开补记
