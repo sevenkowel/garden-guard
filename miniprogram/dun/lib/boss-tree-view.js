@@ -45,7 +45,7 @@ export function makeTreeView(V, P, { prop: prop0, picOk }) {
   const shot = (s) => { if (!s.art || !picOk()) return false; const x = sx(s.x); const y = sy(s.y, s.z + sin(s.t * 9 + s.n) * 6); glow(x, y, 26, 0.5); K.prop(`s${s.n}`, x, y, 36, { mid: 1, flip: s.vx > 0, rot: sin(s.t * 11 + s.n) * 0.14 }); return true; };
   return { step, over, zone, items, ev, fx, shot, bits: K.draw, shoot: (e) => !!e.big, reset() { K.reset(); ends = []; cnt = null; hush = 0; lure = null; },
     // 镜头：几朵花苞的正中；它们比孩子要紧的时候（树皮合着）先顾它们
-    focus(b, h, VW) { const l = (V.g.buds || []).filter((q) => !q.dead && !q.fake); if (!l.length || b.st !== 'plant') return null; const near = l.sort((p, q) => abs(p.bx - h.x) - abs(q.bx - h.x)); const mid = (near[0].bx + near[near.length - 1].bx) / 2; if (VW < 700) return { x: near[0].bx, side: 74, must: true }; /* 平板画面窄：只顾最近的一朵 */ return { x: abs(mid - h.x) > 330 ? near[0].bx + sign(mid - near[0].bx) * 60 : mid, side: 74, must: true }; },
+    focus(b, h, VW) { const l = (V.g.buds || []).filter((q) => !q.dead && !q.fake); if (!l.length || b.st !== 'plant') return null; const at = (q) => q.nx ?? q.bx; /* 正缩回去换地方的，先往新地方挪 */ const near = l.map(at).sort((p, q) => abs(p - h.x) - abs(q - h.x)); return { x: near[0], wide: [min(...near), max(...near)], side: 74, must: true }; /* 最近的一朵一定要露在按钮左边；挪得过去就几朵一起露出来 */ },
     zoom: (b) => (b.st === 'plant' ? 1 : 0), tips: { go: '树皮合上时，去打花苞', weak: '树心亮着！快打' } };
 }
 function floor3() { return Math.floor(random() * 3); }
