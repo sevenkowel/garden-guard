@@ -173,7 +173,7 @@
 | `ship-dgfx.py` | 地下城技能特效、掉落的光、旋转的人（2026-12-23，codex 画）：art-inbox/2026-12-23-dungeon/ → public/sprites/dungeon/{fx,hero}/ |
 | `ship-evo.py` | 小芽大进化的图（12-26，任务单 55）：python3 -W ignore scripts/ship-evo.py。 |
 | `ship-fill.py` | 任务单 54（2026-12-26 晚）：旧特效 8、旧装备 10、青青世界地图底 3。 |
-| `ship-gameplants.py` | 小游戏限定植物的图接进游戏（任务单 40、51，原图在 art-inbox/2026-12-26-gameplants/） |
+| `ship-gameplants.py` | 小游戏限定植物的图接进游戏（任务单 40、51，原图在 art-inbox/2026-12-26-gameplants/）；点名时别的植物也能切 |
 | `ship-gear.py` | 坦克、坦克 Boss、三种炸弹（12-26，任务单 41）：art-inbox/2026-12-26-gear/<名字>.png → public/sprites/play/<名字>.webp，切完再跑 ship-pla… |
 | `ship-hill.py` | 登山越野车、辣椒和冰豆（12-26，任务单 49）：art-inbox/2026-12-26-hill/<名字>.png → public/sprites/play/，切完把名字写进 play2-real.txt，再跑 s… |
 | `ship-lab.py` | 实验室坩埚房（12-26，codex 画，任务单 31）：art-inbox/2026-12-26-lab/ → public/sprites/lab/room_*.webp |

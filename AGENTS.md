@@ -53,6 +53,10 @@
 
 用户说「给孩子做一张卡牌 / 出一节课 / 画一关」，用 `.agents/skills/garden-make/`：只产出作品、直接传进小园丁，不改代码、不用开分支。
 
+## 往游戏里加内容
+
+加小游戏、植物、皮肤、课堂知识，先读 `.agents/skills/` 里对应的 `add-minigame`、`add-plant`、`add-skin`、`add-lesson`；公用步骤在 `docs/功能/加内容的公用步骤.md`。
+
 ## 几个工具同时干活
 
 一个工具一个分支、一个文件夹（`git worktree add`），别在同一个文件夹里一起改。动手前先 `git status`，有不是你改的东西就先问用户。

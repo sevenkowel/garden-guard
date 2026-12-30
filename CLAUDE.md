@@ -367,11 +367,15 @@
   · 镇上的音乐 `python3 scripts/dun-tune.py`；镇上的人说话 `talk.js`（走过去一句、点开一句，不超过 16 个字），声音 `node scripts/gen-voice-dun.mjs --dry` 先看钱，用户点头再生成（50 句 12-29 已生成，要传服务器）
   · 还能借哪些招：`docs/design/2026-12-27-鬼剑士枪手技能对照.md`
   · 给用户检查的动图在 Wiki「雾海传说」：开着 8788 跑 `wiki-dun.mjs [sword|fist|gun|foe|boss]`（`ONLY=s1,s2` 只录几段）再 `wiki.mjs`；文字在 `wiki-dun-data.mjs`，改了特效要一起改
+  · **剑客的怒气爆发 `nu`（40 级）**（12-29，用户看过样片点头）：规则和时间表 `nu.js`，姿势和画面 `nu-view.js`，图 `python3 -W ignore scripts/ship-nu.py` 切，带了这一招才下。起手到炸开不受伤，大王掀不起来只掉血；碎片要一直往上飘、慢慢散，别停在半空。格斗家以前也有一招叫「怒气爆发」（`s7`，现在是烈焰焚步），两招没关系
   · 双刀 `s7`（用户要照「血之狂暴」）：左手是红色气刃（`rig.js` 的 `redPic`，照手里那把变的），普攻换成 `acts.js` 的 `r1`～`r4`（`w2` 是远手那把朝哪），站和跑是 `LOOP.rage`（跑起来一把拖在身后、一把架在身前，别两把都甩在后面），红色的图是 `ship-dun.py red` 换色出的 `fx_rslash|rspin|raura`
   · **血条、技能页、加载**（12-29 用户要的）：血条是斜边铁灰细框（`view.js` 的 `vbar`），掉血顺着滑、后面留一截亮的追上来（`flow`），别一格一格跳；大王的血拆成很多条写 `×99`（`layN`，只是显示，血量没动）。技能页按等级一段段排（`pages.js` 的 `STEP`），不分主动、被动。
     加载页有自己的样子（`loading.js` 的 `LOOK` / `TIPS`，图 `load.webp` 从海报裁的），**别放一个头上下浮**；整条街的图（`town.js` 的 `townImgs`）到齐才进镇子，`patient` = 图一直在到就一直等、8 秒没动静才放行，没齐时进度条不许假装走完。进了镇子再悄悄下后面的（`view.js` 的 `ahead`），进下一间缺图会盖上等
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
+  · **装备图鉴**（12-29，方案 `docs/design/2026-12-29-雾海传说装备图鉴方案.md`）：有名字的 75 件在 `m.book`，不占背包、不能分解；强化、锻造、宝石、怪物卡**跟着位置走**（`m.slot`），件上的那几个数只是抄的一份，别去改。每个职业有一条 `dn:book` 记录，它前面的照老规矩重放、后面的照新的，所以**老规矩的代码（传承也算）不能删**。页面 `book.js`，局里只能看
+    事件里的 `c` 是哪个职业，别的意思别再用 `c`（宝石颜色、任务号以前也写 `c`，记录就没人认了，现在写 `x`）。打完一间先在手机上存一份（`gate.js` 的 `keep`），半路走了、直接关掉，下次打开补记
+    自测 `test-dun-book.mjs`（约 9 秒，24 份编的老存档，在 `check.sh` 里）、`node scripts/mini-test/bg-dunbook.mjs`（约 25 秒，按画面上看得见的字真的点一遍，`SIZE=375x667` 换屏幕）
   · **觉醒**（12-29，方案 TAI-58 第二步）：55 级接任务 → 王者「王的大厅」一次 → 3 个觉醒之证 → 打败自己的影子，才有大招、气槽、头像框和称号。规则 `awaken.js`（掉不掉只看这局的种子，至少一趟一个），影子 `shadow.js`（血、伤害在 `SH`，输一次弱多少在 `helpOf`），页面和动画 `aw-page.js`；开关只有 `stat.aw`（0 就不攒气、没大招）。以前花在大招上的点重放时不收，等于退回，练到过几级记在 `ult0`；跟大招有关的装备觉醒前折成技能伤害（`earlyFx`），新加这类词条要写进去。图 `python3 -W ignore scripts/ship-dunaw.py`
     试玩跳级 `cheat(级, 0 没觉醒 | 1 只差影子 | 2 觉醒了)`；难度 `AW=0 sim-dun.mjs z3 2 20`、影子 `sim-dun.mjs trial`（`LOST=2` 输过两次、`SLOW=2` 刚学会）；真 Chrome 走一遍 `CLS=gun node scripts/mini-test/dun-awaken.mjs`（约 1 分钟）
   · **枪手的尼尔狙击 `sn`（35 级）、量子爆弹 `nk`（45 级）**（12-29，用户看过样片点头）：规则 `gun2.js`、姿势和画面 `gun2-view.js`，图由 `python3 -W ignore scripts/gun-new-art.py` 切，带了这两招才下。瞄准时打不到人；爆弹**先斜着扎进地里、停一下再炸**（用户说过「在空中就爆炸」不对），停多久是 `NK.wait`（0.6 秒），点一下砸最近的怪，按住能选地方。看画面 `node scripts/gun-new-rec.mjs s1|s10|nk|nk2 look`（先开 8788）。新招的键别叫 `s10`、`s11`：好几处只看前两个字
@@ -382,6 +386,7 @@
   · **崩山裂地斩**（12-29 用户给录像，整招重做）：先裂地、溅一下，人蹲着停 0.3 秒，再一根根喷岩浆柱（先鼓红光 → 蹿高 → 碎成液滴），地缝慢慢变红再淡掉。图是任务单「崩山裂地斩特效」，`python3 -W ignore scripts/fx-dun.py beng` 切成 `fx_bground|bsplash|bcol|bglow`；要像黏稠的液体，别用橙色火苗，也别压成全深红（像血）；一排格子总宽别过 4096。蓄力的架子也照录像：胳膊横过额头、剑斜垂到前脚外面，暗红火气从手往剑尖爬（`view.js` 的 `gore`，现算的），别再让剑垂在身子正中、别发白；岩浆从人前面开始喷，别盖住人
   · **剑客喊话**（12-29 用户要的，照 DNF）：词和规则 `shout.js`——三段斩一刀一句；能蓄力的四招，点一下喊短的，按住先憋气、松手才喊招名，闪开就不喊；重要的能盖过不重要的。改了词跑 `node scripts/gen-shout-dun.mjs`（豆包，全部约 1 毛；`TRY=音色` 先出试听），同名的手机不会重下，要把 `VER` 加一；`test-dun.mjs` 会查。格斗家只有三招有，枪手还没有
   · **格斗家三招**（12-29 接入）：地狱摇篮 `cradle`（20 级）、烈焰焚步 `s7`（50 级，原来那招 20 级学）、极武霸皇踢 `ult`。规则和时间表 `fist3.js`，画面 `fist3-view.js`；大王绝不能抱、不能拖。招的学习等级往后挪时在 `data.js` 的 `WAS` 写以前几级，老记录自己退点、到级接上。图 `ship-fist3.py`、图标 `ship-fist3-icon.py`；看画面 `PORT=8791 node server.js` 再 `node scripts/mini-test/fist3/shot.mjs g1,g2,g3`。格斗家喊话的键是 `f_` 开头
+  · **闪电连环踢 `flash`**（12-29 接入，格斗家 40 级，主人看过样片定的快慢和光带）：规则和时间表 `flash.js`（每脚多疼按人的等级查 `POW4`，和地狱摇篮的 `POW` 一样：**升级时实际伤害不许往下掉**，自测会查），画面 `flash-view.js`，姿势在 `acts2.js` 末尾（`fk1`～`fk4` 四种踢法、`fkb` 往回闪、`fkz` 收招、`fkm` 没有怪）。踢的时候镜头对准一群怪的正中，不跟着人跑；大王不推、不麻。收招能接下一招之前人一定要落地，不然会停在半空。图和单独一张的图标 `flash_icon` 用 `ship-flashkick.py` 切；看画面 `node scripts/mini-test/flashkick/shot.mjs m3,m5,ma`（先 `PORT=8791 node server.js`；大王要写 `DUN=z3 … mb`）
   · 声音：`python3 scripts/dun-sfx.py [名字…]` 现算的原创声音（换了声音要换文件名）
   · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王
   · 自测：`test-dun.mjs`（3 秒，在 `check.sh` 里，查内容表、成长、每个按钮）、`bg-dun.mjs [种子] [段]`（九段，假小程序里真的点）。技能的表在 `docs/wiki/dun.md`，改了名字、冷却要一起改
@@ -446,6 +451,8 @@
   · 教具题型在 `learn/tools.js`（量角器、钟面、计数器、竖式、方格、拼字、听音排句），全部是点按操作，不用拖。
   · 兄弟知识擂台的宝箱按自己答对几题给（`data.js` 的 `ARENA.boxes`：木 / 银 / 金），冠军只拿奖杯，不另给奖（年级高的孩子不会把奖全拿走）；答完当场开箱（和派遣开箱同一套样式 `exr-*`）。
   · 兄弟知识擂台、错题巨尸记成 `lesson` 事件带 `side: true`（不算单元、不占每天有奖次数）；家长中心「学习周报」在 `learn/parent.js` 的 `mathReportHtml`；对战底栏「口算炮」在 `learn/arena.js`（对战本身在分包里）。
+- 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
+  · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 
 ## 分支和目录
 
