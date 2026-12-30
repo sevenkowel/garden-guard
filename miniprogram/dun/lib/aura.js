@@ -128,7 +128,7 @@ export function makeAura({ c, st, img, ok, SP, look }) {
       go('fight', dt, v.cls, { x: v.sx(h.x), y: v.sy(h.y), z: h.z, k: 1, face: h.face, vx: h.gx || 0, bx, by: low(suit(v.cls)?.s, by), r, p, dark: 0.7, px: v.px, why });
     },
     // 结算：人摆好了再亮；没打赢只留淡淡一圈
-    res(v) { const u = v.h / 118; c.save(); c.beginPath(); c.rect(0, 0, v.r, v.H); c.clip(); go('res', v.dt, v.cls, { x: v.x, y: v.y, k: u * 0.8, rk: u * 0.65, bx: 0, by: -58 * u, r: v.T < 0.35 ? 0 : v.win ? 0.95 : 0.3, p: v.T < 0.9 || !v.win ? 0 : 0.86, dark: 0.8, px: v.px }); c.restore(); },
+    res(v) { const u = v.h / 118; c.save(); c.beginPath(); c.rect(0, 0, v.r, v.H); c.clip(); go('res', v.dt, v.cls, { x: v.x, y: v.y, k: u * 0.8, rk: u * 0.65, bx: v.art && v.cls === 'gun' ? -10 * u : 0 /* 枪手那张画身子往左靠 */, by: (suit(v.cls)?.s === 'w_a' ? -52 : -66) * u, r: v.T < 0.35 ? 0 : v.win ? 0.95 : 0.3, p: v.T < 0.9 || !v.win ? 0 : 0.86, dark: 0.8, px: v.px }); c.restore(); },
     over(k) { B[k]?.b.over(); },
     imgs(F) { const s = suit(F); return s ? auraImgs(s.s, easy).filter((n) => s.full || !n.includes('_ph')) : []; },
     drop() { for (const k in B) { B[k].b.drop(); delete B[k]; } SL.drop(); st.drop?.([...used.keys()].map(SP)); used.clear(); },
