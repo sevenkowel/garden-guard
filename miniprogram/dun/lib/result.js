@@ -7,6 +7,8 @@ import { ITEMS } from './items.js'; import { DUN, DIFF, BOSS, dunOf, isOpen } fr
 const { min, max, floor, ceil, round, abs, sin, exp } = Math; const mmss = (t) => `${floor(t / 60)}:${`${floor(t % 60)}`.padStart(2, '0')}`; const eo = (u) => 1 - (1 - cl(u)) ** 3; const GOLD = '#e2b75c'; const DIM = '#98a0b2'; const W1 = '#e9e6dc'; const SP = (n) => `/sprites/dun/${n}.webp`;
 const MN = { gold: '金币', stone: '强化石', ore: '铁矿', frag: '图纸', red: '红宝石', yellow: '黄宝石', blue: '蓝宝石', green: '绿宝石', rainbow: '彩宝石' };
 const AT = { s1: [44, -72], g1: [5, -121], g2: [5, -121], g0: [5, -119], s0: [5, -119], f1: [5, -119], f0: [5, -119] }; // 每套：人往右站多少、评分字在左边多远
+// 没打赢时说什么，要说真话：大王只剩一点点才说「差一点」。q：{ quit 半路自己走的, room 第几间, boss 大王还剩几成（没见到大王是 null）}
+export const loseSay = (q) => (!q ? '再来一次' : q.quit ? '先到这儿，下次再来' : q.boss == null ? `打到第 ${q.room} 间，再来一次` : q.boss <= 0.15 ? '差一点，再来一次' : '看清它的招了，再来一次');
 export function makeResult(h) {
   const { K, ui, c, img, ok, I, wearing, better, cmp, detail, act, open, back, isBook, bk, foeName, cardOf } = h; const { tx, fit, btn, slot, hit } = ui; const WN = makeWin({ img, ok }); const ST = makeStage2({ c, img, ok }); let used = new Set(); const cls = () => K.cls?.() || 'sword';
   const ask = (l) => l.forEach((n) => { used.add(n); img(n); }); const small = () => ui.px * 184 < 430; // 人在屏幕上不到 430 个点高就用小的那份
@@ -59,7 +61,7 @@ export function makeResult(h) {
     // 换了一把：同一套图就直接换到手里；枪手从手枪换成大枪要换一套，新的到了再换
     if (!S.old) { const w = ui.wp(); const set = setOf(cls(), S.win, w); if (set === S.set) S.wp = w || S.wp; else if (T > 0.1) { ask([...winImgs(set, small()), clothImg(set)]); if (WN.ready(set, small(), w)) { S.set = set; S.wp = w; WN.use(set, small()); } } }
     const [dx, dg] = S.old ? [44, -68] : AT[S.set]; const sm = S.set !== 's1' && !S.old && lw < 320; const hh = 184 * (sm ? 0.92 : 1); const hx = X + dx + (sm ? 7 : 0); const hitT = S.old ? 0.35 : S.win ? hitOf(S.set) : 0.35; const best = S.win && L.length && !dead(L[0]) && L[0].q >= 4;
-    const title = S.win ? `打赢了${BOSS[D.boss].n}` : '差一点，再来一次'; const sub = `${D.n}　${DIFF[S.diff || 0].n}`;
+    const title = S.win ? `打赢了${BOSS[D.boss].n}` : loseSay(S.lose); const sub = `${D.n}　${DIFF[S.diff || 0].n}`;
     if (S.stg == null && ST.ready(S.dun[0], S.win)) S.stg = T; const sa = S.stg == null ? 0 : cl((T - S.stg) / 0.5); if (sa > 0) ST.back(S.dun[0], { W: ui.W, H: ui.H, X, fy, x0, rx, T, win: S.win, gr: G, hit: S.win ? hitT : kneelOf(S.set), hx, gx: X + dg, tw: min(lw - 8, max(ui.wide(title, 21, 800), ui.wide(sub, 13, 700))) }); if (sa < 1) plain(1 - sa);
     /* 剑甩到最远会越过右边板子的边：人画在板子上面、装备下面，就不会被切掉 */
     const hero = () => { if (S.old) { c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(hx, fy + 2, 54, 10, 0, 0, 7); c.fill(); ui.hero('res', hx, fy, hh, dt, S.win ? { act: 'win', t: min(T * 1000, 2600) } : {}); grade(X + dg, fy - 104, x0 + 2, hitT); return; } WN.paint(c, S.set, hx, fy, hh, T, { react: best, reactT: 0.7 + L.length * 0.13 + 0.25, wp: S.wp, px: ui.px, room: rx - 3 - hx, grade: () => grade(X + dg, fy - 104, S.set === 's1' ? null : x0 + 2, hitT) }); };
