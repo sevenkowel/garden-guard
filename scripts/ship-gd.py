@@ -54,7 +54,10 @@ def pack(name,F,meta):
     a=np.asarray(S).copy();a[a[:,:,3]==0]=0;S=Image.fromarray(a);meta.update(n=len(F),w=w,h=h,ax=L,ay=T);OUT.mkdir(parents=True,exist_ok=True);S.save(OUT/f'{name}.webp',quality=88,method=6,alpha_quality=95);return S
 SC={}
 def hero(f,dry):
-    _,w,act=f.split('_');who,st=w[0],w[1:];C=cells(IN/f'out/{f}.png',3,2,120);T=face(who,st);hs=[headsize(m,T) if m else None for m,b in C];ok=[h for h in hs if h];s=float(np.median(ok)) if len(ok)>1 else SC.get(w,1.08);k=K/s;F=[]
+    _,w,act=f.split('_');who,st=w[0],w[1:];C=cells(IN/f'out/{f}.png',3,2,120);T=face(who,st);hs=[headsize(m,T) if m else None for m,b in C];ok=[h for h in hs if h];s=float(np.median(ok)) if len(ok)>1 else None
+    if s is None and w!='男' and f'主角_男_{act}' in SC: # 认不出脸（背面、使劲的表情）：和男孩同一套动作比个子
+        s0,h0=SC[f'主角_男_{act}'];s=s0*float(np.median([(b[3]-b[1])/q for (m,b),q in zip(C,h0)]))
+    s=s or 1.08;SC[f]=(s,[b[3]-b[1] for m,b in C]);k=K/s;F=[]
     for r in(0,1):
         row=C[r*3:r*3+3];foot=max(b[3] for m,b in row if m)
         for j,(m,b) in enumerate(row):
@@ -78,6 +81,9 @@ MOB['大雪怪_A']=(3,2,'foot',.8,0,{'sn_yeti_a':range(6)});MOB['大雪怪_B']=(
 MOB['割草战车_A']=(2,2,'foot',.7,0,{'rn_mower_a':range(4)});MOB['割草战车_B']=(2,2,'foot',.7,0,{'rn_mower_b':range(4)})
 for n,v in {'1背桶虫':'barrel','2核桃':'walnut','3茄子':'eggplant','4仙人掌':'cactus'}.items(): MOB['蘑菇怪_'+n]=(3,2,'foot',.45,FX,{'ms_'+v:range(6)})
 for n,v in {'1瓢虫':'lady','2粉蛾':'moth','3独角仙':'beetle','4毛虫':'worm'}.items(): MOB['豆园怪_'+n]=(3,2,'foot',.4,FX,{'pc_'+v:range(6)})
+MOB['豆园怪_5怕和吃']=(4,2,'foot',.5,0,{'pc_scare':range(4),'pc_eaten':range(4,8)})
+MOB['赛车怪_A']=(4,2,'foot',.8,0,{'rc_foe_a':range(8)});MOB['赛车怪_B']=(4,2,'foot',.8,0,{'rc_foe_b':range(8)});MOB['自己坦克']=(4,2,'mid',.5,0,{'tk_me':range(8)})
+MOB['矿工_动']=(3,2,'foot',.7,0,{'gm_mole':range(6)});MOB['木乃伊_补']=(3,2,'foot',.5,700,{'dg_mummy':range(6)});MOB['过马路车_左']=(3,2,'foot',.5,0,{'rd_car_l':range(6)})
 MOB['仓鼠_A']=(3,2,'foot',.42,0,{'pc_ham_r':range(6)});MOB['仓鼠_B']=(4,2,'foot',.48,700,{'pc_ham_d':range(4),'pc_ham_u':range(4,8)})
 MOB['泡泡炮手']=(3,2,'foot',.6,700,{'bb_pod':range(6)})
 for n,v in {'坚果':'nut','小鸡':'chick','雪球绿':'pea_g','雪球蓝':'pea_b','火娃':'chili','冰娃':'ice','突击队员':'troop'}.items():
@@ -110,9 +116,12 @@ def mob(f,dry,M):
 if __name__=='__main__':
     A=[x for x in sys.argv[1:] if x!='看'];dry='看' in sys.argv;mp=OUT/'map.json';M=json.loads(mp.read_text()) if mp.exists() else {}
     OKS=set((IN/'过关.txt').read_text().split())
-    for p in sorted((IN/'out').glob('主角_*.png')):
+    for p in sorted((IN/'out').glob('主角_*.png'),key=lambda p:(not p.stem.startswith('主角_男_'),p.stem)):
         f=p.stem
-        if f not in OKS or (A and not any(f.startswith(x) for x in A)): continue
+        if f not in OKS or (A and not any(f.startswith(x) for x in A) and not f.startswith('主角_男_')): continue
+        if A and not any(f.startswith(x) for x in A):
+            if any(x.startswith('主角') for x in A): hero(f,True)
+            continue
         n,m=hero(f,dry);M[n]=m
     for f in MOB:
         if (IN/f'out/{f}.png').exists() and f in OKS and not (A and not any(f.startswith(x) for x in A)): mob(f,dry,M)
