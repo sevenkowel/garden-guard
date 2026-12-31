@@ -34,7 +34,7 @@ export function makeMushView(V, P, { prop: prop0, picOk }) {
     else if (k === 'boing') { spores(x, y, 40, 26, 1.5, 1.6, TEAL); add('dust', x, y, 0, 240, 0.4, { b: 1 }); kick(0, 1, 1.4); snd('jump'); snd('boomg'); } else if (k === 'flop') { crack(x, y + 4, 330, 3, 1); dust(x, y, 280, 18); for (let i = 0; i < 14; i++) bit('rock', x + (random() - 0.5) * 160, y, 6, (random() - 0.5) * 420, 160 + random() * 240, 0.9, 4 + random() * 6, i % 2 ? '#6b5a48' : '#8d7a62', 700); quakes([[0, 14], [0.13, 9], [0.28, 5]]); snd('slam'); } };
   const fx = (e) => { if (e.fx !== 'spore') return false; spores(e.x, e.y, 16, 9, 0.8, 1.2); if (random() < 0.6) snd('root'); return true; };
   return {
-    step, over, zone, items, lift, ev, fx, shoot: (e) => !!e.big, reset() { up = 0; lure = null; onT = 0; },
+    step, over, zone, edge: (z) => (z.k === 'drop' && !z.dead ? { x: z.x, y: z.y, r: z.r * (z.lock ? 1 : 0.62 + 0.38 * (boss()?.jp === 'chase' ? cl(z.u || 0) : 1)), col: z.on ? '#8ff2ff' : z.lock ? '#ffffff' : '#fff0c0' } : null), items, lift, ev, fx, shoot: (e) => !!e.big, reset() { up = 0; lure = null; onT = 0; },
     hide: (e) => e.st === 'jump' && (e.jp === 'chase' || e.jp === 'lock'), hot: (e) => e.st === 'jump' && e.jp === 'squat', // 飞到画面外面去了；蹲着要跳：描红边
     away: (e) => e.st === 'jump' && /up|chase|lock|fall/.test(e.jp),
     focus(b, h) { const l = V.g.zones.filter((z) => z.k === 'pad' && !z.gone); if (!l.length) return null; const must = b.st === 'jump' && b.jp !== 'land' && b.jp !== 'bounce'; void h; return { x: l[0].x, must }; },

@@ -139,7 +139,7 @@ jobs:
       fail-fast: false
       matrix:
         # 组名和 scripts/test-play.mjs 的 GROUPS 一样；加了组两边都要写
-        group: [alone, play, boss, battle, adv, pages]
+        group: [alone, play, boss, battle, adv, pages, sky, city]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
