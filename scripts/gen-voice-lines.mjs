@@ -99,7 +99,7 @@ const BOSS_CAST = { // [嗓子, 音高, 语速, 音效, 开口前, 性格]
   giant: ['male_youyoujunzi', -8, 0.8, 'big', 'groans', '又笨又重的巨人，一个字一个字往外砸'],
   batking: ['male_xuanyijieshuo', 1, 0.94, 'ghost', 'chuckles', '优雅又阴森的吸血鬼贵族，冷笑'],
   kraken: ['male_ruyayichen', -3, 0.86, 'water', 'inhales deeply', '从深海里慢慢浮上来的怪物，声音湿漉漉的，阴沉'],
-  houqing: ['male_shenyeboke', -4, 0.82, 'none', 'whispering', '贴着耳朵低声说话，阴冷，不急不慢'],
+  houqing: ['male_shenyeboke', -4, 1.0, 'none', 'laughs', '爱捣乱的盖章狂魔，闹腾、得意、大声嚷嚷，一边盖章一边坏笑'], // 2027-01-01 从「贴着耳朵小声说」（whispering，0.82）换过来，那一版的文件是 …b.mp3
   hanba: ['male_yizhipiannan', -2, 1.08, 'none', 'shouting', '热浪里走出来的魔将，暴躁傲慢，看不起所有人'],
   yinggou: ['male_m191', -5, 0.95, 'big', 'laughs', '好战的古代武将，狂妄豪横，越打越兴奋'],
   jiangchen: ['male_yizhipiannan', -6, 0.78, 'cave', 'sighs', '活了几万年的老祖宗，苍老浑厚，慢条斯理'],

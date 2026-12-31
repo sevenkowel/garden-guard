@@ -329,7 +329,7 @@ export const MOB_LINES = {
 
 const BASE = '/sprites/voice/line/';
 // 重录过、换了文件名的：平板会一直留着听过的录音，同名的不会重下（台词的位置 → 新文件名）
-const NEW_VOICE = { shield_in1: 'shield_in1b', b_mushroom_half1: 'b_mushroom_half1b', b_kraken_in1: 'b_kraken_in1b', b_kraken_half1: 'b_kraken_half1b', b_houqing_in0: 'b_houqing_in0b', b_houqing_in1: 'b_houqing_in1b', b_houqing_half0: 'b_houqing_half0b', b_houqing_half1: 'b_houqing_half1b', b_yinggou_in1: 'b_yinggou_in1b', b_yinggou_half1: 'b_yinggou_half1b', b_mech_in0: 'b_mech_in0b', b_mech_half0: 'b_mech_half0b', b_mech_half1: 'b_mech_half1b' };
+const NEW_VOICE = { shield_in1: 'shield_in1b', b_mushroom_half1: 'b_mushroom_half1b', b_kraken_in1: 'b_kraken_in1b', b_kraken_half1: 'b_kraken_half1b', b_houqing_in0: 'b_houqing_in0c', b_houqing_in1: 'b_houqing_in1c', b_houqing_half0: 'b_houqing_half0c', b_houqing_half1: 'b_houqing_half1c', b_yinggou_in1: 'b_yinggou_in1b', b_yinggou_half1: 'b_yinggou_half1b', b_mech_in0: 'b_mech_in0b', b_mech_half0: 'b_mech_half0b', b_mech_half1: 'b_mech_half1b' };
 export const voiceFile = (name) => NEW_VOICE[name] || name;
 // 从一组里随机挑一句，同一组不连着说同一句
 const lastPick = {};
