@@ -3,7 +3,7 @@ import { window, document, location, navigator, localStorage, history, screen, a
 import { GAME_PLANT, TROPHY, EXERCISES, ZOMBIES, BADGES, PLANTS, CATEGORIES, WEEKDAYS, PLAN_BONUS, PLAN_SIZE, exerciseTier, ZOMBIE_DAYS, TALK, BOSSES, XMAS, HABIT_SUN, WISH_MAX, FREQ_NAME, FOCUS_MULT, REWARD_CATS, SPORTS, SKIN_THEMES, FUSIONS, TITLES, FRAMES, LV_FRAMES, ACH_FRAMES, TIER_NAME, titleTier, LV_CHESTS, levelPack, LEVELS, REWARD_TIERS, rewardTier, ZTYPES, WORLDS, MOVES, BOSS_VARIANTS, ZOMBIE_RARITY, LAB, HIDDEN_PLANTS, RARITY_TAG, EXPEDITION, LESSON, BASE_Z, ADV2, ADV_READY, modeLevel, worldLook } from './data.js';
 import { deEmoji } from './emoji.js';
 import * as S from './store.js';
-import { plantSvg, zombieSvg, sunSvg, bossSvg, seedSvg, medalSvg, tierCoinSvg, skinPreview, canWear, SKIN_OWNER, rarityTag, ztypeSvg, registerSkins, timeOfDay, yardSkySvg, cloudSvg, butterflySvg, uiIcon, gameIcon, taskIcon, starImg, rewardImgUrl, badgeIcon, artIcon, wearIcons, SEG_TRACK, segOn, pill3 } from './art.js';
+import { plantSvg, zombieSvg, sunSvg, bossSvg, seedSvg, medalSvg, tierCoinSvg, skinPreview, canWear, SKIN_OWNER, rarityTag, ztypeSvg, registerSkins, timeOfDay, yardSkySvg, cloudSvg, butterflySvg, uiIcon, gameIcon, taskIcon, starImg, rewardImgUrl, badgeIcon, artIcon, iconImgUrl, wearIcons, SEG_TRACK, segOn, pill3 } from './art.js';
 import { doorScene, doorCls, todCls } from './door.js';
 import { doorTod, hello, wakeTod } from './tod.js';
 import { sfx, preload as preloadSound, isMuted, setMuted, soundPrefs, setSoundPrefs, VOL_STEPS, SHK_STEPS } from './sound.js';
@@ -86,7 +86,7 @@ const TABS = [
   { key: 'shop', icon: 'shop', label: '商店' },
 ];
 // 12-13 界面美化（新出的 24 张）：底部导航顶上的木搁板、二级页的羊皮纸底、设置里的木开关、商店卡框（按价格档：木 / 银 / 金）
-export const TAB_RIM = slice3('ui/bar_tab', 'tb-rim');
+export const TAB_RIM = slice3('ui/bar_tab_v2', 'tb-rim');
 const PAPER_BG = '<img class="cp-paper" src="/sprites/ui/page_paper.webp" alt="" data-fill draggable="false">';
 const swImg = (on) => `<img class="set-sw" src="/sprites/ui/ui_switch_${on ? 'on' : 'off'}.webp" alt="" draggable="false">`;
 const SHOP_FRAME = { small: 'sf-wood', mid: 'sf-silver', big: 'sf-gold' };
@@ -585,7 +585,7 @@ function collectCelebrations() {
   // 爸爸妈妈记了一条成长记录
   if (seen.growth) {
     for (const g of d.growth.filter((x) => !seen.growth.includes(x.id))) {
-      items.push({ icon: '<img src="/sprites/ui/gx_growth.webp" width="150" height="117" alt="" draggable="false">', title: '爸爸妈妈记下了你的成长！', body: `<div class="card-note">${esc(g.note)}</div>「我的家」的成长册里能一直看到`, sound: 'win' });
+      items.push({ icon: '<img src="/sprites/ui/gx_growth_v2.webp" width="150" height="117" alt="" draggable="false">', title: '爸爸妈妈记下了你的成长！', body: `<div class="card-note">${esc(g.note)}</div>「我的家」的成长册里能一直看到`, sound: 'win' });
     }
   }
   // 新的一周第一次打开：看看上周的回顾
@@ -1070,7 +1070,7 @@ function bossCard(d) {
   if (!b) {
     const any = bossChoices(d).some((c) => c.ok);
     // 2026-12-04 第 14 轮：空擂台插图
-    return `<div class="bc-wrap bc-none"><img class="bc-none-art" src="/sprites/ui/boss_none.webp" alt="" draggable="false">
+    return `<div class="bc-wrap bc-none"><img class="bc-none-art" src="/sprites/ui/boss_none_v2.webp" alt="" draggable="false">
       <b>还没选本周 Boss</b><span class="muted">${any ? '挑一个 Boss，打倒它拿限定植物！' : '这周快结束了，下周一再来挑战！'}</span>
       ${any ? '<button class="btn block" data-act="boss">选 Boss</button>' : ''}</div>`;
   }
@@ -1618,7 +1618,7 @@ const LOBBY = [
   ['raid', 'lobby/raid', 'data-raid="1"', '花园行动', '搜物资，去撤离'],
   ['dg', 'lobby/dg', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
   ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
-  ['tale', 'tale/poster', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
+  ['tale', 'tale/poster_v2', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
   ['evo', 'evo/poster_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
   ['dun', 'dun/poster', 'data-dun="1"', '雾海传说', '剑客、格斗家、枪手，闯五个地方'],
 ];
@@ -1646,7 +1646,7 @@ function lobbyHtml(d) {
   </div>`;
 }
 export const subTop = (title, right = '') => `<div class="sub-top sp-top">${TOP_BG}<button class="sub-back ic" data-subback aria-label="返回">${uiIcon('back', 40)}</button><b>${title}</b><span class="sp-r">${right}</span></div>`;
-const howBtn = (k) => `<button class="qh" data-how="${k}" aria-label="怎么玩"><img src="/sprites/ui/bt_q_btn.webp" alt="" draggable="false"><b>?</b></button>`;
+const howBtn = (k) => `<button class="qh" data-how="${k}" aria-label="怎么玩"><img src="/sprites/ui/bt_q_btn_v2.webp" alt="" draggable="false"><b>?</b></button>`;
 function sportView() {
   const d = S.derive();
   if (sportSec === 'adv' && advWorld) return `${subTop(`${esc(WORLDS.some((w) => w.key === advWorld) ? worldLook(WORLDS.find((w) => w.key === advWorld), modeOf()).name : '冒险')}${modeOf() === 'normal' ? '' : modeIc(modeOf(), 26)}`, `<i class="sp-star">${starImg(16)}${worldStars(d, advWorld)}/30</i>`)}${worldPageHtml(advWorld, wide.matches)}`;
@@ -1944,7 +1944,7 @@ function skinCell(sk, d) {
       : sk.gift ? (S.skinGames(sk.plant, d) < 30 ? artBtn('cream', `出战 ${S.skinGames(sk.plant, d)}/30`, `data-wearskin="${sk.key}"`) : artBtn('green', '领取', `data-buyskin="${sk.key}"`))
       : S.oldSkins(d).length ? artBtn('green', '用旧的换', `data-buyskin="${sk.key}"`)
         : artBtn(sk.price > d.balance ? 'cream' : 'yellow', `${sunSvg(18)}${sk.price}`, sk.price > d.balance ? `data-wearskin="${sk.key}"` : `data-buyskin="${sk.key}"`);
-  return `<div class="sw-c"><button class="sw-a ck rq-${rq}" data-wearskin="${sk.key}">${cardFace(rq, skinPreview(sk.key, 84, skinPlant(sk.key)), sk.name, owned ? '<img class="sw-ok" src="/sprites/ui/lv_check.webp" alt="有了" draggable="false">' : '', null, true, sk.group ? sk.key : sk.theme)}</button>${btn}</div>`;
+  return `<div class="sw-c"><button class="sw-a ck rq-${rq}" data-wearskin="${sk.key}">${cardFace(rq, skinPreview(sk.key, 84, skinPlant(sk.key)), sk.name, owned ? '<img class="sw-ok" src="/sprites/ui/lv_check_v2.webp" alt="有了" draggable="false">' : '', null, true, sk.group ? sk.key : sk.theme)}</button>${btn}</div>`;
 }
 
 // 用旧的换：挑一件旧的交出去；不想换也能花阳光买
@@ -2416,11 +2416,11 @@ function zombieDexHtml(d) {
   const all = groups.filter((g) => g.key !== 'habit').flatMap((g) => g.items);
   const found = all.filter((x) => x.on).length;
   return `
-    <div class="pg-head18 zdex"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/zdex_head.webp" alt="" draggable="false"><b>发现进度</b><span>已发现 ${found} / ${all.length}</span>
+    <div class="pg-head18 zdex"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/zdex_head_v2.webp" alt="" draggable="false"><b>发现进度</b><span>已发现 ${found} / ${all.length}</span>
       <div class="mp-bar v2 zd-bar"><img class="mp-trough" src="/sprites/ui/tg_track.webp" data-fill alt="" draggable="false"><span class="mp-in"><i style="width:${Math.round((found / all.length) * 100)}%"></i></span></div>
     </div>
     ${groups.filter((g) => g.items.length).map((g) => `
-      <div class="h2 zdex-head">${esc(g.name)} <span class="muted">${g.key === 'habit' ? '' : `${g.items.filter((x) => x.on).length} / ${g.items.length}`}</span>${['mob', 'local', 'week', 'habit'].includes(g.key) ? `<button class="qh" data-zhelp="${g.key}" aria-label="说明"><img src="/sprites/ui/bt_q_btn.webp" alt="" draggable="false"><b>?</b></button>` : ''}</div>
+      <div class="h2 zdex-head">${esc(g.name)} <span class="muted">${g.key === 'habit' ? '' : `${g.items.filter((x) => x.on).length} / ${g.items.length}`}</span>${['mob', 'local', 'week', 'habit'].includes(g.key) ? `<button class="qh" data-zhelp="${g.key}" aria-label="说明"><img src="/sprites/ui/bt_q_btn_v2.webp" alt="" draggable="false"><b>?</b></button>` : ''}</div>
       <div class="zgrid">${g.items.map(card).join('')}</div>`).join('')}`;
 }
 
@@ -2598,7 +2598,7 @@ function weekReviewHtml(d) {
   const label = (a) => `${Number(a.slice(5, 7))}月${Number(a.slice(8))}日`;
   return `
     <div class="ui-card wr-card">
-        <div class="wr-nav v2"><img class="wr-book" src="/sprites/ui/week_head.webp" alt="" draggable="false">
+        <div class="wr-nav v2"><img class="wr-book" src="/sprites/ui/week_head_v2.webp" alt="" draggable="false">
           <b class="wr-title">${reviewOffset === 0 ? '这一周' : reviewOffset === -1 ? '上一周' : `${-reviewOffset} 周前`}</b><span class="wr-dates"><i>${label(ws)}</i><i>– ${label(w.end)}</i></span>
           <button class="cal-nav wr-prev" data-wkoff="-1" ${ws <= firstWs ? 'disabled' : ''} aria-label="上一周">‹</button>
           <button class="cal-nav wr-next" data-wkoff="1" ${reviewOffset >= 0 ? 'disabled' : ''} aria-label="下一周">›</button>
@@ -2617,7 +2617,7 @@ function weekReviewHtml(d) {
             <span class="wr-bd">${['一', '二', '三', '四', '五', '六', '日'][i]}</span></div>`;
         }).join('')}</div>
         <div class="wr-legend"><span><i class="lg-bar"></i>每天完成几项</span><span><i class="lg-bar hw"></i>作业全部写完</span></div>
-        ${hl.length ? `<div class="wr-best"><img class="wr-best-ic" src="/sprites/ui/week_rosette.webp" alt="" draggable="false"><span><small>这周最棒的</small><b>${stripEmoji(hl[0])}</b></span></div>`
+        ${hl.length ? `<div class="wr-best"><img class="wr-best-ic" src="/sprites/ui/week_rosette_v2.webp" alt="" draggable="false"><span><small>这周最棒的</small><b>${stripEmoji(hl[0])}</b></span></div>`
           : `<div class="wr-empty">${emptySprout(64)}${reviewOffset === 0 ? '这周才刚开始，加油！' : '这一周没有记录'}</div>`}
         <button class="wr-book2" data-wkbook="${ws}"><img class="wr-plank" data-fill src="/sprites/ui/bt_quiz_plank.webp" alt="" draggable="false"><em class="wr-sun">${sunSvg(20)}</em><span><b>这周的小账本</b><small>阳光去哪了${hl.length > 1 ? ` · 还有 ${hl.length - 1} 件棒事` : ' · 游戏时间'}</small></span><i>›</i></button>
       </div>`;
@@ -2700,7 +2700,7 @@ function growthTimelineHtml(items) {
   // 第 16 轮：灰线换成往上长的绿藤，每条前面一个小叶子节点，图标放进纸条里
   return `<div class="gt-line v2">${items.map((g) => `
     <div class="gt-item ${g.by === 'parent' ? 'parent' : ''}">
-      <img class="gt-node" src="/sprites/ui/gt_node.webp" alt="" draggable="false">
+      <img class="gt-node" src="/sprites/ui/gt_node_v2.webp" alt="" draggable="false">
       <div class="gt-body"><span class="gt-ic">${ic(g)}</span><b>${esc(g.text)}</b><small>${esc(g.day.slice(0, 4))}年${Number(g.day.slice(5, 7))}月${Number(g.day.slice(8))}日${g.by === 'parent' ? ' · 爸爸妈妈记的' : ''}</small></div>
     </div>`).join('')}</div>`;
 }
@@ -2719,9 +2719,9 @@ function growEntriesHtml(d) {
       <span class="gx-sub">${sub}</span>
     </button>`;
   return `<div class="gx-grid">
-      ${entry('grow-log', 'ui/gx_growth', 'c-star', '成长记录', items.length, '条', items[0] ? esc(items[0].text) : '还没有记录')}
-      ${entry('grow-praise', 'ui/gx_praise', 'c-heart', '夸夸墙', d.cards.length, '张', latestCard ? `「${esc(latestCard.note)}」` : '还没有夸夸卡')}
-      ${entry('grow-sport', 'ui/gx_sport', 'c-sport', '运动成绩', d.jackTotal + d.squatTotal + d.armsTotal + Object.values(d.moves2).reduce((a, b) => a + b, 0), '次', sports.length ? `${sports.length} 种运动有成绩` : '动一动就有记录')}
+      ${entry('grow-log', 'ui/gx_growth_v2', 'c-star', '成长记录', items.length, '条', items[0] ? esc(items[0].text) : '还没有记录')}
+      ${entry('grow-praise', 'ui/gx_praise_v2', 'c-heart', '夸夸墙', d.cards.length, '张', latestCard ? `「${esc(latestCard.note)}」` : '还没有夸夸卡')}
+      ${entry('grow-sport', 'ui/gx_sport_v2', 'c-sport', '运动成绩', d.jackTotal + d.squatTotal + d.armsTotal + Object.values(d.moves2).reduce((a, b) => a + b, 0), '次', sports.length ? `${sports.length} 种运动有成绩` : '动一动就有记录')}
       ${entry('grow-cal', 'garden/cal_pot_gold', 'c-cal', '花园月历', hwMonth, '天', '这个月写完作业')}
     </div>`;
 }
@@ -2729,7 +2729,7 @@ function growEntriesHtml(d) {
 // 更新说明历史：每次加了什么新功能（changelog.js）
 async function openNews() {
   const all = [...NEWS, ...(await require.async('../cls/lib/news-old.js')).OLD_NEWS];
-  openPage('更新说明', () => `<div class="pg-head18 news"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/news_head.webp" alt="" draggable="false"><b>园丁小报</b><span>每次更新加了什么新东西</span></div><button class="btn block ghost nw-tour" data-act="tour">${uiIcon('gamepad', 20)} 再看一遍 2.0 新玩法导览</button><div class="nw-history">${all.map((n) => newsHtml(n, esc, uiIcon)).join('')}</div>`);
+  openPage('更新说明', () => `<div class="pg-head18 news"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/news_head_v2.webp" alt="" draggable="false"><b>园丁小报</b><span>每次更新加了什么新东西</span></div><button class="btn block ghost nw-tour" data-act="tour">${uiIcon('gamepad', 20)} 再看一遍 2.0 新玩法导览</button><div class="nw-history">${all.map((n) => newsHtml(n, esc, uiIcon)).join('')}</div>`);
 }
 
 function openGrowthLog() {
@@ -2755,7 +2755,7 @@ function openSportStats() {
     const sports = SPORTS.filter((sp) => d.sportTotals[sp.key]);
     const tile = (icon, name, value, unit, sub = '') => `<div class="ss-tile"><span class="ss-ic">${icon}</span><span class="ss-name">${name}</span><b>${value}<small>${unit}</small></b>${sub ? `<span class="ss-sub">${sub}</span>` : ''}</div>`;
     // 第 16 轮：顶上一张小操场横幅
-    return `<div class="ss-hero"><img class="ss-hero-bg" src="/sprites/ui/sport_head.webp" alt="" data-fill="cover" draggable="false"><b>日常运动</b><span>这些动作一共做了多少次</span></div>
+    return `<div class="ss-hero"><img class="ss-hero-bg" src="/sprites/ui/sport_head_v2.webp" alt="" data-fill="cover" draggable="false"><b>日常运动</b><span>这些动作一共做了多少次</span></div>
       <div class="ss-grid">
         ${tile(gameIcon('move_jack', '🦘', 40), '开合跳', d.jackTotal, '次')}
         ${tile(gameIcon('move_squat', '🏋️', 40), '深蹲', d.squatTotal, '次')}
@@ -2893,7 +2893,7 @@ export function ruleList(v) {
     { keys: [], pic: 'ui/nav_tasks', pg: 1, text: '做完的任务要爸爸妈妈确认，<b>说到做到</b>，不能乱点。' },
     { keys: ['penaltyCap'], pic: 'hall1/bug_mark', pg: 2, text: `做了不好的事，会来一只捣蛋虫、扣一些阳光，<b>每天最多扣 ${v.penaltyCap} 阳光</b>。捣蛋虫不是你，是坏习惯。` },
     ...(v.zombieCapCut > 0 && v.zombieCutMax > 0 ? [{ keys: ['zombieCapCut', 'zombieCutMax'], pic: 'ui/goal_timer', pg: 2, text: `捣蛋虫还没赶走时，一只让这天少玩 <b>${Math.min(v.zombieCapCut, v.zombieCutMax)} 分钟</b>，<b>最多少 ${v.zombieCutMax} 分钟</b>。对战、Boss 和商店都不受影响。` }] : []),
-    { keys: [], pic: 'icons/badge_honest', pg: 3, text: '<b>自己坦白的不扣阳光</b>，也不会少玩。说实话最勇敢！' },
+    { keys: [], pic: 'medal/honest', pg: 3, text: '<b>自己坦白的不扣阳光</b>，也不会少玩。说实话最勇敢！' },
     { keys: [], pic: 'icons/ui_block', pg: 2, text: '每只捣蛋虫都有赶走办法，<b>3 天内做到就能赶走</b>，还能拿回一半阳光。' },
     ...(v.familyNight >= 0 ? [{ keys: ['familyNight'], pic: 'icons/cat_family', pg: 3, text: `每${nights[v.familyNight]}是<b>家庭游戏夜</b>，和爸爸妈妈一起玩，不用阳光。` }] : []),
     { keys: [], pic: 'ui/wh_envelope', pg: 3, text: '觉得哪条不合理，<b>可以提出来</b>，每周日我们一起商量。' },
@@ -3044,7 +3044,7 @@ function lvClaimOne(done) {
     if (!b) return;
     if (b.dataset.a === 'open') {
       sfx.levelup(); setTimeout(() => sfx.win(), 500);
-      m.el.innerHTML = `<div class="dg-chest lv-chm opened r4"><span class="dg-chburst"></span><img class="dg-chimg pop" src="/sprites/icons/chest_${c}_open.webp" alt="" draggable="false">
+      m.el.innerHTML = `<div class="dg-chest lv-chm opened r4"><span class="dg-chburst"></span><img class="dg-chimg pop" src="${iconImgUrl(`chest_${c}_open`)}" alt="" draggable="false">
         <b>${title}</b>${gifts}<button class="btn block" data-a="ok">收下</button></div>`;
       return;
     }
@@ -3404,12 +3404,12 @@ const dayCN = (day) => `${Number(day.slice(5, 7))} 月 ${Number(day.slice(8))} �
 function confessFormHtml(v) {
   const U = '/sprites/ui/';
   return `<div class="panel wh-form v2">
-    <div class="wh-head"><img class="wh-head-bg" src="${U}wh_say_head.webp" alt="" draggable="false">
+    <div class="wh-head"><img class="wh-head-bg" src="${U}wh_say_head_v2.webp" alt="" draggable="false">
       <div class="wh-head-txt"><b>悄悄告诉爸爸妈妈</b><span class="wh-brave"><img src="${U}wh_brave.webp" alt="" draggable="false"><span>自己说出来<br><b>不扣阳光</b></span></span></div></div>
     <div class="wh-label n"><em>1</em>想说什么？</div>
-    <button class="ui-card wh-talk ${v.key === TALK.key ? 'sel' : ''}" data-wk="${TALK.key}" aria-pressed="${v.key === TALK.key}"><img class="wh-tk" src="${U}wh_talk.webp" width="44" height="44" alt="" draggable="false"><span><b>${TALK.label}</b><small>难过、委屈、有话想讲</small></span>${v.key === TALK.key ? `<img class="wh-seal" src="${U}wh_seal.webp" alt="" draggable="false">` : ''}</button>
+    <button class="ui-card wh-talk ${v.key === TALK.key ? 'sel' : ''}" data-wk="${TALK.key}" aria-pressed="${v.key === TALK.key}"><img class="wh-tk" src="${U}wh_talk.webp" width="44" height="44" alt="" draggable="false"><span><b>${TALK.label}</b><small>难过、委屈、有话想讲</small></span>${v.key === TALK.key ? `<img class="wh-seal" src="${U}wh_seal_v2.webp" alt="" draggable="false">` : ''}</button>
     <div class="wh-or">做错了事，也可以自己说出来</div>
-    <div class="wh-picks v2">${ZOMBIES.map((z) => `<button class="wh-pick v2 ${v.key === z.key ? 'sel' : ''}" data-wk="${z.key}"><img class="wh-pick-bg" src="${U}wh_note.webp" data-fill alt="" draggable="false">${zombieSvg(z.key, 52)}<span>${esc(z.label)}</span>${v.key === z.key ? `<img class="wh-seal" src="${U}wh_seal.webp" alt="" draggable="false">` : ''}</button>`).join('')}</div>
+    <div class="wh-picks v2">${ZOMBIES.map((z) => `<button class="wh-pick v2 ${v.key === z.key ? 'sel' : ''}" data-wk="${z.key}"><img class="wh-pick-bg" src="${U}wh_note.webp" data-fill alt="" draggable="false">${zombieSvg(z.key, 52)}<span>${esc(z.label)}</span>${v.key === z.key ? `<img class="wh-seal" src="${U}wh_seal_v2.webp" alt="" draggable="false">` : ''}</button>`).join('')}</div>
     <label class="wh-label n" for="wh-note"><em>2</em>写给爸爸妈妈 <span class="muted">（可以不写）</span></label>
     <div class="wh-letter"><img class="wh-letter-bg" src="${U}wh_letter.webp" data-fill alt="" draggable="false">
       <textarea id="wh-note" class="wh-note v2" maxlength="60" rows="4" placeholder="${v.key === TALK.key ? '比如：今天有点难过，想让你陪陪我' : '比如：今天数学作业没写完，我明天早上补'}">${esc(v.note)}</textarea></div>
@@ -3581,15 +3581,15 @@ function pickerView() {
         return `<button class="pk-card" data-pick="${k.id}" style="--i:${i}">
           <span class="pk-lock">${uiIcon('lock', 16)}${k.pinHash ? '要密码' : '没设密码'}</span>
           <span class="pk-isle">
-            <img class="pk-stage" src="${PK_DIR}stage.webp" alt="" draggable="false" data-fill>
-            <img class="pk-glow" src="${PK_DIR}glow.webp" alt="" draggable="false" data-fill>
+            <img class="pk-stage" src="${PK_DIR}stage_v2.webp" alt="" draggable="false" data-fill>
+            <img class="pk-glow" src="${PK_DIR}glow_v2.webp" alt="" draggable="false" data-fill>
             <span class="pk-plant">${plantSvg(av, 150, false, S.skinOf(av, k.id))}</span>
           </span>
           <span class="pk-sign ${nameSize(k.nickname)}"><img src="/sprites/hall1/ui_sign.webp" alt="" draggable="false" data-fill><b>${esc(k.nickname)}</b></span>
-          <span class="pk-go"><img src="${PK_DIR}btn_go.webp" alt="" draggable="false" data-fill><b>进入花园</b></span>
+          <span class="pk-go"><img src="${PK_DIR}btn_go_v2.webp" alt="" draggable="false" data-fill><b>进入花园</b></span>
         </button>`;
       }).join('')}</div>
-      <button class="pk-parent" id="pk-parent"><img src="${PK_DIR}parent.webp" alt="" draggable="false" data-fill><b>家长中心</b></button>
+      <button class="pk-parent" id="pk-parent"><img src="${PK_DIR}parent_v2.webp" alt="" draggable="false" data-fill><b>家长中心</b></button>
     </div>`;
   pickerIntro = false;
 }

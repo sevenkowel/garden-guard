@@ -387,9 +387,11 @@ function spPump() {
 const grabQ = []; let grabN = 0; const grabs = new Map(); const spFly = new Set(); // grabs：地址 → 等它的人；spFly：后台正在下的
 export const grabbing = () => grabs.size; // 还有几张在等（自测看）
 const isNet = (src) => src.startsWith(BASE);
+// 重画过的图（<旧名>_v2，loading.js 的 oldPic）没下到：手机上存着旧的那张就先用它，这次打开里不再换回来
+function oldShot(key) { const o = key.replace(/(_summer|_autumn|_winter)?_v2(?=[._])/, ''); if (o === key || spOk(spRel(key).rel)) return; const { rel } = spRel(o); if (spOk(rel) && spHas(rel)) spChoice.set(key, spFile(rel)); }
 function grabDone(key) {
   spFly.delete(key); const l = grabs.get(key); const rel = spRel(key).rel;
-  if (spOk(rel) && spHas(rel)) spChoice.set(key, spFile(rel)); // 下好了：以后都用手机上的
+  const cur = spChoice.get(key); if (cur && !isNet(cur)) { /* 等不及，已经用旧图了：这次打开里不换 */ } else if (spOk(rel) && spHas(rel)) spChoice.set(key, spFile(rel)); else oldShot(key); // 下好了：以后都用手机上的
   if (l) { grabs.delete(key); const src = spChoice.get(key) || key; l.forEach((f) => f(src)); }
 }
 function grabPump() {
@@ -419,7 +421,7 @@ export const cover = {
     cvDraw = draw; cvWait.add(key); grabSprite(key, (s) => { if (isNet(s)) cvBad.add(key); if (cvWait.delete(key) && !cvWait.size) draw(); }); return '';
   },
   left: () => cvWait.size,
-  done() { cvBad.clear(); if (!cvWait.size) return; cvWait.clear(); cvDraw?.(); },
+  done() { cvBad.clear(); if (!cvWait.size) return; cvWait.forEach(oldShot); cvWait.clear(); cvDraw?.(); },
 };
 const spVerUrl = (url, ver) => (ver ? `${url.split('?')[0]}?v=${ver}` : url);
 function spRel(url) {

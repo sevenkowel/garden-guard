@@ -146,7 +146,7 @@ const modeLeft = (d, mode) => (d.advModeOpen(null, mode) ? 0 : LEVELS.filter((l)
 function advDock(d, btn) {
   const mp = mainPlant(); const lv = d.plantLevels[mp] || 1;
   return `<div class="ad-dock">
-    <button class="ad-who" data-act="pick-plant" aria-label="换出战植物"><span class="ad-slot"><img class="ad-sbg" data-fill="" src="/sprites/ui/bag_slot.webp" alt="" draggable="false">${plantSvg(mp, 42, false, S.skinOf(mp))}${canUpPlant(mp, d) ? '<i class="pk3-dot"></i>' : ''}</span>
+    <button class="ad-who" data-act="pick-plant" aria-label="换出战植物"><span class="ad-slot"><img class="ad-sbg" data-fill="" src="/sprites/ui/bag_slot_v2.webp" alt="" draggable="false">${plantSvg(mp, 42, false, S.skinOf(mp))}${canUpPlant(mp, d) ? '<i class="pk3-dot"></i>' : ''}</span>
       <span class="ad-nm"><b>${esc(cardName(PLANTS[mp].name))}</b><small>Lv.${lv} · 换</small></span></button>
     ${btn}</div>`;
 }

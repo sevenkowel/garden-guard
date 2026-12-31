@@ -77,10 +77,10 @@ const elIcons = (k) => { const es = elementsOf(k).filter((e) => e !== 'none'); r
 // 元素小图标（火冰毒电光土）、带队力叶子、作用图标（round12 出图）
 const EL_IMG = new Set(['fire', 'ice', 'poison', 'thunder', 'light', 'earth']);
 export const elIcon = (e, size = 18, cls = '') => (EL_IMG.has(e)
-  ? `<img class="el-ic ${cls}" data-fill="contain" src="/sprites/cards/el_${e}.webp" style="width:${size}px;height:${size}px" alt="${ELEMENTS[e].name}" draggable="false">`
+  ? `<img class="el-ic ${cls}" data-fill="contain" src="/sprites/cards/el_${e}_v2.webp" style="width:${size}px;height:${size}px" alt="${ELEMENTS[e].name}" draggable="false">`
   : `<i class="el-ic el-dot ${cls}" style="--elc:${ELEMENTS[e]?.color};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.62)}px">${ELEMENTS[e]?.name || ''}</i>`);
 export const leafIcon = (size = 16, cls = '') => `<img class="leaf-ic ${cls}" data-fill="contain" src="/sprites/cards/lead_leaf.webp" style="width:${size}px;height:${size}px" alt="" draggable="false">`;
-const ROLE_IMG = { heal: 'heal', shield: 'shield', shot: 'shot', bounce: 'shot', splash: 'bomb', area: 'area', stun: 'stun' };
+const ROLE_IMG = { heal: 'heal_v2', shield: 'shield_v2', shot: 'shot_v2', bounce: 'shot_v2', splash: 'bomb_v2', area: 'area', stun: 'stun_v2' };
 export const roleImg = (kind, size = 18, cls = '') => (ROLE_IMG[kind] ? `<img class="role-ic ${cls}" data-fill="contain" src="/sprites/cards/role_${ROLE_IMG[kind]}.webp" style="width:${size}px;height:${size}px" alt="" draggable="false">` : uiIcon('star', size));
 // 传说用写得下 SSR 的宽盾牌（12-25）
 export const rqGem = (rq, cls = '') => `<span class="ck-gem g-${rq} ${cls}"><img data-fill="" src="/sprites/cards/${rq === 'SSR' ? 'card_rq_ssr' : 'rq_gem'}.webp" alt="" draggable="false"><b>${rq}</b></span>`;

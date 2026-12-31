@@ -3054,7 +3054,7 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .pk-isle { position: relative; display: block; width: var(--k); height: calc(var(--k) * 1.24); transition: transform .15s; }
 .pk-stage { position: absolute; left: 0; bottom: 0; z-index: 1; width: var(--k); height: calc(var(--k) * .752); }
 .pk-glow { position: absolute; left: 7.5%; bottom: calc(var(--k) * .29); z-index: 2; width: calc(var(--k) * .85); height: calc(var(--k) * .983); opacity: 0; transform: scale(.5); transform-origin: 50% 80%; pointer-events: none; }
-.pk-plant { position: absolute; left: 0; bottom: calc(var(--k) * .4); z-index: 3; width: var(--k); line-height: 0; transform-origin: 50% 85%; animation: pkBob 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
+.pk-plant { position: absolute; left: 0; bottom: calc(var(--k) * .33); z-index: 3; width: var(--k); line-height: 0; transform-origin: 50% 85%; animation: pkBob 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
 .pk-plant .plant-img, .pk-plant > svg, .pk-plant .skinned { width: var(--k); height: auto; }
 .pk-sign { position: relative; z-index: 4; display: block; width: var(--k); height: calc(var(--k) * .339); margin-top: calc(var(--k) * -.07); }
 .pk-sign::before, .pk-go::before, .pk-parent::before { content: ''; position: absolute; left: 13%; right: 13%; top: 10%; bottom: 20%; border-radius: 10px; background: #fff3cf; } /* 画没下到时也有底，字看得清；下到了整个盖住 */
@@ -3447,9 +3447,9 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .exr-ck.mini { flex: none; width: 40px; }
 .exr-stage { position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; width: 180px; height: 136px; margin: -4px 0; }
 /* 光：觉醒用的 aw_burst（紫）。关着时不放；普通、金箱转成金色，大丰收保留紫色 */
-.exr-rays { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; object-fit: contain; opacity: 0; pointer-events: none; filter: hue-rotate(130deg) saturate(1.4) brightness(1.1); }
+.exr-rays { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; object-fit: contain; opacity: 0; pointer-events: none; }
 .exr-rays.spin { opacity: .6; animation: exrSpin 9s linear infinite; }
-.exr.big .exr-rays { opacity: .9; filter: none; }
+.exr.big .exr-rays { opacity: .9; }
 .exr.gold .exr-rays { opacity: 1; }
 .exr-chest { position: relative; width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 6px 4px rgba(90, 50, 10, .3)); }
 .exr-chest.shake { animation: dgChShake 1.4s ease-in-out infinite; }
@@ -9206,7 +9206,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 }
 .bt-pair .bt-pair-main { gap: 10px; }
 .bt-pair .bt-duo > i { margin: 0 -6px; z-index: 2; filter: drop-shadow(0 1px 0 #fff); }
-.bt-pair .bt-av { width: 54px; height: 54px; border-radius: 0; box-shadow: none; background: url("/sprites/ui/bt_q_btn.webp?v=1") center / 100% 100% no-repeat; }
+.bt-pair .bt-av { width: 54px; height: 54px; border-radius: 0; box-shadow: none; background: url("/sprites/ui/bt_q_btn_v2.webp") center / 100% 100% no-repeat; }
 .bt-pair .bt-av > .plant-svg, .bt-pair .bt-av > img { width: 38px; height: 38px; }
 .bt-pair .bt-pair-txt { gap: 1px; }
 .bt-pair .bt-pair-txt > b { font-family: var(--game-font); font-weight: 400; font-size: 19px; color: #5c3514; }
@@ -9955,6 +9955,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 /* 12-19 配方书的家族筛选：也排成两行，不用右滑 */
 .lab-fams { display: grid; gap: 4px; overflow: visible; } /* 几列由 lab.js 按个数写在 style 上 */
 .lab-fams button { min-width: 0; min-height: 44px; padding: 4px 2px; justify-content: center; }
+@media (max-width: 380px) { .lab-fams { margin: 0 -8px; } } /* 窄屏往两边多占一点，七个按钮每个都够 44 宽 */
 /* 12-19 卡册筛选第三版：一行（全部 + 豌豆 + 坚果 + 花 + 更多），其余分类在「更多」弹框里；不再有状态筛选和新卡提示 */
 .pl-fam.v3 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
 .pl-fam.v3 button { height: 40px; padding: 0 4px; gap: 2px; }
@@ -10692,9 +10693,9 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .ss-card.v3 .ss-card-foot { position: absolute; left: 5%; bottom: 2.5%; max-width: 66%; height: 17%; font-size: 13px; display: flex; align-items: center; gap: 4px; }
 .ss-card.v3 .ss-go { position: absolute; right: 5%; bottom: 2.5%; height: 17%; display: flex; align-items: center; }
 /* 每日对战三选一：新植物、强化、全局各一张底图，标签写在图里的小牌子上 */
-.bt-opt, .bt-opt.kind-new, .bt-opt.rq-N, .bt-opt.rq-R, .bt-opt.rq-SR, .bt-opt.rq-SSR, .bt-opt.rq-UR { border: 0; border-radius: 14px; background: url("/sprites/ui/up_plant.webp") center / 100% 100% no-repeat; box-shadow: none; }
-.bt-opt.kind-up, .bt-opt.kind-up.rq-N, .bt-opt.kind-up.rq-R, .bt-opt.kind-up.rq-SR, .bt-opt.kind-up.rq-SSR, .bt-opt.kind-up.rq-UR { background-image: url("/sprites/ui/up_power.webp"); }
-.bt-opt.kind-all { background-image: url("/sprites/ui/up_all.webp"); }
+.bt-opt, .bt-opt.kind-new, .bt-opt.rq-N, .bt-opt.rq-R, .bt-opt.rq-SR, .bt-opt.rq-SSR, .bt-opt.rq-UR { border: 0; border-radius: 14px; background: url("/sprites/ui/up_plant_v2.webp") center / 100% 100% no-repeat; box-shadow: none; }
+.bt-opt.kind-up, .bt-opt.kind-up.rq-N, .bt-opt.kind-up.rq-R, .bt-opt.kind-up.rq-SR, .bt-opt.kind-up.rq-SSR, .bt-opt.kind-up.rq-UR { background-image: url("/sprites/ui/up_power_v2.webp"); }
+.bt-opt.kind-all { background-image: url("/sprites/ui/up_all_v2.webp"); }
 .bt-opt, .bt-drawer .bt-opt { padding: 24px 8px 14px; }
 .bt-opt .bt-tag, .bt-opt.kind-up .bt-tag, .bt-opt.kind-all .bt-tag, .bt-opt.tr-max .bt-tag { top: 1.4%; height: 8%; min-height: 14px; display: flex; align-items: center; padding: 0; background: none; color: #fff; line-height: 1; text-shadow: 0 1px 1px rgba(0, 0, 0, .55); }
 .bt-opt .bt-desc { color: #4a3222; }
@@ -11233,7 +11234,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 i.pd-aura { display: none; }
 img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width: 128%; height: calc(var(--w) * 1.12); }
 .pd-stage.aw .pd-plat { left: 2%; width: 96%; height: calc(var(--w) * .675); bottom: calc(var(--w) * -.12); }
-.pd-stage.aw .pd-pl { left: 6%; width: 88%; bottom: calc(var(--w) * .25); }
+.pd-stage.aw .pd-pl { left: 6%; width: 88%; bottom: calc(var(--w) * .195); }
 .pd-stage.arc .pd-pl { left: 17%; width: 66%; bottom: calc(var(--w) * .14); }
 .pd-stage.room .pd-plat { display: none; }
 .pd-stage.room .pd-pl { left: 6%; width: 88%; bottom: calc(var(--w) * -.04); }

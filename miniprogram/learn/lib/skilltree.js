@@ -16,7 +16,7 @@ export const NODES = {
   counter: { br: 'guard', tier: 2, max: 2, kind: 'passive', name: '防御反击', img: I('mskill_guard'), desc: (l) => `挨打时炸开身边一圈（攻击的 ${[80, 120][l - 1]}%）` },
   regen: { br: 'guard', tier: 3, max: 3, kind: 'passive', name: '回春', img: I('perk_killheal'), desc: (l) => `每进一间房回 ${l + 1}% 血` },
   seedShield: { br: 'guard', tier: 4, max: 3, kind: 'active', cd: 15, name: '种子护盾', img: I('perk_shield'), short: '加一层护盾', desc: (l) => `给自己加一层护盾（最大血量的 ${[25, 32, 40][l - 1]}%），冷却 15 秒${l === 3 ? '。地下城满级效果 · 同时清掉飞弹' : ''}` },
-  earthWall: { br: 'guard', tier: 5, max: 2, kind: 'active', cd: 20, name: '大地屏障', img: I('bond_wall'), short: '7 秒少挨打', desc: (l) => `接下来 7 秒挨打少 ${[50, 60][l - 1]}%，冷却 20 秒${l === 2 ? '。地下城满级效果 · 立即恢复闪避' : ''}` },
+  earthWall: { br: 'guard', tier: 5, max: 2, kind: 'active', cd: 20, name: '大地屏障', img: I('bond_wall_v2'), short: '7 秒少挨打', desc: (l) => `接下来 7 秒挨打少 ${[50, 60][l - 1]}%，冷却 20 秒${l === 2 ? '。地下城满级效果 · 立即恢复闪避' : ''}` },
 
   smashUp: { br: 'power', tier: 1, max: 3, kind: 'up', name: '重击加强', img: I('bskill_slam'), desc: (l) => `重击 ×4 → ×${(4 + 0.4 * l).toFixed(1)}（穿专属武器时换成武器的技能，这个不算）` },
   sharp: { br: 'power', tier: 2, max: 3, kind: 'passive', name: '锋利', img: I('perk_execute'), desc: (l) => `暴击 +${4 * l}%` },

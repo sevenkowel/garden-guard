@@ -13,7 +13,7 @@ export const CAST = {
 };
 // 装备：who 谁能用，w 兵器 / a 衣服；atk 多打几成，hp 多多少血
 export const GEAR = {
-  木剑: ['me', 'w', 0, 0, 'ui/st_atk'], 竹叶剑穗: ['me', 'w', 0.08, 0, 'icons/eq_weapon_sword'], 风铃剑穗: ['me', 'w', 0.18, 0, 'icons/eq_weapon_knight'], 惊雷剑穗: ['me', 'w', 0.28, 6, 'icons/ex_weapon_sun_staff'],
+  木剑: ['me', 'w', 0, 0, 'ui/st_atk_v2'], 竹叶剑穗: ['me', 'w', 0.08, 0, 'icons/eq_weapon_sword'], 风铃剑穗: ['me', 'w', 0.18, 0, 'icons/eq_weapon_knight'], 惊雷剑穗: ['me', 'w', 0.28, 6, 'icons/ex_weapon_sun_staff'],
   布衣: ['me', 'a', 0, 5, 'icons/eq_cloth_vest'], 蓑衣: ['me', 'a', 0, 9, 'icons/eq_cloth_cloak'], 棉袄: ['me', 'a', 0, 14, 'icons/set_frost_cloth'], 铜扣甲: ['me', 'a', 0, 22, 'icons/eq_pants_armor'],
   油纸伞: ['yu', 'w', 0.12, 3, 'icons/eq_weapon_staff'], 荷叶裙: ['yu', 'a', 0, 9, 'icons/set_clover_neck'], 彩虹伞: ['yu', 'w', 0.24, 6, 'icons/ex_weapon_thunder_rake'], 云朵裙: ['yu', 'a', 0, 18, 'icons/set_frost_cloth'],
   小鼓槌: ['zhe', 'w', 0.12, 0, 'icons/eq_weapon_slingshot'], 雷纹袄: ['zhe', 'a', 0, 14, 'icons/set_nut_cloth'], 响雷槌: ['zhe', 'w', 0.26, 0, 'icons/ex_weapon_frost_hoe'],
@@ -26,7 +26,12 @@ export const THING = { // 其他东西：一句话和图
   蘑菇: ['能换东西', 'icons/skill_mushroom'], 松脂: ['能换东西', 'icons/task_help_elder'], 铜扣子: ['能换东西', 'icons/ui_coin_game'],
   磨坊钥匙: ['磨坊大叔找了三天', 'icons/ui_key_study'], 热水壶: ['还烫着呢', 'icons/task_water'], 鱼灯: ['一条会亮的红鲤鱼', 'hall1/deco_lantern'], 水瓢: ['舀得起井底的水', 'icons/task_water_plants'], 大齿轮: ['钟楼上掉下来的', 'icons/ui_gear'], 中齿轮: ['钟楼上掉下来的', 'icons/ui_gear'], 小齿轮: ['钟楼上掉下来的', 'icons/ui_gear'], 给豆婆婆的信: ['信封上有股海味', 'ui/wh_letter'], 给雪婆婆的信: ['凉凉的', 'ui/wh_letter'], 给将军的信: ['里面夹着一粒种子', 'ui/wh_letter'],
 };
-export const iconOf = (k) => (GEAR[k] ? GEAR[k][4] : CHARM[k] ? CHARM[k][1] : THING[k]?.[1] || 'icons/task_bag'); export const noteOf = (k) => (GEAR[k] ? [GEAR[k][2] ? `打人多 ${Math.round(GEAR[k][2] * 100)}%` : '', GEAR[k][3] ? `血 ${GEAR[k][3] > 0 ? '+' : ''}${GEAR[k][3]}` : ''].filter(Boolean).join('，') || '刻着八片叶子的印子' : (CHARM[k] || THING[k] || [''])[0]);
+// 2027-01-01 每样东西自己的图（tale/it_*）；没下到时还用上面写的那张顶着（altOf）
+const IT = { 竹叶剑穗: 'tassel_leaf', 风铃剑穗: 'tassel_bell', 惊雷剑穗: 'tassel_bolt', 蓑衣: 'cape', 棉袄: 'cotton', 铜扣甲: 'copper', 油纸伞: 'umbrella', 荷叶裙: 'lotus', 彩虹伞: 'rainbow', 云朵裙: 'cloud', 小鼓槌: 'stick', 雷纹袄: 'jacket', 响雷槌: 'mallet',
+  顺风鞋: 'windshoe', 草鞋: 'sandal', 萤火灯: 'firefly', 看雾镜: 'lens', 清醒铃: 'bell', 暖手炉: 'warmer', 蒲公英: 'dandelion', 好人缘: 'friend', 红头绳: 'string', 小石子: 'pebble', 大松果: 'cone', 月亮镖: 'moon', 流星石: 'meteor',
+  绿草药: 'herb', 烤红薯: 'potato', 大肉包: 'bun', 晨露: 'dew', 薄荷叶: 'mint', 百花蜜: 'honey', 松脂: 'resin', 铜扣子: 'button', 磨坊钥匙: 'millkey', 热水壶: 'kettle', 鱼灯: 'fishlamp', 水瓢: 'ladle', 大齿轮: 'gear', 中齿轮: 'gear', 小齿轮: 'gear', 给豆婆婆的信: 'letter', 给雪婆婆的信: 'letter', 给将军的信: 'letter' };
+const ALT = {}; export const altOf = (s) => ALT[s]; export const iconOf = (k) => { const old = oldIcon(k); if (!IT[k]) return old; const s = `tale/it_${IT[k]}`; ALT[s] = old; return s; };
+const oldIcon = (k) => (GEAR[k] ? GEAR[k][4] : CHARM[k] ? CHARM[k][1] : THING[k]?.[1] || 'icons/task_bag'); export const noteOf = (k) => (GEAR[k] ? [GEAR[k][2] ? `打人多 ${Math.round(GEAR[k][2] * 100)}%` : '', GEAR[k][3] ? `血 ${GEAR[k][3] > 0 ? '+' : ''}${GEAR[k][3]}` : ''].filter(Boolean).join('，') || '刻着八片叶子的印子' : (CHARM[k] || THING[k] || [''])[0]);
 // ---- 摆东西 ----
 const wideOf = (img) => (/^base\/|raid\/sn_|raid\/st_/.test(img) ? 1 : 0);
 export const N = (id, who, x, y, act, o) => ({ t: 'npc', id, who, img: CAST[who][1], w: 60, x, y, act, ...o });
@@ -43,5 +48,5 @@ export const trade = (who, hi, rows) => (g) => {
 };
 export const pickOne = (...l) => l[Math.floor(Math.random() * l.length)];
 // 诗石：四句诗打乱了，照顺序点回去（古诗，课本里都有）。藏起来的东西算一处秘密
-export const poem = (id, x, y, title, ans, mix, get) => X(id, 'raid/sn_board', x, y, (g) => (g.f[id] ? [`石头上刻着《${title}》，字都亮着。`] : ['一块石头，上面的诗句全乱了。', { order: { title: `《${title}》，按顺序点四句`, pool: mix.map((i) => ans[i]), ans, hint: '不对，从第一句再想想' }, then: [{ set: id }, '诗句一行一行亮了起来！', { get }, { secret: `诗石《${title}》` }] }]));
+export const poem = (id, x, y, title, ans, mix, get) => X(id, 'raid/sn_board_v2', x, y, (g) => (g.f[id] ? [`石头上刻着《${title}》，字都亮着。`] : ['一块石头，上面的诗句全乱了。', { order: { title: `《${title}》，按顺序点四句`, pool: mix.map((i) => ans[i]), ans, hint: '不对，从第一句再想想' }, then: [{ set: id }, '诗句一行一行亮了起来！', { get }, { secret: `诗石《${title}》` }] }]));
 export const hid = (id, img, x, y, name, say, get, w = 40) => X(id, img, x, y, (g) => (g.f[id] ? ['这儿已经看过了。'] : [...say, { set: id }, { get }, { secret: name }]), { w });

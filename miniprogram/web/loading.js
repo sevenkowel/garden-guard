@@ -25,19 +25,19 @@ export const LOADS = {
   sport: ['准备运动', '站到宽一点的地方', 'load/sport', '#234a1f'],
   dg: ['走进地下城', '带好装备，跟紧队友', 'lobby/dg', '#25160f'],
   tower: ['开始爬塔', '一层比一层高', 'dungeon/tower_cover', '#24452f'],
-  make: ['我的创作', '把纸和笔摆好', 'load/workshop', '#2f3216'],
+  make: ['我的创作', '把纸和笔摆好', 'load/workshop_v2', '#2f3216'],
   dig: ['青青世界', '带上小锤子出发', 'lobby/dig', '#2c1c33'],
   evo: ['万象进化', '打得越多，变得越厉害', 'evo/poster2', '#1b1430'],
   dun: ['雾海传说', '握紧武器，准备出发', 'dun/load', '#0d1422'],
-  tale: ['木剑传说', '拿上木剑，进雾里打怪', 'load/tale', '#33291f'],
+  tale: ['木剑传说', '拿上木剑，进雾里打怪', 'load/tale_v2', '#33291f'],
   raid: ['花园行动', '干员正在集合', 'lobby/raid', '#10202b'],
   chess: ['棋局', '正在摆棋盘', 'lobby/chess', '#33200f'],
   lab: ['实验室', '坩埚正在加热', 'load/lab', '#171a33'],
   study: ['课堂', '猫头鹰老师在翻书', 'hall1/hall_review', '#3a2213'],
-  workshop: ['花园工坊', '正在搬工具', 'load/workshop', '#2f3216'],
+  workshop: ['花园工坊', '正在搬工具', 'load/workshop_v2', '#2f3216'],
   play: ['小游戏屋', '正在开机', 'load/play', '#3b1f0d'],
   exp: ['派遣打工', '看看谁回来了', 'growth/expedition_river', '#1f4240'],
-  bank: ['阳光银行', '小猪在数阳光', 'load/bank', '#1b3f1a'],
+  bank: ['阳光银行', '小猪在数阳光', 'load/bank_v2', '#1b3f1a'],
   road: ['等级之路', '小路铺好了', 'hall1/home_day', '#1f4032'],
   parent: ['家长中心', '正在打开', 'hall1/home_day', '#1f4032'],
 };
@@ -54,13 +54,16 @@ const inner = (kind, o = {}, w = 6) => { if (kind === 'boot') return doorHtml(do
 // 页面里那一块还没好：直接放这段（进度条自己来回走）
 export const loadBlock = (kind, o) => `<div class="ld-in-page" style="background-color:${colorOf(kind)}">${inner(kind, o, 40)}</div>`;
 
-export const loadBg = () => `${P}${wideNow() ? 'hall1/bg_wide' : 'ui/ob_bg'}.webp`;
+export const loadBg = () => `${P}${wideNow() ? 'hall1/bg_wide' : 'ui/ob_bg_v2'}.webp`;
 
 // 图下好了没有：onStep(好了几张 / 一共)。最多等 ms；坏的图也算好了，不能把孩子卡在加载页
 const got = new Set(); // 这次打开里下好过的，不再问
 const bad = new WeakSet(); // 打不开的图：不等它
 export const imgBusy = (im) => !(im.complete || bad.has(im));
-export const onBad = (im) => { if (im.addEventListener) im.addEventListener('error', () => bad.add(im)); else im.onbad = () => bad.add(im); return im; }; // onbad：小程序的 Image（dom/bom.js）
+// 重画过的图叫 <旧名>_v2（2027-01-01，任务、按钮、课堂、小游戏的背景……）：没下到就用旧图顶着，不空一块。返回 true 是换上了
+export const oldPic = (im) => { const s = im.getAttribute?.('src') || im.src || ''; const o = s.replace(/(_summer|_autumn|_winter)?_v2(?=[._])/, ''); if (o === s) return false; im.src = o; return true; };
+if (!isMini) document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') oldPic(e.target); }, true); // 小程序的在 platform.js 的 oldShot
+export const onBad = (im) => { const no = () => { if (!oldPic(im)) bad.add(im); }; if (im.addEventListener) im.addEventListener('error', no); else im.onbad = no; return im; }; // onbad：小程序的 Image（dom/bom.js）
 //   ms 是多久没动静才放弃：一直有图在到就接着等，最多等 LONG
 export const LONG = 90000;
 export function waitImgs(urls, { ms = LIMIT, onStep } = {}) {
@@ -135,7 +138,8 @@ export function startLoad(kind, { delay = 0, mini = false, quiet = false, ms = L
     while (!over) {
       const n = left(true); most = Math.max(most, n);
       if (n || (!isMini && sliding())) { calm = 0; if (n && !el) open(); if (n) { L.set(from + (1 - from) * (1 - n / most)); if (!listed && !o.at) L.count(most - n, most); } if (was < 1e9 && n < was && Date.now() - t00 < LONG) end = Math.max(end, Date.now() + ms); was = n; } else if (++calm >= (isMini ? 3 : 2)) return;
-      if (skipped || Date.now() >= end) { full = !n; return; } await sleep(n ? 60 : 24);
+      if (skipped || Date.now() >= end) { full = !n; if (n && !isMini) for (const i of document.images) if (!i.complete && !i.closest('.ld') && onScreen(i)) oldPic(i); return; } // 等不到了：这一次就用旧图，不再换回来，免得闪一下
+      await sleep(n ? 60 : 24);
     }
   };
   Object.assign(L, {

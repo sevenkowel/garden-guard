@@ -34,7 +34,7 @@ export function makeGame(save, { pet = { name: '豆豆', img: 'plants/pea', k: '
       if (!queue.length) { if (!g.over) { g.mode = 'map'; g.say = g.menu = g.puz = null; } g.save(); return; } const q = queue.shift(); if (!q) continue;
       if (typeof q === 'string') { const i = q.indexOf(':'); const who = i > 0 && i < 6 ? q.slice(0, i) : ''; g.say = { who, t: q.slice(who ? i + 1 : 0).replace(/(^|[^小])宠/g, `$1${pet.name}`), ms: 0 }; g.mode = 'talk'; return; }
       if (typeof q === 'function') { const r = q(g); if (r) queue = [...(Array.isArray(r) ? r : [r]), ...queue]; continue; }
-      if (q.set) { g.set(q.set); continue; } if (q.get) { g.give(...q.get); continue; } if (q.lose) { g.take(...q.lose); continue; } if (q.know) { s.know[q.know] = 1; const v = Object.values(F.MOVES).find((x) => x.need === q.know); if (v) g.note(`学会「${v.name}」`, 'ui/st_crit'); beep('levelup'); continue; }
+      if (q.set) { g.set(q.set); continue; } if (q.get) { g.give(...q.get); continue; } if (q.lose) { g.take(...q.lose); continue; } if (q.know) { s.know[q.know] = 1; const v = Object.values(F.MOVES).find((x) => x.need === q.know); if (v) g.note(`学会「${v.name}」`, 'ui/st_crit_v2'); beep('levelup'); continue; }
       if (q.join) { if (!s.team.includes(q.join)) s.team.splice(s.team.length - 1, 0, q.join); g.note(`${g.nameOf(q.join)}跟我们一起走了`, g.imgOf(q.join)); beep('levelup'); continue; } if (q.leave) { s.team = s.team.filter((x) => x !== q.leave); continue; }
       if (q.secret) { if (!s.sec.includes(q.secret)) { s.sec.push(q.secret); g.note(`发现秘密 ${s.sec.length} 处`, 'icons/ui_star_gold'); beep('levelup'); } continue; }
       if (q.ch) { s.ch = max(s.ch, q.ch); g.card = { ch: q.ch, ms: 0 }; g.mode = 'card'; beep('win'); onSun?.(`ch${q.ch - 1}`, `木剑传说：走完「${CH[q.ch - 1]}」`); return; }
@@ -125,7 +125,7 @@ export function makeGame(save, { pet = { name: '豆豆', img: 'plants/pea', k: '
   }
   function endFight() {
     const B = g.B; const { o } = B; if (B.s.over !== 'win') { const k = o.foes.join(); (s.lose ||= {})[k] = (s.lose[k] || 0) + 1; /* 输一次，它的力气就悄悄小一点，最多小两成多 */ g.mode = 'lose'; beep('lose'); return; } g.B = null; s.win++; if (s.lose) delete s.lose[o.foes.join()]; const was = g.level; const cap = max(1, s.ch, M.d.lv) + 1; const gain = B.boss ? 7 : 1 + o.foes.length; if (was < cap || (s.xp + gain) / 9 < cap) s.xp = min(s.xp + gain, cap * 9 - 1);
-    if (g.level > was) { g.note(`大家升到 ${g.level} 级`, 'ui/up_power'); beep('levelup'); } else beep('win');
+    if (g.level > was) { g.note(`大家升到 ${g.level} 级`, 'ui/up_power_v2'); beep('levelup'); } else beep('win');
     if (o.foe) { s.gone[`${s.map}:${o.foe.id}`] = 1; g.foes = g.foes.filter((e) => e !== o.foe); for (const n of o.foes) { void n; const k = ['蘑菇', '铜扣子', '松脂', '铜扣子', '蘑菇'][floor(rnd() * 5)]; g.give(k, 1); } } g.mode = 'map'; g.run(o.then || []);
   }
   g.retry = () => { const { o } = g.B; for (const [k, n] of Object.entries(g.B.used)) s.bag[k] = (s.bag[k] || 0) + n; fight(o.foes, o); };

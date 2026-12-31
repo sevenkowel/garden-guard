@@ -12,7 +12,7 @@ import { WORKS, WK, SKILL, lackOf, canBuild, build, pickWork, startWorks, stepOf
 const SUB = '#74553a'; const OK = '#2f7d32';
 const img = (src, s, x = '') => `<img src="${src}" alt="" data-fill="contain" draggable="false" style="flex:none;width:${s}px;height:${s}px;object-fit:contain;${x}">`;
 const picOf = (w) => (w.gun ? gunOf(w.gun).img : w.img);
-const tick = (ok) => (ok ? '<img src="/sprites/ui/lv_check.webp" alt="" data-fill="contain" style="width:20px;height:20px;object-fit:contain">' : '');
+const tick = (ok) => (ok ? '<img src="/sprites/ui/lv_check_v2.webp" alt="" data-fill="contain" style="width:20px;height:20px;object-fit:contain">' : '');
 const bar = (n, m) => `<i style="display:block;height:10px;margin-top:6px;border-radius:9px;background:#ead9b8;overflow:hidden"><i style="display:block;height:10px;width:${Math.round((n / m) * 100)}%;border-radius:9px;background:#5cb338"></i></i>`;
 const head = (t, ok) => `<div style="display:flex;align-items:center;gap:6px;margin:12px 0 6px;font-weight:800;font-size:16px;color:${ok ? OK : '#5a3a1c'}"><span style="flex:1">${t}</span>${ok ? `<span style="display:flex;align-items:center;gap:3px;font-size:14px">${tick(true)}齐了</span>` : ''}</div>`;
 

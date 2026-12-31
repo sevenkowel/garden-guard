@@ -53,7 +53,7 @@ function pickScene(spot, sel, last, empty) {
   const sp = EXP_SPOTS[spot]; const w = WORK[spot];
   const spots = empty ? `${pic('ui/empty_sprout', 'xw-box', 'left:50%;top:94%;width:17%')}<span class="xw-say low">等伙伴回来……</span>` : w.at.slice(0, EXPEDITION.maxCards).map((a, i) => (sel[i]
     ? workerHtml(sel[i], a, i, true, 'data-ek', sel[i] === last ? 'hop' : '')
-    : `<span class="xw-free" style="left:${a.x}%;top:${a.y}%;width:${Math.round(a.w * 0.46)}%">${pic('lab/lab_ing_plus', '')}</span>`)).join('');
+    : `<span class="xw-free" style="left:${a.x}%;top:${a.y}%;width:${Math.round(a.w * 0.46)}%">${pic('lab/lab_ing_plus_v2', '')}</span>`)).join('');
   return `<div class="xw"><div class="xw-scene">${expImg(spot, 'xw-bg')}${spots}<b class="xw-name">${empty ? esc(sp.name) : `派谁去${esc(sp.name)}？`}</b></div>
     <div class="xw-foot">${uiIcon('timer', 20)}<span class="xw-left">${sp.hours} 小时后回来</span><span class="xw-gets">${GETS[spot].map((n) => pic(n, '')).join('')}${sp.gets === '都有' ? '三样都有' : `带回${esc(sp.gets)}`}</span></div></div>`;
 }
@@ -109,7 +109,7 @@ function openExpChest(ref, done) {
   const m = modal(`${woodFrame()}<div class="exr">
     ${ribbonTitle(`从${esc(sp.name)}回来啦`)}
     <div class="exr-team">${e.keys.map((k) => qCard(k, 40, 'exr-ck')).join('')}</div>
-    <div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst.webp" alt="" draggable="false"><img class="exr-chest shake" src="/sprites/icons/chest_${box}_closed.webp" alt="" draggable="false"></div>
+    <div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst_light_v2.webp" alt="" draggable="false"><img class="exr-chest shake" src="/sprites/icons/chest_${box}_closed.webp" alt="" draggable="false"></div>
     <div class="exr-hint">带回一个宝箱，打开看看</div>
     ${artBtn('yellow', '打开宝箱', 'data-a="open"')}
   </div>`, { dismissible: false, className: 'art-panel exr-modal' });
@@ -131,12 +131,12 @@ function openExpChest(ref, done) {
     if (tone) { sfx.levelup(); setTimeout(() => sfx.win(), 500); confetti(lucky ? 60 : 40); } else sfx.win();
     let t = 0.35;
     const slotHtml = (it) => `<span class="exr-slot ${it.cls || ''}" style="--d:${(t += 0.16).toFixed(2)}s" title="${esc(it.name)}">
-      <img class="exr-slot-bg" src="/sprites/ui/bag_slot.webp" alt="" draggable="false">
+      <img class="exr-slot-bg" src="/sprites/ui/bag_slot_v2.webp" alt="" draggable="false">
       <span class="exr-slot-art">${it.art}</span><b class="exr-n">+${it.n}</b>${it.cls === 'big' ? '<i class="exr-x2">×2</i>' : ''}
       <small>${esc(it.name)}</small></span>`;
     m.el.innerHTML = `${woodFrame()}<div class="exr opened ${tone}">
       ${ribbonTitle(lucky ? '运气真好！' : harvest.length ? '大丰收！' : '带回来啦')}
-      <div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst.webp" alt="" draggable="false"><img class="exr-chest pop" src="/sprites/icons/chest_${lucky ? 'gold' : box}_open.webp" alt="" draggable="false"></div>
+      <div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst${tone === 'big' ? '' : '_light'}_v2.webp" alt="" draggable="false"><img class="exr-chest pop" src="/sprites/icons/chest_${lucky ? 'gold' : box}_open${!lucky && box === 'wood' ? '' : '_v2'}.webp" alt="" draggable="false"></div>
       ${lucky ? `<div class="exr-cap gold">捡到了 ${RQ[PLANTS[lucky].rarity] || ''} ${esc(PLANTS[lucky].name)}的碎片</div>` : ''}
       ${harvest.length ? `<div class="exr-hv">${harvest.map((k) => `<span>${qCard(k, 36, 'exr-ck')}<i class="exr-x2">×2</i></span>`).join('')}</div>
         <div class="exr-cap">${harvest.length > 1 ? `这 ${harvest.length} 张` : esc(PLANTS[harvest[0]].name)}带回的东西翻倍</div>` : ''}

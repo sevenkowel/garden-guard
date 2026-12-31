@@ -20,7 +20,7 @@ const MAP = {
   '🔊': I('sound'), '🔇': I('mute'), '📬': I('mail'), '✉': I('mail'), '💌': I('mail'), '📊': I('chart'), '📈': I('chart'),
   '🗺': I('map'), '🏠': I('home'), '🏡': I('home'), '🛒': I('shop'), '🏪': I('shop'), '🎫': I('ticket'), '🎟': I('ticket'),
   '🎵': I('music'), '🎶': I('music'), '🍦': I('icecream'), '🎒': I('bag'), '🔄': I('sync'), '⚙': I('gear'),
-  '💀': P('adventure/mode_nm'), '❄': P('cards/el_ice'), '⚡': P('cards/el_thunder'), '🎲': P('icons/task_boardgame'), '🍄': P('icons/skill_mushroom'),
+  '💀': P('adventure/mode_nm'), '❄': P('cards/el_ice_v2'), '⚡': P('cards/el_thunder_v2'), '🎲': P('icons/task_boardgame_v2'), '🍄': P('icons/skill_mushroom'),
   '🌳': I('plants'), '🌲': I('plants'),
   '✅': () => '✓', '⬜': () => '○', '⚠': () => '',
 };

@@ -21,7 +21,7 @@ const PIC = {
   hill: { p: (o, c) => cell('hill_full', +o.id[1], 5, c), m: (o, c) => cell('hill_part', +o.id[1], 4, c) },
   run: { g: (o, c) => one(`raid/${o.img}`, c), w: (o, c) => one(`plants/${o.img}`, c), m: (o, c) => one(o.img, c) },
 };
-const BG = { plane: 'play/sky_day', tank: 'adventure/train_wide', run: 'hall1/adv_day_wide', moto: 'play/track_far1', race: 'play/track_far2', hill: 'play/hill_far1' };
+const BG = { plane: 'play/sky_day_v2', tank: 'adventure/train_wide', run: 'hall1/adv_day_wide', moto: 'play/track_far1_v2', race: 'play/track_far2_v2', hill: 'play/hill_far1_v2' };
 const PART = '<img src="/sprites/battle/fx_mf_gear.webp" width="24" height="24" alt="" draggable="false">'; const PLAN = '<img src="/sprites/icons/reward_book.webp" width="24" height="24" alt="" draggable="false">';
 
 export function openGear(game, onClose) {

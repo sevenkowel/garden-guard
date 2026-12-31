@@ -6,7 +6,7 @@ import { window, location } from '../dom/globals.js';
 import * as S from './store.js';
 import { PLANTS } from './data.js';
 import { modal, toast, esc, askGender } from './app.js';
-import { uiIcon, sunSvg, PLANT_ART, artIcon, pill3 } from './art.js';
+import { uiIcon, sunSvg, PLANT_ART, artIcon, iconImgUrl, pill3 } from './art.js';
 import { cardTile, emptyCard, rqOf, leafIcon, roleImg, artBtn } from './kit.js';
 import { sfx } from './sound.js';
 import { withLoad } from './loading.js';
@@ -252,7 +252,7 @@ async function openRun({ mode, theme, floor = 1, best = 0, firstClear = false, o
     const [m, man] = await withLoad(mode === 'tower' ? 'tower' : 'dg', () => Promise.all([require.async('../learn/lib/dgrun-ui.js'), require.async('../play/lib/man.js').catch(() => null)]), { title: mode === 'tower' ? `第 ${floor} 层` : t.name, imgs: () => [mode === 'tower' ? `${D}tower_arena.webp` : `${D}dg_${t.key}_arena.webp`, `/sprites/hero/${G}${/^set_/.test(hv) ? `_${hv}` : ''}.webp`, '/sprites/hero/arms.webp'] });
     return m.openDgRun({
       mode, theme: t.key, floor, best, hero, followers, look, hv, newbie, ease: newbie || S.gradeNum() <= 2 ? 0.8 : 1, drops, balance: d.balance, man,
-      itemImg: (it) => `/sprites/icons/${itemImgName(it)}.webp`, itemText: (it) => { const [k, v] = Object.entries(itemStats(it))[0]; return [itemName(it), `${STATS[k].name} +${STATS[k].pct ? `${Math.round(v * 100)}%` : Math.round(v)}`]; },
+      itemImg: (it) => iconImgUrl(itemImgName(it)), itemText: (it) => { const [k, v] = Object.entries(itemStats(it))[0]; return [itemName(it), `${STATS[k].name} +${STATS[k].pct ? `${Math.round(v * 100)}%` : Math.round(v)}`]; },
       shopGoods: (L) => [0, 1].map(() => dropItem(t, L, 1)).map((it) => { const x = { ...it, rar: Math.max(2, it.rar) }; return { it: x, price: Math.round(25 * L * (x.rar + 1)) }; }), onEnd,
     });
   } catch (e) { console.error(e); toast('地下城没加载出来，看看网络再试一次'); return null; }

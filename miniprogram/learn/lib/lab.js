@@ -106,8 +106,8 @@ export function labHtml(d) {
   const cost = !full || ht.k === 'own' ? {} : ht.k === 'book' ? FUSIONS.find((f) => f.result === ht.key).cost : S.labTryCost(...ks);
   const lack = lackOf(cost, d);
   // 底座：空着时符文光圈一明一暗；放上植物，底座点亮，再点一下拿下来
-  const slot = (k, i) => `<button class="lbr-slot s${i} ${k ? 'on' : 'empty'} ${three ? '' : 'two'}" data-bench="${i}" aria-label="${k ? `拿下${esc(PLANTS[k].name)}` : '空底座'}">${img('lab_rune_ring', 'lbr-rune')}${img(k ? 'lab_pedestal_on' : 'lab_pedestal', 'lbr-ped')}
-    <span class="lbr-pl">${k ? plantSvg(k, 80) : img('lab_ing_plus', 'lbr-plus')}</span><b>${k ? esc(cardName(PLANTS[k].name)) : i === 2 ? '第三株' : '放一株'}</b></button>`;
+  const slot = (k, i) => `<button class="lbr-slot s${i} ${k ? 'on' : 'empty'} ${three ? '' : 'two'}" data-bench="${i}" aria-label="${k ? `拿下${esc(PLANTS[k].name)}` : '空底座'}">${img('lab_rune_ring_v2', 'lbr-rune')}${img(k ? 'lab_pedestal_on_v2' : 'lab_pedestal_v2', 'lbr-ped')}
+    <span class="lbr-pl">${k ? plantSvg(k, 80) : img('lab_ing_plus_v2', 'lbr-plus')}</span><b>${k ? esc(cardName(PLANTS[k].name)) : i === 2 ? '第三株' : '放一株'}</b></button>`;
   const canN = FUSIONS.filter((f) => d.lab.known.has(f.result) && stateOf(f, d) === 'can').length;
   const DOOR = { book: 'book', hidden: 'secret', shiny: 'shiny', duo: 'duo' };
   const doors = [['book', '配方'], ['hidden', '秘境'], ['duo', '双生'], ['shiny', '闪光']]
@@ -120,9 +120,9 @@ export function labHtml(d) {
     <div class="lbr-stage"><img class="rm-bg" data-fill="cover" src="${potBg()}" alt="" draggable="false">
       ${doors}
       ${ht ? `<div class="lbr-heat h-${ht.k}">${HEAT[ht.k][0] === 'fire' ? elIcon('fire', 24) : uiIcon(HEAT[ht.k][0], 24)}<b>${HEAT[ht.k][1]}</b></div>` : ''}
-      <div class="lbr-pot ${full ? `on h-${ht.k}` : ''}">${full ? `<img class="lbr-glow" src="/sprites/cards/aw_burst_${{ hot: 'fire', cold: 'ice', tried: 'ice' }[ht.k] || 'light'}.webp" alt="" draggable="false">` : ''}${img(`room_pot_${full ? POT[ht.k] : 'idle'}`, 'lbr-potimg')}${full && FIRE[ht.k] ? img(`room_fire_${FIRE[ht.k]}`, 'lbr-fire') : ''}</div>
+      <div class="lbr-pot ${full ? `on h-${ht.k}` : ''}">${full ? `<img class="lbr-glow" src="/sprites/cards/aw_burst_${{ hot: 'fire', cold: 'ice', tried: 'ice' }[ht.k] || 'light'}_v2.webp" alt="" draggable="false">` : ''}${img(`room_pot_${full ? POT[ht.k] : 'idle'}`, 'lbr-potimg')}${full && FIRE[ht.k] ? img(`room_fire_${FIRE[ht.k]}`, 'lbr-fire') : ''}</div>
       ${slot(benchA, 0)}${slot(benchB, 1)}${three ? slot(benchC, 2) : ''}
-      <div class="lbr-foot"><button class="lbr-jar" data-seedroom="1">${img('lab_jar_pea', 'lbr-jarimg')}<b>种子</b></button>${goBtn}
+      <div class="lbr-foot"><button class="lbr-jar" data-seedroom="1">${img('lab_jar_pea_v2', 'lbr-jarimg')}<b>种子</b></button>${goBtn}
         <button class="lbr-res" data-wildinfo="1"><span>${sparkIc(20)}${d.lab.insp}</span><span>${uiIcon('puzzle', 18)}${d.lab.wild}</span></button></div>
     </div>
     ${trayHtml(d, ks, three)}
@@ -199,20 +199,20 @@ const sealImg = (hinted, cls = 'rcp-seal') => img(hinted ? 'lab_seal_break' : 'l
 // ---------- 详情弹框的图（2026-12-12，lab_v4）：展台按稀有度、名字缎带、原料圈、种子罐、火漆章 ----------
 // 配方、秘境植物、闪光三个弹框共用
 // 双生、闪光有自己的展台（12-25）：星空底 + 半火半冰 / 彩虹水晶的台子
-const stageHero = (rar, inner, cls = '') => `<div class="lab-stage ${cls}"><img class="lab-stagebg" data-fill="cover" src="${LI(/^(duo|shiny)$/.test(cls) ? 'lab_secret_bg' : `lab_stage_${CARD_OF[rar] || 'n'}`)}" alt="" draggable="false">${/^(duo|shiny)$/.test(cls) ? img(`lab_stage_${cls}`, 'lab-stageplat') : ''}<span class="lab-stagerar">${rarityTag(rar)}</span><div class="lab-stagein">${inner}</div></div>`;
+const stageHero = (rar, inner, cls = '') => `<div class="lab-stage ${cls}"><img class="lab-stagebg" data-fill="cover" src="${LI(/^(duo|shiny)$/.test(cls) ? 'lab_secret_bg' : `lab_stage_${CARD_OF[rar] || 'n'}_v2`)}" alt="" draggable="false">${/^(duo|shiny)$/.test(cls) ? img(`lab_stage_${cls}_v2`, 'lab-stageplat') : ''}<span class="lab-stagerar">${rarityTag(rar)}</span><div class="lab-stagein">${inner}</div></div>`;
 // 点开的大卡：框和列表里是同一张细框（12-26 用户嫌原来的大框太复杂、太亮），热闹只留身后的星空和几颗光点
 const luxCard = ({ f, art, back = '', over = '', name }) => `<div class="lab-lux"><img class="lab-stagebg" data-fill="cover" src="${LI('lab_secret_bg')}" alt="" draggable="false"><span class="lh-card lux ${back ? 'two' : ''}">${back}<img class="lh-f" data-fill="" src="/sprites/cards/${f}.webp" alt="" draggable="false"><span class="lh-art">${art}</span>${over}<b>${esc(name)}</b></span></div>`;
 const luxShiny = (key, name) => luxCard({ f: 'cq_shiny', art: plantSvg(key, 120), over: img('fx_shiny_sparkles', 'lh-spark'), name });
 const nameRow = (name) => `<div class="lab-nrow"><div class="lab-ribbon"><img class="lab-ribimg" data-fill="" src="${LI('lab_name_ribbon')}" alt="" draggable="false"><b>${esc(name)}</b></div></div>`;
 // 秘境线索词：每个词写在一条小缎带上，中间金色加号
-export const clueRow = (clues) => `<div class="lab-clues">${clues.map((c) => `<span class="lab-clue"><img class="lab-clueimg" data-fill="" src="${LI('lab_name_ribbon')}" alt="" draggable="false"><b>${esc(c)}</b></span>`).join(img('lab_ing_plus', 'lab-clueplus'))}</div>`;
+export const clueRow = (clues) => `<div class="lab-clues">${clues.map((c) => `<span class="lab-clue"><img class="lab-clueimg" data-fill="" src="${LI('lab_name_ribbon')}" alt="" draggable="false"><b>${esc(c)}</b></span>`).join(img('lab_ing_plus_v2', 'lab-clueplus'))}</div>`;
 // 原料圈：k 为空 = 还不知道（问号圈）
 export const ingRing = (d, k, size = 64, note = '') => (k
   ? `<div class="lab-ing ${owned(d, k) ? '' : 'miss'}"><span class="lab-ingc" style="width:${size}px;height:${size}px">${img('lab_ing_ring', 'lab-ingring')}<span class="lab-ingp">${plantSvg(k, Math.round(size * 0.62), !owned(d, k))}</span></span><b>${esc(PLANTS[k].name)}</b><small>${owned(d, k) ? note || '已拥有' : '还没有'}</small></div>`
   : `<div class="lab-ing q"><span class="lab-ingc" style="width:${size}px;height:${size}px">${img('lab_ing_ring_q', 'lab-ingring')}</span><b>？？？</b><small>还不知道</small></div>`);
-export const ingRow = (parts) => `<div class="lab-ings ${parts.length === 3 ? 'n3' : ''}">${parts.join(img('lab_ing_plus', 'lab-ingplus'))}</div>`;
+export const ingRow = (parts) => `<div class="lab-ings ${parts.length === 3 ? 'n3' : ''}">${parts.join(img('lab_ing_plus_v2', 'lab-ingplus'))}</div>`;
 // 要花的种子：种子罐 + 有几颗 / 要几颗（够了绿、不够橙）
-const jarCost = (cost, d) => `<div class="lab-jcost">${Object.entries(cost).map(([k, n]) => { const have = d.seeds[k] || 0; return `<div class="lab-jc ${have >= n ? 'ok' : 'lack'}">${img(`lab_jar_${k}`, 'lab-jcimg')}<b>${Math.min(have, n)}<small>/${n}</small></b></div>`; }).join('')}</div>`;
+const jarCost = (cost, d) => `<div class="lab-jcost">${Object.entries(cost).map(([k, n]) => { const have = d.seeds[k] || 0; return `<div class="lab-jc ${have >= n ? 'ok' : 'lack'}">${img(`lab_jar_${k}_v2`, 'lab-jcimg')}<b>${Math.min(have, n)}<small>/${n}</small></b></div>`; }).join('')}</div>`;
 const stamp = (kind, text) => `<div class="lab-stamp ${kind}">${img(`lab_stamp_${kind}`, 'lab-stampimg')}<b>${text}</b></div>`;
 const famKey = (k) => (FAMS.includes(famOf(k)) ? famOf(k) : 'other');
 function bookHtml(d) {
@@ -240,7 +240,7 @@ function bookHtml(d) {
     return `<button class="rcp st-${st} rq-${rar}" data-rcp="${f.result}"><img class="rcp-frame" data-fill="" src="${LI(`lab_card_${CARD_OF[rar] || 'n'}`)}" alt="" draggable="false">
       <span class="rcp-art">${sealed ? sealImg(hinted) : plantSvg(f.result, 60, st !== 'owned')}</span>
       <b>${sealed ? '？？？' : esc(PLANTS[f.result].name)}</b><em class="rcp-rar rar-${rar}">${rar}</em>
-      <span class="rcp-ing">${ing(f, 0)}${img('lab_ing_plus', 'rcp-plus')}${ing(f, 1)}</span>
+      <span class="rcp-ing">${ing(f, 0)}${img('lab_ing_plus_v2', 'rcp-plus')}${ing(f, 1)}</span>
       <span class="rcp-foot">${sealed ? (hinted ? `揭开 ${hinted}/2` : '没发现') : FOOT[st]}</span>
     </button>`;
   };
@@ -316,7 +316,7 @@ function hiddenHtml(d) {
       over: on ? '' : (d.lab.hints[h.key] || []).length ? '<em class="lh-tag">有线索</em>' : '', name: on ? esc(cardName(h.name)) : '？？？', sub: h.clue.map(esc).join(' · ') });
   };
   return `<div class="lab-list">
-    <div class="lab-hintro ${all ? 'all' : 'ban'}">${all ? `<div class="lab-hall">${img('lab_secret_done', 'lab-halldone')}<div><b>秘境集齐！</b><small>${HIDN.length} 株隐藏植物全探索出来了 · 去「闪光」里收集闪光版</small></div></div>`
+    <div class="lab-hintro ${all ? 'all' : 'ban'}">${all ? `<div class="lab-hall">${img('lab_secret_done_v2', 'lab-halldone')}<div><b>秘境集齐！</b><small>${HIDN.length} 株隐藏植物全探索出来了 · 去「闪光」里收集闪光版</small></div></div>`
       : `${labBan('secret', `已探索 ${got}/${HIDN.length}`, got, HIDN.length)}<small>只能在坩埚里探索 · 点开看线索</small>`}</div>
     <div class="lab-hsec"><b>两株秘境</b><small>两株植物一起放进坩埚</small></div>
     <div class="lab-hgrid">${HID1.map(card).join('')}</div>
@@ -407,7 +407,7 @@ export function labMore(kind) {
 const shinyArt = (k, size, on) => (on ? `<span class="lab-shart">${img('fx_shiny_aura', 'lab-shaura')}${plantSvg(k, size)}${img('fx_shiny_sparkles', 'lab-shspark')}</span>` : plantSvg(k, size));
 const canShiny = (d, k) => owned(d, k) && !!S.shinyCost(k);
 const shinyBtn = (d, k) => (d.lab.shiny.has(k) ? stamp('shiny', '已经有闪光版了')
-  : `<button class="btn big block lab-shinybtn" data-shinygo="1">${img('fx_shiny_sparkles', 'lab-shbtnimg')} 再融合，攒闪光</button>`);
+  : `<button class="btn big block lab-shinybtn" data-shinygo="1"><img class="lab-shbtnimg" src="/sprites/icons/skill_star_v2.webp" alt="" draggable="false"> 再融合，攒闪光</button>`);
 function shinyHtml(d) {
   const list = Object.keys(PLANTS).filter((k) => canShiny(d, k));
   const on = list.filter((k) => d.lab.shiny.has(k));
@@ -468,7 +468,7 @@ function openSeedRoom(rerender, focus = null) {
   const m = modal(`<div class="lab-room"><h3>种子仓库</h3><small class="muted">点罐子：看它从哪来、换种子、设成心愿</small>
     <div class="lab-jars">${SEED_TYPES.map((k) => {
     const n = d.seeds[k] || 0;
-    return `<button class="lab-jar ${focus === k ? 'on' : ''}" data-jar="${k}"><span class="lab-glass ${n ? '' : 'empty'}">${img(`lab_jar_${k}`, 'lab-jarimg')}</span><b>${n}</b><small>${seedName(k)}</small>${wish?.seed === k ? '<em>心愿</em>' : ''}</button>`;
+    return `<button class="lab-jar ${focus === k ? 'on' : ''}" data-jar="${k}"><span class="lab-glass ${n ? '' : 'empty'}">${img(`lab_jar_${k}_v2`, 'lab-jarimg')}</span><b>${n}</b><small>${seedName(k)}</small>${wish?.seed === k ? '<em>心愿</em>' : ''}</button>`;
   }).join('')}</div>
     <div class="lab-card lab-wildc"><span class="lab-wildic">${uiIcon('puzzle', 30)}</span><div class="lab-ch"><b>万能碎片 ${d.lab.wild}</b><small>没成功时得到；哪张卡缺碎片都能补</small></div></div>
     <div class="lab-card lab-wildc"><span class="lab-wildic">${sparkIc(30)}</span><div class="lab-ch"><b>灵感 ${d.lab.insp}</b><small>试新组合、上课能得到；用来揭开配方里的原料</small></div></div>
@@ -511,11 +511,11 @@ export function openGift(rerender = () => {}) {
       <div class="gf-h">送给谁</div>
       <div class="gf-to">${others.map((k) => { const kw = wishOf(k.id)?.seed; return `<button class="gf-kid ${to === k.id ? 'on' : ''}" data-to="${k.id}"><span class="gf-av">${plantSvg(k.avatar || 'pea', 44)}</span><b>${esc(k.nickname)}</b>${kw ? `<span class="gf-wish">${seedSvg(kw, 16)}最想要${seedName(kw)}</span>` : '<span class="gf-wish none">还没许心愿</span>'}</button>`; }).join('')}</div>
       <div class="gf-h">送哪种种子</div>
-      <div class="gf-seeds">${SEED_TYPES.map((k) => `<button class="gf-seed ${seed === k ? 'on' : ''}" data-gseed="${k}" ${(d.seeds[k] || 0) ? '' : 'disabled'}>${img(`lab_jar_${k}`, 'gf-jar')}<b>${seedName(k).replace('种子', '')}</b><small>${d.seeds[k] || 0} 颗</small>${w === k ? '<em>心愿</em>' : ''}</button>`).join('')}</div>
+      <div class="gf-seeds">${SEED_TYPES.map((k) => `<button class="gf-seed ${seed === k ? 'on' : ''}" data-gseed="${k}" ${(d.seeds[k] || 0) ? '' : 'disabled'}>${img(`lab_jar_${k}_v2`, 'gf-jar')}<b>${seedName(k).replace('种子', '')}</b><small>${d.seeds[k] || 0} 颗</small>${w === k ? '<em>心愿</em>' : ''}</button>`).join('')}</div>
       <div class="gf-row"><span class="gf-h">送几颗</span><div class="stepper"><button data-gn="-1" ${n <= 1 ? 'disabled' : ''}>−</button><b>${n}<small>颗</small></b><button data-gn="1" ${n >= max ? 'disabled' : ''}>＋</button></div></div>
       <div class="gf-h">说一句话<small>可以不写</small></div>
       <div class="gf-notes">${NOTES.map((t) => `<button class="gf-note ${note === t ? 'on' : ''}" data-gnote="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <div class="gf-get"><b>${uiIcon('gift', 18)} 你会得到</b><span>${back}</span><span class="gf-bro"><img class="gf-broimg" src="/sprites/icons/badge_gift_brothers.webp" alt="" draggable="false"><span>${bro}</span></span></div>
+      <div class="gf-get"><b>${uiIcon('gift', 18)} 你会得到</b><span>${back}</span><span class="gf-bro"><img class="gf-broimg" src="/sprites/medal/gift1.webp" alt="" draggable="false"><span>${bro}</span></span></div>
       <button class="btn big block sun gf-send" data-a="send" ${max ? '' : 'disabled'}>${uiIcon('gift', 20)} ${max ? `送出 ${n} 颗` : room ? '这种种子没有了' : '今天送完了'}</button></div>`;
   };
   draw();
@@ -562,7 +562,7 @@ function fuseNow(r, rerender, skip = false) {
   playReveal({ ks: f.need, key: r, cost: f.cost, book: bookNow(), skip }, rerender);
 }
 const ring = (k, note = '', q = '') => `<span class="lr-ring">${img(k ? 'lab_ing_ring' : 'lab_ing_ring_q', 'lr-rimg')}${k ? `<span class="lr-rp">${plantSvg(k, 46)}</span>` : ''}${note ? `<em class="${q}">${note}</em>` : ''}</span>`;
-const eqRow = (parts) => `<div class="lr-eq">${parts.join(img('lab_ing_plus', 'lr-plus'))}</div>`;
+const eqRow = (parts) => `<div class="lr-eq">${parts.join(img('lab_ing_plus_v2', 'lr-plus'))}</div>`;
 // 发现了配方（开过锅）：写清要花几颗，点了才花；种子不够就说还差几颗
 function foundBox(r, ev, rerender) {
   const d = S.derive(); const f = recipeBy(r); const lack = lackOf(f.cost, d);
@@ -597,7 +597,7 @@ function tryBench(rerender) {
   if (ht.k === 'book') { if (lackOf(recipeBy(ht.key).cost, d0).length) foundBox(ht.key, null, rerender); else fuseNow(ht.key, rerender); return; }
   const cost = S.labTryCost(...ks); const lack = lackOf(cost, d0);
   if (lack.length) {
-    showResult({ kind: 'lack', art: `<span class="lr-jars">${lack.map(([k]) => img(`lab_jar_${k}`, 'lr-jar')).join('')}</span>`, title: '种子还不够', left: ['这次要花', Object.entries(cost).map(([k, n]) => `<span>${seedSvg(k, 24)}${n}</span>`).join('')], right: ['还差', lack.map(([k, n]) => `<span>${seedSvg(k, 24)}${n - (d0.seeds[k] || 0)}</span>`).join('')],
+    showResult({ kind: 'lack', art: `<span class="lr-jars">${lack.map(([k]) => img(`lab_jar_${k}_v2`, 'lr-jar')).join('')}</span>`, title: '种子还不够', left: ['这次要花', Object.entries(cost).map(([k, n]) => `<span>${seedSvg(k, 24)}${n}</span>`).join('')], right: ['还差', lack.map(([k, n]) => `<span>${seedSvg(k, 24)}${n - (d0.seeds[k] || 0)}</span>`).join('')],
       sub: '做任务能攒种子，也能用别的种子换', btns: [['换种子', () => openSeedRoom(rerender, lack[0][0])], ['去攒种子', () => toSeeds(lack[0][0]), true]] }); return;
   }
   let ev;
@@ -633,7 +633,7 @@ function openHidden(key, rerender) {
     const nw = h.need.length === 3 ? '三' : '两';
     // 展台上：探索出来了 = 植物 + 元素光焰；没探索 = 谜之蛋（里面隐约有剪影）
     const egg = mine ? (d.lab.shiny.has(key) ? shinyArt(key, 120, true) : `<span class="lab-stwrap"><img class="lab-staura" src="/sprites/cards/aw_aura_${AURA[[].concat(h.el)[0]] || 'light'}.webp" alt="">${hidArt(h, d, 120)}</span>`)
-      : `<span class="lab-stwrap egg">${img(hints.length ? 'lab_egg_crack' : 'lab_egg', `lab-steggimg ${popEgg === key ? 'pop' : ''}`)}${hidArt(h, d, 44)}</span>`;
+      : `<span class="lab-stwrap egg">${img(hints.length ? 'lab_egg_crack_v2' : 'lab_egg_v2', `lab-steggimg ${popEgg === key ? 'pop' : ''}`)}${hidArt(h, d, 44)}</span>`;
     const hero = !mine ? `${stageHero(h.rarity, egg)}${nameRow('？？？')}` : d.lab.shiny.has(key) ? luxShiny(key, h.name)
       : luxCard({ f: `cq_sec_${h.rarity === '传说' ? 'l' : 'e'}`, art: plantSvg(key, 120), name: h.name });
     m.el.innerHTML = `${hero}

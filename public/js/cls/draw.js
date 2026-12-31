@@ -15,7 +15,7 @@ export const COIN = { 10: ['1元', 31, '#e6e9ec', '#8a949c'], 5: ['5角', 27, '#
 export const coin = (g, v, x, y, big = 1) => { const [t, r, fill, line] = COIN[v]; g.dot(x, y, r * big, fill, line, 4); g.dot(x, y, (r - 5) * big, null, line, 1); g.txt(t, x, y + 1, (v === 1 ? 15 : 17) * big, INK, 'center', 900); };
 // 当小老师：伙伴站左边，说的话写在右边的白牌子上（一行最多 9 个字）；extra(g) 再画点别的
 export const friend = (K, lines, H = 230, extra = null) => K.canvas(H, { max: H + 60, draw: (g) => {
-  g.cover('ui/ob_bg', 0, 0, 390, g.H, 0.7); const y = extra ? 6 : g.H - 178; g.pic(`plants/${K.me}`, extra ? 8 : 14, y, extra ? 110 : 160, extra ? 110 : 160); const x = extra ? 124 : 178; const w = 390 - x - 12; const h = 24 + lines.length * 28;
+  g.cover('ui/ob_bg_v2', 0, 0, 390, g.H, 0.7); const y = extra ? 6 : g.H - 178; g.pic(`plants/${K.me}`, extra ? 8 : 14, y, extra ? 110 : 160, extra ? 110 : 160); const x = extra ? 124 : 178; const w = 390 - x - 12; const h = 24 + lines.length * 28;
   g.box(x, extra ? 16 : 34, w, h, 16, '#fff', '#e3cfa6'); lines.forEach((t, i) => g.txt(t, x + w / 2, (extra ? 16 : 34) + 26 + i * 28, 18)); extra?.(g);
 } });
 // 先猜：选哪个都能往下走，记下猜的是什么

@@ -460,7 +460,7 @@ export const DEFAULT_SETTINGS = {
 // 整屏游戏的名单（12-28）：计时、每天上限、玩法开关都用它。加新的整屏游戏：这里加一行，进游戏前过一下 playtime.js 的 enter()
 export const PLAYS = [
   { key: 'battle', name: '每日对战', pic: 'lobby/battle' }, { key: 'dig', name: '青青世界', pic: 'lobby/dig' }, { key: 'adventure', name: '冒险', pic: 'lobby/adv' }, { key: 'raid', name: '花园行动', pic: 'lobby/raid' },
-  { key: 'dungeon', name: '地下城', pic: 'lobby/dg' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' }, { key: 'make', name: '我的创作', pic: 'hall1/make_hall' },
+  { key: 'dungeon', name: '地下城', pic: 'lobby/dg' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster_v2' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' }, { key: 'make', name: '我的创作', pic: 'hall1/make_hall' },
 ];
 
 export const STARTER_GIFT = 20;
@@ -1286,7 +1286,7 @@ export const AWAKEN = { rarity: ['传说', '限定'], lv: 15, star: 3, study: 30
 // 派遣：普通～传说卡去打工，现实时间过几个小时回来，带回东西；派出去的卡这段时间不能上场
 // 品质越高带回越多、越容易大丰收（自己带回的翻倍），但史诗、传说是对战主力，派走就要取舍
 // 花园行动的大红：第一次带出来就摆上领奖台（和 learn/raid-map.js 的 REDS 是同一批）
-export const TROPHY = { star: ['花园之心', '/sprites/icons/ui_star_gold.webp'], egg: ['神秘巨蛋', '/sprites/lab/lab_egg.webp'], cup: ['冠军奖杯', '/sprites/ui/ui_trophy.webp'] };
+export const TROPHY = { star: ['花园之心', '/sprites/icons/ui_star_gold.webp'], egg: ['神秘巨蛋', '/sprites/lab/lab_egg_v2.webp'], cup: ['冠军奖杯', '/sprites/ui/ui_trophy.webp'] };
 export const EXPEDITION = { perDay: 3, concurrent: 2, maxCards: 3 };
 // 每个品质：带回的东西 ×mul（四舍五入），harvest 是这张卡大丰收（自己那份再翻倍）的机会
 export const EXP_RARITY = {

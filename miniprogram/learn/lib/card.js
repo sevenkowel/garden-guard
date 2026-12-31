@@ -57,9 +57,9 @@ function stageBg(k, th = lookOf(k).th) {
   if (S.wardrobe.has(th)) return im(`cards/stage_sample_${th}`, 'pd-bg', 'cover');
   if (th) return im(`cards/stage_${thSrc(th)}`, 'pd-bg', 'cover');
   const e = mainEl(k);
-  return STAGE_HAVE.has(e) ? im(`cards/stage_${e}`, 'pd-bg', 'cover') : '<img class="pd-bg tall" src="/sprites/ui/ob_bg.webp" alt="" draggable="false">';
+  return STAGE_HAVE.has(e) ? im(`cards/stage_${e}`, 'pd-bg', 'cover') : '<img class="pd-bg tall" src="/sprites/ui/ob_bg_v2.webp" alt="" draggable="false">';
 }
-const starsHtml = (st) => Array.from({ length: MAX_STAR }, (_, i) => `<img src="/sprites/${i < st ? 'icons/ui_star_gold' : 'cards/card_star_off'}.webp" alt="" draggable="false">`).join('');
+const starsHtml = (st) => Array.from({ length: MAX_STAR }, (_, i) => `<img src="/sprites/${i < st ? 'icons/ui_star_gold' : 'cards/card_star_off_v2'}.webp" alt="" draggable="false">`).join('');
 // 左上：等级盾牌 + 星星；右上：元素
 const lvStars = (k, d) => `<span class="pd-lv">${lvShield(RQ[PLANTS[k].rarity] || 'N', d.plantLevels[k] || 1)}</span><span class="pd-stars">${starsHtml(d.stars[k] || 0)}</span>${d.awakened.has(k) ? im('cards/aw_badge', 'pd-awk') : ''}`;
 const elsHtml = (k) => elementsOf(k).filter((e) => e !== 'none').map((e) => elIcon(e, 44)).join('');
@@ -185,7 +185,7 @@ function cpStar(k, d, s) {
   const c = STAR_COST[st];
   const have = d.shards[k] || 0;
   const cls = (i) => (i < st ? 'on' : i === st ? 'next' : 'off');
-  const star = (i) => `<img src="/sprites/${i <= st ? 'icons/ui_star_gold' : 'cards/card_star_off'}.webp" alt="" draggable="false">`;
+  const star = (i) => `<img src="/sprites/${i <= st ? 'icons/ui_star_gold' : 'cards/card_star_off_v2'}.webp" alt="" draggable="false">`;
   return {
     bg: stageBg(k), art: plantArt(k, 200), cls: 'arc',
     top: `<div class="pd-arc">${Array.from({ length: MAX_STAR }, (_, i) => `<span class="pd-as a${i + 1} ${cls(i)}">${star(i)}</span>`).join('')}</div>`,
@@ -220,7 +220,7 @@ function cpAwaken(k, d, s) {
   const demo = ult && s.free;
   const first = lack[0] && AW_GO[lack[0].key];
   return {
-    bg: stageBg(k, now || aw.done ? undefined : ''), cls: now ? '' : 'aw', plat: now ? 'ui/ob_stage' : `cards/aw_pedestal_${awArtOf(k)}`, art: now ? plantArt(k, 200) : awArt,
+    bg: stageBg(k, now || aw.done ? undefined : ''), cls: now ? '' : 'aw', plat: now ? 'ui/ob_stage' : `cards/aw_pedestal_${awArtOf(k)}_v2`, art: now ? plantArt(k, 200) : awArt,
     aura: now ? '' : im(`cards/aw_aura_${elementsOf(k).find((e) => e !== 'none') || 'light'}`, 'pd-aura', ''),
     tl: aw.done ? lookRow(k) : `<div class="pd-tog"><button class="${now ? 'on' : ''}" data-awv="now">现在</button><button class="${now ? '' : 'on'}" data-awv="after">觉醒以后</button></div>`,
     tr: demo && !aw.done ? `<button class="pd-ult" data-a="ult-demo">${uiIcon('spark', 20)}看大招</button>` : '',
@@ -384,7 +384,7 @@ export function openCard(k, { tab = 'info', onClose, tryOn = null } = {}) {
         if (!yes) return;
         try { S.awakenCard(k); } catch (err) { toast(`⚠️ ${esc(err.message)}`); return; }
         sfx.fusion(); flash('#fff3c4'); confetti(90); toast(`✨ ${esc(p.name)}觉醒了！`, 'badge'); redraw();
-        const fx = document.createElement('div'); fx.className = 'aw-burst-fx'; fx.innerHTML = `<img data-fill="contain" src="/sprites/cards/aw_burst_${awArtOf(k)}.webp" alt="" draggable="false">`;
+        const fx = document.createElement('div'); fx.className = 'aw-burst-fx'; fx.innerHTML = `<img data-fill="contain" src="/sprites/cards/aw_burst_${awArtOf(k)}_v2.webp" alt="" draggable="false">`;
         m.el.appendChild(fx); setTimeout(() => fx.remove(), 1300);
       });
       return;

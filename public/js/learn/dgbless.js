@@ -2,11 +2,11 @@
 // max：最多叠几层；q：0 普通 1 稀有 2 史诗（越往后越容易出好的）；t(n)：第 n 层的说明（最多 14 个字左右）
 const I = (n) => `/sprites/icons/${n}.webp`; const F = (n) => `/sprites/battle/${n}.webp`;
 export const BLESS = {
-  multi: { name: '分身弹', q: 2, max: 2, img: I('skill_star'), t: (n) => `每次多打 ${n * 2} 发` },
+  multi: { name: '分身弹', q: 2, max: 2, img: I('skill_star_v2'), t: (n) => `每次多打 ${n * 2} 发` },
   rate: { name: '快手', q: 0, max: 4, img: I('perk_double'), t: (n) => `攻击快 ${n * 18}%` },
   power: { name: '大力', q: 0, max: 4, img: I('bskill_enrage'), t: (n) => `攻击力 +${n * 20}%` },
   pierce: { name: '穿透', q: 1, max: 2, img: F('fx_sk_breaker'), t: (n) => `子弹穿过 ${n} 只怪` },
-  bounce: { name: '弹弹弹', q: 1, max: 3, img: I('bond_bounce'), t: (n) => `打中再弹 ${n} 次` },
+  bounce: { name: '弹弹弹', q: 1, max: 3, img: I('bond_bounce_v2'), t: (n) => `打中再弹 ${n} 次` },
   back: { name: '背后有眼', q: 0, max: 1, img: I('mskill_throw'), t: () => '背后也打一发' },
   crit: { name: '看准了', q: 0, max: 3, img: I('perk_execute'), t: (n) => `暴击 +${n * 12}%` },
   fire: { name: '火苗', q: 1, max: 3, img: F('fx_el_fire_shot'), t: (n) => `点着怪，烧 ${2 + n} 秒` },
