@@ -97,7 +97,7 @@ def foe(n, write):
         for k, im in res.items(): im.save(f'{S}{B[n]}_{k}.webp', quality=86, method=6)
     hs = [np.ptp(np.nonzero(np.asarray(res[f'w{i}'])[..., 3] > 24)[0]) + 1 for i in range(1, 7)]; sheet(n, res, old); return [round(float(st), 3)] + ([] if n in FLY else [round(float(h) / Z, 3) for h in hs])
 
-NEW = {'clay_nut', 'comet', 'company', 'crown', 'duo_lotus_root'}  # 重新设计的：平时那张、出手那张也换（<名字>_own.webp、_own_b.webp，登记进 redraw.js 的 OWN_ART，全站跟着换）
+NEW = {'clay_nut', 'comet', 'company', 'crown', 'duo_lotus_root', 'growth_flower', 'tall_nut', 'dandelion', 'duo_pepper', 'trampoline'}  # 重新设计的：平时那张、出手那张也换（<名字>_own.webp、_own_b.webp，登记进 redraw.js 的 OWN_ART，全站跟着换）
 def plant(n, write):
     A = f'plants/{n}'; old = Image.open(f'{S}{A}.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
     X = FIX.get('株_' + n, {}); P = cells(src('株_' + n)); s = oh / (P[0]['box'][3] - P[0]['box'][1]) * X.get('k', 1); dx = X.get('dx', {}); b0 = body(P[0]) - feet(P[0])[2]
@@ -142,20 +142,31 @@ def parts(f, own):
         m = who[lab] == k; q = a.copy(); q[~m] = 0; ys, xs = np.nonzero(m); out.append(Image.fromarray(q).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)))
     return out
 
-ONE = {'环_1': 'fx_aura_sun fx_aura_power fx_aura_goo fx_aura_heart', '环_2': 'fx_aura_crit fx_aura_reach fx_aura_zap fx_aura_frost', '环_3': 'fx_aura_ring_heal fx_aura_ring_frost fx_aura_ring_guard fx_aura_ring_veil fx_aura_ring_haste', '电_条': 'fx_ltn_arc1 fx_ltn_arc2 fx_ltn_arc3 fx_ltn_beam fx_gl_tracer fx_gl_arrow'}
+ONE = {'环_1': 'fx_aura_sun fx_aura_power fx_aura_goo fx_aura_heart', '环_2': 'fx_aura_crit fx_aura_reach fx_aura_zap fx_aura_frost', '环_3': 'fx_aura_ring_heal fx_aura_ring_frost fx_aura_ring_guard fx_aura_ring_veil fx_aura_ring_haste', '电_条': 'fx_ltn_arc1 fx_ltn_arc2 fx_ltn_arc3 fx_ltn_beam - -', '弹_条': 'fx_gl_tracer fx_gl_arrow', '界_1': 'slot_empty focus_ring ui_xp_orb wall_vine_full'}
 def one(n, write):
     """光环（贴地的一片）、闪电和光弹的长条：一样一张 → battle/<名字>_v2.webp，名字登记进 redraw.js 的 FX4_ONE；旧图不动"""
-    own = {'环_3': lambda x, y: int(y * 3) * 2 + (int(x * 2) if y < 2 / 3 else 0), '电_条': lambda x, y: int(y * 6)}.get(n, lambda x, y: int(y * 2) * 2 + int(x * 2)); L = ONE[n].split(); G = parts(src(n), own); W = 640 if n == '电_条' else 384
+    own = {'环_3': lambda x, y: int(y * 3) * 2 + (int(x * 2) if y < 2 / 3 else 0), '电_条': lambda x, y: int(y * 6), '弹_条': lambda x, y: int(y * 2)}.get(n, lambda x, y: int(y * 2) * 2 + int(x * 2)); L = ONE[n].split(); G = parts(src(n), own); W = 640 if n == '电_条' else 320 if n == '弹_条' else 384
     if len(G) != len(L): raise SystemExit(f'{n} 应该有 {len(L)} 样，认出 {len(G)} 样')
     o = Image.new('RGB', (900, 200 * len(L)), (142, 186, 120)); from PIL import ImageDraw; ImageDraw.Draw(o).rectangle((600, 0, 900, 200 * len(L)), fill=(236, 240, 244))
     for i, (k, g) in enumerate(zip(L, G)):
-        g = small(g, (W - 4, round(g.height * (W - 4) / g.width))); c = Image.new('RGBA', (W, g.height + 4)); c.alpha_composite(g, (2, 2)); old = Image.open(f'{S}battle/{k}.webp'); print(f'{k} {c.size} 旧 {old.size}')
+        if k == '-': continue  # 画得太细，另画了一张（弹_条）
+        old = Image.open(f'{S}battle/{k}.webp')
+        if n == '界_1':  # 坑、瞄准圈、经验球、藤墙：画布和旧图一样大，东西放在旧图的正中、一样宽，代码里的位置不用动
+            l, t0, r, b = old.convert('RGBA').getchannel('A').point(lambda v: 255 * (v > 40)).getbbox(); w = r - l; h = round(g.height * w / g.width); y = round((t0 + b - h) / 2); c = Image.new('RGBA', (old.width, max(old.height, h + 2))); c.alpha_composite(small(g, (w, h)), (l, min(max(0, y), c.height - h)))
+        else: g = small(g, (W - 4, round(g.height * (W - 4) / g.width))); c = Image.new('RGBA', (W, g.height + 4)); c.alpha_composite(g, (2, 2))
+        print(f'{k} {c.size} 旧 {old.size}')
         if write: c.save(f'{S}battle/{k}_v2.webp', quality=88, method=6)
         for j, im in enumerate((old.convert('RGBA'), c, c)): t = small(im, (280, round(im.height * 280 / im.width))); o.paste(t, (j * 300 + 10, i * 200 + 100 - t.height // 2), t)
         t = small(c, (64, max(1, round(c.height * 64 / c.width)))); o.paste(t, (820, i * 200 + 8), t)
     o.save(f'{LOOK}{n}.png')
     if write:
-        p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); m = re.search(r"FX4_ONE = new Set\(\[([^\]]*)\]\)", t); have = sorted(set(re.findall(r"'([^']+)'", m[1])) | set(L)); open(p, 'w').write(t[:m.start()] + 'FX4_ONE = new Set([' + ', '.join(f"'{x}'" for x in have) + '])' + t[m.end():])
+        p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); m = re.search(r"FX4_ONE = new Set\(\[([^\]]*)\]\)", t); have = sorted(set(re.findall(r"'([^']+)'", m[1])) | set(L) - {'-'}); open(p, 'w').write(t[:m.start()] + 'FX4_ONE = new Set([' + ', '.join(f"'{x}'" for x in have) + '])' + t[m.end():])
+
+def ult(n, write):
+    """大招用的一张大图：招_<名字>.png → awaken/ult_<名字>2.webp（旧图不动），和旧图一样宽"""
+    k = n[2:]; o = Image.open(src(n)).convert('RGBA'); a = np.asarray(o).copy(); a[a[..., 3] < 14] = 0; o = Image.fromarray(a); o = o.crop(o.getbbox()); old = Image.open(f'{S}awaken/ult_{k}.webp'); q = max(old.size) / max(o.size); o = small(o, (round(o.width * q), round(o.height * q))); print(n, o.size, '旧', old.size)
+    if write: o.save(f'{S}awaken/ult_{k}2.webp', quality=86, method=6)
+    c = Image.new('RGB', (1200, 620), (142, 186, 120)); from PIL import ImageDraw; ImageDraw.Draw(c).rectangle((600, 0, 1200, 620), fill=(236, 240, 244)); v = o.copy(); v.thumbnail((590, 610)); c.paste(v, (5, 5), v); c.paste(v, (605, 5), v); c.save(f'{LOOK}{n}.png')
 
 FACE = {'正_1': 'pea fire_pea ice_pea corn dragon shield', '正_2': 'comet'}
 def faces(n, write):
@@ -181,6 +192,7 @@ if __name__ == '__main__':
     for n in A:
         if n in ONE: one(n, not look)
         elif n in FACE: faces(n, not look)
+        elif n.startswith('招_'): ult(n, not look)
         elif n.startswith('醒_'): awake(n[2:], not look)
         elif n.startswith('株_'): plant(n[2:], not look)
         else: NUM[n] = foe(n, not look)
