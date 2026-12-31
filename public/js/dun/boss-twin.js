@@ -17,12 +17,14 @@ export function makeTwin({ g, h, R, ev, cl, setF, hurtMe, pickOf, slow, stop }) 
   const need = (z) => z.x + sideX(z, z.tell) * WR.stand; const right = (z) => (h.x - z.x) * sideX(z, z.tell) > (hard() ? -8 : -WR.line);
   const walk = () => { const z = land(); if (!z?.tell) return 0; return (max(0, (need(z) - h.x) * sideX(z, z.tell)) / WR.run) * 1000 + WR.slow; }; // 从现在站的地方跑过去要多久
   const ends = () => { const [a, b] = g.lock || [0, g.D.w]; const m = (a + b) / 2; return [max(a + 126, m - WR.off), min(b - 126, m + WR.off)]; };
-  const ram = (f) => { fade(); setF(f, RM, 'charge'); f.trn = 0; f.z = 0; f.horn = ''; f.ok2 = 0; f.hang = 0; f.bz = 0; f.sw = 0; f.hitR = 0; const [a, b] = ends(); hopTo(f, f.x < (a + b) / 2 ? a : b, 0); };
+  const ram = (f) => { fade(); setF(f, RM, 'charge'); f.trn = 0; f.z = 0; f.horn = ''; f.ok2 = 0; f.w0 = null; f.wb = false; f.bz = 0; f.sw = 0; f.hitR = 0; const [a, b] = ends(); hopTo(f, f.x < (a + b) / 2 ? a : b, 0); };
   const hopTo = (f, x, again) => { if (abs(x - f.x) < 30) { f.face = x < (ends()[0] + ends()[1]) / 2 ? 1 : -1; mark(f); return; } nx(f, 'hop'); f.x0 = f.x; f.y0 = f.y; f.x1 = x; f.agn = again; if (x !== f.x) f.face = x > f.x ? 1 : -1; ev('kit', { k: 'crouch', x: f.x, y: f.y }); };
   const mark = (f) => { nx(f, 'mark'); f.y = cl(f.y, 40, 62); };
-  const light = (f, k) => { const z = land(); if (!z) return; f.horn = k; z.tell = other(k); f.hitR = 0; f.hang = 0; f.bz = 0; };
+  const light = (f, k) => { const z = land(); if (!z) return; f.horn = k; z.tell = other(k); f.hitR = 0; f.w0 = null; f.wb = false; f.bz = 0; };
   const lit = (f, k) => { light(f, k); nx(f, `lit${k}`); f.litT = max(RAM.lit, walk()); ev('kit', { k: 'lit', x: f.x, y: f.y, horn: k, to: other(k) }); };
-  const wait = (f, dt, T) => { if (busy() && (f.hang += dt) < (h.act === 'sn' ? 9 : 4)) { f.t = min(f.t, T * 0.45); f.bz = 1; } else if (f.bz && !busy()) { f.bz = 0; f.t = min(f.t, max(0, T - walk())); } }; /* 孩子正放着走不开的招：先等着，最多 4 秒，端着狙击枪的 9 秒；放完以后留够跑过去的时间 */
+  /* 孩子正放着走不开的招：先等着（一招最多 4 秒，端着狙击枪 9 秒），放完把倒计时拨回去，留够跑过去的时间。
+     一次亮角只等头 4 秒里开始放的招，按真的时间算（大招定格、慢动作也算进去）；后面再放的不等了，不然一招接一招，它会站着等半分钟（12-31） */
+  const wait = (f, dt, T) => { const b = busy(); if (b && !f.wb) { f.hang = 0; if (f.w0 == null) f.w0 = g.T0; f.wk = g.T0 - f.w0 < 4; } f.wb = b; if (b && f.wk && (f.hang += dt) < (h.act === 'sn' ? 9 : 4)) { f.t = min(f.t, T * 0.45); f.bz = 1; } else if (f.bz && !b) { f.bz = 0; f.t = min(f.t, max(0, T - walk())); } };
   const dizzy = (f) => { f.jp = ''; f.horn = ''; f.z = 0; setF(f, 'weak', 'weak'); f.weakT = WR.weak[g.diff]; f.flop = 1; g.s.breaks++; slow(0.5); fade(); ev('bossBreak', { x: f.x, y: f.y }); };
   const stepRam = (f, dt, ms, t0) => { f.t += ms; const jp = f.jp; const z = land(); const [la, lb] = lim(); const past = (t) => t0 < t && f.t >= t;
     if (jp === 'hop') { const H = HIT.leap; const u = cl((f.t - H.up) / (H.hit - H.up), 0, 1); f.x = f.x0 + (f.x1 - f.x0) * u; f.y = f.y0 + (50 - f.y0) * u; f.z = 4 * 66 * u * (1 - u); if (past(H.up)) ev('kit', { k: 'jump', x: f.x, y: f.y }); if (past(H.hit)) { f.z = 0; ev('kit', { k: 'touch', x: f.x, y: f.y }); } if (f.t > H.hit + 420) { f.face = f.x < (ends()[0] + ends()[1]) / 2 ? 1 : -1; if (f.agn && z) lit(f, other(f.last9)); else mark(f); } return; }

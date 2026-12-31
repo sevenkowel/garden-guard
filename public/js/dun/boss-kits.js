@@ -6,6 +6,9 @@ import { makeTree } from './boss-tree.js'; import treePose from './boss-tree-pos
 import { makeYeti } from './boss-yeti.js'; import yetiPose from './boss-yeti-pose.js'; import { makeYetiView } from './boss-yeti-view.js';
 import { makeLava } from './boss-lava.js'; import lavaPose from './boss-lava-pose.js'; import { makeLavaView } from './boss-lava-view.js';
 import { makeTwin } from './boss-twin.js'; import twinPose from './boss-twin-pose.js'; import { makeTwinView } from './boss-twin-view.js';
+import { makeCrab } from './boss-crab.js'; import crabPose from './boss-crab-pose.js'; import { makeCrabView } from './boss-crab-view.js';
+import { makeFish } from './boss-fish.js'; import fishPose from './boss-fish-pose.js'; import { makeFishView } from './boss-fish-view.js';
+import { makeSea } from './boss-sea.js'; import seaPose from './boss-sea-pose.js'; import { makeSeaView } from './boss-sea-view.js';
 export const KITS = { f_mush: { make: makeMush, pose: mushPose, view: makeMushView }, f_jar: { make: makeJar, pose: jarPose, view: makeJarView }, boss: { make: makeTree, pose: treePose, view: makeTreeView },
-  i_yeti: { make: makeYeti, pose: yetiPose, view: makeYetiView }, i_lava: { make: makeLava, pose: lavaPose, view: makeLavaView }, i_twin: { make: makeTwin, pose: twinPose, view: makeTwinView } }; // 左边是图名；boss 是树心守卫
+  i_yeti: { make: makeYeti, pose: yetiPose, view: makeYetiView }, i_lava: { make: makeLava, pose: lavaPose, view: makeLavaView }, i_twin: { make: makeTwin, pose: twinPose, view: makeTwinView }, w_crab: { make: makeCrab, pose: crabPose, view: makeCrabView }, w_fish: { make: makeFish, pose: fishPose, view: makeFishView }, w_sea: { make: makeSea, pose: seaPose, view: makeSeaView } }; // 左边是图名；boss 是树心守卫
 export const kitOf = (f) => (f && !f.B?.sh && KITS[f.pic]) || null; // sh：影子试炼里的影子，不是大王
