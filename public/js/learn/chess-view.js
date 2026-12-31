@@ -2,12 +2,12 @@
 // 底下一排是场上的植物：能量满了头像发光，点一下就放大招（多打两成，2.5 秒不点自己放）；两个按钮是园丁出手：浇水、落雷，一场各一次
 import { CH, SKILL } from './chesscore.js';
 import { makeStage } from './raid-ui.js';
-import { cvKit } from './cv-kit.js';
+import { cvKit, BT } from './cv-kit.js';
 import { foeBadge } from './foetext.js';
 import { plantImage, plantImageB, poseB, FXF } from '../art.js';
 import { sfx, shakeK, calmFx } from '../sound.js';
 
-const { min, max, sin, cos, abs, PI, atan2, hypot } = Math; const W = 400; const B = (n) => `/sprites/battle/${n}.webp`; const C = (n) => `/sprites/chess/${n}.webp`;
+const { min, max, sin, cos, abs, PI, atan2, hypot } = Math; const W = 400; const B = BT; const C = (n) => `/sprites/chess/${n}.webp`;
 const EL = { fire: 'fire', ice: 'ice', poison: 'poison', thunder: 'electric', light: 'light', earth: 'earth' }; const LEFT = new Set(); // 12-25 重画以后子弹图全部朝右
 const GLOW = { fire: '#ff8a3c', ice: '#5cc8ff', poison: '#b56bff', electric: '#ffe14d', light: '#fff2a0', earth: '#d9a066' };
 const FALL = { fire: 'fx_ult_meteor', ice: 'fx_icicle', poison: 'fx_poison_bottle', earth: 'fx_boulder', light: 'fx_star_bolt', electric: 'fx_star_bolt' };
