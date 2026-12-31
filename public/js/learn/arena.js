@@ -7,7 +7,7 @@ const FT = { ...FT0, ...FOE_TUNE2 };
 import { initFeel, advance, hitFeel, pose, deathPose, tintOf, shadowAt, footPad, drawBent, DIE_MS } from '../feel.js';
 import { PLANTS, ZTYPES, BATTLE, LAB } from '../data.js';
 import * as S from '../store.js';
-import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, shotFrame, GO_FX, GO_TILT, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, morphB, AWAKEN_IMG, AWAKEN2, awakenUrl, poseB, FXF } from '../art.js';
+import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, shotFrame, GO_FX, GO_TILT, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, BREATH_R, morphB, AWAKEN_IMG, AWAKEN2, awakenUrl, poseB, FXF } from '../art.js';
 import { ultName, AW_ART } from './ult-info.js';
 import { sfx, startBgm, shakeK } from '../sound.js';
 import { toast, esc, confirmBox, openCard } from '../app.js';
@@ -842,6 +842,12 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     return p._st;
   }
   // 12-19 同一种打法里按植物换子弹图 / 打中效果（数值不变）：img 子弹、hit 打中、twin 两颗绕着飞、side 并排同时打、sky 从天上落
+  // 皮肤的子弹画一颗（回旋镖、雷球、火羽、流星、小火箭这些特殊打法都走这里）：an 朝哪飞，t 出手多久；spin 一直转的不用翻。没穿皮肤返回 false，照旧画原来的
+  const drawSkinShot = (p, x, y, w, an, t, a = 1, spin = false) => {
+    const q = p && skinShotOf(p, t); if (!q) return false; const h = w * q.ar;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(an); if (!spin) { if (Math.cos(an) < -0.3) ctx.scale(1, -1); ctx.rotate(q.tilt); }
+    ctx.globalAlpha = a; ctx.drawImage(q.im, -w * (spin ? 0.5 : 0.62), -h / 2, w, h); ctx.restore(); return true;
+  };
   const own4 = (s) => !!skinShotOf(s.p) || FX4.has(shotImg(s)); // 这颗子弹用的是重画的四格图（12-31 的，或者穿着皮肤的）：不再垫圆点、虚光
   const shotImg = (s) => (skinShotOf(s.p) ? '' /* 穿着皮肤：飞的是皮肤的子弹 */ : (s.kind === 'lob' ? s.img : SHOT_KEY[s.p?.key]?.img) || (s.kind === 'pea' && !s.st && (!s.el || s.el === 'none') && !s.ice ? 'fx_pea_shot' : ''));
   const hitImg = (s) => SHOT_KEY[s.p?.key]?.hit || '';
@@ -1781,7 +1787,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           if (md.auraVuln) { z.vulnK = clock < (z.vulnUntil || 0) ? Math.max(z.vulnK, md.auraVuln) : md.auraVuln; z.vulnUntil = Math.max(z.vulnUntil || 0, clock + 300); }
         }
       }
-      if (inRange.length) { p.seen = now; const ddx = zPos(inRange[0])[0] - px; if (Math.abs(ddx) > unit * 0.03) p.aimDir = ddx > 0 ? 1 : -1; } // 12-13：转过去对着打的那只
+      if (inRange.length) { p.seen = now; const far = (r.splash && !r.area && (inRange.find((z) => z.boss) || inRange.find((z) => z.fly))) || inRange.reduce((a, z) => (z.dist > a.dist ? z : a)); /* 和下面挑目标同一个办法；以前看的是出来最早的那只，会背对着打 */ const ddx = zPos(far)[0] - px; if (Math.abs(ddx) > unit * 0.03) p.aimDir = ddx > 0 ? 1 : -1; } // 12-13：转过去对着打的那只
       if (!inRange.length || now - p.last < st2.rate * plantSlowK(px, py)) continue;
       p.last = now;
       p.kick = now;
@@ -1953,11 +1959,11 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     get sprouts() { return sprouts; }, get feathers() { return feathers; }, get dangers() { return dangers; }, get statOf() { return statOf; },
     get laserHit() { return laserHit; }, get seen() { return seen; }, get awPop() { return awPop; }, get TRAMP_MS() { return TRAMP_MS; }, get MAP() { return MAP; },
     get wave() { return wave; }, set wave(v) { wave = v; }, get BOND() { return BOND; }, get kids() { return kids; }, get rolls() { return rolls; },
-    get runit() { return runit; }, set runit(v) { runit = v; }, get paths() { return paths; }, set paths(v) { paths = v; }, get plantSkin() { return plantSkin; }, get themeOfPlant() { return themeOfPlant; }, get awImg() { return awImg; }, isAwake, TRIAL, get skinShotOf() { return skinShotOf; },
+    get runit() { return runit; }, set runit(v) { runit = v; }, get paths() { return paths; }, set paths(v) { paths = v; }, get plantSkin() { return plantSkin; }, get themeOfPlant() { return themeOfPlant; }, get awImg() { return awImg; }, isAwake, TRIAL, get skinShotOf() { return skinShotOf; }, drawSkinShot,
     get spikes() { return spikes; }, get plantSay() { return plantSay; }, get ATK_PACE() { return ATK_PACE; }, get SHOT_KEY() { return SHOT_KEY; },
     get faUp() { return faUp; }, get foeCue() { return foeCue; }, get zText() { return zText; }, get KB_OF() { return KB_OF; }, get KB_RES() { return KB_RES; },
     get muzzle() { return muzzle; }, get styleZone() { return styleZone; }, get styleHit() { return styleHit; }, get splitLob() { return splitLob; },
-    get STAR_FN() { return STAR_FN; }, get nearFoes() { return nearFoes; }, get THUNDER_FN() { return THUNDER_FN; }, get shotHit() { return shotHit; },
+    get STAR_FN() { return STAR_FN; }, get nearFoes() { return nearFoes; }, get THUNDER_FN() { return THUNDER_FN; }, get shotHit() { return shotHit; }, get skinPop() { return skinPop; },
     get FT() { return FT; }, get TURN_MS() { return TURN_MS; }, get HEARTS() { return HEARTS; }, get hearts() { return hearts; }, set hearts(v) { hearts = v; },
     get fy0() { return fy0; }, set fy0(v) { fy0 = v; }, get bossWeak() { return bossWeak; }, get FOE_AURA_COL() { return FOE_AURA_COL; }, get fxImg() { return fxImg; },
     get drawAuraRing() { return drawAuraRing; }, get drawGoo() { return drawGoo; }, get EL_COL() { return EL_COL; }, get stackOn() { return stackOn; },
@@ -2566,6 +2572,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     if (s.p) { s.p.kick = clock; const tx = s.target && !s.target.dead ? zPos(s.target)[0] : s.x; s.p.kickDir = tx >= s.x ? 1 : -1; }
     const star = s.kind === 'star';
     const elc = !s.ice && !star && s.el && s.el !== 'none' ? ELEMENTS[s.el] : null;
+    if (skinShotOf(s.p)) return; // 穿着皮肤：离手那格自己带光，不再溅植物原来颜色的水滴
     if (!own4(s)) glows.push({ x: s.x, y: s.y, r: unit * (star ? 0.11 : 0.09), t: 0, dur: 200, col: s.ice ? '150,215,255' : star ? '255,215,80' : elc ? elc.glow : '160,255,110' });
     fx.burst(s.x, s.y, s.ice ? '#c9f1ff' : star ? '#fff3b0' : elc ? elc.color : '#c5f58a', star ? 5 : 4, 0.24);
   }
@@ -2599,8 +2606,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         ctx.save(); ctx.translate(o.x, o.y); const r = Math.cos(o.an) > 0; ctx.scale(r ? -1 : 1, 1); ctx.rotate(r ? -o.an : o.an - Math.PI); ctx.globalAlpha = 1; ctx.drawImage(bim, -S / 2, -S / 2, S, S); ctx.restore();
         continue;
       }
-      const vo = o.p && plantSkin(o.p.key).vfx && skinShotOf(o.p); // 12-26 新皮肤的雷球
-      if (vo) { const S = unit * 0.13 * (o.gk || 1); ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.an); ctx.globalAlpha = 1; ctx.drawImage(vo.im, -S * 0.62, -S * vo.ar / 2, S, S * vo.ar); ctx.restore(); continue; }
+      if (drawSkinShot(o.p, o.x, o.y, unit * 0.13 * (o.gk || 1), o.an, clock - (o.sk0 ??= clock))) continue; // 穿着皮肤的雷球
       if (!oim) continue; const S = unit * 0.11 * (o.gk || 1); ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.an); ctx.globalAlpha = 1; { const oh = S * oim.height / oim.width; ctx.drawImage(oim, -S * 0.62, -oh / 2, S, oh); } ctx.restore();
     }
     // 12-19 晚 天降雷重做（用户：Z 字形粗闪电太生硬、游戏感太弱）：头顶小雷云一闪一闪 → 一道发光雷瞬间劈到底 → 两张来回连闪 →
@@ -2774,7 +2780,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   let mvOff = false; // 测试：关掉新招式，和以前比伤害
   const {
     styleZone, styleHit, mvs, MV, MV_AW, awFlame, sunFollow, MV_K, MV_ALT, mvsAct, drawMvs, DUO_ALT, DUO_MS, duoAlt, ignite, popBurst, meteorRain, splitLob, rocketFxAct,
-    drawFireRings, drawRocketFx, starStyle, STAR_FN, nearFoes, THUNDER_FN, starFxAct, shotHit, chill,
+    drawFireRings, drawRocketFx, starStyle, STAR_FN, nearFoes, THUNDER_FN, starFxAct, shotHit, skinPop, chill,
   } = initMoves(BF); // arena-moves.js
 
   // ---- 元素效果（traits.js）：稀有以上的卡打中怪物时触发，ep 越稀有越大 ----
@@ -3290,7 +3296,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         const sq2 = sq * (1 + breathe) * spr;
         const k2 = (aw2 && awi) || (sk2 && !plantSkin(p.key).one) ? spi.width / 448 : spi === nbi || sk2 ? spi.width / (sprite(sprOf(p.key))?.width || spi.width) : 1; const flyY = aw2 && p.key === 'thunder_phoenix' ? ps * (0.12 + 0.05 * Math.sin(now / 330)) : 0; // 出招图可能比平时那张大，按同一个比例放
         const rw = sz * k2 * (2 - Math.max(0.82, sq2)); const rh = sz * k2 * sq2; const rx = x - rw / 2; const ry = y + ps * 0.48 - sz * k2 * 0.85 * sq2 + bob - lift - flyY - (hopU >= 0 && hopU < 1 ? Math.sin(hopU * Math.PI) * ps * 0.12 : 0);
-        const bpx = pBend * rw * Math.sign(pfs);
+        const rv = sk2 && BREATH_R.has(plantSkin(p.key).sk) && spi === sprite(plantSkin(p.key).p2) ? -1 : 1; if (rv < 0) { ctx.translate(2 * x, 0); ctx.scale(-1, 1); } // 出手图是往右打的：翻过来
+        const bpx = pBend * rw * Math.sign(pfs) * rv;
         // 装饰皮肤：身后的装饰、植物（缩小 / 染色）、头顶或周围的装饰一起画
         const sl = awi ? null : plantSkin(p.key).layers;
         // 光边：带阴影先多画一遍（叠起来光更亮），再正常画

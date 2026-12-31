@@ -621,7 +621,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         if (!drawMove(ctx, laneMoves[r], cx, cy, rr * 1.75)) { ctx.font = `${Math.round(rr * 1.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(MOVES[laneMoves[r]].icon, cx, cy); }
       }
-      if (k > 0.3) { const [mx, my] = P(plantX() + c * 0.42, r, -c * 0.12 + bob); ctx.globalAlpha = k; ctx.fillStyle = '#fff59d'; ctx.beginPath(); ctx.arc(mx, my, c * 0.1 * k, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+      if (k > 0.3 && !(v3n && v3At('shot', 0)) && !(shotFx && fxReady('shot', 0))) { const [mx, my] = P(plantX() + c * 0.42, r, -c * 0.12 + bob); ctx.globalAlpha = k; ctx.fillStyle = '#fff59d'; ctx.beginPath(); ctx.arc(mx, my, c * 0.1 * k, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
     }
     const twA = twinLeft > 0 ? 1 : Math.max(0, 1 - (now - twinAt - 300) / 400); // 分身：打完 5 下就淡掉
     if (theme === 'west' && twA > 0 && twinAt && plantImg.complete) {

@@ -593,6 +593,8 @@ export const isV3 = (skin) => SKIN_V3.has(skinDef(skin)?.key);
 export const v3Ready = (skin) => SKIN_V3_READY.has(skinDef(skin)?.key);
 export const v3Kid = (skin) => { const k = skinDef(skin)?.key; return SKIN_V3_READY.has(k) && SKIN_V3_KIDS.has(k) ? `${SKIN_IMG_DIR}kid_${k}` : null; }; // 小兵的图（不带后缀）
 export const v3Fx = (skin) => { const k = skinDef(skin)?.key; return SKIN_V3_READY.has(k) && FXF[`fx_${k}_shot`] ? k : null; };
+// 2027-01-01 对战里植物图都当成朝左的；这些皮肤的出手图是往右打的（冰锥、火球、泡泡画在右边），出手时左右翻一下，才对得上子弹
+export const BREATH_R = new Set('auroraweaver bamboomage bobablaster candytower caramelchef claymolder clown conecannon dreamcount discowboy gearsmith gearshift glacierbeast harmony heartpost hippopicnic huangzhong icewatch lanternspirit lavatwins lunarblades luckypost mintfan mirrorqueen mistbutler mistcourier guanyu cactusmine berrytea cameraring magmachef moonprobe moonrabbit narwhal peacock peakqueen pelicanchef petalfan popcornship prismwing ribbonartist sailpilot sakurablade seedspy skymason sledpost sodabubble sparkherald sparktrident sunballoon stormdoctor stormshade threeskewers twinforge vineharp voidpilot wallchief sunrise yueying zhangliao zhouyu wishkite'.split(' '));
 export const skin2Url = (key, skin, pose = 'idle') => { const sk = skinDef(skin); if (sk && SKIN_V3.has(sk.key) && (!SKIN_V3_READY.has(sk.key) || pose === 'charge')) return null; return sk && !sk.img && !sk.custom && SKIN_OWNER[sk.key] === key ? `${SKIN_IMG_DIR}${sk.key}_${key}_${pose}.webp` : null; };
 const morphUrl = (key, sk, pose = 'idle') => {
   if (!sk || sk.img) return null;

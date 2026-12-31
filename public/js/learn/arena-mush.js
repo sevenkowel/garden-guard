@@ -33,7 +33,7 @@ export function initMush(BF) {
     const dmg = st2.dmg * f.k; const [col, rgb] = mfCol(p);
     const cy = py - BF.unit * 0.03;
     const log = { key: p.key, form: f.key, hits: 0 }; mfLog.push(log); if (mfLog.length > 40) mfLog.shift();
-    const hit = (z, opts = {}, k = 1) => { hurt(z, dmg * k, p, false, { area: true, freeze: frz, ...opts }); hitFx(z, p.role, col, rgb); log.hits++; };
+    const hit = (z, opts = {}, k = 1) => { hurt(z, dmg * k, p, false, { area: true, freeze: frz, ...opts }); if (BF.clock < (z.skPopT || 0)) z.jolt = BF.clock; else if (BF.skinPop(p, z)) { z.jolt = BF.clock; z.skPopT = BF.clock + 220; } else hitFx(z, p.role, col, rgb); log.hits++; }; // 穿着皮肤：打中放皮肤自己的，连着打的不叠好几朵
     glows.push({ x: px, y: cy, r: BF.unit * 0.2, t: 0, dur: 300, col: rgb, back: true });
     if (MUSH_KEY[p.key] && mushKey(MUSH_KEY[p.key], p, st2, inRange, px, py, cy, dmg, col, rgb, hit, frz, md)) return;
     if (f.key === 'sweep' || f.key === 'spray') {
@@ -111,7 +111,7 @@ export function initMush(BF) {
     } else if (f.key === 'gear') {
       // 回旋：朝离家最近的那只飞出去，再飞回来；去、回各打一次
       const [tx, ty] = zPos(inRange[0]);
-      gears.push({ sx: px, sy: cy, ang: Math.atan2(ty - cy, tx - px), R: st2.range * 1.05, t: 0, dur: 1000, w: f.w * BF.unit, out: new Set(), back: new Set(), tgt: inRange[0], go: hit }); // 12-17 回程也拐弯穿过目标（和回旋镖一样）
+      gears.push({ p, sx: px, sy: cy, ang: Math.atan2(ty - cy, tx - px), R: st2.range * 1.05, t: 0, dur: 1000, w: f.w * BF.unit, out: new Set(), back: new Set(), tgt: inRange[0], go: hit }); // 12-17 回程也拐弯穿过目标（和回旋镖一样）
     }
   }
 
@@ -675,8 +675,7 @@ export function initMush(BF) {
       ctx.fillStyle = '#f06292'; ctx.strokeStyle = '#7a2848'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke();
     }
     for (const g of gears) {
-      const vg = g.p && BF.plantSkin(g.p.key).vfx && BF.skinShotOf(g.p); // 12-26 新皮肤的回旋镖用自己的子弹
-      if (vg) { const S = BF.unit * 0.13 * (g.gk || 1); ctx.globalAlpha = 1; ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(now / 60); ctx.drawImage(vg.im, -S / 2, -S * vg.ar / 2, S, S * vg.ar); ctx.restore(); continue; }
+      if (BF.drawSkinShot(g.p, g.x, g.y, BF.unit * 0.13 * (g.gk || 1), now / 60, g.t, 1, true)) continue; // 穿着皮肤的回旋镖、齿轮、电盘都用自己的子弹
       const gim = fxLive(g.img || 'fx_mf_gear', g.t);
       if (gim) {
         const S = BF.unit * 0.13 * (g.gk || 1); if (g.zap) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; BF.softGlow(g.x, g.y, S * 0.75, '255,230,90', 0.55); ctx.restore(); }

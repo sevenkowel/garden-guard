@@ -445,19 +445,19 @@ export function initMoves(BF) {
     for (const m of mvs) {
       if (m.delay > 0) continue;
       if (m.type === 'gp') { m.paint?.(m, now); continue; }
-      const rgb = EL_RGB[m.el] || '255,255,255'; const sks = (m.type === 'fly' || m.type === 'arc') && BF.skinShotOf(m.p); const im = sks ? sks.im : mvImg(m); // 12-22 飞出去的都换成皮肤的子弹（朝飞的方向转）
+      const rgb = EL_RGB[m.el] || '255,255,255'; const sks = (m.type === 'fly' || m.type === 'arc') && BF.skinShotOf(m.p, m.t); const im = sks ? sks.im : mvImg(m); // 12-22 飞出去的都换成皮肤的子弹（朝飞的方向转）
       if (m.aw) BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,210,90', 0.6);
       if (m.type === 'fly') {
-        const wob = m.wob ? Math.sin(m.t / 110) * BF.unit * m.wob : 0; const x = m.x - Math.sin(m.an) * wob; const y = m.y + Math.cos(m.an) * wob;
-        BF.softGlow(x, y, BF.unit * m.sz * 0.75, m.glow || rgb, 0.55);
+        const wob = m.wob ? Math.sin(m.t / 110) * BF.unit * m.wob : 0; const x = m.x - Math.sin(m.an) * wob; const tl = sks ? (Math.cos(m.an) < -0.3 ? -sks.tilt : sks.tilt) : 0; /* 离手那格画的时候是抬着头的 */ const y = m.y + Math.cos(m.an) * wob;
+        if (!sks) BF.softGlow(x, y, BF.unit * m.sz * 0.75, m.glow || rgb, 0.55); // 皮肤的子弹自己带光
         if (m.trail) for (let k = 1; k <= 3; k++) drawMvImg(im, x - Math.cos(m.an) * BF.unit * 0.03 * k, y - Math.sin(m.an) * BF.unit * 0.03 * k, BF.unit * m.sz * (1 - k * 0.15), m.rot || sks ? m.an : 0, 0.35 - k * 0.09, !!sks);
-        drawMvImg(im, x, y, BF.unit * (sks ? Math.max(0.1, m.sz) : m.sz), m.rot || sks || st4(m) ? m.an : m.spin ? m.t * m.spin : 0, 1, !!sks);
+        drawMvImg(im, x, y, BF.unit * (sks ? Math.max(0.1, m.sz) : m.sz), sks ? m.an + tl : m.rot || st4(m) ? m.an : m.spin ? m.t * m.spin : 0, 1, !!sks);
       } else if (m.type === 'arc') {
         const u = Math.min(1, m.t / m.dur); const gx = m.sx + (m.tx - m.sx) * u; const gy = m.sy + (m.ty - m.sy) * u;
         ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(gx, gy + BF.unit * 0.02, BF.unit * 0.025, BF.unit * 0.01, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-        BF.softGlow(m.x, m.y, BF.unit * m.sz * 0.7, rgb, 0.5);
+        if (!sks) BF.softGlow(m.x, m.y, BF.unit * m.sz * 0.7, rgb, 0.5);
         const an = m.rot || sks ? Math.atan2((m.ty - m.sy) - Math.cos(u * Math.PI) * m.hgt * Math.PI, m.tx - m.sx) : m.spin ? m.t * m.spin : 0;
-        drawMvImg(im, m.x, m.y, BF.unit * m.sz, an, 1, !!sks);
+        drawMvImg(im, m.x, m.y, BF.unit * (sks ? Math.max(0.1, m.sz) : m.sz), an, 1, !!sks);
       } else if (m.type === 'path') {
         const vp = v3Shot(m.p);
         if (vp && m.style !== 'roll' && m.style !== 'spikes') { const [ax, ay] = posAt(Math.max(0, m.d + BF.unit * 0.02), m.pi); const py = m.y - BF.unit * 0.04; BF.softGlow(m.x, py, BF.unit * 0.08, rgb, 0.5); drawMvImg(vp.im, m.x, py, BF.unit * 0.14, Math.atan2(m.y - ay, m.x - ax)); continue; }
@@ -630,14 +630,14 @@ export function initMoves(BF) {
       f.an = Math.atan2(ny - f.y, nx - f.x); f.x = nx; f.y = ny;
       if (u < 1) continue;
       if (f.z && !f.z.dead && f.z.dist > 0) { hurt(f.z, f.dmg, f.p, false, { area: true, freeze: f.frz }); if (!f.z.dead) ignite(f.z, f.dmg * 0.5, f.p); }
-      booms.push({ kind: 'fx_el_fire_hit', x: f.tx, y: f.ty, r: BF.unit * 0.045 * GIANT_FX[f.gl || 0], t: 0, dur: 240 });
+      if (!skinPop(f.p, null, f.tx, f.ty, GIANT_FX[f.gl || 0])) booms.push({ kind: 'fx_el_fire_hit', x: f.tx, y: f.ty, r: BF.unit * 0.045 * GIANT_FX[f.gl || 0], t: 0, dur: 240 });
       feathers.splice(i, 1);
     }
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i]; m.t += ms; if (m.z && !m.z.dead && m.z.dist > 0) { const [zx, zy] = zPos(m.z); m.tx = zx + m.dx; m.ty = zy; } // 跟着落点那只走，落下时不扑空
       if (m.t < m.dur) continue;
       for (const z of zombies) if (!z.dead && z.dist > 0 && Math.hypot(zPos(z)[0] - m.tx, zPos(z)[1] - m.ty) <= m.r) { hurt(z, m.dmg, m.p, false, { area: true, freeze: m.frz }); if (!z.dead) ignite(z, m.dmg * 0.3, m.p); }
-      booms.push({ kind: 'fx_el_fire_hit', x: m.tx, y: m.ty - BF.unit * 0.03, r: BF.unit * 0.06 * GIANT_FX[m.gl || 0], t: 0, dur: 260 });
+      if (!skinPop(m.p, null, m.tx, m.ty - BF.unit * 0.03, GIANT_FX[m.gl || 0])) booms.push({ kind: 'fx_el_fire_hit', x: m.tx, y: m.ty - BF.unit * 0.03, r: BF.unit * 0.06 * GIANT_FX[m.gl || 0], t: 0, dur: 260 });
       meteors.splice(i, 1);
     }
     // 追踪弹：先往上蹿，再一点点拐向目标（目标没了换一只，先挑 Boss、飞的）；碰到或 3 秒到了就炸
@@ -690,16 +690,17 @@ export function initMoves(BF) {
     }
     const fi = sprite('fx_el_fire_shot');
     for (const f of feathers) {
-      if (f.t < 0 || f.an == null || !fi) continue; const S = BF.unit * 0.07 * GIANT_FX[f.gl || 0];
+      if (f.t < 0 || f.an == null) continue; if (BF.drawSkinShot(f.p, f.x, f.y, BF.unit * 0.1 * GIANT_FX[f.gl || 0], f.an, f.t)) continue; if (!fi) continue; const S = BF.unit * 0.07 * GIANT_FX[f.gl || 0];
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; BF.softGlow(f.x, f.y, S * 0.7, '255,170,70', 0.5); ctx.restore();
       ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.an); ctx.globalAlpha = 1; const Sh = S * fi.height / fi.width; ctx.drawImage(fi, -S * 0.62, -Sh / 2, S, Sh); ctx.restore();
     }
     for (const m of meteors) {
-      if (m.t < 0 || !fi) continue; const u = m.t / m.dur; const sx = m.tx + BF.unit * 0.22 * (1 - u); const sy = m.ty - BF.unit * 0.55 * (1 - u) - BF.unit * 0.03;
+      if (m.t < 0) continue; const u = m.t / m.dur; const sx = m.tx + BF.unit * 0.22 * (1 - u); const sy = m.ty - BF.unit * 0.55 * (1 - u) - BF.unit * 0.03;
+      if (BF.drawSkinShot(m.p, sx, sy, BF.unit * 0.12 * GIANT_FX[m.gl || 0], Math.atan2(BF.unit * 0.55, -BF.unit * 0.22), m.t, Math.min(1, m.t / 80)) || !fi) continue;
       const S = BF.unit * 0.085 * GIANT_FX[m.gl || 0]; ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.atan2(BF.unit * 0.55, -BF.unit * 0.22)); ctx.globalAlpha = Math.min(1, m.t / 80); const Sh = S * fi.height / fi.width; ctx.drawImage(fi, -S * 0.62, -Sh / 2, S, Sh); ctx.restore();
     }
     for (const m of missiles) {
-      const ri = fxLive('fx_mini_rocket', m.t) || fi; if (m.t < 0 || !ri) continue; const S = BF.unit * 0.11 * GIANT_FX[m.gl || 0];
+      if (m.t < 0 || BF.drawSkinShot(m.p, m.x, m.y, BF.unit * 0.12 * GIANT_FX[m.gl || 0], m.an, m.t)) continue; const ri = fxLive('fx_mini_rocket', m.t) || fi; if (!ri) continue; const S = BF.unit * 0.11 * GIANT_FX[m.gl || 0];
       ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.an); ctx.globalAlpha = 1; ctx.drawImage(ri, -S * 0.6, -S / 4, S, S / 2); ctx.restore();
     }
     const cr = sprite('fx_mf_crack');
@@ -722,14 +723,19 @@ export function initMoves(BF) {
     ctx.globalAlpha = 1;
   }
   // 回旋镖：星星镖朝目标飞出去（飞到射程），再飞回来，去回各打一次（和发明菇的齿轮一样走）
+  // 穿着皮肤：打中放皮肤自己的炸开、散掉（回旋镖、雷球、火羽、流星这些不走普通子弹的打法）；没穿返回 false
+  function skinPop(p, z, x, y, k = 1) {
+    const n = BF.skinShotOf(p)?.hit; if (!n) return false; if (z) { [x, y] = zPos(z); y -= BF.unit * 0.05; }
+    booms.push({ kind: n, x, y, r: BF.unit * 0.06 * k, t: 0, dur: 300 }); return true;
+  }
   function boomerShot(s) {
     const [tx, ty] = zPos(s.target); faHit('boomThrow');
     if (s.p?.key === 'twin_sun') { // 12-19 双子香蕉：两根香蕉一左一右飞出去再飞回来
       const a0 = Math.atan2(ty - BF.unit * 0.04 - s.y, tx - s.x); const im = sprite('fx_banana') ? 'fx_banana' : 'fx_star_bolt';
-      for (const da of [-0.22, 0.22]) gears.push({ img: im, gk: GIANT_FX[glOf(s.p)], sx: s.x, sy: s.y, ang: a0 + da, R: s.rng * 1.05, t: 0, dur: 1000, w: BF.unit * 0.06 * GIANT_FX[glOf(s.p)], out: new Set(), back: new Set(), tgt: s.target, go: (z) => { hurt(z, s.dmg * 0.6, s.p, false); z.jolt = BF.clock; } });
+      for (const da of [-0.22, 0.22]) gears.push({ p: s.p, img: im, gk: GIANT_FX[glOf(s.p)], sx: s.x, sy: s.y, ang: a0 + da, R: s.rng * 1.05, t: 0, dur: 1000, w: BF.unit * 0.06 * GIANT_FX[glOf(s.p)], out: new Set(), back: new Set(), tgt: s.target, go: (z) => { hurt(z, s.dmg * 0.6, s.p, false); z.jolt = BF.clock; skinPop(s.p, z); } });
       return;
     }
-    gears.push({ p: s.p, img: 'fx_star_bolt', gk: GIANT_FX[glOf(s.p)], sx: s.x, sy: s.y, ang: Math.atan2(ty - BF.unit * 0.04 - s.y, tx - s.x), R: s.rng * 1.05, t: 0, dur: 1000, w: BF.unit * 0.055 * GIANT_FX[glOf(s.p)], out: new Set(), back: new Set(), tgt: s.target, go: (z) => { hurt(z, s.dmg, s.p, false); z.jolt = BF.clock; } });
+    gears.push({ p: s.p, img: 'fx_star_bolt', gk: GIANT_FX[glOf(s.p)], sx: s.x, sy: s.y, ang: Math.atan2(ty - BF.unit * 0.04 - s.y, tx - s.x), R: s.rng * 1.05, t: 0, dur: 1000, w: BF.unit * 0.055 * GIANT_FX[glOf(s.p)], out: new Set(), back: new Set(), tgt: s.target, go: (z) => { hurt(z, s.dmg, s.p, false); z.jolt = BF.clock; skinPop(s.p, z); } });
   }
   // 雷球：一颗雷球直直穿过去，碰到的怪物（飞的也算）各打一次、麻 0.25 秒
   function orbShot(s) {
@@ -793,8 +799,8 @@ export function initMoves(BF) {
   // 灵感星 · 电磁回旋盘：转着的电盘飞出去再飞回来，路上电到的麻一下
   function discShot(s) {
     const [tx, ty] = zPos(s.target); faHit('boomThrow'); const gl = glOf(s.p);
-    gears.push({ img: 'fx_el_electric_shot', zap: true, gk: GIANT_FX[gl] * 1.15, sx: s.x, sy: s.y, ang: Math.atan2(ty - BF.unit * 0.04 - s.y, tx - s.x), R: s.rng * 1.05, t: 0, dur: 1000, w: BF.unit * 0.06 * GIANT_FX[gl], out: new Set(), back: new Set(), tgt: s.target,
-      go: (z) => { hurt(z, s.dmg, s.p, false); z.jolt = BF.clock; if (!z.dead && !z.boss) stun(z, 150); const [zx, zy] = zPos(z); booms.push({ kind: 'fx_el_electric_hit', x: zx, y: zy - BF.unit * 0.05, r: BF.unit * 0.04, t: 0, dur: 200 }); } });
+    gears.push({ p: s.p, img: 'fx_el_electric_shot', zap: true, gk: GIANT_FX[gl] * 1.15, sx: s.x, sy: s.y, ang: Math.atan2(ty - BF.unit * 0.04 - s.y, tx - s.x), R: s.rng * 1.05, t: 0, dur: 1000, w: BF.unit * 0.06 * GIANT_FX[gl], out: new Set(), back: new Set(), tgt: s.target,
+      go: (z) => { hurt(z, s.dmg, s.p, false); z.jolt = BF.clock; if (!z.dead && !z.boss) stun(z, 150); if (skinPop(s.p, z)) return; const [zx, zy] = zPos(z); booms.push({ kind: 'fx_el_electric_hit', x: zx, y: zy - BF.unit * 0.05, r: BF.unit * 0.04, t: 0, dur: 200 }); } });
   }
   // 天才星 · 特斯拉电流：植物和目标之间一直连着一道噼啪的电，连着的时候一直掉血
   function teslaShot(s) {
@@ -895,7 +901,7 @@ export function initMoves(BF) {
         if (z.dead || z.dist <= 0 || o.hit.has(z) || !seen(z)) continue;
         const [zx, zy] = zPos(z); if (Math.hypot(zx - o.x, zy - BF.unit * 0.04 - o.y) > BF.unit * 0.06) continue;
         o.hit.add(z); hurt(z, o.dmg, o.p, false, { freeze: o.frz }); o.frz = false; z.jolt = BF.clock; if (!z.dead) stun(z, 250);
-        booms.push({ kind: 'fx_el_electric_hit', x: zx, y: zy - BF.unit * 0.05, r: BF.unit * 0.045, t: 0, dur: 220 });
+        if (!skinPop(o.p, z)) booms.push({ kind: 'fx_el_electric_hit', x: zx, y: zy - BF.unit * 0.05, r: BF.unit * 0.045, t: 0, dur: 220 });
       }
       if (o.left <= 0 && o.back) { o.back = false; o.left = o.len; o.an += Math.PI - 0.3; o.hit.clear(); o.sx = o.x; o.sy = o.y; } // 觉醒的雷鸟：冲到头掉头再冲回来
       else if (o.left <= 0) orbs.splice(i, 1);
@@ -914,7 +920,8 @@ export function initMoves(BF) {
     const hy = ty - BF.unit * 0.05;
     if (s.awk) BF.awPop(tx, hy, s.p);
     s.target.jolt = BF.clock;
-    if (s.kind === 'star' && !BF.skinShotOf(s.p)) {
+    if (BF.skinShotOf(s.p)) return; // 穿着皮肤：炸开、散掉都是皮肤自己的，不再溅植物原来的颜色
+    if (s.kind === 'star') {
       glows.push({ x: tx, y: hy, r: BF.unit * 0.14, t: 0, dur: 260, col: '255,215,80' });
       rings.push({ x: tx, y: hy, r: BF.unit * 0.09, t: 0, color: '#ffe066', thin: true });
       booms.push({ kind: 'fx_star_hit', x: tx, y: hy, r: BF.unit * 0.065, t: 0, dur: 320 });
@@ -940,6 +947,6 @@ export function initMoves(BF) {
   const GP = initGame(BF, { mv, mvs, mvFly, mvArc, mvRing, mvSky, mvSplash, mvHit, foesNear, EL_ON, chill }); Object.assign(MV, GP.MV); Object.assign(MV_K, GP.MV_K); BF.gp = GP; // 小游戏限定植物
   return {
     styleZone, styleHit, mvs, MV, MV_AW, awFlame, sunFollow, MV_K, MV_ALT, mvsAct, drawMvs, DUO_ALT, DUO_MS, duoAlt, ignite, popBurst, meteorRain, splitLob, rocketFxAct,
-    drawFireRings, drawRocketFx, starStyle, STAR_FN, nearFoes, THUNDER_FN, starFxAct, shotHit, chill,
+    drawFireRings, drawRocketFx, starStyle, STAR_FN, nearFoes, THUNDER_FN, starFxAct, shotHit, skinPop, chill,
   };
 }
