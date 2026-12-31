@@ -563,9 +563,12 @@
   · 自测 `node scripts/check-login.mjs [哪组…]`（约 1 分半，只看四个时间写 `times`，每种状态几种屏幕，量脸挡没挡、手贴没贴门、字出没出框）、`mini-test/bg-login.mjs`（约 10 秒）、`node scripts/test-login-up.mjs`（约 20 秒，从上一个发布的版本升级上来，只在电脑上跑）；小程序真实排版 `node scripts/mini-test/login.js`（约 50 秒，自己起服务，不碰原来的档案）。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
-- 2027-01-01 首页、课堂、商店、我的创作、冒险重画的一批图都在 `public/sprites/hall1/`（新名字，旧图别删，线上版本在用）：`python3 -W ignore scripts/ship-hall.py [home|builds|anim|adv|bits|mobs|maps|sets|pics]` 从 `art-inbox/2027-01-01-hall/out/` 切（要装 cv2）。
+- 2027-01-01 首页、课堂、商店、我的创作、冒险重画的一批图都在 `public/sprites/hall1/`（新名字，旧图别删，线上版本在用）：`python3 -W ignore scripts/ship-hall.py [home|ext|builds|anim|adv|bits|mobs|maps|sets|pics]` 从 `art-inbox/2027-01-01-hall/out/` 切（要装 cv2）。
   · 首页的烟、旗、火、水光、萤火虫是会动的小图（`app.js` 的 `hmFx`），底图里没有，别再画进去；白天的画换了要重跑 `scripts/night-home.py`。
   · 冒险的怪一行六格 `<怪>_6.webp`（平时、跨左、跨右、出招、挨打、倒下），名单是 `art.js` 的 `MOB6`，画法是 `learn/adv-run.js` 的 `sixAt`；一格比旧图宽 1.34 倍，手和武器才不会被切。没进名单的怪还走老办法。
+    跑得快的、大王一步走多久在 `SIX_STEP`（一步走的路要和图上腿跨开的宽度差不多，不然像原地倒腿）。看走路、出招、挨打、倒下：`node scripts/mini-test/adv-rec.mjs 名字 390x844 night-10:hard:lantern night-10:hard:wolf_king:boss`，出录像和逐格拼图到 `out/adv/`。
+  · 课堂「今天这一节」整张卡是一幅画：右边清楚的封面，左边是同一张翻过去放大、模糊、染深的底（用户嫌过左边一整块棕色、中间有硬缝）。每张封面从哪儿露出来、什么底色在 `cls/study-pages.js` 的 `HERO`；**加新封面要配一行**，看样子 `check-ui.mjs --shots --size=390x844,1180x820 today_field`。
+  · 首页手机横着、很宽的窗口两边接 `home_day_ext` / `home_eve_ext`（`.hm-ext`），由 `ship-hall.py ext` 从竖版两边的风景裁；换了首页横版或两边的画要重跑。
 
 ## 分支和目录
 

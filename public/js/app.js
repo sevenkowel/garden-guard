@@ -1330,7 +1330,7 @@ function baseMapHtml(d, lay) {
   for (const [k, at] of Object.entries(L.wk)) if (d.works.has(k)) live += stand(WORK_IMG[k], at);
   S.kids().map((k) => (k.id === S.currentKid() ? d : S.derive(k.id)).trophy).filter(Boolean).slice(0, 3).forEach((k, i) => { live += stand(TROPHY[k][1], [L.cups[i], L.leadAt[1] - (i === 2 ? 0 : -1.2), L.leadAt[2] * 0.62], 'z-index:1;'); });
   return `<div class="hm-art" style="--ratio:${L.ratio.toFixed(4)}">
-      <img class="hm-bg" src="/sprites/hall1/${timeOfDay() === 'night' ? L.night : L.bg}" alt="" draggable="false">
+      <img class="hm-bg" src="/sprites/hall1/${timeOfDay() === 'night' ? L.night : L.bg}" alt="" draggable="false">${L.ratio > 1 ? '<i class="hm-ext"></i><i class="hm-ext rt"></i>' : ''}
       ${hmFxHtml(L)}${live}<div class="bm-tint"></div>${d.gateOpen ? '' : '<div class="hm-veil"></div>'}${hot}<div class="hm-lbs">${labels}</div>
     </div>`;
 }

@@ -349,6 +349,36 @@ def anim():
         save(strip(im, b, c, ay, w, H + (4 if ay is mid else 0), k), n)
 
 
-PARTS = {'anim': anim, 'pics': pics, 'sets': sets, 'maps': maps, 'mobs': mobs, 'bits': bits, 'adv': adv, 'builds': builds, 'home': home}
+EW = 768                                  # 一段多宽（横版 1920 宽的 40%）
+EX = ((203, 1.3), (772, 1.25))           # 左右两段：从竖版风景的多高开始裁、放大多少
+ET = (((800, 210, 1100, 500), (150, 250), 1.05), ((1050, 330, 1270, 545), (150, 965), 1.75))     # 右边接口上放两棵果树，挡住主画里断开的树干和河：[从哪儿抠, 树根放哪儿, 放大多少]
+
+
+def ext():
+    """手机横着、很宽的窗口：首页横版两边还空着，从竖版两边的风景里各裁一段接上（没有房子的草地，避开它自己的河），里面那条边淡出，盖在横版的左右 6% 上"""
+    import cv2
+    e = round(1920 * .06); cut = {}
+    def grass(a):          # 只看草地的颜色：比中间亮一点的那些
+        a = a.reshape(-1, 3); g = a[(a[:, 1] > a[:, 0] * 1.02) & (a[:, 1] > a[:, 2] * 1.1)]; u = g.sum(1); return np.median(g[(u > np.percentile(u, 55)) & (u < np.percentile(u, 90))], 0)
+    for d in ('day', 'eve'):
+        s = Image.open(f'{OUT}/home_{d}_side.webp').convert('RGB'); w = np.asarray(Image.open(f'{OUT}/home_{d}_wide.webp').convert('RGB')).astype(float); o = Image.new('RGBA', (EW * 2, 1080))
+        for i, (y, k) in enumerate(EX):
+            sw, sh = round(EW / k), round(1080 / k); x = 720 if i else 720 - sw
+            a = np.asarray(s.crop((x, y, x + sw, y + sh)).resize((EW, 1080), Image.LANCZOS)).astype(float); q = w[140:940, -400:] if i else w[140:940, :400]
+            a = np.clip(a * (grass(q) / grass(a[140:940])), 0, 255); g = np.clip(np.arange(EW) / e, 0, 1); g = g * g * (3 - 2 * g); g = g if i else g[::-1]
+            p = Image.fromarray(np.dstack([a, np.repeat(g[None] * 255, 1080, 0)]).astype('uint8'), 'RGBA')
+            for n, (b, (tx, ty), z) in enumerate(ET if i else ()):
+                c = s.crop(b)
+                if n not in cut:       # 白天的抠一次，夜里用同一个轮廓
+                    m = np.zeros((c.height, c.width), 'uint8'); r = (12, 8, c.width - 24, c.height - 20); cv2.grabCut(np.asarray(c)[..., ::-1].copy(), m, r, np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_RECT); m = ((m == 1) | (m == 3)).astype('uint8')
+                    k2, l, st, _ = cv2.connectedComponentsWithStats(m); m = (l == 1 + st[1:, 4].argmax()).astype('uint8'); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9), 'uint8')); cut[n] = Image.fromarray(m * 255)
+                size = (round(c.width * z), round(c.height * z)); c = c.resize(size, Image.LANCZOS); mm = cut[n].resize(size, Image.LANCZOS).filter(ImageFilter.GaussianBlur(.8)); bb = mm.getbbox()
+                sd = Image.new('RGBA', p.size); ImageDraw.Draw(sd).ellipse((tx - size[0] * .34, ty - 24, tx + size[0] * .38, ty + 16), fill=(20, 50, 20, 90)); p.alpha_composite(sd.filter(ImageFilter.GaussianBlur(7)))
+                l2 = Image.new('RGBA', p.size); l2.paste(c.convert('RGBA'), (round(tx - (bb[0] + bb[2]) / 2), ty - bb[3]), mm); p.alpha_composite(l2)
+            o.paste(p, (i * EW, 0))
+        save(o, f'home_{d}_ext', 82)
+
+
+PARTS = {'anim': anim, 'pics': pics, 'sets': sets, 'maps': maps, 'mobs': mobs, 'bits': bits, 'adv': adv, 'builds': builds, 'home': home, 'ext': ext}
 if __name__ == '__main__':
     for p in [x for x in sys.argv[1:] if x != 'all'] or PARTS: PARTS[p]()
