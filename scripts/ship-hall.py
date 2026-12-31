@@ -273,7 +273,7 @@ def sets():
     for src, (c, r, names, z) in SETS.items():
         if not os.path.exists(f'{IN}/out/{src}.png'): continue
         im = new(src)
-        for n, b in zip(names.split(), cells(im, c, r)): save(fit(im.crop(b), 160 if n == 'wait' else z, z, .03), n)
+        for n, b in zip(names.split(), cells(im, c, r)): save(fit(im.crop(b), 160 if n == 'wait' else z, z, .19 if n == 't_bean' else .03), n)      # 豆子在格子里只占六成，和游戏里一样大
     if os.path.exists(f'{IN}/out/装_3.png'):          # 上面三块难度牌，下面一条红丝带
         im = new('装_3'); al = np.asarray(im.split()[3]) > 24; row = al.any(1); H = im.height; mid = [y for y in range(H // 3, H * 5 // 6) if not row[y]]; y = mid[len(mid) // 2] if mid else H * 6 // 10
         for n, b in zip(('mode_normal', 'mode_hard', 'mode_nm'), cells(im.crop((0, 0, im.width, y)), 3)): save(fit(im.crop(b), 192, 192, .02), n)
@@ -298,6 +298,8 @@ def loop(im, W=720, H=1354):
     for x in range(W - 1, -1, -1): path[x] = y; y = f[y, x]
     m = np.asarray(Image.fromarray(((np.arange(n)[:, None] >= path[None]) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(5)), 'float32')[..., None] / 255
     out = a[:H].copy(); out[:n] = bot * (1 - m) + top * m          # 开头这一段：上面是尾巴，慢慢换成开头
+    mid = np.median(out[:, W // 5:W * 4 // 5], 1); q = np.exp(-(np.arange(-150, 151) / 55.) ** 2 / 2); q /= q.sum()      # 上下明暗抹匀：不然铺长了是一条条横纹
+    lo = np.stack([np.convolve(np.r_[mid[-150:, i], mid[:, i], mid[:150, i]], q, 'valid') for i in range(3)], 1); out += ((lo.mean(0) - lo) * .9)[:, None]
     return Image.fromarray(out.clip(0, 255).round().astype('uint8'))
 
 
@@ -305,6 +307,9 @@ def maps():
     for w in ('day', 'night', 'pool', 'tomb', 'kaiju', 'hard_night'):
         if os.path.exists(f'{IN}/out/图_{w}_竖.png'): save(loop(new(f'图_{w}_竖')), f'adv_{w}_tall', 84)
         if os.path.exists(f'{IN}/out/图_{w}_横.png'): save(cover(new(f'图_{w}_横'), 1600, 900), f'adv_{w}_wide', 84)
+
+
+WIDE = 1.34     # adv-run.js 的 SIX_W 要一样
 
 
 def mobs():
@@ -315,16 +320,17 @@ def mobs():
         old = Image.open(f'{SP}/zombies/{n}_a.webp').convert('RGBA'); Z = old.width; ob = old.split()[3].point(lambda v: 255 * (v > 24)).getbbox()
         im = Image.open(f).convert('RGBA'); b = cells(im, 3, 2); al = np.asarray(im.split()[3]) > 24
         H0 = b[0][3] - b[0][1]; W0 = b[0][2] - b[0][0]; s = min((ob[3] - ob[1]) / H0, Z * .92 / W0)
-        s = min(s, *[Z * .98 / (q[3] - q[1]) for q in b]); o = Image.new('RGBA', (Z * 6, Z)); foot = ob[3]
+        s = min(s, *[Z * .98 / (q[3] - q[1]) for q in b]); Y = round(Z * WIDE); s = min(s, *[Y * .99 / (q[2] - q[0]) for q in b])
+        o = Image.new('RGBA', (Y * 6, Y)); foot = round(Y * .85 + ob[3] - Z * .85)                    # 一格放宽，伸出去的手和伞不被切；游戏里按「脚在 85% 那条线」换算，大小、脚底和旧图一样
         for i, q in enumerate(b):
             sub = al[q[1]:q[3], q[0]:q[2]]; c = small(im.crop(q), (max(1, round((q[2] - q[0]) * s)), max(1, round((q[3] - q[1]) * s))))
             low = sub[int(sub.shape[0] * .7):] if i in (0, 1, 2, 3) else sub; mx = np.where(low)[1].mean() * s                    # 站着的按脚对齐，挨打、倒下按身子
             cell = i % 3 * (im.width / 3) + im.width / 6; rows = [b[j][3] for j in range(i // 3 * 3, i // 3 * 3 + 3)]
             up = max(rows) - q[3]; y = foot - c.height - round(up * s)                                                         # 跳起来的那格离地多高照原稿
-            x = min(max(round(Z / 2 - mx), 2), Z - 2 - c.width) if c.width <= Z - 4 else (Z - c.width) // 2
-            t = Image.new('RGBA', (Z, Z)); t.paste(c, (x, max(0, y))); o.paste(t, (i * Z, 0))
+            x = min(max(round(Y / 2 - mx), 1), Y - 1 - c.width)
+            t = Image.new('RGBA', (Y, Y)); t.paste(c, (x, max(0, y))); o.paste(t, (i * Y, 0))
         save(o, n + '_6')
-        for i, t in ((0, '_a'), (3, '_b')): save(o.crop((i * Z, 0, i * Z + Z, Z)), n + t)       # 图鉴、关卡页用的两张
+        for i, t in ((0, '_a'), (3, '_b')): one = o.crop((i * Y, 0, i * Y + Y, Y)); m = (Y - Z) // 2; dy = foot - ob[3]; save(one.crop((m, dy, m + Z, dy + Z)) if t == '_a' else one, n + t)       # 图鉴、关卡页用的两张
 
 
 def anim():
