@@ -18,9 +18,14 @@ K=.6 # 定型 390 高 → 234 高：手机上最大约 78 点，三倍屏正好
 def clean(a):
     '''从外面往里，把贴着透明的「浅灰、半透明」毛边清掉（白边、没抠干净的格子底）；不透明的烟、铁皮不动'''
     al=a[:,:,3];v=a[:,:,:3].astype(int);mx=v.max(2);mn=v.min(2);out=al==0;c=(al>0)&(al<215)&(mn>105)&(mx-mn<46);al[N.binary_propagation(N.binary_dilation(out)&(c|out),mask=c|out)&c]=0
+TONE={'主角_女冰霜_跑':(135,165,.83)} # 这一张的蓝色比同一套别的动作浓：这段色相的鲜艳度乘一下，换动作时不变色
+def tone(a,lo,hi,k):
+    q=np.asarray(Image.fromarray(a[:,:,:3]).convert('HSV')).astype(float).copy();h,s=q[:,:,0],q[:,:,1];w=np.clip((h-lo+6)/6,0,1)*np.clip((hi+6-h)/6,0,1)*np.clip((s-40)/50,0,1);q[:,:,1]=s*(1-w*(1-k));a[:,:,:3]=np.asarray(Image.fromarray(q.astype('uint8'),'HSV').convert('RGB'))
 def cells(p,c,r,drop=0):
     '''按整块归格：每块看中心在哪一格；比 drop 小的零碎块不要'''
-    a=np.asarray(Image.open(p).convert('RGBA')).copy();al=a[:,:,3];al[al<16]=0;clean(a);H,W=al.shape;w,h=W/c,H/r
+    a=np.asarray(Image.open(p).convert('RGBA')).copy();al=a[:,:,3];al[al<16]=0;clean(a)
+    if Path(p).stem in TONE: tone(a,*TONE[Path(p).stem])
+    H,W=al.shape;w,h=W/c,H/r
     lab,n=N.label(al>40,np.ones((3,3)));own=np.full(n+1,-1);ids=np.arange(1,n+1);cy=N.center_of_mass(np.ones_like(al),lab,ids);sz=N.sum(al>0,lab,ids)
     for i,(y,x) in zip(ids,cy):
         if sz[i-1]>=max(30,drop): own[i]=min(c-1,int(x//w))+min(r-1,int(y//h))*c
