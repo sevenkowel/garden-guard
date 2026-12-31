@@ -20,7 +20,7 @@ import { GEO } from './map-geo.js';
 import { ELEMENTS, elementsOf, specialOf, deckBonds, NUT_KID } from '../traits.js';
 import { runQuiz, learnQuiz, gameSprintQ } from '../study.js';
 import { plantLine, skinSays, bossLine, mobLine, talk, drawTalk, talkBox } from './lines.js';
-import { FX4 } from '../redraw.js';
+import { FX4, FX4_CORE } from '../redraw.js';
 import { BASE_HEARTS, ROLES, roleOf, roleText, peaStyle, iceBreath, flowerFa, emptyMod, addMod, milestones, milestoneMod, extraHearts, BG_ASPECT, EL_FX, elShot, elHit, waveList, XP_OF, BAL, levelNeed, SPRITE_DIR, FOE_FX, sprite, fxAt, fxLive, fxN, plantSpriteName, BOSS_SPRITE, zombieSpriteName, plantArt, spriteDone, svgImage, openBattle, cannonSkin, cskinIcon, awTrial } from '../battle.js';
 import { initMush } from './arena-mush.js';
 import { initFlower } from './arena-flower.js';
@@ -3764,6 +3764,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const t = b.t / b.dur; const fr = fxN(b.kind); const f4 = FX4.has(b.kind); const img = fxAt(b.kind, b.u0 ? b.u0 + (1 - b.u0) * t : t); // u0：子弹打中，从炸开那格接着播
       if (!img) continue;
       const bs = b.r * 2 * (fr === 4 ? 1 + t * 0.12 : 0.7 + t * 0.4); const bh = bs * (img.height / img.width); // 四格的图自己会从小炸到大，只再放大一点点； // 不是正方形的图（扬尘、冲击波）按比例画
+      const uc = b.u0 ? b.u0 + (1 - b.u0) * t : t; const co = uc >= 0.46 && uc < 0.72 && FX4_CORE.has(b.kind) && fxAt(b.kind, 0); // 炸开那格中间是空的：最亮的芯先不马上没，缩小、暗下去
+      if (co) { const ck = 1 - (uc - 0.46) / 0.26; const cs = bs * (0.55 + 0.45 * ck); const ch = cs * (co.height / co.width); ctx.globalAlpha = 0.85 * ck; ctx.drawImage(co, b.x - cs / 2, b.y - ch / 2, cs, ch); }
       ctx.globalAlpha = fr === 4 ? (t < 0.7 ? 1 : Math.max(0, (1 - t) / 0.3)) : Math.max(0, 1 - t * t);
       if ((b.add && !f4) || /^fx_(gl_|ltn_(?!cloud|scorch))/.test(b.kind)) { const gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(img, b.x - bs / 2, b.y - bh / 2, bs, bh); ctx.globalCompositeOperation = gc; } // 黑底发光图叠加画
       else ctx.drawImage(img, b.x - bs / 2, b.y - (b.foot ? bh : bh / 2), bs, bh);

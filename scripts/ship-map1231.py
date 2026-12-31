@@ -15,12 +15,22 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = f'{ROOT}
 # 中间的地面调淡一点（只动和地面一个色的，路、菜、房子不动）：地面的颜色 → 调到什么颜色
 PALE = {'farm': ((168, 200, 84), (190, 212, 128)), 'volcano': ((237, 163, 118), (240, 184, 146))}
 
+# 边上的菜地、岩浆别比植物和怪还抢眼：太艳的收一点，太深的提一点（一个像素一个像素算，地图和两边用同一条，接缝不会露）：图 → (艳的留几成, 深的提几成)
+SOFT = {'farm': (.55, .3), 'volcano': (.75, .12)}
+
+def soft(im, n):
+    p = SOFT.get(n)
+    if not p: return im
+    a = np.asarray(im.convert('RGB')).astype(np.float32); mx = a.max(2, keepdims=True); sa = (mx - a.min(2, keepdims=True)) / np.maximum(mx, 1); s2 = np.where(sa > .46, .46 + (sa - .46) * p[0], sa)
+    a = mx - (mx - a) * s2 / np.maximum(sa, 1e-3); v = a.max(2, keepdims=True); t = 165; a *= np.where(v < t, v + (t - v) * p[1] * np.clip(v / 70, 0, 1), v) / np.maximum(v, 1)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
 def tomap(n):
     im = Image.open(f'{D}out/map_{n}.png').convert('RGB').resize((1080, 1920), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 55, 2)); p = PALE.get(n)
     if p:
         a = np.asarray(im).astype(np.float32); g, t = np.array(p[0], np.float32), np.array(p[1], np.float32); d = np.abs(nd.gaussian_filter(a, (2, 2, 0)) - g).max(2); m = nd.gaussian_filter(np.clip((58 - d) / 24, 0, 1), 1.2)[..., None]
         im = Image.fromarray(np.clip(a + (t - g) * m, 0, 255).astype(np.uint8))
-    im.save(f'{D}out/map_{n}_ok.png'); im.save(f'{B}bg4_{n}.webp', quality=86, method=6); print(n, os.path.getsize(f'{B}bg4_{n}.webp') // 1024, 'KB')
+    im = soft(im, n); im.save(f'{D}out/map_{n}_ok.png'); im.save(f'{B}bg4_{n}.webp', quality=86, method=6); print(n, os.path.getsize(f'{B}bg4_{n}.webp') // 1024, 'KB')
 
 def shift(a, b):
     """b 要挪多少才和 a 对上（相位相关，灰度小块）"""
@@ -32,7 +42,7 @@ def side(n):
     """左右各 1200 宽。画的时候连着地图自己的边一起画的，那一条和真的边一段一段对齐，对出来的偏差往外慢慢收掉；颜色差也一样"""
     H, W = 1280, 1200; mp = Image.open(f'{D}out/map_{n}_ok.png' if os.path.exists(f'{D}out/map_{n}_ok.png') else f'{B}bg3_{n}.webp').convert('RGB').resize((720, H), Image.LANCZOS); M = np.asarray(mp).astype(np.float32); out = np.zeros((H, W * 2, 3), np.float32)
     for lr in 'LR':
-        a = np.asarray(Image.open(f'{D}out/side_{n}_{lr}.png').convert('RGB').resize((1920, H), Image.LANCZOS)).astype(np.float32); m = M
+        a = np.asarray(soft(Image.open(f'{D}out/side_{n}_{lr}.png'), n).resize((1920, H), Image.LANCZOS)).astype(np.float32); m = M
         if lr == 'R': a, m = a[:, ::-1], M[:, ::-1]  # 右边翻过来当左边算
         X = 1545; g, gm = a.mean(2), m.mean(2); ys = np.arange(90, H - 60, 100); dv = []
         for y in ys:

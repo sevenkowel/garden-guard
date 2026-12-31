@@ -64,6 +64,17 @@ def ship(n, write=True):
             c.save(f'{B}{n}_v2.webp' if i == 1 else f'{B}{n}_f{i}.webp', quality=86, method=6)
     return old, res
 
+def core():
+    """打中的：最亮那格中间是满的、炸开那格中间一下空了，连着看像闪一下。量出来是哪几样，写进 FX4_CORE，对战里在中间补一点慢慢暗下去的余光"""
+    p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); L = []
+    for n in re.search(r"FX4 = new Set\('([^']*)'", t)[1].split():
+        if not re.search(r'_hit|_boom|_burst|shatter|flash|firework|breaker|whirl|_slow', n) or AL.get(n, 'c') != 'c': continue
+        v = []
+        for q in ('_v2', '_f2'):
+            a = np.asarray(Image.open(f'{B}{n}{q}.webp').convert('RGBA'))[..., 3] / 255; h, w = a.shape; y, x = np.mgrid[0:h, 0:w]; v.append(a[np.hypot(x - w / 2, y - h / 2) < min(w, h) * .13].mean())
+        if v[0] > .7 and v[1] < .4: L.append(n)
+    open(p, 'w').write(re.sub(r"FX4_CORE = new Set\('[^']*'", f"FX4_CORE = new Set('{' '.join(L)}'", t)); print('中间补余光', len(L), '样：', ' '.join(L))
+
 if __name__ == '__main__':
     A = sys.argv[1:]; look = '看' in A; A = [x for x in A if x != '看'] or sorted(json.load(open(D + '提示词.json'))); rows = []
     for n in A:
@@ -71,7 +82,7 @@ if __name__ == '__main__':
         rows.append((n, *ship(n, not look)))
     if rows and not look:
         p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); m = re.search(r"FX4 = new Set\(('([^']*)'\.split\(' '\)|\[\])\)", t); have = set((m[2] or '').split()) | {r[0] for r in rows}
-        open(p, 'w').write(t[:m.start()] + f"FX4 = new Set('{' '.join(sorted(have))}'.split(' '))" + t[m.end():]); print('登记', len(have), '样')
+        open(p, 'w').write(t[:m.start()] + f"FX4 = new Set('{' '.join(sorted(have))}'.split(' '))" + t[m.end():]); print('登记', len(have), '样'); core()
     if rows and look:
         S = 190; im = Image.new('RGB', (S * 5 + 4 * 60, S * len(rows)), (120, 165, 82)); y = 0
         for n, old, res in rows:
