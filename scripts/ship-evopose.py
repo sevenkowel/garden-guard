@@ -123,6 +123,14 @@ def strip(n, cols, rows, w, h, out, foot=0.9, q=84, names=None):
     s.save(f'{OUT}/{out}.webp', quality=q, method=6); b = Image.new('RGB', s.size, (206, 202, 184)); b.paste(s, (0, 0), s); b.thumbnail((2200, 600)); b.save(f'{SRC}/看/{out}.jpg'); print(out, s.size, os.path.getsize(f'{OUT}/{out}.webp') // 1024, 'KB')
 
 KING = [('K1', ['w0', 'w1', 'w2', 'w3', 'w4', 'w5']), ('K2', ['bolt0', 'bolt1', 'bolt2', 'call', 'hurt', 'dizzy']), ('K3', ['i0', 'i1', 't1', 't2', 't3', 'die'])]
+def mob(sheet_, cols, rows, who, h=150):
+    """小怪：一张大图里一只或两只，各切成一排。大小按正面那格定（走路伸长、倒下摊平的不算），脚踩同一条线"""
+    cs, warn = cells(load(sheet_), cols, rows); print(sheet_, warn)
+    for k, st, N in who:
+        L = cs[st:st + N]; W0 = 6 if N > 8 else 4; tall = float(np.median([c[4] - c[2] for c in L[:W0 + 2]])); z = h * 0.8 / max(tall, max(c[4] - c[2] for c in L) * 0.9); z *= FIX.get('mob', {}).get(k, 1); w = round(max(c[3] - c[1] for c in L) * z * 1.06) + 8; s = Image.new('RGBA', (w * N, h))
+        for i, (b, x0, y0, x1, y1, fy) in enumerate(L):
+            im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * z), round((y1 - y0) * z)), Image.LANCZOS).convert('RGBA'); cx, *_ = core(b); X = round(i * w + w / 2 - (cx - x0) * z); X = max(i * w + 1, min((i + 1) * w - im.width - 1, X)); s.paste(im, (X, max(0, round(h * 0.9 - (fy - y0) * z))), im)
+        s.save(f'{OUT}/m_{k}.webp', quality=84, method=6); v = Image.new('RGB', s.size, (206, 202, 184)); v.paste(s, (0, 0), s); v.save(f'{SRC}/看/m_{k}.jpg'); print(k, s.size, os.path.getsize(f'{OUT}/m_{k}.webp') // 1024, 'KB')
 DASH = ('ice', 'mech', 'shark', 'horse', 'wolf', 'angler')  # 会冲的大王：第三张的第 2 格画的是冲，不是站着
 ELITE = ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'bolt0', 'bolt2', 't1', 't2', 'hurt', 'dizzy']
 def king(ht=300, key='king', elite=False):
@@ -210,8 +218,10 @@ if __name__ == '__main__':
             if look: continue
             s, pos = pack(items, 2048); s.save(f'{OUT}/ps_king.webp', quality=72, method=6, alpha_quality=80); tab['king'] = {'H': ht, 'f': {k: [*pos[k], items[k][0].width, items[k][0].height, round(items[k][1], 1), round(items[k][2], 1)] for k in items}}; print('king', s.size, os.path.getsize(f'{OUT}/ps_king.webp') // 1024, 'KB')
             if os.path.exists(f'{SRC}/out/K3.png'): c = cells(load('K3'), 3, 2)[0][0]; still(*c[:5], 'st_king')
-        elif n.startswith('mob:'):  # mob:cone 小怪一张九格
-            k = n[4:]; cs = cells(load(f'm_{k}'), 3, 3)[0]; tall = max(c[4] - c[2] for c in cs); w = round(max(c[3] - c[1] for c in cs) * 150 * 0.8 / tall * 1.08) + 6; strip(f'm_{k}', 3, 3, w, 150, f'm_{k}')
+        elif n.startswith('mob:'):  # mob:cone 小怪一张十格
+            k = n[4:]; mob(f'm_{k}', 5, 2, [(k, 0, 10)])
+        elif n.startswith('two:'):  # two:potato_pumpkin 两只一张，每只八格
+            p, q = n[4:].split('_'); mob(f'q_{p}_{q}', 4, 4, [(p, 0, 8), (q, 8, 8)])
         elif n[:4] == 'big:' or n[:6] == 'elite:':  # big:cellar 大王三张；elite:dash 强力怪一张
             el = n[0] == 'e'; k = n.split(':')[1]; items, ht = king(210 if el else 300, k, el); sheet(f'大_{k}', items, ht)
             if look: continue

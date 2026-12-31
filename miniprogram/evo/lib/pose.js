@@ -70,8 +70,9 @@ export function makePose() {
   return { step, go, draw, get act() { return act?.k; }, get face() { return ft; }, get turning() { return th !== to; }, get frame() { return last; } };
 }
 // ---------- 怪和大王：一样的办法，姿势少一点。g 是一只怪自己的小本子（挂在怪身上，只有画面用）----------
-// 小怪一排 9 格：0～5 走，6 头先转过来，7 正面，8 挨打（都朝左画）。返回 [第几格, 翻不翻]
-export const foeFrame = (m, dt, seed = 0) => { const z = m.vz || (m.vz = { f: m.f, t: 9 }); if (m.f !== z.f) { z.f = m.f; z.t = z.t < 0.16 ? 0.16 - z.t : 0; } z.t += dt; const right = m.f > 0; if (z.t < 0.075) return [6, !right]; if (z.t < 0.16) return [7, right]; if (m.hit > 0.03) return [8, right]; const n = floor(m.wob * 1.3 + seed) % 6; return [n < 0 ? n + 6 : n, right]; };
+// 小怪一排几格：走 6（或 4）格、头先转过来、正面、挨打，10 格和 8 格的最后还有一张倒下（都朝左画）。返回 [第几格, 翻不翻]
+export const foeWalk = (cells) => (cells > 8 ? 6 : 4); export const foeDown = (cells) => (cells === 9 ? -1 : cells - 1);
+export const foeFrame = (m, dt, seed = 0, cells = 9) => { const N = foeWalk(cells); const z = m.vz || (m.vz = { f: m.f, t: 9 }); if (m.f !== z.f) { z.f = m.f; z.t = z.t < 0.16 ? 0.16 - z.t : 0; } z.t += dt; const right = m.f > 0; if (z.t < 0.075) return [N, !right]; if (z.t < 0.16) return [N + 1, right]; if (m.hit > 0.03) return [N + 2, right]; const n = floor(m.wob * 1.3 * (N / 6) + seed) % N; return [n < 0 ? n + N : n, right]; };
 // 大王和强力怪：走路按走过的路换格；出招 = 蹲下攒劲 → 举到最高 → 打出去（打出去那张正好对上规则里伤人的那一刻）；转身的姿势都是真画的。
 // 强力怪没有 bolt1、t3、站着那几张，就用前一张顶
 const STRIKE = { bolt: [0.42, 0.84, 1.25], ring: [0.4, 0.88, 1.25], goo: [0.45, 0.94, 1.3], pull: [0.35, 0.72, 1.15], split: [0.18, 0.28, 0.6] }; const CALL = { call: 0.95, pack: 0.9, dark: 0.9, coil: 2.2 };
