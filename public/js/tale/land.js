@@ -32,6 +32,8 @@ export function makeLand({ img, ok }) {
       if (s && w) { c.moveTo(l, u); c.lineTo(l, u - R); c.quadraticCurveTo(l, u, l + R, u); c.closePath(); }
     }
   };
+  // 只要外面那一圈边，不要格子和格子中间的线（形状是一格一格拼的，直接描会描出一张网）
+  const rim = (is, b, e) => { c.beginPath(); for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) { if (!is(x, y)) continue; const l = x * TS - e; const t = y * TS - e; const q = l + TS + e * 2; const u = t + TS + e * 2; if (!is(x, y - 1)) { c.moveTo(l, t); c.lineTo(q, t); } if (!is(x, y + 1)) { c.moveTo(l, u); c.lineTo(q, u); } if (!is(x - 1, y)) { c.moveTo(l, t); c.lineTo(l, u); } if (!is(x + 1, y)) { c.moveTo(q, t); c.lineTo(q, u); } } };
   const soft = (col, l) => { c.strokeStyle = col; c.lineJoin = 'round'; for (const w of l) { c.lineWidth = w; c.stroke(); } };
   const put = (i, [a, b, w, h], x, y, z, flip) => { c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.drawImage(i, a, b, w, h, (-w * z) / 2, (-h * z) / 2, w * z, h * z); c.restore(); };
   // 沿着「里面 / 外面」的分界零零散散放：横的放长边，竖的放小撮，拐角放弯；much 放多密
@@ -54,8 +56,9 @@ export function makeLand({ img, ok }) {
     lay(th.b, th.c[2], X, Y, w, h);
     c.save(); shape(go, b, 7, 17); soft('rgba(20,16,40,.13)', [30, 21, 13, 6]); c.clip(); lay(th.g, th.c[0], X, Y, w, h); c.restore();
     c.save(); shape(way, b, 3, 15); soft(th.c[3] || 'rgba(120,70,20,.2)', [9, 4]); c.clip(); lay(th.p, th.c[1], X, Y, w, h); c.restore();
-    c.save(); shape(wet, b, 4, 15); c.lineWidth = 7; c.strokeStyle = 'rgba(255,250,225,.75)'; c.stroke(); c.clip(); lay('play/water', M.d.th === 'ghost' || M.d.th === 'tomb' ? 'rgba(20,40,90,.4)' : '', X, Y, w, h); c.restore();
-    fringe(eg, (x, y) => way(x, y) || wet(x, y), b, 0.42, 5); fringe(eb, go, b, 0.8, 31, 0.32);
+    // 水：岸边先垫一圈深的土坎，再一圈浅水，水里靠岸的地方暗一点，看得出是凹下去的；雪地里的水冷一些，不是热带的颜色
+    const cold = th.g.includes('snow'); c.save(); shape(wet, b, 4, 15); soft('rgba(40,50,80,.16)', [22, 15]); soft(cold ? 'rgba(214,232,250,1)' : 'rgba(255,246,214,.9)', [8]); c.clip(); lay('play/water', M.d.th === 'ghost' || M.d.th === 'tomb' ? 'rgba(20,40,90,.4)' : cold ? 'rgba(92,140,196,.5)' : '', X, Y, w, h); rim(wet, b, 4); soft('rgba(16,58,104,.16)', [26, 17, 9]); soft('rgba(255,255,255,.55)', [3]); c.restore();
+    fringe(eg, way, b, 0.42, 5); fringe(eg, wet, b, 0.85, 17, 0.3); fringe(eb, go, b, 0.8, 31, 0.32);
     // 挡着的地方里面也零零散散长几丛，不是空空一片
     const t = get(eb); if (t && th.b !== 'play/water') for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) if (!go(x, y) && !go(x, y - 1) && !go(x, y + 1) && !go(x - 1, y) && !go(x + 1, y) && hash(x + 3, y + 5) < 0.4) { c.globalAlpha = th.a || 0.5; put(t, BUSH, x * TS + hash(y, x) * TS, y * TS + hash(x, y + 9) * TS, 0.34, hash(x, y) > 0.5); c.globalAlpha = 1; }
     if (t) for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) if (M.at(x, y) === '#' && go(x, y)) put(t, BUSH, x * TS + TS / 2, y * TS + TS * 0.7, 0.3, hash(x, y) > 0.5);

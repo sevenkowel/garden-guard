@@ -40,7 +40,7 @@ export function makeRoad(K, o) {
       const { ctx } = K; const W = K.W; const H = K.H; const v = (T.v = T.view()); const cz = pos - v.pz; const base = floor(cz / SEG); const cy = T.yAt(pos) + v.camH; const camX = px * HALF * 0.86; const cx = W / 2; const part = ((cz % SEG) + SEG) % SEG;
       bgx += T.at(pos).c * spd * (min(40, dt) / 16) * 0.011; const tilt = max(-14, min(14, (T.yAt(pos + 3000) - T.yAt(pos)) * 0.02)); const bh = v.hz * (K.land ? 1.35 : 1.12) * 1.08; const i = K.img(`/sprites/play/${o.far}.webp`); const q = bh / 500; const bw = 1500 * q; const by = v.hz - o.hor * q + tilt;
       ctx.fillStyle = o.sky; ctx.fillRect(-20, -20, W + 40, v.hz + 60); if (K.st.ok(i)) { let x = -(((bgx % (bw * 2)) + bw * 2) % (bw * 2)); for (let k = 0; x < W + 20; k++, x += bw) if (x + bw > -20) { if (k % 2) { ctx.save(); ctx.translate(x + bw, by); ctx.scale(-1, 1); ctx.drawImage(i, 0, 0, bw + 1, bh); ctx.restore(); } else ctx.drawImage(i, x, by, bw + 1, bh); } }
-      const gy = min(v.hz + 16, by + bh - 1); /* 从远景的底边接着铺，下坡时中间不露一条天 */ ctx.fillStyle = o.g[0]; ctx.fillRect(-20, gy, W + 40, H - gy + 36);
+      ctx.fillStyle = o.g[0]; ctx.fillRect(-20, v.hz + 16, W + 40, H - v.hz + 20);
       const Q = []; let x = 0; let dx = -T.at(cz).c * (part / SEG); let top = H + 30;
       for (let n = 0; n <= FAR; n++) { const z = (base + n) * SEG - cz; const sc = v.f / max(60, z); const g = T.at((base + n) * SEG + 1); Q.push({ s: sc, z, x: cx + (x - camX) * sc, y: v.hz + (cy - T.at((base + n - 1) * SEG + 1).y) * sc, g, k: base + n }); x += dx; dx += g.c; }
       const N = s.length;
