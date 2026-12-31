@@ -44,6 +44,8 @@ def grid(a, n):
     return [a[h * r // 2:h * (r + 1) // 2, w * c // 2:w * (c + 1) // 2] for r in (0, 1) for c in (0, 1)]
 def fade(c, k=14):  # 四条边 14 像素里慢慢淡掉
     c = c.copy(); h, w = c.shape[:2]; r = lambda L: np.clip(np.minimum(np.arange(L) + 0.5, L - np.arange(L) - 0.5) / k, 0, 1); c[..., 3] *= np.minimum(r(h)[:, None], r(w)[None]); return c
+def side(c, k=10):  # 贴地的：左右和上边慢慢淡掉，底下那条地面线不动
+    c = c.astype(float); h, w = c.shape[:2]; r = lambda L: np.clip((np.minimum(np.arange(L), L - 1 - np.arange(L)) + 0.5) / k, 0, 1); t = np.clip((np.arange(h) + 0.5) / k, 0, 1); c[..., 3] *= np.minimum(r(w)[None], t[:, None]); return c.astype(np.uint8)
 BOLD = {'spin': (2.1, 5, 0.9), 'thrust': (1.3, 5, 0.8), 'bolt': (1.7, 6, 0.9)}  # 太细的：加粗几像素、外面一圈光多宽、多浓
 def over(a, b):  # b 盖在 a 上面（预乘）
     p, q = a / 255, b / 255; al = q[..., 3:] + p[..., 3:] * (1 - q[..., 3:]); rgb = q[..., :3] * q[..., 3:] + p[..., :3] * p[..., 3:] * (1 - q[..., 3:]); return (np.concatenate([rgb / np.maximum(al, 1e-4), al], -1) * 255 + 0.5).clip(0, 255).astype(np.uint8)
@@ -65,8 +67,13 @@ def fit(cs, name, n):  # 摆成和旧图一模一样的格子：一格的宽高�
     o = []; cut = 0
     for c in cs:
         w, h = round(w1 * kx * W / w1), round(c.shape[0] * ky * W / w1); p = shrink(c, h / c.shape[0]) if abs(kx - ky) < 1e-6 else np.array(Image.fromarray(c).resize((w, h), Image.LANCZOS)); h, w = p.shape[:2]; x = round((A[0] + A[1]) / 2 * W - (B[0] + B[1]) / 2 * w); y = round((A[3] * W - B[3] * w * ky / kx) if n in GROUND else ((A[2] + A[3]) / 2 * W - (B[2] + B[3]) / 2 * w * ky / kx))
-        q = np.zeros((H, W, 4), np.uint8); X0, Y0, X1, Y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h); q[Y0:Y1, X0:X1] = p[Y0 - y:Y1 - y, X0 - x:X1 - x]; cut += (p[..., 3] > 60).sum() - (q[..., 3] > 60).sum(); o.append(q if n in SOLID or n in GROUND else fade(q.astype(float), 12).astype(np.uint8))
-    o = tail(o, n) if k == 4 else o; o = [bold(c, n, i) for i, c in enumerate(o)] if n in BOLD else o
+        if k == 4 and n in GROUND and n != 'bolt':  # 贴地的后两格，烟散得比格子还宽：绕着脚下缩到放得下，不许切出直边
+            m = p[..., 3] > 110; xs = np.where(m.sum(0) > 2)[0]; ys = np.where(m.sum(1) > 2)[0]
+            if len(xs):
+                cx = (A[0] + A[1]) / 2 * W; l, r, t, b = x + xs[0], x + xs[-1] + 1, y + ys[0], y + ys[-1] + 1; cy = A[3] * W; lim = [(cx - 5) / max(cx - l, 1), (W - 5 - cx) / max(r - cx, 1), (cy - 5) / max(cy - t, 1)]; s = max(0.72, min(1, *lim))
+                if s < 0.995: p = shrink(p.astype(float), s); x, y = round(cx - (cx - x) * s), round(cy - (cy - y) * s); h, w = p.shape[:2]; print(f'  第 {len(o) + 1} 格缩到 {s:.2f}')
+        q = np.zeros((H, W, 4), np.uint8); X0, Y0, X1, Y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h); q[Y0:Y1, X0:X1] = p[Y0 - y:Y1 - y, X0 - x:X1 - x]; cut += (p[..., 3] > 60).sum() - (q[..., 3] > 60).sum(); o.append(side(q) if n in GROUND else q if n in SOLID else fade(q.astype(float), 12).astype(np.uint8))
+    o = [side(c) if n in GROUND else c for c in tail(o, n)] if k == 4 else o; o = [bold(c, n, i) for i, c in enumerate(o)] if n in BOLD else o
     print(f'  {name} 放大 {kx:.2f}×{ky:.2f}，一格 {W}×{H}' + (f'，边上裁掉 {cut / sum((c[..., 3] > 60).sum() for c in cs) / kx / ky * (w1 / W) ** 2 * 100:.1f}%' if cut > 0 else '')); return o
 def row(cs, n, name):
     m = np.max([c[..., 3] for c in cs], 0); h, w = m.shape; q = (lambda v: (np.where(v)[0].min(), np.where(v)[0].max() + 1)); T = 14 if n in SOLID else 70
