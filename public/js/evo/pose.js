@@ -5,7 +5,7 @@
 //   只画了朝右的，朝左整张翻过来；中间三张是真的转过正面、把剑从一只手换到另一只手，所以翻过去看不出来
 //   用法和 rig.js 的 makeRig 一样：step(秒, { mx, my, face, aim, size, id, near, spin })、go('shoot|hurt|dash|evolve|ult|win|round')、draw(...)
 import { PS } from './pose-art.js'; export const hasPose = (id) => !!PS[id];
-const { min, max, abs, sin, cos, hypot, PI, floor, sign, exp } = Math; const cl = (u, a = 0, b = 1) => max(a, min(b, u)); const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
+const { min, max, abs, sin, cos, hypot, PI, floor, sign } = Math; const cl = (u, a = 0, b = 1) => max(a, min(b, u)); const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
 export const TURN = 0.15; // 转一次身几秒；转身时照样能跑、能砍，不等它
 const STEP = 0.92; // 跑一整圈（两步）走多少个身高：照画里两只脚跨多开定的，踩着的脚才不滑
 const HIT = 0.075; // 砍中那一张停多久
@@ -19,7 +19,7 @@ const ACT = {
   win: { T: 1500, l: [[150, 'e0'], [480, 'e1'], [560, 'e0'], [1500, 'v0']], y: (t) => (t > 150 && t < 480 ? sin(((t - 150) / 330) * PI) * 0.26 : 0) },
 };
 export function makePose() {
-  let T = 0; let ft = 1; let th = 0; /* 转到哪了：0 朝右、1 朝左 */ let to = 0; let ph = 0; let v = 0; let run = 0; let act = null; let fire = 9; let gap = 0.4; let side = 1; let wait = 0; let ready = 0; let lean = 0; let lv = 0; let sq = 0; let sv = 0; let px = 0; let pv = 0; let spinT = -1; let spinA = 0; let still = 0; let vx0 = 0; let gone = 0; let rear = 0; let last = 'i0';
+  let T = 0; let ft = 1; let th = 0; /* 转到哪了：0 朝右、1 朝左 */ let to = 0; let ph = 0; let v = 0; let run = 0; let act = null; let close = false; /* 快砍到谁了 */ let fire = 9; let gap = 0.4; let side = 1; let ready = 0; let lean = 0; let lv = 0; let sq = 0; let sv = 0; let px = 0; let pv = 0; let spinT = -1; let spinA = 0; let still = 0; let vx0 = 0; let rear = 0; let last = 'i0';
   const kick = (a) => { sv += a; };
   const go = (k) => {
     if (k === 'shoot') { if (fire > 0.06) { gap = fire > 0.8 ? 0.4 : cl(fire, 0.12, 0.5); fire = 0; side ^= 1; pv += 2.2; kick(1.5); } return; }
@@ -32,8 +32,8 @@ export function makePose() {
     if (aim != null) { if (abs(cos(aim)) > 0.16) ft = cos(aim) > 0 ? 1 : -1; } else ft = face > 0 ? 1 : -1; to = ft > 0 ? 0 : 1; const fast = fire < 0.1 || act ? 2.1 : 1; th += cl(to - th, (-dt / TURN) * fast, (dt / TURN) * fast); if (abs(to - th) < 0.001) th = to;
     v += (sp - v) * min(1, dt * 16); run += ((v > 0.14 ? 1 : 0) - run) * min(1, dt * 14); rear = abs(mx) > abs(my) * 0.35 && sign(mx) !== ft ? 1 : 0; ph += ((rear ? -1 : 1) * d) / STEP; still = v > 0.14 ? 0 : still + dt;
     // 砍：身子还没转到正面以前先等一下（最多 0.05 秒），转过来那一下正好劈出去
-    const turning = abs(to - th) > 0.35; if (!(turning && fire < 0.01)) fire += dt; ready += ((near && fire > gap * 0.5 ? 1 : 0) - ready) * min(1, dt * 20); wait = near ? 0 : wait + dt;
-    if (act) { act.t += dt * 1000; if (act.t >= ACT[act.k].T) act = null; } gone = max(0, gone - dt);
+    const turning = abs(to - th) > 0.35; if (!(turning && fire < 0.01)) fire += dt; close = near; ready += ((near && fire > gap * 0.5 ? 1 : 0) - ready) * min(1, dt * 20);
+    if (act) { act.t += dt * 1000; if (act.t >= ACT[act.k].T) act = null; }
     // 大招：攒一下 → 一直转 → 收
     if (spin && spinT < 0) { spinT = 0; act = null; spinA = ft > 0 ? 0 : 2; } if (spinT >= 0) { spinT += dt; const w = 3 + 15 * io((spinT - 0.1) / 0.25); if (spinT > 0.14) spinA += w * dt; if (!spin) { spinT = -1; act = { k: 'ult', t: 690 }; kick(-3); } } else if (act?.k === 'ult' && act.t > 170 && act.t < 690) spinA += 17 * dt; else if (act?.k === 'round') spinA += 19 * dt; else spinA = ft > 0 ? 0 : 2;
     // 起步往前倾、刹住往后仰；砍下去整个人往前送一下再弹回来
@@ -47,7 +47,7 @@ export function makePose() {
     // 转身：头先转过去（t1）→ 正面、两只手一起握着剑（t2）→ 身子到位、剑到了另一边（t3）
     if (th !== to) { const u = to ? th : 1 - th; return [u < 0.3 ? 't1' : u < 0.68 ? 't2' : 't3', !to, 0]; }
     const l = side ? ['b0', 'b1', 'b2', 'a0'] : ['a0', 'a1', 'a2', 'b0']; const hop = rear && run > 0.5 ? sin(cl(fire / max(0.2, gap)) * PI) * 0.07 : 0; const h1 = min(HIT, gap * 0.3); const h2 = min(0.2, gap * 0.62);
-    if (fire < h1) return [l[1], f, hop]; if (fire < h2) return [l[2], f, hop]; if (near && (fire < gap * 1.6 || ready > 0.5)) return [l[3], f, hop]; if (fire < 0.27) return [l[2], f, hop];
+    if (fire < h1) return [l[1], f, hop]; if (fire < h2) return [l[2], f, hop]; const mv = run > 0.5; /* 边跑边打：平时腿照样跑，快出刀的那一下才举剑，不然像站在冰上滑 */ if (close && (mv ? fire > gap - 0.16 && fire < gap + 0.12 : fire < gap * 1.6 || ready > 0.5)) return [l[3], f, hop]; if (!mv && fire < 0.27) return [l[2], f, hop];
     return run > 0.4 ? [R, f, 0] : [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0];
   };
   const draw = (c, im, id, x, y, h) => {
@@ -56,8 +56,18 @@ export function makePose() {
     const sy = 1 + cl(sq * 0.55, -0.09, 0.09) + (calm ? bre * 0.014 : 0); const sx = 2 - sy; const sk = lean * -1 + (calm ? sin(T * 1.3) * 0.012 : 0) - px * 0.25 * ft; const s = flip ? -1 : 1;
     c.save(); c.translate(x + px * h * 0.55 * ft, y - up * h); c.transform(1, 0, sk, 1, 0, 0); c.scale(s * k * sx, k * sy); c.drawImage(im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); c.restore(); return { x: x + ft * h * 0.4, y: y - h * 0.45, a: 0 };
   };
-  return { step, go, draw, get act() { return act?.k; }, get face() { return ft; }, get turning() { return th !== to; }, get frame() { return last; }, hurtFace: (t) => { gone = t; } };
+  return { step, go, draw, get act() { return act?.k; }, get face() { return ft; }, get turning() { return th !== to; }, get frame() { return last; } };
 }
 // ---------- 怪和大王：一样的办法，姿势少一点。g 是一只怪自己的小本子（挂在怪身上，只有画面用）----------
 // 小怪一排 9 格：0～5 走，6 头先转过来，7 正面，8 挨打（都朝左画）。返回 [第几格, 翻不翻]
 export const foeFrame = (m, dt, seed = 0) => { const z = m.vz || (m.vz = { f: m.f, t: 9 }); if (m.f !== z.f) { z.f = m.f; z.t = z.t < 0.16 ? 0.16 - z.t : 0; } z.t += dt; const right = m.f > 0; if (z.t < 0.075) return [6, !right]; if (z.t < 0.16) return [7, right]; if (m.hit > 0.03) return [8, right]; const n = floor(m.wob * 1.3 + seed) % 6; return [n < 0 ? n + 6 : n, right]; };
+// 大王：走路按走过的路换格；劈雷 = 蹲下攒劲 → 举起来 → 往下一劈（正好第一道雷落下来）；转身三张都是真画的（头先、正面两手握叉、叉到了另一只手）
+export function makeBoss(id) {
+  const P = PS[id]; let T = 0; let f = 0; let tt = 9; let st = 'walk'; let at = 9; let kind = ''; let ph = 0; let hurt = 9; let hp = 1e9; let lx = 0; let ly = 0;
+  const step = (dt, m) => { T += dt; if (!f) { f = m.f; lx = m.x; ly = m.y; hp = m.hp; } if (m.f !== f && tt > 0.3) { f = m.f; tt = 0; } tt += dt; at += dt; hurt += dt;
+    if (m.st !== st) { if (m.st === 'cast') { kind = m.st2 > 0.72 ? 'call' : 'bolt'; at = 0; } st = m.st; } if (hp - m.hp > m.m * 0.035) { hurt = 0; hp = m.hp; } else if (m.hp > hp) hp = m.hp; const d = hypot(m.x - lx, m.y - ly); lx = m.x; ly = m.y; if (d < 40) ph += d; z.m = m; };
+  const z = { step, m: null, draw(c, im, x, y, h, hot = 1) {
+    const m = z.m; let n; let flip = f > 0; let sy = 1; let sk = 0; const w = floor(ph / (h * 0.13)) % 6; if (m?.diz > 0) { n = 'dizzy'; sy = 1 + sin(T * 5) * 0.015; } else if (kind === 'bolt' && at < 1.25) { n = at < 0.42 ? 'bolt0' : at < 0.84 ? 'bolt1' : 'bolt2'; sy = n === 'bolt0' ? 1 - 0.05 * io(at / 0.42) : n === 'bolt1' ? 1 + 0.05 * io((at - 0.42) / 0.14) : 1 - 0.07 * (1 - io((at - 0.84) / 0.2)); if (n === 'bolt1') sk = sin(T * 60) * 0.012; } else if (kind === 'call' && at < 0.95) { n = 'call'; sy = 1 + 0.05 * sin(cl(at / 0.95) * PI); }
+    else if (tt < 0.3) { n = tt < 0.1 ? 't1' : tt < 0.2 ? 't2' : 't3'; flip = f < 0; } else if (hurt < 0.16) n = 'hurt'; else { n = `w${w}`; }
+    const q = P.f[n] || P.f.w0; const k = h / P.H; c.save(); c.translate(x, y); c.transform(1, 0, sk, 1, 0, 0); c.scale(flip ? -k : k, k * sy * hot); c.drawImage(im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); c.restore(); } }; return z;
+}

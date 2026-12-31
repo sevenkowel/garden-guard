@@ -12,12 +12,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = f'{ROO
 SHEET = {
   'R': (4, 2, [f'r{i}' for i in range(8)]), 'A': (3, 2, ['a0', 'a1', 'a2', 'b0', 'b1', 'b2']), 'T': (3, 2, ['t1', 't2', 't3', 'i0', 'i1', 'h0']),
   'U': (3, 2, ['u0', 's0', 's1', 's2', 's3', 'u1']), 'D': (3, 2, ['d0', 'd1', 'e0', 'e1', 'v0', 'h1']),
+  'H': (1, 1, ['h1']),  # 12-31 补画：D 那张里挨打时剑脱手了，用这张代替
 }
 HT = {1: 210, 2: 220, 3: 240, 4: 250, 5: 260, 6: 300, 7: 260, 8: 310}  # 站直多少像素：越大的样子在游戏里画得越大
+BIG = 400; BOOK = ['t1', 't2', 't3', 'i0', 'i1', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2', 'e0', 'e1', 'v0']  # 图鉴、装备页里主角画得大，另切一份大的，只有这几个姿势
 FIX = json.load(open(f'{SRC}/fix.json')) if os.path.exists(f'{SRC}/fix.json') else {}
 
 def load(n):
-    a = np.array(Image.open(f'{SRC}/out/{n}.png').convert('RGBA')); a[a[..., 3] < 10] = 0; return a
+    im = Image.open(f'{SRC}/out/{n}.png').convert('RGBA'); im = im.convert('RGBa').resize((410, 410), Image.LANCZOS).convert('RGBA') if n[0] == 'H' else im; a = np.array(im); a[a[..., 3] < 10] = 0; return a
 
 def cells(a, cols, rows):
     """按连着的一块一块归格：大块看中心在哪一格，碎的跟着最近的大块走。返回每格的整张图（别的格擦掉）和范围"""
@@ -33,8 +35,12 @@ def cells(a, cols, rows):
     soft = own[lab]; near = own[lab[iy, ix]]; soft = np.where(lab > 0, soft, near); out = []
     for k in range(cols * rows):
         b = a.copy(); b[soft != k] = 0; ys, xs = np.where(b[..., 3] > 40)
-        if not len(ys): out.append(None); warn.append(f'第{k + 1}格是空的'); continue
+        if not len(ys): out.append((b, 0, 0, 1, 1)); warn.append(f'第{k + 1}格是空的'); continue
         out.append((b, xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+        if k % cols == cols - 1: # 一排里脚踩的线：取这一排最低点的中间那个；剑垂得比脚低的、跳起来的，都照这条线
+            row = [q for q in out[-cols:] if q]; line = float(np.median([q[4] for q in row]))
+            for j in range(len(out) - cols, len(out)):
+                if out[j]: q = out[j]; out[j] = (*q[:5], q[4] if abs(q[4] - line) < H * 0.008 else line)
         if xs.min() < 3 or ys.min() < 3 or xs.max() > W - 4 or ys.max() > H - 4: warn.append(f'第{k + 1}格碰到图边')
     return out, warn
 
@@ -42,31 +48,48 @@ def core(b):
     """身子中心：把细的（剑、围巾、手脚）磨掉，剩下厚的那块的中心"""
     m = b[..., 3] > 40; d = nd.distance_transform_edt(m); t = d.max(); k = d > t * 0.55; ys, xs = np.where(k); return xs.mean(), ys.mean(), t
 
-def face(b):
-    """脸有多大：肉色那一块，用来对大小"""
-    r, g, bl, al = [b[..., i].astype(int) for i in range(4)]; m = (al > 200) & (r > 205) & (g > 130) & (g < 205) & (bl > 80) & (bl < 160) & (r - bl > 60); m = nd.binary_opening(m, iterations=2); lab, n = nd.label(m)
-    if not n: return 0
-    s = nd.sum(m, lab, range(1, n + 1)); return float(np.sqrt(s.max()))
+def headbox(b, x0, y0, x1, y1):
+    """头在哪：从跑步那一格的最上面往下量三成半，左边的剑不要"""
+    h = y1 - y0; m = b[..., 3] > 40; cx, *_ = core(b); return b[y0:y0 + int(h * 0.36), int(cx - h * 0.1):int(min(x1, cx + h * 0.24))]
+
+def rate(ref, b, x0, y0, x1, y1, z=0.25):
+    """这一格的头是标准头的几倍：拿标准头缩放着去找，看哪个倍数最像（算相关度，1 是一模一样，不会偏爱小的）。返回 (倍数, 多像)"""
+    from scipy.signal import fftconvolve
+    I = np.array(Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((int((x1 - x0) * z), int((y1 - y0) * z)), Image.LANCZOS)).astype(float); I = np.pad(I, ((8, 8), (8, 8), (0, 0))); I[..., :3] += (255 - I[..., 3:]) * 0.78; I = I[..., :3]
+    R = Image.fromarray(ref).convert('RGBa'); best = (1, -1); f = lambda A, K: fftconvolve(A, K[::-1, ::-1], 'valid')
+    for q in np.arange(0.76, 1.5, 0.02):
+        t = np.array(R.resize((max(4, round(R.width * z * q)), max(4, round(R.height * z * q))), Image.LANCZOS)).astype(float); M = (t[..., 3] > 200).astype(float); n = M.sum()
+        if t.shape[0] >= I.shape[0] or t.shape[1] >= I.shape[1]: continue
+        top = bt = bi = 0
+        for c in range(3): T = (t[..., c] - (t[..., c] * M).sum() / n) * M; top = top + f(I[..., c], T); bt += (T ** 2).sum(); bi = bi + np.maximum(f(I[..., c] ** 2, M) - f(I[..., c], M) ** 2 / n, 0)
+        e = top / np.sqrt(bt * np.maximum(bi, n * 40))
+        if e.max() > best[1]: best = (float(q), float(e.max()))
+    return best
 
 def hero(i, look):
     name = f'blade{i}'; fx = FIX.get(name, {}); P = []; log = []
     for s, (c, r, names) in SHEET.items():
-        if not os.path.exists(f'{SRC}/out/{s}{i}.png'): log.append(f'缺 {s}{i}'); continue
+        if not os.path.exists(f'{SRC}/out/{s}{i}.png'): (s == 'H') or log.append(f'缺 {s}{i}'); continue
         a = load(f'{s}{i}'); cs, warn = cells(a, c, r); log += [f'{s}{i} {w}' for w in warn]
         for k, cc in enumerate(cs):
-            if cc: P.append([names[k], s, *cc])
+            if cc: P = [p for p in P if p[0] != names[k]]; P.append([names[k], s, *cc])
     if not P: return log, None
     # 每张大图一个大小：站着的身高统一成 HT。R 看跑步那几格最高的（弯着腿，站直大约是它的 1.06 倍），别的按 fix.json 的 "R" "A"… 调
-    stand = {}
-    for n, s, b, x0, y0, x1, y1 in P: stand.setdefault(s, []).append(face(b))
-    med = {s: float(np.median([v for v in l if v] or [1])) for s, l in stand.items()}; base = next((p for p in P if p[0] == 'i0'), P[0]); bh = base[6] - base[4]; ref = med[base[1]]
-    items = {}
-    for n, s, b, x0, y0, x1, y1 in P:
-        k = HT[i] / bh * (ref / med[s] if med[s] else 1) * fx.get(s, 1); dx, dy, q = (fx.get(n, []) + [0, 0, 1])[:3] if n in fx else (0, 0, 1); k *= q
-        im = Image.fromarray(b[y0:y1, x0:x1]); w, h = max(1, round((x1 - x0) * k)), max(1, round((y1 - y0) * k)); im = im.convert('RGBa').resize((w, h), Image.LANCZOS).convert('RGBA'); cx, cy, _ = core(b)
-        items[n] = (im, (cx - x0) * k - dx * HT[i] / 100, h - dy * HT[i] / 100)
+    base = next(p for p in P if p[0] == 'r1'); bh = (base[7] - base[4]) * 1.0; hd = headbox(*base[2:7]); med = {'R': 1}; how = {}
+    for s in 'ATUDH':
+        l = sorted([rate(hd, *p[2:7])[::-1] + (p[0],) for p in P if p[1] == s and p[0] in ('a0', 'b0', 'a2', 'i0', 'i1', 'u0', 'u1', 'd1') or (p[1] == 'H' and s == 'H')], reverse=True)
+        if l: med[s] = l[0][1]; how[s] = [(n, round(q, 2), round(v, 2)) for v, q, n in l]
+    ref = 1; print(how)
+    def cut(ht, only=None):
+        items = {}
+        for n, s, b, x0, y0, x1, y1, fy in P:
+            if only and n not in only: continue
+            k = ht / bh * (ref / med[s] if med[s] else 1) * fx.get(s, 1); dx, dy, q = (fx.get(n, []) + [0, 0, 1])[:3] if n in fx else (0, 0, 1); k *= q
+            im = Image.fromarray(b[y0:y1, x0:x1]); w, h = max(1, round((x1 - x0) * k)), max(1, round((y1 - y0) * k)); im = im.convert('RGBa').resize((w, h), Image.LANCZOS).convert('RGBA'); cx, cy, _ = core(b)
+            items[n] = (im, (cx - x0) * k - dx * ht / 100, (fy - y0) * k - dy * ht / 100)
+        return items
     json.dump({s: round(ref / v, 3) for s, v in med.items()}, sys.stdout); print('', name, log)
-    return log, (name, items, HT[i])
+    return log, (name, cut(HT[i]), HT[i], cut(BIG, BOOK))
 
 def pack(items, W=1536):
     """一排一排摆"""
@@ -85,9 +108,59 @@ def sheet(name, items, ht):
         im, ax, ay = items[n]; X = i % c * g + g // 2; Y = i // c * g + int(g * 0.86); d.line((X - g // 2, Y, X + g // 2, Y), fill=(170, 120, 100)); d.line((X, Y - g, X, Y), fill=(180, 180, 160)); d.line((X - g // 2, Y - ht, X + g // 2, Y - ht), fill=(150, 170, 150)); s.paste(im, (int(X - ax), int(Y - ay)), im); d.text((X - g // 2 + 6, Y + 8), n, fill=(60, 30, 20))
     s.thumbnail((2200, 2200)); s.save(f'{SRC}/看/{name}.jpg', quality=84)
 
+def strip(n, cols, rows, w, h, out, foot=0.9, q=84, names=None):
+    """小怪：一排摆开，每格一样大，脚踩在同一条线上（格子高的 foot 处）"""
+    a = load(n); cs, warn = cells(a, cols, rows); print(n, warn); N = cols * rows; tall = max(c[4] - c[2] for c in cs); k = h * 0.8 / tall; s = Image.new('RGBA', (w * N, h))
+    for i, (b, x0, y0, x1, y1, fy) in enumerate(cs):
+        im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa'); im = im.resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); cx, *_ = core(b); X = round(i * w + w / 2 - (cx - x0) * k); X = max(i * w + 1, min((i + 1) * w - im.width - 1, X)); s.paste(im, (X, round(h * foot - (fy - y0) * k)), im)
+    s.save(f'{OUT}/{out}.webp', quality=q, method=6); b = Image.new('RGB', s.size, (206, 202, 184)); b.paste(s, (0, 0), s); b.thumbnail((2200, 600)); b.save(f'{SRC}/看/{out}.jpg'); print(out, s.size, os.path.getsize(f'{OUT}/{out}.webp') // 1024, 'KB')
+
+KING = [('K1', ['w0', 'w1', 'w2', 'w3', 'w4', 'w5']), ('K2', ['bolt0', 'bolt1', 'bolt2', 'call', 'hurt', 'dizzy']), ('K3', ['i0', 'i1', 't1', 't2', 't3', 'die'])]
+def king(ht=300):
+    P = []; fx = FIX.get('king', {})
+    for s, names in KING:
+        if not os.path.exists(f'{SRC}/out/{s}.png'): print('缺', s); continue
+        cs, warn = cells(load(s), 3, 2); print(s, warn); bh = float(np.median([c[5] - c[2] for c in cs[:3]])); P += [(n, s, bh, *c) for n, c in zip(names, cs)]
+    items = {}
+    for n, s, bh, b, x0, y0, x1, y1, fy in P:
+        k = ht / bh * fx.get(s, 1); dx, dy, q = fx.get(n, [0, 0, 1]); k *= q; im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); cx, *_ = core(b); items[n] = (im, (cx - x0) * k - dx * ht / 100, (fy - y0) * k - dy * ht / 100)
+    return items, ht
+
+def grid(a, cols, rows):
+    """特效：碎片离得远，直接按格子切"""
+    H, W = a.shape[:2]; out = []
+    for i in range(cols * rows): b = np.zeros_like(a); y, x = i // cols * H // rows, i % cols * W // cols; b[y:y + H // rows, x:x + W // cols] = a[y:y + H // rows, x:x + W // cols]; ys, xs = np.where(b[..., 3] > 40); out.append((b, xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    return out
+
+def cut3(n, k):
+    """刀光三格（圆心对到格子正中）、打中三格"""
+    a = load(n); H, W = a.shape[:2]; cw = W // 3; ch = H // 2; z = 300; g = [[a[r * ch:(r + 1) * ch, c * cw:(c + 1) * cw] for c in range(3)] for r in range(2)]
+    m = g[0][1][..., 3] > 60; lab, q = nd.label(m); m = lab == 1 + int(np.argmax(nd.sum(m, lab, range(1, q + 1)))); ys, xs = np.where(m); pts = [(xs[ys == y].max(), y) for y in range(ys.min() + 6, ys.max() - 6)]; X = np.array(pts, float) # 外沿：每一行最右边那点，拟合一个圆
+    A = np.c_[2 * X, np.ones(len(X))]; cx, cy, c0 = np.linalg.lstsq(A, (X ** 2).sum(1), rcond=None)[0]; r = float(np.sqrt(c0 + cx ** 2 + cy ** 2)); print(n, '圆心', round(cx), round(cy), '半径', round(r), '格', cw, ch)
+    big = np.zeros((H + 1200, W + 1200, 4), np.uint8); big[600:600 + H, 600:600 + W] = a; s = Image.new('RGBA', (z * 3, z)); R = r * 1.45
+    for i in range(3):
+        X0 = 600 + i * cw + cx; Y0 = 600 + cy; b = big[int(Y0 - R):int(Y0 + R), int(X0 - R):int(X0 + R)].copy(); xs0 = np.arange(b.shape[1]) + X0 - R - 600; b[:, (xs0 < i * cw) | (xs0 >= (i + 1) * cw)] = 0; ys0 = np.arange(b.shape[0]) + Y0 - R - 600; b[ys0 >= ch] = 0; s.paste(Image.fromarray(b).convert('RGBa').resize((z, z), Image.LANCZOS).convert('RGBA'), (i * z, 0))
+    s.save(f'{OUT}/sl_{k}.webp', quality=84, method=6); z = 160; t = Image.new('RGBA', (z * 3, z)); cs = grid(a, 3, 2); side = max(max(c[3] - c[1], c[4] - c[2]) for c in cs[3:]) * 1.04
+    for i, c in enumerate(cs[3:]): mx, my = (c[1] + c[3]) / 2, (c[2] + c[4]) / 2; b = np.zeros((H + 1200, W + 1200, 4), np.uint8); b[600:600 + H, 600:600 + W] = c[0]; t.paste(Image.fromarray(b[int(600 + my - side / 2):int(600 + my + side / 2), int(600 + mx - side / 2):int(600 + mx + side / 2)]).convert('RGBa').resize((z, z), Image.LANCZOS).convert('RGBA'), (i * z, 0))
+    t.save(f'{OUT}/hb_{k}.webp', quality=84, method=6); v = Image.new('RGB', (900, 500), (206, 202, 184)); v.paste(s, (0, 0), s); v.paste(t, (0, 320), t); v.save(f'{SRC}/看/fx_{k}.jpg')
+
+def ring(n, k, pick):
+    """转圈的刀风：画的是斜着看的椭圆，拉回正圆（游戏里转着画、再压扁）"""
+    a = load(n); warn = ''; b, x0, y0, x1, y1 = grid(a, 2, 2)[pick]; im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((420, 420), Image.LANCZOS).convert('RGBA'); im.save(f'{OUT}/wr_{k}.webp', quality=84, method=6); v = Image.new('RGB', (420, 420), (206, 202, 184)); v.paste(im, (0, 0), im); v.save(f'{SRC}/看/wr_{k}.jpg'); print(n, (x1 - x0, y1 - y0), warn)
+
+def still(b, x0, y0, x1, y1, out, z=512, tall=0.78):
+    """卡片、图鉴用的一张：站在格子 85% 高的地方"""
+    k = min(z * tall / (y1 - y0), z * 0.96 / (x1 - x0)); im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); s = Image.new('RGBA', (z, z)); s.paste(im, ((z - im.width) // 2, round(z * 0.86 - im.height)), im); s.save(f'{OUT}/{out}.webp', quality=84, method=6)
+
 def write(tab):
     old = json.loads(re.search(r'PS = (\{.*\});', open(JS).read(), re.S).group(1)) if os.path.exists(JS) else {}; old.update(tab)
     open(JS, 'w').write('// 自动生成（scripts/ship-evopose.py），别手改：每个姿势 [在图集里的 x, y, 宽, 高, 身子中线, 脚底线]，H 是站直多高\nexport const PS = ' + json.dumps(old, separators=(',', ':'), ensure_ascii=False).replace('},"', '},\n"') + ';\n')
+
+def soft_pink(n):
+    """老鼠的粉耳朵收一点色：一大堆挤在一起时别比主角还抢眼"""
+    f = f'{OUT}/{n}.webp'; a = np.array(Image.open(f).convert('RGBA')).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]; p = np.clip((np.minimum(r - g, r - b) - 40) / 40, 0, 1) * np.clip((b - g + 25) / 25, 0, 1); m = a[..., :3].mean(2)
+    for i, (k, to) in enumerate(((0.5, 0.97), (0.5, 0.9), (0.5, 0.88))): a[..., i] += ((m + (a[..., i] - m) * k) * to - a[..., i]) * p
+    Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(f, quality=86, method=6)
 
 if __name__ == '__main__':
     args = sys.argv[1:]; look = '看' in args; names = [a for a in args if a != '看'] or [f'blade{i}' for i in range(1, 9)]; tab = {}
@@ -95,7 +168,28 @@ if __name__ == '__main__':
         if n.startswith('blade'):
             log, r = hero(int(n[5:]), look)
             if not r: print(n, log); continue
-            name, items, ht = r; sheet(name, items, ht)
+            name, items, ht, book = r; sheet(name, items, ht)
             if look: continue
-            s, pos = pack(items); s.save(f'{OUT}/ps_{name}.webp', quality=82, method=6, alpha_quality=88); tab[name] = {'H': ht, 'f': {k: [*pos[k], items[k][0].width, items[k][0].height, round(items[k][1], 1), round(items[k][2], 1)] for k in items}}; print(name, s.size, os.path.getsize(f'{OUT}/ps_{name}.webp') // 1024, 'KB')
+            s, pos = pack(items); s.save(f'{OUT}/ps_{name}.webp', quality=74, method=6, alpha_quality=80); tab[name] = {'H': ht, 'f': {k: [*pos[k], items[k][0].width, items[k][0].height, round(items[k][1], 1), round(items[k][2], 1)] for k in items}}; print(name, s.size, os.path.getsize(f'{OUT}/ps_{name}.webp') // 1024, 'KB')
+            s, pos = pack(book, 2000); s.save(f'{OUT}/pg_{name}.webp', quality=72, method=6, alpha_quality=80); tab[f'pg_{name}'] = {'H': BIG, 'f': {k: [*pos[k], book[k][0].width, book[k][0].height, round(book[k][1], 1), round(book[k][2], 1)] for k in book}}; print('  图鉴用', s.size, os.path.getsize(f'{OUT}/pg_{name}.webp') // 1024, 'KB')
+            if os.path.exists(f'{SRC}/out/M{n[5:]}.png'): c = cells(load(f'M{n[5:]}'), 3, 1)[0][1]; still(*c[:5], f'st_{n}')
+        elif n == 'foe': strip('F1', 3, 3, 150, 150, 'm_tuft'); strip('F2', 3, 3, 170, 150, 'm_rat'); soft_pink('m_rat')
+        elif n == 'king':
+            items, ht = king(); sheet(n, items, ht)
+            if look: continue
+            s, pos = pack(items, 2048); s.save(f'{OUT}/ps_king.webp', quality=72, method=6, alpha_quality=80); tab['king'] = {'H': ht, 'f': {k: [*pos[k], items[k][0].width, items[k][0].height, round(items[k][1], 1), round(items[k][2], 1)] for k in items}}; print('king', s.size, os.path.getsize(f'{OUT}/ps_king.webp') // 1024, 'KB')
+            if os.path.exists(f'{SRC}/out/K3.png'): c = cells(load('K3'), 3, 2)[0][0]; still(*c[:5], 'st_king')
+        elif n == 'fx':
+            for k in (1, 2, 3, 5, 7):
+                if os.path.exists(f'{SRC}/out/E{k}.png'): cut3(f'E{k}', k)
+                if os.path.exists(f'{SRC}/out/W{k}.png'): ring(f'W{k}', k, FIX.get('ring', {}).get(str(k), 0))
+        elif n == 'ground':
+            a = np.array(Image.open(f'{SRC}/out/G1.png').convert('RGB')).astype(float)
+            for ax in (0, 1): # 左右、上下两条边抹到接得上：边上 40 像素慢慢换成对面那条边接过来的颜色
+                b = np.moveaxis(a, ax, 0); d = (b[0] - b[-1]) / 2; w = np.linspace(1, 0, 40)[:, None, None]; b[:40] -= d * w; b[-40:] += d * w[::-1]
+            Image.fromarray(a.clip(0, 255).astype(np.uint8)).resize((800, 800), Image.LANCZOS).save(f'{OUT}/g_court.webp', quality=84, method=6)
+            for i, (b, x0, y0, x1, y1, _) in enumerate(cells(load('P1'), 4, 2)[0]):
+                im = Image.fromarray(b[y0:y1, x0:x1]); k = min(230 / im.width, 280 / im.height); im.convert('RGBa').resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).convert('RGBA').save(f'{OUT}/pr_yard{i}.webp', quality=84, method=6)
+        elif n == 'head':
+            b, x0, y0, x1, y1, _ = cells(load('M1'), 3, 1)[0][1]; w = x1 - x0; h = int((y1 - y0) * 0.43); im = Image.fromarray(b[y0:y0 + h, x0:x1]); im = im.crop(im.getbbox()); im.thumbnail((150, 130), Image.LANCZOS); im.save(f'{OUT}/hd2_blade.webp', quality=86)
     if tab: write(tab)

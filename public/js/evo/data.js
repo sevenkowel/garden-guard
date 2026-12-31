@@ -19,8 +19,10 @@ export const LINE_KEYS = Object.keys(LINES); export const FREE = ['pea', 'nut', 
 export const FORMS = ['0', '1', '2', '3', '40', '41', '50', '51'];
 export const formId = (l, q, mu = 0) => `${l}:${q > 3 ? `${q}${mu}` : q}`;
 // 已经换成「零件 + 关节」的线（rig.js 现算动作）：普通、史诗、传说、觉醒各一套零件，变异和终极是觉醒那套换颜色（a / b）
-export const RIGS = ['pea', 'blade', 'star', 'fire', 'ice', 'mush', 'nut', 'sun', 'fam']; const rigOf = (l, q, mu) => { if (!RIGS.includes(l)) return {}; const id = `${l}${Math.min(4, q + 1)}${q > 3 ? 'ab'[mu] : ''}`; return { rig: id, img: `evo/${id}`, b: `evo/${id}` }; };
-export const faceOf = (l) => `evo/hd_${l}`; // 小图标用哪张
+// 换成「整张画的姿势」的线（12-31，pose.js）：八个样子各画一套，变异和终极不再只换颜色；5 剑气 6 斩月 7 旋风 8 无双
+export const POSED = { blade: 1 }; export const poseNo = (q, mu) => (q < 4 ? q + 1 : (mu ? 7 : 5) + q - 4);
+export const RIGS = ['pea', 'blade', 'star', 'fire', 'ice', 'mush', 'nut', 'sun', 'fam']; const rigOf = (l, q, mu) => { if (POSED[l]) { const id = `${l}${poseNo(q, mu)}`; return { rig: id, ps: 1, img: `evo/st_${id}`, b: `evo/st_${id}` }; } if (!RIGS.includes(l)) return {}; const id = `${l}${Math.min(4, q + 1)}${q > 3 ? 'ab'[mu] : ''}`; return { rig: id, img: `evo/${id}`, b: `evo/${id}` }; };
+export const faceOf = (l) => `evo/${POSED[l] ? 'hd2' : 'hd'}_${l}`; // 小图标用哪张
 export const heroOf = (l, q, mu = 0) => {
   if (!l) return { l: null, q: -1, mu: 0, n: '小芽', key: 'sprout', rig: 'seed1', img: 'evo/seed1', b: 'evo/seed1' };
   const [key, n] = LINES[l].h[Math.min(2, q)]; if (q < 3) return { l, q, mu: 0, n, key, img: `plants/${key}`, b: `plants/${key}_b`, ...rigOf(l, q) };
@@ -51,9 +53,10 @@ export const SLOTS = [
 ];
 const Z = (n, t, img, s = 52) => ({ n, t, img: `raid/walk_${img}`, sheet: 1, s, fly: t === 'fly' ? 1 : 0 }); const M = (n, t, k, s = 54) => ({ n, t, img: `dungeon/mob_${k}`, s, fly: t === 'fly' ? 1 : 0 });
 const F = (n, t, k, s = 52) => ({ n, t, img: `battle/zombie_${k}`, s, fly: t === 'fly' ? 1 : 0 }); // 花园怪：走路的样子由 mob-rig 摆出来
+const W = (n, t, k, s, z = 1) => ({ n, t, img: `evo/m_${k}`, ps: 9, s, z, fly: 0 }); /* s 规则里也用（算打没打中），别改；画多大调 z */ // 重画的怪（12-31）：一排 9 格，走 6 格、转身 2 格、挨打 1 格
 export const POOL = {
-  zombie: F('乱头怪', 'walk', 'normal', 50), cone: F('尖帽怪', 'walk', 'cone'), pole: F('蹦高怪', 'walk', 'pole', 54), bucket: F('铁头怪', 'hard', 'bucket', 54), batz: F('扑翅怪', 'fly', 'bat', 50), squirrel: Z('松鼠怪', 'run', 'mob_meadow_squirrel', 40),
-  potato: M('土豆怪', 'walk', 'cellar_potato'), rat: M('偷萝卜鼠', 'run', 'cellar_rat', 48), pumpkin: M('南瓜灯怪', 'walk', 'cellar_pumpkin'), worm: M('钻地蚯蚓', 'soft', 'cellar_worm'), scarecrow: M('稻草人怪', 'walk', 'cellar_scarecrow', 56), crow: M('地窖乌鸦', 'fly', 'cellar_crow', 50),
+  zombie: W('乱头怪', 'walk', 'tuft', 50, 0.88), cone: F('尖帽怪', 'walk', 'cone'), pole: F('蹦高怪', 'walk', 'pole', 54), bucket: F('铁头怪', 'hard', 'bucket', 54), batz: F('扑翅怪', 'fly', 'bat', 50), squirrel: Z('松鼠怪', 'run', 'mob_meadow_squirrel', 40),
+  potato: M('土豆怪', 'walk', 'cellar_potato'), rat: W('偷萝卜鼠', 'run', 'rat', 48, 0.92), pumpkin: M('南瓜灯怪', 'walk', 'cellar_pumpkin'), worm: M('钻地蚯蚓', 'soft', 'cellar_worm'), scarecrow: M('稻草人怪', 'walk', 'cellar_scarecrow', 56), crow: M('地窖乌鸦', 'fly', 'cellar_crow', 50),
   spore: M('瞌睡孢子球', 'soft', 'mush_spore', 48), cavebat: M('洞穴蝙蝠', 'fly', 'mush_bat', 50), jelly: M('发光水母菇', 'fly', 'mush_jelly', 50), snail: M('苔藓蜗牛', 'soft', 'mush_snail'), toad: M('毒菇蛤蟆', 'soft', 'mush_toad'), shaman: M('蘑菇小巫师', 'walk', 'mush_shaman'),
   penguin: M('滑冰企鹅', 'soft', 'ice_penguin'), snowman: M('雪人怪', 'hard', 'ice_snowman', 56), hedgehog: M('冰刺猬', 'run', 'ice_hedgehog', 48), snowball: M('雪球滚滚', 'soft', 'ice_snowball', 50), sprite: M('冰晶精灵', 'fly', 'ice_sprite', 50), walrus: M('海象守卫', 'hard', 'ice_walrus', 58),
   cactus: M('仙人掌怪', 'walk', 'lava_cactus', 56), chili: M('辣椒怪', 'run', 'lava_chili', 52), slime: M('熔岩史莱姆', 'soft', 'lava_slime', 50), lizard: M('喷火蜥蜴', 'run', 'lava_lizard', 54), golem: M('火山石头人', 'hard', 'lava_golem', 58), moth: M('火星蛾', 'fly', 'lava_moth', 50),
@@ -75,7 +78,7 @@ export const BIG = {
   rain: B('下雨怪', '乌云下面先亮红圈', 'mon_rain', { h: 22, v: 30, s: 82, r: 21, mv: ['bolt'], cd: 3.4, far: 140 }),
   stone: B('石头守卫', '走得慢，砸得疼', 'mon_stone_guard', { h: 36, v: 26, s: 90, r: 25, a: 28, mv: ['swing', 'ring'], cd: 3 }),
   drill: B('钻头怪', '钻进地里，从你脚下出来', 'mon_drill', { h: 24, v: 40, s: 84, r: 22, mv: ['dive'], cd: 3.4 }),
-  king1: B('雷公稻草王', '雷要劈下来的地方先亮红圈', 'boss_scarecrow_king', { h: 135, v: 34, s: 128, r: 34, boss: 1, a: 24, mv: ['bolt', 'call', 'bolt'], cd: 2.1 }),
+  king1: B('雷公稻草王', '雷要劈下来的地方先亮红圈', 'boss_scarecrow_king', { img: 'evo/st_king', b: '', ps: 'king', h: 135, v: 34, s: 128, r: 34, boss: 1, a: 24, mv: ['bolt', 'call', 'bolt'], cd: 2.1 }),
   king1b: G('泡菜坛大王', '它一跳起来，就离开红圈', 'boss_cellar', { h: 140, v: 32, s: 126, r: 34, boss: 1, mv: ['goo', 'swing', 'call'], cd: 2.2 }),
   king1c: G('大蘑菇巫师', '孢子一圈一圈飞，从缝里钻', 'boss_mush', { h: 128, v: 32, s: 126, r: 33, boss: 1, mv: ['ring', 'call', 'bolt'], cd: 2.2 }),
   king2: B('荆棘女王', '种子一圈一圈飞，从缝里钻过去', 'boss_thorn_queen', { h: 215, v: 34, s: 136, r: 36, boss: 1, a: 26, mv: ['ring', 'goo', 'ring', 'call'], cd: 2 }),
