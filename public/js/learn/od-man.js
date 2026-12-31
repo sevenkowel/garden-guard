@@ -10,16 +10,18 @@ export const gunOf = (w) => HOLD[w || ''] || (GUN[w] ? w : 'shovel'); const whoO
 const urlOf = (n) => `/sprites/${MAN[n]?.[6] || 'gd'}/${n}.webp`; const ARMS = '/sprites/od/arms.webp';
 // 哪件武器怎么出手
 const HIT = { hammer: 'smash', frost_hoe: 'smash', thunder_rake: 'smash', nut: 'smash', scare: 'smash', shovel: 'smash', bow: 'bow', slingshot: 'sling', staff: 'cast', sun_staff: 'cast', flame: 'cast', can: 'pour', comet_can: 'pour' }; const hitOf = (g) => HIT[g] || 'cut';
+// LOW：端着等的时候武器放低、朝前，露出整张脸（那一格拳头朝上，不转就挡住脸）
+const LOW = 64; const SMALL = { can: 0.8, comet_can: 0.8 };
 // 站着打：[到第几毫秒, 图, 第几格, 武器先差几度, 后差几度]；先攒劲 → 55 毫秒那下打出去 → 停住 → 收回来
 const SEQ = {
-  cut: [[[45, 'cut', 1, 0, -28], [100, 'cut', 2, -125, 0], [235, 'cut', 2, 6, 0], [330, 'cut', 0, 25, 0]], [[45, 'cut', 3, 0, 22], [100, 'cut', 4, 120, 0], [235, 'cut', 4, -8, 0], [330, 'cut', 0, -20, 0]]],
+  cut: [[[45, 'cut', 1, 0, -28], [100, 'cut', 2, -125, 0], [235, 'cut', 2, 6, 0], [330, 'cut', 0, 80, LOW]], [[45, 'cut', 3, 0, 22], [100, 'cut', 4, 120, 0], [235, 'cut', 4, -8, 0], [330, 'cut', 0, 30, LOW]]],
   smash: [[[48, 'smash', 0, 0, -20], [100, 'smash', 1, -110, 0], [245, 'smash', 1, 5, 0], [330, 'smash', 5, 12, 0]]],
   bow: [[[50, 'shoot', 0, 0, 0], [220, 'shoot', 1, -10, 0], [330, 'shoot', 0, 0, 0]]],
   sling: [[[50, 'shoot', 0, 0, 0], [220, 'shoot', 1, -14, 0], [330, 'shoot', 0, 0, 0]]],
-  cast: [[[50, 'shoot', 2, 0, -14], [105, 'shoot', 3, -80, 0], [250, 'shoot', 3, -10, 0], [330, 'cut', 0, 20, 0]]],
+  cast: [[[50, 'shoot', 2, 0, -14], [105, 'shoot', 3, -80, 0], [250, 'shoot', 3, -10, 0], [330, 'cut', 0, 50, LOW]]],
   pour: [[[50, 'cut', 0, 4, -16], [110, 'shoot', 4, -10, 42], [250, 'shoot', 4, 42, 38], [330, 'cut', 0, 24, 4]]],
 };
-const FIN = { cut: [[90, 'cut', 1, 0, -40], [145, 'cut', 5, -95, 0], [400, 'cut', 5, 5, 0], [490, 'cut', 0, 20, 0]], smash: [[90, 'smash', 2, 0, -14], [140, 'smash', 1, -120, 0], [400, 'smash', 1, 6, 0], [490, 'smash', 5, 0, 0]] };
+const FIN = { cut: [[90, 'cut', 1, 0, -40], [145, 'cut', 5, -95, 0], [400, 'cut', 5, 5, 0], [490, 'cut', 0, 50, LOW]], smash: [[90, 'smash', 2, 0, -14], [140, 'smash', 1, -120, 0], [400, 'smash', 1, 6, 0], [490, 'smash', 5, 0, 0]] };
 const CAST = { cut: [['cut', 1], ['cut', 5]], smash: [['smash', 2], ['smash', 1]], bow: [['shoot', 0], ['shoot', 1]], sling: [['shoot', 0], ['shoot', 1]], cast: [['shoot', 2], ['shoot', 3]], pour: [['shoot', 2], ['shoot', 4]] };
 const FLAT = { bow: 1, sling: 1, pour: 1 }; // 这几样在手里总是正着的（弓、弹弓竖着，水壶放平），角度只看动作给的，不跟拳头转
 const step = (S, t) => { let a = 0; for (const [b, n, i, f, g] of S) { if (t < b) return [n, i, mix(f, g, out((t - a) / (b - a)))]; a = b; } const e = S[S.length - 1]; return [e[1], e[2], e[4]]; };
@@ -38,13 +40,13 @@ export function makeOdMan() {
       }
       const L = SEQ[S] || SEQ.cut; const Q = o.fin && FIN[S] ? FIN[S] : L[(o.n || 0) % L.length]; const [n, i, w] = step(Q, t); const hit = Q[1][0]; const u = cl((t - Q[0][0]) / 150); return { n, i, w, aim: i && n !== 'cut' ? 0.6 : 0, sy: t > Q[0][0] && t < hit + 120 ? 1 - 0.05 * sin(u * PI) : 1, sx: t > Q[0][0] && t < hit + 120 ? 1 + 0.05 * sin(u * PI) : 1 };
     }
-    if (o.act === 'ready') { const b = sin(t / 190); return o.legs != null ? { n: 'runatk', i: p6(o.legs), w: FLAT[S] ? 0 : -28, aim: S === 'pour' ? 0 : 0.5 } : { ...(S === 'bow' || S === 'sling' ? { n: 'shoot', i: 0, w: 0 } : { n: 'cut', i: 0, w: b * 3 }), sy: 1 + 0.018 * b, sx: 1 - 0.012 * b }; }
+    if (o.act === 'ready') { const b = sin(t / 190); return o.legs != null ? { n: 'runatk', i: p6(o.legs), w: FLAT[S] ? 0 : -28, aim: S === 'pour' ? 0 : 0.5 } : { ...(S === 'bow' || S === 'sling' ? { n: 'shoot', i: 0, w: 0 } : { n: 'cut', i: 0, w: (FLAT[S] ? 4 : LOW) + b * 3 }), sy: 1 + 0.018 * b, sx: 1 - 0.012 * b }; }
     if (o.act === 'skill') { const u = t / (o.T || 420); const C = CAST[S] || CAST.cut; const [n, i] = C[u < 0.42 ? 0 : 1]; const v = u < 0.42 ? out(u / 0.42) : out((u - 0.42) / 0.14); return { n, i, w: S === 'pour' ? (u < 0.42 ? -10 : 45 * v) : FLAT[S] ? 0 : u < 0.42 ? -16 * v : -100 * (1 - v), up: n === 'smash' && u < 0.42 ? 14 * v : 0, sy: u < 0.42 ? 1 + 0.04 * v : 1 - 0.06 * sin(cl((u - 0.42) / 0.4) * PI) }; }
     if (o.act === 'spin') return { n: 'spin', i: p6((o.a || 0) / (2 * PI)), w: 0 };
     if (o.act === 'hurt') return { n: 'hurt', i: t < 150 ? 0 : 1, w: 0, dx: -7 * sin(cl(t / 240) * PI) };
     if (o.act === 'down') return { n: 'hurt', i: t < 130 ? 0 : t < 330 ? 3 : t < 720 ? 4 : 5, w: 0, dx: -10 * out(t / 330), up: t > 130 && t < 330 ? 10 * sin(((t - 130) / 200) * PI) : 0 };
     if (o.act === 'cheer') { const u = t % 760; return u < 150 ? { n: 'joy', i: 0, w: 0 } : u < 560 ? { n: 'joy', i: 1, w: 0, up: 26 * sin(((u - 150) / 410) * PI) } : { n: 'joy', i: 2, w: 0 }; }
-    const b = sin(t / 330); return { n: 'idle', i: 0, w: 0, sy: 1 + 0.016 * b, sx: 1 - 0.01 * b };
+    const b = sin(t / 330); return { n: 'idle', i: 0, w: FLAT[S] ? 0 : 38, sy: 1 + 0.016 * b, sx: 1 - 0.01 * b };
   };
   function draw(K, o) {
     const { ctx } = K; const who = whoOf(o.look, o.wear); const gun = gunOf(o.weapon || o.wear); const S = hitOf(gun); const now = o.now ?? Date.now(); let f = o.face < 0 ? -1 : 1; let q = pick(o, S); lastT = now;
@@ -57,7 +59,7 @@ export function makeOdMan() {
     const A = GUN[gun]; const hold = G && A && !o.bare && K.ok(ARMS); let ang = 0; if (hold) { ang = (FLAT[S] && q.n !== 'spin' ? 0 : G[2]) + (q.w || 0); if (q.aim && o.aim != null) { let r = o.aim; r = f > 0 ? r : PI - r; r = ((((r + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI; ang += cl(r / D, -55, 55) * q.aim; } }
     // 弓弦：平时是直的，瞄准那一格拉到脸边，搭着一支箭（两个弓梢离握把多远是照图量的）
     const string = (pl) => { const x = -47 - 150 * pl; ctx.lineJoin = 'round'; for (const [c2, lw] of [['#3c2a0c', 8], ['#8ccf38', 4]]) { ctx.strokeStyle = c2; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(-43, -80); ctx.lineTo(x, 0); ctx.lineTo(-43, 68); ctx.stroke(); } if (pl) { const [ax2, ay2, aw, ah, , apy] = GUN.arrow; ctx.drawImage(am, ax2, ay2, aw, ah, x - 2, -apy, aw, ah); } };
-    const arm = () => { const [x, y, gw, gh, px, py] = A; ctx.save(); ctx.translate(G[0], G[1]); ctx.rotate(ang * D); if (q.n === 'spin') ctx.scale(abs(cos(q.i * PI / 3)) * 0.35 + 0.65, 1); ctx.scale(ARM, ARM); if (gun === 'bow') string(q.n === 'shoot' && q.i === 0 ? 1 : 0); ctx.drawImage(am, x, y, gw, gh, -px, -py, gw, gh); ctx.restore(); };
+    const arm = () => { const [x, y, gw, gh, px, py] = A; ctx.save(); ctx.translate(G[0], G[1]); ctx.rotate(ang * D); if (q.n === 'spin') ctx.scale(abs(cos(q.i * PI / 3)) * 0.35 + 0.65, 1); { const z2 = ARM * (SMALL[gun] || 1); ctx.scale(z2, z2); } if (gun === 'bow') string(q.n === 'shoot' && q.i === 0 ? 1 : 0); ctx.drawImage(am, x, y, gw, gh, -px, -py, gw, gh); ctx.restore(); };
     if (hold && G[3]) arm(); man(); if (hold && !G[3]) { arm(); ctx.save(); ctx.beginPath(); ctx.arc(G[0], G[1], FIST, 0, 6.29); ctx.clip(); man(); ctx.restore(); }
     ctx.restore(); return true;
   }

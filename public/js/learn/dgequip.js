@@ -156,7 +156,7 @@ export function openEquip(after) {
     return `<div class="dg-doll"><img class="dg-dbg" data-fill="cover" src="/sprites/dungeon/eq_room_bg.webp" alt="" draggable="false">
         <div class="dg-dcol">${DOLL_L.map(slotBtn).join('')}</div>
         <div class="dg-dmid"><div class="dg-pow"><small>战力</small><b>${heroPower(hero)}</b></div>
-          <img class="dg-dhero" src="${heroImg(g.look, 'idle', heroVar(g.equip))}" alt="" draggable="false"></div>
+          <img class="dg-dhero" src="${heroImg(g.look, heroVar(g.equip))}" alt="" draggable="false"></div>
         <div class="dg-dcol">${DOLL_R.map(slotBtn).join('')}<span class="dg-ds dg-dsp"></span></div>
       </div>
       <div class="dg-info v3">
@@ -247,7 +247,7 @@ function openBag(after) {
     const warn = all.length >= BAG_MAX - 5;
     const empties = Math.max(0, Math.min(BAG_MAX - all.length, Math.ceil(list.length / 4) * 4 + 4 - list.length));
     const emptyTile = '<span class="dg-tile empty" aria-hidden="true"><span class="dg-tic"><img class="dg-sbg" data-fill="" src="/sprites/dungeon/slot_empty.webp" alt="" draggable="false"></span><b></b></span>';
-    return `<div class="bag2"><div class="bag2-bg" aria-hidden="true">${`<img src="${DGI}bag_bg.webp" alt="" draggable="false">`.repeat(BAG_BG_N)}</div>
+    return `<div class="bag2"><div class="bag2-bg" aria-hidden="true">${`<img src="/sprites/od/bag_bg.webp" alt="" draggable="false">`.repeat(BAG_BG_N)}</div>
       <div class="bag2-tabs">${tab('all', `<img class="bag2-allic" src="${DGI}bag_all.webp" alt="" draggable="false">`)}${SLOT_KEYS.map((s2) => tab(s2, artIcon(`eq_${s2}_${BASES[s2][0][0]}`, SLOTS[s2].icon, 26))).join('')}</div>
       <div class="bag2-cap"><img class="bag2-capic" src="${DGI}bag_all.webp" alt="" draggable="false">
         <span class="bag2-bar">${slice3('bag_bar_bg')}<span class="bag2-track">${all.length ? `<span class="bag2-fill ${warn ? 'warn' : ''}" style="width:${pct}%">${slice3('bag_bar_fill')}</span>` : ''}</span></span>

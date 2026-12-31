@@ -26,8 +26,9 @@ export function heroVar(equip = {}) {
   const set = Object.keys(n).find((k) => n[k] >= 4); const w = equip.weapon || {};
   return [set && `set_${set}`, w.ex, w.base].find((v) => HERO_ART.has(v)) || ''; // 图没到的造型往下退一档
 }
-export const heroImg = (look, pose = 'idle', v = '') => { const g = look === 'girl' ? 'girl' : 'boy'; return v ? `${DG}hero/hero_${g}_${v}_${pose}.webp` : `${DG}hero_${g}_${pose}.webp`; };
-export const myHeroImg = (pose = 'idle') => { const g = S.derive().dg; return heroImg(g.look, pose, heroVar(g.equip)); };
+// 34 套（男女 × 铲子、12 种武器、4 件套装）站着的样子：2027-01-01 重画，scripts/od-still.py 用新人物和新武器合成
+export const heroImg = (look, v = '') => `/sprites/od/still_${look === 'girl' ? 'girl' : 'boy'}_${v || 'shovel'}.webp`;
+export const myHeroImg = () => { const g = S.derive().dg; return heroImg(g.look, heroVar(g.equip)); };
 const bgImg = (cls, src) => `<img class="${cls}" data-fill="cover" src="${src}" alt="" draggable="false">`;
 // 装备图标：专属武器 ex_weapon_*、信物（金色挂牌中间放卡）、套装 set_{套装}_{位置}、普通 eq_{位置}_{样子}
 const itemImgName = (it) => (it.ex ? `ex_weapon_${it.ex}` : it.set ? `set_${it.set}_${it.slot}` : `eq_${it.slot}_${it.base}`);
@@ -101,7 +102,7 @@ export function dungeonHubHtml(d) {
         <span class="dg-cres"><button data-dgmat="1">${artIcon('ui_key_study', 'book', 18)}<b>${dd.keysLeft}</b></button><button data-dgmat="1">${artIcon('ui_enhance_stone', 'spark', 18)}<b>${g.stones}</b></button><button data-dgequip="1">${uiIcon('bag', 16)}<b>${g.items.size}</b>/${BAG_MAX}</button></span></div>
       <div class="dg-squad">
         ${fol(0)}${fol(1)}
-        <button class="dg-chero" data-dgequip="1"><img src="${heroImg(g.look, 'idle', heroVar(g.equip))}" alt="" draggable="false"><span class="dg-chlv">Lv.${g.hero.lv}<i><em style="width:${Math.round((g.hero.xp / g.hero.need) * 100)}%"></em></i></span></button>
+        <button class="dg-chero" data-dgequip="1"><img src="${heroImg(g.look, heroVar(g.equip))}" alt="" draggable="false"><span class="dg-chlv">Lv.${g.hero.lv}<i><em style="width:${Math.round((g.hero.xp / g.hero.need) * 100)}%"></em></i></span></button>
         ${fol(2)}
       </div>
       <div class="dg-camp-btns"><button class="btn" data-dgequip="1">${uiIcon('sword', 20)} 装备</button><button class="btn ghost" data-dgteam="1">${uiIcon('friends', 20)} 跟班 <small>${leadOf(team)}/${LEAD_MAX}</small></button>

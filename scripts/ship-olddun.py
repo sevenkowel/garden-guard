@@ -98,6 +98,10 @@ def arms(M):
         if x+m.width>W: x=0;y+=h+4;h=0
         S.paste(m,(x,y));A[n]=[x,y,m.width,m.height,round(px,1),round(py,1)];x+=m.width+4;h=max(h,m.height)
     S.crop((0,0,W,y+h)).save(OUT/'arms.webp',quality=90,method=6,alpha_quality=96);M['arms']={'p':A};print('arms',W,y+h)
+def bag():
+    '''背包的木板：中间粘着一片叶子两个钩子，平铺起来满屏都是；用上面同一列的木板盖掉'''
+    from PIL import ImageFilter,ImageDraw
+    a=Image.open(R/'public/sprites/dungeon/bag_bg.webp').convert('RGB');m=Image.new('L',a.size,0);ImageDraw.Draw(m).rounded_rectangle([212,220,332,312],24,fill=255);m=m.filter(ImageFilter.GaussianBlur(5));b=a.copy();b.paste(a.crop((0,110,540,214)),(0,216));Image.composite(b,a,m).save(OUT/'bag_bg.webp',quality=90,method=6)
 OK=set((IN/'过关.txt').read_text().split()) if (IN/'过关.txt').exists() else set()
 if __name__=='__main__':
     A=[x for x in sys.argv[1:] if x!='看'];dry='看' in sys.argv;OUT.mkdir(parents=True,exist_ok=True);mp=OUT/'map.json';M=json.loads(mp.read_text()) if mp.exists() else {};want=lambda f:f in OK and (IN/f'out/{f}.png').exists() and (not A or any(f.startswith(x) for x in A))
@@ -115,6 +119,7 @@ if __name__=='__main__':
             C=gd.cells(IN/'out/小图.png',2,2,50)
             for n,(m,b) in zip(['badge_plus','bag_all','mark_sel','tag_wear'],C):
                 o=Image.open(R/f'public/sprites/dungeon/{n}.webp');q=m.crop(b);S=(o.width*2,o.height*2);z=min(S[0]/q.width,S[1]/q.height);q=q.resize((round(q.width*z),round(q.height*z)),3);W=Image.new('RGBA',S);W.paste(q,((S[0]-q.width)//2,(S[1]-q.height)//2));W.save(OUT/f'ui_{n}.webp',quality=90,method=6)
+    if '背包' in A: bag()
     if {'武器_甲','武器_乙','武器_丙'}<=OK and (not A or any(x.startswith('武器') for x in A)) and not dry: arms(M)
     if not A or any(x.startswith('大王') for x in A):
         for k in BO: boss(k,dry,M)
