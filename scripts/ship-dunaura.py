@@ -20,8 +20,12 @@ def box(p,t=26): ys,xs=np.where(nd.binary_opening(p[...,3]>t,iterations=1)); ret
 def save(i,n): i.save(O+n+'.webp',quality=90,method=6); print(n,i.size,os.path.getsize(O+n+'.webp')//1024,'KB')
 def body(p,rgb,v):
     m=nd.binary_fill_holes(nd.binary_closing(p[...,3]>46,iterations=5)); m=nd.binary_opening(m,iterations=2); f=np.clip(nd.gaussian_filter(m.astype(float),2.2)*2-1,0,1)*v; a=p[...,3]/255; o=a+f*(1-a); c=np.where(o[...,None]>.004,(p[...,:3]*a[...,None]+np.array(rgb)*(f*(1-a))[...,None])/np.maximum(o,.004)[...,None],0); return np.dstack([c,o*255])
-def ring(s,gain=1.18,w=512,**k):
-    p=tint(cut('ring_'+s,gain),**k); x0,y0,x1,y1=box(p,60); cx,cy=(x0+x1)/2,(y0+y1)/2; r=max(x1-x0,y1-y0)/2*1.06; n=int(r*2); q=np.zeros((n,n,4)); X,Y=int(cx-r),int(cy-r); a,b=max(0,X),max(0,Y); c,d=min(p.shape[1],X+n),min(p.shape[0],Y+n); q[b-Y:d-Y,a-X:c-X]=p[b:d,a:c]; save(small(q,w),'sa_ring_'+s)
+def ring(s,gain=1.18,w=512,thin=1,**k): # thin：往外边收窄成几成
+    p=tint(cut('ring_'+s,gain),**k); x0,y0,x1,y1=box(p,60); cx,cy=(x0+x1)/2,(y0+y1)/2; r=max(x1-x0,y1-y0)/2*1.06; n=int(r*2); q=np.zeros((n,n,4)); X,Y=int(cx-r),int(cy-r); a,b=max(0,X),max(0,Y); c,d=min(p.shape[1],X+n),min(p.shape[0],Y+n); q[b-Y:d-Y,a-X:c-X]=p[b:d,a:c]; 
+    if thin<1:
+        from scipy import ndimage as nd
+        Y,X=np.mgrid[0:n,0:n]-(n-1)/2.; d=np.hypot(X,Y)+1e-6; e=r-(r-d)/thin; f=np.where(e>0,e/d,0); m=q.copy(); m[...,:3]*=m[...,3:]/255; g=np.stack([nd.map_coordinates(m[...,i],[Y*f+(n-1)/2.,X*f+(n-1)/2.],order=1) for i in range(4)],-1)*(e>0)[...,None]; g[...,:3]=np.where(g[...,3:]>1,g[...,:3]*255/np.maximum(g[...,3:],1),0); q=g
+    save(small(q,w),'sa_ring_'+s)
 def ph(src,name,w,deep,v=.66,mid=False,**k):
     p=body(tint(cut(src),**k),deep,v); x0,y0,x1,y1=box(p); x0,y0,x1,y1=max(0,x0-6),max(0,y0-6),x1+6,y1+6
     if mid: # 王冠：从裂缝正中分成两半，两边一样宽，游戏里各拿一半
@@ -42,19 +46,19 @@ def bits(src,row,s,Z=84,same=False,**k):
     save(B,'sa_bit_'+s)
 # 每套怎么切：颜色只微调（同一个地方的三套、能一起穿的两套要分得开）
 DO={
- 'f_a':lambda:(ring('f_a',hue=112,sat=.82,mix=.45),bits('bits',0,'f_a',same=True,hue=112,sat=.82,mix=.45),ph('wing_f_a','sa_ph_f_a',520,(14,66,40),hue=118,sat=.8,mix=.4)),
+ 'f_a':lambda:(ring('f_a',thin=.66,hue=112,sat=.82,mix=.45),bits('bits',0,'f_a',same=True,hue=112,sat=.82,mix=.45),ph('wing_f_a','sa_ph_f_a',520,(14,66,40),hue=118,sat=.8,mix=.4)),
  'f_b':lambda:(ring('f_b',gain=1.7,hue=55,mix=.8),bits('bits',2,'f_b',same=True)),
  'f_c':lambda:(ring('f_c',gain=1.6,sat=.76,val=.86),bits('bits_1',0,'f_c',sat=.8,val=.92)),
  's_a':lambda:(ring('s_a',sat=.42),bits('bits_1',1,'s_a',sat=.6),ph('wing_s_a','sa_ph_s_a',520,(62,92,150),.62,sat=.62)),
  's_b':lambda:(ring('s_b',hue=246,sat=.6,mix=.6),bits('bits_1',2,'s_b',hue=246,sat=.7,mix=.6)),
  's_c':lambda:(ring('s_c'),bits('bits_2',0,'s_c')),
- 'w_a':lambda:(ring('w_a',sat=.9),bits('bits',1,'w_a'),ph('whale2_w_a','sa_ph_w_a',560,(8,38,104),.72,sat=.88)),
+ 'w_a':lambda:(ring('w_a',thin=.66,sat=.9),bits('bits',1,'w_a'),ph('whale2_w_a','sa_ph_w_a',560,(8,38,104),.72,sat=.88)),
  'w_b':lambda:(ring('w_b',sat=.8),bits('bits_2',1,'w_b')),
  'w_c':lambda:(ring('w_c',sat=.92),bits('bits_2',2,'w_c')),
  'i_a':lambda:(ring('i_a'),bits('bits_3',0,'i_a'),ph('wolfa_i_a','sa_ph_i_a',420,(16,58,120),.68),ph('wolfb_i_a','sa_ph2_i_a',420,(104,22,20),.68)),
  'i_b':lambda:(ring('i_b'),bits('bits_3',1,'i_b')),
  'i_c':lambda:(ring('i_c'),bits('bits_3',2,'i_c')),
- 'z_a':lambda:(ring('z_a',hue=279,mix=.6),bits('bits_4',0,'z_a',hue=279,mix=.6),ph('crown_z_a','sa_ph_z_a',520,(46,14,92),.7,mid=True,hue=279,mix=.6),ph('sword_z_a','sa_ph2_z_a',170,(46,14,92),.7,hue=279,mix=.6)),
+ 'z_a':lambda:(ring('z_a',thin=.66,hue=279,mix=.6),bits('bits_4',0,'z_a',hue=279,mix=.6),ph('crown_z_a','sa_ph_z_a',520,(46,14,92),.7,mid=True,hue=279,mix=.6),ph('sword_z_a','sa_ph2_z_a',170,(46,14,92),.7,hue=279,mix=.6)),
  'z_b':lambda:(ring('z_b'),bits('bits_4',1,'z_b')),
  'z_c':lambda:(ring('z_c'),bits('bits_4',2,'z_c',same=True)),
 }
