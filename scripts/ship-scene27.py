@@ -37,6 +37,9 @@ def flat(im, s=60):
 def even(im, s=70):
     """上下接着铺的长图：每一横条的明暗拉平，接的地方才不会一道深一道浅"""
     a = np.asarray(im).astype(float); r = np.median(a, 1); b = nd.gaussian_filter1d(r, s, axis=0, mode='wrap'); return Image.fromarray(np.clip(a - (b - b.mean(0))[:, None] * .9, 0, 255).round().astype('uint8'))
+CT = {'tomb': .8, 'hard_day': .72, 'kaiju': .85}  # 太花的天空：对比压低，子弹才看得清
+def calm(im, c):
+    a = np.asarray(im).astype(float); m = a.mean((0, 1)); return Image.fromarray(np.clip(m + (a - m) * c, 0, 255).round().astype('uint8'))
 def tone(im, sat=1, lum=1):
     from PIL import ImageEnhance
     return ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(sat)).enhance(lum)
@@ -90,10 +93,10 @@ for b in 'cact cap cat clock fog gull octo snow straw toad tree well'.split():
     def boss(n, b=b):
         o = np.asarray(ic.oldpic('tale/boss_' + b))[..., 3] > 60; ys = np.where(o)[0]; save(frames(n, 2, 2, 800, 640, (ys.max() - ys.min()) * BK.get(b, 1), 600, one=ONE.get(b)), f'tale/bossact_{b}', 90)
     J['大王_' + b] = boss
-ONE = {'cat': (0, '大王_cat1', 1.16)}  # 大王: (第几格, 另画的单张大图, 比最后一格高多少倍)
+ONE = {'cat': (0, '大王_cat1', 1.16), 'octo': (0, '大王_octo1', 1.05), 'tree': (0, '大王_tree1', 1)}  # 大王: (第几格, 另画的单张大图, 比最后一格高多少倍)
 BK = {'toad': .94, 'cact': 1.0, 'cap': 1.12, 'cat': 1.08, 'clock': 1.12}  # 大王: 新动作放大几倍才和原来站着的一样大（照头的大小比）
 for k in ['day', 'night', 'pool', 'kaiju', 'tomb'] + [a + b for a in ('hard_', 'nm_') for b in ('day', 'night', 'pool', 'kaiju', 'tomb')]:
-    J['天_' + k] = lambda n, k=k: save((lambda i: even(i))((lambda i: i.resize((720, round(720 * i.height / i.width)), Image.LANCZOS))(loop(rgb(n), 0, 260))), 'play/sky_' + k, 84)
+    J['天_' + k] = lambda n, k=k: save((lambda i: calm(even(i), CT.get(k, 1)))((lambda i: i.resize((720, round(720 * i.height / i.width)), Image.LANCZOS))(loop(rgb(n), 0, 260))), 'play/sky_' + k, 84)
 for k in 'castle cellar ice lava mushroom'.split(): J['塔_' + k] = lambda n, k=k: save(cover(rgb(n), 720, 320, .03), 'play/tower_bg_' + k)
 for i in '123':
     J['水管_' + i] = lambda n, i=i: save(tone(cover(rgb(n), 860, 1290), *PT.get(i, (1, 1))), 'play/pipe_bg' + i)
@@ -135,7 +138,10 @@ def shelf(n):
 def board(n):
     """棋局棋盘：背景上叠 5×8 格（每格正好 200），一深一浅加圆角细边，路沿在正中"""
     from PIL import ImageDraw
-    im = cover(rgb(n), 1000, 1600).convert('RGBA'); k = 2; o = Image.new('RGBA', (1000 * k, 1600 * k)); d = ImageDraw.Draw(o); m = 7
+    im = cover(rgb(n), 1000, 1600)
+    if n == '棋盘_夏':  # 下半块割草的竖条太显眼，会和格子打架，压淡
+        a = np.asarray(im).astype(float); q = a[830:]; r = np.median(q, 0); b = nd.gaussian_filter1d(r, 10, axis=0); q -= (b - b.mean(0))[None] * .75; im = Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
+    im = im.convert('RGBA'); k = 2; o = Image.new('RGBA', (1000 * k, 1600 * k)); d = ImageDraw.Draw(o); m = 7
     for y in range(8):
         for x in range(5):
             a, b, c, e = x * 200 + m, y * 200 + m, x * 200 + 200 - m, y * 200 + 200 - m
