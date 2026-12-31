@@ -30,6 +30,7 @@ DEAD=[
  (r'^cards/(card_ur|card_r|corner_ribbon|info_stats|lv_tag|role_area)\.|^skins/(series_banner|skill_badge)\.|^study/arena_card\.','改版后只剩样式里的一句注释，页面上没有了'),
  (r'^shop/(hall_pig|hall_money|cash_1)\.','存钱罐、零花钱 12-26 合成阳光银行，海报换成 hall_bank'),
  (r'^dun/ic_(base|f|s|w|i|z)\.','12-30 整套换成 ig_*；线上旧版还在用，先别删'),
+ (r'^howto/dg[1-4]\.|^picker/(front|title)\.','地下城的怎么玩现在用 dgr1～4；选孩子只剩 glow、btn_go、stage、parent 四张'),
  (r'^ui/(cat_done|ob_boy|ob_girl|ob_welcome|page_grass_wide)\.','改版后代码里没有了'),
 ]
 def rules(add):
