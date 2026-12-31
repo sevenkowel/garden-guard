@@ -134,7 +134,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.group == 'battle' && 35 || 25 }} # battle 最长，多留 10 分钟（12-31：五件合在一起时跑满 25 分钟被停过）
     strategy:
       fail-fast: false
       matrix:

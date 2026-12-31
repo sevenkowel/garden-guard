@@ -18,14 +18,16 @@ export const LINES = {
   atk: ['哈！', '喝！', '嘿！'], // 普攻最后那下重的
   hurt: ['呃！', '唔！'], ko: ['还没完呢！'], back: ['再来！'],
   boss: ['大家伙来了！', '来得正好！'], brk: ['就是现在！'], won: ['收工！', '赢了！'],
-  // 格斗家（12-29）：先只喊四招的招名，是另一个嗓子
+  // 格斗家（12-29）：先只喊几招的招名，是另一个嗓子
   f_cradle: ['地狱摇篮！'], f_s7: ['烈焰焚步！'], f_ult: ['极武霸皇踢！'], f_flash: ['闪电连环踢！'],
+  f_s6: ['虎啸！'], f_s6x: ['猛虎下山！'], // 点一下喊短的，蓄满了松手喊长的
 };
 // 谁盖得过谁：数字大的能插进来，一样大的等前一句快说完
 const RANK = { ult: 5, ultcut: 6, ko: 6, back: 5, won: 5, boss: 4, brk: 4, guarded: 4, atk: 1, hurt: 2, chg: 2, f_ult: 5 };
 const FULL = { s8: 's8x', s6: 's6x', s4: 's4x', s5: 's5x' };
-export function makeShout({ rnd = Math.random, now = () => Date.now(), play = (f, vol) => clip([f], { vol, jitter: 0.015 }) } = {}) {
-  let until = -1e9; let rank = 0; let wait = null; const nth = {}; const lastAt = {}; const log = [];
+// pre：这个职业的键前面加什么（格斗家 f_），会变的话给一个函数
+export function makeShout({ pre: pre0 = '', rnd = Math.random, now = () => Date.now(), play = (f, vol) => clip([f], { vol, jitter: 0.015 }) } = {}) {
+  const pre = () => (typeof pre0 === 'function' ? pre0() : pre0); let until = -1e9; let rank = 0; let wait = null; const nth = {}; const lastAt = {}; const log = [];
   const say = (k, { gap = 0, chance = 1, vol = 1 } = {}) => {
     const l = LINES[k]; const t = now(); const r = RANK[k] ?? 3; if (!l || t - (lastAt[k] ?? -1e9) < gap) return false;
     if (t < until - 90 && r <= rank) return false; if (chance < 1 && rnd() > chance) return false;
@@ -35,11 +37,11 @@ export function makeShout({ rnd = Math.random, now = () => Date.now(), play = (f
   return {
     log, say,
     // 出招：能蓄力的先等一下，看是点一下还是按住
-    skill(e) { if (e.s === 's2') { say(['s2a', 's2b', 's2c', 's2d'][Math.min(3, (e.n || 1) - 1)]); return; } if (FULL[e.s]) { wait = { s: e.s, at: now() + 150 }; return; } say(e.s); },
-    chg() { wait = null; say('chg', { vol: 0.7 }); },
+    skill(e) { if (e.s === 's2') { say(['s2a', 's2b', 's2c', 's2d'][Math.min(3, (e.n || 1) - 1)]); return; } if (FULL[e.s]) { wait = { s: e.s, at: now() + 150 }; return; } say(pre() + e.s); },
+    chg() { wait = null; if (!pre()) say('chg', { vol: 0.7 }); },
     // 松手了：没蓄起来的算点一下（人还在这一招里），被闪避、后跳打断的不喊
-    chgOff(act) { wait = act && !act[2] && FULL[act] ? { s: act, at: 0 } : null; }, chgGo(e) { wait = null; until = -1e9; say(e.q > 0.6 ? FULL[e.s] : e.s); },
-    step(act) { if (wait && now() >= wait.at) { const s = wait.s; wait = null; if (act === s) say(s); } },
+    chgOff(act) { wait = act && !act[2] && FULL[act] ? { s: act, at: 0 } : null; }, chgGo(e) { wait = null; until = -1e9; say(pre() + (e.q > 0.6 ? FULL[e.s] : e.s)); },
+    step(act) { if (wait && now() >= wait.at) { const s = wait.s; wait = null; if (act === s) say(pre() + s); } },
   };
 }
 export const preShout = (cls = 'sword') => preClip(Object.keys(SHOUTS).filter((k) => (k[1] === '_' ? cls === 'fist' : cls === 'sword')).map((k) => `dun2/v_${k}${VER}.mp3`));
