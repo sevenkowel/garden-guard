@@ -9,12 +9,19 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 R = Path(__file__).resolve().parent.parent; IN = R / 'art-inbox/2027-01-01-mobs/out'; OUT = R / 'public/sprites/dun'
-PICK = {}  # 名字: 甲 / 乙，不写就是甲
-HI = {'ball': 230, 'bolt': 300, 'burst': 330, 'burst2': 340, 'crack': 200, 'evil': 340, 'guard': 300, 'mhit': 230, 'palm': 260, 'smash': 300, 'thrust': 200, 'whirl': 200, 'laser': 230, 'slash': 300, 'spin': 220, 'moon': 260, 'quake': 300, 'fquake': 300, 'root': 300, 'sea': 300, 'missile': 300}  # 一格多高
-GROUND = {'bolt', 'smash', 'quake', 'fquake', 'root', 'sea', 'missile'}; SOLID = {'quake', 'fquake', 'root', 'sea', 'missile'}
+PICK = dict(smash='乙', thrust='乙', whirl='乙', evil='乙', crack='丙')  # 名字: 甲 / 乙，不写就是甲
+HI = {'ball': 230, 'bolt': 300, 'burst': 330, 'burst2': 340, 'crack': 200, 'evil': 340, 'guard': 300, 'mhit': 230, 'palm': 260, 'smash': 300, 'thrust': 200, 'whirl': 200, 'laser': 120, 'slash': 300, 'spin': 220, 'moon': 260, 'quake': 300, 'fquake': 300, 'root': 300, 'sea': 300, 'missile': 300}  # 一格多高
+GROUND = {'bolt', 'smash', 'quake', 'fquake', 'root', 'sea', 'missile'}; SOLID = {'crack', 'quake', 'fquake', 'root', 'sea', 'missile'}
 TINT = {'slash': {'slash2': ((150, 8, 14), (255, 64, 48)), 'rslash': ((120, 4, 34), (240, 40, 84))}, 'spin': {'spin': ((10, 60, 150), (70, 170, 255)), 'spin2': ((150, 8, 14), (255, 64, 48)), 'rspin': ((120, 4, 34), (240, 40, 84))}}  # 暗处、亮处；最亮的芯发白
 def light(a):  # 黑底的光：亮度当透明度，颜色除回去
-    m = a[..., :3].max(-1); al = np.clip((m - 10) / 215, 0, 1); al = al ** 0.9; c = a[..., :3] / np.maximum(m, 1)[..., None] * np.maximum(m, 40)[..., None]; return np.dstack([np.clip(c, 0, 255), al * 255])
+    m = a[..., :3].max(-1); al = np.clip((m - 10) / 215, 0, 1); al = al ** 0.78; c = a[..., :3] / np.maximum(m, 1)[..., None] * 255;  # 颜色提到最亮、只靠透明度变淡，普通叠上去才不会发灰
+    return np.dstack([np.clip(c, 0, 255), al * 255])
+def stone(a, o, n):  # 飞起来的石头是实的，不能跟着光一起变透明：按灰色认出来，填满、去掉碎点
+    from scipy import ndimage as nd
+    r, b = a[..., 0], a[..., 2]; m = a[..., :3].max(-1); k = (m > 48) & (np.abs(b - r) < 26) & (m < 190)
+    k = nd.binary_opening(nd.binary_closing(k, iterations=3), iterations=2); L, c = nd.label(k)
+    if c: z = nd.sum(k, L, range(1, c + 1)); k = np.isin(L, [i + 1 for i, v in enumerate(z) if v > 150])
+    k = nd.gaussian_filter(k.astype(float), 1.1)[..., None]; o[..., :3] = o[..., :3] * (1 - k) + np.clip(a[..., :3] * 1.15, 0, 255) * k; o[..., 3] = np.maximum(o[..., 3], k[..., 0] * 255); return o
 def tint(a, lo, hi):
     v = np.clip((a[..., :3].mean(-1) - 10) / 235, 0, 1)[..., None]; lo, hi, wt = (np.array(q, float) for q in (lo, hi, (255, 250, 246))); c = np.where(v < 0.55, lo + (hi - lo) * v / 0.55, hi + (wt - hi) * (v - 0.55) / 0.45); return np.dstack([c, np.clip(v[..., 0] * 1.25, 0, 1) ** 0.9 * 255])
 def shrink(b, s):
@@ -24,17 +31,20 @@ def grid(a, n):
     if n == 'crack': return [a[:h // 2], a[h // 2:]]
     if n == 'laser': return [a[h * i // 4:h * (i + 1) // 4] for i in range(4)]
     return [a[h * r // 2:h * (r + 1) // 2, w * c // 2:w * (c + 1) // 2] for r in (0, 1) for c in (0, 1)]
+def fade(c, k=14):  # 四条边 14 像素里慢慢淡掉
+    c = c.copy(); h, w = c.shape[:2]; r = lambda L: np.clip(np.minimum(np.arange(L) + 0.5, L - np.arange(L) - 0.5) / k, 0, 1); c[..., 3] *= np.minimum(r(h)[:, None], r(w)[None]); return c
 def row(cs, n, name):
-    g = np.max([c[..., 3] for c in cs], 0) > 14; ys, xs = np.where(g); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; h, w = g.shape
-    if n not in GROUND and n != 'laser': r = max(h / 2 - y0, y1 - h / 2); y0, y1 = int(max(0, h / 2 - r)), int(min(h, h / 2 + r))  # 上下左右都绕着正中裁
+    m = np.max([c[..., 3] for c in cs], 0); h, w = m.shape; q = (lambda v: (np.where(v)[0].min(), np.where(v)[0].max() + 1)); T = 14 if n in SOLID else 70
+    (y0, y1), (x0, x1) = q((m > T).sum(1) > (0 if n in SOLID else 5)), q((m > T).sum(0) > (0 if n in SOLID else 5)); p = 0 if n in SOLID else round((x1 - x0) * 0.03); x0, x1, y0, y1 = max(0, x0 - p), min(w, x1 + p), max(0, y0 - p), min(h, y1 + (min(p, 8) if n in GROUND else p))  # 按看得清的部分裁，零星火星不算；裁口再慢慢淡掉
+    if n not in GROUND: r = max(h / 2 - y0, y1 - h / 2); y0, y1 = int(max(0, h / 2 - r)), int(min(h, h / 2 + r))  # 上下左右都绕着正中裁
     if n != 'laser': r = max(w / 2 - x0, x1 - w / 2); x0, x1 = int(max(0, w / 2 - r)), int(min(w, w / 2 + r))
-    edge = [i + 1 for i, c in enumerate(cs) if max(c[0, :, 3].max() if n != 'bolt' else 0, c[-1, :, 3].max(), c[:, 0, 3].max(), c[:, -1, 3].max()) > 40]; s = min(1, HI[n] / (y1 - y0)); o = [shrink(c[y0:y1, x0:x1], s) for c in cs]; S = np.concatenate(o, 1); f = OUT / f'fxn_{name}.webp'; Image.fromarray(S).save(f, quality=86, alpha_quality=88, method=6); print(f'✓ fxn_{name} {S.shape[1]}×{S.shape[0]} {f.stat().st_size // 1024}KB' + (f'  ? 第 {edge} 格碰到边' if edge else ''))
+    edge = [i + 1 for i, c in enumerate(cs) if max(c[0, :, 3].max() if n != 'bolt' else 0, c[-1, :, 3].max(), c[:, 0, 3].max(), c[:, -1, 3].max()) > 40]; s = min(1, HI[n] / (y1 - y0)); o = [shrink(fade(c[y0:y1, x0:x1]) if n not in SOLID else c[y0:y1, x0:x1], s) for c in cs]; S = np.concatenate(o, 1); f = OUT / f'fxn_{name}.webp'; Image.fromarray(S).save(f, quality=86, alpha_quality=88, method=6); print(f'✓ fxn_{name} {S.shape[1]}×{S.shape[0]} {f.stat().st_size // 1024}KB' + (f'  ? 第 {edge} 格碰到边' if edge else ''))
 def one(n):
     v = PICK.get(n, '甲'); f = next((q for q in (IN / f'特效_{n}_{v}.png', IN / f'微_{n}_{v}.png') if q.exists()), None)
     if not f: return print('缺', n, v)
     a = np.array(Image.open(f).convert('RGBA')).astype(float)
     if n in TINT: [row([tint(c, *q) for c in grid(a, n)], n, k) for k, q in TINT[n].items()]; return
     if n in SOLID: a[..., 3] = np.clip((a[..., 3] - 12) / 235, 0, 1) * 255
-    else: a = light(a)
+    else: b = light(a); a = stone(a, b, n) if n == 'smash' else b
     row(grid(a, n), n, n)
 if __name__ == '__main__': [one(n) for n in sys.argv[1:] or HI]
