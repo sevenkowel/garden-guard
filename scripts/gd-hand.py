@@ -6,7 +6,7 @@
 import json,sys
 from pathlib import Path
 import numpy as np
-from PIL import Image,ImageDraw
+from PIL import Image,ImageDraw,ImageFilter
 R=Path(__file__).resolve().parent.parent;D=R/'public/sprites/gd';M=json.loads((D/'map.json').read_text());RAD=13
 HAND={'idle':[(-23,-71,-20),(-3,-97,-62),None,None,None,None],
  'walk':[(-47,-80,15),(-43,-68,25),(0,-71,-5),(32,-93,-55),(45,-88,-50),(32,-90,-55)],
@@ -16,10 +16,11 @@ HAND={'idle':[(-23,-71,-20),(-3,-97,-62),None,None,None,None],
  'smash':[(-41,-190,-140),(20,-25,-18),(-75,-211,-150),(71,-115,0),(97,-93,0),(32,-137,-28)],
  'shoot':[(77,-113,0),(73,-121,-60),(-61,-178,-80),(80,-109,-10),(50,-71,10),None],
  'joy':[None,(-43,-153,-110),(-17,-68,-40),(-13,-67,-15),None,None]}
+MINE={('boy_frost_shoot',4):(46,-73)} # 自动找偏了的，手写：（图名, 第几格）→ 拳头位置
 def cell(n,i):
     m=M[n];return Image.open(D/f'{n}.webp').convert('RGBA').crop((i*m['w'],0,(i+1)*m['w'],m['h'])),m['ax'],m['ay']
 def patch(im,x,y,r):
-    b=Image.new('RGBA',(2*r+1,2*r+1),(143,194,94,255));q=im.crop((round(x)-r,round(y)-r,round(x)+r+1,round(y)+r+1));b.alpha_composite(q);return np.asarray(b.convert('L')).astype(float)
+    b=Image.new('RGBA',(2*r+1,2*r+1),(143,194,94,255));q=im.crop((round(x)-r,round(y)-r,round(x)+r+1,round(y)+r+1));b.alpha_composite(q);v=np.asarray(b.convert('L').filter(ImageFilter.GaussianBlur(0.6))).astype(float);return np.asarray(Image.fromarray((np.clip(95-v,0,60)*4).astype('uint8')).filter(ImageFilter.GaussianBlur(1.6))).astype(float) # 只看深色描边：戴手套、换衣服也认得出
 def find(who):
     out={}
     for act,H in HAND.items():
@@ -30,14 +31,14 @@ def find(who):
             if not h: L.append(None);continue
             x,y,a=h
             if who!='boy':
-                A,ax,ay=cell(f'boy_{act}',i);B,bx,by=cell(n,i);T=patch(A,ax+x,ay+y,17);T-=T.mean();best=(-9,0,0)
+                A,ax,ay=cell(f'boy_{act}',i);B,bx,by=cell(n,i);T=patch(A,ax+x,ay+y,19);T-=T.mean();best=(-9,0,0)
                 for dy in range(-16,17,2):
                     for dx in range(-16,17,2):
-                        q=patch(B,bx+x+dx,by+y+dy,17);q-=q.mean();v=(q*T).sum()/np.sqrt((q*q).sum()*(T*T).sum()+1)-.004*(abs(dx)+abs(dy))
+                        q=patch(B,bx+x+dx,by+y+dy,19);q-=q.mean();v=(q*T).sum()/np.sqrt((q*q).sum()*(T*T).sum()+1)-.004*(abs(dx)+abs(dy))
                         if v>best[0]: best=(v,dx,dy)
                 x+=best[1];y+=best[2]
-                if best[0]<.45: print(n,i,f'不太像 {best[0]:.2f}')
-            L.append([x,y,a])
+                if best[0]<.4: print(n,i,f'不太像 {best[0]:.2f}')
+            x,y=MINE.get((n,i),(x,y));L.append([x,y,a])
         out[n]=L
     return out
 def arm(gun):
