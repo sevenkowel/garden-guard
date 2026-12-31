@@ -1,6 +1,6 @@
 // Wiki「万象进化」全部内容页的动图和截图（12-28，全部约 2 分钟）：先开服务（PORT=8790 node server.js），URL=http://localhost:8790 node scripts/wiki-evo.mjs [rig|pal|play|foe|big|dun|ui …]，不写就全录
 //   人物动作直接用游戏里的 rig.js 画，打法、怪、大王在真的一局里一帧一帧打出来；存成横着一长条 public/_mock/wiki/clips/evo_*.webp，几格、多久记在 evo_<哪组>.json。只重录几段：ONLY=rig_pea1,big_king1
-import { spawn } from 'node:child_process'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process'; import { each, self } from './pool.mjs'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 import { LINE_KEYS, POOL, BIG, DUNS, DUN_KEYS } from '../public/js/evo/data.js';
 const OUT = fileURLToPath(new URL('../public/_mock/wiki/', import.meta.url)); fs.mkdirSync(`${OUT}clips`, { recursive: true }); fs.mkdirSync(`${OUT}shots`, { recursive: true }); const w = (m) => new Promise((r) => setTimeout(r, m)); const args = process.argv.slice(2);
 // 小跟班：借 mini-test/pal-look.mjs 画好的那张大表（四个人各一行、10 格），一行切成一段；gun 是拿弹弓
@@ -12,7 +12,7 @@ if (!args.length || args.includes('pal')) {
 }
 if (args[0] !== '--one') {
   const all = { rig: ['rig0', 'rig1', 'rig2'], play: ['play0', 'play1', 'play2'], foe: ['foe'], big: ['big0', 'big1'], dun: ['dun'], ui: ['ui'] }; const q = (args.length ? args : Object.keys(all)).flatMap((k) => all[k] || []); let bad = 0;
-  await Promise.all(Array.from({ length: Math.min(4, q.length) }, async () => { while (q.length) { const j = q.shift(); await new Promise((r) => spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', j], { stdio: 'inherit' }).on('exit', (c) => { if (c) bad++; r(); })); } })); process.exit(bad ? 1 : 0);
+  await each(q, async (j) => { const [c] = await self(['--one', j], { show: true }); if (c) bad++; }, { ci: 4 }); process.exit(bad ? 1 : 0);
 }
 const job = args[1]; const part = +/\d$/.exec(job)?.[0] || 0; const kind = job.replace(/\d$/, ''); const only = process.env.ONLY?.split(','); const want = (n) => !only || only.some((o) => n.startsWith(o)); const port = 9300 + Math.floor(Math.random() * 280);
 const br = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless', `--remote-debugging-port=${port}`, `--user-data-dir=/tmp/evo-wiki/${port}`, '--no-first-run', '--mute-audio', '--window-size=390,844', 'about:blank'], { stdio: 'ignore' }); process.on('exit', () => br.kill()); let L; for (let i = 0; i < 80 && !L; i++) { await w(150); L = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => 0); }
