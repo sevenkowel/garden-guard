@@ -34,7 +34,13 @@ SHOTS={
  '花园行动':[('大厅、白天、夜里、雪地：全游戏里最整齐的一套，大多留用。',['bg-gun-lobby.webp','bg-camp-day.webp','bg-camp-night.webp','bg-camp-snownight.webp'])],
  '棋局':[('棋局大厅，和九种招式放出来的样子。',['chess.webp','bg-chessfx.webp'])],
  '地下城和爬塔（旧）':[('入口两页；后两张是主角和怪一格一格排开，看得出转身时被压成一条。',['dg.webp','tower.webp','dgman.webp','dgmob.webp'])],
- '卡片和收藏':[('伙伴列表、收藏屋、详情页。',['plants.webp','room.webp','cardinfo.webp','cardup.webp','cardstar.webp','cardawaken.webp'])],
+ '课堂':[('大厅、数学页、答题、小节课、讲解：排版整齐；大厅海报和单元封面是拿现成素材拼的，人和背景粗细不一，这一批要换。',['study.webp','studymath.webp','quiz.webp','quizok.webp','les_field_2.webp','les_4a7_4.webp','askshow.webp'])],
+ '商店和皮肤':[('商店大厅、换奖励、银行、皮肤大厅、一个主题：银行和皮肤海报最好；商店大厅的海报是拼出来的。',['shop.webp','shopreward.webp','bank.webp','skinshop.webp','skintheme.webp','wearcard.webp'])],
+ '我的创作':[('大厅五张海报是把植物贴在战场地图上，最像拼的；做皮肤、画关卡这几页干净；四个小游戏跟着小游戏屋一起变好。',['makehome.webp','makeduel.webp','mkskin3.webp','mkdraw_box.webp','mkplay_mush.webp','mkplay_tank.webp'])],
+ '成就':[('奖章架和点开一枚：是一套，只有五枚里还是绿脸怪。',['shelf.webp','badges.webp','badge.webp','mefull.webp'])],
+ '图标和界面':[('任务、设置、家长中心、答题：小图标到处都在用，大多清楚；锁和属性图标全站都看得到，先修它们。',['taskcat.webp','settings.webp','pctoday.webp','pczombie.webp','cardlock.webp'])],
+ '海报、加载页、登录':[('游戏大厅、对战和地下城的加载页、怎么玩、建档：前四张里都有老绿脸，跟着第 1 批换；建档那几页是新的，留用。',['lobby.webp','loadfull.webp','loaddg.webp','how.webp','ob1.webp','ob3.webp'])],
+ '卡片和收藏':[('伙伴列表、收藏屋、详情页。',['plants.webp','room.webp','cardinfo.webp','cardup.webp','cardstar.webp','cardawaken.webp']),('实验室：屋子、锅、配方书是一套；开锅那一刻只有一片粉色光柱，太空太亮，和屋子接不上。',['lab.webp','labhot.webp','labbrew2.webp','labwin.webp','labbook.webp'])],
 }
 # 转身：(在哪, 谁, 现在怎么做, 要怎么改, 文件)
 TURN=[
