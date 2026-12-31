@@ -53,3 +53,15 @@ node scripts/mini-test/stats-chess.js # 棋局：长按卡、打的时候「数�
 `bg-lib.mjs` 在 Node 里造一个假的 `wx`，直接跑 `miniprogram/` 的代码，图片从 `public/` 读，`/api` 当作没网。
 能查代码报错、引用、点击、多指触摸、缺图，画布会真的画出来（截图 `out/bg-*.jpg`）。
 **查不了**真实排版（wxss）、微信自己的限制、声音、手机性能：发布前还是要开一次开发者工具或真机。
+
+## 少写硬盘（2026-12-31，TAI-88）
+
+自测和录像一天能往硬盘写上百 GB，频繁写会缩短硬盘寿命。新写、改动脚本照这几条来；检查项目、画质不许为了省写入而减。
+
+- **量**：`python3 scripts/disk-use.py 命令 参数…`，最后一行写着这条命令和它开的所有子进程一共写了多少、内存最高多少（只有 Mac 能量）。
+- **自己开浏览器**：参数里写 `...lean()`（`scripts/open-chrome.mjs`），不让新资料夹在后台下几十 MB 的模型。别再单独写 `--no-first-run`、`--disable-features`（只有最后一个算数，要多关的写 `lean({ off: ['名字'] })`）。
+  查加载、查离线、量帧率、量内存的写 `lean({ keepCache: true })`，不动硬盘缓存，不然结果会变。
+- **临时文件夹**：`const dir = newDir('gg-xx-'); const br = own(spawn(…), dir);`（`scripts/tidy.mjs`）。跑完、报错、Ctrl-C、被叫停都会关进程、删文件夹；只有被强行关掉（`kill -9`）才会留下。别用固定的资料夹。
+- **录像**：用 `film()`（`scripts/film.mjs`），一格一格直接送给 ffmpeg，不存图。要看单格：`KEEP=1` 全存，`shots: [12, 40]` 只存那几格。排格图用同一个文件的 `sheet()`。自测 `node scripts/test-film.mjs [图的文件夹]`，新旧两种办法逐帧比。
+- **假小程序「下到手机上」的图**（`bg-lib.mjs`）是软链接，不复制。往那里写东西一律走假的 `wx` 文件接口，它会先拿掉链接；**别直接 `fs.writeFileSync`，会写进仓库的原图**。
+- 还没改的：`dun-forge`、`dun-frames`、`dun-pages`、`dun-result`、`dun-aura`、`gun3/rec5`、`wiki-dun`，别的分支正在改，合并以后再换。

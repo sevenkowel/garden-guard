@@ -1,6 +1,6 @@
 // 青青世界的镜头和地图页（约 20 秒）：node scripts/mini-test/dig-view.mjs [--shots]。真的打开网页版外壳，用假手指捏、拖、点按钮；截图在 out/digview/
 // 查：两指捏拉远拉近、按钮、滚轮、锁住以后怎么碰都不动、存档带着走；地图五片、每个地标都在屏幕里、不互相压着、能点到 44
-import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import { lean } from '../open-chrome.mjs'; import { own } from '../tidy.mjs'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../public', import.meta.url)), OUT = fileURLToPath(new URL('./out/digview', import.meta.url)), SHOTS = process.argv.includes('--shots'); if (SHOTS) fs.mkdirSync(OUT, { recursive: true });
 const T = { js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', html: 'text/html' }; const wait = (n) => new Promise((r) => setTimeout(r, n));
 const web = http.createServer((q, s) => { const u = decodeURIComponent(new URL(q.url, 'http://a').pathname); if (u === '/t') { s.setHeader('content-type', 'text/html'); s.end('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel=stylesheet href=/styles.css><body></body>'); return; } const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.statusCode = 404; s.end(); return; } s.setHeader('content-type', T[f.split('.').pop()] || 'application/octet-stream'); s.end(fs.readFileSync(f)); });
@@ -8,7 +8,7 @@ await new Promise((r) => web.listen(0, '127.0.0.1', r)); const U = `http://127.0
 let bad = 0; const say = [];
 async function run(w, h, name, play) {
   const ok = (c, t) => { if (!c) bad++; if (!c || play) say.push(`${c ? '✓' : '✗'} ${name} ${t}`); };
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'digv-')); const br = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--use-angle=metal', '--ignore-gpu-blocklist', '--remote-debugging-port=0', `--user-data-dir=${tmp}`, '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'digv-')); const br = own(spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--use-angle=metal', '--ignore-gpu-blocklist', '--remote-debugging-port=0', `--user-data-dir=${tmp}`, '--mute-audio', '--hide-scrollbars', ...lean(), 'about:blank'], { stdio: 'ignore' }), tmp);
   try {
     let port; for (let i = 0; i < 100 && !port; i++) { await wait(100); try { port = fs.readFileSync(`${tmp}/DevToolsActivePort`, 'utf8').split('\n')[0]; } catch { /* 还没起来 */ } }
     let l; for (let i = 0; i < 60 && !l; i++) { try { l = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); } catch { /* 再等 */ } if (!l) await wait(100); }

@@ -1,11 +1,11 @@
 // 青青世界：假人按跳跃规则真的走、跳、连跳、爬梯子，把每座地标从头做到尾，再坐一趟车、上下一次层；最后看有没有卡进方块里
 //   先 python3 public/_mock/方块花园3D/build.py 重出示意页，再 node scripts/mini-test/dig-marks.mjs [地标…]（全部约 1 分钟；new 只跑三片新地图；写 tree:1 是低年级的走法；LOG=1 看每一步）
-import { spawn } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import net from 'net'; import { fileURLToPath } from 'url';
+import { lean } from '../open-chrome.mjs'; import { own } from '../tidy.mjs'; import { spawn } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import net from 'net'; import { fileURLToPath } from 'url';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../public/_mock/方块花园3D/index.html');
 if (!fs.existsSync(PAGE)) { console.log('没有示意页，先跑 python3 public/_mock/方块花园3D/build.py'); process.exit(1); }
 async function open(w = 980, h = 760, dpr = 1.5) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'digm-')); const port = await new Promise((ok) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const n = s.address().port; s.close(() => ok(n)); }); });
-  const br = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', ...(process.env.NOJIT ? ['--js-flags=--jitless'] : []), '--use-angle=metal', '--ignore-gpu-blocklist', `--remote-debugging-port=${port}`, `--user-data-dir=${tmp}/p`, '--hide-scrollbars', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const br = own(spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', ...(process.env.NOJIT ? ['--js-flags=--jitless'] : []), '--use-angle=metal', '--ignore-gpu-blocklist', `--remote-debugging-port=${port}`, `--user-data-dir=${tmp}/p`, '--hide-scrollbars', '--mute-audio', ...lean(), 'about:blank'], { stdio: 'ignore' }), tmp);
   let l; for (let i = 0; i < 60 && !l; i++) { await wait(150); try { l = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); } catch {} }
   const ws = new WebSocket(l.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const cb = {}; const errs = [];
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) cb[d.id](d); else if (d.method === 'Runtime.exceptionThrown') errs.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); else if (d.method === 'Runtime.consoleAPICalled') errs.push(d.params.args.map((a) => a.value).join(' ')); };
