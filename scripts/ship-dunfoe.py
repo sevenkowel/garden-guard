@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 """雾海传说小怪：整张画的动作切进游戏（2027-01-01，TAI-96）。只出图和位置表，还没接进游戏；不写 parts.js
 python3 -W ignore scripts/ship-dunfoe.py f_grunt [别的怪…]      切、拼（每只约 10 秒）：图 public/sprites/dun/mp_<怪>.webp、小一号 mp_<怪>s.webp，位置 scripts/dunfoe/<怪>.json
-python3 -W ignore scripts/ship-dunfoe.py f_grunt 看              只出全家福 scripts/mini-test/out/foe/<怪>.jpg：红线脚底、蓝点后脚、橙点前脚、白点头顶
+python3 -W ignore scripts/ship-dunfoe.py f_grunt 看              只出全家福 scripts/mini-test/out/foe/<怪>.jpg：红线脚底（细的杖尖、刀尖不算脚）、蓝点后脚、橙点前脚、白点头顶
 python3 -W ignore scripts/ship-dunfoe.py f_grunt 量              量每张比站着那张大几倍，填进 调.json 的 k
 原稿 art-inbox/2027-01-01-mobs/out/<待|走|打|倒|特>_<怪>.png，一张六格（3×2），脸朝左，切的时候翻成朝右。
-位置表的写法和 boss-<名字>-art.js 一样：[第几张图集, x, y, 宽, 高, 脚底正中 x, y, 后脚, 前脚（从正中量）, 头顶正中 x, 离脚底多高, 身子正中 x]，接的时候能直接用 boss-pose.js。
+位置表的写法和 boss-<名字>-art.js 一样：[第几张图集, x, y, 宽, 高, 脚底正中 x, y, 后脚, 前脚（从正中量）, 头顶正中 x, 离脚底多高, 身子正中 x]，step 是走路每一格地面走多远（六个，切图像素）；走路时按「身子正中」对齐、按走了多远换格，脚就踩得住。接的时候能直接用 boss-pose.js。
 每张大小差多少写在 scripts/dunfoe/调.json：k 整张放大几倍、nk 单个姿势放大几倍、fix 认错的脚（b、f，切好以后的像素）、drop 去掉不要的碎块"""
 import sys, json, importlib.util
 from pathlib import Path
@@ -13,10 +13,12 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 R = Path(__file__).resolve().parent.parent; IN = R / 'art-inbox/2027-01-01-mobs/out'; OUT = R / 'public/sprites/dun'; TAB = R / 'scripts/dunfoe'
-H = {'grunt': 270, 'stump': 290, 'shaman': 290}; Z = 0.7  # 站着多高（大的那份）；小一号是几成
+H = {'grunt': 270, 'stump': 290, 'shaman': 290, 'bee': 340}; Z = 0.7  # 站着多高（大的那份）；小一号是几成
 SPEC = {'grunt': 'g0 g1 g2', 'stump': 'b0 b1 b2', 'shaman': 'c0 c1 c2'}  # 嘲笑两张 + 发现敌人；举盾、挡着、被打；举杖、举满、敲地
-def names(kind): s = SPEC[kind].split(); return {'待': 'i0 i1 i2 t0 t1 o0'.split(), '走': 'w0 w1 w2 w3 w4 w5'.split(), '打': ['a0', 'a1', 'a2', 'a3', 'a4', s[0]], '倒': 'o1 u0 u1 u2 d0 d1'.split(), '特': [s[1], s[2], 'x0', 'u3', 'v0', 'd2']}
-AIR = {'u0', 'u1', 'u2', 'u3', 'v0', 'd2'}
+def names(kind):
+    if kind == 'bee': return {'飞行': 'h0 h1 h2 h3 t0 t1'.split(), '飞': 'a0 a1 a2 o0 u0 d0'.split()}  # 扇翅膀四格、转身两格；蓄、扑、咬、挨打、翻滚、躺下。原稿本来就朝右，不翻
+    s = SPEC[kind].split(); return {'待': 'i0 i1 i2 t0 t1 o0'.split(), '走': 'w0 w1 w2 w3 w4 w5'.split(), '打': ['a0', 'a1', 'a2', 'a3', 'a4', s[0]], '倒': 'o1 u0 u1 u2 d0 d1'.split(), '特': [s[1], s[2], 'x0', 'u3', 'v0', 'd2']}
+AIR = {'h0', 'h1', 'h2', 'h3', 'u0', 'u1', 'u2', 'u3', 'v0', 'd2'}
 def cells(f):
     a = np.array(Image.open(f).convert('RGBA')).astype(np.float32); al = np.clip((a[..., 3] - 40) / 185, 0, 1) * 255; a[..., 3] = al; h, w = al.shape; m = al > 60
     lab, c = nd.label(nd.binary_dilation(m, iterations=2)); size = nd.sum(m, lab, range(1, c + 1)); cen = nd.center_of_mass(m, lab, range(1, c + 1)); bx = nd.find_objects(lab); own = np.full(c + 1, -1); warn = []
@@ -33,6 +35,8 @@ def cells(f):
         if not len(ys): o.append(None); warn.append(f'第 {k + 1} 格是空的'); continue
         o.append((b[ys.min():ys.max() + 1, xs.min():xs.max() + 1], ys.max() - (k // 3) * h / 2))
     return o, warn
+def solo(f):
+    a = np.array(Image.open(f).convert('RGBA')).astype(np.float32); a[..., 3] = np.clip((a[..., 3] - 40) / 185, 0, 1) * 255; lab, c = nd.label(a[..., 3] > 60); z = nd.sum(a[..., 3] > 60, lab, range(1, c + 1)); a[..., 3][~np.isin(lab, 1 + np.where(z > 60)[0])] = 0; ys, xs = np.where(a[..., 3] > 30); return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 0
 def shrink(b, s):  # 先乘透明度再缩，边上不会发白
     p = b.copy() / 255; p[..., :3] *= p[..., 3:]; w, h = max(1, round(b.shape[1] * s)), max(1, round(b.shape[0] * s)); ch = [np.array(Image.fromarray(p[..., i]).resize((w, h), Image.LANCZOS)) for i in range(4)]; o = np.clip(np.stack(ch, -1), 0, 1); al = np.maximum(o[..., 3:], 1e-4); o[..., :3] = np.clip(o[..., :3] / al, 0, 1); return (o * 255 + 0.5).astype(np.uint8)
 def body(A):  # 身子（去掉细的武器）的正中和头顶
@@ -56,26 +60,36 @@ def big(who):  # 量每个姿势的头比站着时大几倍：拿 i0 的头去�
     A0 = nd.binary_opening(A, iterations=6).sum()
     for sh, ns in names(kind).items(): l = [(n, *res[n]) for n in ns if n in res and res[n][0] > 0]; good = [q[2] for q in l if q[1] > 0.5]; ar = [(nd.binary_opening(P[n][..., 3] > 128, iterations=6).sum() / A0) ** 0.5 for n in ns if n in P]; print(f'{who} {sh}：按头量大 {np.median(good) if good else 0:.2f} 倍，按身子面积量大 {np.median(ar):.2f} 倍 |', ' '.join(f'{n}:{k:.2f}({z:.2f})' for n, z, k, r in l))
 def make(who, look):
-    kind = who.split('_')[1]; T = json.loads((TAB / '调.json').read_text()) if (TAB / '调.json').exists() else {}; T = T.get(who, {}); P = {}; s0 = None; miss = []
+    kind = who.split('_')[1]; T = json.loads((TAB / '调.json').read_text()) if (TAB / '调.json').exists() else {}; T = T.get(who, {}); P = {}; s0 = None; A0 = 0; miss = []
     for sh, ns in names(kind).items():
         f = IN / f'{sh}_{who}.png'
         if not f.exists(): miss.append(sh); continue
         cs, warn = cells(f); [print(f'  ? {sh}_{who}：{w}') for w in warn]
-        if s0 is None: s0 = (H[kind] / cs[0][0].shape[0]) if sh == '待' and cs[0] else H[kind] / 330
+        if s0 is None: s0 = (H[kind] / cs[0][0].shape[0]) if sh in ('待', '飞行') and cs[0] else H[kind] / 330
+        ar = [nd.binary_opening(c[0][..., 3] > 128, iterations=6).sum() ** 0.5 for c in cs if c]; A0 = ar[0] if sh in ('待', '飞行') else A0; auto = 1 if sh in ('待', '飞行') or not A0 else round(A0 / float(np.median(ar)), 3); print(f'  {sh} 自动缩成 {auto}' + (f'，手定 {T["k"][sh]}' if sh in T.get('k', {}) else ''))  # 按身子面积认这张画大了多少，看着不对再写进 调.json
         for n, c in zip(ns, cs):
             if c is None: continue
-            o = shrink(c[0], s0 * T.get('k', {}).get(sh, 1) * T.get('nk', {}).get(n, 1))[:, ::-1]; h, w = o.shape[:2]; A = o[..., 3] > 128; col = np.where(A[int(h - max(6, H[kind] * 0.03)):].any(0))[0]; seg = np.split(col, np.where(np.diff(col) > 10)[0] + 1) if len(col) else [np.array([w // 2])]; seg = [q for q in seg if len(q) > 8] or [col]; F = T.get('fix', {}).get(n, {}); bx, cx, cy = body(A)
+            ku = T.get('k', {}).get(sh, auto); one = IN / f'单_{n}_{who}.png'
+            if one.exists(): c = solo(one); ku = round(A0 / nd.binary_opening(c[0][..., 3] > 128, iterations=6).sum() ** 0.5, 3); print(f'  {n} 用单张补画的，缩成 {ku}')
+            o = shrink(c[0], s0 * ku * T.get('nk', {}).get(n, 1)); o = o if kind == 'bee' else o[:, ::-1]; h, w = o.shape[:2]; A = o[..., 3] > 128; low = int(h - max(6, H[kind] * 0.03)); Q = nd.binary_opening(A, np.ones((1, 19), bool)); Q = Q if Q[low:].any() else A; col = np.where(Q[low:].any(0))[0]; seg = np.split(col, np.where(np.diff(col) > 10)[0] + 1) if len(col) else [np.array([w // 2])]; seg = [q for q in seg if len(q) > 8] or [col]; F = T.get('fix', {}).get(n, {}); bx, cx, cy = body(A)
             P[n] = dict(im=o, w=w, h=h, bx=bx, b=F.get('b', float(seg[0].mean())), f=F.get('f', float(seg[-1].mean())), cx=cx, cy=cy)
     if miss: print(f'  缺 {who}：{" ".join(miss)}')
     if not P: return
     sp = importlib.util.spec_from_file_location('bp', R / 'scripts/ship-bosspose.py'); src = (R / 'scripts/ship-bosspose.py').read_text().split('def pack(')[1].split('def paint(')[0]; ns = {}; exec('import random\ndef pack(' + src, ns); order = list(P); pos, W, hh = ns['pack'](P, order, 2040)
+    st = None
+    if all(f'w{i}' in P for i in range(6)):  # 走路：身子的正中按踩住的那只脚来定，脚就不打滑；sway 是身子因此前后晃了多少
+        st = []; sway = []
+        for a, b, c, e in ((0, 1, 2, 3), (3, 4, 5, 0)):
+            q = [P[f'w{i}'] for i in (a, b, c, e)]; X = [q[0]['f'], q[1]['f'], (q[2]['b'] + q[2]['f']) / 2, q[3]['b']]; X = [x - v['bx'] for x, v in zip(X, q)]; dd = (X[0] - X[3]) / 3; g = np.clip(-np.diff(X), dd * 0.55, dd * 1.45); g += dd - g.mean(); st += [round(float(v), 1) for v in g]; sway += [(q[1], X[1] - (X[0] - g[0])), (q[2], X[2] - (X[0] - g[0] - g[1]))]
+        z = {'grunt': 104, 'stump': 136, 'shaman': 132}[kind] / H[kind]; print('  走路一格走', [round(v * z, 1) for v in st], '像素；身子晃', [round(float(v * z), 1) for q, v in sway])
+        for q, v in sway: q['bx'] += v
     art = {}
-    for n, p in P.items(): ax = p['bx'] if n in AIR else (p['b'] + p['f']) / 2; ay = p['h'] / 2 if n in AIR and n != 'v0' else p['h'] - 2; art[n] = [0, *map(int, pos[n]), p['w'], p['h'], round(ax), round(ay), round(p['b'] - ax), round(p['f'] - ax), round(p['cx'] - ax), round(ay - p['cy']), round(p['bx'] - ax)]
+    for n, p in P.items(): air = n in AIR or (kind == 'bee' and n != 'd0'); ax = p['bx'] if air else (p['b'] + p['f']) / 2; ay = p['h'] / 2 if air and n != 'v0' else p['h'] - 2; art[n] = [0, *map(int, pos[n]), p['w'], p['h'], round(ax), round(ay), round(p['b'] - ax), round(p['f'] - ax), round(p['cx'] - ax), round(ay - p['cy']), round(p['bx'] - ax)]
     if not look:
         S = np.zeros((hh, W, 4), np.uint8)
         for n, (x, y) in pos.items(): S[y:y + P[n]['h'], x:x + P[n]['w']] = P[n]['im']
         Image.fromarray(S).save(OUT / f'mp_{who}.webp', quality=80, alpha_quality=85, method=6); Image.fromarray(shrink(S.astype(np.float32), Z)).save(OUT / f'mp_{who}s.webp', quality=80, alpha_quality=85, method=6)
-        (TAB / f'{who}.json').write_text(json.dumps({'H': H[kind], 'img': [f'mp_{who}'], 'P': art}, separators=(',', ':')) + '\n')
+        (TAB / f'{who}.json').write_text(json.dumps({'H': H[kind], 'img': [f'mp_{who}'], **({'step': st} if st else {}), 'P': art}, separators=(',', ':')) + '\n')
         print(f'✓ {who} {len(P)} 个姿势 {W}×{hh}，解开 {W * hh * 4 / 1e6:.1f}MB，{(OUT / f"mp_{who}.webp").stat().st_size // 1024}KB / 小 {(OUT / f"mp_{who}s.webp").stat().st_size // 1024}KB')
     CW = 330; can = Image.new('RGB', (CW * 6, 370 * ((len(P) + 5) // 6)), (118, 134, 124)); d = ImageDraw.Draw(can)
     for i, (n, p) in enumerate(P.items()):
@@ -85,5 +99,10 @@ def make(who, look):
     o = R / f'scripts/mini-test/out/foe/{who}.jpg'; o.parent.mkdir(parents=True, exist_ok=True); can.save(o, quality=88); print(' ', o)
 def page():  # 动作预览页用的位置（public/_mock/雾海小怪重画/动作.html，双击就能看）
     t = {f.stem: json.loads(f.read_text()) for f in sorted(TAB.glob('*_*.json'))}; (R / 'public/_mock/雾海小怪重画/位置.js').write_text('window.TAB=' + json.dumps(t, separators=(',', ':')) + '\n')
+def feet(who, L):  # 定脚 怪 a2=620,740 a3=1072：全家福上看到的横坐标（后脚,前脚；一只脚写一个数）
+    T = json.loads((TAB / '调.json').read_text()); J = json.loads((TAB / f'{who}.json').read_text())['P']; o = T.setdefault(who, {}).setdefault('fix', {})
+    for l in L: n, v = l.split('='); v = [int(x) for x in v.split(',')]; i = list(J).index(n); p = J[n]; mid = p[5] + (p[7] + p[8]) / 2; q = [round(x - i % 6 * 330 - 165 + mid) for x in v]; o[n] = {'b': q[0], 'f': q[-1]}
+    (TAB / '调.json').write_text(json.dumps(T, ensure_ascii=False, indent=1))
 if __name__ == '__main__':
+    if sys.argv[1] == '定脚': feet(sys.argv[2], sys.argv[3:]); sys.argv[1:] = [sys.argv[2]]
     look = '看' in sys.argv; L = [w for w in sys.argv[1:] if w not in ('看', '量')]; '量' in sys.argv and ([big(w) for w in L], sys.exit()); [make(w, look) for w in L]; look or page()
