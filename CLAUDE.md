@@ -300,6 +300,8 @@
   · 动作：`play/man.js` 的 `ACT`，一个动作一个「毫秒 → 关节角度」的函数；`makeMan().draw(K, { look, wear, x, y, h, face, act, t, key, now })`，`act` 或 `key` 换了自动过渡。跑、爬按**走了多少路**算步子（`p`），脚才不打滑；脚踩地由程序算。小程序画布没有 `ctx.filter`，远的那条胳膊腿是切图时就压暗的。
   · 小角色（坚果、小鸡、雪球兄弟、辣椒、冰豌豆、走地图的男孩女孩）用另一套简单的：`python3 -W ignore scripts/pup-parts.py [名字] [看]`（约 3 秒）从原图上剪 → `sprites/hero/pup_*.webp` + `play/pup-parts.js`（别手改），动作在 `play/pup.js`；`makePup().draw(K, { who, v: 's 侧 | f 正 | b 背', act, t, p, … })`。
   · 两套都是零件没下好就返回 false，由游戏自己画老图。`learn/`、`tale/` 分包不能直接引 `play/`：由主包（`dungeon.js`、`study.js`）一起 import 再传进去。
+  · **2027-01-01 起先用整张画的姿势**（`play/gd.js`，图 `sprites/gd/`，方案 `docs/design/2027-01-01-主角和小游戏怪重画.md`）：主角、小角色、突击队员、小游戏里的怪都在这里画，上面两套零件只在新图没下到时顶一下。走跑按路程换格（`runOf`），拿武器跑用 `runh` 那张，武器跟着 `GRIP` 里记的拳头。
+    图：`python3 -W ignore scripts/ship-gd.py [名字…]` 切、`gd-hand.py` 量拳头、`gd-map.py` 转成 `gd-map.js`（别手改）。看动作 `gd-look.mjs`、`gd-film.mjs`；别的小游戏 `FILM=名字 DRAW=1 node scripts/mini-test/bg-play.mjs 游戏` 录一段加逐格图。
   · 花园行动的干员没拆零件：`raid-walk.js` 的 `drawBent` 只把上半身绕腰转，弯多少在 `bend`（换弹、扔雷、打药、搜箱子、挨打、开枪）。再加动作写在这里。
   · 看动作：`node scripts/mini-test/pup-look.mjs nut,chick s run,push`、`raid-look.mjs [干员] [枪]`（各 1 秒）、`tale-look.mjs [boy|girl]`（10 秒）、`bg-dgman.mjs`（地下城，六种武器，约 40 秒）。
   · 闯塔里做什么动作写在 `tower.js` 的 `step`（`v.do`）；砍中后停一小下（`hold`），一刀的总时间没变。
