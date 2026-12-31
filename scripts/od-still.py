@@ -29,5 +29,8 @@ def still(sex,st,gun,cellN=1,act='射'):
 GUNS=['shovel','can','knight','staff','bow','sword','sun_staff','frost_hoe','slingshot','comet_can','vine_whip','hammer','thunder_rake']
 if __name__=='__main__':
     L=[(s,'',g,g) for s in('boy','girl') for g in GUNS]+[(s,k,k,v) for s in('boy','girl') for k,v in FILE.items()]
-    for s,st,g,f in L: still(s,st,g).save(so.OUT/f'still_{s}_{f}.webp',quality=90,method=6)
+    from scipy import ndimage
+    def tidy(i): # 去掉零星的小碎点
+        A=np.array(i);l,_=ndimage.label(A[...,3]>0);n=np.bincount(l.ravel());A[(n[l]<60)&(l>0)]=0;return Image.fromarray(A)
+    for s,st,g,f in L: tidy(still(s,st,g)).save(so.OUT/f'still_{s}_{f}.webp',quality=90,method=6)
     print(len(L),'张')
