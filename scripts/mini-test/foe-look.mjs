@@ -1,6 +1,6 @@
 // 看怪和植物在真局里动起来什么样（2027-01-01）：node scripts/mini-test/foe-look.mjs <存成什么名字> <地图> <怪,怪,…> <植物,植物,…>
-// 每只怪从路口走进来、挨打、转弯、倒下；植物蓄力、出手、收回。OLD=1 换回老样子再录一遍（同一串随机数，同一局）；SEC=几秒（默认 9）；FAST=1 不录像，只出拼图；AWAKE=1 植物都觉醒；FULL=1 另存 5 张整屏（手机真实清晰度）-full.jpg；HIT=1 怪一直站在射程里挨打（看特效）
-// 出：mini-test/out/foe/<名字>-new|old.mp4（手机真实清晰度的画面，30 帧）、-foe.jpg 每只怪一条胶片、-plant.jpg 每株植物一条胶片（一格 66 毫秒，放大两倍）
+// 每只怪从路口走进来、挨打、转弯、倒下；植物蓄力、出手、收回。OLD=1 换回老样子再录一遍（同一串随机数，同一局）；SEC=几秒（默认 9）；FAST=1 不录像，只出拼图；AWAKE=1 植物都觉醒；FULL=1 另存 5 张整屏（手机真实清晰度）-full.jpg；HIT=1 怪一直站在射程里挨打（看特效）；CHEST=1 中途在同一处掉两个宝箱、再点开
+// 出：mini-test/out/foe/<名字>-new|old.mp4（手机真实清晰度的画面，30 帧）、-foe.jpg 每只怪一条胶片、-plant.jpg 每株植物一条胶片（一格 66 毫秒，放大两倍）；掉了宝箱另出 -chest.jpg：每次一行，连着 8 格（一格 33 毫秒，第 1 格是掉之前）
 import { boot, sleep, testState } from './bg-lib.mjs';
 import { film } from '../film.mjs';
 import { fileURLToPath } from 'node:url';
@@ -25,10 +25,11 @@ const draw = () => { const n0 = Date.now; Date.now = () => n0() + 1e5; b.draw();
 const C = 150; const N = Math.floor(SEC * 1000 / 66); const keepN = Math.min(N, 96); const cols = 16; const rows = Math.ceil(keepN / cols);
 const sf = createCanvas(cols * C, F.length * rows * C); const xf = sf.getContext('2d'); const sp = createCanvas(cols * C, deck.length * 2 * C); const xp = sp.getContext('2d');
 const v = process.env.FAST ? null : film({ out: `${OUT}${tag}.mp4`, fps: 30, args: ['-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18'] });
-const last = {}; let k = 0; const full = [];
+const last = {}; let k = 0; const full = []; const chests = []; let had = 0; let prev = null; const copy = (c) => { const o = createCanvas(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o; };
 for (let f = 0; f < SEC * 30; f++) {
-  for (let q = 0; q < 20 && !go(); q++) await sleep(5); b.run(33); if (f % 6 === 0) await sleep(2); draw(); const src = cv()._off; const r = src.width / D.w;
+  for (let q = 0; q < 20 && !go(); q++) await sleep(5); if (process.env.CHEST) { const [x, y] = SL[order[0]] ? [SL[order[0]].x * D.unit, SL[order[0]].y * D.unit] : [D.w / 2, D.h / 2]; if (f === 40) { T.loot2(x / D.w, y / D.h, 'gold'); T.loot2((x + D.unit * 0.12) / D.w, (y + D.unit * 0.06) / D.h, 'white'); } if (f === 90) for (const [a, q] of T.loot()) { chests.push({ x: a, y: q, c: [prev] }); T.tapLoot(a, q); } } b.run(33); if (f % 6 === 0) await sleep(2); draw(); const src = cv()._off; const r = src.width / D.w;
   if (v) await v.add(src.toBuffer('image/jpeg', 92)); if (process.env.FULL && f % 48 === 40 && full.length < 5) { const c = createCanvas(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); full.push(c); }
+  const L = T.loot(); if (L.length > had && chests.length < 6) { const [x, y] = L.at(-1); chests.push({ x, y, c: prev ? [prev] : [] }); } had = L.length; prev = copy(src); for (const q of chests) if (q.c.length < 8) q.c.push(prev);
   if (f % 2 === 0 && k < keepN) {
     F.forEach((t, i) => { const z = T.foes2?.()[i]; if (z) last[i] = z; const q = last[i]; if (!q) return; const w = D.unit * 0.3; const cx = Math.max(w / 2, Math.min(D.w - w / 2, q[0])); const cy = q[1] - w * 0.32 + (src.height / r - D.h) / 2; xf.drawImage(src, (cx - w / 2) * r, (cy - w / 2) * r, w * r, w * r, (k % cols) * C, (i * rows + ((k / cols) | 0)) * C, C, C); });
     if (k >= 20 && k < 20 + cols * 2) deck.forEach((_, i) => { const q = SL[order[i]]; const w = D.unit * 0.3; const cx = Math.max(w / 2, Math.min(D.w - w / 2, q.x * D.unit)); const cy = q.y * D.unit + (src.height / r - D.h) / 2; const j = k - 20; xp.drawImage(src, (cx - w / 2) * r, (cy - w / 2) * r, w * r, w * r, (j % cols) * C, (i * 2 + ((j / cols) | 0)) * C, C, C); });
@@ -36,5 +37,9 @@ for (let f = 0; f < SEC * 30; f++) {
   }
 }
 if (full.length) { const c = createCanvas(full[0].width * full.length, full[0].height); full.forEach((q, i) => c.getContext('2d').drawImage(q, i * q.width, 0)); fs.writeFileSync(`${OUT}${tag}-full.jpg`, c.toBuffer('image/jpeg', 90)); }
+if (chests.length) {
+  const S = 330; const c = createCanvas(S * 8, S * chests.length); const g = c.getContext('2d'); const r = prev.width / D.w; const w = D.unit * 1.1;
+  chests.forEach((q, i) => q.c.forEach((o, j) => { const cx = Math.max(w / 2, Math.min(D.w - w / 2, q.x)); const cy = Math.max(w / 2, q.y - D.unit * 0.1 + (o.height / r - D.h) / 2); g.drawImage(o, (cx - w / 2) * r, (cy - w / 2) * r, w * r, w * r, j * S + 1, i * S + 1, S - 2, S - 2); })); fs.writeFileSync(`${OUT}${tag}-chest.jpg`, c.toBuffer('image/jpeg', 92));
+}
 Math.random = R0; if (v) await v.end(); fs.writeFileSync(`${OUT}${tag}-foe.jpg`, sf.toBuffer('image/jpeg', 90)); fs.writeFileSync(`${OUT}${tag}-plant.jpg`, sp.toBuffer('image/jpeg', 90));
 console.log(tag, D, '画出错', b.frames()[1], [...new Set(m.errors)].slice(0, 3).join(' | ')); m.end(); process.exit(0);
