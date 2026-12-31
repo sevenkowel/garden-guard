@@ -5,6 +5,7 @@ import { MOB_SKILL_OF, MOB_TRAIT_OF, MOB_AFFIX_OF, FOE_TUNE as FT, eliteCount, r
 
 // 打架的场地（2027-01-01 重画）：爬塔每 20 层换一处（TOWER_ART 是画好了的），魔王城堡换新图，别的照旧
 const TOWER_ART = 3;
+export const bossPic = (t) => t.boss[1].replace('dungeon/boss_', 'od/bs_'); // 选关页上大王的小像
 export const arenaImg = (mode, key, floor = 1) => (mode === 'tower' ? `/sprites/od/arena_tower${Math.min(TOWER_ART, 5, 1 + Math.floor((floor - 1) / 20))}.webp` : key === 'castle' ? '/sprites/od/arena_castle.webp' : `/sprites/dungeon/dg_${key}_arena.webp`);
 
 // ---------- 5 个地下城主题 ----------

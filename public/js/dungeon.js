@@ -12,7 +12,7 @@ import { plantArt, cardPower } from './battle.js';
 import { elementsOf, elementPower, ELEMENTS } from './traits.js';
 import { eq } from './dgtile.js';
 import { SLOTS, SLOT_KEYS, STATS, RARITY, SETS, EXCLUSIVES, ENHANCE, TOKEN, LEAD_MAX, LEAD_COST, BAG_MAX, BASES, PERKS, heroStats, heroPower, itemName, itemStats, itemScore, mainValue, statText, rollItem, rollRarity, leadOf, tokenOk } from './gear.js';
-import { arenaImg, THEMES, themeOf, FLOORS, ROLE_TEXT, roleOfBody } from './dgcore.js';
+import { arenaImg, bossPic, THEMES, themeOf, FLOORS, ROLE_TEXT, roleOfBody } from './dgcore.js';
 
 // 图：/sprites/dungeon/（主角、怪、背景）；装备、节点、宝箱是图标（/sprites/icons/，art.js 的 ICON_SETS）
 const DG = '/sprites/dungeon/';
@@ -107,7 +107,7 @@ export function dungeonHubHtml(d) {
         ${S.genderOf() ? '' : '<button class="btn ghost" data-dglook="1">选性别</button>'}</div>
     </div>
     <div class="dg-tpick">${THEMES.map((x, i) => `<button class="${i === ti && !twr ? 'on' : ''} ${openOf(i) ? '' : 'locked'} ${g.clears[x.key] ? 'clear' : ''}" data-dgpick="${x.key}" ${openOf(i) ? '' : 'disabled'}>
-      <span class="dg-tpc"><img class="dg-tpmap" data-fill="cover" src="${DG}dg_${x.key}_map.webp" alt="" draggable="false"><img class="dg-tpboss" src="${x.boss[1]}" alt="" draggable="false">${openOf(i) ? '' : `<i class="lk">${uiIcon('lock', 18)}</i>`}${g.clears[x.key] ? '<i class="ok">✓</i>' : ''}<small>${esc(x.name)}</small></span></button>`).join('')}</div>
+      <span class="dg-tpc"><img class="dg-tpmap" data-fill="cover" src="${DG}dg_${x.key}_map.webp" alt="" draggable="false"><img class="dg-tpboss" src="${bossPic(x)}" alt="" draggable="false">${openOf(i) ? '' : `<i class="lk">${uiIcon('lock', 18)}</i>`}${g.clears[x.key] ? '<i class="ok">✓</i>' : ''}<small>${esc(x.name)}</small></span></button>`).join('')}</div>
     <button class="dg-tw4 ${twr ? 'on' : ''}" data-dgpick="tower"><img class="dg-tw4bg" data-fill="cover" src="${DG}tower_cover.webp" alt="" draggable="false"><i class="lb-sh"></i><span class="wl-t"><b>爬塔</b><small>最高第 ${g.towerBest} 层${rank.length > 1 ? ` · 这周兄弟里第 ${myRank} 名` : ''}</small></span></button>
     <div class="dg-info">${twr ? `<b>爬塔</b><small>从第 ${start} 层开始，能爬多高就爬多高</small>`
     : `<b>${esc(t.name)}<i class="${g.clears[t.key] ? 'on' : ''}">${g.clears[t.key] ? `通关 ${g.clears[t.key]} 次` : '还没通关'}</i></b>

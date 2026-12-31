@@ -72,7 +72,8 @@ def boss(k,dry,M):
     for j,(m,b) in enumerate(A+B+([T] if T else [])):
         z=k0 if j<6 else kb if j<12 else 330/(b[3]-b[1]);L=A if j<6 else B;foot=b[3] if j in(11,12) else max(L[t%6][1][3] for t in range(j//3*3,j//3*3+3) if t!=11);cx=feet(m) if j<5 or j in(9,12) else m.width/2;F.append((m.resize((round(m.width*z),round(m.height*z)),3),cx*z,foot*z))
     meta={'sz':330}
-    if not dry: pack('b_'+k,F,meta);M['b_'+k]=meta
+    if not dry:
+        pack('b_'+k,F,meta);M['b_'+k]=meta;c=Image.open(OUT/f'b_{k}.webp').convert('RGBA').crop((0,0,meta['w'],meta['h']));c=c.crop(bb(c));z=196/max(c.size);c=c.resize((round(c.width*z),round(c.height*z)),3);q=Image.new('RGBA',(200,200));q.paste(c,((200-c.width)//2,198-c.height));q.save(OUT/f'bs_{k}.webp',quality=90,method=6) # 选关页上的小像
     print('b_'+k,meta)
 BB={'cellar':.87,'mush':.9,'lava':.93,'castle':.83}
 # ---- 横幅、战场、小图 ----
