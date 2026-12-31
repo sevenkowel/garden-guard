@@ -1,6 +1,6 @@
 // 雾海小怪的新动作（2027-01，TAI-96；不到 1 秒，不开浏览器）：node scripts/test-dun-mob.mjs [reach 量伸多远]
 //   真的跑规则，假画布把画的每一条换算成地面上的位置：打中那一格武器伸到哪儿、走路踩住的脚挪没挪、每张姿势都有、出招时间没变
-import fs from 'node:fs'; import { makeRun, FOE } from '../public/js/dun/core.js'; import { makeFoePose, foeImgs, fxNew, oldOf } from '../public/js/dun/foe-pose.js'; import { FOE_ART as T } from '../public/js/dun/foe-art.js';
+import fs from 'node:fs'; import { makeRun, FOE } from '../public/js/dun/core.js'; import { makeFoePose, foeImgs, fxNew, oldOf, Z } from '../public/js/dun/foe-pose.js'; import { FOE_ART as T } from '../public/js/dun/foe-art.js';
 let bad = 0; const no = (t) => { bad++; console.log('✗', t); }; const { abs, max, min, round } = Math; const DUN = { f: 'f1', s: 's1', w: 'w1', i: 'i1', z: 'z1' }; const CN = { f: '森林', s: '天空', w: '码头', i: '冰火', z: '城堡' };
 // 假画布：记住每次画到哪儿（四个角换算到画面上）
 const ctx = () => { let m = [1, 0, 0, 1, 0, 0]; const st = []; const mul = (a, b, c, d, e, f) => { m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; }; const o = { log: [], save: () => st.push(m), restore: () => { m = st.pop(); }, translate: (x, y) => mul(1, 0, 0, 1, x, y), scale: (x, y) => mul(x, 0, 0, y, 0, 0), rotate: (a) => mul(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0), transform: mul, drawImage(im, sx, sy, sw, sh, x, y, w, h) { const P = (u, v) => [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]]; o.log.push([P(x, y), P(x + w, y), P(x, y + h), P(x + w, y + h)]); } }; return o; };
@@ -20,6 +20,9 @@ for (const reg of 'fswiz') for (const kind of ['grunt', 'stump', 'shaman', 'bee'
   if (kind !== 'bee') { const { e, r } = world(reg, kind, 0); const sp = FOE[kind].sp * 0.72; let slip = 0; let last = null; e.st = 'move'; e.act = ''; for (let i = 0; i < 300; i++) { e.x += e.face * sp / 60; r.step(1 / 60, { act: '', t: 0, face: e.face }); const M = P[r.s.n]; if (r.s.n[0] !== 'w' || i < 60) continue; const l = paint(r, e.x, 0); const b = l.at(-1); const X = (b[2][0] + b[3][0]) / 2; /* 最底下那一条的底边：和脚一起 */ if (last && last[0] === r.s.n) slip = max(slip, abs(X - last[1])); last = [r.s.n, X]; void M; } if (slip > 0.6) no(`${key} 走路脚在滑，一格 ${slip.toFixed(1)} 像素`); }
   const left = Object.keys(P).filter((n) => !seen[key].has(n) && n !== 'g2'); if (left.length) no(`${key} 一直没用上：${left.join(' ')}`); }
 if (only === 'reach') for (const [k, a, b, d, n] of rows) console.log(k.padEnd(14), n, `看着 ${a.toFixed(0)}`, `规则 ${b.toFixed(0)}`, `差 ${d.toFixed(1)}`);
+// 旧手机的小图：真的是大图的几成，要和 foe-pose.js 里写的一样（差一点，怪就会切歪、露出隔壁的姿势）
+const webp = (n) => { const b = fs.readFileSync(`public/sprites/dun/${n}.webp`); if (b.toString('latin1', 12, 16) !== 'VP8X') throw new Error(`${n} 读不出宽高`); return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1]; };
+for (const r of 'fswiz') foeImgs(r, false).forEach((n, i) => { const a = webp(n); const b = webp(foeImgs(r, true)[i]); if (abs(b[0] - a[0] * Z) > 1.5 || abs(b[1] - a[1] * Z) > 1.5) no(`${n} 的小图是 ${b.join('×')}，按 ${Z} 该是 ${a.map((v) => round(v * Z)).join('×')}`); });
 // 名字对得上：新图、老图都在
 for (const r of 'fswiz') for (const q of [false, true]) for (const n of foeImgs(r, q)) { const o = oldOf(`/sprites/dun/${n}.webp`); if (!o || !fs.existsSync(`public${o}`)) no(`${n} 没有老图顶着（${o}）`); }
 for (const n of fs.readdirSync('public/sprites/dun').filter((f) => f.startsWith('fxn_'))) { const k = `fx_${n.slice(4, -5)}`; if (`${fxNew(k)}.webp` !== n) no(`${n} 没接上`); if (!fs.existsSync(`public${oldOf(`/sprites/dun/${n}`)}`)) no(`${n} 没有老图`); }

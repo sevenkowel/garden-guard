@@ -4,7 +4,7 @@
 //   · 走路按真的走了多远换脚，踩住的脚钉在地上，身子从它上面平着过去；换姿势时头顶迎过去一点，不硬切
 import { FOE_ART as T } from './foe-art.js';
 const { sin, cos, PI, min, max, abs, exp, floor, sign, ceil } = Math; const cl = (v, a = 0, b = 1) => max(a, min(b, v)); const eo = (u) => 1 - (1 - cl(u)) ** 3;
-const Z = 0.75; // 小图是大图的几成（和 ship-dunfoe.py 的 Z 对着）
+export const Z = 0.7; // 小图是大图的几成（和 ship-dunfoe.py 的 Z 对着）
 const KIND = ['grunt', 'stump', 'shaman', 'bee']; const COL = { o: '#fff6d2', r: '#ff3b30', g: '#ffd23f', v: '#c56bff', w: '#fff', t: '#4aa8ff' }; const FAT = { o: 3, r: 5, g: 5, v: 5 };
 const AIR = new Set(['u0', 'u1', 'u2', 'u3', 'd2']); const LIE = new Set(['d0', 'd1']); const HIP = 0.42; // 腿有多高（几成）：这以下跟着脚斜，这以上整个跟着身子走
 const FXN = new Set('ball bolt burst burst2 crack evil guard laser mhit palm smash thrust whirl slash2 rslash spin spin2 rspin moon quake fquake root sea missile'.split(' ').map((n) => `fx_${n}`)); // 重画过的特效：格子、大小和老的一样，只换文件名
