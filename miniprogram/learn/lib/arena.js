@@ -2124,7 +2124,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       ctx.save(); ctx.globalAlpha = 0.35 * (1 - out); ctx.fillStyle = 'rgba(60,90,40,1)'; ctx.beginPath(); ctx.ellipse(o.x, o.y + unit * 0.01, Wd * 0.32, Wd * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       const spin = 0.5 + 0.5 * Math.sin(o.t / 120); // 正面和镜像慢慢交替：看着在转
       if (FX4.has('fx_fa_tornado')) { // 12-31 重画的自己就有四格（冒出来、两格转、散掉），不用再叠一张镜像，不然有重影
-        const ti = fxLive('fx_fa_tornado', o.t, o.dur) || im; ctx.save(); ctx.globalAlpha = 0.95 * (1 - 0.6 * out); ctx.translate(o.x + sway, o.y + unit * 0.02); ctx.rotate(lean); ctx.drawImage(ti, -Wd / 2, -H, Wd, H); ctx.restore();
+        const ti = fxLive('fx_fa_tornado', o.t, o.dur) || im; ctx.save(); ctx.globalAlpha = 0.7 * (1 - 0.6 * out); ctx.translate(o.x + sway, o.y + unit * 0.02); ctx.rotate(lean); ctx.drawImage(ti, -Wd / 2, -H, Wd, H); ctx.restore();
       } else for (const [fl, al] of [[1, 1 - 0.45 * spin], [-1, 0.45 * spin]]) {
         ctx.save(); ctx.globalAlpha = 0.8 * al * (1 - out); ctx.translate(o.x + sway, o.y + unit * 0.02 - out * unit * 0.06); ctx.rotate(lean); ctx.scale(fl, 1);
         ctx.drawImage(im, -Wd / 2, -H, Wd, H); ctx.restore();
