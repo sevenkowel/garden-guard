@@ -462,7 +462,7 @@ export const DEFAULT_SETTINGS = {
 // 整屏游戏的名单（12-28）：计时、每天上限、玩法开关都用它。加新的整屏游戏：这里加一行，进游戏前过一下 playtime.js 的 enter()
 export const PLAYS = [
   { key: 'battle', name: '每日对战', pic: 'lobby/battle' }, { key: 'dig', name: '青青世界', pic: 'lobby/dig' }, { key: 'adventure', name: '冒险', pic: 'lobby/adv' }, { key: 'raid', name: '花园行动', pic: 'lobby/raid' },
-  { key: 'dungeon', name: '地下城', pic: 'lobby/dg' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' }, { key: 'make', name: '我的创作', pic: 'make/hall' },
+  { key: 'dungeon', name: '地下城', pic: 'lobby/dg' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' }, { key: 'make', name: '我的创作', pic: 'hall1/make_hall' },
 ];
 
 export const STARTER_GIFT = 20;
@@ -1224,7 +1224,13 @@ export function modeLevel(lv, mode = 'normal') {
 }
 // 一张地图在这个难度下叫什么、用哪套图
 export const worldLook = (w, mode = 'normal') => { const k = `${mode}_${w.key}`; return ADV_READY.has(k) ? { name: ADV2[k].name, pic: k } : { name: w.name, pic: w.key }; };
-export const advArt = (pic, kind) => (kind === 'wide' && ADV2[pic] && !ADV_WIDE.has(pic) ? `/sprites/adventure/${pic.split('_')[1]}_wide.webp` : kind === 'head' ? `/sprites/adventure/${ADV2[pic] ? `${pic}_head` : `head_${pic}`}.webp` : `/sprites/adventure/${pic}_${kind}.webp`);
+// 2027-01-01 重画的战场在 hall1/adv_*（普通五张整张重画，困难古墓、困难 / 噩梦森林、噩梦怪兽岛调了颜色）；顶图 head 还是原来的
+const ADV_NEW = new Set(['day', 'night', 'pool', 'tomb', 'kaiju', 'hard_tomb', 'hard_night', 'nm_night', 'nm_kaiju']);
+export const advArt = (pic, kind) => {
+  if (kind === 'head') return `/sprites/adventure/${ADV2[pic] ? `${pic}_head` : `head_${pic}`}.webp`;
+  const k = kind === 'wide' && ADV2[pic] && !ADV_WIDE.has(pic) ? pic.split('_')[1] : pic;
+  return ADV_NEW.has(k) ? `/sprites/hall1/adv_${k}_${kind}.webp` : `/sprites/adventure/${k}_${kind}.webp`;
+};
 
 // ---------- 冒险难度 ----------
 // 每关要做多少个动作（普通难度）：按世界定，关内从 0.8 倍慢慢涨到 1.12 倍，Boss 关 1.3 倍。

@@ -551,7 +551,7 @@ async function run(v, pages) {
   await t.cmd('Page.addScriptToEvaluateOnNewDocument', { source: seed(v) });
   // 打开网页、关掉开头的弹框；记下这时 body 里有哪几块
   const open = async () => {
-    await t.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/?nosync${v.real ? '&real' : ''}` });
+    await t.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/?nosync${v.real ? '&real' : ''}${process.env.TOD ? `&tod=${process.env.TOD}` : ''}` });
     for (let i = 0; i < 80 && !(await js(`!!document.querySelector('${v.fresh ? '#f-nick' : '.pk-card,#tabbar button'}')`)); i++) await sleep(100);
     await js(`document.querySelector('.pk-card')?.click()`); await sleep(900); await js(HELP); if (v.nav) await js(`document.documentElement.style.setProperty('--nav-h', '${v.nav}px')`); await js('closeAll()'); await sleep(500); await js('closeAll()');
     await js(`window.__base=new Set(document.body.children)`);

@@ -1077,7 +1077,10 @@ const WEEK_BOSS_IMG = new Set(['nightcap', 'snail', 'pillow', 'phone', 'tv', 'ch
 const HABIT_IMG = new Set(['criticized', 'hw_missed', 'lie', 'sneak_game', 'violence', 'talk_back']);
 // 困难、噩梦的新怪和新 Boss（12-24）：一只两张，a 平时、b 出招
 export const ztypeImgUrl = (t, b = false) => { const u = ztypeUrlA(t); return ownArt(b && u ? poseB(u) || u : u); };
-const ztypeUrlA = (t) => (ZTYPES[t]?.mode ? `/sprites/zombies/mon_${t}_a.webp` : ADV_BOSS2[t] ? `/sprites/zombies/boss_${t}_a.webp` : BATTLE_Z.has(t) ? `/sprites/battle/zombie_${t}.webp` : Z_IMG_TYPES.has(t) ? `/sprites/zombies/zombie_${t}.webp` : Z_IMG_BOSSES.has(t) ? `/sprites/zombies/boss_${t}.webp` : null);
+// 2027-01-01 冒险的怪一只六格（scripts/ship-hall.py mobs 切）：平时、走 A、走 B、出招、挨打、倒下。图到了把名字写进来；平时、出招另存 _a / _b 给图鉴、关卡页用
+export const MOB6 = new Set('angler_king armadillo beetle centipede core_mech crab croc diver_old drill eel flyfish jackbox jade_dragon jar lantern lava_zombie lifeguard lobster mantis meteor mole mower mudsnail mummy nightmare_horse pillow_ghost pumpkin rain rocketbug sand_pharaoh scarab scarecrow_king scorpion shark_captain stone_guard terracotta thorn_knight thorn_queen twin_dragon wolf_king'.split(' '));
+export const mob6Url = (t) => (MOB6.has(t) ? `/sprites/hall1/${ADV_BOSS2[t] ? 'boss' : 'mon'}_${t}_6.webp` : null);
+const ztypeUrlA = (t) => (MOB6.has(t) ? `/sprites/hall1/${ADV_BOSS2[t] ? 'boss' : 'mon'}_${t}_a.webp` : ZTYPES[t]?.mode ? `/sprites/zombies/mon_${t}_a.webp` : ADV_BOSS2[t] ? `/sprites/zombies/boss_${t}_a.webp` : BATTLE_Z.has(t) ? `/sprites/battle/zombie_${t}.webp` : Z_IMG_TYPES.has(t) ? `/sprites/zombies/zombie_${t}.webp` : Z_IMG_BOSSES.has(t) ? `/sprites/zombies/boss_${t}.webp` : null);
 const bossLook = (tier, look) => look || { small: 'nightcap', mid: 'phone', big: 'king' }[tier] || 'nightcap';
 const bossImgUrl = (tier, look) => { const k = bossLook(tier, look); return WEEK_BOSS_IMG.has(k) ? ownArt(`/sprites/zombies/boss_${k}.webp`) : null; };
 const habitImgUrl = (key) => (key === 'talk' ? '/sprites/ui/wh_envelope.webp' : HABIT_IMG.has(key) ? ownArt(`/sprites/zombies/habit_${key}.webp`) : null);
@@ -1203,7 +1206,7 @@ const UI_IMG = {
   puzzle: 'icons/res_shard', trophy: 'ui/ui_trophy', sword: 'ui/st_atk', heart: 'battle/ui_heart', timer: 'ui/goal_timer',
   target: 'icons/pop_plan', coins: 'icons/ui_coin_game', sync: 'icons/ui_refresh', switch: 'ui/ui_swap', gamepad: 'ui/nav_game',
   mail: 'ui/wh_envelope', home: 'ui/nav_home', shop: 'ui/nav_shop', flask: 'icons/task_experiment', lock: 'ui/ui_lock_s',
-  gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'garden/cal_habit', medal: 'ui/week_rosette',
+  gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'hall1/bug_mark', medal: 'ui/week_rosette',
   pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary', ticket: 'icons/ui_money_ticket',
   shield: 'icons/ui_block', up: 'cards/arrow_up', palette: 'icons/cat_hobby', sport: 'icons/cat_sport', scroll: 'ui/ob_step_scroll', bag: 'icons/task_bag',
   // 2026-12-09 补图

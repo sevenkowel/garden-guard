@@ -2,18 +2,18 @@
 // 花园行动（12-22）的地图「花园小镇」和战利品表。坐标是世界里的点，(x, y) = 图片底边中间
 
 export const W = 2080; export const H = 2600;
-const B = '/sprites/base/'; const D = '/sprites/adventure/deco/'; const IC = '/sprites/icons/'; const SN = '/sprites/raid/sn_'; // sn_：雪夜基地专用（松树、雪屋、冰块从自家雪景底图抠的，其余是盖了雪的）
+const B = '/sprites/base/'; const D = '/sprites/hall1/'; const IC = '/sprites/icons/'; const SN = '/sprites/raid/sn_'; // sn_：雪夜基地专用（松树、雪屋、冰块从自家雪景底图抠的，其余是盖了雪的）
 // 建筑：w 画多宽，hit [半宽, 往上多高]（碰撞和挡视线用的方块，贴着图片底边）
 const BUILDINGS = [
   { key: 'house', name: '红顶屋', img: `${B}b_house.webp`, x: 490, y: 1850, w: 230, hit: [88, 74] },
   { key: 'green', name: '玻璃温室', img: `${B}b_greenhouse.webp`, x: 1600, y: 2030, w: 220, hit: [84, 72] },
-  { key: 'shop', name: '集市', img: `${B}b_shop.webp`, x: 1070, y: 1570, w: 210, hit: [86, 60] },
+  { key: 'shop', name: '集市', img: '/sprites/hall1/b_shop.webp', x: 1070, y: 1570, w: 210, hit: [86, 60] },
   { key: 'tower', name: '瞭望塔', img: `${B}b_tower.webp`, x: 1810, y: 1310, w: 130, hit: [48, 54] },
-  { key: 'fort', name: '木头堡', img: `${B}b_fence.webp`, x: 430, y: 1120, w: 230, hit: [94, 70] },
+  { key: 'fort', name: '木头堡', img: '/sprites/hall1/b_fence.webp', x: 430, y: 1120, w: 230, hit: [94, 70] },
   { key: 'plot', name: '菜圃', img: `${B}b_plot.webp`, x: 1070, y: 2200, w: 200, hit: [84, 56] },
-  { key: 'book', name: '书屋', img: `${B}b_diary.webp`, x: 1560, y: 730, w: 220, hit: [84, 66] },
-  { key: 'gate', name: '石门禁区', img: `${B}b_boss.webp`, x: 860, y: 550, w: 230, hit: [92, 66] },
-  { key: 'board', name: '布告栏', img: `${B}b_tasks.webp`, x: 1310, y: 1120, w: 150, hit: [60, 40] },
+  { key: 'book', name: '书屋', img: '/sprites/hall1/b_diary.webp', x: 1560, y: 730, w: 220, hit: [84, 66] },
+  { key: 'gate', name: '石门禁区', img: '/sprites/hall1/b_boss.webp', x: 860, y: 550, w: 230, hit: [92, 66] },
+  { key: 'board', name: '布告栏', img: '/sprites/hall1/b_tasks.webp', x: 1310, y: 1120, w: 150, hit: [60, 40] },
 ];
 // 树、石头、灌木：r 碰撞半径（0 = 能穿过去）
 const deco = (img, w, r, list) => list.map(([x, y]) => ({ img: `${img.startsWith('deco_') ? D : SN}${img}.webp`, x, y, w, r }));
@@ -42,8 +42,8 @@ const PATHS = [
 const SPAWNS = [[310, 2420], [1740, 2420]];
 // 撤离点：balloon 一直开着，要守 10 秒；lever 的要先拉闸（答一题）
 const EXITS = [
-  { key: 'balloon', name: '热气球', img: `${B}b_balloon.webp`, x: 1820, y: 380, w: 130, r: 78, open: true },
-  { key: 'west', name: '西侧小门', img: '/sprites/base/ui_flag.webp', x: 210, y: 520, w: 62, r: 74, open: false, lever: true },
+  { key: 'balloon', name: '热气球', img: '/sprites/hall1/b_balloon.webp', x: 1820, y: 380, w: 130, r: 78, open: true },
+  { key: 'west', name: '西侧小门', img: '/sprites/hall1/flag.webp', x: 210, y: 520, w: 62, r: 74, open: false, lever: true },
 ];
 // 箱子能放的位置 [哪栋建筑旁边, x, y]；每局挑 22 个，每个地方至少 1 个（layBoxes）；首领的大红箱固定在石门后面
 const SPOTS = [
@@ -164,8 +164,8 @@ const SNOW = {
   ],
   spawns: [[310, 2420], [1740, 2420]],
   exits: [
-    { key: 'balloon', name: '热气球', img: `${B}b_balloon.webp`, x: 260, y: 380, w: 130, r: 78, open: true },
-    { key: 'east', name: '东侧小门', img: '/sprites/base/ui_flag.webp', x: 1870, y: 520, w: 62, r: 74, open: false, lever: true },
+    { key: 'balloon', name: '热气球', img: '/sprites/hall1/b_balloon.webp', x: 260, y: 380, w: 130, r: 78, open: true },
+    { key: 'east', name: '东侧小门', img: '/sprites/hall1/flag.webp', x: 1870, y: 520, w: 62, r: 74, open: false, lever: true },
   ],
   spots: [
     ['cabin', 1780, 1960], ['cabin', 1400, 1910], ['cabin', 1600, 1770], ['cabin', 1730, 2130], ['mail', 910, 2280], ['mail', 1170, 2290], ['mail', 1040, 2090], ['lab', 350, 1980], ['lab', 730, 1830], ['lab', 550, 1790],
@@ -188,7 +188,7 @@ const SNOW = {
 SNOW.deco.push(...ring(`${SN}pine.webp`, 0.84));
 DECO.push(...ring());
 export const MAPS = {
-  town: { key: 'town', name: '花园小镇', cover: '/sprites/base/home_scene_wide.webp', need: 0, buildings: BUILDINGS, deco: DECO, paths: PATHS, spawns: SPAWNS, exits: EXITS, spots: SPOTS, foes: FOE_AT, ice: [], red: [860, 350], room: [560, 340, `${B}b_diary.webp`], 
+  town: { key: 'town', name: '花园小镇', cover: '/sprites/hall1/home_day_wide.webp', need: 0, buildings: BUILDINGS, deco: DECO, paths: PATHS, spawns: SPAWNS, exits: EXITS, spots: SPOTS, foes: FOE_AT, ice: [], red: [860, 350], room: [560, 340, '/sprites/hall1/b_diary.webp'], 
     drops: [[830, 1790], [1400, 1730], [1250, 1360], [810, 1270], [1460, 1040], [990, 830]], vaults: [[1380, 1300], [830, 1680], [1170, 860]], crew: ['normal', 'cone', 'pole', 'bat'], guard: 'bucket', far: '#22361f', dusk: 'rgba(12,34,34,.34)', road: [[74, 'rgba(120,110,60,.35)'], [62, '#b79a68'], [50, '#cbb07e']],
     route: [[860, 700], [1010, 910], [1310, 1170], [1070, 1350], [730, 1310], [550, 910]],
     sites: [[630, 2270], [1210, 1800], [250, 1350], [990, 1110], [1640, 950]], mids: [[1530, 1490], [690, 1450], [1900, 1640]] },
@@ -201,7 +201,7 @@ export const FINDS = [
   FD('cannon', '旧炮台', '/sprites/ui/btn_cannon_water.webp', '8 发水炮，把一群怪冲开', true), FD('fount', '许愿喷泉', `${B}b_fountain.webp`, '丢一件不要的，血和护甲全满', true), FD('stall', '流动小摊', `${IC}node_shop.webp`, '2 件同颜色的，换 1 件更好的', true), FD('egg', '神秘巨蛋', '/sprites/lab/lab_egg.webp', '守在旁边，会孵出小伙伴', true),
   FD('map', '藏宝图', `${IC}ui_map.webp`, '走到红叉那里，挖出宝箱'), FD('thief', '背包怪', '/sprites/dungeon/mob_farm_mole.webp', '背着包就跑，追上它'), FD('lamps', '灯笼阵', `${D}deco_lantern.webp`, '照着亮的顺序走一遍'), FD('bunny', '迷路的小兔', '/sprites/plants/bunny_grass.webp', '带它一起撤离，会送谢礼'), FD('meteor', '流星', '/sprites/battle/fx_ult_meteor.webp', '石头里有稀有的东西'), FD('fly', '萤火虫', '/sprites/battle/fx_firefly.webp', '跟着它，找到藏起来的箱子'),
 ];
-export const SIGN = '/sprites/base/ui_sign.webp'; export const DOOR = `${B}b_boss.webp`; // 牌子、岔路口的门
+export const SIGN = '/sprites/hall1/ui_sign.webp'; export const DOOR = '/sprites/hall1/b_boss.webp'; // 牌子、岔路口的门
 export const mapImages = (m) => [...m.buildings, ...m.deco, ...m.exits].map((x) => x.img).concat(m.room[2]);
 const shuf = (l) => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // 这一局的箱子：每个地方先放一个，再随便加到 22 个；4 个是保险箱（不放在出生点那一圈）

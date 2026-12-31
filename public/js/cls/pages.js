@@ -134,7 +134,7 @@ function calendarPageHtml(d, v) {
     if (!off && st) { mSun += st.sun || 0; mPlants += st.items.length; if (st.hw) mHw++; }
     cells.push(`<button class="cal-cell v2 ${off ? 'off' : ''} ${st?.hw ? 'hw' : ''} ${day === today ? 'today' : ''} ${day === v.sel ? 'sel' : ''}" ${off ? 'disabled' : `data-cal="${day}"`}>
       ${day === today ? `<img class="cal-ring" src="${CAL_DIR}cal_today.webp" alt="">` : ''}
-      ${off ? `<img class="cal-soil" src="${CAL_DIR}cal_soil.webp" alt="">` : calCell(d, day, st)}<span class="cal-n">${n}</span>${!off && st?.zombies ? `<img class="cal-zh" src="${CAL_DIR}cal_habit.webp" alt="">` : ''}</button>`);
+      ${off ? `<img class="cal-soil" src="${CAL_DIR}cal_soil.webp" alt="">` : calCell(d, day, st)}<span class="cal-n">${n}</span>${!off && st?.zombies ? `<img class="cal-zh" src="/sprites/hall1/bug_mark.webp" alt="">` : ''}</button>`);
   }
   while (cells.length % 7) cells.push('<span class="cal-cell blank"></span>');
   // 选中那天的记录
@@ -146,7 +146,7 @@ function calendarPageHtml(d, v) {
   const empty = !items.length && !zs.length && !notes.length;
   const detail = `<div class="cal-detail">
     <div class="cd-head"><b>${Number(v.sel.slice(5, 7))} 月 ${Number(v.sel.slice(8))} 日</b><span class="muted">周${wd}${v.sel === today ? ' · 今天' : ''}</span></div>
-    ${empty ? `<div class="cd-empty">${d.restDays.has(v.sel) ? `${uiIcon('moon', 28)}这天是休息日` : `<img class="cd-empty-art" src="${CAL_DIR}cal_empty_day.webp" alt=""><span>这天花园空着，没关系，明天再种！</span>`}</div>` : `
+    ${empty ? `<div class="cd-empty">${d.restDays.has(v.sel) ? `${uiIcon('moon', 28)}这天是休息日` : `<img class="cd-empty-art" src="/sprites/hall1/cal_empty.webp" alt=""><span>这天花园空着，没关系，明天再种！</span>`}</div>` : `
     <div class="cd-chips">
       <span class="cd-chip sun">${sunSvg(18)} +${st?.sun || 0}</span>
       <span class="cd-chip">${gameIcon('badge_first_plant', '🌱', 18)} 种了 ${items.length} 株</span>
@@ -168,7 +168,7 @@ function calendarPageHtml(d, v) {
       <div class="cal-sum"><span>${gameIcon('badge_first_plant', '🌱', 18)} ${mPlants} 株</span><span>${gameIcon('task_hw_all', '🏁', 18)} 作业写完 ${mHw} 天</span><span>${sunSvg(18)} ${mSun}</span></div>
       <div class="cal-week">${['一', '二', '三', '四', '五', '六', '日'].map((w) => `<span>${w}</span>`).join('')}</div>
       <div class="cal-month">${cells.join('')}</div>
-      <div class="cal-legend"><span><img class="lg-img" src="${CAL_DIR}cal_pot_gold.webp" alt="">作业全部写完</span><span><img class="lg-img" src="${CAL_DIR}cal_habit.webp" alt="">来了捣蛋虫</span>${v.ym !== nowYm || v.sel !== today ? '<button class="cal-today" data-caltoday>回到今天</button>' : ''}</div>`}
+      <div class="cal-legend"><span><img class="lg-img" src="${CAL_DIR}cal_pot_gold.webp" alt="">作业全部写完</span><span><img class="lg-img" src="/sprites/hall1/bug_mark.webp" alt="">来了捣蛋虫</span>${v.ym !== nowYm || v.sel !== today ? '<button class="cal-today" data-caltoday>回到今天</button>' : ''}</div>`}
     </div>
     ${detail}
   </div>`;

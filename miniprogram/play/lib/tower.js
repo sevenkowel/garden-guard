@@ -18,7 +18,7 @@ export const PLACE = [
   { bg: 'castle', mobs: ['mob_castle_jester', 'mob_castle_hound', 'mob_castle_drummer', 'mob_moon_owl'], gate: ['mob_castle_gargoyle', 'mob_castle_knight'], king: 'boss_castle', save: ['star', 'wizard', 'guardian'], mage: 'mob_castle_mage' },
 ];
 const TIP = { 1: '怪头上几颗心，打它就掉几颗', 2: '拿到剑和盾，全塔的怪都好打', 3: '顺路的心先留着，缺了再喝', 4: '钥匙不够开每扇门，挑一扇', 7: '樱桃响炮，能炸掉一个小怪', 10: '许愿井：给 3 颗心，换一样装备', 13: '法师用魔法打人，盾挡不住' };
-const NPC = { shop: ['base/b_shop', 104], smith: ['base/b_workshop', 104], box: ['icons/chest_gold_closed', 78], spring: ['base/b_fountain', 92], hurt: ['plants/dandelion', 66], seed: ['plants/guardian', 80], gate: ['', 0], grind: ['icons/ui_enhance_stone', 82], cherry: ['plants/cherry', 84], wish: ['base/b_fountain', 92], envoy: ['zombies/boss_bat', 84], snail: ['zombies/mon_mudsnail_a', 96] };
+const NPC = { shop: ['hall1/b_shop', 104], smith: ['base/b_workshop', 104], box: ['icons/chest_gold_closed', 78], spring: ['base/b_fountain', 92], hurt: ['plants/dandelion', 66], seed: ['plants/guardian', 80], gate: ['', 0], grind: ['icons/ui_enhance_stone', 82], cherry: ['plants/cherry', 84], wish: ['base/b_fountain', 92], envoy: ['zombies/boss_bat', 84], snail: ['zombies/mon_mudsnail_a', 96] };
 const NO = { shop: '不买', smith: '不打了', hurt: '先走了', grind: '不磨', wish: '不许愿', snail: '不用了' };
 const hero = (look, w, p) => SP(w ? `dungeon/hero/hero_${look}_${w}_${p}` : `dungeon/hero_${look}_${p}`); const mobSrc = (m, b) => SP(`dungeon/${m}${b ? '_b' : ''}`); const place = (lv) => PLACE[floor((lv - 1) / 3)];
 export const segsOf = (lv) => TOWERS[lv - 1].map((l, p) => l.map((v) => ({ put: C.parse(v), last: p === 2 })));

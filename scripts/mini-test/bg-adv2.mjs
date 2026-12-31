@@ -1,4 +1,4 @@
-// 冒险困难 / 噩梦真打（12-24）：node scripts/mini-test/bg-adv2.mjs [关卡:难度…]（几关同时打，约 50 秒），截图在 out/adv2/
+// 冒险困难 / 噩梦真打（12-24）：node scripts/mini-test/bg-adv2.mjs [关卡:难度…]（几关同时打，约 50 秒），截图在 out/adv2/；REAL=1 真的下图，只拍 16 张不打完（一次最多两关），看怪走路、挨打、倒下（平常不下图，截图里没有地图和怪）
 // 机器人看最前面那只怕什么就做什么；查：打得过、次数和预计的差不多、怪说话、噩梦中途歇一次、记进存档、图鉴点开的详情
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
@@ -10,21 +10,24 @@ const shut = (m) => { for (const x of m.$$('.modal-bg')) x.remove(); };
 
 async function play(spec) {
   const [id, mode] = spec.split(':'); const said = [];
-  const wxMore = (wx0, real = wx0.downloadFile) => ({ downloadFile: (o) => (process.env.REC && !/\.mp3/.test(o.url) ? real(o) : setTimeout(() => o.success?.({ statusCode: 200, tempFilePath: o.url }), 1)), /* 录动图（clip.mjs）时图要真的下 */ createInnerAudioContext: () => ({ set src(u) { const k = /voice\/(?:cam|line)\/(\w+)\.mp3/.exec(u); if (k) said.push(k[1]); }, play() {}, stop() {}, pause() {}, destroy() {}, onEnded() {}, onError() {}, onCanplay() {} }) });
+  const wxMore = (wx0, real = wx0.downloadFile) => ({ downloadFile: (o) => ((process.env.REC || process.env.REAL) && !/\.mp3/.test(o.url) ? real(o) : setTimeout(() => o.success?.({ statusCode: 200, tempFilePath: o.url }), 1)), /* 录动图（clip.mjs）时图要真的下 */ createInnerAudioContext: () => ({ set src(u) { const k = /voice\/(?:cam|line)\/(\w+)\.mp3/.exec(u); if (k) said.push(k[1]); }, play() {}, stop() {}, pause() {}, destroy() {}, onEnded() {}, onError() {}, onCanplay() {} }) });
   const m = await boot({ storage: testState(), wxMore }); shut(m);
   const D = m.load('web/data.js'); const A = m.load('web/adventure.js');
   const l0 = D.LEVELS.find((l) => l.id === id); const lv = D.modeLevel(l0, mode); const sc = A.levelScale(l0, mode);
   const { window: win } = m.load('dom/bom.js'); win.location.search = '?nosync'; // 让 adv-run 把怪物列表挂出来
   m.load('learn/lib/adv-run.js').runLevel(l0, { manual: true, mode });
   const n = () => lv.moves.reduce((a, k) => a + Number(m.$(`#cnt-${k}`)?.textContent || 0), 0);
-  let rest = 0; let bossShot = false; let shot = false; let last = 0; const seen = new Set(); const t0 = Date.now(); const canvas = () => m.$('canvas.game');
+  let pics = 0; let far = 0; let rest = 0; let bossShot = false; let shot = false; let last = 0; const seen = new Set(); const t0 = Date.now(); const canvas = () => m.$('canvas.game');
   while (Date.now() - t0 < 110000) {
     await sleep(60);
     const over = m.$('#adv-overlay'); if ((over && !over.hidden) || m.$('.modal-bg')) break;
     if (m.$('#adv-cue')?.classList.contains('rest')) { if (!rest++) await sleep(300); continue; }
+    if (process.env.REAL && pics < 16 && Date.now() - t0 > 4000 + pics * 700) m.shot(canvas(), `${OUT}${id}_${mode}_r${++pics}.jpg`);
+    if (process.env.REAL && pics >= 16) { m.end(); console.log(`  ${id} ${mode}：拍了 16 张`); return; }
     const zs = (win.__advTest?.zombies || []).filter((z) => !z.dead).sort((a, b) => a.x - b.x);
     for (const z of zs) if (z.talk) seen.add(z.type);
     const z = zs.find((q) => q.hp - q.incoming > 0); if (!z) continue;
+    if (process.env.REAL && z.x > (far = Math.max(far, z.x)) * 0.62) continue; // 拍照时让怪先走一段再打
     if (zs.length > 1 && !shot && Date.now() - t0 > 11000) { shot = true; m.shot(canvas(), `${OUT}${id}_${mode}.jpg`); }
     if (z.boss && !bossShot && z.hp < z.maxHp * 0.7) { bossShot = true; m.shot(canvas(), `${OUT}${id}_${mode}_boss.jpg`); }
     if (Date.now() - last < 200) continue; last = Date.now();

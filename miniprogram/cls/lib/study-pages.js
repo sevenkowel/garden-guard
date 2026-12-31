@@ -49,7 +49,7 @@ const GRADE_PICK = [
   ['#d2574a', '#9c3b31', '小数 · 分数 · 方程'],
 ];
 const gradeAsk = () => `<div class="ms-gwel">
-    <div class="ms-gw-hero"><img class="ms-gw-bg" src="/sprites/study/learn_head_math.webp" alt="" data-fill="cover" draggable="false">${owl('explain', 'ms-gw-owl')}
+    <div class="ms-gw-hero"><img class="ms-gw-bg" src="/sprites/hall1/head_math.webp" alt="" data-fill="cover" draggable="false">${owl('explain', 'ms-gw-owl')}
       <span class="ms-gw-say"><b>欢迎来到课堂！</b><small>先告诉数数博士，你上几年级？</small></span></div>
     <div class="ms-gw-list">${GRADE_PICK.map(([c, d, t], i) => `<button class="ms-gw-btn" data-setgrade="${i + 1}" style="--gc:${c};--gd:${d}"><i>${i + 1}</i><span><b>${CN_GRADE[i]}年级</b><small>${t}</small></span><em>›</em></button>`).join('')}</div>
     <small class="ms-gw-foot">数学、语文、英语都按这个年级出题。选错了没关系，请爸爸妈妈改</small>
@@ -134,7 +134,7 @@ const lessonRow = l => {
 function hallHtml() {
   if (!S.gradeNum()) return gradeAsk(); // 年级还没填：先问一次（以前没填就按四年级出题，一年级的孩子一上来全是四年级的题）
   const d = S.derive(); const m = d.math;
-  const p = (k, cls, attrs, name, sub, tag) => posterHtml(cls, `study/hall_${k}`, attrs, name, sub, tag);
+  const p = (k, cls, attrs, name, sub, tag) => posterHtml(cls, `${/^(review|sprint|wrong|arena|ask)$/.test(k) ? 'hall1' : 'study'}/hall_${k}`, attrs, name, sub, tag);
   const sj = (k, cls) => { const u = nowUnit(k); return p(k, cls, `data-studysec="${k}"`, SUBJ_NAME[k], u ? esc(u.zh || '') || uName(u) : '去看看'); };
   const multi = S.rankKids().length > 1; const mb = S.mbossState();
   const mine = multi && d.lessons.find((l) => l.arena && l.week === S.arenaWeek(d.day));
@@ -155,7 +155,7 @@ function hallHtml() {
     ${posterHtml('sh-half sh-curio', cu.art, `data-lesson="${cu.id}"`, '好奇屋', cu.name + '？')}
     <div class="cw-subjects">${sj('math', 'cw-sub') }${sj('eng', 'cw-sub')}${sj('chn', 'cw-sub sh-warm')}</div>
     ${p('sprint', 'sh-half', 'data-sprint="1"', '口算', m.sprintBest ? `最好 ${m.sprintBest} 题` : '60 秒能对几题')}
-    ${p('wrong', 'sh-half', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
+    ${p('wrong', 'sh-half sh-net', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
     ${askOn ? p('ask', 'sh-wide sh-low sh-ask', 'data-ask="1"', '拍一道不会的题', '一步一步陪你做') : ''}
     ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/hall_paper', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
     ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low sh-w4', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}

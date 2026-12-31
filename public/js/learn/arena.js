@@ -3293,6 +3293,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (spi) {
         // 新图：512 方图，小土堆底边在 85% 处，对齐到坑的位置；开火时压扁一下
         sz = ps * 1.35 * grow;
+        if (sk2 && spi === sprite(plantSkin(p.key).p2)) sq = 1 + (sq - 1) * 0.35; // 皮肤换了出手的样子，姿势自己就有劲：只轻轻一缩，不然像忽然被踩扁
         const sq2 = sq * (1 + breathe) * spr;
         const k2 = (aw2 && awi) || (sk2 && !plantSkin(p.key).one) ? spi.width / 448 : spi === nbi || sk2 ? spi.width / (sprite(sprOf(p.key))?.width || spi.width) : 1; const flyY = aw2 && p.key === 'thunder_phoenix' ? ps * (0.12 + 0.05 * Math.sin(now / 330)) : 0; // 出招图可能比平时那张大，按同一个比例放
         const rw = sz * k2 * (2 - Math.max(0.82, sq2)); const rh = sz * k2 * sq2; const rx = x - rw / 2; const ry = y + ps * 0.48 - sz * k2 * 0.85 * sq2 + bob - lift - flyY - (hopU >= 0 && hopU < 1 ? Math.sin(hopU * Math.PI) * ps * 0.12 : 0);

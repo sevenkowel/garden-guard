@@ -8,7 +8,8 @@ const SEG = { // 种哪株、穿哪件；写好几株的是一屏很多株
   日常_飞板手: [['pea', 'shades']], 日常_海盗_吐泡泡: [['giant_shroom', 'pirate']], 日常_圣诞: [['sunflower', 'santa']], 日常_金色: [['pea', 'gold']], 日常_宇航员_派小兵: [['nut', 'astronaut']],
   专属_冰_冰川巨兽: [['ice_pea', 'glacierbeast']], 专属_火_双炉炮手: [['blaze_pea', 'twinforge']], 专属_音乐_电音琴师: [['harmony_bell', 'electropiano']], 专属_音乐_星盘乐手: [['muse_star', 'orbitmusic']], 专属_邮局_彩虹邮局: [['rainbow_flower', 'rainbowpost']],
   满屏: [['pea', 'shades'], ['giant_shroom', 'pirate'], ['sunflower', 'santa'], ['ice_pea', 'glacierbeast'], ['blaze_pea', 'twinforge'], ['muse_star', 'orbitmusic'], ['rainbow_flower', 'rainbowpost'], ['star', 'cloudhammer']],
-  冒险: [['pea', 'shades']] };
+  冒险: [['pea', 'shades']], 冒险_飞板手_打新怪: [['pea', 'shades']], 冒险_双炉炮手_打新怪: [['blaze_pea', 'twinforge']] };
+const ADV = { 冒险: ['night-3', 'normal'], 冒险_飞板手_打新怪: ['night-3', 'hard'], 冒险_双炉炮手_打新怪: ['pool-3', 'nm'] }; // 哪一关、哪个难度
 const want = (process.argv[2] || Object.keys(SEG).join(',')).split(','); const U = process.env.URL || 'http://localhost:8821'; const OUT = fileURLToPath(new URL('./out/skinrec/', import.meta.url)); fs.mkdirSync(OUT, { recursive: true });
 const w = (m) => new Promise((r) => setTimeout(r, m)); const FPS = 30; const SEC = +(process.env.SEC || 8);
 const o = await openChrome('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', newDir('gg-skinrec-'), { keepCache: false }); if (!o) process.exit(1); setTimeout(() => { console.log('✗ 超时'); process.exit(1); }, 280000).unref();
@@ -31,8 +32,8 @@ for (const name of want) {
   await S('Page.navigate', { url: `${U}/_mock/none.txt?x` }); await w(150); await J(`localStorage.clear();const o=${JSON.stringify(store)};for(const k in o){localStorage.setItem(k,o[k]);localStorage.setItem(k.replace('garden-guard','garden-guard-test'),o[k]);}`);
   await S('Page.navigate', { url: `${U}/?nosync&s=${want.indexOf(name)}` }); await w(1200);
   const on = await J(`for(let i=0;i<60&&!document.querySelector('.hm-map,.base-map,main,#app *');i++)await w(100);const S=await import('/js/store.js');await S.loadWardrobe();window.S=S;return ${JSON.stringify(list)}.map(([p,k])=>S.skinOf(p)===k||p+' 穿的是 '+S.skinOf(p)+'，有的 '+[...S.derive().skinsOwned].join(' '));`); if (on?.some((x) => x !== true)) err(`${name} 没穿上：${on}`);
-  if (name === '冒险') {
-    await J(`document.querySelectorAll('.modal-bg').forEach((x)=>x.remove()); S.setProfile({mainPlant:'pea'}); const D=await import('/js/data.js'); const {runLevel}=await import('/js/learn/adv-run.js'); runLevel(D.LEVELS.find((l)=>l.id==='night-3'),{manual:true,mode:'normal'}); for(let i=0;i<80&&!(window.__advTest?.zombies||[]).length;i++)await w(100); await w(1200); __hold(); let last=-9e9;
+  if (ADV[name]) {
+    await J(`document.querySelectorAll('.modal-bg').forEach((x)=>x.remove()); S.setProfile({mainPlant:'${list[0][0]}'}); const D=await import('/js/data.js'); const {runLevel}=await import('/js/learn/adv-run.js'); runLevel(D.LEVELS.find((l)=>l.id==='${ADV[name][0]}'),{manual:true,mode:'${ADV[name][1]}'}); for(let i=0;i<80&&!(window.__advTest?.zombies||[]).length;i++)await w(100); await w(1200); __hold(); let last=-9e9;
       window.__go=()=>{const T=window.__advTest;const z=(T?.zombies||[]).filter((q)=>!q.dead&&q.hp-q.incoming>0).sort((a,b)=>a.x-b.x)[0];if(z&&performance.now()-last>900){last=performance.now();document.querySelector('[data-move="'+(z.shield>0?z.shieldMove:z.boss?z.phases[0]:z.mv)+'"]')?.click();window.__shots=(window.__shots||0)+1;}return window.__shots||0;}; window.__box=()=>null;`);
   } else {
     await J(`document.querySelectorAll('.modal-bg').forEach((x)=>x.remove()); const L=${JSON.stringify(list)}; const deck=L.map((x)=>x[0]); const {runBattle}=await import('/js/learn/arena.js'); const st={...S.battleStatus(S.derive()),night:false,bonusPicks:0,map:'meadow'}; runBattle({deck,st,onEnd(){}}); for(let i=0;i<100&&!window.__battleTest?.ultNow;i++)await w(50);
@@ -63,7 +64,7 @@ for (const name of want) {
   // 脚底：同一株前后两格，换姿势那一下脚底挪了几个像素（390 宽的屏幕）
   const feet = []; for (let i = 1; i < N; i++) { const a = ns[i - 1].find((d) => is(d, /_(idle|breath)$/)); const b = ns[i].find((d) => is(d, /_(idle|breath)$/)); if (a && b && a[0] !== b[0]) feet.push([+(b[3] - a[3]).toFixed(1), +(b[4] / a[4]).toFixed(3)]); }
   if (list.length < 2) console.log(`· ${name}：换姿势 ${feet.length} 次，图的落脚线最多挪 ${Math.max(0, ...feet.map((q) => Math.abs(q[0])))} 像素，宽度比 ${Math.min(...feet.map((q) => q[1]))}～${Math.max(...feet.map((q) => q[1]))}`);
-  const cut = name === '满屏' || name === '冒险' || !ns.slice(s, s + 36).flat().length ? null : box(s);
+  const cut = name === '满屏' || ADV[name] || !ns.slice(s, s + 36).flat().length ? null : box(s);
   fs.mkdirSync(`${OUT}t`, { recursive: true }); const part = fr.slice(s, s + 36); fs.writeFileSync(`${OUT}t/${name}.cut.json`, JSON.stringify({ s, cut }));
   crop(part, cut, `${OUT}${name}-逐格.jpg`, s); sheet([20, 60, 100, 140, 180, 220].map((i) => fr[Math.min(N - 1, i)]), { out: `${OUT}${name}-整屏.jpg`, cw: 390, ch: 844, cols: 6 });
   console.log(`✓ ${name}：${N} 格，${Math.round((Date.now() - t0) / 1000)} 秒，逐格从第 ${s} 格起`);
