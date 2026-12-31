@@ -732,12 +732,12 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const posed = new Map(); const allIn = (id, urls) => { if (posed.get(id) === true) return true; const L = urls(); if (!L.length) return false; let ok = true; for (const u of L) if (!sprite(u)) ok = false; posed.set(id, ok); return ok; };
   const foeIn = (z) => !z.boss && !z.look && !z.wisp && foePosed(z.type) && allIn(z.type, () => foeUrls(z.type));
   // 转身（2027-01-01 主人定：不叠影、不像纸片翻面）：快出手前 0.24 秒才转，打完至少停 0.4 秒再转回来，怪在头顶脚下来回晃时不跟着扭；
-  // 怪刚进射程、马上就打的来不及转，出手那一格直接朝对（faceSnap），出手时间不变
+  // 怪从头顶脚下走过（左右差不到 0.08）不转，刚转过的放宽到 0.12；怪快进射程时先转好（soon）；实在来不及的，出手那一格直接朝对（faceSnap），出手时间不变
   const TURN_P = 150;
-  function aimAt(p, r, list, px, now, rate) {
+  function aimAt(p, r, list, px, now, rate, soon = 0) {
     const far = (r.splash && !r.area && (list.find((z) => z.boss) || list.find((z) => z.fly))) || list.reduce((a, z) => (z.dist > a.dist ? z : a)); // 和挑目标同一个办法，不然会背对着打
-    const dx = zPos(far)[0] - px; if (Math.abs(dx) <= unit * 0.03) return; const want = dx > 0 ? 1 : -1; if (want === (p.aimDir || -1)) return;
-    const left = Math.min(rate - (now - p.last), DUO_ALT.has(p.key) ? (DUO_MS[p.key] || 3200) - (now - (p.altT ?? now)) : 1e9); const rest = now - Math.max(p.kick ?? -1e9, p.aimT ?? -1e9);
+    const dx = zPos(far)[0] - px; if (Math.abs(dx) <= unit * (now - (p.aimT ?? -1e9) < 400 ? 0.12 : 0.08)) return; const want = dx > 0 ? 1 : -1; if (want === (p.aimDir || -1)) return;
+    const left = soon || Math.min(rate - (now - p.last), DUO_ALT.has(p.key) ? (DUO_MS[p.key] || 3200) - (now - (p.altT ?? now)) : 1e9); const rest = now - Math.max(p.kick ?? -1e9, p.aimT ?? -1e9);
     if (left > 0 && (left > 240 && !p.stream || rest < 400)) return;
     p.aimDir = want; p.aimT = now; if (left <= TURN_P / 2) p.faceSnap = true;
   }
@@ -1817,6 +1817,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const inRange = zombies.filter((z) => !z.dead && z.dist > 0 && seen(z) && !hiddenFoe(z) && Math.hypot(zPos(z)[0] - px, zPos(z)[1] - py) <= st2.range);
       const r = p.role;
       if (inRange.length && r !== ROLES.nut) aimAt(p, r, inRange, px, now, st2.rate * plantSlowK(px, py));
+      else if (r !== ROLES.nut && now - p.last > st2.rate * plantSlowK(px, py) - 150) { const near = zombies.filter((z) => !z.dead && z.dist > 0 && seen(z) && !hiddenFoe(z) && Math.hypot(zPos(z)[0] - px, zPos(z)[1] - py) <= st2.range + unit * 0.05); if (near.length) aimAt(p, r, near, px, now, 0, 150); }
       // 12-19 双生植物：主打法照常，每隔几秒放一次副招（另一种打法）
       if (DUO_ALT.has(p.key) && inRange.length) { p.altT ??= now; if (now - p.altT >= (DUO_MS[p.key] || 3200)) { p.altT = now; const az = [...inRange].sort((a, b) => b.dist - a.dist); if (MV_ALT[p.key] && !mvOff) { const m0 = mvs.length; MV_ALT[p.key](p, st2, az, az[0]); if (p.awake) for (let k = m0; k < mvs.length; k++) mvs[k].aw = true; } else duoAlt(p, st2, inRange, px, py); } }
       if (r === ROLES.nut) { nutAct(p, st2); continue; } // 坚果不自己打，派小坚果

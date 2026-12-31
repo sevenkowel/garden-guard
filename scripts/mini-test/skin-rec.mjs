@@ -2,7 +2,7 @@
 //   先开静态服务 python3 -m http.server 8821 -d public，再 URL=http://localhost:8821 node scripts/mini-test/skin-rec.mjs [段名,段名…]（一段约 15 秒；段名在下面 SEG，不写就全录）
 //   存到 out/skinrec/：<段>.mp4 整屏录像；<段>-逐格.jpg 从出手前几格起连着 36 格，只截植物和怪那一块；<段>-整屏.jpg 几张整屏；<段>.json 每一格画了皮肤的哪张图、画在哪儿
 //   会报：四格子弹、平时和出手两张哪样没画出来；换姿势时脚底跳了多少
-//   SEC=录几秒；FPS=1 只量一帧画多久，不录（和旧版比：旧代码另开一个端口）
+//   TURN=1 怪每 1.5 秒换到植物另一边（看转身，出 <段>-转身.jpg）；SEC=录几秒；FPS=1 只量一帧画多久，不录（和旧版比：旧代码另开一个端口）
 import { film, sheet } from '../film.mjs'; import { openChrome } from '../open-chrome.mjs'; import { newDir, quit } from '../tidy.mjs'; import { testState } from './bg-lib.mjs'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const SEG = { // 种哪株、穿哪件；写好几株的是一屏很多株
   日常_飞板手: [['pea', 'shades']], 日常_海盗_吐泡泡: [['giant_shroom', 'pirate']], 日常_圣诞: [['sunflower', 'santa']], 日常_金色: [['pea', 'gold']], 日常_宇航员_派小兵: [['nut', 'astronaut']],
@@ -46,7 +46,8 @@ for (const name of want) {
       if(many){at.forEach((a,i)=>T.pin(a,['normal','cone','bucket'][i%3],3,0.16));T.tough(60);}
       else{for(const t of ['normal','cone'])plain(t);T.tough(400);let off=0;for(let i=1;i<60;i++){off=-i*0.01;T.park(at[0],0.07,off);b.draw();if(far()>(${+(process.env.FAR || 0.3)}))break;}}
       await w(100); window.go(); __hold(); let n=0;
-      window.__go=()=>{if(++n%10===0){window.go();T.heal();}return 0;}; window.__clear=async()=>{for(let i=0;i<12&&(b.state.paused||document.querySelector('.modal-bg')||document.querySelector('#bt-overlay .bt-opt'));i++){window.go();document.querySelectorAll('.modal-bg').forEach((x)=>{if(!x.querySelector('button'))x.remove();});await w(30);}};
+      let sd=1;const side=()=>{sd=-sd;const q=T.slots()[at[0]];for(const k of [1,-1])for(let i=2;i<30;i++){T.park(at[0],0.004,k*i*0.004);b.draw();const z=b.state.foes;const dx=z.reduce((a,o)=>a+o.x,0)/z.length-q.x*D0.unit;const dy=z.reduce((a,o)=>a+o.y,0)/z.length-q.y*D0.unit;if(dx*sd>D0.unit*0.17&&Math.abs(dy)<D0.unit*0.2)return;}};
+      window.__go=()=>{if(++n%10===0){window.go();T.heal();}if(${+(process.env.TURN || 0)}&&n%45===5)side();return 0;}; window.__clear=async()=>{for(let i=0;i<12&&(b.state.paused||document.querySelector('.modal-bg')||document.querySelector('#bt-overlay .bt-opt'));i++){window.go();document.querySelectorAll('.modal-bg').forEach((x)=>{if(!x.querySelector('button'))x.remove();});await w(30);}};
       window.__box=()=>{const c=document.querySelector('canvas.game').getBoundingClientRect();const D=T.dims();const k=c.width/D.w;const q=T.slots()[at[0]];const f=window.__battle.state.foes.map((z)=>[z.x,z.y]).sort((a,b2)=>Math.hypot(a[0]-q.x*D.unit*k,a[1]-c.top-q.y*D.unit*k)-Math.hypot(b2[0]-q.x*D.unit*k,b2[1]-c.top-q.y*D.unit*k))[0]||[0,0];return {px:c.left+(q.x*D.unit)*k,py:c.top+((c.height/k-D.h)/2+q.y*D.unit)*k,f};};`);
   }
   if (process.env.FPS) {
@@ -69,7 +70,7 @@ for (const name of want) {
   fs.mkdirSync(`${OUT}t`, { recursive: true }); const part = fr.slice(s, s + 36); fs.writeFileSync(`${OUT}t/${name}.cut.json`, JSON.stringify({ s, cut }));
   crop(part, cut, `${OUT}${name}-逐格.jpg`, s); sheet([20, 60, 100, 140, 180, 220].map((i) => fr[Math.min(N - 1, i)]), { out: `${OUT}${name}-整屏.jpg`, cw: 390, ch: 844, cols: 6 });
   if (list.length < 2 && !ADV[name]) { // 转身：换边那一格前 5 格、后 6 格，一次一行，最多 4 次；TURN：两次转身隔了几格
-    const at = face.map((f, i) => (i && f && face[i - 1] && f !== face[i - 1] ? i : 0)).filter((i) => i > 5 && i < N - 7); const b = await J('return window.__box();'); const c = { x: Math.max(0, Math.min(390 - 120, b.px - 60)), y: Math.max(0, b.py - 75), h: 120 };
+    const at = face.map((f, i) => (i && f && face[i - 1] && f !== face[i - 1] ? i : 0)).filter((i) => i > 5 && i < N - 7); const b = await J('return window.__box();'); const c = { x: Math.max(0, Math.min(390 - 100, b.px - 50)), y: Math.max(0, b.py - 68), h: 100 };
     if (at.length) crop(at.slice(0, 4).flatMap((i) => fr.slice(i - 5, i + 7)), c, `${OUT}${name}-转身.jpg`, 0, 12); console.log(`· ${name}：转身 ${at.length} 次，在第 ${at.join('、')} 格，最近的两次隔 ${Math.round(Math.min(...at.slice(1).map((q, i) => q - at[i]), 999) / FPS * 100) / 100} 秒`);
   }
   console.log(`✓ ${name}：${N} 格，${Math.round((Date.now() - t0) / 1000)} 秒，逐格从第 ${s} 格起`);
