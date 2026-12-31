@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 //   新画：主角在正中间，大约 3:4，不在最下面 1/4（会被压暗）。现成海报裁出来不对的，写进 scripts/ship-load.py
 export const LOADS = {
   boot: ['花园开门啦', '', 'login/door_tall', '#6d8244'], // 打开小园丁、回到花园：站在花园门口（door.js），和登录、选孩子是同一个地方
-  page: ['马上就好', '正在摆东西', 'base/home_scene', '#1f4032'],
+  page: ['马上就好', '正在摆东西', 'hall1/home_day', '#1f4032'],
   battle: ['正在进入战场', '植物们在排队', 'load/battle', '#1d3f22'],
   adv: ['冒险出发', '先活动活动手脚', 'lobby/adv', '#1f4420'],
   sport: ['准备运动', '站到宽一点的地方', 'load/sport', '#234a1f'],
@@ -31,13 +31,13 @@ export const LOADS = {
   raid: ['花园行动', '干员正在集合', 'lobby/raid', '#10202b'],
   chess: ['棋局', '正在摆棋盘', 'lobby/chess', '#33200f'],
   lab: ['实验室', '坩埚正在加热', 'load/lab', '#171a33'],
-  study: ['课堂', '猫头鹰老师在翻书', 'study/hall_review', '#3a2213'],
+  study: ['课堂', '猫头鹰老师在翻书', 'hall1/hall_review', '#3a2213'],
   workshop: ['花园工坊', '正在搬工具', 'load/workshop', '#2f3216'],
   play: ['小游戏屋', '正在开机', 'load/play', '#3b1f0d'],
   exp: ['派遣打工', '看看谁回来了', 'growth/expedition_river', '#1f4240'],
   bank: ['阳光银行', '小猪在数阳光', 'load/bank', '#1b3f1a'],
-  road: ['等级之路', '小路铺好了', 'base/home_scene', '#1f4032'],
-  parent: ['家长中心', '正在打开', 'base/home_scene', '#1f4032'],
+  road: ['等级之路', '小路铺好了', 'hall1/home_day', '#1f4032'],
+  parent: ['家长中心', '正在打开', 'hall1/home_day', '#1f4032'],
 };
 // 小字换着说：等得久的才写
 const TIPS = { dun: ['按住拔刀斩，蓄满再松手，圈更大', '怪身上闪红光，快点闪避', '闪避能连点两下，闪两次', '砍到一半也能后跳，躲开再打', '大王蓄力的时候狠狠打，能打断它', '在镇上走近一个人，听听他说什么'] };
@@ -52,7 +52,7 @@ const inner = (kind, o = {}, w = 6) => { if (kind === 'boot') return doorHtml(do
 // 页面里那一块还没好：直接放这段（进度条自己来回走）
 export const loadBlock = (kind, o) => `<div class="ld-in-page" style="background-color:${colorOf(kind)}">${inner(kind, o, 40)}</div>`;
 
-export const loadBg = () => `${P}${wideNow() ? 'base/bg_landscape' : 'ui/ob_bg'}.webp`;
+export const loadBg = () => `${P}${wideNow() ? 'hall1/bg_wide' : 'ui/ob_bg'}.webp`;
 
 // 图下好了没有：onStep(好了几张 / 一共)。最多等 ms；坏的图也算好了，不能把孩子卡在加载页
 const got = new Set(); // 这次打开里下好过的，不再问

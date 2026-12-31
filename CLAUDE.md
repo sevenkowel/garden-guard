@@ -550,6 +550,9 @@
   · 自测 `node scripts/check-login.mjs [哪组…]`（约 1 分半，只看四个时间写 `times`，每种状态几种屏幕，量脸挡没挡、手贴没贴门、字出没出框）、`mini-test/bg-login.mjs`（约 10 秒）、`node scripts/test-login-up.mjs`（约 20 秒，从上一个发布的版本升级上来，只在电脑上跑）；小程序真实排版 `node scripts/mini-test/login.js`（约 50 秒，自己起服务，不碰原来的档案）。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
+- 2027-01-01 首页、课堂、商店、我的创作、冒险重画的一批图都在 `public/sprites/hall1/`（新名字，旧图别删，线上版本在用）：`python3 -W ignore scripts/ship-hall.py [home|builds|anim|adv|bits|mobs|maps|sets|pics]` 从 `art-inbox/2027-01-01-hall/out/` 切（要装 cv2）。
+  · 首页的烟、旗、火、水光、萤火虫是会动的小图（`app.js` 的 `hmFx`），底图里没有，别再画进去；白天的画换了要重跑 `scripts/night-home.py`。
+  · 冒险的怪一行六格 `<怪>_6.webp`（平时、跨左、跨右、出招、挨打、倒下），名单是 `art.js` 的 `MOB6`，画法是 `learn/adv-run.js` 的 `sixAt`；一格比旧图宽 1.34 倍，手和武器才不会被切。没进名单的怪还走老办法。
 
 ## 分支和目录
 

@@ -8138,7 +8138,6 @@ button.gv:active { transform: translateY(2px) scale(.97); }
 .dgt-u.turn .dgt-sh { left: 8%; bottom: -5px; width: 84%; height: 18px; background: radial-gradient(ellipse at center, rgba(255, 240, 160, .85) 0%, rgba(255, 200, 60, .55) 50%, rgba(255, 170, 0, .15) 75%); box-shadow: 0 0 0 2px rgba(255, 213, 79, .95), 0 0 12px 3px rgba(255, 193, 7, .7); animation: dgtTurnRing 1.2s ease-in-out infinite; }
 @keyframes dgtTurnRing { 50% { box-shadow: 0 0 0 3px #ffe082, 0 0 20px 6px rgba(255, 193, 7, .9); } }
 .dgt-u.turn .dgt-nm { padding: 1px 8px; border-radius: 99px; background: linear-gradient(#ffe082, #ffb300); color: #4e2e00; text-shadow: none; box-shadow: 0 2px 0 #8d5a00; }
-@keyframes dgtArrow { 50% { transform: translateY(5px); } }
 /* 点怪：脚下的选中圈（选了「重击」等要点怪的技能时一闪一闪） */
 .dgt-mark { position: absolute; z-index: 0; left: -10%; bottom: -14px; width: 120%; opacity: 0; pointer-events: none; }
 .dgf-stage.picking .dgt-mark { opacity: .95; animation: dgtMark .8s ease-in-out infinite; }
@@ -8170,14 +8169,7 @@ button.gv:active { transform: translateY(2px) scale(.97); }
 .dgt-u.charging .dgt-sp { animation: dgtCharge .5s ease-in-out infinite; }
 @keyframes dgtCharge { 0%, 100% { transform: translateX(0); filter: drop-shadow(0 0 2px #ffeb3b) drop-shadow(0 0 6px #ff5722); } 25% { transform: translateX(-1.5px); } 50% { filter: drop-shadow(0 0 4px #ffeb3b) drop-shadow(0 0 16px #ff3d00) brightness(1.12); } 75% { transform: translateX(1.5px); } }
 .dgt-u.winding .dgt-sp { animation: none; transform: scale(1.18) translateY(-10px); filter: brightness(1.5) sepia(.6) hue-rotate(-30deg); transition: transform .3s, filter .3s; }
-.dgt-intent { position: absolute; z-index: 4; left: 50%; top: -26px; width: 0; height: 0; }
-.dgt-int { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 3px; padding: 2px 8px 2px 3px; border-radius: 99px; background: rgba(120, 20, 0, .92); border: 2px solid #ffd54f; color: #fff; font-family: var(--game-font); font-size: 13px; white-space: nowrap; animation: dgtWarn .7s ease-in-out infinite; }
-.dgt-int b { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #ffd54f; color: #b71c1c; font-size: 14px; }
-.dgt-int.calm { padding: 2px 8px; background: rgba(55, 71, 79, .9); border-color: #b0bec5; animation: none; }
-@keyframes dgtWarn { 50% { transform: translateX(-50%) scale(1.1); box-shadow: 0 0 12px #ff5722; } }
 /* 状态：知识护盾、词缀护盾、晕、冻住、睡着、狂暴、举盾 */
-.dgt-ks { position: absolute; z-index: 3; right: -6px; top: 18%; display: none; animation: dgtArrow 1.2s ease-in-out infinite; }
-.dgt-u.shielded .dgt-ks { display: flex; }
 .dgt-u.shielded .dgt-sp { filter: drop-shadow(0 0 6px #64b5f6) drop-shadow(0 0 2px #fff); }
 .dgt-ab { position: absolute; z-index: 2; left: -12%; top: -12%; width: 124%; height: 124%; opacity: 0; pointer-events: none; transition: opacity .2s; }
 .dgt-u.abshield .dgt-ab { opacity: .7; }
@@ -8216,16 +8208,8 @@ button.gv:active { transform: translateY(2px) scale(.97); }
 .dgt-tb.on .dgt-tbi { animation: spin 2.4s linear infinite; }
 .dgt-tb.on b { background: #ffca28; color: #5a3200; border-color: #6d3b1a; }
 /* 右下：竖排指令（法术 / 道具 / 防御），木框圆按钮 */
-.dgt-cmds { position: absolute; z-index: 25; right: 10px; bottom: 12%; display: flex; flex-direction: column; gap: 18px; transition: opacity .2s, transform .2s; }
-.dgt-cmds.off { opacity: .3; pointer-events: none; transform: translateX(10px); }
-.dgt-cmd { position: relative; width: 52px; height: 52px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; display: flex; align-items: center; justify-content: center; }
 .dgt-cb { position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(30, 12, 0, .55)); }
 .dgt-ci { position: relative; width: 56%; height: 56%; object-fit: contain; margin-top: -4px; }
-.dgt-cmd b { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); white-space: nowrap; padding: 0 5px; border-radius: 99px; background: #4e2a12; border: 1.5px solid #c48a3a; color: #fff3d6; font-family: var(--game-font); font-weight: 400; font-size: 12px; line-height: 1.3; }
-.dgt-cmd.hot { animation: dgtHot .8s ease-in-out infinite; }
-@keyframes dgtHot { 50% { box-shadow: 0 0 0 3px #ffeb3b, 0 0 16px 4px #ff9800; } }
-.dgt-cmds.dialing .dgt-cmd { opacity: .25; }
-.dgt-cmds.dialing .dgt-cmd.act { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 3px #ffe082, 0 0 16px 4px #ffb300; }
 /* 法术 / 道具圆盘：按钮在圆心，技能沿左半圈 */
 .dgt-menu { position: absolute; z-index: 24; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
 .dgt-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(20, 8, 0, .35); pointer-events: auto; animation: dgtFade .15s; }
@@ -10260,12 +10244,23 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 /* 屏幕比竖版画宽、又不够放横版画（竖着的平板、窄一点的电脑窗口）：两边接上画好的风景 home_side（scripts/home-sides.py 出），别再垫同一张画，会多出半个房子 */
 @media (min-width: 600px) {
   .hm-scene.lay-portrait .hm-art { width: max(calc(var(--hm-h) * var(--ratio)), min(100vw, calc(var(--hm-h) * var(--ratio) * 1.14))); } /* 两边有风景了，不用放那么大，房顶不会被状态条盖住 */
-  .lay-portrait .hm-art::before, .lay-portrait .hm-art::after { content: ''; position: absolute; top: 0; bottom: 0; left: -66.6%; width: 66.7%; background: url("/sprites/base/home_side.webp") 0 0 / 200% 100%; pointer-events: none; }
+  .lay-portrait .hm-art::before, .lay-portrait .hm-art::after { content: ''; position: absolute; top: 0; bottom: 0; left: -66.6%; width: 66.7%; background: url("/sprites/hall1/home_day_side.webp") 0 0 / 200% 100%; pointer-events: none; }
   .lay-portrait .hm-art::after { left: 99.9%; background-position: 100% 0; }
-  .tod-night.lay-portrait .hm-art::before, .tod-night.lay-portrait .hm-art::after { background-image: url("/sprites/base/home_night_side.webp"); }
+  .tod-night.lay-portrait .hm-art::before, .tod-night.lay-portrait .hm-art::after { background-image: url("/sprites/hall1/home_eve_side.webp"); }
 }
 /* 首页分主次（12-23 第 4 批，12-25 改）：作业没写完时菜地上一圈暖光、牌子大一号；写完对战牌子晃一晃。
    别给画面盖半透明的深色（会灰蒙蒙的）：夜晚用专门的夜景图 home_night*.webp，scripts/night-home.py 出 */
+/* 画上会动的烟、旗、火把、水光、萤火虫：外面一格大小，里面一整行小图一格一格挪 */
+.hm-fx { position: absolute; overflow: hidden; pointer-events: none; }
+.hm-fx > img { position: absolute; left: 0; top: 0; height: auto; max-width: none; }
+.hm-fx6 { animation: hmFx6 .9s steps(6) infinite; }
+.hm-fx8 { animation: hmFx8 2.8s steps(8) infinite; }
+@keyframes hmFx6 { to { transform: translateX(-100%); } }
+@keyframes hmFx8 { to { transform: translateX(-100%); } }
+.hm-fly { animation: hmFly 9s ease-in-out infinite alternate; }
+.hm-fly.f1 { animation-duration: 12s; } .hm-fly.f2 { animation-duration: 15s; }
+@keyframes hmFly { 0% { transform: translate(0, 0); } 30% { transform: translate(130%, -120%); } 60% { transform: translate(-60%, -190%); } 100% { transform: translate(-190%, 40%); } }
+@media (prefers-reduced-motion: reduce) { .hm-fx > img, .hm-fly { animation: none; } }
 .hm-veil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; background: radial-gradient(ellipse 27% 15% at 73% 29%, rgba(255, 236, 150, 0) 0%, rgba(255, 236, 150, 0) 48%, rgba(255, 236, 150, .36) 66%, rgba(255, 236, 150, 0) 100%); }
 .lay-landscape .hm-veil { background: radial-gradient(ellipse 15% 27% at 44.5% 28%, rgba(255, 236, 150, 0) 0%, rgba(255, 236, 150, 0) 48%, rgba(255, 236, 150, .36) 66%, rgba(255, 236, 150, 0) 100%); }
 .hm-dim .bm-sign-bg { filter: brightness(.84) saturate(.8); }

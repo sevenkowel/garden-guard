@@ -1239,14 +1239,16 @@ function openBossPicker() {
 // 坐标都是占整张画的百分比：[左, 上, 右, 下]，按画的实际位置量的。状态条浮在树梢上，「今天要做」浮在下面花田上
 const BASE_DIR = '/sprites/base/';
 const BASE_LAYOUT = {
-  portrait: { bg: 'home_scene.webp', night: 'home_night.webp', ratio: 1080 / 1920, items: {
+  portrait: { bg: 'home_day.webp', night: 'home_eve.webp', ratio: 1080 / 1920, items: {
     house: [14, 18, 43, 38], plot: [57, 21, 89, 36], fence: [37, 39, 65, 56],
     greenhouse: [10, 46, 30, 60], boss: [66, 53, 90, 69], podium: [30, 59, 51, 70], workshop: [77, 41, 93, 50.5],
-  }, shop: [85, 50.5, 15], wk: { fountain: [11, 70, 11], tower: [34, 17.5, 6], dock: [67, 18, 9] }, cups: [33.5, 47, 40.5], soil: [61, 25, 86, 32], bossAt: [75.5, 66.5, 11], leadAt: [40.8, 65.8, 8] },
-  landscape: { bg: 'home_scene_wide.webp', night: 'home_night_wide.webp', ratio: 1920 / 1080, items: {
+  }, shop: [85, 50.5, 15], wk: { fountain: [11, 70, 11], tower: [34, 17.5, 6], dock: [67, 18, 9] }, cups: [33.5, 47, 40.5], soil: [61, 25, 86, 32], bossAt: [75.5, 66.5, 11], leadAt: [40.8, 65.8, 8],
+    fx: [['smoke', 404, 362, 78], ['flag', 487, 806, 68], ['flag', 602, 812, 68], ['fire', 733, 1118, 62], ['fire', 868, 1157, 62], ['glint', 100, 935, 14], ['glint', 285, 905, 12], ['glint', 992, 722, 12]], fly: [[210, 830], [760, 1500], [900, 780]] },
+  landscape: { bg: 'home_day_wide.webp', night: 'home_eve_wide.webp', ratio: 1920 / 1080, items: {
     house: [16, 15, 31, 49], plot: [36, 15, 53, 37], fence: [45, 36, 62, 64],
     greenhouse: [30, 48, 41, 74], boss: [73, 19, 87, 50], podium: [61, 60, 74, 80], workshop: [55, 13, 65, 31],
-  }, shop: [60, 31, 8.5], wk: { fountain: [58, 88, 6], tower: [91.5, 45, 4], dock: [84, 90, 6] }, cups: [63.4, 72.2, 68], soil: [38, 22, 51, 33], bossAt: [79.6, 47, 7], leadAt: [69.8, 71.5, 5] },
+  }, shop: [60, 31, 8.5], wk: { fountain: [58, 88, 6], tower: [91.5, 45, 4], dock: [84, 90, 6] }, cups: [63.4, 72.2, 68], soil: [38, 22, 51, 33], bossAt: [79.6, 47, 7], leadAt: [69.8, 71.5, 5],
+    fx: [['smoke', 546, 190, 78], ['flag', 964, 452, 66], ['flag', 1084, 452, 66], ['fire', 1437, 372, 62], ['fire', 1578, 397, 62], ['glint', 1335, 235, 13], ['glint', 1255, 560, 13], ['glint', 1610, 745, 13]], fly: [[620, 890], [1180, 210], [1500, 900]] },
 };
 const BASE_BLD = {
   house: { name: '我的家', go: 'me' }, plot: { name: '今天的菜地', act: 'garden' },
@@ -1259,6 +1261,15 @@ const WORK_IMG = { shop: '/sprites/base/b_workshop.webp', fountain: '/sprites/ba
 const pctBox = ([x0, y0, x1, y1]) => `left:${x0}%;top:${y0}%;width:${x1 - x0}%;height:${y1 - y0}%`;
 // 站在地上的东西：脚底中心 (x, y)，宽 w（都占画的百分比）
 const standAt = ([x, y, w]) => `left:${x - w / 2}%;bottom:${100 - y}%;width:${w}%`;
+
+// 画上面会动的小东西（TAI-95）：烟、旗、火把、水光；夜里再飞几只萤火虫。每样是一行小图，一格一格换。
+// 表里写的是画上的像素：[哪样, 定点 x, 脚底 y, 多高]；[几格, 一格的宽高比, 定点在格子里的左右位置, 一轮几秒]
+const HM_FX = { smoke: [6, 93 / 120, 0.1, 2.4], flag: [6, 144 / 140, 0.04, 0.9], fire: [6, 71 / 110, 0.5, 0.6], glint: [8, 86 / 34, 0.5, 2.8], fly: [6, 81 / 68, 0.5, 0.7] };
+const hmFx = (k, x, y, h, L, i, cls = '') => {
+  const [n, r, ax, sec] = HM_FX[k]; const W = L.ratio < 1 ? 1080 : 1920; const H = W / L.ratio; const w = h * r;
+  return `<span class="hm-fx ${cls}" style="left:${((x - ax * w) / W * 100).toFixed(2)}%;top:${((y - h) / H * 100).toFixed(2)}%;width:${(w / W * 100).toFixed(2)}%;height:${(h / H * 100).toFixed(2)}%"><img class="hm-fx${n}" src="/sprites/hall1/an_${k}.webp" alt="" draggable="false" style="width:${n * 100}%;animation-duration:${sec}s;animation-delay:${(-i * 0.37).toFixed(2)}s"></span>`;
+};
+const hmFxHtml = (L) => L.fx.map(([k, x, y, h], i) => hmFx(k, x, y, h, L, i)).join('') + (timeOfDay() === 'night' ? L.fly.map(([x, y], i) => hmFx('fly', x, y, 34, L, i, `hm-fly f${i}`)).join('') : '');
 
 // 本周家庭榜：谁拿的王冠最多（只有一个孩子就是自己）
 function weekLeader() {
@@ -1321,8 +1332,8 @@ function baseMapHtml(d, lay) {
   for (const [k, at] of Object.entries(L.wk)) if (d.works.has(k)) live += stand(WORK_IMG[k], at);
   S.kids().map((k) => (k.id === S.currentKid() ? d : S.derive(k.id)).trophy).filter(Boolean).slice(0, 3).forEach((k, i) => { live += stand(TROPHY[k][1], [L.cups[i], L.leadAt[1] - (i === 2 ? 0 : -1.2), L.leadAt[2] * 0.62], 'z-index:1;'); });
   return `<div class="hm-art" style="--ratio:${L.ratio.toFixed(4)}">
-      <img class="hm-bg" src="${BASE_DIR}${timeOfDay() === 'night' ? L.night : L.bg}" alt="" draggable="false">
-      ${live}<div class="bm-tint"></div>${d.gateOpen ? '' : '<div class="hm-veil"></div>'}${hot}<div class="hm-lbs">${labels}</div>
+      <img class="hm-bg" src="/sprites/hall1/${timeOfDay() === 'night' ? L.night : L.bg}" alt="" draggable="false">
+      ${hmFxHtml(L)}${live}<div class="bm-tint"></div>${d.gateOpen ? '' : '<div class="hm-veil"></div>'}${hot}<div class="hm-lbs">${labels}</div>
     </div>`;
 }
 
@@ -1630,7 +1641,7 @@ function lobbyHtml(d) {
     ${w && left !== 0 && classOpenNow(d) ? `<button class="gh-tip" data-go="study">${uiIcon('book', 24)}<span><b>已记下 ${w} 件，等爸妈确认</b>去课堂学一组，马上就能玩</span><em>›</em></button>` : ''}
     ${list.map((x, i) => lobbyCard(x, i === 0)).join('')}
     ${S.isPlayOn('mini', d.kid) ? `<div class="gh-c${left === 0 ? ' off' : ''}">${posterHtml('lb-play', 'play/hall', 'data-act="playhouse"', '小游戏屋', '', left === 0 ? '明天再玩' : '学一组，玩一局')}</div>` : ''}
-    ${S.isPlayOn('make', d.kid) ? `<div class="gh-c">${posterHtml('lb-make', 'make/hall', 'data-act="make"', '我的创作', '', '做卡牌，当老师')}</div>` : ''}
+    ${S.isPlayOn('make', d.kid) ? `<div class="gh-c">${posterHtml('lb-make', 'hall1/make_hall', 'data-act="make"', '我的创作', '', '做卡牌，当老师')}</div>` : ''}
     ${expRowHtml(d)}
   </div>`;
 }
@@ -1844,7 +1855,7 @@ function shopView() {
   if (sec) return `${subTop(shopSec === 'skin' && skinTheme ? skinThemes()[skinTheme]?.name || '家里做的' : sec[0], `<i class="sp-star">${sunSvg(18)}${d.balance}</i>`)}${shopSec === 'coupon' ? '' : shopZombie(d)}${sec[1](d)}`;
   const pg = d.piggy; const g = S.goal(); const wait = d.couponsWaiting.length;
   const can = S.activeRewards().filter((r) => S.rewardPrice(r) <= d.balance).length;
-  const p = (k, cls, sub, tag) => posterHtml(cls, `shop/hall_${k}`, `data-shopsec="${k}"`, SHOP_SEC[k][0], sub, tag);
+  const p = (k, cls, sub, tag) => posterHtml(cls, `hall1/shop_${k}`, `data-shopsec="${k}"`, SHOP_SEC[k][0], sub, tag);
   return `${shopZombie(d)}<div class="lb sp5">
     ${p('reward', 'lb-battle hl-reward', g ? `${esc(g.reward.label)} · ${g.left ? `还差 ${g.left}` : '攒够啦'}` : '用阳光换想要的', can ? `${uiIcon('gift', 18)}${can} 样换得起` : '')}
     ${posterHtml('hl-in hl-wide hl-bank', 'shop/hall_bank', 'data-bank="1"', '阳光银行', pg.ripe ? '花长好了，快来收' : pg.total ? `存着 ${pg.total}，长出 ${pg.interest}` : '存着会长大，还能换零花钱', pg.ripe || pg.ready ? `${sunSvg(16)}${pg.ripe ? `${pg.ripe} 盆能收了` : `+${pg.ready}`}` : d.purse ? `零花钱 ${d.purse} 元` : '')}
@@ -1867,8 +1878,8 @@ function couponsHtml(d) {
   const ticket = (c) => {
     const r = S.rewardList().find((x) => x.key === c.key);
     const waitDays = S.daysBetween(c.day, d.day);
-    const tag = c.delivered ? `<span class="cpn-stamp"><img src="/sprites/shop/coupon_stamp.webp" alt=""><b>已兑现</b></span>`
-      : `<span class="cpn-wait ${waitDays >= 3 ? 'long' : ''}"><img src="/sprites/shop/coupon_wait.webp" alt="">${waitDays >= 3 ? `等了 ${waitDays} 天` : '等兑现'}</span>`;
+    const tag = c.delivered ? `<span class="cpn-stamp"><img src="/sprites/hall1/stamp.webp" alt=""><b>已兑现</b></span>`
+      : `<span class="cpn-wait ${waitDays >= 3 ? 'long' : ''}"><img src="/sprites/hall1/wait.webp" alt="">${waitDays >= 3 ? `等了 ${waitDays} 天` : '等兑现'}</span>`;
     return `<div class="cpn ${c.delivered ? 'used' : ''}">
       <img class="cpn-l" src="/sprites/shop/coupon_l.webp" alt="" data-fill><img class="cpn-m" src="/sprites/shop/coupon_m.webp" alt="" data-fill><img class="cpn-r" src="/sprites/shop/coupon_r.webp" alt="" data-fill>
       <span class="cpn-ic">${rewardIcon(r, 40)}</span>
@@ -1882,7 +1893,7 @@ function couponsHtml(d) {
   const used = usedAll.slice(0, 10);
   if (!d.coupons.length) return `<div class="cpn-done empty"><img src="/sprites/shop/coupon_done.webp" alt=""><b>还没有兑换券</b><small>用阳光换到的东西，会变成一张券</small><button class="btn small" data-shopsec="reward">去换奖励</button></div>`;
   return `
-    <div class="cpn-head"><img class="cpn-head-bg" src="/sprites/shop/coupon_head.webp" alt="" draggable="false">
+    <div class="cpn-head"><img class="cpn-head-bg" src="/sprites/hall1/coupon_shelf.webp" alt="" draggable="false">
       <b class="cpn-n n1">${wait.length}</b><b class="cpn-n n2">${usedAll.length}</b></div>
     <div class="cpn-head-lbl"><span class="l1">等兑现</span><span class="l2">已兑现</span></div>
     ${wait.length ? `<div class="h2">等爸爸妈妈兑现</div><div class="cpn-list">${wait.map(ticket).join('')}</div>
@@ -1976,7 +1987,7 @@ function wishesHtml(d) {
   const slots = WISH_MAX - d.openWishes.length;
   const when = (day) => { const n = S.daysBetween(day, d.day); return n === 0 ? '今天' : n === 1 ? '昨天' : `${Number(day.slice(5, 7))}月${Number(day.slice(8))}日`; };
   // 心愿树（第 13 轮）：每个心愿是树上的一颗星，卡片左上别一颗同号的星星别针
-  const pin = (w) => { const i = list.indexOf(w); return i < WISH_MAX ? `<span class="wsh-pin"><img src="/sprites/shop/wish_pin.webp" alt=""><em>${i + 1}</em></span>` : ''; };
+  const pin = (w) => { const i = list.indexOf(w); return i < WISH_MAX ? `<span class="wsh-pin"><img src="/sprites/hall1/pin.webp" alt=""><em>${i + 1}</em></span>` : ''; };
   const card = (w) => {
     if (w.status === 'pending') {
       return `<div class="ui-card wsh pending">${pin(w)}<div class="wsh-top"><b>${esc(w.note)}</b><span class="tk-tag warn">等爸爸妈妈定价</span></div>
@@ -2879,7 +2890,7 @@ export function ruleList(v) {
     { keys: ['rate'], pic: 'icons/res_sun', pg: 1, text: `做任务赚阳光，<b>${v.rate} 阳光换 1 分钟</b>游戏。` },
     { keys: ['dailyCap', 'preGateCap'], pic: 'icons/task_writing', pg: 1, text: `作业全部写完，每天最多换 <b>${v.dailyCap} 分钟</b>；没写完最多 <b>${v.preGateCap} 分钟</b>。` },
     { keys: [], pic: 'ui/nav_tasks', pg: 1, text: '做完的任务要爸爸妈妈确认，<b>说到做到</b>，不能乱点。' },
-    { keys: ['penaltyCap'], pic: 'garden/cal_habit', pg: 2, text: `做了不好的事，会来一只捣蛋虫、扣一些阳光，<b>每天最多扣 ${v.penaltyCap} 阳光</b>。捣蛋虫不是你，是坏习惯。` },
+    { keys: ['penaltyCap'], pic: 'hall1/bug_mark', pg: 2, text: `做了不好的事，会来一只捣蛋虫、扣一些阳光，<b>每天最多扣 ${v.penaltyCap} 阳光</b>。捣蛋虫不是你，是坏习惯。` },
     ...(v.zombieCapCut > 0 && v.zombieCutMax > 0 ? [{ keys: ['zombieCapCut', 'zombieCutMax'], pic: 'ui/goal_timer', pg: 2, text: `捣蛋虫还没赶走时，一只让这天少玩 <b>${Math.min(v.zombieCapCut, v.zombieCutMax)} 分钟</b>，<b>最多少 ${v.zombieCutMax} 分钟</b>。对战、Boss 和商店都不受影响。` }] : []),
     { keys: [], pic: 'icons/badge_honest', pg: 3, text: '<b>自己坦白的不扣阳光</b>，也不会少玩。说实话最勇敢！' },
     { keys: [], pic: 'icons/ui_block', pg: 2, text: '每只捣蛋虫都有赶走办法，<b>3 天内做到就能赶走</b>，还能拿回一半阳光。' },
@@ -3573,7 +3584,7 @@ function pickerView() {
             <img class="pk-glow" src="${PK_DIR}glow.webp" alt="" draggable="false" data-fill>
             <span class="pk-plant">${plantSvg(av, 150, false, S.skinOf(av, k.id))}</span>
           </span>
-          <span class="pk-sign ${nameSize(k.nickname)}"><img src="${BASE_DIR}ui_sign.webp" alt="" draggable="false" data-fill><b>${esc(k.nickname)}</b></span>
+          <span class="pk-sign ${nameSize(k.nickname)}"><img src="/sprites/hall1/ui_sign.webp" alt="" draggable="false" data-fill><b>${esc(k.nickname)}</b></span>
           <span class="pk-go"><img src="${PK_DIR}btn_go.webp" alt="" draggable="false" data-fill><b>进入花园</b></span>
         </button>`;
       }).join('')}</div>

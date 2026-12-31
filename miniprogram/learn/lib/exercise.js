@@ -470,7 +470,7 @@ export function startExercise(mode) {
       <div class="exi-top"><span class="exi-chip">${zombieSvg(kinds[0], 34)}<b>${tier.zombies}</b> 只怪物，${counterMode === 'jack' ? '跳' : '蹲'} <b>${target}</b> 下打光</span>${canCamera ? '<button class="exi-q" data-a="how">怎么站</button>' : ''}</div>
       <div class="exi-stage"><span class="exi-man">${poseHtml(counterMode === 'squat' ? 'squat' : 'jack', S.genderOf())}</span>
         <div class="exi-words ${counterMode === 'squat' ? 'sq' : ''}"><b class="exi-w1">${words[0]}</b><b class="exi-w2">${words[1]}</b></div></div>
-      ${canCamera ? `<div class="exi-guide"><img src="/sprites/adventure/guide_stand.webp" alt="" draggable="false"><div class="exi-gt"><span>${isMini ? '手机竖着立好' : '平板立好'}</span><span>退后两大步</span><span>全身进画面</span></div></div>` : canManual ? '' : '<div class="exi-no">要用摄像头数动作，请用手机打开小程序</div>'}
+      ${canCamera ? `<div class="exi-guide"><img src="/sprites/hall1/guide_stand.webp" alt="" draggable="false"><div class="exi-gt"><span>${isMini ? '手机竖着立好' : '平板立好'}</span><span>退后两大步</span><span>全身进画面</span></div></div>` : canManual ? '' : '<div class="exi-no">要用摄像头数动作，请用手机打开小程序</div>'}
       <div class="exi-foot">
         ${canCamera ? `${canManual ? '<button class="btn ghost" data-a="manual">手动计数</button>' : ''}<button class="btn big exi-go" data-a="cam">开始！</button>` : canManual ? '<button class="btn big exi-go" data-a="manual">开始！</button>' : '<button class="btn" data-a="quit">知道了</button>'}
         <span class="exi-sun">${rewardable ? `${sunSvg(26)}<b>+${tier.sun}</b>` : '<small>阳光拿满了<br>这波是练习</small>'}</span>

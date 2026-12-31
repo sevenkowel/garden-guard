@@ -2,7 +2,7 @@
 import { watchImg } from '../loading.js';
 import { LEVELS, WORLDS, ZTYPES, MOVES, plantDamage, advChallenge, ADV_STAR_TEXT, modeLevel, advArt, worldLook } from '../data.js';
 import * as S from '../store.js';
-import { plantImage, plantImageB, ztypeImage, ztypeImgUrl, seedSvg, uiIcon, gameIcon, starImg, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, isV3, v3Ready, v3Fx, fxFrame } from '../art.js';
+import { plantImage, plantImageB, ztypeImage, ztypeImgUrl, mob6Url, seedSvg, uiIcon, gameIcon, starImg, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, isV3, v3Ready, v3Fx, fxFrame } from '../art.js';
 import { enter } from '../playtime.js';
 import { sfx, startBgm, bgmFor, stopMusic } from '../sound.js';
 import { askPin, esc } from '../app.js';
@@ -202,6 +202,24 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   // 现在该画哪张：钻地弹起的一上一下换；挨打、咬门、放技能时换成出招的
   const act = (z, ms) => { z.actUntil = Math.max(z.actUntil || 0, performance.now() + ms); };
   const showB = (z, now) => twoPose(z.type) && !z.dead && (performance.now() < (z.actUntil || 0) || (z.mv === 'rise' && !reducedMotion.matches && !paused && (now / 700 + z.wob) % 2 > 1.1));
+  // 六格的怪（art.js 的 MOB6）：走路两步换着迈，挨打、倒下各有一张。第一次用到时把一整条切成六张小画布，后面画、闪白、量脚底都和普通图一样用
+  const sixImg = {}; const sixCut = {};
+  for (const t of [...new Set([...lv.waves.map(([x]) => x), lv.boss?.look])]) { const u = t && mob6Url(t); if (u) sixImg[t] = watchImg(Object.assign(new Image(), { src: u })); }
+  const six = (t) => {
+    const im = sixImg[t]; if (!im || sixCut[t]) return sixCut[t] || null; if (!im.complete || !(im.width > 0)) return null;
+    const h = im.height; try { sixCut[t] = Array.from({ length: 6 }, (_, i) => { const k = document.createElement('canvas'); k.width = k.height = h; k.getContext('2d').drawImage(im, i * h, 0, h, h, 0, 0, h, h); return k; }); } catch { delete sixImg[t]; }
+    return sixCut[t] || null;
+  };
+  const SIX_W = 1.34; // 六格图一格比平时那张宽多少（ship-hall.py 的 WIDE）
+  const DOWN = 0.36; // 倒下演到这儿换成躺着的那格，前面是挨打的那格往后仰
+  const sixAt = (z, now) => {
+    if (z.dead) return z.fall < DOWN ? 4 : 5;
+    if (now - (z.hitT ?? -1e9) < 230) return 4;
+    if (showB(z, now)) return 3;
+    if (reducedMotion.matches || paused || now < (z.stopUntil || 0)) return 0;
+    if (z.g?.fly) return 1 + Math.floor((z.ph || 0) * 4) % 2;
+    return z.ph > 0.2 && z.ph < 0.8 ? (z.side > 0 ? 1 : 2) : 0; // 脚着地那一下是平时的样子，迈到一半是跨开的
+  };
   // 怪说话：每种怪一局只在第一次出场、第一次咬门时说；教练正在教动作就只冒气泡
   function mobTalk(z, kind) {
     const k = `${z.type}:${kind}`; if (z.boss || !ZTYPES[z.type]?.mode || said.has(k)) return; said.add(k);
@@ -687,7 +705,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     }
     for (const z of zombies) {
       if (z.dead && z.fall >= 1) continue;
-      const imgA = zImg(z.type); const imgB = showB(z, now) ? zImg(z.type, true) : null; const img = imgB?.complete && imgB.width > 0 ? imgB : imgA;
+      const imgA = zImg(z.type); const imgB = showB(z, now) ? zImg(z.type, true) : null; const s6 = six(z.type); const at6 = s6 ? sixAt(z, now) : 0; const img = s6 ? s6[at6] : imgB?.complete && imgB.width > 0 ? imgB : imgA;
       const size = z.huge ? c * 2.8 : z.boss ? c * 2 : c * (BIG[z.type] || 1);
       // 打击感（feel.js）：步子、挨打往后退（沿路往回）、倒下被打飞；巨型 Boss 横屏站在最下面一路、竖屏站在中间一列
       const ps = still ? { dy: 0, sx: 1, sy: 1, rot: 0, back: 0, shadow: 1 } : pose(z, now, !paused && !z.dead);
@@ -697,10 +715,10 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       shadowAt(ctx, zx, y + c * 0.45 - size * (0.05 + footPad(imgA)) + size * 0.02 + (z.fly ? c * 0.35 : 0), size * 0.3, (dp ? dp.alpha : 1) * ps.shadow, z.fly ? 0.16 : 0.22);
       ctx.save();
       ctx.translate(zx, y + c * 0.45);
-      if (dp) { ctx.translate(0, -dp.up * size); ctx.rotate((vert() ? -1 : 1) * dp.rot); ctx.scale(dp.sx, dp.sy); ctx.globalAlpha = dp.alpha; }
+      if (dp) { ctx.translate(0, -dp.up * size); if (!(s6 && at6 === 5)) ctx.rotate((vert() && !s6 ? -1 : 1) * dp.rot); ctx.scale(dp.sx, dp.sy); ctx.globalAlpha = dp.alpha; }
       else { ctx.translate(0, ps.dy * size); ctx.rotate(ps.rot); ctx.scale(ps.sx, ps.sy); }
-      const iq = img === imgA || !(imgA.width > 0) ? 1 : img.width / imgA.width; const iw = size * iq; const iy = -size * 0.2 - iw * 0.85; // 出招图画布大一圈：同样的比例，脚对齐
-      if (img.complete) ctx.drawImage(img, -iw / 2, iy, iw, iw);
+      const iq = s6 ? SIX_W : img === imgA || !(imgA.width > 0) ? 1 : img.width / imgA.width; const iw = size * iq; const iy = -size * 0.2 - iw * 0.85; // 出招图画布大一圈：同样的比例，脚对齐
+      if (s6 || img.complete) ctx.drawImage(img, -iw / 2, iy, iw, iw);
       if (z.boss) {
         z.talkAt = [zx, y + c * 0.45 - size * 1.0];
         if (!z.halfSaid && !z.dead && z.hp <= z.maxHp / 2) { z.halfSaid = true; const l = bossLine(lv.boss.look, 'half'); if (l && lv.mode && !camBusy()) { talk(l, true); camHold(400 + l.text.length * 220); } if (l) z.talk = { text: l.text, t0: performance.now(), dur: 2800 }; }

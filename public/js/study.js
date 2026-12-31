@@ -36,7 +36,7 @@ const coverOf = (u) => {
   if (/^4[ab]\d$/.test(u.id)) return `/sprites/study/unit_${u.id.slice(0, 2)}_${u.id.slice(2)}.webp`;
   const k = /^[ec]/.test(u.id) ? u.id[0] : 'm';
   const txt = k === 'e' ? `${u.zh || ''}${u.name}` : u.name;
-  return `/sprites/study/cover/${k}_${COVER_RULES[k].find(([, re]) => re.test(txt))[0]}.webp`;
+  return `/sprites/hall1/${k}_${COVER_RULES[k].find(([, re]) => re.test(txt))[0]}.webp`;
 };
 const coverHtml = (u, cls) => `<img class="${cls}" data-fill="cover" src="${coverOf(u)}" alt="" draggable="false">`;
 
@@ -192,7 +192,7 @@ const unavailable = () => { go('home'); }; // 课本没下到、孩子选了先�
 export function studyTabHtml() {
   if (pages) return pages.studyTabHtml();
   if (!pending) {
-    loadPages().then(() => waitImgs(['math', 'eng', 'chn', 'review', 'sprint', 'wrong', 'arena'].map(k => `/sprites/study/hall_${k}.webp`), { ms: 4000 }))
+    loadPages().then(() => waitImgs(['math', 'eng', 'chn', 'review', 'sprint', 'wrong', 'arena'].map(k => `/sprites/${/^(review|sprint|wrong|arena)$/.test(k) ? 'hall1' : 'study'}/hall_${k}.webp`), { ms: 4000 }))
       .then(() => window.dispatchEvent(new Event('learn-ready'))).catch(unavailable);
   } else pending.then(() => window.dispatchEvent(new Event('learn-ready'))).catch(unavailable);
   return loadBlock('study');
@@ -218,8 +218,8 @@ export function raidPacks() {
 export async function openRaidGame(rd, from = null) {
   if (raidOpening || !enter('raid')) return; raidOpening = true;
   try {
-    const at = rectNow(from); for (const p of ['/sprites/base/home_scene_wide.webp', '/sprites/lobby/raid.webp']) new Image().src = p; // 先量好那张卡片在哪、图先下着
-    const { openRaid } = await withLoad('raid', async () => { await loadLearn(); return import('./learn/raid.js'); }, { imgs: () => ['/sprites/base/home_scene_wide.webp', '/sprites/lobby/raid.webp'] });
+    const at = rectNow(from); for (const p of ['/sprites/hall1/home_day_wide.webp', '/sprites/lobby/raid.webp']) new Image().src = p; // 先量好那张卡片在哪、图先下着
+    const { openRaid } = await withLoad('raid', async () => { await loadLearn(); return import('./learn/raid.js'); }, { imgs: () => ['/sprites/hall1/home_day_wide.webp', '/sprites/lobby/raid.webp'] });
     const packs = raidPacks(); const sub = [subj, 'math', 'eng', 'chn'].find((k) => packs[k]?.length); if (!sub) { toast('先去课堂学一个单元，再来行动'); return; }
     openRaid({ packs, subj: S.derive().papers.some((p) => !p.done) ? 'paper' : sub, grade: kidGrade(), zh: { can: canZh, say: zhSay }, from: await at, onClose: rd, goClass: (id) => goLearn(id, rd) });
   } catch (e) { if (!e?.quit) console.error(e); } finally { raidOpening = false; }

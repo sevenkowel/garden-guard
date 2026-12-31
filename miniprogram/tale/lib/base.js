@@ -10,7 +10,7 @@ export const CAST = {
   灯匠: ['灯匠', `${P}wizard`], 鲶老大: ['鲶老大', 'tale/boss_cat'], 船娘: ['船娘', `${P}gp_bubble2`], 睡帽: ['大睡帽', 'tale/boss_cap'], 皮影: ['演皮影的', `${P}archmage`],
   将军: ['仙人掌将军', 'tale/boss_cact'], 驼队: ['驼队领头', `${P}nut`], 井王: ['井底王', 'tale/boss_well'], 花匠: ['沙地花匠', `${P}love_flower`],
   铁钟: ['敲钟铁人', 'tale/boss_clock'], 云嫂: ['云嫂', `${P}moon_rabbit`], 修表: ['修表匠', `${P}timer_pea`], 学徒: ['小学徒', `${P}scholar_pea`], 大章鱼: ['八只手邮差', 'tale/boss_octo'], 灯塔: ['守灯塔的', `${P}kindbell`], 海鸥: ['海鸥队长', 'tale/boss_gull'],
-  小狗: ['小雪狗', `${D}mob_snow_husky`], 鸭子: ['小黄鸭', 'adventure/deco/deco_duck'], 老头: ['下棋老头', `${P}gp_xq`], 说书: ['说书先生', `${P}wisdom_star`], 货郎: ['挑担货郎', `${P}picnic_shroom`], 石像: ['会说话的石头', 'adventure/deco/deco_rock'], 月兔: ['月兔', `${P}moon_rabbit`], 花仙: ['花仙子', `${P}sakura_samurai`], 乌龟: ['老乌龟', `${D}mob_volcano_turtle`], 熊猫: ['竹林侠客', `${P}panda_bamboo`], 信差: ['迷路的邮差', `${P}gp_plane`], 糖人: ['吹糖人的', `${P}candy_pea`], 雪人: ['小雪人', `${D}mob_ice_snowman`], 松鼠: ['松鼠', `${D}mob_meadow_squirrel`], 画师: ['画师', `${P}brush`], 乐师: ['吹喇叭的', `${P}melody_shroom`], 萤火虫: ['萤火虫', 'battle/fx_firefly'],
+  小狗: ['小雪狗', `${D}mob_snow_husky`], 鸭子: ['小黄鸭', 'hall1/deco_duck'], 老头: ['下棋老头', `${P}gp_xq`], 说书: ['说书先生', `${P}wisdom_star`], 货郎: ['挑担货郎', `${P}picnic_shroom`], 石像: ['会说话的石头', 'hall1/deco_rock'], 月兔: ['月兔', `${P}moon_rabbit`], 花仙: ['花仙子', `${P}sakura_samurai`], 乌龟: ['老乌龟', `${D}mob_volcano_turtle`], 熊猫: ['竹林侠客', `${P}panda_bamboo`], 信差: ['迷路的邮差', `${P}gp_plane`], 糖人: ['吹糖人的', `${P}candy_pea`], 雪人: ['小雪人', `${D}mob_ice_snowman`], 松鼠: ['松鼠', `${D}mob_meadow_squirrel`], 画师: ['画师', `${P}brush`], 乐师: ['吹喇叭的', `${P}melody_shroom`], 萤火虫: ['萤火虫', 'battle/fx_firefly'],
 };
 // 装备：who 谁能用，w 兵器 / a 衣服；atk 多打几成，hp 多多少血
 export const GEAR = {
@@ -20,12 +20,12 @@ export const GEAR = {
   小鼓槌: ['zhe', 'w', 0.12, 0, 'icons/eq_weapon_slingshot'], 雷纹袄: ['zhe', 'a', 0, 14, 'icons/set_nut_cloth'], 响雷槌: ['zhe', 'w', 0.26, 0, 'icons/ex_weapon_frost_hoe'],
 };
 // 带着就管用的宝贝
-export const CHARM = { 顺风鞋: ['走路快一截', 'icons/eq_shoe_sneaker'], 草鞋: ['走路快一点', 'icons/eq_shoe_sandal'], 萤火灯: ['中毒只疼一下', 'adventure/deco/deco_lantern'], 看雾镜: ['藏在雾里的招也看得见', 'icons/skill_star'], 清醒铃: ['谁也迷不住我们', 'icons/eq_neck_clover'], 暖手炉: ['大家血更厚', 'icons/trait_ignite'], 蒲公英: ['去过的地方，吹一口就到', 'icons/eq_neck_seed'], 好人缘: ['换东西少给一样', 'icons/eq_ring_seed'], 红头绳: ['大家多一点血', 'icons/eq_hat_flower'] };
+export const CHARM = { 顺风鞋: ['走路快一截', 'icons/eq_shoe_sneaker'], 草鞋: ['走路快一点', 'icons/eq_shoe_sandal'], 萤火灯: ['中毒只疼一下', 'hall1/deco_lantern'], 看雾镜: ['藏在雾里的招也看得见', 'icons/skill_star'], 清醒铃: ['谁也迷不住我们', 'icons/eq_neck_clover'], 暖手炉: ['大家血更厚', 'icons/trait_ignite'], 蒲公英: ['去过的地方，吹一口就到', 'icons/eq_neck_seed'], 好人缘: ['换东西少给一样', 'icons/eq_ring_seed'], 红头绳: ['大家多一点血', 'icons/eq_hat_flower'] };
 export const THING = { // 其他东西：一句话和图
-  小石子: ['扔出去打 14', 'adventure/deco/deco_rock'], 大松果: ['扔出去打 34', 'icons/eq_weapon_shovel'], 月亮镖: ['扔出去打 62', 'adventure/deco/deco_moon'], 流星石: ['扔出去打 110', 'adventure/deco/deco_star'], 樱桃雷: ['炸全部，每只 26', 'plants/cherry'],
+  小石子: ['扔出去打 14', 'hall1/deco_rock'], 大松果: ['扔出去打 34', 'icons/eq_weapon_shovel'], 月亮镖: ['扔出去打 62', 'hall1/deco_moon'], 流星石: ['扔出去打 110', 'hall1/deco_star'], 樱桃雷: ['炸全部，每只 26', 'plants/cherry'],
   绿草药: ['一个人回血', 'icons/task_grow_plant'], 烤红薯: ['一个人回一点血', 'icons/task_egg'], 大肉包: ['一个人回很多血', 'icons/reward_burger'], 晨露: ['劲头 +4', 'icons/task_water'], 薄荷叶: ['解毒，叫醒迷糊的', 'ui/st_heal'], 百花蜜: ['大家全回满，倒下的站起来', 'ui/st_aura'],
   蘑菇: ['能换东西', 'icons/skill_mushroom'], 松脂: ['能换东西', 'icons/task_help_elder'], 铜扣子: ['能换东西', 'icons/ui_coin_game'],
-  磨坊钥匙: ['磨坊大叔找了三天', 'icons/ui_key_study'], 热水壶: ['还烫着呢', 'icons/task_water'], 鱼灯: ['一条会亮的红鲤鱼', 'adventure/deco/deco_lantern'], 水瓢: ['舀得起井底的水', 'icons/task_water_plants'], 大齿轮: ['钟楼上掉下来的', 'icons/ui_gear'], 中齿轮: ['钟楼上掉下来的', 'icons/ui_gear'], 小齿轮: ['钟楼上掉下来的', 'icons/ui_gear'], 给豆婆婆的信: ['信封上有股海味', 'ui/wh_letter'], 给雪婆婆的信: ['凉凉的', 'ui/wh_letter'], 给将军的信: ['里面夹着一粒种子', 'ui/wh_letter'],
+  磨坊钥匙: ['磨坊大叔找了三天', 'icons/ui_key_study'], 热水壶: ['还烫着呢', 'icons/task_water'], 鱼灯: ['一条会亮的红鲤鱼', 'hall1/deco_lantern'], 水瓢: ['舀得起井底的水', 'icons/task_water_plants'], 大齿轮: ['钟楼上掉下来的', 'icons/ui_gear'], 中齿轮: ['钟楼上掉下来的', 'icons/ui_gear'], 小齿轮: ['钟楼上掉下来的', 'icons/ui_gear'], 给豆婆婆的信: ['信封上有股海味', 'ui/wh_letter'], 给雪婆婆的信: ['凉凉的', 'ui/wh_letter'], 给将军的信: ['里面夹着一粒种子', 'ui/wh_letter'],
 };
 export const iconOf = (k) => (GEAR[k] ? GEAR[k][4] : CHARM[k] ? CHARM[k][1] : THING[k]?.[1] || 'icons/task_bag'); export const noteOf = (k) => (GEAR[k] ? [GEAR[k][2] ? `打人多 ${Math.round(GEAR[k][2] * 100)}%` : '', GEAR[k][3] ? `血 ${GEAR[k][3] > 0 ? '+' : ''}${GEAR[k][3]}` : ''].filter(Boolean).join('，') || '刻着八片叶子的印子' : (CHARM[k] || THING[k] || [''])[0]);
 // ---- 摆东西 ----
