@@ -19,6 +19,7 @@ def loop(im, ax, m, soft=5):
     if ax == 0: a = a.transpose(1, 0, 2)
     H, W = a.shape[:2]; L, Rr = a[:, :m], a[:, W - m:]
     e = np.abs(L - Rr).sum(2); e = nd.gaussian_filter(e, 2) + 1; e[:, :4] += 400; e[:, -4:] += 400
+    s0 = int(np.argmin(e[0] + e[-1])); e[[0, -1]] += 1e6; e[[0, -1], s0] -= 1e6  # 两头剪在同一个地方：先左右接、再上下接时，四个角才不会错开
     c = e.copy()
     for y in range(1, H):
         p = c[y - 1]; c[y] += np.minimum(p, np.minimum(np.r_[1e9, p[:-1]], np.r_[p[1:], 1e9]))
