@@ -24,7 +24,7 @@ T = {
 }
 for i in range(6): T[f'bt{i + 1}'] = lambda i=i: fit(cell('tank_boss', i, 6))
 for i, c in enumerate((0, 3, 1, 2, 0)): T[f'bp{i + 1}'] = lambda c=c: fit(cell('pac_foe', c, 6))
-for i, n in enumerate(('snail', 'pillow', 'curlhorn', 'thorn_queen_a', 'jade_dragon_a')): T[f'bm{i + 1}'] = lambda n=n: fit(im(f'zombies/boss_{n}'))
+for i, n in enumerate(('snail', 'pillow', 'curlhorn', 'thorn_queen_a', 'jade_dragon_a')): T[f'bk{i + 1}'] = lambda n=n: fit(im(f'zombies/boss_{n}'))
 if __name__ == '__main__':
     out = {n: f() for n, f in T.items()}; tot = 0
     for n, o in out.items(): p = SP / f'make/t_{n}.webp'; o.save(p, quality=86, method=6); tot += p.stat().st_size

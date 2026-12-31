@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.env
 POST = {'battle': ('lobby/battle', .15), 'adv': ('lobby/adv', .5), 'dg': ('lobby/dg', .5), 'load': ('load/battle', .5), 'hall': ('study/hall_boss', .5), 'dexhead': ('ui/zdex_head', .41), 'castle': ('dungeon/dg_castle_arena', .5), 'castle2': ('dungeon/dg_castle_fight', .5)}
 CUT = {'dexboard': 'room/dex', 'm1': 'medal/boss1', 'm12': 'medal/boss12', 'mbig': 'medal/boss_big', 'madv': 'medal/zdex_adv', 'mboss': 'medal/zdex_boss', 'elite': 'icons/node_elite'}
 
-DIM = {'castle2': (.85, .88)}  # 当背景的收一点，别抢怪的风头：颜色浓淡、明暗各乘几倍
+DIM = {'castle2': (.85, .88), 'castle': (.74, .79)}  # 当背景的收一点，别抢怪的风头：颜色浓淡、明暗各乘几倍
 def clean(m):  # 只留大块，去掉散在空处的淡点
     a = np.asarray(m).copy(); al = a[:, :, 3]; al[al < 20] = 0; L, n = nd.label(al > 0, np.ones((3, 3))); s = nd.sum(al > 0, L, range(1, n + 1)); al[np.isin(L, [i + 1 for i in range(n) if s[i] < 60])] = 0; return Image.fromarray(a)
 

@@ -61,7 +61,7 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   const H = (x, y, w, h, fn) => { const q = k(); st.hit(x * q, y * q, w * q, h * q, fn); };
   const add = (o) => { if (fx.length < 90) fx.push({ t: 0, T: 320, s0: 0.6, s1: 1.2, rot: 0, ...o }); }; const num = (o) => { if (nums.length > 40) nums.shift(); nums.push({ t: 0, vx: (Math.random() - 0.5) * 34, ...o }); };
   const say = (x, sub = '', ms = 1500) => { talk.x = x; talk.sub = sub; talk.t = ms; }; const sh = (n) => { shake = max(shake, n * shakeK()); };
-  const bg = () => (mode === 'tower' ? `${DG}tower_arena.webp` : `${DG}dg_${g.theme.key}_arena.webp`); let bgm = ''; const music = () => { const b = g.room.k === 'boss' ? 'boss' : bgmFor('dungeon', g.theme.key); if (b !== bgm) { bgm = b; try { startBgm(b); } catch { /* 没有这首就算了 */ } } };
+  const bg = () => (mode === 'tower' ? `${DG}tower_arena.webp` : `${DG}dg_${g.theme.key}_arena${g.theme.key === 'castle' ? '_n' : ''}.webp`); let bgm = ''; const music = () => { const b = g.room.k === 'boss' ? 'boss' : bgmFor('dungeon', g.theme.key); if (b !== bgm) { bgm = b; try { startBgm(b); } catch { /* 没有这首就算了 */ } } };
   const close = (over) => { if (shut) return; shut = true; st.stop(); stopMusic(); root.remove(); delete document.body.dataset.exercising; document.body.style.overflow = ''; onEnd?.({ ...g.got, over, cleared: !!g.cleared }); };
 
   // 要先下好的（12-27）：这一间要出来的怪、一动手就看得见的特效；同一处别的怪、Boss 等露出来以后再下
