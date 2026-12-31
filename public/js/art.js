@@ -542,8 +542,8 @@ const PAINT_FILTER = {
 // 2026-12-12 第五批新图（星星 8 株 + 弹簧草、技能芽、蹦床草）和晚上补的 7 株（心愿星、天使星、灵感星、松果城墙、要塞坚果、火箭椰、太空火箭）也是对着网格手量的
 const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162,51 duo_passion:185,120,72 duo_snow_pear:194,140,89 duo_konjac:192,84,152 duo_kumquat:178,42,182 duo_snow_apple:196,134,118 duo_pepper:193,153,57 duo_mint:179,175,53 duo_roast_yam:186,191,81 duo_haw_stick:202,100,128 duo_lotus_root:196,106,50 duo_lychee:192,117,70 volcano_nut:188,157,83 angel_star:192,100,50 archmage:192,133,40 aurora:185,93,45 big_sun:208,105,70 blaze_pea:197,150,105 bomb_nut:190,118,95 '
   + 'bounce_nut:184,128,73 broom:190,143,51 brush:192,142,51 butter_sun:207,138,50 calm_nut:200,105,37 cannon_shroom:192,133,45 '
-  + 'chef:190,130,40 cherry:193,134,110 cherry_pea:188,160,92 clay_nut:175,124,100 clockflower:190,130,55 coach_nut:191,147,51 '
-  + 'comet:196,146,116 company:190,183,77 corn:197,139,94 cosmic_gatling:204,120,94 cozy_nut:198,126,62 crown:185,99,30 '
+  + 'chef:190,130,40 cherry:193,134,110 cherry_pea:188,160,92 clay_nut:202,180,77 clockflower:190,130,55 coach_nut:191,147,51 '
+  + 'comet:179,154,60 company:192,200,125 corn:197,139,94 cosmic_gatling:204,120,94 cozy_nut:198,126,62 crown:185,99,30 '
   + 'dawn_flower:192,155,45 double_pea:197,155,91 dragon:196,117,95 dragon_fire:198,162,38 family_chef:212,120,55 family_sun:189,125,78 '
   + 'fire_pea:192,115,117 focus_star:128,52,92 fortress:193,140,64 frost_nut:195,124,40 fruit_cannon:192,159,45 galaxy_pea:193,118,116 '
   + 'genius_star:190,160,80 giant_shroom:170,118,55 glow_shroom:205,81,30 gold:190,93,35 golden_nut:190,130,70 growth_flower:194,102,44 '

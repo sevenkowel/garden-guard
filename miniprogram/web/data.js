@@ -693,7 +693,7 @@ export const PLANTS = {
   lantern: { name: '灯笼菇', desc: '像灯笼一样暖暖地发光。', rarity: '史诗' },
   cannon_shroom: { name: '加农菇', desc: '戴着护目镜，瞄得特别准。', rarity: '史诗' },
   wizard: { name: '羊肚菌巫师', desc: '尖尖的羊肚菌盖当巫师帽，会把怪物变青蛙。', rarity: '史诗' },
-  comet: { name: '彗星射手', desc: '拖着火焰尾巴的豆子。', rarity: '史诗' },
+  comet: { name: '彗星射手', desc: '拖着一条长长的蓝尾巴，一头扎过来。', rarity: '史诗' },
   // 特殊组合
   steam_pea: { name: '冰火双子', desc: '一个喷火一个吐冰，冒着白汽。', rarity: '传说' },
   blaze_pea: { name: '烈焰双胞', desc: '两个火焰脑袋！', rarity: '史诗' },

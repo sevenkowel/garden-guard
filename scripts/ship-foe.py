@@ -19,7 +19,7 @@ B = {k: f'battle/zombie_{k}_own' for k in 'normal cone bucket balloon pole bat'.
 DG = {}
 FUR = {'bat': (252, 200, 132), 'balloon': (184, 160, 216)}  # 会飞的：按毛身子的颜色找身子，六格对得准，翅膀和伞怎么动身子都不晃
 FLY = {'balloon', 'bat'}; HOP = {'lie', 'violence'}
-MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45], 'rocket': [.15, .44], 'shield': [.1, .5], 'chef': [.2, .5], 'heart': [.09, .6], 'gold': [.5, .16], 'cherry': [.08, .5], 'corn': [.31, .55], 'brush': [.18, .31], 'kindbell': [.3, .62], 'sprout': [.11, .32]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
+MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45], 'rocket': [.15, .44], 'shield': [.1, .5], 'chef': [.2, .5], 'heart': [.09, .6], 'gold': [.5, .16], 'cherry': [.08, .5], 'corn': [.31, .55], 'brush': [.18, .31], 'kindbell': [.3, .62], 'sprout': [.11, .32], 'comet': [.15, .53], 'clay_nut': [.1, .59], 'company': [.16, .3]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
 try: FIX = json.load(open(D + 'cut.json'))  # 例外：{"走_normal": {"use": "走_normal@2", "k": 1.03, "dx": {"2": 4}}}
 except FileNotFoundError: FIX = {}
 
@@ -97,14 +97,19 @@ def foe(n, write):
         for k, im in res.items(): im.save(f'{S}{B[n]}_{k}.webp', quality=86, method=6)
     hs = [np.ptp(np.nonzero(np.asarray(res[f'w{i}'])[..., 3] > 24)[0]) + 1 for i in range(1, 7)]; sheet(n, res, old); return [round(float(st), 3)] + ([] if n in FLY else [round(float(h) / Z, 3) for h in hs])
 
+NEW = {'clay_nut', 'comet', 'company', 'crown', 'duo_lotus_root'}  # 重新设计的：平时那张、出手那张也换（<名字>_own.webp、_own_b.webp，登记进 redraw.js 的 OWN_ART，全站跟着换）
 def plant(n, write):
     A = f'plants/{n}'; old = Image.open(f'{S}{A}.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
     X = FIX.get('株_' + n, {}); P = cells(src('株_' + n)); s = oh / (P[0]['box'][3] - P[0]['box'][1]) * X.get('k', 1); dx = X.get('dx', {}); b0 = body(P[0]) - feet(P[0])[2]
+    if n in NEW: s = min(s, Z * .9 / (P[0]['box'][2] - P[0]['box'][0]) * X.get('k', 1))  # 新样子可能比旧的宽，别超出原来的格子
     def xy(i, o): return feet(o)[2] + b0 * 0 + dx.get(str(i), 0), (o['box'][3] if i not in X.get('air', []) else o['line'])
     R = put(P, s, Z, ofoot, xy); res = {f'p{i}': im for i, im in enumerate(R)}
     print(f'{n} 缩 {s:.3f} 画布 {R[0].width} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]} 高 ' + ' '.join(f'{k}:{np.ptp(np.nonzero(np.asarray(v)[..., 3] > 24)[0]) + 1}' for k, v in res.items()))
     if write:
         for k, im in res.items(): im.save(f'{S}{A}_{k}.webp', quality=86, method=6)
+        if n in NEW:
+            j = (R[0].width - Z) // 2; t = round(R[0].width * .85 - Z * .85); R[0].crop((j, t, j + Z, t + Z)).save(f'{S}{A}_own.webp', quality=88, method=6); res['p3'].save(f'{S}{A}_own_b.webp', quality=88, method=6)
+            p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); m = re.search(r"OWN_ART = new Set\(\[([^\]]*)\]\)", t); L = sorted(set(re.findall(r"'([^']+)'", m[1])) | {f'plants/{n}'}); open(p, 'w').write(t[:m.start()] + 'OWN_ART = new Set([' + ', '.join(f"'{x}'" for x in L) + '])' + t[m.end():])
     sheet('株_' + n, res, old)
 
 def sheet(n, res, old):
@@ -140,10 +145,10 @@ def one(n, write):
     if write:
         p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); m = re.search(r"FX4_ONE = new Set\(\[([^\]]*)\]\)", t); have = sorted(set(re.findall(r"'([^']+)'", m[1])) | set(L)); open(p, 'w').write(t[:m.start()] + 'FX4_ONE = new Set([' + ', '.join(f"'{x}'" for x in have) + '])' + t[m.end():])
 
-FACE = {'正_1': 'pea fire_pea ice_pea corn dragon shield'}
+FACE = {'正_1': 'pea fire_pea ice_pea corn dragon shield', '正_2': 'comet'}
 def faces(n, write):
     """侧着画的植物转身时露的正面：一张图六株 → plants/<名字>_p6.webp，和平时那张一样高"""
-    for k, o in zip(FACE[n].split(), cells(src(n))):
+    for k, o in zip(FACE[n].split(), cells(src(n), *((1, 1) if n == '正_2' else ()))):
         old = Image.open(f'{S}plants/{k}.webp').convert('RGBA'); Z = old.width; ys, _ = np.nonzero(np.asarray(old)[..., 3] > 24); s = (ys.max() + 1 - ys.min()) / (o['box'][3] - o['box'][1]) * FIX.get(n, {}).get('k', {}).get(k, 1)
         r = put([o], s, Z, ys.max() + 1 - Z * .85, lambda i, q: (feet(q)[2], q['box'][3]))[0]; print(k, '正面', r.width)
         if write: r.save(f'{S}plants/{k}_p6.webp', quality=86, method=6)
