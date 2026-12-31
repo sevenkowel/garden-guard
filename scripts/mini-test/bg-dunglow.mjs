@@ -1,8 +1,8 @@
 // 雾海传说：强化的光、附魔的花纹、+20 的龙（12-31），在假小程序里真的走一遍：node scripts/mini-test/bg-dunglow.mjs [sword|fist|gun|smith]   不写就四段一段一段跑（约 40 秒）
 //   sword|fist|gun  每把武器、每一档、每张卡都画过；+20 带附魔把会的招全放一遍；要的图只有这一把用得到的；「简单」真的少画；离开以后算好的图全放掉
 //   smith  真的敲到 +20：换样子的几级演隆重的那段，龙还在飞时点一下跳到盘好、再点一下收；没成的不演；演到一半走开不多扣
-import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { boot, sleep, testState } from './bg-lib.mjs';
-const PART = process.argv[2]; const ALL = ['sword', 'fist', 'gun', 'smith']; if (!PART) { let no = 0; for (const p of ALL) try { execFileSync(process.execPath, [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); } catch { no++; } process.exit(no ? 1 : 0); } if (!ALL.includes(PART)) { console.log('✗ 没有这一段', PART); process.exit(1); }
+import { parts } from '../pool.mjs'; import { boot, sleep, testState } from './bg-lib.mjs';
+const PART = process.argv[2]; const ALL = ['sword', 'fist', 'gun', 'smith']; if (!PART) process.exit(await parts(ALL.map((p) => [p])) ? 1 : 0); if (!ALL.includes(PART)) { console.log('✗ 没有这一段', PART); process.exit(1); }
 let bad = 0; const ok = (c, s) => { console.log(c ? '✓' : '✗', s); if (!c) bad++; }; for (const k of ['unhandledRejection', 'uncaughtException']) process.on(k, (e) => { console.log('✗ 报错', e?.stack || e); process.exit(1); });
 const [W, H] = (process.env.SIZE || '390x844').split('x').map(Number); const m = await boot({ width: W, height: H, storage: testState() }); const errs = []; const ce = console.error; console.error = (...a) => { errs.push(a.map((x) => x?.stack || x).join(' ')); if (errs.length < 4) ce(...a); };
 const cls = PART === 'smith' ? 'sword' : PART; const G = m.load('dun/lib/gate.js'); const X = await G.openGate(() => {}, { cls }); const { GL, imgsOf } = m.load('dun/lib/glow.js'); const { TIERS, CARD } = m.load('dun/lib/glow-map.js'); const { lookWp } = m.load('dun/lib/rig.js');
