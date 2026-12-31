@@ -110,6 +110,7 @@ const TIP = {
   ignite: '它让同伴不怕冰，冰系植物先打它。', swarm: '倒下会飞出小蜂，准备好能打飞行的植物。',
 };
 const STARS = [1, 10, 50]; // 打倒几只升到 ★ / ★★ / ★★★
+const dgBg = (k) => (k === 'castle' ? '/sprites/od/arena_castle2.webp' : `/sprites/dungeon/dg_${k}_fight.webp`); // 王城的底图 2027-01-01 重画过
 export const mobRar = (key) => (MOB_TRAIT_OF[key] ? (MOB_AFFIX_OF[key]?.length ? '史诗' : '稀有') : '普通');
 
 // 这只怪在哪儿能遇到
@@ -147,7 +148,7 @@ export function openMob(key, d, on) {
   const sk = MOB_SKILL_OF[key]; const tr = MOB_TRAIT_OF[key]; const inn = MOB_AFFIX_OF[key] || [];
   const tips = [sk, tr].filter((k) => k && TIP[k]).map((k) => TIP[k]);
   const theme = m.theme || ({ meadow: 'cellar', farm: 'cellar', river: 'lava', orchard: 'lava', beach: 'ice', snow: 'ice', mushroom: 'mushroom' }[m.map]);
-  const bg = m.map ? `/sprites/battle/${BATTLE_MAPS[m.map]?.bg || 'bg2_meadow'}.webp` : `/sprites/dungeon/dg_${theme}_fight.webp`;
+  const bg = m.map ? `/sprites/battle/${BATTLE_MAPS[m.map]?.bg || 'bg2_meadow'}.webp` : dgBg(theme);
   const where = wheres(m);
   const rar = mobRar(key);
   const html = on ? `
@@ -270,7 +271,7 @@ export function openDex(id, it, d) {
   } else if (group === 'dgboss') {
     const b = MOB_BOSSES[key]; const th = THEMES.find((t) => t.key === key); const i = THEMES.indexOf(th);
     const ex = EXCLUSIVES[th.ex]; const set = SETS[th.set];
-    o = { bg: `/sprites/dungeon/dg_${key}_fight.webp`, rar: '传说', tag: '地下城 Boss', sub: b.themeName, name: b.name, lore: DG_LORE[key] || '',
+    o = { bg: dgBg(key), rar: '传说', tag: '地下城 Boss', sub: b.themeName, name: b.name, lore: DG_LORE[key] || '',
       stats: [['hp', '血量', 5], ['speed', '速度', 2], ['power', '力气', 4]],
       secs: [['本事', skRow('bskill_slam', '大招式', '轮着来', '冲过来、跳下来、撒一圈子弹，先亮红圈再打')
           + skRow('affix_rage', '发火', '半血以后', '出招更快，还会多一招')
