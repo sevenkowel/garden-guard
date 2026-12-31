@@ -1,7 +1,7 @@
 // 雾海传说：套装展示（12-31，主人看过样片定的「流光」）。背包格子外面绕着转的光、人物脚下的光环、背后的虚影，都从这里画
 //   用法：view.js 建一个 makeAura，交给镇上和各页（K.aura）。画人之前叫 bag / town / fight / res，画完人叫一声 over(哪儿)（转到身前的小东西）
 //   别人的地方不管：武器外面一圈光是强化的（rig.js 的 GLOW），头顶的牌子是称号的（wear.js）；这里只管脚下和背后，都画在人和牌子后面
-//   打怪时自己淡，大王出招、地上有圈、放大招时更淡；停下来再亮。只下身上这一套的图，换下来的过一会儿放掉。旧手机（lowMem）和跑不动时用简单的：光环照转，不飘小东西，虚影不弯
+//   打怪时脚下的圈一直看得清（主人 12-31：城镇里和外面都看得到），红圈、大王的格子画在它上面；背后的虚影收起来，站住几秒、打完一间才出来。放大招时全收。只下身上这一套的图，换下来的过一会儿放掉。旧手机（lowMem）和跑不动时用简单的：光环照转，不飘小东西，虚影不弯
 //   图是黑底换透明的发光画（scripts/ship-dunaura.py 出）：光环是正上方看的圆，现转、现压扁；虚影每一帧现弯，不是几张图换来换去
 import { SUITS, LOOK, auraImgs } from './aura-rule.js'; import { auraOn } from '../sound.js'; import { lowMem } from '../platform.js';
 const { sin, cos, PI, min, max, abs, hypot, round, ceil, floor, exp } = Math; const cl = (u, a = 0, b = 1) => max(a, min(b, u)); const mix = (a, b, u) => a + (b - a) * u; const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); }; const eo = (u) => 1 - (1 - cl(u)) ** 3; const back = (u) => { u = cl(u) - 1; return 1 + 2.2 * u * u * u + 1.2 * u * u; };
@@ -34,7 +34,7 @@ const makeSlots = (c) => {
 // ---------- 人物身上 ----------
 const FLAT = 0.31; // 从斜上方看，圆压成多扁
 const makeBody = ({ c, img, ok }) => {
-  let T = 0; let id = null; let q = null; let aR = 0; let aP = 0; let open = 0; let ph = 0; let turn = 1; let away = 0; let wside = 1; let dive = 1; let tilt = 0; let o = null; let L = null; const pre = new Map(); const off = new Map();
+  let T = 0; let id = null; let q = null; let aR = 0; let aP = 0; let open = 0; let ph = 0; let turn = 1; let away = 0; let wside = 1; let dive = 1; let tilt = 0; let flare = 0; let war = 0; let o = null; let L = null; const pre = new Map(); const off = new Map();
   const pic = (n) => { const i = img(n); return ok(i) ? i : null; }; const wipe = () => { for (const a of pre.values()) a.width = 1; pre.clear(); for (const a of off.values()) a[0].width = 1; off.clear(); };
   // 图先缩到正好的大小存着，弯的时候一列一列原样搬，不糊、不出缝
   const fit = (n, w, Z) => { const im = pic(n); if (!im) return null; const W = round(w * Z); const k = `${n}|${W}`; let a = pre.get(k); if (!a) { const H = round((W * im.height) / im.width); const [cv, g] = cvs(W, H); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W, H); pre.set(k, a = cv); if (pre.size > 4) { const f = pre.keys().next().value; pre.get(f).width = 1; pre.delete(f); } } return a; };
@@ -76,10 +76,12 @@ const makeBody = ({ c, img, ok }) => {
   // 往外推的一圈光：平常一圈；heart 像心跳连着两下；echo、wave 一圈追一圈
   const RIPS = { heart: [[0, 1], [0.3, 0.7]], echo: [[0, 1], [0.34, 0.8], [0.68, 0.6]], wave: [[0, 1], [0.5, 0.7]] };
   const ring = (k) => {
-    const im = pic(`sa_ring_${id}`); if (!im || aR < 0.02) return; const up = cl(o.z / 160); const R = (L.ring / 2) * (o.rk || k) * (0.6 + 0.4 * back(open)) * (1 - 0.18 * up); const a = aR * (1 - 0.35 * up); c.save(); c.translate(o.x, o.y + 1); c.scale(1, FLAT);
-    if (o.dark) { const g = c.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 1.12); const v = 0.5 * a * o.dark; g.addColorStop(0, `rgba(${L.under},${v * 0.35})`); g.addColorStop(0.72, `rgba(${L.under},${v})`); g.addColorStop(1, `rgba(${L.under},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 1.12, 0, 7); c.fill(); }
-    c.save(); c.rotate(L.tick ? ((floor(T) + io((T % 1) * 2.6)) * 2 * PI) / L.tick : T * L.spin); const lub = L.beat === 'heart' ? 0.1 * (exp(-((T % 3.2) * 5)) + 0.7 * exp(-(max(0, (T % 3.2) - 0.3) * 5)) * (T % 3.2 > 0.3 ? 1 : 0)) : 0; c.globalAlpha *= a * (0.9 + 0.1 * sin(T * 2.2)); const r = R * (1 + lub * 0.35); c.drawImage(im, -r, -r, r * 2, r * 2); const gl = (L.glow || 0) + lub * 4; if (gl > 0.02) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= gl; c.drawImage(im, -r, -r, r * 2, r * 2); } c.restore();
-    if (!o.lite) for (const [d, al] of RIPS[L.beat] || [[0, 1]]) { const u = ((T % 3.2) - d) / 1.1; if (u <= 0 || u >= 1) continue; c.strokeStyle = `rgba(${lite(L.ph === 'wolf' && floor(T / 3.2) % 2 ? SUITS[id].c2 : SUITS[id].c, 0.35)},${0.55 * al * a * (1 - u) * cl(u * 6)})`; c.lineWidth = 5 * (1 - u) * k + 0.6; c.beginPath(); c.arc(0, 0, R * (0.35 + 0.72 * eo(u)), 0, 7); c.stroke(); } c.restore();
+    const red = L.edge ? war : 0; const im = pic(`sa_ring_${id}`); if (!im || aR < 0.02) return; const up = cl(o.z / 160); const R = (L.ring / 2) * (o.rk || k) * (0.6 + 0.4 * back(open)) * (1 - 0.18 * up); const a = aR * (1 - 0.35 * up); c.save(); c.translate(o.x, o.y + 1); c.scale(1, FLAT);
+    if (o.dark) { const g = c.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 1.12); const v = (0.5 + 0.12 * war - 0.2 * red) * a * o.dark; g.addColorStop(0, `rgba(${L.under},${v * 0.35})`); g.addColorStop(0.72, `rgba(${L.under},${v})`); g.addColorStop(1, `rgba(${L.under},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 1.12, 0, 7); c.fill(); }
+    c.save(); c.rotate(L.tick ? ((floor(T) + io((T % 1) * 2.6)) * 2 * PI) / L.tick : T * L.spin); const lub = L.beat === 'heart' ? 0.1 * (exp(-((T % 3.2) * 5)) + 0.7 * exp(-(max(0, (T % 3.2) - 0.3) * 5)) * (T % 3.2 > 0.3 ? 1 : 0)) : 0; c.globalAlpha *= a * (1 - 0.4 * red) * (0.9 + 0.1 * sin(T * 2.2)); const r = R * (1 + lub * 0.35); c.drawImage(im, -r, -r, r * 2, r * 2); const gl = ((L.glow || 0) + war * 0.45) * (1 - red) + lub * 4 * (1 - red) + flare; if (gl > 0.02) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= gl; c.drawImage(im, -r, -r, r * 2, r * 2); } c.restore();
+    if (war > 0.02) for (const [d, lw, al] of L.edge ? [[1, 2.2, 0.85], [0.84, 1.2, 0.5]] : [[1, 1.6, 0.6]]) { /* 细细一道亮边：花的地面上也找得到圈在哪儿 */ c.strokeStyle = `rgba(${L.edge || lite(SUITS[id].c, 0.5)},${al * a * war})`; c.lineWidth = lw; c.beginPath(); c.arc(0, 0, R * d, 0, 7); c.stroke(); }
+    if (flare > 0.02) { const u = 1 - flare; c.strokeStyle = `rgba(${L.edge || lite(SUITS[id].c, 0.45)},${0.9 * flare * aR})`; c.lineWidth = 7 * flare + 0.6; c.beginPath(); c.arc(0, 0, R * (0.8 + 0.75 * eo(u)), 0, 7); c.stroke(); }
+    if (!o.lite) for (const [d, al] of RIPS[L.beat] || [[0, 1]]) { const u = ((T % 3.2) - d) / 1.1; if (u <= 0 || u >= 1) continue; c.strokeStyle = `rgba(${red > 0.4 ? L.edge : lite(L.ph === 'wolf' && floor(T / 3.2) % 2 ? SUITS[id].c2 : SUITS[id].c, 0.35)},${0.55 * al * a * (1 - u) * cl(u * 6)})`; c.lineWidth = 5 * (1 - u) * k + 0.6; c.beginPath(); c.arc(0, 0, R * (0.35 + 0.72 * eo(u)), 0, 7); c.stroke(); } c.restore();
   };
   const PH = {
     // 翅膀：只画一边，另一边翻过来；从背上往外打开，梢慢半拍，跑起来往后收
@@ -95,11 +97,11 @@ const makeBody = ({ c, img, ok }) => {
   return {
     // v：x y 脚在哪儿，z 跳多高，k 人放大几倍，rk 光环放大几倍，face，vx 横着多快，bx by 身子正中比脚偏多少，id 哪一套（null 就没有），full 有没有虚影，r p 光环、虚影要多亮，dark 底下垫多深，lite 简单版
     draw(dt, v) {
-      T += dt; o = v; if (v.id !== id) { if (aR < 0.04 || !id) { if (v.id !== id) wipe(); id = v.id; open = 0; q = null; } else v = { ...v, r: 0, p: 0 }; } L = LOOK[id]; if (!L) return; const e = (n, t, up, dn) => n + (t - n) * (1 - exp(-dt * (t > n ? up : dn))); aR = e(aR, v.r, 5, 11); aP = e(aP, v.full ? v.p * (L.pa || 1) : 0, 3.5, 11); const got = pic(`sa_ring_${id}`) && (!L.ph || !v.full || pic(`sa_ph_${id}`)); /* 图到了才打开，不会先空转完 */ if (got) open = min(1, open + dt * (v.full && L.ph ? 1.5 : 2)); if (aP < 0.03 && v.full && L.ph && !v.p) open = min(open, 0.35); /* 收起来过的，再出来时重新展开 */
+      T += dt; o = v; flare = v.flare ? 1 : max(0, flare - dt / 0.9); war += ((v.war || 0) - war) * (1 - exp(-dt * 6)); if (v.id !== id) { if (aR < 0.04 || !id) { if (v.id !== id) wipe(); id = v.id; open = 0; q = null; } else v = { ...v, r: 0, p: 0 }; } L = LOOK[id]; if (!L) return; const e = (n, t, up, dn) => n + (t - n) * (1 - exp(-dt * (t > n ? up : dn))); aR = e(aR, v.r, 5, 11); aP = e(aP, v.full ? v.p * (L.pa || 1) : 0, 3.5, 11); const got = pic(`sa_ring_${id}`) && (!L.ph || !v.full || pic(`sa_ph_${id}`)); /* 图到了才打开，不会先空转完 */ if (got) open = min(1, open + dt * (v.full && L.ph ? 1.5 : 2)); if (aP < 0.03 && v.full && L.ph && !v.p) open = min(open, 0.35); /* 收起来过的，再出来时重新展开 */
       const X = v.x + v.bx; const Y = v.y - v.z + v.by; if (!q || hypot(X - q.x, Y - q.y) > 260 * v.k) q = { x: X, y: Y, face: v.face, vx: 0 }; const slow = L.ph === 'whale' ? 7 : 20; q.x += (X - q.x) * (1 - exp(-dt * slow)); q.y += (Y - q.y) * (1 - exp(-dt * slow * 0.8)); q.vx = v.vx || 0; q.face = v.face; turn += cl(v.face - turn, -dt * 5.2, dt * 5.2); away = v.face !== wside ? away + dt : 0; if (away > 0.1) { dive = max(0, dive - dt * 5.5); if (dive === 0) { wside = v.face; away = 0; q.x = X; } } else dive = min(1, dive + dt * 2.1); const sp = cl(abs(q.vx) / 240); tilt += (cl(q.vx / 240, -1, 1) * (L.ph === 'wing' ? 0.2 : 0.1) - tilt) * (1 - exp(-dt * 6)); ph += dt * (L.ph === 'whale' ? 2.3 + sp * 3 : 2.5 + sp * 3.2 + (v.z > 12 ? 4.5 : 0)); under();
     },
     over() { if (!id || !L || !o) return; c.save(); bits(true, o.k); c.restore(); },
-    get a() { return [aR, aP, open]; }, get id() { return id; }, drop() { wipe(); id = null; aR = aP = 0; }, bytes() { let n = 0; for (const a of pre.values()) n += a.width * a.height * 4; for (const a of off.values()) n += a[0].width * a[0].height * 4; return n; },
+    get a() { return [aR, aP, open]; }, get id() { return id; }, get flare() { return flare; }, drop() { wipe(); id = null; aR = aP = 0; }, bytes() { let n = 0; for (const a of pre.values()) n += a.width * a.height * 4; for (const a of off.values()) n += a[0].width * a[0].height * 4; return n; },
   };
 };
 // 身子正中在哪儿：找零件里的身子那一块
@@ -107,7 +109,7 @@ const mid = (rig) => { for (const l of rig?.list || []) if (l[0] === 'torso') re
 const low = (s, by) => (s === 'w_a' ? -41 : by); // 鲸从脚边跃起来，跟着脚走，不跟着上身；高了会盖住头顶的牌子
 // o：{ c, st, img, ok, SP(图名 → 网址), look(职业) → 身上的样子（suit 是露哪一套）}
 export function makeAura({ c, st, img, ok, SP, look }) {
-  const B = {}; const SL = makeSlots(c); const used = new Map(); let now = 0; let slow = 0; let easy = lowMem; let lastT = -1; let log = null;
+  const B = {}; const SL = makeSlots(c); const used = new Map(); let now = 0; let slow = 0; let easy = lowMem; let lastT = -1; let still = 0; let hot = false; let hx = 0; let log = null;
   const get = (n) => { used.set(n, now); return img(n); }; const body = (k) => (B[k] ||= { b: makeBody({ c, img: get, ok }), at: 0 }); const suit = (F) => (auraOn() ? look(F)?.suit || null : null);
   // 过一会儿没人用的图、没在画的地方，放掉
   const tidy = () => { for (const k in B) if (now - B[k].at > 3) { B[k].b.drop(); delete B[k]; } const old = [...used].filter(([, t]) => now - t > 12).map(([n]) => n); if (old.length) { old.forEach((n) => used.delete(n)); st.drop?.(old.map(SP)); } };
@@ -120,10 +122,12 @@ export function makeAura({ c, st, img, ok, SP, look }) {
     town(v) { const [bx, by] = mid(v.rig); go('town', v.dt, v.cls, { x: v.x, y: v.y, k: 1, face: v.h.face, vx: v.h.gx, bx, by: low(suit(v.cls)?.s, by), r: v.hide ? 0 : 1, p: v.hide ? 0 : 0.95, dark: 1, px: v.px }); },
     // 副本：先看现在该多亮。why 只有自测时看
     fight(v) {
-      const { g } = v; const h = g.h; const dt = v.T === lastT ? 0 : v.dt; lastT = v.T; let r = 0.95; let p = 0.8; let why = ''; const dim = (a, b, w) => { if (a < r || b < p) why = w; r = min(r, a); p = min(p, b); }; let n = 0; for (const f of g.foes) { if (f.dead) continue; n++; if (f.k !== 'boss') continue; dim(0.3, 0.14, '打大王'); if (f.st === 'atk' && f.atk && f.t < (f.atk.hit ?? 0) + 200) dim(0.14, 0.05, '大王出招'); } const rest = g.st === 'win' || g.st === 'out'; if (n && !rest) dim(0.42, 0.2, '打怪');
-      if (!rest) { for (const z of g.zones) { const w = z.r || 60; const near = z.own || z.art || (abs((z.y ?? h.y) - h.y) < w + 40 && (z.len ? abs(z.x + ((z.dir || 1) * z.len) / 2 - h.x) < z.len / 2 + 110 : abs(z.x - h.x) < w + 110)); if (near) { dim(0.12, 0.04, '地上有圈'); break; } } if (v.play) dim(0.1, 0.03, '大王的玩法'); for (const s of g.shots) if (!s.me && abs(s.x - h.x) < 170) { dim(0.2, 0.08, '子弹'); break; } }
-      if (v.whole) dim(0.3, 0, '整张画的姿势'); if (v.gone) dim(0, 0, '大招、瞄准镜'); if (h.act === 'down') dim(0.25, 0, '倒下'); if (h.st === 'ko' || g.st === 'boss') dim(0, 0, '出场、没血了'); const [bx, by] = mid(v.rig);
-      go('fight', dt, v.cls, { x: v.sx(h.x), y: v.sy(h.y), z: h.z, k: 1, face: h.face, vx: h.gx || 0, bx, by: low(suit(v.cls)?.s, by), r, p, dark: 0.7, px: v.px, why });
+      const { g } = v; const h = g.h; const dt = v.T === lastT ? 0 : v.dt; lastT = v.T; let r = 0.95; let p = 0.8; let why = ''; const dim = (a, b, w) => { if (a < r || b < p) why = w; r = min(r, a); p = min(p, b); }; let n = 0; let big = false; const red = !!LOOK[suit(v.cls)?.s]?.edge; const rest = g.st === 'win' || g.st === 'out';
+      const calm = !h.act && !h.gx && h.z < 2 && abs(h.x - hx) < 1 && (h.inv || 0) <= 0; hx = h.x; still = calm ? still + dt : dt > 0 ? 0 : still; /* 站住几秒，背后的才出来 */ for (const f of g.foes) { if (f.dead) continue; n++; if (f.k !== 'boss') continue; big = true; if (f.st === 'atk' && f.atk && f.t < (f.atk.hit ?? 0) + 200) dim(0.8, 0, '大王出招'); }
+      if (n && !rest) dim(0.88, still > 2.5 ? (big ? 0.4 : 0.55) : 0, big ? '打大王' : '打怪'); if (n) hot = true; let flare = false; if (hot && (rest || (!n && !g.lock))) { hot = false; flare = true; } /* 打完一间、打赢大王：亮一下 */
+      if (!rest) { for (const z of g.zones) { const w = z.r || 60; const near = z.own || z.art || (abs((z.y ?? h.y) - h.y) < w + 40 && (z.len ? abs(z.x + ((z.dir || 1) * z.len) / 2 - h.x) < z.len / 2 + 110 : abs(z.x - h.x) < w + 110)); if (near) { dim(red ? 0.5 : 0.66, 0, '地上有圈'); break; } } if (v.play) dim(red ? 0.5 : 0.7, 0, '大王的玩法'); for (const s of g.shots) if (!s.me && abs(s.x - h.x) < 170) { dim(0.8, 0, '子弹'); break; } }
+      if (v.whole) dim(0.8, 0, '整张画的姿势'); if (v.gone) dim(0, 0, '大招、瞄准镜'); if (h.act === 'down') dim(0.6, 0, '倒下'); if (h.st === 'ko' || g.st === 'boss') dim(0, 0, '出场、没血了'); const [bx, by] = mid(v.rig);
+      go('fight', dt, v.cls, { x: v.sx(h.x), y: v.sy(h.y), z: h.z, k: 1, face: h.face, vx: h.gx || 0, bx, by: low(suit(v.cls)?.s, by), r, p, dark: 1, war: n && !rest ? 1 : 0, flare, px: v.px, why });
     },
     // 结算：人摆好了再亮；没打赢只留淡淡一圈
     res(v) { const u = v.h / 118; c.save(); c.beginPath(); c.rect(0, 0, v.r, v.H); c.clip(); go('res', v.dt, v.cls, { x: v.x, y: v.y, k: u * 0.8, rk: u * 0.65, bx: v.art && v.cls === 'gun' ? -10 * u : 0 /* 枪手那张画身子往左靠 */, by: (suit(v.cls)?.s === 'w_a' ? -52 : -66) * u, r: v.T < 0.35 ? 0 : v.win ? 0.95 : 0.3, p: v.T < 0.9 || !v.win ? 0 : 0.86, dark: 0.8, px: v.px }); c.restore(); },
