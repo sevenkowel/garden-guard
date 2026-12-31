@@ -4,7 +4,7 @@
 //   主角：const m = makeHero(old); m.draw(K, { look, wear, weapon, x, y 脚底, h 站直多高, face, act, t, d 走了多少像素, L 跑一圈走多远（图上的单位，默认 250；跑得快写大一点）, bob 头颠多少（默认 1）, key, now, B, n, fin, v: 's 侧 | f 正 | b 背' })；接口和 man.js 一样，图没到齐就用 old（老的零件小人）画
 //   小角色：const m = makePal(old)，接口和 pup.js 一样（who、v、act…）
 //   走和跑按走了多少路换格（d），着地那只脚钉在地上：胯以下跟着错一点；头顶在两格之间慢慢过渡，不一蹦一蹦
-import { GD, GRIP } from './gd-map.js'; import { PARTS } from './man-parts.js';
+import { GD, GRIP } from './gd-map.js'; export { GD }; import { PARTS } from './man-parts.js';
 const { min, max, abs, sin, cos, PI, floor } = Math; const D = PI / 180; const cl = (u) => max(0, min(1, u)); const mix = (a, b, u) => a + (b - a) * u; const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); }; const out = (u) => 1 - (1 - cl(u)) ** 3;
 export const gdSrc = (n) => `/sprites/gd/${n}.webp`; const ARMS = '/sprites/hero/arms.webp';
 // 画一格：x y 是脚底中间，k 是缩放；cut 胯多高（图上的单位），sh 胯以下往前错多少
@@ -139,3 +139,43 @@ export function makePal(old) {
     },
   };
 }
+
+/* ---------- 突击队员（花园突击队）：两只拳头并在前面，枪贴着拳头，拳头再盖在枪上 ---------- */
+const TH = { run: [[46, 110], [45, 104], [45, 121], [47, 113], [45, 106], [44, 124]], jump: [[59, 61], [46, 117], [43, 118], 0, 0, [46, 95]], shoot: [[61, 108], [41, 118], [47, 58], [56, 79], [36, 150], 0] };
+export const troopImgs = ['run', 'jump', 'shoot'].map((a) => gdSrc(`troop_${a}`));
+export function makeTroop() {
+  let land = -999; let was = true; let cur = null; let last = 0; let lt = 0;
+  // o：x y 脚底、h 站直多高、f 朝哪边、st: 'run' | 'up' | 'fall' | 'down' | 'hurt' | 'win' | 'idle'、d 跑了多少像素、now、fire 正在打（0～1，1 是刚打出去）、flip 翻到第几圈（0～1）、gun(画枪，原点在拳头上，已经翻好方向)、a
+  function draw(K, o) {
+    if (!troopImgs.every((s) => (K.img(s), K.ok(s)))) return false; const k = o.h / 219; const { ctx } = K; const f = o.f < 0 ? -1 : 1; const now = o.now; const T = (n) => GD[`troop_${n}`][5]; const air = o.st === 'up' || o.st === 'fall'; if (was && !air) land = land > now ? -999 : land; if (!was && !air) land = now; was = !air; const dt = min(60, now - last); last = now;
+    if (o.flip != null) { const th = o.flip * 360; const one = (deg, a) => { const [i, r] = deg < 45 ? [2, deg] : deg < 135 ? [3, deg - 90] : deg < 250 ? [4, deg - 180] : [2, deg - 360]; const c = (i === 3 ? 82 : i === 4 ? 92 : 132); ctx.save(); ctx.translate(o.x, o.y - o.h * 0.42); ctx.rotate(r * D * f); gdPic(K, 'troop_jump', i, 0, c * k, k, { face: f, a }); ctx.restore(); }; for (const [d, a] of [[58, 0.16], [29, 0.3], [0, 1]]) one(max(0, th - d), a * (o.a ?? 1)); cur = null; return true; }
+    let q; const s = sin(now / 260); const shot = o.fire || 0;
+    if (o.st === 'hurt') q = { n: 'shoot', i: 4, x: -4, r: -3 }; else if (o.st === 'win') { const z = now % 560; const u = cl((z - 110) / 380); q = z < 110 || z > 490 ? { n: 'jump', i: 0, sy: 0.97, sx: 1.02 } : { n: 'shoot', i: 5, y: 4 * u * (1 - u) * 40 }; }
+    else if (o.st === 'down') q = o.busy ? { n: 'shoot', i: 3, x: -5 * shot, sy: 1 } : { n: 'shoot', i: 2, sy: 1 + s * 0.012 };
+    else if (o.st === 'up') q = { n: 'jump', i: o.vy < -150 ? 1 : 2, sy: o.vy < -420 ? 1.05 : 1, sx: o.vy < -420 ? 0.97 : 1 }; else if (o.st === 'fall') q = { n: 'jump', i: o.vy < 170 ? 2 : 5, y: o.vy < 170 ? 0 : 4 };
+    else if (o.st === 'run') { const c = cycle(T('run'), runOf(o.L || 300), o.d / (k * (o.L || 300)), 0.7); q = loopPose('run', c); if (now - land < 90) q.sy = (q.sy || 1) * 0.95; }
+    else if (now - land < 130) { const u = (now - land) / 130; q = { n: 'jump', i: 0, sy: 0.93 + 0.07 * u, sx: 1.05 - 0.05 * u }; } else q = o.busy ? { n: 'shoot', i: 1, x: -6 * shot, sx: 1 - 0.02 * shot } : { n: 'shoot', i: 0, sy: 1 + s * 0.012, sx: 1 - s * 0.007 };
+    for (const z of NK) q[z] = q[z] ?? NUM[z]; const pic = q.n + q.i; if (cur && cur !== pic && q.n !== 'run') lt = now; cur = pic; const e = now - lt; if (e >= 0 && e < 160 && dt) { const b = 0.03 * Math.exp(-e / 60) * cos(e / 30); q.sy *= 1 - b; q.sx *= 1 + b * 0.8; }
+    const x = o.x + q.x * k * f; const y = o.y - q.y * k; const opt = { face: f, r: q.r, sx: q.sx, sy: q.sy, sh: q.sh, cut: 74, a: o.a ?? 1 }; gdPic(K, `troop_${q.n}`, q.i, x, y, k, opt); const h = TH[q.n][q.i]; if (!h || !o.gun) return true;
+    ctx.save(); ctx.globalAlpha *= o.a ?? 1; ctx.translate(x, y); if (q.r) ctx.rotate(q.r * D * f); ctx.scale(f * q.sx, q.sy); ctx.save(); ctx.translate(h[0] * k, -h[1] * k); o.gun(q.i === 4 && q.n === 'shoot' ? -28 : 0); ctx.restore(); ctx.scale(k, k); ctx.beginPath(); ctx.arc(h[0] - 3, -h[1] + 1, 12, 0, 6.29); ctx.clip(); const G = GD[`troop_${q.n}`]; ctx.drawImage(K.img(gdSrc(`troop_${q.n}`)), q.i * G[1], 0, G[1], G[2], -G[3], -G[4], G[1], G[2]); ctx.restore(); return true;
+  }
+  return { draw };
+}
+
+/* ---------- 从上往下看的坦克（花盆守卫队） ---------- */
+// n：tk_xxx；d：0 上 1 右 2 下 3 左；w 走了多少像素；ago 上一炮过了多少毫秒；st：'' | 'charge' 憋气 | 'rage' | 'dizzy'；o.solo 是第几辆（自己的四辆：没有脸，直接转，第 +4 格是开炮）
+// 车身（两条履带外边）多宽，图上的单位
+const TW = { tk_stove: 237, tk_horn: 206, tk_rocket: 230, tk_chief: 193, tk_frost: 193, tk_ghost: 201 }; export const GDW = (n) => TW[n];
+const DV = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+export const tankImgs = (n) => (n === 'tk_me' ? ['tk_me'] : ['u', 'd', 'l'].map((a) => `${n}_${a}`)).map(gdSrc);
+export function tank(K, n, x, y, k, { d = 0, w = 0, ago = 9999, st = '', a = 1, solo = null, t = 0, turned = 9999, big = 1 } = {}) {
+  const fire = ago < 150; const back = ago < 260 ? (ago < 45 ? ago / 45 : 1 - (ago - 45) / 215) : 0; const [dx, dy] = DV[d]; const kick = 3.2 * back * big; const X = x - dx * kick; const Y = y - dy * kick; const b = 0.07 * Math.exp(-turned / 60) * cos(turned / 30); const up = d % 2 === 0; const p = st === 'charge' ? 0.05 * sin(t / 45) : 0.05 * back; /* 往后坐：顺着炮管压短一点 */
+  if (solo != null) return gdPic(K, n, solo + (fire ? 4 : 0), X, Y, k, { r: d * 90, sx: 1 + b, sy: 1 - b - (fire ? 0 : p), a }); const boss = GD[`${n}_u`][0] === 6; const step = floor(w / 7) % 2;
+  if (st === 'dizzy' || d === 0) { const i = st === 'dizzy' ? (boss ? 5 : 3) : fire ? (boss ? 3 : 2) : boss && st === 'charge' ? 2 : boss && st === 'rage' && step ? 4 : step; return gdPic(K, `${n}_u`, i, X, Y, k, { r: st === 'dizzy' ? 4 * sin(t / 120) : 0, sx: 1 + b, sy: 1 - b - p, a }); }
+  return gdPic(K, `${n}_${d === 2 ? 'd' : 'l'}`, fire ? 1 : boss && st === 'rage' ? 2 : 0, X, Y, k, { face: d === 1 ? -1 : 1, sx: (1 + b) * (up ? 1 : 1 - p) * (1 + (step && !fire ? 0.012 : 0)), sy: (1 - b) * (up ? 1 - p : 1) * (1 - (step && !fire ? 0.018 : 0)), a });
+}
+
+/* ---------- 换格子时轻轻弹一下：o 是谁身上记、id 换了就弹；回 [横向, 竖向] 放大多少 ---------- */
+export const popOf = (o, id, t, amp = 0.05) => { if (o.pic !== id) { if (o.pic != null) o.pt = t; o.pic = id; } const e = t - (o.pt ?? -999); const b = e >= 0 && e < 260 ? amp * Math.exp(-e / 70) * cos(e / 34) : 0; return [1 + b * 0.7, 1 - b]; };
+// 一个方向上挪得多快（每秒多少），抹平了的；画面每帧叫一次
+export const slide = (o, x, t, key = 'mv') => { const m = o[key] || (o[key] = { x, t, v: 0 }); const dt = t - m.t; if (dt > 0) { const v = ((x - m.x) / dt) * 1000; m.v += (v - m.v) * min(1, dt / 90); m.x = x; m.t = t; } return m.v; };
