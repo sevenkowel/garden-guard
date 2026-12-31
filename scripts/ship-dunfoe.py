@@ -39,6 +39,8 @@ def solo(f):
     a = np.array(Image.open(f).convert('RGBA')).astype(np.float32); a[..., 3] = np.clip((a[..., 3] - 40) / 185, 0, 1) * 255; lab, c = nd.label(a[..., 3] > 60); z = nd.sum(a[..., 3] > 60, lab, range(1, c + 1)); a[..., 3][~np.isin(lab, 1 + np.where(z > 60)[0])] = 0; ys, xs = np.where(a[..., 3] > 30); return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 0
 def shrink(b, s):  # 先乘透明度再缩，边上不会发白
     p = b.copy() / 255; p[..., :3] *= p[..., 3:]; w, h = max(1, round(b.shape[1] * s)), max(1, round(b.shape[0] * s)); ch = [np.array(Image.fromarray(p[..., i]).resize((w, h), Image.LANCZOS)) for i in range(4)]; o = np.clip(np.stack(ch, -1), 0, 1); al = np.maximum(o[..., 3:], 1e-4); o[..., :3] = np.clip(o[..., :3] / al, 0, 1); return (o * 255 + 0.5).astype(np.uint8)
+def leg(o, g, lo=80):  # 走路时远的那条腿画得太黑：把下半身成片的暗处提亮（描边是细线，不算成片）
+    f = o[..., :3].astype(float); a = o[..., 3] > 128; w = nd.gaussian_filter(a.astype(float), 5) + 1e-3; m = nd.gaussian_filter(f.mean(-1) * a, 5) / w; k = np.clip((lo - m) / 25, 0, 1); k[:int(len(o) * 0.52)] = 0; k = nd.gaussian_filter(k, 2)[..., None]; o = o.copy(); o[..., :3] = np.clip(f * (1 + (np.array(g) - 1) * k), 0, 255); return o
 def body(A):  # 身子（去掉细的武器）的正中和头顶
     m = nd.binary_opening(A, iterations=7); m = m if m.sum() > 500 else A; ys, xs = np.where(m); top = ys.min(); q = xs[ys < top + max(8, (ys.max() - top) * 0.16)]; return float(xs.mean()), float(q.mean()), float(top)
 def big(who):  # 量每个姿势的头比站着时大几倍：拿 i0 的头去别的格子里找，大小、角度都试一遍。躺着、翻过来的量不准，只当参考
@@ -71,7 +73,7 @@ def make(who, look):
             if c is None: continue
             ku = T.get('k', {}).get(sh, auto); one = IN / f'单_{n}_{who}.png'
             if one.exists(): c = solo(one); ku = round(A0 / nd.binary_opening(c[0][..., 3] > 128, iterations=6).sum() ** 0.5, 3); print(f'  {n} 用单张补画的，缩成 {ku}')
-            o = shrink(c[0], s0 * ku * T.get('nk', {}).get(n, 1)); o = o if kind == 'bee' else o[:, ::-1]; h, w = o.shape[:2]; A = o[..., 3] > 128; low = int(h - max(6, H[kind] * 0.03)); Q = nd.binary_opening(A, np.ones((1, 19), bool)); Q = Q if Q[low:].any() else A; col = np.where(Q[low:].any(0))[0]; seg = np.split(col, np.where(np.diff(col) > 10)[0] + 1) if len(col) else [np.array([w // 2])]; seg = [q for q in seg if len(q) > 8] or [col]; F = T.get('fix', {}).get(n, {}); bx, cx, cy = body(A)
+            o = shrink(c[0], s0 * ku * T.get('nk', {}).get(n, 1)); o = o if kind == 'bee' else o[:, ::-1]; o = leg(o, T['leg']) if n[0] == 'w' and 'leg' in T else o; h, w = o.shape[:2]; A = o[..., 3] > 128; low = int(h - max(6, H[kind] * 0.03)); Q = nd.binary_opening(A, np.ones((1, 19), bool)); Q = Q if Q[low:].any() else A; col = np.where(Q[low:].any(0))[0]; seg = np.split(col, np.where(np.diff(col) > 10)[0] + 1) if len(col) else [np.array([w // 2])]; seg = [q for q in seg if len(q) > 8] or [col]; F = T.get('fix', {}).get(n, {}); bx, cx, cy = body(A)
             P[n] = dict(im=o, w=w, h=h, bx=bx, b=F.get('b', float(seg[0].mean())), f=F.get('f', float(seg[-1].mean())), cx=cx, cy=cy)
     if miss: print(f'  缺 {who}：{" ".join(miss)}')
     if not P: return
