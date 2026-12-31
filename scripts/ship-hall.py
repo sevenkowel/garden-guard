@@ -117,7 +117,7 @@ def patch(a, box, f, keep=None, note=None):
     k, l, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(m, np.ones((9, 9), 'uint8')))
     m = np.isin(l, [i for i in range(1, k) if st[i, 4] > 500]).astype('uint8')
     m = cv2.GaussianBlur(cv2.dilate(m, np.ones((9, 9), 'uint8')).astype('float32'), (0, 0), 3)
-    e = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)); m = m * (e / 12).clip(0, 1)
+    e = np.minimum(np.minimum(xx, np.where(x1 >= a.shape[1], 99, w - 1 - xx)), np.minimum(yy, h - 1 - yy)); m = m * (e / 12).clip(0, 1)
     if keep is not None: m = m * (1 - keep[y0:y1, x0:x1])          # 别的小块已经修好的地方不碰
     if note is not None: note[y0:y1, x0:x1] = np.maximum(note[y0:y1, x0:x1], m)
     a[y0:y1, x0:x1] = old * (1 - m[..., None]) + n * m[..., None]
@@ -128,6 +128,7 @@ def home():
     box = json.load(open(f'{IN}/块.json')); it = lambda k: f'{IN}/out/底_{k}.png'
     big = np.asarray(Image.open(f'{IN}/草稿/接好.png').convert('RGB'), 'float32').copy()       # 左 720 + 首页 1080 + 右 720（接边.py 出的）
     big = patch(big, box['边_树干'], it('边_树干')) if os.path.exists(it('边_树干')) else big
+    big = patch(big, box['边_长椅'], it('边_长椅')) if os.path.exists(it('边_长椅')) else big      # 长椅、花车改小：房子宽的三分之一
     v = big[:, 720:1800].copy()
     h = np.asarray(Image.open(f'{SP}/base/home_scene_wide.webp').convert('RGB'), 'float32').copy()
     nv, nh = np.zeros(v.shape[:2], 'float32'), np.zeros(h.shape[:2], 'float32')
@@ -155,7 +156,7 @@ def home():
     nm.night(D + '首页_竖.png', dict(J['home_scene.webp'], out=R + 'home_eve.webp', keep=warm))
     nm.night(D + '首页_横.png', dict(J['home_scene_wide.webp'], out=R + 'home_eve_wide.webp', keep=warm))
     pic(np.hstack([big[:, :720], big[:, 1800:]])).save(D + '首页_边.png')
-    side = dict(bench=[57, 38, 80, 52], cart=[83, 40, 100, 52], hive=[4, 58, 28, 71], bridge=[13, 46, 30, 56], mill=[12, 10, 21, 17])
+    side = dict(bench=[57.5, 39, 67.5, 45], cart=[84.5, 40, 94.5, 46.5], hive=[4, 58, 28, 71], bridge=[13, 46, 30, 56], mill=[12, 10, 21, 17])
     nm.night(D + '首页_边.png', dict(out=R + 'home_eve_side.webp', sky=290, box=side, keep=warm, window=[], lamp=[], fire=[], green=[-900, -900, 95, 125]))
 
 
@@ -249,9 +250,18 @@ PICS.update({'hall_ask': ('hall_ask', 1200, 400, .5, 'study/hall_ask'), 'head_ma
 PICS.update({'make_' + k: ('创_' + k, 760, 560, .5, 'make/' + k) for k in ('card', 'skin', 'level', 'lesson')})
 
 
+PICS.update({k: (k, 720, 339, .5, 'study/cover/' + k) for k in ('q_egg_ask', 'q_spoon_ask')})
+
+
+ASKC = {'q_egg_ask': (.61, .47, .66), 'q_spoon_ask': (.53, .505, .7)}      # 「先猜一猜」裁近一点：[中心横、中心竖、裁多宽]
+
+
 def pics():
     for n, (src, w, h, cy, _) in PICS.items():
-        if os.path.exists(f'{IN}/out/{src}.png'): save(cover(new(src), w, h, cy), n, 84)
+        if not os.path.exists(f'{IN}/out/{src}.png'): continue
+        im = new(src)
+        if n in ASKC: x, y, k = ASKC[n]; W, H = im.size; bh = W * k * h / w; im = im.crop((round(W * (x - k / 2)), round(H * y - bh / 2), round(W * (x + k / 2)), round(H * y + bh / 2)))
+        save(cover(im, w, h, cy), n, 84)
 
 
 # 一张里好几样小东西：原稿、几列几行、名字、一格多大
@@ -263,7 +273,15 @@ def sets():
     for src, (c, r, names, z) in SETS.items():
         if not os.path.exists(f'{IN}/out/{src}.png'): continue
         im = new(src)
-        for n, b in zip(names.split(), cells(im, c, r)): save(fit(im.crop(b), z, z, .03), n)
+        for n, b in zip(names.split(), cells(im, c, r)): save(fit(im.crop(b), 160 if n == 'wait' else z, z, .03), n)
+    if os.path.exists(f'{IN}/out/装_3.png'):          # 上面三块难度牌，下面一条红丝带
+        im = new('装_3'); al = np.asarray(im.split()[3]) > 24; row = al.any(1); H = im.height; mid = [y for y in range(H // 3, H * 5 // 6) if not row[y]]; y = mid[len(mid) // 2] if mid else H * 6 // 10
+        for n, b in zip(('mode_normal', 'mode_hard', 'mode_nm'), cells(im.crop((0, 0, im.width, y)), 3)): save(fit(im.crop(b), 192, 192, .02), n)
+        r = trim(im.crop((0, y, im.width, H))); save(small(r, (720, round(720 * r.height / r.width))), 'ribbon')
+    if os.path.exists(f'{IN}/out/站_1.png'):          # 怎么站：三张各在自己那一列的正中，底下对齐
+        im = new('站_1'); b = cells(im, 3); o = Image.new('RGBA', (1200, 480)); s = min(370 / max(q[2] - q[0] for q in b), 456 / max(q[3] - q[1] for q in b))
+        for i, q in enumerate(b): c = small(im.crop(q), (round((q[2] - q[0]) * s), round((q[3] - q[1]) * s))); o.paste(c, (200 + 400 * i - c.width // 2, 468 - c.height), c)
+        save(o, 'guide_stand')
     if os.path.exists(f'{IN}/out/图标_复习.png'): save(fit(new('图标_复习'), 192, 192, .03), 'ic_review')
     if os.path.exists(f'{IN}/out/店_票架.png'): im = trim(new('店_票架')); save(small(im, (997, round(997 * im.height / im.width))), 'coupon_shelf')
 
@@ -306,6 +324,7 @@ def mobs():
             x = min(max(round(Z / 2 - mx), 2), Z - 2 - c.width) if c.width <= Z - 4 else (Z - c.width) // 2
             t = Image.new('RGBA', (Z, Z)); t.paste(c, (x, max(0, y))); o.paste(t, (i * Z, 0))
         save(o, n + '_6')
+        for i, t in ((0, '_a'), (3, '_b')): save(o.crop((i * Z, 0, i * Z + Z, Z)), n + t)       # 图鉴、关卡页用的两张
 
 
 def anim():
