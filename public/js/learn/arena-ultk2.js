@@ -1,7 +1,8 @@
 // 对战：其余 48 株植物的专属觉醒大招（2026-12-23）。写法和 arena-ultk.js 一样：{ dur, sum, start, tick, ground, draw }，时间都是毫秒
 // 画面用 /sprites/awaken/ult_<植物>.webp（头朝左画的）。L 是 arena-ultk.js 传进来的小工具
 import { sfx } from '../sound.js';
-import { sprite } from '../battle.js';
+import { sprite, fxLive } from '../battle.js';
+import { FX4 } from '../redraw.js';
 import { initUltG } from './arena-ultg.js';
 
 const TAU = Math.PI * 2;
@@ -74,7 +75,7 @@ export function initUltKey2(BF, H, L) {
       },
       ground(u) { const a = inOut(u, this.dur, 200, 800); for (const pi of u.pis) road(pi, lenP(pi), front(u, pi, 0, 1500), [[0.14, '#4fb3e8', 0.35], [0.08, '#d6f3ff', 0.45]], a); },
       draw(u, now) {
-        const a = inOut(u, this.dur, 300, 700); veil('185,225,255', 0.55 * a); const bl = sprite('fx_blizzard');
+        const a = inOut(u, this.dur, 300, 700); veil('185,225,255', 0.55 * a); const bl = fxLive('fx_blizzard', u.t, this.dur);
         for (let k = 0; k < 2; k++) img(bl, (((u.t / 1500 + k * 0.6) % 1.3) - 0.15) * BF.w, BF.h * (0.3 + 0.36 * k), U() * 0.9, { a: 0.4 * a });
         if (u.t < 1650) for (const pi of u.pis) { const d = front(u, pi, 0, 1500); const [x, y] = posAt(d, pi); softGlow(x, y - U() * 0.08, U() * 0.4, '150,215,255', 0.6); runner(art('ice_dragon'), pi, d, -1, 0.95, { up: 0.09 + 0.015 * Math.sin(now / 110), max: 0.8, a: cl((1650 - u.t) / 250, 0, 1) }); }
       },
@@ -264,7 +265,7 @@ export function initUltKey2(BF, H, L) {
       start(u) { sfx.levelup?.(); BF.rushUntil = Math.max(BF.rushUntil || 0, BF.clock + 6000); u.b = []; flash('255,225,120', 0.4); fx.text(BF.w / 2, BF.h * 0.22, '全场加速 6 秒！', '#ffe082', 0.9); },
       ps: () => slots.filter((s) => s.plant).map((s) => slotXY(s)),
       tick(u) { every(u, 'n', 500, 420, 9, () => { const P = this.ps(); const f = live(); P.forEach(([x, y], i) => { const z = f[(i * 3 + u.n) % Math.max(1, f.length)]; if (!z) return; u.b.push({ t0: u.t + i * 25, x, y: y - U() * 0.08, z }); }); sfx.shoot?.(); }); const n = Math.max(1, this.ps().length); for (const b of u.b) if (!b.hit && u.t - b.t0 >= 260) { b.hit = true; if (!b.z.dead) { uh(u, b.z, (u.dmg * 4.2) / Math.max(2, n)); pop(b.z, 'fx_gl_nova', 0.06, 300, { add: true }); } } },
-      draw(u) { const a = inOut(u, this.dur, 250, 500); veil('255,200,70', 0.32 * a); const im = art('crown'); for (const [x, y] of this.ps()) { const k = cl(u.t / 380, 0, 1); img(im, x, y - U() * (0.13 + 0.4 * (1 - outE(k))) + Math.sin(u.t / 180 + x) * U() * 0.006, U() * 0.12, { a }); } const st = sprite('fx_star_bolt'); for (const b of u.b) { const k = (u.t - b.t0) / 260; if (k < 0 || k >= 1) continue; const [zx, zy] = zPos(b.z); const x = b.x + (zx - b.x) * k; const y = b.y + (zy - U() * 0.05 - b.y) * k; softGlow(x, y, U() * 0.06, '255,215,90', 0.9); img(st, x, y, U() * 0.07, { rot: u.t / 60 }); } if (u.t < 900) { const k = u.t / 900; img(im, BF.w / 2, BF.h * 0.38, U() * (0.5 + 0.25 * k), { a: Math.sin(Math.PI * k) }); } },
+      draw(u) { const a = inOut(u, this.dur, 250, 500); veil('255,200,70', 0.32 * a); const im = art('crown'); for (const [x, y] of this.ps()) { const k = cl(u.t / 380, 0, 1); img(im, x, y - U() * (0.13 + 0.4 * (1 - outE(k))) + Math.sin(u.t / 180 + x) * U() * 0.006, U() * 0.12, { a }); } const st = sprite('fx_star_bolt'); for (const b of u.b) { const k = (u.t - b.t0) / 260; if (k < 0 || k >= 1) continue; const [zx, zy] = zPos(b.z); const x = b.x + (zx - b.x) * k; const y = b.y + (zy - U() * 0.05 - b.y) * k; softGlow(x, y, U() * 0.06, '255,215,90', 0.9); img(st, x, y, U() * 0.07, { rot: FX4.has('fx_star_bolt') ? Math.atan2(zy - U() * 0.05 - b.y, zx - b.x) : u.t / 60 }); } if (u.t < 900) { const k = u.t / 900; img(im, BF.w / 2, BF.h * 0.38, U() * (0.5 + 0.25 * k), { a: Math.sin(Math.PI * k) }); } },
     },
     space_rocket: { // 曲速引擎：战舰拉成一道光，来回穿过整条路 3 次
       dur: 2700, sum: 2200,
@@ -281,7 +282,7 @@ export function initUltKey2(BF, H, L) {
         for (const b of u.b) if (!b.hit && u.t - b.t0 >= 170) { b.hit = true; hitArea(u, b.x, b.y, U() * 0.09, u.dmg * 0.55); boom('fx_el_light_hit', b.x, b.y, U() * 0.045, 240); }
         once(u, 'nova', 2150, () => { big(u.x, u.y, 0.7, 13); flash('200,140,255', 0.5); hitArea(u, u.x, u.y, U() * 0.42, u.dmg * 2.6); all(u, 1); });
       },
-      draw(u) { veil('90,40,190', 0.42 * inOut(u, this.dur)); const st = sprite('fx_star_bolt'); for (const b of u.b) { const k = (u.t - b.t0) / 170; if (k >= 1) continue; const x = u.hx + (b.x - u.hx) * k; const y = u.hy + (b.y - u.hy) * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.7; ctx.strokeStyle = '#c79bff'; ctx.lineWidth = U() * 0.012; ctx.beginPath(); ctx.moveTo(u.hx + (b.x - u.hx) * Math.max(0, k - 0.3), u.hy + (b.y - u.hy) * Math.max(0, k - 0.3)); ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); img(st, x, y, U() * 0.065, { rot: u.t / 50 }); } const k = (u.t - 1850) / 1000; if (k > 0 && k < 1) { const g = k < 0.3 ? 0.3 * (k / 0.3) : 0.3 + 0.75 * outE((k - 0.3) / 0.7); softGlow(u.x, u.y, U() * g, '190,120,255', 0.8 * (1 - k)); img(art('cosmic_gatling'), u.x, u.y - U() * 0.04, U() * 1.05 * g, { a: k > 0.65 ? (1 - k) / 0.35 : 1, rot: k * 0.4 }); } },
+      draw(u) { veil('90,40,190', 0.42 * inOut(u, this.dur)); const st = sprite('fx_star_bolt'); for (const b of u.b) { const k = (u.t - b.t0) / 170; if (k >= 1) continue; const x = u.hx + (b.x - u.hx) * k; const y = u.hy + (b.y - u.hy) * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.7; ctx.strokeStyle = '#c79bff'; ctx.lineWidth = U() * 0.012; ctx.beginPath(); ctx.moveTo(u.hx + (b.x - u.hx) * Math.max(0, k - 0.3), u.hy + (b.y - u.hy) * Math.max(0, k - 0.3)); ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); img(st, x, y, U() * 0.065, { rot: FX4.has('fx_star_bolt') ? Math.atan2(b.y - u.hy, b.x - u.hx) : u.t / 50 }); } const k = (u.t - 1850) / 1000; if (k > 0 && k < 1) { const g = k < 0.3 ? 0.3 * (k / 0.3) : 0.3 + 0.75 * outE((k - 0.3) / 0.7); softGlow(u.x, u.y, U() * g, '190,120,255', 0.8 * (1 - k)); img(art('cosmic_gatling'), u.x, u.y - U() * 0.04, U() * 1.05 * g, { a: k > 0.65 ? (1 - k) / 0.35 : 1, rot: k * 0.4 }); } },
     },
     happy_home: { // 全家同心：每一株植物一起出招，打同一只；最后一颗大草莓心
       dur: 3200, sum: 2650,

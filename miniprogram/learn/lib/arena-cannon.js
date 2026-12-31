@@ -4,7 +4,7 @@ import { performance } from '../../dom/globals.js';
 // BF 是整局共用的东西：会变的（时间 clock、怪 zombies、尺寸 unit……）写 BF.xxx，不变的开头一次取好
 import { shadowAt } from '../../web/feel.js';
 import { sfx } from '../../web/sound.js';
-import { sprite } from '../../web/battle.js';
+import { sprite, fxAt, fxLive } from '../../web/battle.js';
 
 export function initCannon(BF) {
   const {
@@ -179,7 +179,7 @@ export function initCannon(BF) {
     else { ctx.fillStyle = '#8d6e3f'; ctx.fillRect(-bl * 0.25 - kb, -bl * 0.12, bl, bl * 0.24); }
     // 炮口喷火：开炮后 180 毫秒，火的根部贴着炮口
     const ft = v.t - (v.flashAt ?? -1e9);
-    const mf = ft < 180 && (CSK === 'classic' || CSK === 'fire') && sprite('fx_muzzle_flash');
+    const mf = ft < 180 && (CSK === 'classic' || CSK === 'fire') && fxAt('fx_muzzle_flash', ft / 180);
     if (mf) { const k = ft / 180; const fw2 = bl * (0.55 + 0.35 * k); ctx.globalAlpha = a * (1 - k * k); ctx.drawImage(mf, bl * 0.72 - kb, -fw2 / 3, fw2, (fw2 * 2) / 3); ctx.globalAlpha = a; }
     ctx.restore();
     // 蓄力时往炮口吸的小光点
@@ -245,7 +245,7 @@ export function initCannon(BF) {
     const chg = t > 420 && t < 720 ? (t - 420) / 300 : 0;
     const jx = chg ? Math.sin(now / 25) * BF.unit * 0.006 * chg : 0; sy += chg ? Math.cos(now / 31) * BF.unit * 0.005 * chg : 0;
     // 光柱：从太阳长到每只怪物身上，打中以后变粗再散掉（图是竖的，底部最亮那头对着怪物）
-    const beam = sprite('fx_sun_beam');
+    const beam = fxLive('fx_sun_beam', t - 520, 680);
     const list = v.hit || (t > 520 ? frontFoes().map((z) => ({ z, at: zPos(z) })) : []);
     if (t > 520) {
       const grow = Math.min(1, (t - 520) / 200); const fade = t > 900 ? Math.max(0, 1 - (t - 900) / 300) : 1;

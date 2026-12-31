@@ -12,21 +12,21 @@ export const MAP_ORDER = ['mushroom', 'meadow', 'farm', 'river', 'orchard', 'bea
 export const BATTLE_MAPS = {
   // 周一：林间小道。12-19 第 3 版：9:16 竖版图、路来回 7 趟、18 个坑（scripts/trace_battle_maps3.py 描的）
   meadow: {
-    name: '林间小道', icon: '🌳', day: '周一', bg: 'bg3_meadow', aspect: 0.5625, scale: 0.55, walk: WALK3,
+    name: '林间小道', icon: '🌳', day: '周一', bg: 'bg3_meadow', side: 'bg4_meadow_side', aspect: 0.5625, scale: 0.55, walk: WALK3,
     intro: '左右来回拐七趟的林间小路，最适合练手',
     mod: { icon: '☀️', name: '阳光小路', desc: '阳光冲击冷却快 20%', skillCd: 0.8 },
     ground: ['#7cc15a', '#5fa846'], road: ['#a2774a', '#d9b27c'], decor: 'forest',
   },
   // 周二：第 3 版（12-19）田埂往里绕一圈半，家在菜园正中间
   farm: {
-    name: '菜园田埂', icon: '🥕', day: '周二', bg: 'bg3_farm', aspect: 0.5625, scale: 0.55, walk: 1.62, hp: 1.25,
+    name: '菜园田埂', icon: '🥕', day: '周二', bg: 'bg4_farm', aspect: 0.5625, scale: 0.55, walk: 1.62, hp: 1.25,
     intro: '田埂往里绕一圈半，家在菜园正中间',
     mod: { icon: '🥕', name: '菜园丰收', desc: '打倒怪物的经验多 15%', xp: 1.15 },
     ground: ['#86c25c', '#6aad48'], road: ['#9a6a3c', '#c8955c'], decor: 'farm',
   },
   // 周三：第 3 版（12-19）石板路在火山岩上打两个圈，每个圈都从自己身上穿过
   river: {
-    name: '火山岩地', icon: '🌋', day: '周三', bg: 'bg3_volcano', aspect: 0.5625, scale: 0.55, walk: 1.84, hp: 1.35,
+    name: '火山岩地', icon: '🌋', day: '周三', bg: 'bg4_volcano', aspect: 0.5625, scale: 0.55, walk: 1.84, hp: 1.35,
     intro: '石板路在火山岩上打两个圈，每个圈都从自己身上穿过',
     mod: { icon: '🔥', name: '火山热浪', desc: '火元素植物烧伤的伤害 +50%', fireDot: 1.5 },
     ground: ['#a8563e', '#8e4532'], road: ['#b9b0a4', '#ddd5ca'], decor: 'volcano',

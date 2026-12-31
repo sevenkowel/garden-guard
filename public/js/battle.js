@@ -5,7 +5,7 @@
 // 小程序注意：点画布拿不到坐标，所以不在画布上点——选了新植物以后，面板里出一张小地图选坑；
 // 面板打开时（.arena-overlay 里有 .panel）小程序会先不画画布，不会被原生画布盖住
 
-import { ownArt } from './redraw.js';
+import { ownArt, FX4, FX4_ONE, FX4_LOOP } from './redraw.js';
 import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad } from './feel.js';
 import { PLANTS, ZTYPES, BATTLE, MAX_PLANT_LEVEL, UPGRADE_COST, SHARD_COST, STAR_POWER, AWAKEN, TALENT_LVS } from './data.js';
 import * as S from './store.js';
@@ -410,19 +410,26 @@ export const WARN_RING = { '255,82,82': 'fx_warn_ring', '129,212,250': 'fx_warn_
 export const FOE_FX = ['fx_dust', 'fx_poof', 'fx_shockwave', 'fx_speed_lines', 'fx_warn_ring', 'fx_warn_ring_ice', 'tip_monster_head', 'fx_warn_arrow', 'fx_spore_cloud', 'fx_ice_block', 'fx_shield_bubble', 'fx_regen', 'fx_ground_ring', 'fx_teleport', 'fx_elite_aura', 'elite_tag'];
 const ZOMBIE_SPRITES = new Set(['normal', 'cone', 'bucket', 'balloon', 'pole', 'bat']);
 const spriteCache = {};
+export const fxN = (name) => (FX4.has(name) ? 4 : FXF[name] || 0); // 这个特效分几格
 export function sprite(name) {
   let img = spriteCache[name];
   if (!img) {
     img = new Image();
     spriteCache[name] = img;
     img.onerror = () => { img.bad = true; };
-    const nm = ownArt(name); img.src = nm.startsWith('/') ? nm : `${SPRITE_DIR}${nm}.webp`; // 植物新图传的是完整路径（/sprites/plants/…）
-    for (let i = 0; i < (FXF[name] || 0); i++) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
+    const nm = FX4.has(name) || FX4_ONE.has(name) ? `${name}_v2` : ownArt(name); img.src = nm.startsWith('/') ? nm : `${SPRITE_DIR}${nm}.webp`; // 植物新图传的是完整路径（/sprites/plants/…）
+    for (let i = 0; i < fxN(name); i++) if (i !== 1 || !FX4.has(name)) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
   }
   return img.complete && !img.bad && img.width > 0 ? img : null;
 }
 // 特效这一刻该画哪一格：u 是 0～1 的进度；那一格还没下好就用原名那张
-export const fxAt = (name, u) => (FXF[name] && sprite(`${name}_f${fxFrame(FXF[name], u)}`)) || sprite(name);
+const fxI = (name, i) => (i === 1 && FX4.has(name) ? null : sprite(`${name}_f${i}`)) || sprite(name); // 12-31 重画的那批：第 1 格就是原名那张，不多下一份
+export const fxAt = (name, u) => (fxN(name) ? fxI(name, fxFrame(fxN(name), u)) : sprite(name));
+// 12-31 飞着的子弹、一直在场上的东西：t 出现多久（毫秒）、dur 一共多久（不知道就不写）。刚出手第 0 格 → 飞着、待着第 1 格（云、光柱这些 1、2 格来回换）→ 快没了第 3 格；没重画的还是那一张
+export function fxLive(name, t = 1e6, dur = 1e9) {
+  if (!FX4.has(name)) return sprite(name);
+  return fxI(name, t < 90 ? 0 : dur - t < 140 ? 3 : FX4_LOOP.has(name) && Math.floor(t / 170) % 2 ? 2 : 1);
+}
 export const spriteDone = (n) => { const i = spriteCache[n]; return !i || i.bad || (i.complete && i.width > 0); }; // 加载好了或失败了（不用再等）
 // 12-13：对战底图解码后一张好几 MB，打完就放掉（下一局从手机缓存 / 浏览器缓存再读，很快）
 export function dropSprite(name) { const img = spriteCache[name]; if (img) { img.onload = img.onerror = null; delete spriteCache[name]; } }

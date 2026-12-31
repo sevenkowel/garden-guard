@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""每日对战的地图、两边的风景、大字横幅（2026-12-31 Codex 重画）切进游戏
+
+  python3 -W ignore scripts/ship-map1231.py [map_farm map_volcano side_meadow … bn_boss …]   （一张约 5 秒）
+
+原图 art-inbox/2026-12-31-fx/out/。地图 → bg4_<图>.webp（路和坑位没动，map-geo.js 不用改）；两边 → bg4_<图>_side.webp（左右各半张，紧挨地图的一条是地图自己的边，慢慢化过去）；
+横幅 → <名字>_v2.webp。旧图都不动，线上旧版还在用。名字登记在 public/js/maps.js 的 bg / side、redraw.js 的 FX4_ONE。
+"""
+import os, sys
+import numpy as np
+from PIL import Image, ImageFilter
+from scipy import ndimage as nd
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = f'{ROOT}/art-inbox/2026-12-31-fx/'; B = f'{ROOT}/public/sprites/battle/'
+# 中间的地面调淡一点（只动和地面一个色的，路、菜、房子不动）：地面的颜色 → 调到什么颜色
+PALE = {'farm': ((168, 200, 84), (190, 212, 128)), 'volcano': ((237, 163, 118), (240, 184, 146))}
+
+def tomap(n):
+    im = Image.open(f'{D}out/map_{n}.png').convert('RGB').resize((1080, 1920), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 55, 2)); p = PALE.get(n)
+    if p:
+        a = np.asarray(im).astype(np.float32); g, t = np.array(p[0], np.float32), np.array(p[1], np.float32); d = np.abs(nd.gaussian_filter(a, (2, 2, 0)) - g).max(2); m = nd.gaussian_filter(np.clip((58 - d) / 24, 0, 1), 1.2)[..., None]
+        im = Image.fromarray(np.clip(a + (t - g) * m, 0, 255).astype(np.uint8))
+    im.save(f'{D}out/map_{n}_ok.png'); im.save(f'{B}bg4_{n}.webp', quality=86, method=6); print(n, os.path.getsize(f'{B}bg4_{n}.webp') // 1024, 'KB')
+
+def shift(a, b):
+    """b 要挪多少才和 a 对上（相位相关，灰度小块）"""
+    w = np.outer(np.hanning(a.shape[0]), np.hanning(a.shape[1])); fa, fb = np.fft.rfft2((a - a.mean()) * w), np.fft.rfft2((b - b.mean()) * w); c = fa * np.conj(fb); r = np.fft.irfft2(c / (np.abs(c) + 1e-3), a.shape)
+    r = nd.gaussian_filter(r, 1.2, mode='wrap'); lim = 26; m = np.full_like(r, -1); ix = np.r_[0:lim, -lim:0]; m[np.ix_(ix, ix)] = r[np.ix_(ix, ix)]; y, x = np.unravel_index(m.argmax(), r.shape)
+    return (y if y < lim else y - a.shape[0]), (x if x < lim else x - a.shape[1]), m.max()
+
+def side(n):
+    """左右各 1200 宽。画的时候连着地图自己的边一起画的，那一条和真的边一段一段对齐，对出来的偏差往外慢慢收掉；颜色差也一样"""
+    H, W = 1280, 1200; mp = Image.open(f'{D}out/map_{n}_ok.png' if os.path.exists(f'{D}out/map_{n}_ok.png') else f'{B}bg3_{n}.webp').convert('RGB').resize((720, H), Image.LANCZOS); M = np.asarray(mp).astype(np.float32); out = np.zeros((H, W * 2, 3), np.float32)
+    for lr in 'LR':
+        a = np.asarray(Image.open(f'{D}out/side_{n}_{lr}.png').convert('RGB').resize((1920, H), Image.LANCZOS)).astype(np.float32); m = M
+        if lr == 'R': a, m = a[:, ::-1], M[:, ::-1]  # 右边翻过来当左边算
+        X = 1545; g, gm = a.mean(2), m.mean(2); ys = np.arange(90, H - 60, 100); dv = []
+        for y in ys:
+            y0, y1 = max(0, y - 110), min(H, y + 110); dv.append(shift(gm[y0:y1, :200], g[y0:y1, X:X + 200]))
+        dv = np.array(dv, float); ok = dv[:, 2] > np.median(dv[:, 2]) * .4; dy, dx = [np.interp(np.arange(H), ys[ok], nd.median_filter(dv[ok, i], 3, mode='nearest')) for i in (0, 1)]; dy, dx = nd.gaussian_filter1d(dy, 50), nd.gaussian_filter1d(dx, 50)
+        gy, gx = np.mgrid[0:H, 0:X + 60].astype(np.float32); k = np.clip(1 - (X - gx) / 420, 0, 1); k = k * k * (3 - 2 * k)
+        b = np.stack([nd.map_coordinates(a[..., c], [gy - dy[:, None] * k, gx - dx[:, None] * k], order=1, mode='nearest') for c in range(3)], 2)
+        lo = lambda z: nd.gaussian_filter1d(np.median(z, 1), 40, axis=0); diff = lo(m[:, :60]) - lo(b[:, X:X + 60]); q = np.clip(1 - (X - gx) / 500, 0, 1)[..., None]; b = b + diff[:, None] * q
+        e = nd.gaussian_filter1d(m[:, 0] - b[:, X], 2.5, axis=0); e = np.clip(e, -45, 45); b = b + e[:, None] * (np.clip(1 - (X - gx) / 26, 0, 1) ** 1.5)[..., None]  # 正好压在线上的树：颜色差在 26 像素里化掉
+        s = b[:, X - W:X]; s = s if lr == 'L' else s[:, ::-1]; out[:, :W] = s if lr == 'L' else out[:, :W]; out[:, W:] = s if lr == 'R' else out[:, W:]
+        print(n, lr, '挪了', np.round([dx.min(), dx.max(), dy.min(), dy.max()]).astype(int), '颜色差', np.abs(diff).max().round(1))
+    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(1.0, 40, 2)); im.save(f'{B}bg4_{n}_side.webp', quality=82, method=6); print(n, os.path.getsize(f'{B}bg4_{n}_side.webp') // 1024, 'KB')
+    see = Image.new('RGB', (W * 2 + 720, H)); see.paste(im.crop((0, 0, W, H)), (0, 0)); see.paste(mp, (W, 0)); see.paste(im.crop((W, 0, W * 2, H)), (W + 720, 0)); os.makedirs(D + '看', exist_ok=True); see.save(f'{D}看/side_{n}.jpg', quality=90)
+
+def banner(n):
+    im = Image.open(f'{D}out/{n}.png').convert('RGBA'); a = np.asarray(im).copy(); a[..., 3][a[..., 3] < 10] = 0; im = Image.fromarray(a); im = im.crop(im.getbbox()); w = min(768, im.width); im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+    im.save(f'{B}{n}_v2.webp', quality=90, method=6); print(n, im.size, os.path.getsize(f'{B}{n}_v2.webp') // 1024, 'KB')
+
+if __name__ == '__main__':
+    for a in sys.argv[1:]:
+        if a.startswith('map_'): tomap(a[4:])
+        elif a.startswith('side_'): side(a[5:])
+        else: banner(a)

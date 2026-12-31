@@ -5,6 +5,7 @@ export const RULES = [
   [/^awaken\/(?!ult_).*(?<!_[ab])\.webp$/, 'dead', 0, '旧觉醒图，已经换成 _a、_b 两张；代码里只剩备用'],
   [/^battle\/bg_(beach|mushroom|orchard|river|snow)\./, 'dead', 0, '第 1 版对战地图，现在用 bg3_*'],
   [/^battle\/bg2_(?!snow|meadow)/, 'dead', 0, '第 2 版对战地图，现在用 bg3_*'],
+  [/^battle\/bg3_(farm|volcano|\w+_side)\./, 'dead', 0, '2026-12-31 重画了，现在用 bg4_*'],
   // 旧系列皮肤的小人（isCharSkin）由 wiki.mjs 标成没人用
 
   // 12-26 逐张看过：真要画的 18 张在任务单 54（另外还有 3 张青青世界地图底图）；没写进来的都不画
