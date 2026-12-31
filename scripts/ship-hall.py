@@ -253,7 +253,7 @@ PICS.update({'make_' + k: ('创_' + k, 760, 560, .5, 'make/' + k) for k in ('car
 PICS.update({k: (k, 720, 339, .5, 'study/cover/' + k) for k in ('q_egg_ask', 'q_spoon_ask')})
 
 
-ASKC = {'q_egg_ask': (.61, .47, .66), 'q_spoon_ask': (.53, .505, .7)}      # 「先猜一猜」裁近一点：[中心横、中心竖、裁多宽]
+ASKC = {'hall_ask': (.58, .47, .8), 'q_egg_ask': (.61, .47, .66), 'q_spoon_ask': (.53, .505, .7)}      # 裁近一点：[中心横、中心竖、裁多宽]
 
 
 def pics():
