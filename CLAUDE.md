@@ -418,8 +418,9 @@
   · **宠物**（12-31，先只有小狐狸；以后是小鸮、卷轴小蝠、水獭，点心和长大是第二步）：规则 `pet.js`（只算数），动作 `pet-rig.js`，跟着走、闻暗门、躲开怪和按钮 `pet-brain.js`，领养那段 `pet-adopt.js`，宠物页 `pet-page.js`。
     记录是 `dn:pet` 事件，三个职业共用，**不写 `c`**；点心的写法已经留好（`op: 'feed'`，同一个 `ref` 只算一次）。一只最多加 2%，没宠物的孩子不许吃亏。
     称号牌给它让位：`pet-brain.js` 的 `box()` 报它（连跳起来、爱心）占哪一块，`wear.js` 碰到就把牌子收起来；放大招时它跑远并淡出。镇上的人脸朝哪边画的写在 `town.js` 的 `LOOK`（一人两张图），加了人要写，不然会背对主角。
+    镇上它和人叠着时，**点到的是人**（`town.js` 里 `pet.tap` 要在画人以前登记），不然它挡在身前，铺子就点不开；自测 `bg-dunpet.mjs tap [宽x高]`（约 30 秒，十一个人各点二十来下）。
     它**只看画面、不碰规则**：不打怪、不动随机数，画在怪、主角、掉落后面，大王出场、放大招躲到主角身后。毛色保持灰棕，别调橙。
-    图 `python3 -W ignore scripts/ship-dunpet.py [fox|npc|basket|icon]`；自测 `test-dun-pet.mjs`（在 `check.sh` 里）、`mini-test/bg-dunpet.mjs [town|sword|fist|gun]`；看画面 `mini-test/dun-pet.mjs adopt|town|page|dun|boss|result|lose`（先开 8826，`CLS`、`SIZE`、`VID=1` 出录像）；改了属性跑 `sim-pet.mjs` 比带和不带。
+    图 `python3 -W ignore scripts/ship-dunpet.py [fox|npc|basket|icon]`；自测 `test-dun-pet.mjs`（在 `check.sh` 里）、`mini-test/bg-dunpet.mjs [town|tap|sword|fist|gun]`；看画面 `mini-test/dun-pet.mjs adopt|town|page|dun|boss|result|lose`（先开 8826，`CLS`、`SIZE`、`VID=1` 出录像）；改了属性跑 `sim-pet.mjs` 比带和不带。
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
   · **装备图鉴**（12-29，方案 `docs/design/2026-12-29-雾海传说装备图鉴方案.md`）：有名字的 75 件在 `m.book`，不占背包、不能分解；强化、锻造、宝石、怪物卡**跟着位置走**（`m.slot`），件上的那几个数只是抄的一份，别去改。每个职业有一条 `dn:book` 记录，它前面的照老规矩重放、后面的照新的，所以**老规矩的代码（传承也算）不能删**。页面 `book.js`，局里只能看
