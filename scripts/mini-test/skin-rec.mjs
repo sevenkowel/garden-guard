@@ -44,7 +44,7 @@ for (const name of want) {
       if(many){at.forEach((a,i)=>T.pin(a,['normal','cone','bucket'][i%3],3,0.16));T.tough(60);}
       else{for(const t of ['normal','cone'])plain(t);T.tough(400);let off=0;for(let i=1;i<60;i++){off=-i*0.01;T.park(at[0],0.07,off);b.draw();if(far()>(${+(process.env.FAR || 0.3)}))break;}}
       await w(100); window.go(); __hold(); let n=0;
-      window.__go=()=>{if(++n%10===0){window.go();T.heal();}return 0;};
+      window.__go=()=>{if(++n%10===0){window.go();T.heal();}return 0;}; window.__clear=async()=>{for(let i=0;i<12&&(b.state.paused||document.querySelector('.modal-bg')||document.querySelector('#bt-overlay .bt-opt'));i++){window.go();document.querySelectorAll('.modal-bg').forEach((x)=>{if(!x.querySelector('button'))x.remove();});await w(30);}};
       window.__box=()=>{const c=document.querySelector('canvas.game').getBoundingClientRect();const D=T.dims();const k=c.width/D.w;const q=T.slots()[at[0]];const f=window.__battle.state.foes.map((z)=>[z.x,z.y]).sort((a,b2)=>Math.hypot(a[0]-q.x*D.unit*k,a[1]-c.top-q.y*D.unit*k)-Math.hypot(b2[0]-q.x*D.unit*k,b2[1]-c.top-q.y*D.unit*k))[0]||[0,0];return {px:c.left+(q.x*D.unit)*k,py:c.top+((c.height/k-D.h)/2+q.y*D.unit)*k,f};};`);
   }
   if (process.env.FPS) {
@@ -52,7 +52,7 @@ for (const name of want) {
   }
   const v = film({ out: `${OUT}${name}.mp4`, fps: FPS, args: ['-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'] }); const fr = []; const ns = [];
   const N = SEC * FPS; await J('return window.__box();'); const mine = new RegExp(`_(idle|breath)$|^fx_(re_\\w+?|${list.map((x) => x[1]).join('|')})_(shot|hit)_`);
-  for (let i = 0; i < N; i++) { ns.push((await J(`__tick(${1000 / FPS});window.__go();return window.__dr;`)).filter((d) => mine.test(d[0]))); const b = await shot(); fr.push(b); await v.add(b); }
+  for (let i = 0; i < N; i++) { ns.push((await J(`__tick(${1000 / FPS});window.__go();const dr=window.__dr;if(window.__clear)await window.__clear();return dr;`)).filter((d) => mine.test(d[0]))); const b = await shot(); fr.push(b); await v.add(b); }
   await v.end(); fs.writeFileSync(`${OUT}${name}.json`, JSON.stringify(ns));
   const fxs = list.map(([, k]) => k); const is = (d, re) => re.test(d[0]); const all = ns.flat(); const miss = [/_idle$/, /_breath$/, /_shot_f0/, /_shot_f1/, /_hit_f0/, /_hit_f1/].filter((re) => !all.some((d) => is(d, re))); if (list.length < 2 && miss.length) console.log(`· ${name}：没画出来的 ${miss.map(String).join(' ')}`);
   // 起点：离手那格第一次画出来，而且后面一秒多里四格都有

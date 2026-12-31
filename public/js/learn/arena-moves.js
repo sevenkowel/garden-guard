@@ -437,7 +437,7 @@ export function initMoves(BF) {
   function drawMvImg(im, x, y, s, an = 0, a = 1, up = false) { if (!im) return; const hh = s * (im.height / im.width); ctx.save(); ctx.translate(x, y); if (an) ctx.rotate(an); if (up && Math.cos(an) < -0.3) ctx.scale(1, -1); /* up：往左飞也别倒着（皮肤的子弹） */ ctx.globalAlpha = a; ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore(); }
   function drawWarn(x, y, r, rgb, k) { ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.5); ctx.globalAlpha = 0.18 + 0.3 * k; ctx.fillStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 0.8; ctx.strokeStyle = `rgb(${rgb})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * (1.15 - 0.15 * k), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   // 12-26 新皮肤的特殊打法（顺路滚、脚下顶出来、钻地、雷球、回旋镖）也换成皮肤自己的子弹；别的皮肤照旧
-  const v3Shot = (p) => (p && BF.plantSkin(p.key).vfx && BF.skinShotOf(p)) || null;
+  const v3Shot = (p, age) => (p && BF.plantSkin(p.key).vfx && BF.skinShotOf(p, age)) || null;
   function drawMvs(now) {
     const gc = ctx.globalCompositeOperation;
     for (const m of mvs) {
@@ -457,8 +457,8 @@ export function initMoves(BF) {
         const an = m.rot || sks ? Math.atan2((m.ty - m.sy) - Math.cos(u * Math.PI) * m.hgt * Math.PI, m.tx - m.sx) : m.spin ? m.t * m.spin : 0;
         drawMvImg(im, m.x, m.y, BF.unit * (sks ? Math.max(0.1, m.sz) : m.sz), an, 1, !!sks);
       } else if (m.type === 'path') {
-        const vp = v3Shot(m.p);
-        if (vp && m.style !== 'roll' && m.style !== 'spikes') { const [ax, ay] = posAt(Math.max(0, m.d + BF.unit * 0.02), m.pi); const py = m.y - BF.unit * 0.04; BF.softGlow(m.x, py, BF.unit * 0.08, rgb, 0.5); drawMvImg(vp.im, m.x, py, BF.unit * 0.14, Math.atan2(m.y - ay, m.x - ax)); continue; }
+        const vp = v3Shot(m.p, m.t);
+        if (vp && m.style !== 'roll' && m.style !== 'spikes') { const [ax, ay] = posAt(Math.max(0, m.d + BF.unit * 0.02), m.pi); const py = m.y - BF.unit * 0.04; const an = Math.atan2(m.y - ay, m.x - ax); drawMvImg(vp.im, m.x, py, BF.unit * 0.14, an + (Math.cos(an) < -0.3 ? -vp.tilt : vp.tilt), 1, true); continue; } // 往左滚也别倒着
         if (vp && m.style === 'spikes') drawMvImg(vp.im, m.x, m.y - BF.unit * 0.05, BF.unit * 0.12, m.t / 200);
         if (m.style === 'spikes') for (const s of m.trail) { const tt = m.t - s.t; const g = tt < 90 ? tt / 90 : tt < 420 ? 1 : Math.max(0, 1 - (tt - 420) / 250); if (g <= 0 || !im) continue; const sh = BF.unit * m.sz * g; const sw = sh * (im.width / im.height); ctx.globalAlpha = 1; ctx.drawImage(live(m.img, tt, 670) || im, s.x - sw / 2, s.y + BF.unit * 0.02 - sh, sw, sh); }
         else if (m.style === 'elec') {
