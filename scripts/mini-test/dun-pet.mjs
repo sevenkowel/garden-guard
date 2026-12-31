@@ -22,7 +22,7 @@ const SC = {
   page: { own, x: 2700, n: 560, f: "K('')", tap: { 20: 'ngranny', 130: 'pet', 230: 'op收起来', 350: 'op带上', 470: 'op关闭' } },
   dun: { own, dun: [DUN, DIFF, 0], n: +E.FR || 2400, f: BOT, secret: 1 }, boss: { own, dun: [DUN, DIFF, 'boss'], n: +E.FR || 750, f: BOT }, result: { own, res: 1, n: 240, f: "K('')" }, lose: { own, res: 2, n: 240, f: "K('')" },
   face: { own, x: 200, n: 660, f: "{const N=d.town.NPCS,j=i/30|0,n=N[j>>1],k=j%2?1:-1;if(n&&i%30===0){d.town.h.x=n.at+k*62;d.town.h.y=n.y+14;d.town.h.face=-k}K('')}", lv: 30 }, /* 每个人左边站一下、右边站一下，看 TA 有没有转过来 */
-  meet: { own, x: 2420, n: 460, f: "K(i<120?'r':i<215?'':i<250?'r':i<330?'':i<372?'l':'')", tap: { 400: 'npet' } }, /* 戴着称号从苔婆婆身边走过 */
+  meet: { own, x: 2420, n: 460, f: "K(i<50?'r':i<250?'':i<285?'r':i<340?'':i<372?'l':'')", tap: { 400: 'npet' } }, /* 戴着称号从苔婆婆身边走过 */
   ult: { own, dun: [DUN, DIFF, 0], n: +E.FR || 240, f: `h.hp=h.max;g.gauge=100;if(i>=60&&!V.u){d.press('ult');K('');V.u=h.act==='ult'||h.act==='sky'}else if(i<60){${BOT}}else K('')`, ult: 1, lv: 60 },
 };
 for (const sc of process.argv.slice(2)) {

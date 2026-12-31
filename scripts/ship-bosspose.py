@@ -46,7 +46,7 @@ def capof(o, A):  # 头顶那块的正中
 def pack(P, ns, W0):  # 换着宽度、换着顺序多试几百次，挑最省地方的
     rnd = random.Random(7); best = None
     for t in range(1500):
-        W = W0 - 4 * rnd.randrange(0, W0 // 10) if t else W0; e = rnd.choice([0, 0.08, 0.2, 0.4]); q = sorted(ns, key=lambda n: -(P[n]['h'] + P[n]['w'] * rnd.choice([0, 0.3])) * (1 + e * (rnd.random() - 0.5)))
+        W = W0 - 4 * rnd.randrange(0, W0 // 10) if t else W0; W = max(W, max(-(-(P[n]['w'] + 4) // 4) * 4 for n in ns)); e = rnd.choice([0, 0.08, 0.2, 0.4]); q = sorted(ns, key=lambda n: -(P[n]['h'] + P[n]['w'] * rnd.choice([0, 0.3])) * (1 + e * (rnd.random() - 0.5)))
         pos, hh = place(P, q, W); W = max(x + P[n]['w'] + 2 for n, (x, y) in pos.items()); W += -W % 4
         if hh <= 4096 and (best is None or W * hh < best[1] * best[2]): best = (pos, W, hh)
     return best
