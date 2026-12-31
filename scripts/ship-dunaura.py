@@ -1,6 +1,6 @@
 # 雾海传说的套装光环、背后虚影、飘的小东西（12-31）：Codex 画在纯黑底上的发光画，把黑底换成透明，切成游戏里用的
 #   python3 -W ignore scripts/ship-dunaura.py [套装…]     不写就全切（约 20 秒），例：s_a i_a
-#   原图 art-inbox/2026-12-31-setaura/out/ → public/sprites/dun/sa_ring_<套装> 光环 | sa_ph_、sa_ph2_ 虚影 | sa_bit_ 小东西（一行三格）
+#   原图 art-inbox/2026-12-31-setaura/out/ → public/sprites/dun/sa_ring_<套装> 光环 | sa_bit_ 小东西（一行三格）；背后的虚影是 ship-dunaura-parts.py
 #   最亮的一路当透明度，颜色除回去，所以边缘天生是软的。虚影另外垫一层自己的深色：天空、海面很亮，只有光会看不见
 import os,sys,colorsys,numpy as np
 from PIL import Image
@@ -26,11 +26,6 @@ def ring(s,gain=1.18,w=512,thin=1,**k): # thin：往外边收窄成几成
         from scipy import ndimage as nd
         Y,X=np.mgrid[0:n,0:n]-(n-1)/2.; d=np.hypot(X,Y)+1e-6; e=r-(r-d)/thin; f=np.where(e>0,e/d,0); m=q.copy(); m[...,:3]*=m[...,3:]/255; g=np.stack([nd.map_coordinates(m[...,i],[Y*f+(n-1)/2.,X*f+(n-1)/2.],order=1) for i in range(4)],-1)*(e>0)[...,None]; g[...,:3]=np.where(g[...,3:]>1,g[...,:3]*255/np.maximum(g[...,3:],1),0); q=g
     save(small(q,w),'sa_ring_'+s)
-def ph(src,name,w,deep,v=.66,mid=False,**k):
-    p=body(tint(cut(src),**k),deep,v); x0,y0,x1,y1=box(p); x0,y0,x1,y1=max(0,x0-6),max(0,y0-6),x1+6,y1+6
-    if mid: # 王冠：从裂缝正中分成两半，两边一样宽，游戏里各拿一半
-        m=(p[...,3]>40)[y0:y1].sum(0); u=(x0+x1)//2; g=u-80+int(np.argmin(np.convolve(m,np.ones(9),'same')[u-80:u+80])); r=max(g-x0,x1-g); x0,x1=g-r,g+r; L=max(0,-x0); p=np.pad(p,((0,0),(L,max(0,x1-p.shape[1])),(0,0))); x0+=L; x1+=L
-    save(small(p[y0:y1,x0:x1],w),name)
 def bits(src,row,s,Z=84,same=False,**k):
     # 一张大图三行三列，认出一块一块再按位置排：每行一套
     p=cut(src); m=p[...,3]>50; L,_=nd.label(nd.binary_dilation(m,iterations=9)); it=[]
@@ -46,21 +41,21 @@ def bits(src,row,s,Z=84,same=False,**k):
     save(B,'sa_bit_'+s)
 # 每套怎么切：颜色只微调（同一个地方的三套、能一起穿的两套要分得开）
 DO={
- 'f_a':lambda:(ring('f_a',thin=.66,hue=112,sat=.82,mix=.45),bits('bits',0,'f_a',same=True,hue=112,sat=.82,mix=.45),ph('wing_f_a','sa_ph_f_a',520,(14,66,40),hue=118,sat=.8,mix=.4)),
- 'f_b':lambda:(ring('f_b',gain=1.7,hue=55,mix=.8),bits('bits',2,'f_b',same=True)),
- 'f_c':lambda:(ring('f_c',gain=1.6,sat=.76,val=.86),bits('bits_1',0,'f_c',sat=.8,val=.92)),
- 's_a':lambda:(ring('s_a',sat=.42),bits('bits_1',1,'s_a',sat=.6),ph('wing_s_a','sa_ph_s_a',520,(62,92,150),.62,sat=.62)),
- 's_b':lambda:(ring('s_b',hue=246,sat=.6,mix=.6),bits('bits_1',2,'s_b',hue=246,sat=.7,mix=.6)),
- 's_c':lambda:(ring('s_c'),bits('bits_2',0,'s_c')),
- 'w_a':lambda:(ring('w_a',thin=.66,sat=.9),bits('bits',1,'w_a'),ph('whale2_w_a','sa_ph_w_a',560,(8,38,104),.72,sat=.88)),
- 'w_b':lambda:(ring('w_b',sat=.8),bits('bits_2',1,'w_b')),
- 'w_c':lambda:(ring('w_c',sat=.92),bits('bits_2',2,'w_c')),
- 'i_a':lambda:(ring('i_a'),bits('bits_3',0,'i_a'),ph('wolfa_i_a','sa_ph_i_a',420,(16,58,120),.68),ph('wolfb_i_a','sa_ph2_i_a',420,(104,22,20),.68)),
- 'i_b':lambda:(ring('i_b'),bits('bits_3',1,'i_b')),
- 'i_c':lambda:(ring('i_c'),bits('bits_3',2,'i_c')),
- 'z_a':lambda:(ring('z_a',thin=.66,hue=279,mix=.6),bits('bits_4',0,'z_a',hue=279,mix=.6),ph('crown_z_a','sa_ph_z_a',520,(46,14,92),.7,mid=True,hue=279,mix=.6),ph('sword_z_a','sa_ph2_z_a',170,(46,14,92),.7,hue=279,mix=.6)),
- 'z_b':lambda:(ring('z_b'),bits('bits_4',1,'z_b')),
- 'z_c':lambda:(ring('z_c'),bits('bits_4',2,'z_c',same=True)),
+ 'f_a':lambda:(ring('f_a',thin=.66,hue=112,sat=.82,mix=.45),bits('bits',0,'f_a',same=True,hue=112,sat=.82,mix=.45)),
+ 'f_b':lambda:(ring('f_b',thin=.7,gain=1.7,hue=55,mix=.8),bits('bits',2,'f_b',same=True)),
+ 'f_c':lambda:(ring('f_c',thin=.8,gain=2.4,sat=.86,val=.78),bits('bits_1',0,'f_c',sat=.8,val=.92)),
+ 's_a':lambda:(ring('s_a',thin=.7,sat=.42),bits('bits_1',1,'s_a',sat=.6)),
+ 's_b':lambda:(ring('s_b',thin=.7,hue=246,sat=.6,mix=.6),bits('bits_1',2,'s_b',hue=246,sat=.7,mix=.6)),
+ 's_c':lambda:(ring('s_c',thin=.7),bits('bits_2',0,'s_c')),
+ 'w_a':lambda:(ring('w_a',thin=.66,sat=.9),bits('bits',1,'w_a')),
+ 'w_b':lambda:(ring('w_b',thin=.7,sat=.8),bits('bits_2',1,'w_b')),
+ 'w_c':lambda:(ring('w_c',thin=.7,sat=.92),bits('bits_2',2,'w_c')),
+ 'i_a':lambda:(ring('i_a',thin=.7),bits('bits_3',0,'i_a')),
+ 'i_b':lambda:(ring('i_b',thin=.7),bits('bits_3',1,'i_b')),
+ 'i_c':lambda:(ring('i_c',thin=.7),bits('bits_3',2,'i_c')),
+ 'z_a':lambda:(ring('z_a',thin=.66,hue=279,mix=.6),bits('bits_4',0,'z_a',hue=279,mix=.6)),
+ 'z_b':lambda:(ring('z_b',thin=.7),bits('bits_4',1,'z_b')),
+ 'z_c':lambda:(ring('z_c',thin=.7),bits('bits_4',2,'z_c',same=True)),
 }
 for s,f in DO.items():
     if not ONLY or s in ONLY: f()
