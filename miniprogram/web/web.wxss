@@ -7886,7 +7886,7 @@ page { background: #377062; }
 .t-i.pd-aura{ display: none; }
 .t-img.pd-aura{ position: absolute; left: -14%; bottom: calc(var(--w) * .2); width: 128%; height: calc(var(--w) * 1.12); }
 .pd-stage.aw .pd-plat{ left: 2%; width: 96%; height: calc(var(--w) * .675); bottom: calc(var(--w) * -.12); }
-.pd-stage.aw .pd-pl{ left: 6%; width: 88%; bottom: calc(var(--w) * .25); }
+.pd-stage.aw .pd-pl{ left: 6%; width: 88%; bottom: calc(var(--w) * .195); }
 .pd-stage.arc .pd-pl{ left: 17%; width: 66%; bottom: calc(var(--w) * .14); }
 .pd-stage.room .pd-plat{ display: none; }
 .pd-stage.room .pd-pl{ left: 6%; width: 88%; bottom: calc(var(--w) * -.04); }
