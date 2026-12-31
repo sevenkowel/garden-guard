@@ -56,7 +56,7 @@ export const BATTLE_MAPS = {
   },
   // 周日：第 3 版（12-19）两条石板路像辫子一样来回交叉，交叉口的坑两边都能打
   mushroom: {
-    name: '月光蘑菇林', icon: '🍄', day: '周日', bg: 'bg3_mushroom', side: 'bg4_mushroom_side', aspect: 0.5625, scale: 0.55, walk: 1.5, dual: true, hp: 1.85,
+    name: '月光蘑菇林', icon: '🍄', day: '周日', bg: 'bg4_mushroom', side: 'bg4_mushroom_side', aspect: 0.5625, scale: 0.55, walk: 1.5, dual: true, hp: 1.85,
     intro: '两条石板路像辫子一样来回交叉，交叉口的坑两边都能打',
     mod: { icon: '🍄', name: '月光蘑菇', desc: '打倒怪物的经验多 10%', xp: 1.1 },
     ground: ['#5d7f6e', '#46685a'], road: ['#5e4a6e', '#9a84a8'], decor: 'mushroom',

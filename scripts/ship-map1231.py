@@ -32,6 +32,12 @@ def tomap(n):
         im = Image.fromarray(np.clip(a + (t - g) * m, 0, 255).astype(np.uint8))
     im = soft(im, n); im.save(f'{D}out/map_{n}_ok.png'); im.save(f'{B}bg4_{n}.webp', quality=86, method=6); print(n, os.path.getsize(f'{B}bg4_{n}.webp') // 1024, 'KB')
 
+def fixmap(n, lr, box):
+    """旧地图边上有半个画坏的东西：用画两边时一起画出来的那个完整的补上（box：720×1280 尺寸里的左上右下），存成 bg4_"""
+    m = Image.open(f'{B}bg3_{n}.webp').convert('RGB'); k = m.width / 720; g = Image.open(f'{D}out/side_{n}_{lr}.png').convert('RGB').resize((round(1920 * k), m.height), Image.LANCZOS); x0, y0, x1, y1 = [round(v * k) for v in box]
+    ox = round((375 - 720) * k) if lr == 'R' else round((1545) * k); q = np.zeros((m.height, m.width), np.float32); q[y0:y1, x0:x1] = 1; q = nd.gaussian_filter(q, 5, mode='nearest')[..., None]
+    a = np.asarray(m).astype(np.float32); b = np.asarray(g.crop((ox, 0, ox + m.width, m.height))).astype(np.float32); im = Image.fromarray(np.clip(a * (1 - q) + b * q, 0, 255).astype(np.uint8)); im.save(f'{D}out/map_{n}_ok.png'); im.save(f'{B}bg4_{n}.webp', quality=86, method=6); print('补了', n)
+
 def shift(a, b):
     """b 要挪多少才和 a 对上（相位相关，灰度小块）"""
     w = np.outer(np.hanning(a.shape[0]), np.hanning(a.shape[1])); fa, fb = np.fft.rfft2((a - a.mean()) * w), np.fft.rfft2((b - b.mean()) * w); c = fa * np.conj(fb); r = np.fft.irfft2(c / (np.abs(c) + 1e-3), a.shape)
@@ -77,5 +83,7 @@ def banner(n):
 if __name__ == '__main__':
     for a in sys.argv[1:]:
         if a.startswith('map_'): tomap(a[4:])
-        elif a.startswith('side_'): side(a[5:])
+        elif a.startswith('side_'):
+            if a == 'side_mushroom': fixmap('mushroom', 'R', (668, 1080, 721, 1166))
+            side(a[5:])
         else: banner(a)
