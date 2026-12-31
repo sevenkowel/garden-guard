@@ -42,8 +42,8 @@ def shrink(b, s):  # 先乘透明度再缩，边上不会发白
 def leg(o, g, lo=80):  # 走路时远的那条腿画得太黑：把下半身成片的暗处提亮（描边是细线，不算成片）
     f = o[..., :3].astype(float); a = o[..., 3] > 128; w = nd.gaussian_filter(a.astype(float), 5) + 1e-3; m = nd.gaussian_filter(f.mean(-1) * a, 5) / w; k = np.clip((lo - m) / 25, 0, 1); k[:int(len(o) * 0.52)] = 0; k = nd.gaussian_filter(k, 2)[..., None]; o = o.copy(); o[..., :3] = np.clip(f * (1 + (np.array(g) - 1) * k), 0, 255); return o
 def tame(o, t):  # 走路时近的腿画得和站着不一样：glow 腿上多出来的橙色裂纹压暗，steel 太亮的铁压暗（只管下半身）
-    f = o[..., :3].astype(float); h = len(o); y = np.clip((np.arange(h) / h - 0.6) / 0.05, 0, 1)[:, None]; r, g, b = f[..., 0], f[..., 1], f[..., 2]; v = f.mean(-1)
-    if 'glow' in t: k = nd.gaussian_filter(nd.grey_dilation(np.clip((r - b - 75) / 45, 0, 1), 3), 0.8) * y; dark = np.dstack([v * 0.62, v * 0.5, v * 0.46]); f += (dark - f) * (k * t['glow'])[..., None]
+    f = o[..., :3].astype(float); h = len(o); y = np.clip((np.arange(h) / h - 0.56) / 0.05, 0, 1)[:, None]; r, g, b = f[..., 0], f[..., 1], f[..., 2]; v = f.mean(-1)
+    if 'glow' in t: k = nd.gaussian_filter(nd.grey_dilation(np.clip((r - b - 52) / 40, 0, 1), 3), 0.8) * y; dark = np.dstack([v * 0.62, v * 0.5, v * 0.46]); f += (dark - f) * np.clip(k * t['glow'], 0, 1)[..., None]
     if 'steel' in t: k = np.clip((nd.gaussian_filter(v, 4) - 88) / 30, 0, 1) * np.clip((40 - (r - b)) / 15, 0, 1) * y; f *= (1 - nd.gaussian_filter(k, 1.5) * t['steel'])[..., None]
     o = o.copy(); o[..., :3] = np.clip(f, 0, 255); return o
 def body(A):  # 身子（去掉细的武器）的正中和头顶
