@@ -13,7 +13,11 @@ import { makeTwin } from './boss-twin.js'; import twinPose from './boss-twin-pos
 import { makeCrab } from './boss-crab.js'; import crabPose from './boss-crab-pose.js'; import { makeCrabView } from './boss-crab-view.js';
 import { makeFish } from './boss-fish.js'; import fishPose from './boss-fish-pose.js'; import { makeFishView } from './boss-fish-view.js';
 import { makeSea } from './boss-sea.js'; import seaPose from './boss-sea-pose.js'; import { makeSeaView } from './boss-sea-view.js';
+import { makeGate } from './boss-gate.js'; import gatePose from './boss-gate-pose.js'; import { makeGateView } from './boss-gate-view.js';
+import { makeBell } from './boss-bell.js'; import bellPose from './boss-bell-pose.js'; import { makeBellView } from './boss-bell-view.js';
+import { makeFog } from './boss-fog.js'; import fogPose from './boss-fog-pose.js'; import { makeFogView } from './boss-fog-view.js';
 export const KITS = { f_mush: { make: makeMush, pose: mushPose, view: makeMushView }, f_jar: { make: makeJar, pose: jarPose, view: makeJarView }, boss: { make: makeTree, pose: treePose, view: makeTreeView },
   s_wing: { make: makeWing, pose: wingPose, view: makeWingView }, s_clock: { make: makeClock, pose: clockPose, view: makeClockView }, s_king: { make: makeKing, pose: kingPose, view: makeKingView },
+  z_gate: { make: makeGate, pose: gatePose, view: makeGateView }, z_bell: { make: makeBell, pose: bellPose, view: makeBellView }, z_king: { make: makeFog, pose: fogPose, view: makeFogView },
   i_yeti: { make: makeYeti, pose: yetiPose, view: makeYetiView }, i_lava: { make: makeLava, pose: lavaPose, view: makeLavaView }, i_twin: { make: makeTwin, pose: twinPose, view: makeTwinView }, w_crab: { make: makeCrab, pose: crabPose, view: makeCrabView }, w_fish: { make: makeFish, pose: fishPose, view: makeFishView }, w_sea: { make: makeSea, pose: seaPose, view: makeSeaView } }; // 左边是图名；boss 是树心守卫
 export const kitOf = (f) => (f && !f.B?.sh && KITS[f.pic]) || null; // sh：影子试炼里的影子，不是大王
