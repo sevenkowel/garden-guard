@@ -15,7 +15,7 @@ def feat(files):
             r = np.fft.irfft(np.abs(np.fft.rfft(w, 2 * N)) ** 2)[:N]; lo, hi = 16000 // 400, 16000 // 55; k = lo + int(np.argmax(r[lo:hi]))
             if r[k] > 0.45 * r[0]: f0.append(16000 / k)
     return (12 * np.log2(np.median(f0) / 100) if f0 else 0, np.median(cen), np.mean(bands, 0))
-keys = sorted({re.sub(r'^b_(.*)_(in|half)\d\.mp3$', r'\1', os.path.basename(f)) for f in glob.glob(D + 'b_*.mp3')}); F = {k: feat(sorted(glob.glob(f'{D}b_{k}_in*.mp3') + glob.glob(f'{D}b_{k}_half*.mp3'))) for k in keys}
+keys = sorted({re.sub(r'^b_(.*)_(in|half)\d[a-z]?\.mp3$', r'\1', os.path.basename(f)) for f in glob.glob(D + 'b_*.mp3')}); F = {k: feat(sorted(glob.glob(f'{D}b_{k}_in*.mp3') + glob.glob(f'{D}b_{k}_half*.mp3'))) for k in keys}
 def dist(a, b): return abs(a[0] - b[0]) / 3 + abs(a[1] - b[1]) / 400 + float(np.linalg.norm(a[2] - b[2])) / 0.8
 P = sorted((dist(F[a], F[b]), a, b) for i, a in enumerate(keys) for b in keys[i + 1:])
 print(f'{len(keys)} 个 Boss，两两平均差 {np.mean([p[0] for p in P]):.2f}，音高从 {min(100 * 2 ** (f[0] / 12) for f in F.values()):.0f} 到 {max(100 * 2 ** (f[0] / 12) for f in F.values()):.0f} Hz')
