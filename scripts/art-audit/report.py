@@ -36,7 +36,7 @@ h1{font-size:28px;margin:8px 0}h2{font-size:23px;margin:44px 0 8px;border-top:2p
 table{border-collapse:collapse;width:100%;background:#fffdf6;font-size:15px}td,th{border:1px solid #e0d7bf;padding:6px 9px;text-align:left;vertical-align:top}th{background:#efe7d0}
 .n{text-align:right;white-space:nowrap}.r{color:#b03224;font-weight:700}.w{color:#a86508;font-weight:700}.k{color:#2f7638;font-weight:700}
 .dir{background:#e6efe2;border-left:5px solid #4b8371;padding:10px 14px;margin:10px 0}.act{color:#7a4a10}img{max-width:100%;display:block;margin:10px 0;border:1px solid #d9cfb4}
-.sh{display:flex;gap:10px;overflow-x:auto}.sh img{height:560px;width:auto;max-width:none}nav{line-height:2.1}nav a{margin-right:14px;white-space:nowrap}details{margin:8px 0}summary{cursor:pointer;font-weight:600}
+.sh{display:flex;gap:10px;overflow-x:auto}.sh img{max-height:560px;max-width:92%;height:auto;width:auto;flex:none;align-self:flex-start}nav{line-height:2.1}nav a{margin-right:14px;white-space:nowrap}details{margin:8px 0}summary{cursor:pointer;font-weight:600}
 .wrap{overflow-x:auto}small{color:#74553a}</style><main>''')
 w(f'<h1>旧素材盘点</h1><p>一共看了 <b>{tot}</b> 件（{files} 张图）：<span class=r>重画 {T["重画"]}</span>、<span class=w>微调 {T["微调"]}</span>、<span class=k>留用 {T["留用"]}</span>。另有 {nd} 张图代码里已经没人用。</p>')
 if todo: w(f'<p><b>还没盘完</b>：剩 {len(todo)} 组、{sum(len(g["items"]) for g in todo)} 件，正在接着看。</p>')

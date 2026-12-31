@@ -22,10 +22,12 @@ def build():
             v.sort(key=lambda f:(len(f['p']),f['p'])); f=v[0]; key=k
             its.append(dict(id=re.sub(r'\.\w+$','',f['p']) if len(v)==1 else k,name=NM.get(key) or NM.get(re.sub(r'\.\w+$','',f['p'])) or k.split('/')[-1],files=[x['p'] for x in v],d=max(x['d'] for x in v),d0=min(x['d0'] for x in v),w=f['w'],h=f['h'],kb=sum(x['kb'] for x in v),mod=mod,**({'size':kw['size']} if 'size' in kw else {})))
         G.append(dict(id=id,title=title,mod=mod,items=its,**{k:v for k,v in kw.items() if k!='size'}))
-    from rules import rules
+    from rules import rules; from cn import cn
     rules(add)
     left=[f['p'] for f in alive if f['p'] not in seen]
     json.dump(left,open(A+'left.json','w'),ensure_ascii=False,indent=0)
+    for g in G:
+        for i in g['items']: i['name']=cn(i['name'],i['id'])
     return [g for g in G if g['items']]
 def dead():
     from rules import DEAD
