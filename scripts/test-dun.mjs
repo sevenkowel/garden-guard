@@ -1,6 +1,7 @@
 // 新地下城的装备和成长自测（12-30 拆成七段）：node scripts/test-dun.mjs [段]，不写就全部（约 8 秒）；写 1 是全部，还打印每一趟
 //   check.sh 里一段一项，互不相等。每段开头用固定的编号（part 的第二个数），单独跑和一起跑结果一模一样；加新检查放进「规矩」，一段在电脑上超过 2 秒就再拆
 import * as D from '../public/js/dun/data.js'; import * as I from '../public/js/dun/items.js'; import * as M from '../public/js/dun/meta.js';
+globalThis.location ??= { search: '', hostname: '' }; globalThis.window ??= globalThis; globalThis.document ??= { addEventListener() {}, documentElement: { classList: { add() {} } }, createElement: () => ({ getContext: () => null, style: {} }) }; globalThis.addEventListener ??= () => {}; /* skill-tip.js 会带出画图的几个文件，这里只用它的规则 */
 let bad = 0; let n = 0; let note = ''; /* 写在最后一行：check.sh 通过时只印最后一行 */ const ok = (v, t) => { n++; if (!v) { bad++; console.log('✗', t); } }; const { max, min, round } = Math; const show = process.argv[2] === '1'; const PART = show ? '' : process.argv[2] || '';
 const PARTS = ['规矩', '升级1', '升级2', '新招', '半路剑客', '半路格斗家', '半路枪手']; if (PART && !PARTS.includes(PART)) { console.log(`✗ 没有「${PART}」这一段，有：${PARTS.join('、')}`); process.exit(1); }
 const T0 = 1e12; let clock = 0; const ev = (e, day) => ({ id: `e${++clock}`, ts: T0 + clock, type: 'rdup', day: day || '2026-12-27', ...e }); const part = (k, at) => { clock = at; return !PART || PART === k; };
