@@ -167,6 +167,10 @@ if (part('滚')) {
     ok(abs(v.dmg[0] / base.dmg[0] - 1) < 0.1, `对大王滚（${name}）：伤害一样 ${round(v.dmg[0])}`);
     ok(!v.open, `对大王滚（${name}）：滚的时候照旧不挨打`);
   }
+  // 收招以后还有 0.5 秒不挨打（12-31 补回来的：滚比以前砸五下短了约半秒），几级都一样；抱小怪的不多给
+  const safe = (o) => { let was = 0; let end = 0; let hurt = 0; cast('cradle', { T: 6, ...o, each: (g, l, t) => { const h = g.h; if (h.act === 'cradle') was = 1; else if (was && !end) end = t; if (end && !hurt) { const hp = h.hp; g.hurtMe(50, -1, 1); if (h.hp < hp) hurt = t; } } }); return end && hurt ? hurt - end : -1; };
+  for (const lv of [20, 47, 50, 60]) { const v = safe({ boss: 1, pre: (g) => { g.stat.lv = lv; } }); ok(abs(v - 0.5) < 0.04, `对大王滚完（${lv} 级）：收招后 ${v.toFixed(2)} 秒不挨打，应该是 0.5`); }
+  { const v = safe({}); ok(v >= 0 && v < 0.12, `抱小怪摔完：收招后 ${v.toFixed(2)} 秒不挨打，不该变长`); }
   let at = 0; const dead = roll({ each: (g, l, t) => { if (!at && t > 1) { at = 1; l[0].hp = 0; l[0].dead = 0.001; } } });
   ok(dead.end, '滚到一半大王倒了：收得住');
   const inv = roll({ each: (g, l) => { l[0].inv = 1; } });
