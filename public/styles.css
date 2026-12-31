@@ -11739,7 +11739,7 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 /* 商店大厅里的长海报 */
 .lb > .hl-wide.hl-bank { height: 19vh; } @media (max-height: 700px) and (orientation: portrait) { .lb > .hl-wide.hl-bank { height: 116px; min-height: 116px; } } 
 /* 商店大厅五张，哪一排都不许空一块：竖屏第一张占满一排；横屏上面两张、下面三张 */
-.hl-stage .lb-bg { object-position: 72% 50%; } /* 小舞台在右边，宽屏上是方格子 */
+.hl-stage .lb-bg { object-position: 72% 50%; } /* 台子在右边，宽屏上是方格子 */
 .lb.sp5 > .hl-reward { grid-column: 1 / 3; } .lb.sp5 > .hl-reward .lb-bg { object-position: 50% 62%; }
 .lb-c.hl-bank .lb-sh { background: radial-gradient(circle at 0 0, rgba(12, 70, 140, .6), rgba(12, 70, 140, .28) 34%, rgba(12, 70, 140, 0) 58%); }
 @media (max-height: 700px) and (orientation: portrait) { .lb.sp5 > .lb-c { height: 110px; min-height: 110px; } .lb.sp5 > .hl-skin { height: 96px; min-height: 96px; } }
