@@ -23,7 +23,8 @@ except FileNotFoundError: FIX = {}
 def grid(lay): return {'G': (2, 2), 'T': (4, 1), 'L': (1, 4)}[lay]
 
 def cells(im, lay):  # 一块一块归格：哪块的中心在哪格就算哪格的，伸出格子的尖也不会被切断
-    a = np.asarray(im).copy(); a[a[..., 3] < 14] = 0; al = a[..., 3]; H, W = al.shape; c, r = grid(lay); out = []
+    a = np.asarray(im).copy(); a[a[..., 3] < 14] = 0; a[(a[..., 3] < 170) & ~nd.binary_dilation(a[..., 3] > 215, iterations=4)] = 0  # 离实心的地方远的半透明 = 一层雾，去掉
+    al = a[..., 3]; H, W = al.shape; c, r = grid(lay); out = []
     lab, n = nd.label(al > 0, np.ones((3, 3))); ix = np.arange(1, n + 1)
     size = nd.sum(al > 0, lab, ix); cen = nd.center_of_mass(al > 0, lab, ix); own = np.full(n + 1, -1)
     for i in range(n):

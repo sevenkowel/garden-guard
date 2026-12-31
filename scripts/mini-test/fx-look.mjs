@@ -7,7 +7,7 @@ const OUT = fileURLToPath(new URL('./out/fx/', import.meta.url)); fs.mkdirSync(O
 const [name = 'a', map = 'meadow', plants = 'pea,star,sunflower', when = '1500,120,8'] = process.argv.slice(2); const old = !!process.env.OLD; const [t0, gap, n] = when.split(',').map(Number);
 const m = await boot({ storage: testState() });
 m.$$('.modal-bg').forEach((x) => x.remove()); m.load('dom/globals.js').location.search = '?nosync'; const win = m.load('dom/globals.js').window;
-const { BATTLE_MAPS } = m.load('web/maps.js');
+const { BATTLE_MAPS } = m.load('web/maps.js'); if (!BATTLE_MAPS[map]) { console.log('没有这张图：', map, Object.keys(BATTLE_MAPS).join(' ')); process.exit(1); }
 if (old) { const { FX4, FX4_ONE } = m.load('web/redraw.js'); FX4.clear(); FX4_ONE.clear(); if (BATTLE_MAPS[map].bg.startsWith('bg4')) BATTLE_MAPS[map].bg = BATTLE_MAPS[map].bg.replace('bg4', 'bg3'); }
 const S = m.load('web/store.js'); const { runBattle } = m.load('learn/lib/arena.js'); const deck = plants.split(',');
 runBattle({ deck: [...new Set(deck)].slice(0, 8), st: { ...S.battleStatus(S.derive()), night: false, bonusPicks: 0, map }, onEnd: () => {} });
@@ -15,14 +15,15 @@ for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(50);
 const b = win.__battle; const T = win.__battleTest; await sleep(300);
 const go = () => { const st = b.state; if (st.placing) { b.slot(0); return false; } if (st.pendingPicks && m.$('#bt-overlay .bt-opt')) { b.pick(0); return false; } if (st.paused) { (m.$('[data-a="introok"]') || m.$('.modal-bg .m-x') || m.$('.nq [data-quit]') || m.$('#bt-overlay [data-a="foeok"]'))?.click(); return false; } return true; };
 for (let i = 0; i < 200 && !(go() && b.state.clock > 300); i++) { b.run(33); await sleep(8); }
-const order = T.slots().map((q, i) => [q.y, i]).sort((x, y) => x[0] - y[0]).map((q) => q[1]); deck.forEach((k, i) => T.put(order[i + 1], k)); T.wipe(); b.run(600);
-deck.forEach((_, i) => T.pin(order[i + 1], ['normal', 'cone', 'bucket'][i % 3], 2, 0.16)); if (process.env.AWAKE) deck.forEach((_, i) => T.awake(order[i + 1]));
+const order = T.slots().map((q, i) => [q.y, i]).sort((x, y) => x[0] - y[0]).map((q) => q[1]).filter((_, i) => i % 2); deck.forEach((k, i) => T.put(order[i], k)); T.wipe(); b.run(600);
+deck.forEach((_, i) => T.pin(order[i], ['normal', 'cone', 'bucket'][i % 3], +(process.env.FOES || 2), 0.16)); if (process.env.AWAKE) deck.forEach((_, i) => T.awake(order[i]));
 let t = 0; let k = 0; await sleep(700); // 等图下好
+const draw = () => { const n0 = Date.now; Date.now = () => n0() + 1e5; b.draw(); Date.now = n0; }; // 说话的气泡会挡住，拍的时候让它们过期
 const cv = () => m.$$('canvas.game').at(-1); const tag = `${name}-${old ? 'old' : 'new'}`; const D = T.dims(); const S0 = T.slots();
 if (process.env.STRIP) { // STRIP=1：每株植物一条胶片（两排，一格 160 见方，手机真实大小的两倍），一张图看完出手、飞、打中、散掉
   const C = 160; const N = n; const half = Math.ceil(N / 2); const c = createCanvas(half * C, deck.length * 2 * C); const x = c.getContext('2d');
-  while (k < N) { if (!go()) await sleep(5); b.run(20); t += 20; if (t % 200 === 0) await sleep(4); if (t < t0 + k * gap) continue; b.draw(); const src = cv()._off; const r = src.width / D.w;
-    deck.forEach((_, i) => { const q = S0[order[i + 1]]; const w = +(process.env.BOX || 110); const cx = Math.max(w / 2, Math.min(D.w - w / 2, q.x * D.unit)); const cy = Math.max(w / 2, q.y * D.unit + (src.height / r - D.h) / 2); x.drawImage(src, (cx - w / 2) * r, (cy - w / 2) * r, w * r, w * r, (k % half) * C, (i * 2 + (k >= half ? 1 : 0)) * C, C - 2, C - 2); }); k++; }
+  while (k < N) { if (!go()) await sleep(5); b.run(20); t += 20; if (t % 200 === 0) await sleep(4); if (t < t0 + k * gap) continue; draw(); const src = cv()._off; const r = src.width / D.w;
+    deck.forEach((_, i) => { const q = S0[order[i]]; const w = +(process.env.BOX || 110); const cx = Math.max(w / 2, Math.min(D.w - w / 2, q.x * D.unit)); const cy = Math.max(w / 2, q.y * D.unit + (src.height / r - D.h) / 2); x.drawImage(src, (cx - w / 2) * r, (cy - w / 2) * r, w * r, w * r, (k % half) * C, (i * 2 + (k >= half ? 1 : 0)) * C, C - 2, C - 2); }); k++; }
   fs.writeFileSync(`${OUT}${tag}.jpg`, c.toBuffer('image/jpeg', 90));
-} else while (k < n) { if (!go()) await sleep(5); b.run(20); t += 20; if (t % 200 === 0) await sleep(4); if (t >= t0 + k * gap) { b.draw(); m.shot(cv(), `${OUT}${tag}-${k}.jpg`); k++; } }
+} else while (k < n) { if (!go()) await sleep(5); b.run(20); t += 20; if (t % 200 === 0) await sleep(4); if (t >= t0 + k * gap) { draw(); m.shot(cv(), `${OUT}${tag}-${k}.jpg`); k++; } }
 console.log(name, old ? '旧' : '新', D, '画出错', b.frames()[1], [...new Set(m.errors)].slice(0, 3).join(' | ')); m.end(); process.exit(0);
