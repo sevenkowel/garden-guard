@@ -8,14 +8,16 @@ def fill(g,many,R,W,K):
     old='还是绿皮兽人、僵尸的老样子，偏大人、偏暗，和新的「杂物变怪」小怪站一起不是一家的'
     g('A2',R,old,{
         **many(K,'12-27 新设计的物件怪，造型好认、和小怪是一套','boss_bluemail boss_clipper boss_curlhorn boss_stonefist'),
-        'zombies/boss_mech':(R,'绿皮机甲兽人，出招图明显变小，机械零件糊成一团，和小怪不是一套'),
-        'zombies/boss_phone':(R,'手机怪的点子好，但还是绿皮兽人举手机，出招图人变小'),
-        'zombies/boss_kraken':(R,'触手把画面撑满，出招那张身子缩小一大截，换图会跳'),
-        'zombies/boss_hanba':(R,'古装僵尸样子，脸偏凶，孩子看不出是哪种坏习惯'),
-        'zombies/boss_houqing':(R,'古装僵尸样子，和将臣、赢勾分不清，缩小后是一团暗色'),
-        'zombies/boss_jiangchen':(R,'古装僵尸样子，和后卿、赢勾分不清，缩小后是一团暗色'),
-        'zombies/boss_yinggou':(R,'古装僵尸样子，和后卿、将臣分不清，颜色最暗'),
-        'zombies/boss_snail':(R,'拖拉蜗牛比别的好认，但脸和皮肤还是老兽人画法，和小怪不是一套')},
+        **many(R,'紫翅膀的吸血鬼、蝙蝠，和紫翼大王三个长得差不多，缩小后分不清','boss_bat boss_batking'),
+        'zombies/boss_giant':(R,'光脚的绿皮兽人扛树根，只是头上长了草，看不出是草坪；脸凶、颜色闷'),
+        'zombies/boss_mech':(R,'绿皮兽人塞在机甲里，脸只有一点点大，看不见表情；零件多又碎，和小怪不是一套'),
+        'zombies/boss_phone':(R,'点子好，但还是绿皮兽人举着手机，手机才该是主角；衣服破烂、偏暗'),
+        'zombies/boss_kraken':(R,'绿皮人身加章鱼脚，身子细、花纹碎，缩小后脸看不清；出招那张人缩小一截'),
+        'zombies/boss_hanba':(R,'红皮牛角魔，像别的游戏里的恶魔，看不出和坏习惯、花园有什么关系'),
+        'zombies/boss_houqing':(R,'跳跳僵尸，青脸长指甲，偏吓人，和现在「杂物变怪」的方向不合'),
+        'zombies/boss_jiangchen':(R,'大胡子持长刀的武将，像历史人物，不是怪；和别的 Boss 不是一套'),
+        'zombies/boss_yinggou':(R,'紫翅膀的吸血鬼，和扑翅怪、蝙蝠王三个长得差不多，缩小后分不清'),
+        'zombies/boss_snail':(R,'蜗牛比别的好认，但长着兽人的手和绿皮脸，黏糊糊的，和小怪不是一套')},
         act=two+'。Boss 占半个屏幕，缺得最明显：补走路、蓄力、砸下去、收回、挨打、发怒、倒下')
     g('A3',K,'12-25/26 重画过的一套，脸清楚、描边粗细一致、缩到 52 像素还认得出',{
         'plants/company':(R,'两个光身子的粉娃娃抱在一起，像没穿衣服的婴儿，看不出是花生'),
