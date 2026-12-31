@@ -128,9 +128,10 @@ def mob(sheet_, cols, rows, who, h=150):
     """小怪：一张大图里一只或两只，各切成一排。大小按正面那格定（走路伸长、倒下摊平的不算），脚踩同一条线"""
     cs, warn = cells(load(sheet_), cols, rows); print(sheet_, warn)
     for k, st, N in who:
-        L = cs[st:st + N]; W0 = 6 if N > 8 else 4; tall = float(np.median([c[4] - c[2] for c in L[:W0 + 2]])); z = h * 0.8 / max(tall, max(c[4] - c[2] for c in L) * 0.9); z *= FIX.get('mob', {}).get(k, 1); w = round(max(c[3] - c[1] for c in L) * z * 1.06) + 8; s = Image.new('RGBA', (w * N, h))
+        L = cs[st:st + N]; W0 = 6 if N > 8 else 4; tall = float(np.median([c[4] - c[2] for c in L[:W0 + 2]])); z = h * 0.8 / max(tall, max(c[4] - c[2] for c in L) * 0.9); z *= FIX.get('mob', {}).get(k, 1); up = max(0, round(max(c[4] - c[5] for c in L[:-1]) * z - h * 0.1 + 2)); # 会飞的：翅膀扇到脚底下，整排往上抬，不然被格子底边裁掉
+        w = round(max(c[3] - c[1] for c in L) * z * 1.06) + 8; s = Image.new('RGBA', (w * N, h))
         for i, (b, x0, y0, x1, y1, fy) in enumerate(L):
-            im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * z), round((y1 - y0) * z)), Image.LANCZOS).convert('RGBA'); cx, *_ = core(b); X = round(i * w + w / 2 - (cx - x0) * z); X = max(i * w + 1, min((i + 1) * w - im.width - 1, X)); s.paste(im, (X, max(0, round(h * 0.9 - (fy - y0) * z))), im)
+            im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * z), round((y1 - y0) * z)), Image.LANCZOS).convert('RGBA'); cx, *_ = core(b); X = round(i * w + w / 2 - (cx - x0) * z); X = max(i * w + 1, min((i + 1) * w - im.width - 1, X)); s.paste(im, (X, max(0, round(h * 0.9 - (fy - y0) * z) - (up if i < N - 1 else 0))), im)
         s.save(f'{OUT}/m_{k}.webp', quality=84, method=6); v = Image.new('RGB', s.size, (206, 202, 184)); v.paste(s, (0, 0), s); v.save(f'{SRC}/看/m_{k}.jpg'); print(k, s.size, os.path.getsize(f'{OUT}/m_{k}.webp') // 1024, 'KB'); MOBS[k] = N
 DASH = ('ice', 'mech', 'shark', 'horse', 'wolf', 'angler')  # 会冲的大王：第三张的第 2 格画的是冲，不是站着
 ELITE = ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'bolt0', 'bolt2', 't1', 't2', 'hurt', 'dizzy']
