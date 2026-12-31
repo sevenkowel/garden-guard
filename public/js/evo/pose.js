@@ -71,13 +71,19 @@ export function makePose() {
 // ---------- 怪和大王：一样的办法，姿势少一点。g 是一只怪自己的小本子（挂在怪身上，只有画面用）----------
 // 小怪一排 9 格：0～5 走，6 头先转过来，7 正面，8 挨打（都朝左画）。返回 [第几格, 翻不翻]
 export const foeFrame = (m, dt, seed = 0) => { const z = m.vz || (m.vz = { f: m.f, t: 9 }); if (m.f !== z.f) { z.f = m.f; z.t = z.t < 0.16 ? 0.16 - z.t : 0; } z.t += dt; const right = m.f > 0; if (z.t < 0.075) return [6, !right]; if (z.t < 0.16) return [7, right]; if (m.hit > 0.03) return [8, right]; const n = floor(m.wob * 1.3 + seed) % 6; return [n < 0 ? n + 6 : n, right]; };
-// 大王：走路按走过的路换格；劈雷 = 蹲下攒劲 → 举起来 → 往下一劈（正好第一道雷落下来）；转身三张都是真画的（头先、正面两手握叉、叉到了另一只手）
+// 大王和强力怪：走路按走过的路换格；出招 = 蹲下攒劲 → 举到最高 → 打出去（打出去那张正好对上规则里伤人的那一刻）；转身的姿势都是真画的。
+// 强力怪没有 bolt1、t3、站着那几张，就用前一张顶
+const HIT = { bolt: [0.42, 0.84, 1.25], ring: [0.4, 0.88, 1.25], goo: [0.45, 0.94, 1.3], pull: [0.35, 0.72, 1.15], split: [0.18, 0.28, 0.6] }; const CALL = { call: 0.95, pack: 0.9, dark: 0.9, coil: 2.2 };
 export function makeBoss(id) {
-  const P = PS[id]; let T = 0; let f = 0; let tt = 9; let st = 'walk'; let at = 9; let kind = ''; let ph = 0; let hurt = 9; let hp = 1e9; let lx = 0; let ly = 0;
+  const P = PS[id]; const has = (n) => !!P?.f[n]; let T = 0; let f = 0; let tt = 9; let st = 'walk'; let at = 9; let kind = ''; let ph = 0; let hurt = 9; let hp = 1e9; let lx = 0; let ly = 0; let hold = 0;
   const step = (dt, m) => { T += dt; if (!f) { f = m.f; lx = m.x; ly = m.y; hp = m.hp; } if (m.f !== f && tt > 0.3) { f = m.f; tt = 0; } tt += dt; at += dt; hurt += dt;
-    if (m.st !== st) { if (m.st === 'cast') { kind = m.st2 > 0.72 ? 'call' : 'bolt'; at = 0; } st = m.st; } if (hp - m.hp > m.m * 0.035) { hurt = 0; hp = m.hp; } else if (m.hp > hp) hp = m.hp; const d = hypot(m.x - lx, m.y - ly); lx = m.x; ly = m.y; if (d < 40) ph += d; z.m = m; };
-  const z = { step, m: null, draw(c, im, x, y, h, hot = 1) {
-    const m = z.m; let n; let flip = f > 0; let sy = 1; let sk = 0; const w = floor(ph / (h * 0.13)) % 6; if (m?.diz > 0) { n = 'dizzy'; sy = 1 + sin(T * 5) * 0.015; } else if (kind === 'bolt' && at < 1.25) { n = at < 0.42 ? 'bolt0' : at < 0.84 ? 'bolt1' : 'bolt2'; sy = n === 'bolt0' ? 1 - 0.05 * io(at / 0.42) : n === 'bolt1' ? 1 + 0.05 * io((at - 0.42) / 0.14) : 1 - 0.07 * (1 - io((at - 0.84) / 0.2)); if (n === 'bolt1') sk = sin(T * 60) * 0.012; } else if (kind === 'call' && at < 0.95) { n = 'call'; sy = 1 + 0.05 * sin(cl(at / 0.95) * PI); }
-    else if (tt < 0.3) { n = tt < 0.1 ? 't1' : tt < 0.2 ? 't2' : 't3'; flip = f < 0; } else if (hurt < 0.16) n = 'hurt'; else { n = `w${w}`; }
-    const q = P.f[n] || P.f.w0; const k = h / P.H; c.save(); c.translate(x, y); c.transform(1, 0, sk, 1, 0, 0); c.scale(flip ? -k : k, k * sy * hot); c.drawImage(im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); c.restore(); } }; return z;
+    if (m.st !== st) { const l = m.D.mv; if (m.st === 'cast') { kind = l[(m.i - 1 + l.length) % l.length]; at = 0; } else if (m.st === 'swing') { kind = 'swing'; at = 0; hold = m.D.boss ? 1 : 0.8; } else if (m.st === 'walk' && st === 'under') { kind = 'up'; at = 0; } else if (m.st === 'aim' || m.st === 'under') kind = ''; st = m.st; } if (hp - m.hp > m.m * 0.035) { hurt = 0; hp = m.hp; } else if (m.hp > hp) hp = m.hp; const d = hypot(m.x - lx, m.y - ly); lx = m.x; ly = m.y; if (d < 40) ph += d; z.m = m; };
+  // 攒劲往下沉，举起来往上拉，打出去砸扁一下再弹回来
+  const hit3 = (a, b) => (at < a ? ['bolt0', 1 - 0.05 * io(at / a), 0] : at < b ? [has('bolt1') ? 'bolt1' : 'bolt0', has('bolt1') ? 1 + 0.05 * io((at - a) / 0.14) : 0.95 - 0.03 * io((at - a) / (b - a)), sin(T * 60) * 0.012] : ['bolt2', 1 - 0.07 * (1 - io((at - b) / 0.2)), 0]);
+  const now = (h) => { const m = z.m; const w = `w${floor(ph / (h * 0.13)) % 6}`; const go = HIT[kind]; if (m?.diz > 0) return ['dizzy', 1 + sin(T * 5) * 0.015, 0];
+    if (m?.st === 'aim') return ['bolt0', 0.95 + 0.012 * sin(T * 9), sin(T * 70) * 0.016]; if (m?.st === 'dash') return [has('dash') ? 'dash' : 'bolt2', 1 + 0.03 * sin(T * 22), 0];
+    if (kind === 'swing' && at < hold + 0.45) return hit3(hold * 0.45, hold - 0.04); if (kind === 'up' && at < 0.3) return ['bolt2', 1.08 - 0.08 * io(at / 0.3), 0]; if (go && at < go[2]) return hit3(go[0], go[1]);
+    if (CALL[kind] && at < CALL[kind]) return has('call') ? ['call', 1 + 0.05 * sin(cl(at / CALL[kind]) * PI), 0] : at < 0.35 ? ['bolt0', 1 - 0.05 * io(at / 0.35), 0] : ['bolt2', 1 + 0.05 * sin(cl((at - 0.35) / 0.6) * PI), 0]; if (kind === 'coil' && at < 2.65) return ['bolt2', 1 - 0.07 * (1 - io((at - 2.2) / 0.2)), 0];
+    if (tt < 0.3) return has('t3') ? [tt < 0.1 ? 't1' : tt < 0.2 ? 't2' : 't3', 1, 0, f < 0] : [tt < 0.12 ? 't1' : tt < 0.24 ? 't2' : w, 1, 0, tt < 0.12 ? f < 0 : f > 0]; if (hurt < 0.16) return ['hurt', 1, 0]; return [m?.st === 'swing' && has('i0') ? 'i0' : w, 1, 0]; };
+  const z = { step, m: null, draw(c, im, x, y, h, hot = 1, one = '') { const [n, sy, sk, fl] = one ? [one, 1, 0] : now(h); const flip = fl ?? f > 0; const q = P.f[n] || P.f.w0; const k = h / P.H; c.save(); c.translate(x, y); c.transform(1, 0, sk, 1, 0, 0); c.scale((flip ? -k : k) * (2 - sy), k * sy * hot); c.drawImage(im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); c.restore(); } }; return z;
 }

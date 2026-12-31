@@ -123,14 +123,16 @@ def strip(n, cols, rows, w, h, out, foot=0.9, q=84, names=None):
     s.save(f'{OUT}/{out}.webp', quality=q, method=6); b = Image.new('RGB', s.size, (206, 202, 184)); b.paste(s, (0, 0), s); b.thumbnail((2200, 600)); b.save(f'{SRC}/看/{out}.jpg'); print(out, s.size, os.path.getsize(f'{OUT}/{out}.webp') // 1024, 'KB')
 
 KING = [('K1', ['w0', 'w1', 'w2', 'w3', 'w4', 'w5']), ('K2', ['bolt0', 'bolt1', 'bolt2', 'call', 'hurt', 'dizzy']), ('K3', ['i0', 'i1', 't1', 't2', 't3', 'die'])]
-def king(ht=300):
-    P = []; fx = FIX.get('king', {})
-    for s, names in KING:
+DASH = ('ice', 'mech', 'shark', 'horse', 'wolf', 'angler')  # 会冲的大王：第三张的第 2 格画的是冲，不是站着
+ELITE = ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'bolt0', 'bolt2', 't1', 't2', 'hurt', 'dizzy']
+def king(ht=300, key='king', elite=False):
+    P = []; fx = FIX.get(key, {}); todo = KING if key == 'king' else [(f'e_{key}', ELITE)] if elite else [(f'k_{key}_{i + 1}', ['dash' if n == 'i1' and key in DASH else n for n in l]) for i, (_, l) in enumerate(KING)]
+    for s, names in todo:
         if not os.path.exists(f'{SRC}/out/{s}.png'): print('缺', s); continue
-        cs, warn = cells(load(s), 3, 2); print(s, warn); bh = float(np.median([c[5] - c[2] for c in cs[:3]])); P += [(n, s, bh, *c) for n, c in zip(names, cs)]
+        cs, warn = cells(load(s), 4 if elite else 3, 3 if elite else 2); print(s, warn); bh = float(np.median([c[5] - c[2] for c in cs[:3]])); P += [(n, s, bh, *c) for n, c in zip(names, cs)]
     items = {}
     for n, s, bh, b, x0, y0, x1, y1, fy in P:
-        k = ht / bh * fx.get(s, 1); dx, dy, q = fx.get(n, [0, 0, 1]); k *= q; im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); cx, *_ = core(b); items[n] = (im, (cx - x0) * k - dx * ht / 100, (fy - y0) * k - dy * ht / 100)
+        k = ht / bh * fx.get(s[-1] if key != 'king' else s, 1); dx, dy, q = fx.get(n, [0, 0, 1]); k *= q; im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); cx, *_ = core(b); items[n] = (im, (cx - x0) * k - dx * ht / 100, (fy - y0) * k - dy * ht / 100)
     return items, ht
 
 def grid(a, cols, rows):
@@ -208,6 +210,13 @@ if __name__ == '__main__':
             if look: continue
             s, pos = pack(items, 2048); s.save(f'{OUT}/ps_king.webp', quality=72, method=6, alpha_quality=80); tab['king'] = {'H': ht, 'f': {k: [*pos[k], items[k][0].width, items[k][0].height, round(items[k][1], 1), round(items[k][2], 1)] for k in items}}; print('king', s.size, os.path.getsize(f'{OUT}/ps_king.webp') // 1024, 'KB')
             if os.path.exists(f'{SRC}/out/K3.png'): c = cells(load('K3'), 3, 2)[0][0]; still(*c[:5], 'st_king')
+        elif n.startswith('mob:'):  # mob:cone 小怪一张九格
+            k = n[4:]; cs = cells(load(f'm_{k}'), 3, 3)[0]; tall = max(c[4] - c[2] for c in cs); w = round(max(c[3] - c[1] for c in cs) * 150 * 0.8 / tall * 1.08) + 6; strip(f'm_{k}', 3, 3, w, 150, f'm_{k}')
+        elif n[:4] == 'big:' or n[:6] == 'elite:':  # big:cellar 大王三张；elite:dash 强力怪一张
+            el = n[0] == 'e'; k = n.split(':')[1]; items, ht = king(210 if el else 300, k, el); sheet(f'大_{k}', items, ht)
+            if look: continue
+            s, pos = pack(items, 1536 if el else 2048); s.save(f'{OUT}/ps_{k}.webp', quality=74, method=6, alpha_quality=80); tab[k] = {'H': ht, 'f': {q: [*pos[q], items[q][0].width, items[q][0].height, round(items[q][1], 1), round(items[q][2], 1)] for q in items}}; print(k, s.size, os.path.getsize(f'{OUT}/ps_{k}.webp') // 1024, 'KB')
+            c = cells(load(f'e_{k}'), 4, 3)[0][2] if el else cells(load(f'k_{k}_3'), 3, 2)[0][0]; still(*c[:5], f'st_{k}', 384)
         elif n == 'fx':
             for k in (1, 2, 3, 5, 7):
                 if os.path.exists(f'{SRC}/out/E{k}.png'): cut3(f'E{k}', k)
