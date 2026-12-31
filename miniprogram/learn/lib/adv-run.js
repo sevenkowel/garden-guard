@@ -73,7 +73,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   let raf = 0;
   let bossSpawned = false;
   let tipUntil = 0; let camHint = '';
-  let combo = 0; let lastFire = -1e9; let comboAt = -1e9; // 连击
+  let combo = 0; let lastFire = -1e9; let comboAt = -1e9; let comboR = 0; // 连击；comboR：牌子往右上角挪了多少
 
   document.body.dataset.exercising = '1';
   const root = document.createElement('div');
@@ -757,18 +757,19 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       if (age > z.talk.dur || z.dead) z.talk = null; else drawTalk(ctx, z.talkAt[0], z.talkAt[1], z.talk.text, age, z.talk.dur, c * 6, true);
     }
     ctx.restore();
-    // 连击条：画面上方正中，连到 3 下以上才出现，每多一下弹一下
+    // 连击条：画面上方正中，连到 3 下以上才出现，每多一下弹一下。竖屏时大王就从正中走下来，牌子滑到右上角，不盖它的脸和血条
+    comboR += ((vert() && zombies.some((z) => z.boss) ? 1 : 0) - comboR) * 0.18;
     if (combo >= 3 && now - lastFire < 2500) {
       const pop = Math.max(0, 1 - (now - comboAt) / 200);
       const fs = Math.round(Math.max(16, c * 0.28) * (1 + pop * 0.25));
       const txt = `连击 ×${combo}`;
       ctx.font = `900 ${fs}px "GG Kuaile", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(txt).width + fs * 1.4; const th = fs * 1.7; const x0 = w / 2 - tw / 2; const y0 = top() + 10;
+      const tw = ctx.measureText(txt).width + fs * 1.4; const th = fs * 1.7; const cx = w / 2 + (w / 2 - tw / 2 - 8) * comboR; const x0 = cx - tw / 2; const y0 = top() + 10;
       ctx.globalAlpha = Math.min(1, (2500 - (now - lastFire)) / 400);
       ctx.fillStyle = 'rgba(62,31,0,.78)'; ctx.beginPath(); ctx.arc(x0 + th / 2, y0 + th / 2, th / 2, Math.PI / 2, Math.PI * 1.5); ctx.arc(x0 + tw - th / 2, y0 + th / 2, th / 2, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill();
       // 下面一条进度：离断掉还有多久
       ctx.fillStyle = '#ffd23f'; ctx.fillRect(x0 + th * 0.4, y0 + th - 4, (tw - th * 0.8) * Math.max(0, 1 - (now - lastFire) / 2500), 3);
-      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, fs / 6); ctx.strokeStyle = '#3e1f00'; ctx.strokeText(txt, w / 2, y0 + th / 2); ctx.fillStyle = combo >= 10 ? '#ffd23f' : '#fff'; ctx.fillText(txt, w / 2, y0 + th / 2);
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, fs / 6); ctx.strokeStyle = '#3e1f00'; ctx.strokeText(txt, cx, y0 + th / 2); ctx.fillStyle = combo >= 10 ? '#ffd23f' : '#fff'; ctx.fillText(txt, cx, y0 + th / 2);
       ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
     }
     // 空投炸弹：从目标头顶上方 3 格处往下掉，越落越快
