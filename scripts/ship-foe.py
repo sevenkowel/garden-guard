@@ -117,7 +117,8 @@ def awake(n, write):
     A = f'awaken/{n}'; old = Image.open(f'{S}{A}_a.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
     X = FIX.get('醒_' + n, {}); P = cells(src('醒_' + n), 2, 2); s = min(oh / (P[0]['box'][3] - P[0]['box'][1]), Z * .94 / (P[0]['box'][2] - P[0]['box'][0])) * X.get('k', 1); dx = X.get('dx', {}); fly = n == 'thunder_phoenix'
     def xy(i, o): return (body(o) if fly else feet(o)[2]) + dx.get(str(i), 0), (o['cy'] + (P[0]['box'][3] - P[0]['cy']) if fly else o['line'] if i in X.get('air', []) else o['box'][3])
-    res = dict(zip('acbr', put(P, s, Z, ofoot, xy))); print(f'{n} 缩 {s:.3f} 画布 {res["a"].width} 旧 {Z} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]}')
+    res = dict(zip('acbr', put(P, s, Z, ofoot, xy))); res['a'] = put(P[:1], s, Z, ofoot, xy)[0];  # 平时那张别的页面也直接当图放，画布越小越好
+    print(f'{n} 缩 {s:.3f} 画布 {res["a"].width} 旧 {Z} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]}')
     if write:
         for k, im in res.items(): im.save(f'{S}{A}_own_{k}.webp', quality=88, method=6)
         p = f'{ROOT}/public/js/art.js'; t = open(p).read(); m = re.search(r"AWAKEN4 = new Set\('([^']*)'", t); open(p, 'w').write(t[:m.start(1)] + ' '.join(sorted({*m[1].split(), n})) + t[m.end(1):])

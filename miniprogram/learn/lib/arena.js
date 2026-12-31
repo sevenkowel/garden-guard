@@ -734,7 +734,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 出手那一格的嘴（炮口、手）在画面上哪儿：子弹、火、闪光都从这里出来（只管画，打不打得到还按原来的算）
   const mouthXY = (p) => { const s0 = p && slots[p.slotI ?? -1]; const sl = s0?.plant === p ? s0 : slots.find((q) => q.plant === p); const m = sl && plantIn(p) && mouthAt(p.key); if (!m || !p.pz) return null; const [x, y] = slotXY(sl); return [x + (p.aimDir === 1 ? -1 : 1) * (m[0] - 0.5) * p.pz, y + unit * 0.16 * 0.48 + (m[1] - 0.85) * p.pz]; };
   const awImg = (p, pose = null) => (p.awake && AWAKEN_IMG.has(p.key) && !plantSkin(p.key).sk ? (AWAKEN2.has(p.key) && (pose || (awBusy(p) ? 'b' : 'a')) === 'b' && sprite(awakenUrl(p.key, 'b'))) || sprite(awakenUrl(p.key)) : null);
-  const awPics = (k) => (isAwake(k) && AWAKEN_IMG.has(k) && !plantSkin(k).sk ? (AWAKEN2.has(k) ? [awakenUrl(k), awakenUrl(k, 'b'), `/sprites/awaken/ult_${k}.webp`, ...(k === 'corn' ? ['/sprites/awaken/ult_corn_s.webp', '/sprites/awaken/ult_butter.webp'] : [])] : [awakenUrl(k)]) : []);
+  const awPics = (k) => (isAwake(k) && AWAKEN_IMG.has(k) && !plantSkin(k).sk ? (AWAKEN2.has(k) ? [awakenUrl(k), awakenUrl(k, 'b'), `/sprites/awaken/ult_${k}.webp`, ...(k === 'corn' ? ['/sprites/awaken/ult_corn_s2.webp', '/sprites/awaken/ult_butter.webp'] : [])] : [awakenUrl(k)]) : []);
   // 皮肤的子弹图、打中图：子弹、抛物线、新招式（arena-moves.js）都用它；没穿带特效的皮肤返回 null
   const skinShotOf = (p) => {
     const style = p && plantSkin(p.key).style;
