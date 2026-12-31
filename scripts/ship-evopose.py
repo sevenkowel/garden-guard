@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 万象进化「整张画的姿势」切图（12-31）：一张大图里几个姿势 → 按一块一块归格 → 对齐脚和身子 → 拼成一张图集
-#   python3 -W ignore scripts/ship-evopose.py [名字…] [看]     名字：blade1…blade8、foe、king、fx、ground、prop；加「看」只出拼图，不写进游戏
+#   python3 -W ignore scripts/ship-evopose.py [名字…] [看]     名字：blade1…blade8、pea1…、head:pea、fx:pea（这条线的弹和特效）、foe、king、fx、ground；加「看」只出拼图，不写进游戏
 #   原图 art-inbox/2026-12-31-evo/out/，出来的图 public/sprites/evo/ps_*.webp，坐标写进 public/js/evo/pose-art.js（别手改）
 #   对不准的写 FIX：{ 名字: { 姿势: (右移, 下移, 放大) } }，右移、下移是「站直身高的百分之几」
 import json, os, re, sys
@@ -14,12 +14,18 @@ SHEET = {
   'U': (3, 2, ['u0', 's0', 's1', 's2', 's3', 'u1']), 'D': (3, 2, ['d0', 'd1', 'e0', 'e1', 'v0', 'h1']),
   'H': (1, 1, ['h1']),  # 12-31 补画：D 那张里挨打时剑脱手了，用这张代替
 }
+# 打法不一样的线，有几张大图的格子叫别的名字（和 pose.js 开头写的一样）
+Q6 = (3, 2, [f'q{i}' for i in range(6)]); MORE = {'pea': {'S': (4, 2, ['x0', 'x1', 'x2', 'x3', 'y0', 'y1', 'y2', 'y3']), 'A': (3, 2, [f'g{i}' for i in range(6)]), 'U': Q6}, 'fire': {'U': Q6}}
+def sheets(line): return {**SHEET, **MORE.get(line, {})}
+def src(line, s, i): return f'{s}{i}' if line == 'blade' else f'{line}{i}_{s}'  # 原图叫什么
+LINES = ('blade', 'pea', 'nut', 'fire', 'mush', 'star', 'sun', 'ice', 'fam', 'seed')
+def split(n): m = re.fullmatch(r'([a-z]+)(\d)', n); return (m[1], int(m[2])) if m and m[1] in LINES else None
 HT = {1: 210, 2: 220, 3: 240, 4: 250, 5: 260, 6: 300, 7: 260, 8: 310}  # 站直多少像素：越大的样子在游戏里画得越大
-BIG = 400; BOOK = ['t1', 't2', 't3', 'i0', 'i1', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2', 'e0', 'e1', 'v0']  # 图鉴、装备页里主角画得大，另切一份大的，只有这几个姿势
+BIG = 400; BOOK = ['t1', 't2', 't3', 'i0', 'i1', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2', 'g0', 'g1', 'g2', 'g3', 'e0', 'e1', 'v0']  # 图鉴、装备页里主角画得大，另切一份大的，只有这几个姿势
 FIX = json.load(open(f'{SRC}/fix.json')) if os.path.exists(f'{SRC}/fix.json') else {}
 
 def load(n):
-    im = Image.open(f'{SRC}/out/{n}.png').convert('RGBA'); im = im.convert('RGBa').resize((410, 410), Image.LANCZOS).convert('RGBA') if n[0] == 'H' else im; a = np.array(im); a[a[..., 3] < 10] = 0; return a
+    im = Image.open(f'{SRC}/out/{n}.png').convert('RGBA'); im = im.convert('RGBa').resize((410, 410), Image.LANCZOS).convert('RGBA') if n[0] == 'H' or n.endswith('_H') else im; a = np.array(im); a[a[..., 3] < 10] = 0; return a
 
 def cells(a, cols, rows):
     """按连着的一块一块归格：大块看中心在哪一格，碎的跟着最近的大块走。返回每格的整张图（别的格擦掉）和范围"""
@@ -66,18 +72,19 @@ def rate(ref, b, x0, y0, x1, y1, z=0.25):
         if e.max() > best[1]: best = (float(q), float(e.max()))
     return best
 
-def hero(i, look):
-    name = f'blade{i}'; fx = FIX.get(name, {}); P = []; log = []
-    for s, (c, r, names) in SHEET.items():
-        if not os.path.exists(f'{SRC}/out/{s}{i}.png'): (s == 'H') or log.append(f'缺 {s}{i}'); continue
-        a = load(f'{s}{i}'); cs, warn = cells(a, c, r); log += [f'{s}{i} {w}' for w in warn]
+def hero(line, i, look):
+    name = f'{line}{i}'; fx = FIX.get(name, {}); P = []; log = []
+    for s, (c, r, names) in sheets(line).items():
+        F = src(line, s, i)
+        if not os.path.exists(f'{SRC}/out/{F}.png'): (s == 'H') or log.append(f'缺 {F}'); continue
+        a = load(F); cs, warn = cells(a, c, r); log += [f'{F} {w}' for w in warn]
         for k, cc in enumerate(cs):
             if cc: P = [p for p in P if p[0] != names[k]]; P.append([names[k], s, *cc])
     if not P: return log, None
     # 每张大图一个大小：站着的身高统一成 HT。R 看跑步那几格最高的（弯着腿，站直大约是它的 1.06 倍），别的按 fix.json 的 "R" "A"… 调
     base = next(p for p in P if p[0] == 'r1'); bh = (base[7] - base[4]) * 1.0; hd = headbox(*base[2:7]); med = {'R': 1}; how = {}
-    for s in 'ATUDH':
-        l = sorted([rate(hd, *p[2:7])[::-1] + (p[0],) for p in P if p[1] == s and p[0] in ('a0', 'b0', 'a2', 'i0', 'i1', 'u0', 'u1', 'd1') or (p[1] == 'H' and s == 'H')], reverse=True)
+    for s in 'SATUDH':
+        l = sorted([rate(hd, *p[2:7])[::-1] + (p[0],) for p in P if p[1] == s and p[0] in ('a0', 'b0', 'a2', 'i0', 'i1', 'u0', 'u1', 'd1', 'g0', 'g1', 'x0', 'y0', 'q0', 'q4', 'q5') or (p[1] == 'H' and s == 'H')], reverse=True)
         if l: med[s] = l[0][1]; how[s] = [(n, round(q, 2), round(v, 2)) for v, q, n in l]
     ref = 1; print(how)
     def cut(ht, only=None):
@@ -152,6 +159,28 @@ def still(b, x0, y0, x1, y1, out, z=512, tall=0.78):
     """卡片、图鉴用的一张：站在格子 85% 高的地方"""
     k = min(z * tall / (y1 - y0), z * 0.96 / (x1 - x0)); im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); s = Image.new('RGBA', (z, z)); s.paste(im, ((z - im.width) // 2, round(z * 0.86 - im.height)), im); s.save(f'{OUT}/{out}.webp', quality=84, method=6)
 
+def muzzle(items, ht):
+    """端炮的：炮口在哪（离身子中线、脚底线多少像素）。朝炮口的方向找最远的那一点，膝盖和脚不算"""
+    out = {}
+    for n, (im, ax, ay) in items.items():
+        d = {'r': (1, 0), 'x': (1, -1), 'y': (1, 1), 'g': [(1, 0), (1, 0), (1, -1), (1, -1), (1, 1), (1, 1)][int(n[1])] if n[0] == 'g' else None}.get(n[0])
+        if not d: continue
+        a = np.array(im)[..., 3] > 120; ys, xs = np.where(a); k = (ay - ys > ht * 0.24) & (ay - ys < ht * (1.3 if d[1] < 0 else 0.72)); xs, ys = xs[k], ys[k]; v = xs * d[0] + ys * d[1]; q = v > v.max() - ht * 0.05; out[n] = [round(float(xs[q].mean() - ax), 1), round(float(ys[q].mean() - ay), 1)]
+    return out
+
+# 每条线的特效：[图, 几列几行, 切出来一格多宽多高, 几列, 怎么放（mid 正中 / foot 底边对齐）, 一起缩放（row 一排一个大小、all 全部一个大小、each 各自撑满）]
+FXS = {'pea': [('B', 4, 2, 'bl', 128, 96, 8, 'mid', 'each'), ('F', 4, 2, 'mz', 128, 120, 8, 'left', 'each'), ('H', 3, 4, 'hi', 160, 160, 3, 'mid', 'row'), ('G', 3, 2, 'gb', 256, 256, 6, 'foot', 'all')],
+       'nut': [('B', 4, 2, 'bl', 112, 112, 8, 'mid', 'each'), ('H', 3, 4, 'hi', 160, 160, 3, 'mid', 'row'), ('W', 3, 3, 'wv', 300, 170, 3, 'mid', 'row')],
+       'fire': [('B', 4, 2, 'bl', 144, 104, 8, 'mid', 'each'), ('X', 3, 4, 'hi', 200, 200, 3, 'mid', 'row'), ('G', 4, 2, 'gb', 240, 200, 4, 'mid', 'all')]}
+def fxs(line):
+    for f, c, r, name, w, h, cols, how, sz in FXS[line]:
+        if not os.path.exists(f'{SRC}/out/{line}_{f}.png'): print('缺', line, f); continue
+        cs = grid(load(f'{line}_{f}'), c, r); W = [q[3] - q[1] for q in cs]; H = [q[4] - q[2] for q in cs]; fit = lambda i: min(w * 0.96 / W[i], h * 0.96 / H[i]); s = Image.new('RGBA', (w * cols, h * (-(-len(cs) // cols))))
+        for i, (b, x0, y0, x1, y1) in enumerate(cs):
+            g = [i] if sz == 'each' else range(len(cs)) if sz == 'all' else range(i // c * c, i // c * c + c); k = min(fit(j) for j in g); im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((max(1, round(W[i] * k)), max(1, round(H[i] * k))), Image.LANCZOS).convert('RGBA')
+            X = i % cols * w + (2 if how == 'left' else (w - im.width) // 2); Y = i // cols * h + (h - im.height - 4 if how == 'foot' else (h - im.height) // 2); s.paste(im, (X, Y))
+        s.save(f'{OUT}/{name}_{line}.webp', quality=84, method=6); v = Image.new('RGB', s.size, (206, 202, 184)); v.paste(s, (0, 0), s); v.save(f'{SRC}/看/{name}_{line}.jpg'); print(name, line, s.size, os.path.getsize(f'{OUT}/{name}_{line}.webp') // 1024, 'KB')
+
 def write(tab):
     old = json.loads(re.search(r'PS = (\{.*\});', open(JS).read(), re.S).group(1)) if os.path.exists(JS) else {}; old.update(tab)
     open(JS, 'w').write('// 自动生成（scripts/ship-evopose.py），别手改：每个姿势 [在图集里的 x, y, 宽, 高, 身子中线, 脚底线]，H 是站直多高\nexport const PS = ' + json.dumps(old, separators=(',', ':'), ensure_ascii=False).replace('},"', '},\n"') + ';\n')
@@ -165,14 +194,14 @@ def soft_pink(n):
 if __name__ == '__main__':
     args = sys.argv[1:]; look = '看' in args; names = [a for a in args if a != '看'] or [f'blade{i}' for i in range(1, 9)]; tab = {}
     for n in names:
-        if n.startswith('blade'):
-            log, r = hero(int(n[5:]), look)
+        if split(n):
+            line, no = split(n); log, r = hero(line, no, look)
             if not r: print(n, log); continue
             name, items, ht, book = r; sheet(name, items, ht)
             if look: continue
-            s, pos = pack(items); s.save(f'{OUT}/ps_{name}.webp', quality=74, method=6, alpha_quality=80); tab[name] = {'H': ht, 'f': {k: [*pos[k], items[k][0].width, items[k][0].height, round(items[k][1], 1), round(items[k][2], 1)] for k in items}}; print(name, s.size, os.path.getsize(f'{OUT}/ps_{name}.webp') // 1024, 'KB')
+            s, pos = pack(items); s.save(f'{OUT}/ps_{name}.webp', quality=74, method=6, alpha_quality=80); tab[name] = {'H': ht, 'f': {k: [*pos[k], items[k][0].width, items[k][0].height, round(items[k][1], 1), round(items[k][2], 1)] for k in items}}; tab[name].update({'m': muzzle(items, ht)} if line == 'pea' else {}); print(name, s.size, os.path.getsize(f'{OUT}/ps_{name}.webp') // 1024, 'KB')
             s, pos = pack(book, 2000); s.save(f'{OUT}/pg_{name}.webp', quality=72, method=6, alpha_quality=80); tab[f'pg_{name}'] = {'H': BIG, 'f': {k: [*pos[k], book[k][0].width, book[k][0].height, round(book[k][1], 1), round(book[k][2], 1)] for k in book}}; print('  图鉴用', s.size, os.path.getsize(f'{OUT}/pg_{name}.webp') // 1024, 'KB')
-            if os.path.exists(f'{SRC}/out/M{n[5:]}.png'): c = cells(load(f'M{n[5:]}'), 3, 1)[0][1]; still(*c[:5], f'st_{n}')
+            if os.path.exists(f"{SRC}/out/{src(line, 'M', no)}.png"): c = cells(load(src(line, 'M', no)), 3, 1)[0][1]; still(*c[:5], f'st_{n}')
         elif n == 'foe': strip('F1', 3, 3, 150, 150, 'm_tuft'); strip('F2', 3, 3, 170, 150, 'm_rat'); soft_pink('m_rat')
         elif n == 'king':
             items, ht = king(); sheet(n, items, ht)
@@ -190,6 +219,7 @@ if __name__ == '__main__':
             Image.fromarray(a.clip(0, 255).astype(np.uint8)).resize((800, 800), Image.LANCZOS).save(f'{OUT}/g_court.webp', quality=84, method=6)
             for i, (b, x0, y0, x1, y1, _) in enumerate(cells(load('P1'), 4, 2)[0]):
                 im = Image.fromarray(b[y0:y1, x0:x1]); k = min(230 / im.width, 280 / im.height); im.convert('RGBa').resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).convert('RGBA').save(f'{OUT}/pr_yard{i}.webp', quality=84, method=6)
-        elif n == 'head':
-            b, x0, y0, x1, y1, _ = cells(load('M1'), 3, 1)[0][1]; w = x1 - x0; h = int((y1 - y0) * 0.43); im = Image.fromarray(b[y0:y0 + h, x0:x1]); im = im.crop(im.getbbox()); im.thumbnail((150, 130), Image.LANCZOS); im.save(f'{OUT}/hd2_blade.webp', quality=86)
+        elif n.startswith('fx:'): fxs(n[3:])
+        elif n.startswith('head'):  # head:pea
+            line = n[5:] or 'blade'; b, x0, y0, x1, y1, _ = cells(load(src(line, 'M', 1)), 3, 1)[0][1]; w = x1 - x0; h = int((y1 - y0) * 0.43); im = Image.fromarray(b[y0:y0 + h, x0:x1]); im = im.crop(im.getbbox()); im.thumbnail((150, 130), Image.LANCZOS); im.save(f'{OUT}/hd2_{line}.webp', quality=86)
     if tab: write(tab)
