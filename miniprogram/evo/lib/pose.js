@@ -81,6 +81,8 @@ export const foeFrame = (m, dt, seed = 0, cells = 9) => { const N = foeWalk(cell
 // 大王和强力怪：走路按走过的路换格；出招 = 蹲下攒劲 → 举到最高 → 打出去（打出去那张正好对上规则里伤人的那一刻）；转身的姿势都是真画的。
 // 强力怪没有 bolt1、t3、站着那几张，就用前一张顶
 const STRIKE = { bolt: [0.42, 0.84, 1.25], ring: [0.4, 0.88, 1.25], goo: [0.45, 0.94, 1.3], pull: [0.35, 0.72, 1.15], split: [0.18, 0.28, 0.6] }; const CALL = { call: 0.95, pack: 0.9, dark: 0.9, coil: 2.2 };
+// 灯笼鱼王的灯笼在每一格的哪儿（从这一格左上角量，图集里的像素）：灯灭了的时候光画在这里
+const LAMP = { angler: { w0: [41, 71], w1: [44, 88], w2: [34, 78], w3: [34, 68], w4: [50, 88], w5: [38, 85], bolt0: [35, 128], bolt1: [80, 70], bolt2: [38, 119], call: [79, 175], hurt: [69, 75], dizzy: [40, 136], i0: [37, 86], dash: [37, 81], t1: [49, 84], t2: [145, 60], t3: [236, 76] } };
 export function makeBoss(id) {
   const P = PS[id]; const has = (n) => !!P?.f[n]; let T = 0; let f = 0; let tt = 9; let st = 'walk'; let at = 9; let kind = ''; let ph = 0; let hurt = 9; let hp = 1e9; let lx = 0; let ly = 0; let hold = 0;
   const step = (dt, m) => { T += dt; if (!f) { f = m.f; lx = m.x; ly = m.y; hp = m.hp; } if (m.f !== f && tt > 0.3) { f = m.f; tt = 0; } tt += dt; at += dt; hurt += dt;
@@ -92,7 +94,7 @@ export function makeBoss(id) {
     if (kind === 'swing' && at < hold + 0.45) return hit3(hold * 0.45, hold - 0.04); if (kind === 'up' && at < 0.3) return ['bolt2', 1.08 - 0.08 * io(at / 0.3), 0]; if (go && at < go[2]) return hit3(go[0], go[1]);
     if (CALL[kind] && at < CALL[kind]) return has('call') ? ['call', 1 + 0.05 * sin(cl(at / CALL[kind]) * PI), 0] : at < 0.35 ? ['bolt0', 1 - 0.05 * io(at / 0.35), 0] : ['bolt2', 1 + 0.05 * sin(cl((at - 0.35) / 0.6) * PI), 0]; if (kind === 'coil' && at < 2.65) return ['bolt2', 1 - 0.07 * (1 - io((at - 2.2) / 0.2)), 0];
     if (tt < 0.3) return has('t3') ? [tt < 0.1 ? 't1' : tt < 0.2 ? 't2' : 't3', 1, 0, f < 0] : [tt < 0.12 ? 't1' : tt < 0.24 ? 't2' : w, 1, 0, tt < 0.12 ? f < 0 : f > 0]; if (hurt < 0.16) return ['hurt', 1, 0]; return [m?.st === 'swing' && has('i0') ? 'i0' : w, 1, 0]; };
-  const z = { step, m: null, draw(c, im, x, y, h, hot = 1, one = '') { const [n, sy, sk, fl] = one ? [one, 1, 0] : now(h); const flip = fl ?? f > 0; const q = P.f[n] || P.f.w0; const k = h / P.H; c.save(); c.translate(x, y); c.transform(1, 0, sk, 1, 0, 0); c.scale((flip ? -k : k) * (2 - sy), k * sy * hot); c.drawImage(im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); c.restore(); } }; return z;
+  const z = { step, m: null, lamp: null, draw(c, im, x, y, h, hot = 1, one = '') { const [n, sy, sk, fl] = one ? [one, 1, 0] : now(h); const flip = fl ?? f > 0; const q = P.f[n] || P.f.w0; const k = h / P.H; const lp = LAMP[id]?.[n]; if (lp) { const ly = (lp[1] - q[5]) * k * sy; z.lamp = [x + (lp[0] - q[4]) * (flip ? -k : k) * (2 - sy) + sk * ly, y + ly]; } c.save(); c.translate(x, y); c.transform(1, 0, sk, 1, 0, 0); c.scale((flip ? -k : k) * (2 - sy), k * sy * hot); c.drawImage(im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); c.restore(); } }; return z;
 }
 // 小帮手（家人线）：四个小孩，每人 12 张整张画（朝右）：跑 6、出手 2、站着、弹弓 2、正面。转身从正面过一下，出手那一下整个人扑出去再弹回来
 export const PALS = ['pal0', 'pal1', 'pal2', 'pal3'].every((k) => PS[k]); export const PAL_PS = ['pal0', 'pal1', 'pal2', 'pal3'].map((k) => `evo/ps_${k}`);

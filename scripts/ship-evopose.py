@@ -217,19 +217,30 @@ def fxs(line):
             X = i % cols * w + (2 if how == 'left' else (w - im.width) // 2); Y = i // cols * h + (h - im.height - 4 if how == 'foot' else (h - im.height) // 2); s.paste(im, (X, Y))
         if name == 'tb':  # 劈下来的雷：第三排玫红（7、8 号），由蓝的那排转色
             t = s.crop((0, h, s.width, h * 2)); a = t.getchannel('A'); H1, S1, V1 = t.convert('RGB').convert('HSV').split(); t = Image.merge('HSV', (H1.point(lambda x: (x + 82) % 256), S1, V1)).convert('RGB').convert('RGBA'); t.putalpha(a); q = Image.new('RGBA', (s.width, h * 3)); q.paste(s, (0, 0)); q.paste(t, (0, h * 2)); s = q
+        if (line, name) == ('fire', 'gb'):  # 火凤：第三排金绿（孔雀火，6 号），由第一排转色
+            q = Image.new('RGBA', (s.width, h * 3)); q.paste(s, (0, 0)); q.paste(tint(s.crop((0, 0, s.width, h)), 'jade'), (0, h * 2)); s = q
         s.save(f'{OUT}/{name}_{line}.webp', quality=84, method=6); v = Image.new('RGB', s.size, (206, 202, 184)); v.paste(s, (0, 0), s); v.save(f'{SRC}/看/{name}_{line}.jpg'); print(name, line, s.size, os.path.getsize(f'{OUT}/{name}_{line}.webp') // 1024, 'KB')
+
+def tint(im, to):
+    """橙火换成蓝火（苍蓝凤火）、金绿火（孔雀火）：亮的地方照样发白发黄，焦土、描边还是深色"""
+    a = np.array(im.convert('RGBA')).astype(float); r, g, b = a[..., 0].copy(), a[..., 1].copy(), a[..., 2].copy()
+    a[..., 0], a[..., 1], a[..., 2] = (b * 0.75 + g * 0.1, g * 0.85 + b * 0.1 + r * 0.06, r) if to == 'blue' else (g * 0.9 + r * 0.24, r * 0.5 + g * 0.42, b * 0.55)
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+def soft(im, k):
+    a = np.array(im).astype(float); m = a[..., :3].mean(2, keepdims=True); a[..., :3] = m + (a[..., :3] - m) * k; return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 def zones(names=('sand', 'burn', 'coil', 'set1', 'set2')):
     """地上的三样（12-31）：法老的流沙（一整个圆，画的时候自己转）、跑过的地火（八格一圈）、玉龙围的圈（直的龙身弯成圆，缺口正中朝右）"""
     done = lambda s, n, q=82: (s.save(f'{OUT}/{n}.webp', quality=q, method=6), print(n, s.size, os.path.getsize(f'{OUT}/{n}.webp') // 1024, 'KB'), (v := Image.new('RGB', s.size, (206, 202, 184))).paste(s, (0, 0), s), v.save(f'{SRC}/看/{n}.jpg'))
     has = lambda n: n in names and os.path.exists(f'{SRC}/out/z_{n}.png')
     if has('sand'):
-        a = load('z_sand'); ys, xs = np.where(a[..., 3] > 128); im = Image.fromarray(a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); done(im.resize((480, 480), Image.LANCZOS), 'fx_sand')
+        a = load('z_sand'); ys, xs = np.where(a[..., 3] > 128); im = Image.fromarray(a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); done(soft(im.resize((480, 480), Image.LANCZOS), 0.66), 'fx_sand')  # 收一点颜色：铺一大片，别比人还抢眼
     if has('burn'):
         cs = grid(load('z_burn'), 4, 2); s = Image.new('RGBA', (150 * 4, 124 * 2)); W = float(np.median([q[3] - q[1] for q in cs])); k = 138 / W
         for i, (b, x0, y0, x1, y1) in enumerate(cs):  # 焦土那一条对齐：横着看最底下三成的中间，竖着看脚底
             low = np.where(b[int(y1 - (y1 - y0) * 0.3):y1, :, 3] > 40)[1]; cx = (low.min() + low.max()) / 2; im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); s.alpha_composite(im, (max(0, round(i % 4 * 150 + 75 - (cx - x0) * k)), max(0, round(i // 4 * 124 + 121 - im.height))))
-        done(s, 'fx_burn')
+        done(s, 'fx_burn'); done(tint(s, 'blue'), 'fx_burn_blue'); done(tint(s, 'jade'), 'fx_burn_jade')
     for n in ('set1', 'set2'):  # 四件套放出来的：沙尘暴 / 船、小狼 / 玉龙，各四格；一排里一样大，沙尘暴的脚对齐，别的对身子中间
         if not has(n): continue
         cs = grid(load(f'z_{n}'), 4, 2); w, h = 190, 170; s = Image.new('RGBA', (w * 4, h * 2))
