@@ -73,14 +73,14 @@ export function makePose() {
 export const foeFrame = (m, dt, seed = 0) => { const z = m.vz || (m.vz = { f: m.f, t: 9 }); if (m.f !== z.f) { z.f = m.f; z.t = z.t < 0.16 ? 0.16 - z.t : 0; } z.t += dt; const right = m.f > 0; if (z.t < 0.075) return [6, !right]; if (z.t < 0.16) return [7, right]; if (m.hit > 0.03) return [8, right]; const n = floor(m.wob * 1.3 + seed) % 6; return [n < 0 ? n + 6 : n, right]; };
 // 大王和强力怪：走路按走过的路换格；出招 = 蹲下攒劲 → 举到最高 → 打出去（打出去那张正好对上规则里伤人的那一刻）；转身的姿势都是真画的。
 // 强力怪没有 bolt1、t3、站着那几张，就用前一张顶
-const HIT = { bolt: [0.42, 0.84, 1.25], ring: [0.4, 0.88, 1.25], goo: [0.45, 0.94, 1.3], pull: [0.35, 0.72, 1.15], split: [0.18, 0.28, 0.6] }; const CALL = { call: 0.95, pack: 0.9, dark: 0.9, coil: 2.2 };
+const STRIKE = { bolt: [0.42, 0.84, 1.25], ring: [0.4, 0.88, 1.25], goo: [0.45, 0.94, 1.3], pull: [0.35, 0.72, 1.15], split: [0.18, 0.28, 0.6] }; const CALL = { call: 0.95, pack: 0.9, dark: 0.9, coil: 2.2 };
 export function makeBoss(id) {
   const P = PS[id]; const has = (n) => !!P?.f[n]; let T = 0; let f = 0; let tt = 9; let st = 'walk'; let at = 9; let kind = ''; let ph = 0; let hurt = 9; let hp = 1e9; let lx = 0; let ly = 0; let hold = 0;
   const step = (dt, m) => { T += dt; if (!f) { f = m.f; lx = m.x; ly = m.y; hp = m.hp; } if (m.f !== f && tt > 0.3) { f = m.f; tt = 0; } tt += dt; at += dt; hurt += dt;
     if (m.st !== st) { const l = m.D.mv; if (m.st === 'cast') { kind = l[(m.i - 1 + l.length) % l.length]; at = 0; } else if (m.st === 'swing') { kind = 'swing'; at = 0; hold = m.D.boss ? 1 : 0.8; } else if (m.st === 'walk' && st === 'under') { kind = 'up'; at = 0; } else if (m.st === 'aim' || m.st === 'under') kind = ''; st = m.st; } if (hp - m.hp > m.m * 0.035) { hurt = 0; hp = m.hp; } else if (m.hp > hp) hp = m.hp; const d = hypot(m.x - lx, m.y - ly); lx = m.x; ly = m.y; if (d < 40) ph += d; z.m = m; };
   // 攒劲往下沉，举起来往上拉，打出去砸扁一下再弹回来
   const hit3 = (a, b) => (at < a ? ['bolt0', 1 - 0.05 * io(at / a), 0] : at < b ? [has('bolt1') ? 'bolt1' : 'bolt0', has('bolt1') ? 1 + 0.05 * io((at - a) / 0.14) : 0.95 - 0.03 * io((at - a) / (b - a)), sin(T * 60) * 0.012] : ['bolt2', 1 - 0.07 * (1 - io((at - b) / 0.2)), 0]);
-  const now = (h) => { const m = z.m; const w = `w${floor(ph / (h * 0.13)) % 6}`; const go = HIT[kind]; if (m?.diz > 0) return ['dizzy', 1 + sin(T * 5) * 0.015, 0];
+  const now = (h) => { const m = z.m; const w = `w${floor(ph / (h * 0.13)) % 6}`; const go = STRIKE[kind]; if (m?.diz > 0) return ['dizzy', 1 + sin(T * 5) * 0.015, 0];
     if (m?.st === 'aim') return ['bolt0', 0.95 + 0.012 * sin(T * 9), sin(T * 70) * 0.016]; if (m?.st === 'dash') return [has('dash') ? 'dash' : 'bolt2', 1 + 0.03 * sin(T * 22), 0];
     if (kind === 'swing' && at < hold + 0.45) return hit3(hold * 0.45, hold - 0.04); if (kind === 'up' && at < 0.3) return ['bolt2', 1.08 - 0.08 * io(at / 0.3), 0]; if (go && at < go[2]) return hit3(go[0], go[1]);
     if (CALL[kind] && at < CALL[kind]) return has('call') ? ['call', 1 + 0.05 * sin(cl(at / CALL[kind]) * PI), 0] : at < 0.35 ? ['bolt0', 1 - 0.05 * io(at / 0.35), 0] : ['bolt2', 1 + 0.05 * sin(cl((at - 0.35) / 0.6) * PI), 0]; if (kind === 'coil' && at < 2.65) return ['bolt2', 1 - 0.07 * (1 - io((at - 2.2) / 0.2)), 0];
