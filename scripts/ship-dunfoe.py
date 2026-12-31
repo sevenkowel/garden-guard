@@ -123,10 +123,21 @@ def make(who, look):
     o = R / f'scripts/mini-test/out/foe/{who}.jpg'; o.parent.mkdir(parents=True, exist_ok=True); can.save(o, quality=88); print(' ', o)
 def page():  # 动作预览页用的位置（public/_mock/雾海小怪重画/动作.html，双击就能看）
     t = {f.stem: json.loads(f.read_text()) for f in sorted(TAB.glob('*_*.json'))}; (R / 'public/_mock/雾海小怪重画/位置.js').write_text('window.TAB=' + json.dumps(t, separators=(',', ':')) + '\n')
+def js():  # 游戏里用的位置表（public/js/dun/foe-art.js，别手改）
+    out = []
+    for f in sorted(TAB.glob('*_*.json')): J = json.loads(f.read_text()); out.append(f"  {f.stem}: " + '{ ' + f"H: {J['H']}, " + (f"step: {J['step']}, " if 'step' in J else '') + 'P: { ' + ', '.join(f'{n}: {v[1:]}' for n, v in J['P'].items()) + ' } },')
+    o = R / 'public/js/dun/foe-art.js'; o.write_text('// 小怪每张姿势在图上的位置（自动生成，别手改：python3 -W ignore scripts/ship-dunfoe.py js）\n//   [x, y, 宽, 高, 脚底正中 x, y, 后脚, 前脚（从正中量）, 头顶正中 x, 离脚底多高, 身子正中 x]；step 是走路每一格地面走多远\nexport const FOE_ART = {\n' + '\n'.join(out) + '\n};\n'); print('✓', o, o.stat().st_size // 1024, 'KB')
+def face():  # 怪物卡、图鉴上的小头像：二十只排成一张，一格 160，一行一个地方（f s w i z），一列一种（grunt stump shaman bee）
+    S = Image.new('RGBA', (640, 800))
+    for r, a in enumerate('fswiz'):
+        for q, k in enumerate(('grunt', 'stump', 'shaman', 'bee')):
+            J = json.loads((TAB / f'{a}_{k}.json').read_text()); _, x, y, w, h, ax, ay, b, f, hx, hy, l = J['P']['h1' if k == 'bee' else 'i0']; im = Image.open(OUT / f'mp_{a}_{k}.webp').convert('RGBA').crop((x, y, x + w, y + h)); z = max(w, h) if k == 'bee' else J['H'] * 0.66; cx = w / 2 if k == 'bee' else ax + hx * 0.7; y0 = (h - z) / 2 if k == 'bee' else -6; c = Image.new('RGBA', (round(z), round(z))); c.paste(im, (round(z / 2 - cx), round(-y0))); S.paste(c.resize((160, 160), Image.LANCZOS), (q * 160, r * 160))
+    o = OUT / 'mp_face.webp'; S.save(o, quality=84, alpha_quality=88, method=6); print('✓', o, o.stat().st_size // 1024, 'KB')
 def feet(who, L):  # 定脚 怪 a2=620,740 a3=1072：全家福上看到的横坐标（后脚,前脚；一只脚写一个数）
     T = json.loads((TAB / '调.json').read_text()); J = json.loads((TAB / f'{who}.json').read_text())['P']; o = T.setdefault(who, {}).setdefault('fix', {})
     for l in L: n, v = l.split('='); v = [int(x) for x in v.split(',')]; i = list(J).index(n); p = J[n]; mid = p[5] + (p[7] + p[8]) / 2; q = [round(x - i % 6 * 330 - 165 + mid) for x in v]; o[n] = {'b': q[0], 'f': q[-1]}
     (TAB / '调.json').write_text(json.dumps(T, ensure_ascii=False, indent=1))
 if __name__ == '__main__':
+    if sys.argv[1] == 'js': js(); face(); sys.exit()
     if sys.argv[1] == '定脚': feet(sys.argv[2], sys.argv[3:]); sys.argv[1:] = [sys.argv[2]]
-    look = '看' in sys.argv; L = [w for w in sys.argv[1:] if w not in ('看', '量')]; '量' in sys.argv and ([big(w) for w in L], sys.exit()); [make(w, look) for w in L]; look or page()
+    look = '看' in sys.argv; L = [w for w in sys.argv[1:] if w not in ('看', '量')]; '量' in sys.argv and ([big(w) for w in L], sys.exit()); [make(w, look) for w in L]; look or (page(), js(), face())
