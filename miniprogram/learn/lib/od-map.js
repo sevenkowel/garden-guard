@@ -259,7 +259,6 @@ export const FOE = {
 export const CUT = {
   cut_boy_bow: [365, 420],
   cut_boy_can: [357, 420],
-  cut_boy_frost: [361, 420],
   cut_boy_frost_hoe: [361, 420],
   cut_boy_knight: [396, 420],
   cut_boy_set_nut: [408, 420],
@@ -269,7 +268,6 @@ export const CUT = {
   cut_boy_sword: [339, 420],
   cut_girl_bow: [366, 420],
   cut_girl_can: [364, 420],
-  cut_girl_frost: [320, 420],
   cut_girl_frost_hoe: [320, 420],
   cut_girl_knight: [365, 420],
   cut_girl_set_nut: [371, 420],
