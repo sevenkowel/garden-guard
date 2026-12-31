@@ -3,6 +3,7 @@
 import { sfx } from '../sound.js';
 import { sprite, fxLive } from '../battle.js';
 import { FX4 } from '../redraw.js';
+import { awakenUrl } from '../art.js';
 import { initUltG } from './arena-ultg.js';
 
 const TAU = Math.PI * 2;
@@ -10,7 +11,7 @@ export function initUltKey2(BF, H, L) {
   const { ctx, posAt, booms, zones, scorches, fx, zPos, stun, chill, slots, slotXY } = BF;
   const { uh, live, stop, flash, softGlow } = H;
   const { U, art, pathsOf, lenP, hitArea, freeze, boom, few, along, line, img, veil, inOut } = L;
-  const poseB = (k) => sprite(`/sprites/awaken/${k}_b.webp`) || sprite(`/sprites/awaken/${k}_a.webp`);
+  const poseB = (k) => sprite(awakenUrl(k, 'b')) || sprite(awakenUrl(k));
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const outE = (k) => 1 - (1 - k) ** 2;
   const rnd = (a) => (Math.random() - 0.5) * a;
