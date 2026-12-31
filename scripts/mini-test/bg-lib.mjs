@@ -2,7 +2,7 @@
 //   能查：代码报错、模块引用、点击和多指触摸、界面文字、画布画面（真的画出来，能存图）
 //   查不了：真实排版（样式、位置）、微信自己的限制、声音 —— 这些发布前还是要开一次开发者工具或真机
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
-import esbuild from 'esbuild'; import { keepExports, isEsm } from '../mini-cjs.mjs'; import { createCanvas, Image as NImage, GlobalFonts } from '@napi-rs/canvas'; import { REC, mark, wrapStage } from './clip.mjs'; import { follow } from '../pool.mjs'; import { newDir, forget } from '../tidy.mjs'; follow();
+import esbuild from 'esbuild'; import { keepExports, isEsm } from '../mini-cjs.mjs'; import { createCanvas, Image as NImage, GlobalFonts } from '@napi-rs/canvas'; import { REC, FILM, mark, wrapStage, filmStage } from './clip.mjs'; import { follow } from '../pool.mjs'; import { newDir, forget } from '../tidy.mjs'; follow();
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)); const MINI = process.env.MINI_DIR ? path.resolve(process.env.MINI_DIR) : path.join(ROOT, 'miniprogram') /* MINI_DIR=打包目录/miniprogram：用压缩好的那份跑 */; const PUB = path.join(ROOT, 'public');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -86,7 +86,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   const load = (file) => {
     if (!path.extname(file)) file += '.js'; if (cache.has(file)) { const c = cache.get(file); return c.done ? c.exports : c.first; } /* 和微信一样：还没跑完就被别人引用，给的是最早那个 exports */ if (!fs.existsSync(file)) throw new Error(`没有这个文件：${path.relative(ROOT, file)}`);
     const m = { exports: {} }; m.first = m.exports; cache.set(file, m); const js = fs.readFileSync(file, 'utf8'); let { code } = esbuild.transformSync(js, { format: 'cjs', target: 'es2022', sourcefile: file }); if (isEsm(js) && code.includes('module.exports =')) code = keepExports(code, file); const req = (p) => load(path.resolve(path.dirname(file), p)); req.async = async (p) => req(p);
-    vm.compileFunction(code, ['module', 'exports', 'require'], { filename: path.relative(ROOT, file), parsingContext: ctx })(m, m.exports, req); m.done = true; if (REC && file.endsWith('raid-ui.js')) m.exports = { ...m.exports, makeStage: wrapStage(m.exports.makeStage) }; return m.exports;
+    vm.compileFunction(code, ['module', 'exports', 'require'], { filename: path.relative(ROOT, file), parsingContext: ctx })(m, m.exports, req); m.done = true; if ((REC || FILM) && file.endsWith('raid-ui.js')) m.exports = { ...m.exports, makeStage: (FILM ? filmStage : wrapStage)(m.exports.makeStage) }; return m.exports;
   };
   load(path.join(MINI, 'app.js')); load(path.join(MINI, 'pages/web/web.js')); page.data = page.data || {}; let renders = 0; const set = page.setData; void set;
   page.setData = function (p, cb) { Object.assign(this.data, p); if (p.ori) setTimeout(() => rotate(p.ori === 'landscape'), 60); renders++; onData?.(p, this); if (cb) setTimeout(cb, 0); }; page.onLoad({}); page.onShow?.(); await sleep(400);
