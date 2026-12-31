@@ -11,9 +11,9 @@ from scipy import ndimage as N
 from scipy.signal import fftconvolve as fc
 R=Path(__file__).resolve().parent.parent;IN=R/'art-inbox/2027-01-01-hero';OUT=R/'public/sprites/gd'
 WHO={'男':'boy','女':'girl'};SET={'':'','坚果':'nut','冰霜':'frost','烈焰':'flame','稻草':'scare'}
-ACT={'转身':'turn','走':'walk','跑':'run','正走':'down','背走':'up','跳':'jump','推':'push','砍':'cut','砸':'smash','射':'shoot','倒':'hurt','乐':'joy','爬':'climb','站':'idle'}
-LOOP={'走':6,'跑':6,'推':4,'正走':6,'背走':6,'爬':4} # 前几格是循环的，按帽顶对齐
-FIX={'男_跑':1.05,'男_背走':1.07,'女_背走':1.07,'男_正走':1.03,'女_正走':1.03,'男_转身':.95,'女_转身':.95,'女_乐':.96} # 量脸会偏的几张（跑步低着头、背影没有脸）：再缩这么多，和走路一样高
+ACT={'转身':'turn','走':'walk','跑':'run','正走':'down','背走':'up','跳':'jump','推':'push','砍':'cut','砸':'smash','射':'shoot','倒':'hurt','乐':'joy','爬':'climb','站':'idle','拿跑':'runh'}
+LOOP={'走':6,'跑':6,'拿跑':6,'推':4,'正走':6,'背走':6,'爬':4} # 前几格是循环的，按帽顶对齐
+FIX={'男_跑':1.05,'男_拿跑':1.05,'男_背走':1.07,'女_背走':1.07,'男_正走':1.03,'女_正走':1.03,'男_转身':.95,'女_转身':.95,'女_乐':.96} # 量脸会偏的几张（跑步低着头、背影没有脸）：再缩这么多，和走路一样高
 K=.6 # 定型 390 高 → 234 高：手机上最大约 78 点，三倍屏正好
 def clean(a):
     '''从外面往里，把贴着透明的「浅灰、半透明」毛边清掉（白边、没抠干净的格子底）；不透明的烟、铁皮不动'''
@@ -119,7 +119,7 @@ def same(f):
                 if v>best[0]: best=(float(v),float(z))
         r.append(best)
     ok=[z for v,z in r if v>.6];print(f,'头',' '.join(f'{z:.2f}({v:.2f})' for v,z in r));return PFIX.get(f) or (float(np.median(ok)) if ok else 1)
-PFIX={'坚果_心情':1.04,'雪球绿_心情':1.12} # 量不准的手写在这里：图名 → 比「跑」大几倍
+PFIX={'坚果_心情':1.04,'坚果_正背走':.9,'雪球绿_心情':1.12} # 量不准的手写在这里：图名 → 比「跑」大几倍
 def shift(A,B):
     '''B 要挪多少才和 A 叠得最齐（缩小四倍后找，两张一样大的格）'''
     g=[]
@@ -163,6 +163,7 @@ if __name__=='__main__':
             if any(x.startswith('主角') for x in A): hero(f,True)
             continue
         n,m=hero(f,dry);M[n]=m
+        if not dry: mp.write_text(json.dumps(M,ensure_ascii=False,separators=(',',':'),sort_keys=True)) # 套装要照没穿的那张比大小，边切边存
     for f in MOB:
         if (IN/f'out/{f}.png').exists() and f in OKS and not (A and not any(f.startswith(x) for x in A)): mob(f,dry,M)
     for zh,en in {'坦克':'tank','突击队':'run','闯塔':'tower','雪球':'snow','摩托':'moto','飞机':'plane'}.items(): # 小游戏屋的海报，和 sprites/play/<游戏>.webp 一样大

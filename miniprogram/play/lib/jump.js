@@ -1,12 +1,12 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 一路往上跳（12-26 用户点头，方案 docs/design/2026-12-26-小游戏第二辑方案.md）：小鸡踩到东西自己会弹，手指左右拖着走；到了目标高度算过关，还能接着往上冲，掉下去才结束
 //   高度 10 像素算 1 米，分数就是跳到多高。主路上的台子一定够得着；会裂的、碰一次就没的、会动的越往上越多
-import { makePup, pupSrc } from './pup.js'; import { FX, W, rng } from './kit.js';
+import { makePup } from './pup.js'; import { makePal, palImgs } from './gd.js'; import { FX, W, rng } from './kit.js';
 const { min, max, abs, floor, sin, random, sign } = Math; const PLAY = (n) => `/sprites/play/${n}.webp`; const G = 1500; const UP = 830; const SPEED = 640; const KIND = { n: 0, m: 1, o: 2, x: 3 };
-export const IMGS = [pupSrc('chick'), ...['jump_me', 'jump_plat', 'jump_item'].map(PLAY), ...['fx_poof', 'fx_dust', 'fx_star_hit', 'emo_dizzy', 'fx_xp_bubble'].map(FX)]; const seg = (lv) => min(2, floor((lv - 1) / 10)); export const need = () => [1, 2, 3].map((i) => PLAY(`jump_bg${i}`));
+export const IMGS = [...palImgs('chick', ['fly', 'mood']), ...['jump_plat', 'jump_item'].map(PLAY), ...['fx_poof', 'fx_dust', 'fx_star_hit', 'emo_dizzy', 'fx_xp_bubble'].map(FX)]; const seg = (lv) => min(2, floor((lv - 1) / 10)); export const need = () => [1, 2, 3].map((i) => PLAY(`jump_bg${i}`));
 export const goalOf = (lv, easy) => { const n = (lv - 1) % 10; return Math.round((220 + seg(lv) * 110 + n * 28) * (easy ? 0.75 : 1) / 10) * 10; };
 export function make(K, lv, opt = {}) {
-  const { easy = false } = opt; const pup = makePup(); const goal = goalOf(lv, easy); const R = rng(lv * 419 + 11); const p0 = seg(lv); const own = opt.raceOf?.(lv) || null; const S = []; const items = []; const foes = []; let t = 0; let cam = 0; let top = 0; let best = 0; let endT = 0; let passed = false; let save = easy ? 1 : 0; let nextFly = 1500 + R() * 700; let nextFoe = lv < 4 && p0 === 0 ? 2600 : 900; let fly = 0; let dizzy = 0; let last = W / 2; let hit = ''; let bubble = 0; let flown = 0;
+  const { easy = false } = opt; const pup = makePal(makePup()); const goal = goalOf(lv, easy); const R = rng(lv * 419 + 11); const p0 = seg(lv); const own = opt.raceOf?.(lv) || null; const S = []; const items = []; const foes = []; let t = 0; let cam = 0; let top = 0; let best = 0; let endT = 0; let passed = false; let save = easy ? 1 : 0; let nextFly = 1500 + R() * 700; let nextFoe = lv < 4 && p0 === 0 ? 2600 : 900; let fly = 0; let dizzy = 0; let last = W / 2; let hit = ''; let bubble = 0; let flown = 0;
   const me = { x: W / 2, h: 60, vy: 0, to: W / 2, face: 1, sq: 0 }; let drag = null; K.say('手指左右拖，小鸡自己会跳', 2200); const zone = (h) => min(2, floor(h / 3200) + p0);
   const wrap = (x) => (x < 0 ? x + W : x > W ? x - W : x); const dist = (a, b) => { const d = abs(a - b); return min(d, W - d); };
   const plat = (o) => { S.push({ w: 74, k: 'n', t: 0, ...o }); return S[S.length - 1]; }; plat({ x: W / 2, h: 40, w: 130 });

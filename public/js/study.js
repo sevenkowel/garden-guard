@@ -231,7 +231,7 @@ export const openDunGame = (rd, more = {}) => enter('dungeon', 'dun', '雾海传
 // 万象进化（12-26）：局数在 evo/gate.js
 export const openEvoGame = (rd) => enter('evo') && withLoad('evo', () => loadLearn().then(() => import('./evo/gate.js')), { open: (x) => x.openGate(rd) }).catch(() => null);
 // 木剑传说（12-26）：局数、存档在 tale/gate.js
-export const openTaleGame = (rd) => enter('tale') && withLoad('tale', () => loadLearn().then(() => Promise.all([import('./tale/gate.js'), import('./play/man.js').catch(() => null), import('./play/pup.js').catch(() => null)])), { open: ([x, man, pup]) => x.openGate(rd, { man, pup }) }).catch(() => null);
+export const openTaleGame = (rd) => enter('tale') && withLoad('tale', () => loadLearn().then(() => Promise.all([import('./tale/gate.js'), import('./play/man.js').catch(() => null), import('./play/pup.js').catch(() => null), import('./play/gd.js').catch(() => null)])), { open: ([x, man, pup, gd]) => x.openGate(rd, { man, pup, gd }) }).catch(() => null);
 // 带去学：单元编号，或 wrong 错题本、review 今日复习、class 课堂、task 任务、workshop 花园工坊（花园行动和工坊的「去…」按钮用）
 export async function goLearn(to, after) {
   if (to === 'task') go('tasks'); else if (to === 'class') go('study'); else if (to === 'workshop') openWorkshop(after);
