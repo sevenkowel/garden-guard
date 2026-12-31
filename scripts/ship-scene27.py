@@ -173,6 +173,10 @@ for k in '春夏秋冬': J['棋盘_' + k] = board
 J['底栏_整条'] = shelf
 J['顶_周报'] = lambda n: save(ic.seat(parts(n, 1, 1)[0], 'ui/week_head', 1040, False), 'ui/week_head', 90)
 J['建档_底'] = lambda n: save(cover(rgb(n), 750, 1572, .5), 'ui/ob_bg')
+def lake(n):
+    """雪夜基地的冰面：游戏里按 2.1 : 1.36 铺，图就做成这个比例，冰正中，四边各留一点"""
+    i = parts(n, 1, 1)[0]; w = 632; i = i.convert('RGBa').resize((w, round(w * i.height / i.width)), Image.LANCZOS).convert('RGBA'); o = Image.new('RGBA', (640, 414)); o.paste(i, (4, (414 - i.height) // 2)); save(o, 'raid/sn_lake', 90)
+J['行动_冰面'] = lake
 J['行动_池塘'] = lambda n: save(ic.seat(parts(n, 1, 1)[0], 'raid/pond', 640, True), 'raid/pond')
 for n, o, z in [('物_背包', 'ui/bag_head', 690), ('物_家长', 'ui/ob_parent', 774), ('物_队伍', 'ui/tg_team', 766), ('物_没大王', 'ui/boss_none', 630)]: J[n] = lambda n, o=o, z=z: save(ic.seat(parts(n, 1, 1)[0], o, z, True), o, 90)
 J['走_骑士'] = lambda n: save(frames(n, 4, 1, 320, 300, 270, 292), 'raid/walk_mob_castle_knight', 90)
