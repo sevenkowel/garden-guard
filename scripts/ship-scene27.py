@@ -34,6 +34,12 @@ def cover(im, w, h, cy=.5, cx=.5):
 def flat(im, s=60):
     """地面：把大块的明暗压平，铺开来才不会一格亮一格暗"""
     a = np.asarray(im).astype(float); b = np.stack([nd.gaussian_filter(a[..., i], s, mode='wrap') for i in range(3)], 2); return Image.fromarray(np.clip(a - (b - b.mean((0, 1))) * .85, 0, 255).round().astype('uint8'))
+def even(im, s=70):
+    """上下接着铺的长图：每一横条的明暗拉平，接的地方才不会一道深一道浅"""
+    a = np.asarray(im).astype(float); r = np.median(a, 1); b = nd.gaussian_filter1d(r, s, axis=0, mode='wrap'); return Image.fromarray(np.clip(a - (b - b.mean(0))[:, None] * .9, 0, 255).round().astype('uint8'))
+def tone(im, sat=1, lum=1):
+    from PIL import ImageEnhance
+    return ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(sat)).enhance(lum)
 def parts(n, c, r):
     """按一块一块归格，回每格贴边的图，和它在大图里的位置"""
     ic.S[n] = (c, r, 0, [None] * (c * r)); return ic.cells(n)
@@ -47,28 +53,61 @@ def frames(n, c, r, fw, fh, tall, foot, order=None, by=None):
         p = x.convert('RGBa').resize((round(x.width * k), round(x.height * k)), Image.LANCZOS).convert('RGBA'); a = np.asarray(p)[..., 3] > 60; xs = np.where(a)[1]; cx = (np.median(xs) + (xs.min() + xs.max()) / 2) / 2
         X = min(max(2, round(fw / 2 - cx)), fw - p.width - 2); b.paste(p, (fw * i + X, foot - p.height), p)
     return b
+GT = {'path_forest': (.92, 1.5), 'ground_forest': (.95, 1.12)}  # 哪块地要压艳、提亮（艳, 亮）
+def edges(n):
+    """路边的零件排成固定的格子（768×512）：第一排三段长边 256×128；第二排 左上弯、右上弯、左下弯、一整丛 192×192；第三排五个小撮 153×192。右下弯由左下弯翻过来"""
+    im = Image.open(f'{IN}{n}.png').convert('RGBA'); a = np.asarray(im).copy(); a[..., 3] = np.clip((a[..., 3].astype(int) - 40) * 255 // 190, 0, 255); lb, k = nd.label(nd.binary_dilation(a[..., 3] > 60, iterations=9)); q = []
+    for i in range(1, k + 1):
+        o = a.copy(); o[lb != i, 3] = 0; m = o[..., 3] > 60
+        if m.sum() < 500: continue
+        ys, xs = np.where(m); q.append((ys.mean(), xs.mean(), ic.bleed(Image.fromarray(o)).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))))
+    q.sort(key=lambda t: t[0]); assert len(q) == 12, f'{n} 认出 {len(q)} 块'; R = [sorted(q[i:j], key=lambda t: t[1]) for i, j in ((0, 3), (3, 7), (7, 12))]; four = {}
+    for t in R[1]:
+        m = np.asarray(t[2])[..., 3] > 60; h, w = m.shape; f = lambda y, x: m[y * h // 2:(y + 1) * h // 2, x * w // 2:(x + 1) * w // 2].mean(); c = [f(0, 0), f(0, 1), f(1, 0), f(1, 1)]
+        four[3 if min(c) > .45 else {3: 0, 2: 1, 1: 2, 0: 4}[int(np.argmin(c))]] = t[2]
+    if 4 in four:
+        for z in (0, 1, 2):
+            if z not in four: four[z] = [lambda i: i.transpose(Image.ROTATE_180), lambda i: i.transpose(Image.FLIP_TOP_BOTTOM), lambda i: i.transpose(Image.FLIP_LEFT_RIGHT)][z](four[4])
+    b = Image.new('RGBA', (768, 512)); k = .5
+    def put(p, x, y, w, h):
+        z = min(k, (w - 4) / p.width, (h - 4) / p.height); r = p.convert('RGBa').resize((round(p.width * z), round(p.height * z)), Image.LANCZOS).convert('RGBA'); b.paste(r, (x + (w - r.width) // 2, y + (h - r.height) // 2))
+    for i, t in enumerate(R[0]): put(t[2], i * 256, 0, 256, 128)
+    for i in range(4): put(four[i], i * 192, 128, 192, 192)
+    for i, t in enumerate(R[2]): put(t[2], round(i * 153.6), 320, 153, 192)
+    return b
 J = {}
 for p in 'village forest snow cave market sea sand cloud'.split():
-    J[f'地_{p}_草'] = lambda n, p=p: save(ground(n), f'tale/ground_{p}')
-    J[f'地_{p}_路'] = lambda n, p=p: save(ground(n), f'tale/path_{p}')
-    def edge(n, p=p):
-        im = Image.open(f'{IN}{n}.png').convert('RGBA'); a = np.asarray(im).copy(); a[..., 3] = np.clip((a[..., 3].astype(int) - 40) * 255 // 190, 0, 255); im = ic.bleed(Image.fromarray(a)); save(im.convert('RGBa').resize((768, 512), Image.LANCZOS).convert('RGBA'), f'tale/edge_{p}')
+    J[f'地_{p}_草'] = lambda n, p=p: save(tone(ground(n), *GT.get('ground_' + p, (1, 1))), f'tale/ground_{p}')
+    J[f'地_{p}_路'] = lambda n, p=p: save(tone(ground(n), *GT.get('path_' + p, (1, 1))), f'tale/path_{p}')
+    edge = lambda n, p=p: save(edges(n), f'tale/edge_{p}', 90)
     J[f'地_{p}_边'] = edge
 for b in 'cact cap cat clock fog gull octo snow straw toad tree well'.split():
     def boss(n, b=b):
-        o = np.asarray(ic.oldpic('tale/boss_' + b))[..., 3] > 60; ys = np.where(o)[0]; save(frames(n, 2, 2, 560, 480, (ys.max() - ys.min()) * BK.get(b, 1), 440), f'tale/bossact_{b}', 90)
+        o = np.asarray(ic.oldpic('tale/boss_' + b))[..., 3] > 60; ys = np.where(o)[0]; save(frames(n, 2, 2, 720, 480, (ys.max() - ys.min()) * BK.get(b, 1), 440), f'tale/bossact_{b}', 90)
     J['大王_' + b] = boss
-BK = {}  # 大王: 新动作放大几倍才和原来站着的一样大（照头的大小比）
+BK = {'toad': 1.07, 'cact': 1.06}  # 大王: 新动作放大几倍才和原来站着的一样大（照头的大小比）
 for k in ['day', 'night', 'pool', 'kaiju', 'tomb'] + [a + b for a in ('hard_', 'nm_') for b in ('day', 'night', 'pool', 'kaiju', 'tomb')]:
-    J['天_' + k] = lambda n, k=k: save((lambda i: i.resize((720, round(720 * i.height / i.width)), Image.LANCZOS))(loop(rgb(n), 0, 260)), 'play/sky_' + k, 84)
-for k in 'castle cellar ice lava mushroom'.split(): J['塔_' + k] = lambda n, k=k: save(cover(rgb(n), 720, 320), 'play/tower_bg_' + k)
+    J['天_' + k] = lambda n, k=k: save((lambda i: even(i))((lambda i: i.resize((720, round(720 * i.height / i.width)), Image.LANCZOS))(loop(rgb(n), 0, 260))), 'play/sky_' + k, 84)
+for k in 'castle cellar ice lava mushroom'.split(): J['塔_' + k] = lambda n, k=k: save(cover(rgb(n), 720, 320, .03), 'play/tower_bg_' + k)
 for i in '123':
-    J['水管_' + i] = lambda n, i=i: save(cover(rgb(n), 860, 1290), 'play/pipe_bg' + i)
+    J['水管_' + i] = lambda n, i=i: save(tone(cover(rgb(n), 860, 1290), *PT.get(i, (1, 1))), 'play/pipe_bg' + i)
     J['跳_' + i] = lambda n, i=i: save((lambda m: m.resize((640, round(640 * m.height / m.width)), Image.LANCZOS))(loop(rgb(n), 0, 260)), 'play/jump_bg' + i, 84)
+PT = {'1': (.72, .97)}  # 水管背景的草地画得太艳，压一点
 for i in '12345': J['洞_' + i] = lambda n, i=i: save(cover(rgb(n), 860, 1290), 'play/dig_bg' + i)
 J['塔_天'] = lambda n: save(rgb(n).resize((720, 1080), Image.LANCZOS), 'play/tower_sky')
 J['塔_海报'] = lambda n: save(cover(rgb(n), 960, 800, .5, 1), 'play/tower')
-J['蛇地'] = lambda n: save(loop(loop(rgb(n), 1, 60), 0, 60).resize((320, 320), Image.LANCZOS), 'play/snake_ground')
+def snake(n):
+    """贪吃蛇的草地：8×8 格一张（每格 80），一浅一深；小花、三叶草、土粒按原来的大小散在几格里，不是每两格就重复一次。画的时候一张铺 S * 8"""
+    im = rgb(n); q = [flat(im.crop((x, y, x + 440, y + 440)), 50) for x, y in [(36, 36), (548, 548), (548, 36), (36, 548)]]; A = [np.asarray(i).astype(float) for i in q]; m = [a.mean((0, 1)) for a in A]
+    L = np.array([176, 224, 92.]); D = np.array([158, 210, 80.]); A = [a - k + (L if i < 2 else D) for i, (a, k) in enumerate(zip(A, m))]; R = np.random.RandomState(7); o = np.zeros((640, 640, 3)); hot = [(36, 36, 0), (300, 300, 1), (320, 80, 2), (60, 300, 3)]
+    for y in range(8):
+        for x in range(8):
+            a = A[(x + y) % 2 * 2 + R.randint(2)]; best = None
+            for _ in range(30):  # 别把小花、三叶草切成半朵：四条边上不能有特别的东西
+                u, v = R.randint(0, 360, 2); c = a[v:v + 80, u:u + 80]; e = np.concatenate([c[:3].reshape(-1, 3), c[-3:].reshape(-1, 3), c[:, :3].reshape(-1, 3), c[:, -3:].reshape(-1, 3)]); w = np.abs(e - e.mean(0)).max(); best = min(best or (w, u, v), (w, u, v))
+            _, u, v = best; o[y * 80:y * 80 + 80, x * 80:x * 80 + 80] = a[v:v + 80, u:u + 80]
+    save(Image.fromarray(np.clip(o, 0, 255).astype('uint8')), 'play/snake_ground', 90)
+J['蛇地'] = snake
 J['景_雪球'] = lambda n: save(cover(rgb(n), 860, 1290, 0), 'play/snow_bg')
 J['景_砖块'] = lambda n: save(cover(rgb(n), 720, 960, 1), 'play/brick_bg')
 J['景_泡泡'] = lambda n: save(cover(rgb(n), 860, 1147, 1), 'play/bubble_bg')
@@ -107,7 +146,15 @@ J['建档_底'] = lambda n: save(cover(rgb(n), 750, 1572, .5), 'ui/ob_bg')
 J['行动_池塘'] = lambda n: save(ic.seat(parts(n, 1, 1)[0], 'raid/pond', 640, True), 'raid/pond')
 for n, o, z in [('物_背包', 'ui/bag_head', 690), ('物_家长', 'ui/ob_parent', 774), ('物_队伍', 'ui/tg_team', 766), ('物_没大王', 'ui/boss_none', 630)]: J[n] = lambda n, o=o, z=z: save(ic.seat(parts(n, 1, 1)[0], o, z, True), o, 90)
 J['走_骑士'] = lambda n: save(frames(n, 4, 1, 320, 300, 270, 292), 'raid/walk_mob_castle_knight', 90)
-J['走_冰精灵'] = lambda n: save(frames(n, 4, 1, 320, 260, 226, 250), 'raid/walk_mob_ice_sprite', 90)
+def fly(n, c, r, fw, fh, tall):
+    """飞着的：六格按大图里原来的格子切（身子不动，只有翅膀动），一起缩放。tall = 最高的那格缩到多高"""
+    im = Image.open(f'{IN}{n}.png').convert('RGBA'); a = np.asarray(im).copy(); a[..., 3] = np.clip((a[..., 3].astype(int) - 40) * 255 // 190, 0, 255); im = ic.bleed(Image.fromarray(a)); w, h = im.width // c, im.height // r
+    q = [im.crop((x * w, y * h, x * w + w, y * h + h)) for y in range(r) for x in range(c)]; B = [np.where(np.asarray(i)[..., 3] > 60) for i in q]; x0, x1, y0, y1 = min(b[1].min() for b in B), max(b[1].max() for b in B) + 1, min(b[0].min() for b in B), max(b[0].max() for b in B) + 1
+    k = min(tall / max(np.ptp(b[0]) for b in B), (fw - 4) / (x1 - x0), (fh - 4) / (y1 - y0)); o = Image.new('RGBA', (fw * len(q), fh))
+    for i, p in enumerate(q): p = p.crop((x0, y0, x1, y1)).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); o.paste(p, (fw * i + (fw - p.width) // 2, (fh - p.height) // 2))
+    return o
+J['走_冰王'] = lambda n: save(frames(n, 4, 1, 300, 330, 300, 316), 'raid/walk_boss_ice', 90)
+J['走_冰精灵'] = lambda n: save(fly(n, 3, 2, 400, 330, 260), 'raid/walk_mob_ice_sprite', 90)
 def panes(n):
     for q, o in zip(parts(n, 3, 1), ['ui/up_all', 'ui/up_plant', 'ui/up_power']): save(q.convert('RGBa').resize((400, 600), Image.LANCZOS).convert('RGBA'), o)
 J['框_升级'] = panes
@@ -118,7 +165,7 @@ def tower(n):
     for i in np.where(sz > 4000)[0] + 1:
         o = a.copy(); o[lb != i, 3] = 0; ys, xs = np.where(o[..., 3] > 60); q.append((ys.min(), xs.min(), Image.fromarray(o).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))))
     q.sort(key=lambda t: t[0]); beam = q[0][2]; door, lad, tor = [ic.bleed(t[2]) for t in sorted(q[1:4], key=lambda t: t[1])]
-    b = np.asarray(beam)[..., 3] > 200; r = np.where(b.mean(1) > .985)[0]; c = beam.crop((14, r[0], beam.width - 14, r[-1] + 1)).convert('RGB'); c = loop(c, 1, 170); save(c.resize((round(c.width * 260 / c.height), 260), Image.LANCZOS), 'play/tower_stone')
+    b = np.asarray(beam)[..., 3] > 200; r = np.where(b.mean(1) > .985)[0]; c = beam.crop((14, r[0], beam.width - 14, r[-1] - 8)).convert('RGB'); c = loop(c, 1, 170); save(c.resize((round(c.width * 260 / c.height), 260), Image.LANCZOS), 'play/tower_stone')
     f = lambda p, h: p.convert('RGBa').resize((round(p.width * h / p.height), h), Image.LANCZOS).convert('RGBA')
     save(f(door, 380), 'play/tower_door', 90); m = np.asarray(lad)[..., 3] > 200; r = np.where(m.sum(1) > .5 * np.median(m.sum(1)))[0]; save(f(lad.crop((0, r[0] + 6, lad.width, r[-1] - 5)), 256), 'play/tower_ladder', 90); save(f(tor, 200), 'play/tower_torch', 90)
 J['塔_零件'] = tower
