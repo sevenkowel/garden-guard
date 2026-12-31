@@ -1,6 +1,6 @@
 // 藤光镇（12-27）：先进镇子，再出发。一条街左右走，十个人各开一间铺子；走到跟前点一下（或者直接点人、点下面的图标）打开那一页
 //   画面单位和 view.js 一样（高 390）。局外的页面在 pages.js，画画的小工具在 ui.js；规则和存档都在 meta.js，这里只问 K.meta()、K.act()
-import { makeRig, drawList } from './rig.js'; import { ART } from './parts.js'; import { makeUI, cl, mix, CREAM, GOLD, SOFT } from './ui.js'; import { makePages } from './pages.js'; import { makeSkillTip } from './skill-tip.js'; import { awFrame } from './aw-page.js'; import { NPC } from './items.js'; import { CLS_KEYS } from './cls.js'; import { makeTalk } from './talk.js'; import { makePlain, DARK, GO } from './plain.js'; import { io } from './breath.js'; import { soundPrefs, duck } from '../sound.js'; import { makeAdopt } from './pet-adopt.js';
+import { makeRig, drawList } from './rig.js'; import { ART } from './parts.js'; import { makeUI, cl, mix, CREAM, GOLD, SOFT } from './ui.js'; import { makePages } from './pages.js'; import { makeSkillTip } from './skill-tip.js'; import { awFrame } from './aw-page.js'; import { NPC } from './items.js'; import { CLS_KEYS } from './cls.js'; import { makeTalk } from './talk.js'; import { makePlain, DARK, GO } from './plain.js'; import { io } from './breath.js'; import { soundPrefs, duck } from '../sound.js'; import { makePet } from './pet-brain.js'; import { makeAdopt } from './pet-adopt.js';
 const { min, max, abs, sin, cos, PI, floor, hypot, sign } = Math; const GY = 246; const DEEP = 118; const W = 3680; const HK = 1 / 2.4; // 海边的街（用户选的），图由 scripts/dun-town.py 出。分四段：练武场、集市、法师塔和收藏馆、公会和码头；段和段之间空着，看得见远处（12-29 用户：太花、太小、人排成一排）
 // 从左到右十间铺子：at y 站在街上哪儿（前后错开站，别排成一条线），hx 铺子在哪儿，lv 几级来，page 打开哪一页，say 平时说的话
 export const NPCS = [
@@ -20,9 +20,9 @@ export function makeTown(K) {
   // 谁头上有记号：! 有新东西能做，? 有奖等着领
   const markOf = () => { try { return pages.marks?.() || {}; } catch { return {}; } };
   const open = (page, arg) => { go = null; joy.id = null; joy.dx = joy.dy = 0; pages.open(page, arg); };
-  const talk = (n) => { const m = K.meta(); if (!npcOpen(m, n)) { ui.toast(`${n.n}还没来，${n.lv} 级的时候见`); K.snd?.('tap'); return; } K.snd?.('tap'); if (n.page === 'pet' && m.pet && !m.pet.n) { adopt.start(); return; } const a = pages.awAt?.(n.k); if (a) { open(a[0], a[1]); return; } open(n.page, { npc: n.k, hi: voiced(talker.hi(n.k)) }); };
+  const talk = (n) => { const m = K.meta(); if (!npcOpen(m, n)) { ui.toast(`${n.n}还没来，${n.lv} 级的时候见`); K.snd?.('tap'); return; } K.snd?.('tap'); if (n.page === 'pet' && !m.pet?.n) { if (m.pet) adopt.start(); return; } const a = pages.awAt?.(n.k); if (a) { open(a[0], a[1]); return; } open(n.page, { npc: n.k, hi: voiced(talker.hi(n.k)) }); };
   const walkTo = (x, y, then = null, face = 0) => { go = { x: cl(x, 40, W - 60), y: cl(y, 6, DEEP - 2), then, face }; };
-  const pet = K.pet; const adopt = makeAdopt({ K, ui, pet, c, img, ok, h, walkTo, npc: npcOf('granny') }); const quiet = () => tip.on || adopt.on || adopt.z > 0.05; /* 街上演着别的，名字、按钮先收起来 */
+  const pet = K.pet ||= makePet({ c, img, ok, snd: K.snd, meta: K.meta }); /* 单独开镇上（拍图、自测）时自己建一只 */ const adopt = makeAdopt({ K, ui, pet, c, img, ok, h, walkTo, npc: npcOf('granny') }); const quiet = () => tip.on || adopt.on || adopt.z > 0.05; /* 街上演着别的，名字、按钮先收起来 */
   const step = (dt) => {
     const keys = K.keys || st.keys; let mx = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0); let my = (keys.has('arrowdown') || keys.has('s') ? 1 : 0) - (keys.has('arrowup') || keys.has('w') ? 1 : 0);
     if (joy.id != null) { const l = hypot(joy.dx, joy.dy); const v = l < 9 ? 0 : min(1, l / 42); mx = l ? (joy.dx / l) * v : 0; my = l ? (joy.dy / l) * v : 0; } let slow = 1; if (mx || my) go = null; else if (go) { const dx = go.x - h.x; const dy = go.y - h.y; const l = hypot(dx, dy * 1.4); if (l < 7) { const g = go; go = null; if (g.face) h.face = g.face; g.then?.(); } else { mx = dx / l; my = dy / l; slow = cl(l / 60, 0.45, 1); if (l < 90 && h.runT < 0.2) slow = min(slow, 0.5); } }
