@@ -264,5 +264,5 @@ if __name__ == '__main__':
                 im = Image.fromarray(b[y0:y1, x0:x1]); k = min(230 / im.width, 280 / im.height); im.convert('RGBa').resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).convert('RGBA').save(f'{OUT}/pr_yard{i}.webp', quality=84, method=6)
         elif n.startswith('fx:'): fxs(n[3:])
         elif n.startswith('head'):  # head:pea
-            line = n[5:] or 'blade'; b, x0, y0, x1, y1, _ = cells(load(src(line, 'M', 1)), 3, 1)[0][1]; w = x1 - x0; h = int((y1 - y0) * 0.43); im = Image.fromarray(b[y0:y0 + h, x0:x1]); im = im.crop(im.getbbox()); im.thumbnail((150, 130), Image.LANCZOS); im.save(f'{OUT}/hd2_{line}.webp', quality=86)
+            line = n[5:] or 'blade'; b, x0, y0, x1, y1, _ = cells(load(src(line, 'M', 1)), 3, 1)[0][1]; w = x1 - x0; l, t, r, h = {'fam': (.2, .13, .95, .55), 'mush': (0, .1, 1, .52)}.get(line, (0, 0, 1, .43)); im = Image.fromarray(b[y0 + int((y1 - y0) * t):y0 + int((y1 - y0) * h), x0 + int(w * l):x0 + int(w * r)]); im = im.crop(im.getbbox()); im.thumbnail((150, 130), Image.LANCZOS); im.save(f'{OUT}/hd2_{line}.webp', quality=86)
     if tab or MOBS: write(tab, MOBS)
