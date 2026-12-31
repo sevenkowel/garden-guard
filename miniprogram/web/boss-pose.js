@@ -30,6 +30,7 @@ export function arenaBossPose(u, z, c, o) {
   if (z.enraged && b.rage == null) b.rage = c;
   if (c < (z.stunUntil || 0)) p = 'hurt';
   else if (b.rage != null && c - b.rage < o.rage) { const l = o.rage - (c - b.rage); p = c - b.rage < 200 ? 'rage' : l > 320 ? 'roar' : l > 70 ? 'wind' : 'slam'; if (l <= 70) b.hit = c; } // 大吼完接着跺一脚
+  else if (hold > 350 && c - (b.hit ?? -1e9) < 430) p = c - b.hit < 240 ? 'slam' : 'rec'; // 冲完马上又要跺脚：也先收回来
   else if (hold > 0) { b.hold = c; p = hold < 70 ? 'slam' : 'wind'; if (hold < 70) b.hit = c; }
   else if (c >= (z.rushUntil || 0) && c - (b.hit ?? -1e9) < 240) p = 'slam'; // 刚砸下去要停住一下，下一招的预告先让一让
   else if (z.warnUntil && c < z.warnUntil) p = c - (b.hit ?? -1e9) < 430 && z.warnUntil - c > 350 ? 'rec' : 'wind'; // 紧接着又要冲：来得及就先收回来再蓄力，不从砸下直接跳过去
