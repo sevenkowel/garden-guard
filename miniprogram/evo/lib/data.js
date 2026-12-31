@@ -1,5 +1,6 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 万象进化的数据（12-27 第二版，方案 docs/design/2026-12-26-万象进化第二版方案.md）：九条线、怪的大池子、光环、难度、副本、套装。只有数，不碰画面
+import { PS, MOB } from './pose-art.js';
 export const SECS = 600; export const EL = ['普通', '史诗', '传说', '觉醒', '变异', '终极'];
 export const MAIN = { str: '力量', agi: '敏捷', int: '智慧' };
 
@@ -25,7 +26,7 @@ export const POSED = { blade: 1 }; export const poseNo = (q, mu) => (q < 4 ? q +
 export const RIGS = ['pea', 'blade', 'star', 'fire', 'ice', 'mush', 'nut', 'sun', 'fam']; const rigOf = (l, q, mu) => { if (POSED[l]) { const id = `${l}${poseNo(q, mu)}`; return { rig: id, ps: 1, img: `evo/st_${id}`, b: `evo/st_${id}` }; } if (!RIGS.includes(l)) return {}; const id = `${l}${Math.min(4, q + 1)}${q > 3 ? 'ab'[mu] : ''}`; return { rig: id, img: `evo/${id}`, b: `evo/${id}` }; };
 export const faceOf = (l) => `evo/${POSED[l] ? 'hd2' : 'hd'}_${l}`; // 小图标用哪张
 export const heroOf = (l, q, mu = 0) => {
-  if (!l) return { l: null, q: -1, mu: 0, n: '小芽', key: 'sprout', rig: 'seed1', img: 'evo/seed1', b: 'evo/seed1' };
+  if (!l) return { l: null, q: -1, mu: 0, n: '小芽', key: 'sprout', rig: 'seed1', ...(POSED.seed ? { ps: 1, img: 'evo/st_seed1', b: 'evo/st_seed1' } : { img: 'evo/seed1', b: 'evo/seed1' }) };
   const [key, n] = LINES[l].h[Math.min(2, q)]; if (q < 3) return { l, q, mu: 0, n, key, img: `plants/${key}`, b: `plants/${key}_b`, ...rigOf(l, q) };
   const m = LINES[l].mut[mu]; return { l, q, mu, n: q === 3 ? `觉醒·${n}` : q === 4 ? m[1] : m[3], key, mk: q > 3 ? m[0] : '', img: `awaken/${key}_a`, b: `awaken/${key}_b`, ...rigOf(l, q, mu) };
 };
@@ -85,7 +86,7 @@ export const BIG = {
   king2: B('荆棘女王', '种子一圈一圈飞，从缝里钻过去', 'boss_thorn_queen', { h: 215, v: 34, s: 136, r: 36, boss: 1, a: 26, mv: ['ring', 'goo', 'ring', 'call'], cd: 2 }),
   king2b: G('雪怪王', '它冲完会晕，那时候猛打', 'boss_ice', { h: 220, v: 36, s: 136, r: 36, boss: 1, a: 26, mv: ['dash', 'ring', 'swing'], cd: 2 }),
   king2c: G('花盆巨人', '砸地的红圈很大，早点走', 'boss_lava', { h: 230, v: 32, s: 138, r: 37, boss: 1, a: 28, mv: ['swing', 'bolt', 'goo'], cd: 2 }),
-  king3: B('钻头大王', '最后一个！冲完会晕，快打', 'boss_mech', { h: 330, v: 42, s: 150, r: 40, boss: 2, a: 30, img: 'zombies/boss_mech', b: 'zombies/boss_mech_b', mv: ['dash', 'ring', 'bolt', 'dash', 'call'], cd: 1.8 }),
+  king3: B('钻头大王', '最后一个！冲完会晕，快打', 'boss_mech', { h: 330, v: 42, s: 150, r: 40, boss: 2, a: 30, mv: ['dash', 'ring', 'bolt', 'dash', 'call'], cd: 1.8 }),
   king3b: G('怪物皇帝', '最后一个！先躲招，再还手', 'boss_castle', { h: 330, v: 38, s: 148, r: 39, boss: 2, a: 30, mv: ['swing', 'call', 'ring', 'bolt'], cd: 1.8 }),
 };
 export const ELITES = Object.keys(BIG).filter((k) => !BIG[k].boss); export const KINGS = [['king1', 'king1b', 'king1c'], ['king2', 'king2b', 'king2c'], ['king3', 'king3b']];
@@ -113,6 +114,9 @@ export const DUNS = {
   deep: { n: '深海灯塔', set: 'beacon', mobs: ['jelly', 'crab', 'slime'], tint: ['#173a63', 0.66], big: B('灯笼鱼王', '灯灭了！看它的灯笼在哪', 'boss_angler_king', { h: 300, v: 38, s: 150, r: 39, boss: 3, a: 27, mv: ['dark', 'ring', 'dash'], cd: 2 }) },
 };
 export const DUN_KEYS = Object.keys(DUNS);
+// 重画好的怪自动换上自己的图（12-31）：切图脚本把切好的写进 pose-art.js——小怪在 MOB（一排几格），强力怪、大王在 PS。这里只换图，别的数一个都不动
+const MY = { king3: 'mech', king2: 'thorn', tomb: 'pharaoh', wreck: 'shark', stable: 'horse', jade: 'dragon', moon: 'wolf', deep: 'angler' }; const own = (D, k) => { if (PS[k]) Object.assign(D, { img: `evo/st_${k}`, b: '', walk: '', ps: k }); };
+for (const k in POOL) if (MOB[k]) { Object.assign(POOL[k], { img: `evo/m_${k}`, ps: MOB[k] }); delete POOL[k].sheet; } for (const k in BIG) if (!BIG[k].ps) own(BIG[k], MY[k] || k); for (const k in DUNS) own(DUNS[k].big, MY[k]);
 
 // ---------- 装备：6 套 × 4 件，一件加一个主属性，再从三个副属性里挑两个 ----------
 export const PARTS = { cap: '叶冠', shell: '外壳', boot: '根靴', badge: '徽章' }; export const PART_KEYS = Object.keys(PARTS);

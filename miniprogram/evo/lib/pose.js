@@ -5,7 +5,7 @@
 //   i0 i1 站着，h0 h1 挨打，u0 绝招攒劲 s0…s3 转一圈的四个方向 u1 收招，d0 d1 冲刺和刹住，e0 e1 进化，v0 赢了
 //   只画了朝右的，朝左整张翻过来；中间三张是真的转过正面、把剑从一只手换到另一只手，所以翻过去看不出来
 //   端炮的（豆豆）：r 是炮端平着跑，x0…x3 朝斜上打着跑，y0…y3 朝斜下；站着打 g0 g1 平、g2 g3 上、g4 g5 下（后一张是后坐力）。举盾的（坚果）：a 是盾撞、b 是跺地
-//   绝招不转圈的（豆豆、火焰……）：q0…q5 按先后
+//   绝招不转圈的（豆豆、火焰、蘑菇、太阳、冰霜、家人）：q0…q5 按先后。举阳伞的（太阳）光柱一直在扫，a0…b2 六张连成一圈舞步
 //   用法和 rig.js 的 makeRig 一样：step(秒, { mx, my, face, aim, size, id, near, spin })、go('shoot|hurt|dash|evolve|ult|win|round')、draw(...)
 import { PS } from './pose-art.js'; export const hasPose = (id) => !!PS[id];
 const { min, max, abs, sin, cos, hypot, PI, floor, sign } = Math; const cl = (u, a = 0, b = 1) => max(a, min(b, u)); const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
@@ -22,15 +22,19 @@ const ACT = {
   stomp: { T: 420, l: [[120, 'b0'], [290, 'b1'], [420, 'b2']] },
   beans: { T: 1500, l: [[170, 'q0'], [300, 'q1'], [430, 'q2'], [760, 'q3'], [1080, 'q4'], [1500, 'q5']] },
   bird: { T: 1150, l: [[180, 'q0'], [330, 'q1'], [520, 'q2'], [640, 'q3'], [860, 'q4'], [1150, 'q5']] },
+  thunder: { T: 1500, l: [[170, 'q0'], [330, 'q1'], [760, 'q2'], [960, 'q3'], [1240, 'q4'], [1500, 'q5']] },
+  rise: { T: 1300, l: [[190, 'q0'], [350, 'q1'], [540, 'q2'], [780, 'q3'], [1050, 'q4'], [1300, 'q5']] },
+  frost: { T: 1200, l: [[150, 'q0'], [270, 'q1'], [440, 'q2'], [740, 'q3'], [960, 'q4'], [1200, 'q5']], y: (t) => (t > 150 && t < 440 ? sin(((t - 150) / 290) * PI) * 0.42 : 0) },
+  rally: { T: 1400, l: [[140, 'q0'], [420, 'q1'], [680, 'q2'], [880, 'q3'], [1100, 'q4'], [1400, 'q5']], y: (t) => (t > 680 && t < 880 ? sin(((t - 680) / 200) * PI) * 0.24 : 0) },
   win: { T: 1500, l: [[150, 'e0'], [480, 'e1'], [560, 'e0'], [1500, 'v0']], y: (t) => (t > 150 && t < 480 ? sin(((t - 150) / 330) * PI) * 0.26 : 0) },
 };
-const WAY = { pea: 'gun', nut: 'shield' }; const ULT = { pea: 'beans', fire: 'bird' }; const lineOf = (id) => String(id || '').replace(/\d+$/, '');
+const WAY = { pea: 'gun', seed: 'gun', nut: 'shield', sun: 'dance' }; const ULT = { pea: 'beans', fire: 'bird', mush: 'thunder', sun: 'rise', ice: 'frost', fam: 'rally' }; const lineOf = (id) => String(id || '').replace(/\d+$/, '');
 export function makePose() {
   let way = ''; let line = ''; let lvl = 'r'; /* 端炮的：炮口朝上 x、朝下 y、平 r */
   let T = 0; let ft = 1; let th = 0; /* 转到哪了：0 朝右、1 朝左 */ let to = 0; let ph = 0; let v = 0; let run = 0; let act = null; let close = false; /* 快砍到谁了 */ let fire = 9; let gap = 0.4; let side = 1; let ready = 0; let lean = 0; let lv = 0; let sq = 0; let sv = 0; let px = 0; let pv = 0; let spinT = -1; let spinA = 0; let still = 0; let vx0 = 0; let rear = 0; let last = 'i0';
   const kick = (a) => { sv += a; };
   const go = (k) => {
-    if (k === 'shoot' && way === 'gun') { gap = cl(fire, 0.08, 0.6); fire = 0; pv -= 0.9; kick(0.5); return; } if (k === 'ult' && ULT[line]) k = ULT[line];
+    if (k === 'shoot' && way === 'gun') { gap = cl(fire, 0.08, 0.6); fire = 0; pv -= 0.9; kick(0.5); return; } if (k === 'shoot' && way === 'dance') { fire = 0; return; } if (k === 'ult' && ULT[line]) k = ULT[line];
     if (k === 'stomp') { if (!act) { act = { k, t: 0 }; kick(-1.5); } return; } if (k === 'shoot') { if (fire > 0.06) { gap = fire > 0.8 ? 0.4 : cl(fire, 0.12, 0.5); fire = 0; side ^= 1; pv += 2.2; kick(1.5); } return; }
     if (k === 'round') { if (!act) act = { k, t: 0 }; return; }
     if (k === 'hurt' && ((act && act.k !== 'hurt') || spinT >= 0)) return; act = { k, t: 0 }; if (k === 'hurt') { pv -= 3.4; kick(-2); } if (k === 'evolve') kick(-2.4); if (k === 'dash') kick(2);
@@ -56,6 +60,7 @@ export function makePose() {
     // 转身：头先转过去（t1）→ 正面、两只手一起握着剑（t2）→ 身子到位、剑到了另一边（t3）
     if (th !== to) { const u = to ? th : 1 - th; return [u < 0.3 ? 't1' : u < 0.68 ? 't2' : 't3', !to, 0]; }
     if (way === 'gun') { const g = { r: 0, x: 2, y: 4 }[lvl]; if (run > 0.4) return [lvl === 'r' ? R : `${lvl}${((floor(ph * 4) % 4) + 4) % 4}`, f, 0]; if (close || fire < 0.5) return [`g${g + (fire < min(0.07, gap * 0.55) ? 1 : 0)}`, f, 0]; return [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0]; }
+    if (way === 'dance') return run > 0.4 ? [R, f, 0] : fire < 0.35 || close ? [['a0', 'a1', 'a2', 'b0', 'b1', 'b2'][floor(T * 7.5) % 6], f, 0] : [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0];
     if (way === 'shield') side = 0; /* 只有盾撞这一手，跺地单独放 */
     const l = side ? ['b0', 'b1', 'b2', 'a0'] : ['a0', 'a1', 'a2', 'b0']; const hop = rear && run > 0.5 ? sin(cl(fire / max(0.2, gap)) * PI) * 0.07 : 0; const h1 = min(HIT, gap * 0.3); const h2 = min(0.2, gap * 0.62);
     if (fire < h1) return [l[1], f, hop]; if (fire < h2) return [l[2], f, hop]; const mv = run > 0.5; /* 边跑边打：平时腿照样跑，快出刀的那一下才举剑，不然像站在冰上滑 */ if (close && (mv ? fire > gap - 0.16 && fire < gap + 0.12 : fire < gap * 1.6 || ready > 0.5)) return [l[3], f, hop]; if (!mv && fire < 0.27) return [l[2], f, hop];
@@ -88,4 +93,12 @@ export function makeBoss(id) {
     if (CALL[kind] && at < CALL[kind]) return has('call') ? ['call', 1 + 0.05 * sin(cl(at / CALL[kind]) * PI), 0] : at < 0.35 ? ['bolt0', 1 - 0.05 * io(at / 0.35), 0] : ['bolt2', 1 + 0.05 * sin(cl((at - 0.35) / 0.6) * PI), 0]; if (kind === 'coil' && at < 2.65) return ['bolt2', 1 - 0.07 * (1 - io((at - 2.2) / 0.2)), 0];
     if (tt < 0.3) return has('t3') ? [tt < 0.1 ? 't1' : tt < 0.2 ? 't2' : 't3', 1, 0, f < 0] : [tt < 0.12 ? 't1' : tt < 0.24 ? 't2' : w, 1, 0, tt < 0.12 ? f < 0 : f > 0]; if (hurt < 0.16) return ['hurt', 1, 0]; return [m?.st === 'swing' && has('i0') ? 'i0' : w, 1, 0]; };
   const z = { step, m: null, draw(c, im, x, y, h, hot = 1, one = '') { const [n, sy, sk, fl] = one ? [one, 1, 0] : now(h); const flip = fl ?? f > 0; const q = P.f[n] || P.f.w0; const k = h / P.H; c.save(); c.translate(x, y); c.transform(1, 0, sk, 1, 0, 0); c.scale((flip ? -k : k) * (2 - sy), k * sy * hot); c.drawImage(im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); c.restore(); } }; return z;
+}
+// 小帮手（家人线）：四个小孩，每人 12 张整张画（朝右）：跑 6、出手 2、站着、弹弓 2、正面。转身从正面过一下，出手那一下整个人扑出去再弹回来
+export const PALS = ['pal0', 'pal1', 'pal2', 'pal3'].every((k) => PS[k]); export const PAL_PS = ['pal0', 'pal1', 'pal2', 'pal3'].map((k) => `evo/ps_${k}`);
+export function drawPalPose(c, im, p, dt, T, h, gun) {
+  const P = PS[`pal${p.i % 4}`]; const z = p.z || (p.z = { x: p.x, y: p.y, ph: p.i * 0.37, f: p.f, t: 9, v: 0, le: 0 }); const dx = p.x - z.x; const dy = p.y - z.y; z.x = p.x; z.y = p.y; const d = hypot(dx, dy) > 60 ? 0 : hypot(dx, dy); if (p.f !== z.f) { z.f = p.f; z.t = 0; } z.t += dt; if (dt > 0) { z.v += (d / dt / h - z.v) * min(1, dt * 14); z.le += (cl((dx * p.f) / dt / h / 6, -0.12, 0.14) * p.f - z.le) * min(1, dt * 9); }
+  const back = dx * p.f < 0 && abs(dx) > abs(dy) * 0.4; z.ph += ((back ? -1 : 1) * d) / (h * 0.95); const run = z.v > 0.25; const cd = p.cdT || 0.5; const m = p.m; const near = m && m.hp > 0 && (gun || hypot(m.x - p.x, m.y - p.y) < m.r + 40); const A = gun ? ['g0', 'g1'] : ['a0', 'a1']; const w = min(0.14, cd * 0.35); let n = run ? `w${((floor(z.ph * 6) % 6) + 6) % 6}` : 'i0'; let push = 0; let sq = run ? 0 : sin(T / 380 + p.i * 1.7) * 0.014; let flip = p.f < 0;
+  if (p.hit < min(0.17, cd * 0.45)) { n = A[1]; const u = p.hit / 0.17; push = (gun ? -0.07 : 0.2) * (1 - u) * p.f; sq = -0.07 * (1 - u); } else if (near && p.cd < w) { n = A[0]; push = (gun ? 0 : -0.06) * p.f; sq = -0.04; } else if (z.t < 0.09) { n = 't2'; flip = p.f > 0; }
+  const q = P.f[n] || P.f.i0; const k = h / P.H; c.save(); c.translate(p.x + push * h, p.y + 2); c.transform(1, 0, -z.le, 1, 0, 0); c.scale((flip ? -k : k) * (1 - sq), k * (1 + sq)); c.drawImage(im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); c.restore();
 }
