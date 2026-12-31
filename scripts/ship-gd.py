@@ -85,6 +85,7 @@ for n,v in {'1瓢虫':'lady','2粉蛾':'moth','3独角仙':'beetle','4毛虫':'w
 MOB['豆园怪_5怕和吃']=(4,2,'foot',.5,0,{'pc_scare':range(4),'pc_eaten':range(4,8)})
 MOB['赛车怪_A']=(4,2,'foot',.8,0,{'rc_foe_a':range(8)});MOB['赛车怪_B']=(4,2,'foot',.8,0,{'rc_foe_b':range(8)});MOB['自己坦克']=(4,2,'mid',.5,0,{'tk_me':range(8)})
 MOB['矿工_动']=(3,2,'foot',.7,0,{'gm_mole':range(6)});MOB['木乃伊_补']=(3,2,'foot',.5,700,{'dg_mummy':range(6)});MOB['过马路车_左']=(3,2,'foot',.5,0,{'rd_car_l':range(6)})
+MOB['飞机道具']=(3,2,'mid',.36,0,{'pl_item':range(6)});MOB['贪吃蛇身子']=(3,2,'mid',.36,0,{'sk_set':range(6)})
 MOB['仓鼠_A']=(3,2,'foot',.42,0,{'pc_ham_r':range(6)});MOB['仓鼠_B']=(4,2,'foot',.48,700,{'pc_ham_d':range(4),'pc_ham_u':range(4,8)})
 MOB['泡泡炮手']=(3,2,'foot',.6,700,{'bb_pod':range(6)})
 for n,v in {'坚果':'nut','小鸡':'chick','雪球绿':'pea_g','雪球蓝':'pea_b','火娃':'chili','冰娃':'ice','突击队员':'troop'}.items():
@@ -131,7 +132,7 @@ def mob(f,dry,M):
             m,b=C[i];a=np.asarray(m)[:,:,3]>60;ws=np.sort(a.sum(1))[::-1][:40].mean();wd.append(ws)
         std=float(np.median(wd))
         for j,i in enumerate(ix):
-            m,b=C[i];q=k*(std/wd[j] if how=='top' and abs(std/wd[j]-1)<.12 else 1);a=np.asarray(m)[:,:,3]>60
+            m,b=C[i];q=(k*.8 if f=='贪吃蛇身子' and i==5 else k)*(std/wd[j] if how=='top' and abs(std/wd[j]-1)<.12 else 1);a=np.asarray(m)[:,:,3]>60
             if how=='mid' and not n.endswith('_king'): cx,fy=m.width/2,m.height/2
             elif how in('top','mid'):
                 q0=k*(std/wd[0] if how=='top' and abs(std/wd[0]-1)<.12 else 1);m0,b0=C[ix[0]];one=lambda g,z:g.resize((round(g.width*z/k),round(g.height*z/k)),3)
