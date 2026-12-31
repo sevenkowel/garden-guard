@@ -2,9 +2,10 @@
 //   截图存到 out/dunaura-dev/；看镇上、背包、点一下换一套、副本、结算，打印多少帧、报没报错。用编的存档，不写真实数据
 const { open } = require('./lib');
 (async () => {
-  let t = await open('dunaura-dev');
-  if (await t.call(() => { const { document } = require('dom/globals.js'); return !document.querySelector('#tabbar [data-tab="sport"]'); })) { const { testState } = await import('./bg-lib.mjs'); console.log('放存档', await t.call((s) => { try { const S = require('web/store.js'); S.importJson(s['garden-guard-state-v1']); S.flushSave(); wx.setStorageSync('garden-guard-kid', 'k1'); wx.setStorageSync('garden-guard-guide-k1', s['garden-guard-guide-k1']); return 'ok'; } catch (e) { return e.message; } }, testState())); await t.wait(1500); await t.mp.close(); await t.wait(4000); t = await open('dunaura-dev'); }
-  await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(5000); if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
+  const t = await open('dunaura-dev');
+  if (await t.call(() => { const { document } = require('dom/globals.js'); return !document.querySelector('#tabbar [data-tab="sport"]'); })) { const { testState } = await import('./bg-lib.mjs'); console.log('放存档', await t.call((s) => { try { const S = require('web/store.js'); S.importJson(s['garden-guard-state-v1']); S.flushSave(); wx.setStorageSync('garden-guard-kid', 'k1'); wx.setStorageSync('garden-guard-guide-k1', s['garden-guard-guide-k1']); return 'ok'; } catch (e) { return e.message; } }, testState())); await t.wait(1500); await t.call(() => { require('web/app.js').render(); }); await t.wait(3000); } else
+  { await t.call(() => wx.reLaunch({ url: '/pages/web/web' })); await t.wait(5000); }
+  if (await t.get(`!!document.querySelector('.pk-hero')`)) { await t.run(`btn('进入花园').click()`); await t.wait(2500); }
   await t.closeModals(); await t.run(`$('#tabbar [data-tab="sport"]').click()`); await t.wait(1500); await t.closeModals(); console.log('点海报', await t.run(`$('[data-dun]').click()`)); for (let i = 0; i < 40 && !(await t.get(`!!(window.__dun && window.__dun.page === 'town')`)); i++) await t.wait(700);
   if (!(await t.get(`!!window.__dun`))) { await t.shot('0_没进去', 100); await t.mp.close(); throw new Error('没进到镇上，看 0_没进去.png'); }
   // 编的装备：深潮五件 + 萤火三件
