@@ -41,8 +41,8 @@ try {
   } else {
     const D = m.load('web/data.js'); const l0 = D.LEVELS.find((l) => l.id === name); m.load('learn/lib/adv-run.js').runLevel(l0, { manual: true, mode: 'normal' }); let tap = 0; let seen = 0; let done = 0; const t0 = Date.now();
     while (Date.now() - t0 < 200000 && done < 45) {
-      const t1 = Date.now(); main = cv(); const over = m.$('#adv-overlay'); const all = win.__advTest?.zombies || []; const bz = all.find((z) => z.boss); if (bz && bz.x < 1.2) { seen++; if (hit) await grab(); if (bz.dead || /down/.test(last)) done++; } else if (seen) done++; if ((over && !over.hidden) || m.$('.modal-bg')) { if (seen) done += 3; else break; } hit = null;
-      const z = all.filter((q) => !q.dead).sort((a, b) => a.x - b.x).find((q) => q.hp - q.incoming > 0); if (z && Date.now() - tap > (z.boss ? 900 : 220)) { tap = Date.now(); const ph = z.boss ? z.phases[Math.min(z.phases.length - 1, Math.floor((1 - z.hp / z.maxHp) * z.phases.length))] : z.mv; await m.tap(`[data-move="${z.shield > 0 ? z.shieldMove : ph}"]`); }
+      const t1 = Date.now(); main = cv(); const over = m.$('#adv-overlay'); const all = win.__advTest?.zombies || []; const bz = all.find((z) => z.boss); if (bz) { seen++; if (hit) await grab(); if (bz.dead || /down/.test(last)) done++; } else if (seen) done++; if ((over && !over.hidden) || m.$('.modal-bg')) { if (seen) done += 3; else throw new Error(`大王还没出来就停了：${(m.$('.modal-bg') || over).textContent.slice(0, 80)}`); } hit = null;
+      const z = all.filter((q) => !q.dead).sort((a, b) => a.x - b.x).find((q) => q.hp - q.incoming > 0); if (z && Date.now() - tap > (z.boss ? 900 : 220)) { tap = Date.now(); const ph = z.boss ? z.phases[Math.min(z.phases.length - 1, Math.floor((1 - z.hp / z.maxHp) * z.phases.length))] : z.mv; const any = D.LEVELS.find((l) => l.id === name).moves[0]; /* 有的大王做哪个动作都打得到 */ await m.tap(`[data-move="${(z.shield > 0 ? z.shieldMove : ph) || any}"]`); }
       await sleep(Math.max(2, 33 - (Date.now() - t1)));
     }
     ok(seen > 0, `见到大王 ${seen} 格`); ok(!m.errors.length, `没有报错 ${[...new Set(m.errors)].slice(0, 2).join(' | ')}`);
