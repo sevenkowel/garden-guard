@@ -7,7 +7,7 @@ import { window, Image } from '../dom/globals.js';
 
 import { LEVELS, WORLDS, ZTYPES, MOVES, PLANTS, plantDamage, BOSS_SKILL_TEXT, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, ADV_MODES, ADV_MODE_KEYS, advTarget, advChallenge, ADV_STAR_TEXT, modeLevel, worldLook, advArt, BASE_Z, ADV_WIDE } from './data.js';
 import * as S from './store.js';
-import { poseHtml, plantSvg, plantImage, ztypeSvg, ztypeImage, ztypeImgUrl, seedSvg, cardSkill, uiIcon, sunSvg, PLANT_ART, gameIcon, iconImgUrl, starImg, starRow, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, pill3, SEG_TRACK, segOn } from './art.js';
+import { poseHtml, plantSvg, plantImage, ztypeSvg, ztypeImage, ztypeImgUrl, seedSvg, cardSkill, uiIcon, sunSvg, PLANT_ART, gameIcon, iconImgUrl, starImg, starRow, isIcy, ICE_SLOW, skinCanvas, drawSkinned, pill3, SEG_TRACK, segOn } from './art.js';
 import { enter } from './playtime.js';
 import { sfx, startMusic, stopMusic } from './sound.js';
 import { toast, askPin, modal, esc } from './app.js';

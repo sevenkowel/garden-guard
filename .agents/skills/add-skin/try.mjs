@@ -12,8 +12,8 @@ try {
   await sleep(300); m.$$('.modal-bg').forEach((x) => x.remove());
   const S = m.load('web/store.js'); await S.loadWardrobe();
   const s = S.wardrobe.get(key); if (!s) throw new Error(`wardrobe.js 里没有「${key}」（改完要先跑 ./scripts/sync-core.sh）`);
-  const need = [`skins/${key}_${s.plant}_idle`, `skins/${key}_${s.plant}_breath`, `cards/stage_sample_${key}`, `battle/fx_sample_${key}`];
-  const lost = need.filter((f) => !fs.existsSync(`${ROOT}public/sprites/${f}.webp`)); ok(!lost.length, `四张图都在${lost.length ? `，缺 ${lost.join('、')}` : ''}`);
+  const need = [`skins/${key}_${s.plant}_idle`, `skins/${key}_${s.plant}_breath`, `cards/stage_sample_${key}`, ...['shot', 'shot_f0', 'shot_f1', 'hit', 'hit_f0', 'hit_f1'].map((x) => `battle/fx_${key}_${x}`)];
+  const lost = need.filter((f) => !fs.existsSync(`${ROOT}public/sprites/${f}.webp`)); ok(!lost.length, `图都在${lost.length ? `，缺 ${lost.join('、')}` : ''}`);
   const long = ['in', 'sk', 'win'].flatMap((k) => s[k]).filter((t) => [...t].length > 16); ok(!long.length && s.in.length === 3 && s.sk.length === 2 && s.win.length === 2, `台词 3 + 2 + 2 句，都不超过 16 个字${long.length ? `：太长 ${long.join('、')}` : ''}`);
   if (!S.derive().unlockedPlants.has(s.plant)) S.addEvent({ type: 'lab_try', a: s.plant, b: s.plant, found: s.plant, hidden: true, grow: true, cost: {}, label: '自测', sun: 0 });
   S.addEvent({ type: 'skin', key, label: '自测', sun: 0 }); S.equipSkin(s.plant, key); ok(S.wornSkin(s.plant) === key, `「${s.name}」穿上了`);

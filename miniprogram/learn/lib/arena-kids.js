@@ -1,7 +1,7 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 对战：小坚果兵（12-22 从 arena.js 拆出来）
 // BF 是整局共用的东西：会变的（时间 clock、怪 zombies、尺寸 unit……）写 BF.xxx，不变的开头一次取好
-import { ICE_SLOW, skinFxUrl } from '../../web/art.js';
+import { ICE_SLOW } from '../../web/art.js';
 import { sfx } from '../../web/sound.js';
 import { ELEMENTS, NUT_KID } from '../../web/traits.js';
 import { ROLES, elHit, BAL, sprite } from '../../web/battle.js';
@@ -376,7 +376,7 @@ export function initKids(BF) {
           for (let k = 0; k < 4; k++) puffs.push({ x: tx + (Math.random() - 0.5) * BF.unit * 0.08, y: ty - BF.unit * 0.04 + (Math.random() - 0.5) * BF.unit * 0.05, r: BF.unit * 0.03, t: -k * 25, dur: 420, col: ec.color });
         }
         // 穿了系列皮肤：命中闪光换成这个系列的（冰冻的还是冰）
-        const hfx = !s.ice && s.p && plantSkin(s.p.key).fx;
+        const vfx = s.p && plantSkin(s.p.key).vfx; const hfx = vfx || (!s.ice && s.p && plantSkin(s.p.key).fx); // 主题皮肤、植物专属的：打中也放自己的（以前只有大招才放）
         const ehit = !hfx && (s.ice ? elHit('ice') : s.kind === 'pea' && elHit(s.el));
         const skh = s.p && SHOT_KEY[s.p.key];
         if (skh?.hit && sprite(skh.hit)) booms.push({ kind: skh.hit, x: tx, y: ty - BF.unit * 0.05, r: BF.unit * skh.hitR, t: 0, dur: 360 });
@@ -384,7 +384,7 @@ export function initKids(BF) {
         if (skh?.spin && !s.target.dead) { stun(s.target, 450 + 250 * (modOf(s.p.key).smile || 0)); if (Math.random() < 0.3) zText(s.target, '嘻嘻~', '#ff8a80'); } // 平安果：砸中的笑晕一下
         if (s.st) styleHit(s, tx, ty);
         else if (ehit && sprite(ehit)) booms.push({ kind: ehit, x: tx, y: ty - BF.unit * 0.05, r: BF.unit * 0.06, t: 0, dur: 260 });
-        else booms.push({ kind: s.ice ? 'fx_slow' : hfx ? skinFxUrl(hfx, 'hit') : 'fx_hit', x: tx, y: ty - BF.unit * 0.05, r: BF.unit * (s.ice ? 0.06 : hfx ? 0.058 : 0.045), t: 0, dur: s.ice ? 260 : hfx ? 230 : 180 });
+        else booms.push({ kind: hfx ? `fx_${hfx}_hit` : s.ice ? 'fx_slow' : 'fx_hit', x: tx, y: ty - BF.unit * 0.05, r: BF.unit * (hfx || s.ice ? 0.06 : 0.045), t: 0, dur: hfx ? 280 : s.ice ? 260 : 180 });
         if (!s.st) fx.burst(tx, ty - BF.unit * 0.04, s.ice ? '#9fe3ff' : s.kind === 'star' ? '#ffd23f' : s.kind === 'sun' ? '#ffe066' : '#9ccc65', s.ice ? 7 : 4, 0.18);
         if (s.st) s.target.jolt = BF.clock; else if (s.kind === 'pea' || s.kind === 'star') shotHit(s, tx, ty);
         // 12-15 大豌豆砸中：一圈冲击波、屏幕一震；练满的把怪物撞退一小段（Boss 不退）

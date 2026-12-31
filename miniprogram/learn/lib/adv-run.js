@@ -4,7 +4,7 @@ import { window, document, location, Image, requestAnimationFrame, cancelAnimati
 import { watchImg } from '../../web/loading.js';
 import { LEVELS, WORLDS, ZTYPES, MOVES, plantDamage, advChallenge, ADV_STAR_TEXT, modeLevel, advArt, worldLook } from '../../web/data.js';
 import * as S from '../../web/store.js';
-import { plantImage, plantImageB, ztypeImage, ztypeImgUrl, seedSvg, uiIcon, gameIcon, starImg, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, isV3, v3Ready, v3Fx, fxFrame } from '../../web/art.js';
+import { plantImage, plantImageB, ztypeImage, ztypeImgUrl, seedSvg, uiIcon, gameIcon, starImg, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, shotFrame, GO_FX, GO_TILT, isV3, v3Ready, v3Fx, fxFrame } from '../../web/art.js';
 import { enter } from '../../web/playtime.js';
 import { sfx, startBgm, bgmFor, stopMusic } from '../../web/sound.js';
 import { askPin, esc } from '../../web/app.js';
@@ -155,14 +155,15 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   // 皮肤：装饰皮肤的各层（头顶 / 身后 / 周围）；系列皮肤的子弹和命中特效（冰冻植物还是冰的样子）
   const plantSkinL = skinCanvas(mp, S.skinOf(mp));
   const shotFx = skinFxOf(S.skinOf(mp));
-  const fxImgs = shotFx ? { shot: watchImg(Object.assign(new Image(), { src: skinFxUrl(shotFx, 'shot') })), hit: watchImg(Object.assign(new Image(), { src: skinFxUrl(shotFx, 'hit') })) } : null;
-  const fxReady = (k) => (fxImgs && fxImgs[k].complete && fxImgs[k].width ? fxImgs[k] : null);
-  // 江湖开局剑气：一道大剑气（fx_quest_wave，宽:高 4:1，浪头在右边）从家门口扫过整条路，扫到第一只怪物时它闪一下再消失
+  const fx4 = (n) => { const f = (t) => [0, 1].map((i) => watchImg(Object.assign(new Image(), { src: `/sprites/battle/fx_${n}_${t}_f${i}.webp` }))); return { shot: f('shot'), hit: f('hit') }; }; // 一套子弹：离手、飞 + 炸开、散掉
+  const fxImgs = shotFx ? fx4(shotFx) : null;
+  const fxReady = (k, i = k === 'shot' ? 1 : 0) => { const im = fxImgs?.[k][i]; return im?.complete && im.width ? im : null; };
+  // 江湖开局剑气：一道大剑气（fx_re_quest_wave 四格：涌起、卷高、最高、碎成浪花；浪头在右边）从家门口扫过整条路，扫到第一只怪物时它闪一下再消失
   let sweep = null;
-  const waveImg = perk.skill === 'quest' ? watchImg(Object.assign(new Image(), { src: '/sprites/skins/fx_quest_wave.webp' })) : null;
-  // 特战队「呼叫空投」：挂降落伞的炸弹（fx_delta_drop，宽:高 0.58）从天上掉到目标头上再炸开
+  const skill4 = (n) => [0, 1, 2, 3].map((i) => watchImg(Object.assign(new Image(), { src: `/sprites/skins/fx_re_${n}_f${i}.webp` }))); const waveImg = perk.skill === 'quest' ? skill4('quest_wave') : null;
+  // 特战队「呼叫空投」：挂降落伞的炸弹（fx_re_delta_drop 四格：伞刚开、左晃、右晃、落地）从天上掉到目标头上再炸开
   let drop = null;
-  const dropImg = perk.skill === 'delta' ? watchImg(Object.assign(new Image(), { src: '/sprites/skins/fx_delta_drop.webp' })) : null;
+  const dropImg = perk.skill === 'delta' ? skill4('delta_drop') : null;
   // 12-26 新皮肤的主题本事（和每日对战一样三种）：一关最多放 2 次，出现了提示就看得见，不挡着孩子做动作
   // 怪清得快的孩子：做满 8 下还没放过，怪走到半路（或只有一只）也放，保证一关看得到一次
   // 西游：分身站到旁边，接下来 5 下都多打半下；恐龙：怪快到家时吼一声，全部退两格；魔法：同时有 2 只怪时下星星雨，一起变慢 4 秒
@@ -171,9 +172,8 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const themeImg = (n) => watchImg(Object.assign(new Image(), { src: `/sprites/battle/${n}.webp` }));
   const TH_FALL = { west: 'fx_poof', dino: 'fx_shockwave', magic: 'fx_el_light_hit', mech: 'fx_shield_hit', swat: 'fx_explosion', sea: 'fx_explosion' };
   const thReady = theme && v3Ready(v3sk);
-  const ownFx = S.wardrobe.has(v3sk) && themeImg('fx_sample_' + v3sk);
-  const themeF = !theme ? [] : ownFx ? [ownFx] : thReady ? [0, 1, 2, 3].map((i) => themeImg(`fx_theme_${theme}_f${i}`)) : [themeImg(TH_FALL[theme])];
-  const v3n = v3sk && v3Fx(v3sk); const v3Img = ownFx ? { shot: [ownFx, ownFx], hit: [ownFx, ownFx] } : v3n ? { shot: [0, 1].map((i) => themeImg(`fx_${v3n}_shot_f${i}`)), hit: [0, 1].map((i) => themeImg(`fx_${v3n}_hit_f${i}`)) } : null;
+  const v3n = v3sk && v3Fx(v3sk); const v3Img = v3n ? fx4(v3n) : null; const ownFx = S.wardrobe.has(v3sk) && v3Img; // 植物专属的皮肤：放本事也用它自己的四格
+  const themeF = !theme ? [] : ownFx ? [ownFx.shot[1], ownFx.hit[0], ownFx.hit[0], ownFx.hit[1]] : thReady ? [0, 1, 2, 3].map((i) => themeImg(`fx_theme_${theme}_f${i}`)) : [themeImg(TH_FALL[theme])];
   const v3At = (k, i) => { const im = v3Img?.[k][i]; return im?.complete && im.width ? im : null; };
   const thFx = []; // { x, y, r, t0, dur, rot }
   const thDrop = []; // 空投、炮弹：{ list 砸谁（空投一箱砸好几下）, x, y, t0, fall, r, dx, h }
@@ -560,7 +560,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         if (s.mv === 'cross') act(z, 420); // 挡在前面的手被打开
         if (z.hp < 0.01) z.hp = 0;
         if (icy) z.slowUntil = now + ICE_SLOW.ms;
-        { const [hx, hy] = sp(s.x, z, -c * 0.15); if (shotAt(s.mv, 'hit', 0) && !(!icy && fxReady('hit') && !MOVES[s.mv].pic)) pops.push({ x: hx, y: hy, t: 0, hit: s.mv, k: (s.crit ? 1.25 : 1) * Math.min(1.5, s.big || 1) }); }
+        { const [hx, hy] = sp(s.x, z, -c * 0.15); if (shotAt(s.mv, 'hit', 0) || (!icy && !MOVES[s.mv].pic && fxReady('hit'))) pops.push({ x: hx, y: hy, t: 0, hit: s.mv, k: (s.crit ? 1.25 : 1) * Math.min(1.5, s.big || 1) }); }
         fx.burst(...sp(s.x, z, -c * 0.15), icy ? '#9fe3ff' : SHOT_COLOR[s.mv] || '#fff', s.crit ? 12 : 7, s.crit ? 0.35 : 0.25);
         const shown = Math.round(s.power * dmg);
         fx.text(...zp(z, -c * (z.huge ? 1.6 : z.boss ? 1.4 : 0.85)), s.crit ? `暴击 -${shown}` : `-${shown}`, s.crit ? '#ffd23f' : '#ffffff', s.crit ? 1.35 : 1);
@@ -639,9 +639,9 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       const lane = s.target.huge && vert() ? midLane : s.lane;
       const [bx, by] = P(s.x, lane, dy);
       const big = s.big || 1; // 连击越多子弹越大
-      const own = !icy && fxReady('shot') && !MOVES[s.mv].pic; // 穿系列皮肤：基本动作打它自己的子弹
-      const v3S = !MOVES[s.mv].pic && v3At('shot', Math.floor(now / 90) % 2); // 新皮肤自己的子弹
-      if (v3S) { const bw = c * 0.66 * big; const bh = bw * v3S.height / v3S.width; ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2); ctx.drawImage(v3S, -bw * 0.62, -bh / 2, bw, bh); ctx.restore(); continue; }
+      const own = !icy && fxReady('shot') && !MOVES[s.mv].pic; const goF = (n) => shotFrame(n, now, now - (s.sk0 ??= now)); const tilt = (n, f) => { if (!f && GO_FX.has(n)) ctx.rotate(GO_TILT); }; // 穿系列皮肤：基本动作打它自己的子弹
+      const v3F = v3n ? goF(v3n) : 0; const v3S = !MOVES[s.mv].pic && v3At('shot', v3F); // 新皮肤自己的子弹
+      if (v3S) { const bw = c * 0.66 * big; const bh = bw * v3S.height / v3S.width; ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2); tilt(v3n, v3F); ctx.drawImage(v3S, -bw * 0.62, -bh / 2, bw, bh); ctx.restore(); continue; }
       const si = !own && shotAt(s.mv, 'shot', Math.floor(now / 90) % 2);
       if (si) { // 图头朝右：竖屏转成朝上；震地波、旋风立着走，不转
         const bw = c * (s.mv === 'knee' ? 0.8 : 0.68) * big; const bh = bw * si.height / si.width; const turn = vert() && !FLAT.has(s.mv);
@@ -649,10 +649,10 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         ctx.drawImage(si, turn || !vert() ? -bw * 0.65 : -bw / 2, -bh / 2, bw, bh); ctx.restore(); continue;
       }
       // 系列皮肤的子弹：图朝右飞，自带拖尾（竖屏转成朝上）
-      const fxShot = !icy && fxReady('shot');
+      const fxF = shotFx ? goF(shotFx) : 0; const fxShot = !icy && fxReady('shot', fxF);
       if (fxShot) {
-        const bw = c * 0.62 * big; const bh = bw * SKIN_FX[shotFx];
-        ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2);
+        const bw = c * 0.62 * big; const bh = bw * fxShot.height / fxShot.width;
+        ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2); tilt(shotFx, fxF);
         ctx.drawImage(fxShot, -bw * 0.62, -bh / 2, bw, bh); ctx.restore();
         continue;
       }
@@ -673,16 +673,16 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       ctx.restore();
     }
     // 开局剑气：每一路画一道大剑气，从家门口扫到最远处，快到头时淡出
-    if (sweep && waveImg?.complete && waveImg.width) {
-      const p = (now - sweep.t0) / sweep.dur;
-      if (p >= 0 && p <= 1) {
+    if (sweep && waveImg) {
+      const p = (now - sweep.t0) / sweep.dur; const wi = waveImg[p < 0.14 ? 0 : p < 0.8 ? 1 + (Math.floor(now / 130) % 2) : 3];
+      if (p >= 0 && p <= 1 && wi.complete && wi.width) {
         const a = plantX() + p * (L() + c);
-        const bw = c * 2.8; const bh = bw * 0.25;
-        ctx.globalAlpha = p > 0.8 ? (1 - p) / 0.2 : 1;
+        const bw = c * 2.8; const bh = bw * wi.height / wi.width;
+        ctx.globalAlpha = p > 0.9 ? (1 - p) / 0.1 : 1;
         for (let r = 0; r < lanes; r++) {
           const [bx, by] = P(a, r, -c * 0.15);
           ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2);
-          ctx.drawImage(waveImg, -bw * 0.8, -bh / 2, bw, bh); ctx.restore();
+          ctx.drawImage(wi, -bw * 0.8, -bh / 2, bw, bh); ctx.restore();
         }
         ctx.globalAlpha = 1;
       }
@@ -770,28 +770,29 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
     }
     // 空投炸弹：从目标头顶上方 3 格处往下掉，越落越快
-    if (drop && dropImg?.complete && dropImg.width) {
+    const di = drop && dropImg ? dropImg[(now - drop.t0) / drop.dur < 0.2 ? 0 : (now - drop.t0) / drop.dur > 0.94 ? 3 : 1 + (Math.floor(now / 190) % 2)] : null;
+    if (di?.complete && di.width) {
       const p = Math.min(1, (now - drop.t0) / drop.dur);
-      const bh = c * 1.1; const bw = bh * dropImg.width / dropImg.height;
+      const bh = c * 1.3; const bw = bh * di.width / di.height;
       for (const z of drop.targets) {
         if (z.dead) continue;
         const [bx, by] = zp(z, -c * 0.4);
-        ctx.drawImage(dropImg, bx - bw / 2, by - bh - c * 3 * (1 - p * p), bw, bh);
+        ctx.drawImage(di, bx - bw / 2, by - bh - c * 3 * (1 - p * p), bw, bh);
       }
     }
     for (const d of thDrop) { // 正在掉下来的箱子、炮弹
       const k = (now - d.t0) / d.fall; const im = themeF[0]; if (k < 0 || !im?.complete || !im.width) continue;
-      const q = Math.max(0, 1 - k); const s = d.r * 2; const hh = s * im.height / im.width; ctx.globalAlpha = Math.min(1, k * 5); ctx.drawImage(im, d.x + d.dx * q - s / 2, d.y - d.h * q - hh / 2, s, hh); ctx.globalAlpha = 1;
+      const q = Math.max(0, 1 - k); const s = d.r * 2; const hh = s * im.height / im.width; ctx.save(); ctx.globalAlpha = Math.min(1, k * 5); ctx.translate(d.x + d.dx * q, d.y - d.h * q); if (ownFx) { ctx.rotate(Math.atan2(d.h, -d.dx)); if (d.dx > 0) ctx.scale(1, -1); } ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore();
     }
     for (let i = thFx.length - 1; i >= 0; i--) {
       const f = thFx[i]; const t = (now - f.t0) / f.dur; if (t >= 1) { thFx.splice(i, 1); continue; }
-      const im = themeF[themeF.length > 1 ? fxFrame(4, t) : 0]; if (!im?.complete || !im.width) continue;
+      const im = ownFx ? (theme === 'dino' ? ownFx.shot[1] : ownFx.hit[t < 0.45 ? 0 : 1]) : themeF[themeF.length > 1 ? fxFrame(4, t) : 0]; if (!im?.complete || !im.width) continue;
       const s = f.r * 2 * (themeF.length > 1 ? 1 : 0.6 + 0.5 * t); const hh = s * im.height / im.width;
       ctx.save(); ctx.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3; ctx.translate(f.x, f.y); if (f.rot) ctx.rotate(f.rot); ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore();
     }
     for (const p of pops) {
       if (p.hit) { // 打中：先炸开、再散掉（0.36 秒）
-        const t = p.t / 360; const im = t < 1 && ((!MOVES[p.hit].pic && v3At('hit', t < 0.4 ? 0 : 1)) || shotAt(p.hit, 'hit', t < 0.4 ? 0 : 1)); if (!im) continue;
+        const t = p.t / 360; const im = t < 1 && ((!MOVES[p.hit].pic && (v3At('hit', t < 0.4 ? 0 : 1) || (!icy && fxReady('hit', t < 0.4 ? 0 : 1)))) || shotAt(p.hit, 'hit', t < 0.4 ? 0 : 1)); if (!im) continue;
         const bs = c * 0.95 * p.k * (0.85 + t * 0.25); ctx.globalAlpha = t < 0.6 ? 1 : (1 - t) / 0.4; ctx.drawImage(im, p.x - bs / 2, p.y - bs / 2, bs, bs); ctx.globalAlpha = 1;
       } else if (p.text) {
         ctx.font = `bold ${Math.round(c * 0.3)}px sans-serif`; ctx.textAlign = 'center';
@@ -799,8 +800,8 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         ctx.strokeText(p.text, p.x, p.y - p.t / 20); ctx.fillText(p.text, p.x, p.y - p.t / 20);
       } else if (!icy && fxReady('hit')) {
         // 系列皮肤的命中闪光：边变大边淡掉
-        const t = Math.min(1, p.t / 500); const bs = c * (0.5 + t * 0.35);
-        ctx.globalAlpha = Math.max(0, 1 - t * t); ctx.drawImage(fxReady('hit'), p.x - bs / 2, p.y - bs / 2, bs, bs); ctx.globalAlpha = 1;
+        const t = Math.min(1, p.t / 500); const bs = c * (0.62 + t * 0.35);
+        ctx.globalAlpha = Math.max(0, 1 - t * t); ctx.drawImage(fxReady('hit', t < 0.45 ? 0 : 1) || fxReady('hit'), p.x - bs / 2, p.y - bs / 2, bs, bs); ctx.globalAlpha = 1;
       } else {
         ctx.beginPath(); ctx.fillStyle = `rgba(255,255,255,${1 - p.t / 500})`; ctx.arc(p.x, p.y, c * 0.08 + p.t / 16, 0, Math.PI * 2); ctx.fill();
       }

@@ -33,16 +33,17 @@ import('./public/js/data.js').then(d=>console.log(Object.keys(d.PLANTS).filter(k
    - `key` 只用小写字母，不能和别的皮肤重复。
    - `price`：360 普通；800 华丽，要多写一句 `entrance`（出场动画）；0 是出战满 30 局送的，每个主题只有一件。
    - 台词每句不超过 16 个字，像这件衣服的人说的，不和别的重复。
-2. **图四张**，都要透明底：
+2. **图四样**，除了风景都要透明底：
 
    | 文件（`public/sprites/` 下） | 是什么 | 大小 |
    |---|---|---|
    | `skins/<key>_<植物>_idle.webp` | 平时 | 448 方 |
    | `skins/<key>_<植物>_breath.webp` | 出手 | 448 方，和平时同一个比例、脚在同一条线 |
    | `cards/stage_sample_<key>.webp` | 卡片和详情页后面的风景（不用透明） | 512 方 |
-   | `battle/fx_sample_<key>.webp` | 子弹，头朝右 | 192 方 |
+   | `battle/fx_<key>_shot_f0`、`_f1`，再加一张和 `_f1` 一样、不带后缀的 | 子弹两格，头朝右：离手（小一点、抬头约 30 度）、飞（带尾巴） | 宽 256，两格同一张画布大小 |
+   | `battle/fx_<key>_hit_f0`、`_f1`，再加一张和 `_f0` 一样、不带后缀的 | 打中两格：炸开、散掉。散掉那格的碎块要又大又实，不然手机上看不见 | 320 方 |
 
-   没有专门的切图脚本：原图抠底、缩到上面的大小，存成 webp。
+   子弹和打中画在一张大图里（一行四格：离手、飞、炸开、散掉），切法照 `scripts/ship-skin0101.py` 的 `fx`；平时、出手用同一个脚本的角色切法。
 3. **配音**：`node .agents/skills/add-skin/voice.mjs <key> <音色> "语气"` 先看七句多少钱，用户点头再加 `--go`。没录之前跑 `node scripts/voice-old.mjs`。
 4. **Wiki**：件数写在 `kb-skin.md`、`shop.md`、`partners.md`、`parent.md`，四篇都要改。
 
@@ -59,6 +60,7 @@ import('./public/js/data.js').then(d=>console.log(Object.keys(d.PLANTS).filter(k
 node .agents/skills/add-skin/try.mjs <key>
 node scripts/mini-test/bg-skinhall.mjs
 node scripts/mini-test/bg-skinlook.mjs
+node scripts/mini-test/bg-skinart.mjs own <key>
 node scripts/check-ui.mjs --shots --size=390x844,360x640 skinshop skintheme skintheme2 skinown
 ```
 
@@ -66,7 +68,7 @@ node scripts/check-ui.mjs --shots --size=390x844,360x640 skinshop skintheme skin
 
 ## 常见的坑
 
-- 四张图少一张，`bg-skinhall.mjs` 会报缺哪张；**图有了但画得不对，只能靠看截图**。
+- 图少一张，`bg-skinhall.mjs`、`bg-skinart.mjs own` 会报缺哪张；**图有了但画得不对，只能靠看截图**。
 - 子弹在画面里只有三四十像素，花纹再细也看不见，要靠颜色和外形。
 - 平时和出手身子大小不一样，打起来会一胀一缩。
 - 改了 `key` 等于换了一件，买过的孩子会丢。

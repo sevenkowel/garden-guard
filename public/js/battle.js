@@ -9,7 +9,7 @@ import { ownArt } from './redraw.js';
 import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad } from './feel.js';
 import { PLANTS, ZTYPES, BATTLE, MAX_PLANT_LEVEL, UPGRADE_COST, SHARD_COST, STAR_POWER, AWAKEN, TALENT_LVS } from './data.js';
 import * as S from './store.js';
-import { plantSvg, plantVector, plantImgUrl, ztypeVector, PLANT_ART, seedSvg, sunSvg, cardSkill, gameIcon, isIcy, ICE_SLOW, uiIcon, starRow, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, setAwakeOf, bondIcon, isCharSkin, pill3, AWAKEN_IMG, AWAKEN2, FXF, fxFrame } from './art.js';
+import { plantSvg, plantVector, plantImgUrl, ztypeVector, PLANT_ART, seedSvg, sunSvg, cardSkill, gameIcon, isIcy, ICE_SLOW, uiIcon, starRow, skinCanvas, drawSkinned, setAwakeOf, bondIcon, isCharSkin, pill3, AWAKEN_IMG, AWAKEN2, FXF, fxFrame } from './art.js';
 import { enter } from './playtime.js';
 import { sfx, startMusic, stopMusic } from './sound.js';
 import { modal, toast, esc, confirmBox, openCard, openHow, howOnce, go as goTab } from './app.js';

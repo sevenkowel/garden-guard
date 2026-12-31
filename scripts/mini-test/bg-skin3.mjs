@@ -45,7 +45,7 @@ async function adv(sk) {
 }
 // 每件穿上打一会儿：自己的子弹、小兵有没有画出来。从最底层记画过哪些图；先缩小到小画布再画的，也记得是哪张
 const drawn = new Set(); // 所有局共用：代号不重复
-if (ALL) { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const di = P.drawImage; P.drawImage = function (im, ...a) { const n = im?.src ? String(im.src).split('/').pop().replace('.webp', '') : im?.__n; if (n) { drawn.add(n); if (this.canvas) this.canvas.__n = n; } return di.call(this, im, ...a); }; }
+if (ALL) { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const di = P.drawImage; P.drawImage = function (im, ...a) { const n = im?.src ? String(im.src).split('/').pop().replace('.webp', '').replace(/^(?:.*?_)??(?:skins|battle)_/, '') : im?.__n; if (n) { drawn.add(n); if (this.canvas) this.canvas.__n = n; } return di.call(this, im, ...a); }; }
 async function wear(own) {
   const keys = Object.keys(own); const m = await start(own); m.$$('.modal-bg').forEach((x) => x.remove()); const G = m.load('dom/globals.js'); G.location.search = '?nosync'; const win = G.window; const S = m.load('web/store.js'); const D = m.load('web/data.js'); const { runBattle } = m.load('learn/lib/arena.js');
   const deck = keys.map((k) => own[k][0]); deck.forEach((p) => S.derive().unlockedPlants.add(p)); runBattle({ deck, st: { ...S.battleStatus(S.derive()), night: false, bonusPicks: 0, map: 'meadow' }, demo: 'corn', onEnd: () => {} });

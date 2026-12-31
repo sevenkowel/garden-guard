@@ -7,7 +7,7 @@ const FT = { ...FT0, ...FOE_TUNE2 };
 import { initFeel, advance, hitFeel, pose, deathPose, tintOf, shadowAt, footPad, drawBent, DIE_MS } from '../feel.js';
 import { PLANTS, ZTYPES, BATTLE, LAB } from '../data.js';
 import * as S from '../store.js';
-import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, AWAKEN_IMG, AWAKEN2, awakenUrl, poseB, FXF } from '../art.js';
+import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, shotFrame, GO_FX, GO_TILT, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, morphB, AWAKEN_IMG, AWAKEN2, awakenUrl, poseB, FXF } from '../art.js';
 import { ultName, AW_ART } from './ult-info.js';
 import { sfx, startBgm, shakeK } from '../sound.js';
 import { toast, esc, confirmBox, openCard } from '../app.js';
@@ -691,20 +691,20 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     const style = fitting && k === DEMO ? fitting : S.wardrobe.get(S.skinOf(k));
     if (style) {
       const p2 = sampleArt(style, true); sprite(p2);
-      sprite('fx_sample_' + style.key);
-      return { sk: style.key, v3: true, rigid: true, p2, vfx: style.key, style };
+      sprite(`fx_${style.key}_shot`); sprite(`fx_${style.key}_hit`);
+      return { sk: style.key, v3: true, one: true, rigid: true, p2, vfx: style.key, style };
     }
     const sk = S.skinOf(k);
     const fxk = skinFxOf(sk); const v3 = isV3(sk); const vfx = v3 ? v3Fx(sk) : null; const kid = v3 ? v3Kid(sk) : null;
     if (v3) { if (v3Ready(sk)) { if (vfx) { sprite(`fx_${vfx}_shot`); sprite(`fx_${vfx}_hit`); } if (kid) { sprite(`${kid}.webp`); sprite(`${kid}_b.webp`); } }
       const vb = skin2Url(k, sk, 'breath') || poseB(plantSpriteName(k)); if (vb) sprite(vb);
-      return { sk, v3: true, vfx, kid, layers: null, fx: null, roleIc: null, rigid: true, dark: false, p1: null, p2: vb }; } // 12-26 新皮肤
-    if (fxk) { sprite(skinFxUrl(fxk, 'shot')); sprite(skinFxUrl(fxk, 'hit')); }
+      return { sk, v3: true, one: true /* 两张同一个比例画的，大小按平时那张算 */, vfx, kid, layers: null, fx: null, roleIc: null, rigid: true, dark: false, p1: null, p2: vb }; } // 12-26 新皮肤
+    if (fxk) { sprite(`fx_${fxk}_shot`); sprite(`fx_${fxk}_hit`); }
     const body = ROLES[PLANT_ART[k]?.body] ? PLANT_ART[k].body : 'pea';
-    const p2 = skin2Url(k, sk, 'breath'); const p1 = p2 && skin2Url(k, sk, 'charge'); if (p2) { sprite(p2); sprite(p1); } // 保留植物本身的皮肤：平时、蓄力、出手三张
+    const mb = morphB(k, sk); const p2 = mb || skin2Url(k, sk, 'breath'); const p1 = !mb && p2 && skin2Url(k, sk, 'charge'); if (p2) sprite(p2); if (p1) sprite(p1); // 保留植物本身的皮肤：平时、蓄力、出手三张；变身皮肤（mb）没有蓄力那张
     const roleIc = isCharSkin(sk) && !p2 ? `/sprites/icons/skill_${body}.webp` : null;
     if (roleIc) sprite(roleIc);
-    return { sk, layers: skinCanvas(k, sk), fx: p2 && elementsOf(k).some((e) => e !== 'none') ? null : fxk, roleIc, /* 有属性的植物弹道用它自己的（火焰豆还是喷火，不换成整个系列共用的蓝气弹）；没属性的用这个系列的 */ mth: MOUTH2[k], rigid: isCharSkin(sk), dark: isDarkSkin(sk) && !p2, p1, p2 };
+    return { sk, layers: skinCanvas(k, sk), one: !!mb, fx: p2 && !mb && elementsOf(k).some((e) => e !== 'none') ? null : fxk, roleIc, /* 有属性的植物弹道用它自己的（火焰豆还是喷火，不换成整个系列共用的蓝气弹）；没属性的用这个系列的 */ mth: MOUTH2[k], rigid: !!mb || isCharSkin(sk), dark: isDarkSkin(sk) && (!p2 || !!mb), p1, p2 };
   })());
   // 觉醒的样子：穿着皮肤（孩子选了露皮肤）就不换觉醒立绘
   // 新觉醒图有两个姿势：刚出手的 0.36 秒、放大招时用出招那张，其余用平时那张；pose 指定就用指定的
@@ -723,13 +723,12 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const awImg = (p, pose = null) => (p.awake && AWAKEN_IMG.has(p.key) && !plantSkin(p.key).sk ? (AWAKEN2.has(p.key) && (pose || (awBusy(p) ? 'b' : 'a')) === 'b' && sprite(awakenUrl(p.key, 'b'))) || sprite(awakenUrl(p.key)) : null);
   const awPics = (k) => (isAwake(k) && AWAKEN_IMG.has(k) && !plantSkin(k).sk ? (AWAKEN2.has(k) ? [awakenUrl(k), awakenUrl(k, 'b'), `/sprites/awaken/ult_${k}.webp`, ...(k === 'corn' ? ['/sprites/awaken/ult_corn_s.webp', '/sprites/awaken/ult_butter.webp'] : [])] : [awakenUrl(k)]) : []);
   // 皮肤的子弹图、打中图：子弹、抛物线、新招式（arena-moves.js）都用它；没穿带特效的皮肤返回 null
-  const skinShotOf = (p) => {
-    const style = p && plantSkin(p.key).style;
-    if (style) {
-      const im = sprite('fx_sample_' + style.key);
-      return im ? { im, ar: im.height / im.width, hit: style.impact || 'fx_sample_' + style.key } : null;
-    }
-    const v = p && plantSkin(p.key).vfx; if (v) { const vi = fxAt(`fx_${v}_shot`, (clock / 160) % 1); return vi ? { im: vi, ar: vi.height / vi.width, hit: `fx_${v}_hit` } : null; } const f = p && plantSkin(p.key).fx; const im = f && sprite(skinFxUrl(f, 'shot')); return im ? { im, ar: SKIN_FX[f], hit: skinFxUrl(f, 'hit') } : null; };
+  // age：飞了多久（毫秒），不写就当已经飞出去了；tilt：第 1 格要再转多少
+  const skinShotOf = (p, age) => {
+    const v = p && (plantSkin(p.key).vfx || plantSkin(p.key).fx); if (!v) return null;
+    const f = shotFrame(v, clock, age); const im = sprite(`fx_${v}_shot_f${f}`) || sprite(`fx_${v}_shot`);
+    return im ? { im, ar: im.height / im.width, hit: `fx_${v}_hit`, tilt: !f && GO_FX.has(v) ? GO_TILT : 0 } : null;
+  };
   for (const k of deck) { plantImg(k); plantSkin(k); const sp = spriteOf(k); if (sp) { sprite(sp); if (!plantSkin(k).sk && poseB(sp)) sprite(poseB(sp)); } awPics(k).forEach((n) => sprite(n)); if (isAwake(k)) sprite(`/sprites/cards/aw_burst_${AW_ART[elementsOf(k).find((e) => e !== 'none')] || 'light'}.webp`); }
   for (const n of [bgName, 'ui_heart', 'zombie_normal', 'zombie_cone', 'zombie_bucket', 'zombie_balloon', 'zombie_pole', 'zombie_bat', BOSS_SPRITE, 'slot_empty', 'slot_locked', 'fx_pea_shot', 'fx_star_bolt', 'fx_explosion', 'fx_fire', 'fx_slow', 'fx_hit', 'fx_impact', 'fx_impact_crit', 'fx_ice_block',
     ...Object.values(CIMG), 'fx_muzzle_flash', 'fx_ground_ring', 'skill_sun_core', 'skill_sun_rays', 'fx_sun_beam', 'fx_sun_hit',
@@ -3212,7 +3211,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const tier = up >= 5 ? 3 : up >= 3 ? 2 : up ? 1 : 0;
       const gl = modOf(p.key).giant || 0;
       const gAt = clock - (p.growAt ?? -1e9); const gPop = gAt >= 0 && gAt < 600 ? 1 + 0.3 * Math.sin((gAt / 600) * Math.PI) * (1 - gAt / 600) : 1;
-      const grow = [1, 1.05, 1.13, 1.24][tier] * GIANT_GROW[gl] * gPop * (1 + 0.007 * Math.min(20, p.growN || 0)) * awPopK * (aw2 ? AW2_BIG : awi ? 1.06 : sk2 && !plantSkin(p.key).v3 ? 1.12 : 1); // 成长花：打倒一只长大一点
+      const grow = [1, 1.05, 1.13, 1.24][tier] * GIANT_GROW[gl] * gPop * (1 + 0.007 * Math.min(20, p.growN || 0)) * awPopK * (aw2 ? AW2_BIG : awi ? 1.06 : sk2 && !plantSkin(p.key).one ? 1.12 : 1); // 成长花：打倒一只长大一点
       if (gl >= 3) softGlow(x, y - ps * 0.2, ps * (0.95 + 0.06 * Math.sin(now / 240)), '255,170,60', 0.35); // 巨大化：身后一团暖光
       let sz = ps * (1 - kick * 0.08) * grow;
       if (tier === 3 && !p.awake) { // 觉醒的已经换了造型，不再叠升级的光
@@ -3280,7 +3279,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         // 新图：512 方图，小土堆底边在 85% 处，对齐到坑的位置；开火时压扁一下
         sz = ps * 1.35 * grow;
         const sq2 = sq * (1 + breathe) * spr;
-        const k2 = (aw2 && awi) || (sk2 && !plantSkin(p.key).v3) ? spi.width / 448 : spi === nbi || sk2 ? spi.width / (sprite(sprOf(p.key))?.width || spi.width) : 1; const flyY = aw2 && p.key === 'thunder_phoenix' ? ps * (0.12 + 0.05 * Math.sin(now / 330)) : 0; // 出招图可能比平时那张大，按同一个比例放
+        const k2 = (aw2 && awi) || (sk2 && !plantSkin(p.key).one) ? spi.width / 448 : spi === nbi || sk2 ? spi.width / (sprite(sprOf(p.key))?.width || spi.width) : 1; const flyY = aw2 && p.key === 'thunder_phoenix' ? ps * (0.12 + 0.05 * Math.sin(now / 330)) : 0; // 出招图可能比平时那张大，按同一个比例放
         const rw = sz * k2 * (2 - Math.max(0.82, sq2)); const rh = sz * k2 * sq2; const rx = x - rw / 2; const ry = y + ps * 0.48 - sz * k2 * 0.85 * sq2 + bob - lift - flyY - (hopU >= 0 && hopU < 1 ? Math.sin(hopU * Math.PI) * ps * 0.12 : 0);
         const bpx = pBend * rw * Math.sign(pfs);
         // 装饰皮肤：身后的装饰、植物（缩小 / 染色）、头顶或周围的装饰一起画
@@ -3311,7 +3310,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
       // 12-17 王冠花：光环里打得最凶的那株头顶戴王冠
       if (clock - (p.crownAt ?? -1e9) < 350) {
-        const cim = sprite('/sprites/skins/mini_crown.webp');
+        const cim = sprite('/sprites/skins/re_mini_crown.webp');
         if (cim) { const cw = sz * 0.4; const ch = cw * (cim.height / cim.width); const bob = Math.sin(now / 320) * sz * 0.015; ctx.drawImage(cim, x - cw / 2, y - sz * 0.6 - ch * 0.75 + bob, cw, ch); }
       }
       // 穿角色皮肤的植物：脚边一个作用小图标（射手 / 坚果 / 辅助……）
@@ -3651,9 +3650,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       ctx.save(); ctx.translate(s.x, s.y);
       if (s.big) { softGlow(0, 0, unit * 0.05 * s.gs, '190,255,120', 0.75); ctx.rotate(clock / 90); }
       if (s.gs > 1) ctx.scale(s.gs, s.gs);
-      const skS = skinShotOf(s.p); // 12-22 穿了带特效的皮肤：不管哪种打法（连发、光箭、阳光弹、抛物线、元素弹），飞出去的都是皮肤的子弹
+      const skS = skinShotOf(s.p, clock - (s.sk0 ??= clock)); // 12-22 穿了带特效的皮肤：不管哪种打法（连发、光箭、阳光弹、抛物线、元素弹），飞出去的都是皮肤的子弹
       if (skS && !(s.kind === 'lob' && s.look)) {
-        ctx.rotate(s.ang ?? (s.kind === 'lob' ? Math.atan2(s.ty - s.sy, s.tx - s.sx) : -Math.PI / 2));
+        const sa = s.ang ?? (s.kind === 'lob' ? Math.atan2(s.ty - s.sy, s.tx - s.sx) : -Math.PI / 2);
+        ctx.rotate(sa); if (s.skL ??= Math.cos(sa) < -0.3) ctx.scale(1, -1); ctx.rotate(skS.tilt); // 图朝右画的，往左飞要翻过来，不然是倒着的
         const bw = unit * (s.tracer || s.small ? 0.08 : 0.11); const bh = bw * skS.ar;
         ctx.drawImage(skS.im, -bw * 0.62, -bh / 2, bw, bh);
         ctx.restore(); continue;
@@ -4321,8 +4321,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   raf = requestAnimationFrame(frame);
   // 开局：先选卡种第一株。小程序里选卡面板后面垫的是战场截图：等底图、坑的图加载好再拍（12-11：第一次进来截图里坑还是深色椭圆）
   // 12-18：卡组植物的图也等一等（加载页盖着，进度条照着走；以前选卡时植物图还在一张张冒出来）；加载失败的不等
-  const need = [bgName, 'slot_empty', '/sprites/icons/ui_star_gold.webp', '/sprites/icons/ui_close.webp', '/sprites/ui/lv_check.webp', ...deck.map(spriteOf).filter(Boolean), ...(fitting ? [sampleArt(fitting, true), 'fx_sample_' + fitting.key] : []), ...deck.flatMap(awPics), ...(fx0 > 0 ? [sideName] : [])];
-  if (fitting) { sprite(`fx_sample_${fitting.key}`); if (fitting.impact) sprite(fitting.impact); }
+  const need = [bgName, 'slot_empty', '/sprites/icons/ui_star_gold.webp', '/sprites/icons/ui_close.webp', '/sprites/ui/lv_check.webp', ...deck.map(spriteOf).filter(Boolean), ...(fitting ? [sampleArt(fitting, true), `fx_${fitting.key}_shot`] : []), ...deck.flatMap(awPics), ...(fx0 > 0 ? [sideName] : [])];
   const fieldReady = () => need.slice(0, 3).every((n) => sprite(n)) && !(fx0 > 0 && !spriteDone(sideName));
   // 12-22 试放大招（卡片「觉醒」页点进来）：种上觉醒的它，路上摆一排怪，自己放一次；底栏换成「再放一次」「看完了」。不算局、不记成绩
   let demoAt = 0;

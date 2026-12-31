@@ -560,25 +560,28 @@ const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162
   // 隐藏植物（2026-12-02 量的）
   + 'bamboo_pea:195,179,59 bamboo_rocket:193,124,73 bubble_flower:196,243,59 bunny_grass:152,118,110 cactus_nut:191,257,82 candy_pea:152,166,51 crystal_shroom:190,208,65 dandelion:188,167,46 grape_gatling:195,240,64 hourglass_flower:193,100,42 lava_coconut:205,156,38 lemon_battery:202,151,46 lotus:199,192,68 moon_flower:191,271,56 pineapple_bomb:186,197,67 pitcher_plant:190,163,38 pumpkin_knight:176,177,40 rainbow_pea:175,174,123 sakura:192,279,87 shroom_castle:190,200,88 star_dragon:188,199,49 thunder_shroom:193,216,77 unicorn_grass:182,207,70 windmill_flower:183,223,94')
   .split(' ').map((s) => { const [k, v] = s.split(':'); return [k, v.split(',').map(Number)]; }));
-// 攻击特效：穿了这个系列（或这件皮肤）的，冒险和每日对战里的子弹、命中闪光换成这一套。数字 = 子弹图的高 / 宽（子弹朝右飞）
+// 攻击特效：穿了这个系列（或这件皮肤）的，冒险和每日对战里的子弹、命中闪光换成这一套（图是 battle/fx_re_<名字>_shot|hit，2027-01-01 重画，四格：离手、飞、炸开、散掉）
 // key 是系列名或者皮肤名（皮肤自己的一套优先，见 skinFxOf）
-export const SKIN_FX = { basic: 0.54, quest: 0.83, delta: 0.33, ninja: 0.6, bamboo_hat: 0.49, dino: 0.62 };
-export const skinFxUrl = (series, kind) => (series in SKIN_FX ? `${SKIN_IMG_DIR}fx_${series}_${kind}.webp` : null);
+const SKIN_FX = new Set(['basic', 'quest', 'delta', 'ninja', 'bamboo_hat', 'dino']);
+// 四格的子弹（植物专属的在 cls/wardrobe.js 里登记）：刚离手的 0.11 秒放第 1 格，后面一直是第 2 格；36 件主题皮肤的还是两格来回换
+export const GO_FX = new Set(); export const addGoFx = (k) => { GO_FX.add(k); FXF[`fx_${k}_shot`] = FXF[`fx_${k}_hit`] = 2; };
+for (const k of SKIN_FX) addGoFx(`re_${k}`);
+export const GO_TILT = 0.55; // 第 1 格是抬着头画的，画的时候往下转这么多，才和飞的方向一样
+export const shotFrame = (k, now, age = 1e9) => (GO_FX.has(k) ? (age < 110 ? 0 : 1) : fxFrame(2, (now / 160) % 1));
 
 export const plantSkins = new Map();
 // 孩子自己做的（made.js）：编号 mk 开头，store.js 告诉这里是哪一件；做的时候直接传 { made: 样子 }
 let madeOf = () => null; export const setMadeOf = (fn) => { madeOf = fn; }; export const isMade = (skin) => typeof skin === 'string' && /^mk/.test(skin);
 const skinDef = (skin) => (!skin ? null : typeof skin === 'object' ? skin : isMade(skin) ? madeOf(skin) : plantSkins.get(skin) || SKIN_DEFS[skin] || null);
 // 这件皮肤带哪一套攻击特效（没有就 null）：先看这件皮肤自己有没有单独的一套（SKIN_FX 里用皮肤 key，
-// 图是 fx_<皮肤>_shot / _hit），没有再用它所在系列的那套
+// 名字是 re_<皮肤>），没有再用它所在系列的那套
 export function skinFxOf(skin) {
   const sk = skinDef(skin);
   if (!sk || isV3(sk)) return null; // 新皮肤的子弹走 v3Fx
-  if (sk.key && sk.key in SKIN_FX) return sk.key;
-  return sk.series in SKIN_FX ? sk.series : null;
+  const k = SKIN_FX.has(sk.key) ? sk.key : sk.series; return SKIN_FX.has(k) ? `re_${k}` : null;
 }
 
-// 变身皮肤（2026-12-03 round10）：整株植物换成一张变身图（skin_<皮肤>_<身体>.webp），按身体分开画；
+// 变身皮肤（2026-12-03 round10）：整株植物换成变身图，按身体分开画；2027-01-01 整批重画，平时、出手两张 re_<皮肤>_<身体>_idle|breath（scripts/ship-skin0101.py）
 // 还没画的身体退回原来的「叠一顶帽子」。画好了别的身体就往对应数组里加
 const MORPH_SKINS = { ninja: ['pea'], dino: ['pea'], bamboo_hat: ['pea'], swordsman: ['pea'] };
 // 第 18 轮：日常装扮 13 件整套变身，豌豆、坚果、花、蘑菇四种身子都画了（以前的叠配饰 / 染色不再用到）
@@ -591,11 +594,13 @@ export const v3Ready = (skin) => SKIN_V3_READY.has(skinDef(skin)?.key);
 export const v3Kid = (skin) => { const k = skinDef(skin)?.key; return SKIN_V3_READY.has(k) && SKIN_V3_KIDS.has(k) ? `${SKIN_IMG_DIR}kid_${k}` : null; }; // 小兵的图（不带后缀）
 export const v3Fx = (skin) => { const k = skinDef(skin)?.key; return SKIN_V3_READY.has(k) && FXF[`fx_${k}_shot`] ? k : null; };
 export const skin2Url = (key, skin, pose = 'idle') => { const sk = skinDef(skin); if (sk && SKIN_V3.has(sk.key) && (!SKIN_V3_READY.has(sk.key) || pose === 'charge')) return null; return sk && !sk.img && !sk.custom && SKIN_OWNER[sk.key] === key ? `${SKIN_IMG_DIR}${sk.key}_${key}_${pose}.webp` : null; };
-const morphUrl = (key, sk) => {
-  if (!sk || sk.img || !MORPH_SKINS[sk.key]) return null;
+const morphUrl = (key, sk, pose = 'idle') => {
+  if (!sk || sk.img) return null;
+  if (CHAR_SKINS.has(sk.key)) return `${SKIN_IMG_DIR}re_${sk.key}_${SKIN_OWNER[sk.key]}_${pose}.webp`; // 不是主人在穿（只有很老的存档）：画主人穿着的样子
   const b = PLANT_ART[key]?.body || 'pea';
-  return MORPH_SKINS[sk.key].includes(b) ? `${SKIN_IMG_DIR}skin_${sk.key}_${b}.webp` : null;
+  return MORPH_SKINS[sk.key]?.includes(b) ? `${SKIN_IMG_DIR}re_${sk.key}_${b}_${pose}.webp` : null;
 };
+export const morphB = (key, skin) => (skin2Url(key, skin) ? null : morphUrl(key, skinDef(skin), 'breath')); // 变身皮肤出手那张
 // 整只换成角色图的皮肤（对战里脚下补一个作用小图标，免得认不出是射手还是坚果）
 // 颜色偏深的角色（量过亮度）：对战里描一圈淡淡的亮边，不然在夜里、深色地图上看不清
 const DARK_SKINS = new Set('delta_ace delta_shield delta_assault delta_captain delta_engineer delta_rookie delta_scout delta_radio delta_smoke delta_medic shadow'.split(' '));
@@ -607,7 +612,6 @@ export function plantImgUrl(key, skin = null) {
   const s2 = skin2Url(key, skin); if (s2) return s2;
   if (isV3(skin)) return PLANT_IMG.has(key) ? ownArt(`${PLANT_IMG_DIR}${key}.webp`) : null;
   const mu = morphUrl(key, sk); if (mu) return mu;
-  if (sk && !sk.img && CHAR_SKINS.has(sk.key)) return `${SKIN_IMG_DIR}${sk.key}.webp`;
   if (sk && (sk.img || !ACC_SKINS[sk.key])) return null; // 上传图片的 / 没出新图的皮肤：走矢量图
   if (!sk && AWAKEN_IMG.has(key) && awakeOf(key)) return awakenUrl(key);
   return PLANT_IMG.has(key) ? ownArt(`${PLANT_IMG_DIR}${key}.webp`) : null;
@@ -695,10 +699,10 @@ export function drawSkinned(ctx, img, sc, x, y, w, h) {
   layers(sc.front);
 }
 
-// 植物的出招图（冒险、运动、棋局、地下城共用）：穿着皮肤就没有；觉醒的用觉醒出招图。没有就返回 null
+// 植物的出招图（冒险、运动、棋局、地下城共用）：主题皮肤、变身皮肤有自己的，江湖和特战那 14 件没有；觉醒的用觉醒出招图。没有就返回 null
 export function plantImageB(key, skin = null) {
   const v3 = isV3(skin); if (v3 && v3Ready(skin)) return watchImg(Object.assign(new Image(), { src: skin2Url(key, skin, 'breath') }));
-  const u = skinDef(skin) && !v3 ? null : poseB(plantImgUrl(key, null)); if (!u) return null;
+  const u = skinDef(skin) && !v3 ? morphB(key, skin) : poseB(plantImgUrl(key, null)); if (!u) return null;
   const img = watchImg(new Image()); img.src = u; return img;
 }
 // 画布上用的植物图（对战、冒险、运动）：有新图用新图，加载失败退回矢量图

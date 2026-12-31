@@ -68,9 +68,9 @@ export const BOX = {
   lost: { name: '上次丢的背包', img: `${IC}node_chest.webp`, open: `${IC}node_chest.webp`, w: 54, n: [0, 0], q: [], lock: 'lost' },
   mate: { name: '兄弟的背包', img: `${IC}node_chest.webp`, open: `${IC}node_chest.webp`, w: 54, n: [0, 0], q: [], lock: 'lock' },
   air: { name: '空投箱', img: '/sprites/raid/air_box.webp', open: `${IC}chest_gold_open.webp`, w: 60, n: [3, 4], q: [0, 14, 38, 31, 14, 3] },
-  aid: { name: '补给包', img: '/sprites/raid/air_box.webp', open: '/sprites/skins/fx_delta_drop.webp', w: 44, n: [1, 1], q: [0, 0, 62, 32, 6, 0] },
+  aid: { name: '补给包', img: '/sprites/raid/air_box.webp', open: '/sprites/skins/re_drop_bag.webp', w: 44, n: [1, 1], q: [0, 0, 62, 32, 6, 0] },
   vault: { name: '花园密匣', img: '/sprites/raid/vault.webp', open: '/sprites/raid/vault.webp', w: 80, n: [4, 4], q: [0, 0, 24, 42, 27, 7] },
-  elite: { name: '精英战利品', img: '/sprites/skins/fx_delta_drop.webp', open: '/sprites/skins/fx_delta_drop.webp', w: 40, n: [2, 2], q: [0, 30, 42, 22, 6, 0] },
+  elite: { name: '精英战利品', img: '/sprites/skins/re_drop_bag.webp', open: '/sprites/skins/re_drop_bag.webp', w: 40, n: [2, 2], q: [0, 30, 42, 22, 6, 0] },
   card: { name: '机房箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open.webp`, w: 54, n: [2, 3], q: [0, 4, 30, 42, 21, 3] },
   // 12-24 局里的学习：对讲机点名的箱子（word 牌子上的字）、岔路口走对了出口旁边的宝箱
   word: { name: '补给箱', img: `${IC}chest_wood_closed.webp`, open: `${IC}chest_wood_open.webp`, w: 48, n: [1, 1], q: [34, 38, 21, 6, 1, 0] },
@@ -81,7 +81,7 @@ export const BOX = {
   watch: { name: '守夜宝箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open.webp`, w: 56, n: [3, 3], q: [0, 12, 38, 35, 13, 2] }, // 守住一夜给的（raid-camp.js）
   sack: { name: '背包怪的包', img: `${IC}task_bag.webp`, open: `${IC}task_bag.webp`, w: 44, n: [3, 3], q: [0, 26, 40, 27, 6.5, 0.5] },
   star: { name: '流星石', img: '/sprites/raid/star_rock.webp', open: '/sprites/raid/star_rock.webp', w: 64, n: [2, 2], q: [0, 0, 28, 50, 20, 2] },
-  body: { name: '战利品袋', img: '/sprites/skins/fx_delta_drop.webp', open: '/sprites/skins/fx_delta_drop.webp', w: 34, n: [1, 1], q: [46, 34, 15, 4, 1, 0] },
+  body: { name: '战利品袋', img: '/sprites/skins/re_drop_bag.webp', open: '/sprites/skins/re_drop_bag.webp', w: 34, n: [1, 1], q: [46, 34, 15, 4, 1, 0] },
 };
 // 保险箱三档：第几个就花几张密码卡，用哪张掉落表（12-23 起进图不答题，n / kind 不再用）
 export const TIERS = [

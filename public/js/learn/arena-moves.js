@@ -429,7 +429,7 @@ export function initMoves(BF) {
       g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); g.clip(); g.drawImage(im, (150 - 88) * k, (100 - 88) * k, 176 * k, 176 * k, 0, 0, S, S); boulderC = c; } catch { boulderC = null; }
     return boulderC;
   }
-  function drawMvImg(im, x, y, s, an = 0, a = 1) { if (!im) return; const hh = s * (im.height / im.width); ctx.save(); ctx.translate(x, y); if (an) ctx.rotate(an); ctx.globalAlpha = a; ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore(); }
+  function drawMvImg(im, x, y, s, an = 0, a = 1, up = false) { if (!im) return; const hh = s * (im.height / im.width); ctx.save(); ctx.translate(x, y); if (an) ctx.rotate(an); if (up && Math.cos(an) < -0.3) ctx.scale(1, -1); /* up：往左飞也别倒着（皮肤的子弹） */ ctx.globalAlpha = a; ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore(); }
   function drawWarn(x, y, r, rgb, k) { ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.5); ctx.globalAlpha = 0.18 + 0.3 * k; ctx.fillStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 0.8; ctx.strokeStyle = `rgb(${rgb})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * (1.15 - 0.15 * k), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   // 12-26 新皮肤的特殊打法（顺路滚、脚下顶出来、钻地、雷球、回旋镖）也换成皮肤自己的子弹；别的皮肤照旧
   const v3Shot = (p) => (p && BF.plantSkin(p.key).vfx && BF.skinShotOf(p)) || null;
@@ -443,14 +443,14 @@ export function initMoves(BF) {
       if (m.type === 'fly') {
         const wob = m.wob ? Math.sin(m.t / 110) * BF.unit * m.wob : 0; const x = m.x - Math.sin(m.an) * wob; const y = m.y + Math.cos(m.an) * wob;
         BF.softGlow(x, y, BF.unit * m.sz * 0.75, m.glow || rgb, 0.55);
-        if (m.trail) for (let k = 1; k <= 3; k++) drawMvImg(im, x - Math.cos(m.an) * BF.unit * 0.03 * k, y - Math.sin(m.an) * BF.unit * 0.03 * k, BF.unit * m.sz * (1 - k * 0.15), m.rot || sks ? m.an : 0, 0.35 - k * 0.09);
-        drawMvImg(im, x, y, BF.unit * (sks ? Math.max(0.1, m.sz) : m.sz), m.rot || sks ? m.an : m.spin ? m.t * m.spin : 0);
+        if (m.trail) for (let k = 1; k <= 3; k++) drawMvImg(im, x - Math.cos(m.an) * BF.unit * 0.03 * k, y - Math.sin(m.an) * BF.unit * 0.03 * k, BF.unit * m.sz * (1 - k * 0.15), m.rot || sks ? m.an : 0, 0.35 - k * 0.09, !!sks);
+        drawMvImg(im, x, y, BF.unit * (sks ? Math.max(0.1, m.sz) : m.sz), m.rot || sks ? m.an : m.spin ? m.t * m.spin : 0, 1, !!sks);
       } else if (m.type === 'arc') {
         const u = Math.min(1, m.t / m.dur); const gx = m.sx + (m.tx - m.sx) * u; const gy = m.sy + (m.ty - m.sy) * u;
         ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(gx, gy + BF.unit * 0.02, BF.unit * 0.025, BF.unit * 0.01, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
         BF.softGlow(m.x, m.y, BF.unit * m.sz * 0.7, rgb, 0.5);
         const an = m.rot || sks ? Math.atan2((m.ty - m.sy) - Math.cos(u * Math.PI) * m.hgt * Math.PI, m.tx - m.sx) : m.spin ? m.t * m.spin : 0;
-        drawMvImg(im, m.x, m.y, BF.unit * m.sz, an);
+        drawMvImg(im, m.x, m.y, BF.unit * m.sz, an, 1, !!sks);
       } else if (m.type === 'path') {
         const vp = v3Shot(m.p);
         if (vp && m.style !== 'roll' && m.style !== 'spikes') { const [ax, ay] = posAt(Math.max(0, m.d + BF.unit * 0.02), m.pi); const py = m.y - BF.unit * 0.04; BF.softGlow(m.x, py, BF.unit * 0.08, rgb, 0.5); drawMvImg(vp.im, m.x, py, BF.unit * 0.14, Math.atan2(m.y - ay, m.x - ax)); continue; }

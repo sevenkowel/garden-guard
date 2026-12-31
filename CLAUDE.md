@@ -215,6 +215,11 @@
   · 台词（用户要的，每件一套）：`learn/skin-lines.js` 的 `SKIN_LINES`，出场 3 句、放本事 2 句、胜利 2 句，不超过 16 个字；取的时候还是 `plantLine(植物, 场合)`，露着新皮肤就自动说皮肤的。声音一件一件定在 `gen-voice-lines.mjs` 的 `SKIN_CAST`，改了词要重跑配音。对战里在真的放本事那一下才喊（`arena-skin.js`），不在第 6 下乱喊。
   · 穿上以后整张卡换样子（用户要的）：名字、卡面风景、详情页舞台一起换，入口是 `kit.js` 的 `lookOf(植物)`，画卡片一律走它；实验室植物盘传 `plain: true` 不变，不然对不上配方。卡面 `cards/th_<主题>_<品质>[_s]`、舞台 `cards/stage_th_<主题>` 由 `python3 scripts/skin-frames.py` 从主题海报没有人的那一角裁出来，卡框换了要重跑。穿上那一下翻出新卡（`card.js` 的 `turnCard`），自己收走，不用点。露觉醒的样子时卡和台词都是原来的。自测 `bg-skinlook.mjs`（约 6 秒），截图 `check-ui.mjs --shots wearlist wearcard wearskin wearturn`。
   · 自测 `node scripts/mini-test/bg-skin3.mjs`（约 50 秒，六个本事，截图 `out/skin3/`）；加 `all`（约 15 秒）每件穿一遍，查子弹 / 小兵真的画出来了；没到的图自动用现成的顶着。
+- 2027-01-01 皮肤整批重画（TAI-94）：日常装扮 13 件 × 4 种身子、江湖和特战的备用图、160 套子弹、三个主题的卡面和舞台、五张海报。全部用新名字，旧图还在（线上版本在用，先别删）。
+  · 切图 `python3 -W ignore scripts/ship-skin0101.py [大图名…]`（原图 `art-inbox/2027-01-01-skin/out/`）；新旧对比 `python3 scripts/compare-skin0101.py`。
+  · 名字：日常装扮 `skins/re_<装扮>_<身子>_idle|breath`（现在出手也换姿势，`art.js` 的 `morphB`）、旧系列子弹 `battle/fx_re_<系列>_*`、植物专属子弹 `battle/fx_<代号>_*`、卡面 `th2_*`、舞台 `stage_th2_*`、海报 `theme2_*`。
+  · **子弹四格**：离手、飞、炸开、散掉，登记走 `art.js` 的 `addGoFx`。离手那格只放 0.11 秒，不许和「飞」来回闪；往左飞要上下翻过来，不然东西是倒着的。36 件主题皮肤的子弹还是两格来回换。
+  · 自测 `node scripts/mini-test/bg-skinart.mjs [day1|day2|own1…own4|adv]`（真的打，从最底层记每张图画出来没有，截图 `out/skinart/`）。
 - 2026-12-25 图片卡片的立体边（用户：只有下边有阴影，不立体）：海报、地图条、顶图、横幅都是四边一圈——深棕细描边 + 奶油薄边（上亮下暗）+ 柔和投影，写在 `styles.css`「图片卡片的立体边」那一段；新的图片卡把类名加进那几组，**别再写 `0 4px 0` 这种只垫一条底边的影子**。
 - 2026-12-25 商店大厅（`app.js` 的 `shopView` / `SHOP_SEC`）：点进来是五张海报（和游戏大厅同一个画法 `posterHtml`），换奖励、阳光银行、券包、心愿、皮肤各是一页，没有页签了；直接进写 `go('shop', 'reward')` 或按钮上 `data-shopsec="reward"`，返回走 `shopBack` 先回大厅。
   海报是 `python3 scripts/shop-hall.py [名字…]` 用现成素材拼的 `sprites/shop/hall_*.webp`；想换整张画好的，放 `art-inbox/2026-12-25-shop/shop_<名字>.png` 再跑。海报压深只压标题那一角，别盖满整张。自测 `node scripts/mini-test/bg-shop.mjs`（约 20 秒，银行和零花钱也在里面真的点一遍）。

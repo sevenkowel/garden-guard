@@ -1892,7 +1892,8 @@ function couponsHtml(d) {
 // ---------- 皮肤商店 ----------
 
 // ---------- 皮肤大厅（2026-12-26）：一个主题一张海报，点进去一页全是它的；旧皮肤下架，买过的一件换一件 ----------
-// 海报 /sprites/skins/theme_<主题>.webp：前六张 ship-skin3.py posters 出，植物专属的 18 张 skin-posters.py 出
+// 海报 /sprites/skins/theme_<主题>.webp：前六张 ship-skin3.py posters 出（除了西游，2027-01-01 重画成 theme2_<主题>，ship-skin0101.py），植物专属的 18 张 skin-posters.py 出
+const POSTER2 = new Set(['dino', 'magic', 'mech', 'sea', 'swat']); const themePic = (t) => `skins/theme${POSTER2.has(t) ? 2 : ''}_${t}`;
 // 12-27 植物专属的（cls/wardrobe.js）也平铺在这里，和前六个主题同一种页面，别再单独做入口和弹框
 const skinThemes = () => { const o = { ...SKIN_THEMES }; for (const s of S.wardrobe.values()) o[s.themeDef.key] ||= s.themeDef; return o; };
 const SKIN_SH = { west: '150, 40, 60', dino: '6, 84, 58', mech: '10, 60, 130', swat: '120, 74, 10', sea: '8, 60, 130', magic: '30, 14, 90' }; // 标题那一角压深用的颜色
@@ -1907,7 +1908,7 @@ function skinShopHtml(d) {
   return `${old ? `<div class="sw-old">${uiIcon('shirt', 34)}<span><b>你有 ${old} 件旧衣服</b><small>一件换一件新的，不花阳光</small></span></div>` : ''}
     <div class="lb sw-hall">${Object.entries(skinThemes()).map(([t, x]) => {
       const l = skinsIn(t); const n = l.filter((sk) => d.skinsOwned.has(sk.key)).length;
-      return l.length ? posterHtml('sw-p', `skins/theme_${t}`, `data-skintheme="${t}" style="--sh: ${x.sh || SKIN_SH[t]}"`, x.name, x.skill, n ? `${n === l.length ? '集齐了' : `有 ${n} 件`}` : '') : '';
+      return l.length ? posterHtml('sw-p', themePic(t), `data-skintheme="${t}" style="--sh: ${x.sh || SKIN_SH[t]}"`, x.name, x.skill, n ? `${n === l.length ? '集齐了' : `有 ${n} 件`}` : '') : '';
     }).join('')}</div>
     ${mine.length ? `<button class="btn block ghost" data-skintheme="own">${uiIcon('shirt', 20)} 家里做的皮肤 ${mine.length} 件</button>` : ''}`;
 }
@@ -1915,8 +1916,8 @@ function skinShopHtml(d) {
 function skinThemeHtml(d) {
   const x = skinThemes()[skinTheme]; const l = skinsIn(skinTheme);
   const set = l.filter((sk) => !sk.limited); const n = set.filter((sk) => d.skinsOwned.has(sk.key)).length; const lim = l.filter((sk) => sk.limited).map((sk) => `「${sk.name}」`).join(''); // 限定的不算进称号
-  return `<div class="sw-pg">${x ? `<div class="mn-top sw-top"><img class="lb-bg" data-fill="cover" src="/sprites/skins/theme_${skinTheme}.webp" alt="" draggable="false">
-      <span class="sw-sk"><img src="/sprites/${x.key ? 'battle/fx_sample_' : 'skins/badge_'}${skinTheme}.webp" alt="" draggable="false"><span><b>${x.skill}</b><small>${x.short}</small></span></span></div>` : ''}
+  return `<div class="sw-pg">${x ? `<div class="mn-top sw-top"><img class="lb-bg" data-fill="cover" src="/sprites/${themePic(skinTheme)}.webp" alt="" draggable="false">
+      <span class="sw-sk"><img src="/sprites/${x.key ? `battle/fx_${skinTheme}_shot` : `skins/badge_${skinTheme}`}.webp" alt="" draggable="false"><span><b>${x.skill}</b><small>${x.short}</small></span></span></div>` : ''}
     <div><div class="sw-grid">${l.map((sk) => skinCell(sk, d)).join('')}</div>
     ${x ? `<p class="mn-tip">${n === set.length ? `集齐了，称号「${x.title}」是你的了` : `集齐 ${set.length} 件，得称号「${x.title}」，现在 ${n} 件${lim ? `（${lim}不算）` : ''}`}</p>` : ''}</div></div>`;
 }
