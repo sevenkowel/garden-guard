@@ -16,7 +16,7 @@ const BUILDINGS = [
   { key: 'board', name: '布告栏', img: `${B}b_tasks.webp`, x: 1310, y: 1120, w: 150, hit: [60, 40] },
 ];
 // 树、石头、灌木：r 碰撞半径（0 = 能穿过去）
-const deco = (img, w, r, list) => list.map(([x, y]) => ({ img: `${img.startsWith('deco_') ? D : SN}${img}.webp`, x, y, w, r }));
+const deco = (img, w, r, list) => list.map(([x, y]) => ({ img: img.startsWith('deco_') ? `${D}${img}.webp` : `${SN}${img}_v2.webp`, x, y, w, r }));
 const DECO = [
   ...deco('deco_tree', 108, 15, [[200, 2140], [730, 2030], [1880, 2210], [780, 1500], [730, 1170], [1120, 1270], [1570, 1210], [1920, 990], [1240, 810], [550, 730], [220, 700], [1140, 340], [1870, 620], [1380, 2340], [1730, 2420], [160, 210], [1570, 440], [1380, 2240], [460, 680], [1270, 240], [1210, 430], [230, 1590], [1560, 1700], [1850, 830], [250, 300], [1240, 2390], [1520, 2380], [780, 980], [370, 320], [1570, 230], [680, 780]]),
   ...deco('deco_rock', 74, 24, [[830, 1860], [1470, 1600], [1730, 1600], [650, 910], [1300, 550], [390, 2240], [1530, 2210], [1070, 730], [1670, 2240], [350, 740], [350, 1600], [980, 2440], [1050, 230], [1730, 1720], [1670, 1130]]),
@@ -61,27 +61,27 @@ const FOE_AT = [
 ];
 export const BOX = {
   wood: { name: '木箱', img: `${IC}chest_wood_closed.webp`, open: `${IC}chest_wood_open.webp`, w: 46, n: [1, 2], q: [40, 35, 18, 6, 1, 0] },
-  tool: { name: '工具箱', img: `${IC}chest_silver_closed.webp`, open: `${IC}chest_silver_open.webp`, w: 48, n: [2, 3], q: [15, 34, 31, 15, 4.5, 0.5] },
+  tool: { name: '工具箱', img: `${IC}chest_silver_closed.webp`, open: `${IC}chest_silver_open_v2.webp`, w: 48, n: [2, 3], q: [15, 34, 31, 15, 4.5, 0.5] },
   // 保险箱：开之前自己选难度（TIERS），题越难东西越好
   safe: { name: '保险箱', img: '/sprites/battle/ui_chest_orange.webp', open: '/sprites/battle/ui_chest_orange.webp', w: 58, n: [2, 3], q: [0, 10, 34, 36, 17, 3], lock: 'tier' },
   safe0: { n: [2, 2], q: [6, 34, 40, 17, 3, 0] }, safe2: { n: [3, 3], q: [0, 0, 22, 41, 30, 7] },
   red: { name: '首领大红箱', img: '/sprites/battle/ui_chest_red.webp', open: '/sprites/battle/ui_chest_red.webp', w: 66, n: [4, 4], q: [0, 0, 18, 40, 30, 12], lock: 'hard' },
   lost: { name: '上次丢的背包', img: `${IC}node_chest.webp`, open: `${IC}node_chest.webp`, w: 54, n: [0, 0], q: [], lock: 'lost' },
   mate: { name: '兄弟的背包', img: `${IC}node_chest.webp`, open: `${IC}node_chest.webp`, w: 54, n: [0, 0], q: [], lock: 'lock' },
-  air: { name: '空投箱', img: '/sprites/raid/air_box.webp', open: `${IC}chest_gold_open.webp`, w: 60, n: [3, 4], q: [0, 14, 38, 31, 14, 3] },
+  air: { name: '空投箱', img: '/sprites/raid/air_box.webp', open: `${IC}chest_gold_open_v2.webp`, w: 60, n: [3, 4], q: [0, 14, 38, 31, 14, 3] },
   aid: { name: '补给包', img: '/sprites/raid/air_box.webp', open: '/sprites/skins/fx_delta_drop.webp', w: 44, n: [1, 1], q: [0, 0, 62, 32, 6, 0] },
   vault: { name: '花园密匣', img: '/sprites/raid/vault.webp', open: '/sprites/raid/vault.webp', w: 80, n: [4, 4], q: [0, 0, 24, 42, 27, 7] },
   elite: { name: '精英战利品', img: '/sprites/skins/fx_delta_drop.webp', open: '/sprites/skins/fx_delta_drop.webp', w: 40, n: [2, 2], q: [0, 30, 42, 22, 6, 0] },
-  card: { name: '机房箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open.webp`, w: 54, n: [2, 3], q: [0, 4, 30, 42, 21, 3] },
+  card: { name: '机房箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open_v2.webp`, w: 54, n: [2, 3], q: [0, 4, 30, 42, 21, 3] },
   // 12-24 局里的学习：对讲机点名的箱子（word 牌子上的字）、岔路口走对了出口旁边的宝箱
   word: { name: '补给箱', img: `${IC}chest_wood_closed.webp`, open: `${IC}chest_wood_open.webp`, w: 48, n: [1, 1], q: [34, 38, 21, 6, 1, 0] },
-  short: { name: '近路宝箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open.webp`, w: 54, n: [2, 2], q: [0, 6, 36, 42, 14, 2] },
+  short: { name: '近路宝箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open_v2.webp`, w: 54, n: [2, 2], q: [0, 6, 36, 42, 14, 2] },
   // 12-25 随机探索：空地和奇遇给的箱子（raid-spots.js）
-  find: { name: '藏着的宝箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open.webp`, w: 54, n: [2, 2], q: [0, 14, 40, 34, 11, 1] },
+  find: { name: '藏着的宝箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open_v2.webp`, w: 54, n: [2, 2], q: [0, 14, 40, 34, 11, 1] },
   basket: { name: '野餐篮', img: '/sprites/battle/fx_picnic_basket.webp', open: '/sprites/battle/fx_picnic_basket.webp', w: 48, n: [2, 2], q: [46, 36, 14, 4, 0, 0] },
-  watch: { name: '守夜宝箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open.webp`, w: 56, n: [3, 3], q: [0, 12, 38, 35, 13, 2] }, // 守住一夜给的（raid-camp.js）
+  watch: { name: '守夜宝箱', img: `${IC}chest_gold_closed.webp`, open: `${IC}chest_gold_open_v2.webp`, w: 56, n: [3, 3], q: [0, 12, 38, 35, 13, 2] }, // 守住一夜给的（raid-camp.js）
   sack: { name: '背包怪的包', img: `${IC}task_bag.webp`, open: `${IC}task_bag.webp`, w: 44, n: [3, 3], q: [0, 26, 40, 27, 6.5, 0.5] },
-  star: { name: '流星石', img: '/sprites/raid/star_rock.webp', open: '/sprites/raid/star_rock.webp', w: 64, n: [2, 2], q: [0, 0, 28, 50, 20, 2] },
+  star: { name: '流星石', img: '/sprites/raid/star_rock_v2.webp', open: '/sprites/raid/star_rock_v2.webp', w: 64, n: [2, 2], q: [0, 0, 28, 50, 20, 2] },
   body: { name: '战利品袋', img: '/sprites/skins/fx_delta_drop.webp', open: '/sprites/skins/fx_delta_drop.webp', w: 34, n: [1, 1], q: [46, 34, 15, 4, 1, 0] },
 };
 // 保险箱三档：第几个就花几张密码卡，用哪张掉落表（12-23 起进图不答题，n / kind 不再用）
@@ -99,9 +99,9 @@ export const ITEMS = Object.fromEntries([
   I('sticker', '贴纸', 'reward_sticker', 0, 120), I('drink', '汽水', 'reward_drink', 0, 150), I('snack', '小零食', 'reward_snack', 0, 180), I('rope', '跳绳', 'sport_rope', 0, 260, 2, 1),
   I('pencil', '文具盒', 'reward_stationery', 1, 420), I('burger', '大汉堡', 'reward_burger', 1, 480), I('shard', '旧铜片', 'res_shard', 1, 560), I('bear', '旧玩具', 'reward_toy', 1, 900, 1, 2),
   I('compass', '指南针', 'ui_compass', 2, 1600), I('book', '绝版图书', 'reward_book', 2, 1900), I('radio', '老收音机', 'reward_music', 2, 2600, 2, 1), I('ball', '签名篮球', 'sport_basketball', 2, 4200, 2, 2),
-  I('map', '藏宝图', 'ui_map', 3, 6200, 2, 1), I('key', '学习金钥匙', 'ui_key_study', 3, 5600), I('seed', '星星种子', 'seed_star', 3, 5200), I('lego', '积木城堡', 'reward_lego', 3, 11800, 2, 2), I('hoe', '冰霜锄头', 'ex_weapon_frost_hoe', 3, 7600, 1, 2),
-  I('ring', '四叶草戒指', 'set_clover_ring', 4, 18000), I('hat', '博士帽', 'ui_gradcap', 4, 22000, 2, 1), I('staff', '太阳法杖', 'ex_weapon_sun_staff', 4, 26000, 1, 2), I('pig', '装满的存钱罐', 'piggy_full', 4, 36000, 2, 2),
-  I('star', '花园之心', 'ui_star_gold', 5, 120000), I('egg', '神秘巨蛋', '/sprites/lab/lab_egg.webp', 5, 150000, 2, 2), I('cup', '冠军奖杯', '/sprites/ui/ui_trophy.webp', 5, 180000, 2, 2),
+  I('map', '藏宝图', 'ui_map', 3, 6200, 2, 1), I('key', '学习金钥匙', 'ui_key_study_v2', 3, 5600), I('seed', '星星种子', 'seed_star', 3, 5200), I('lego', '积木城堡', 'reward_lego', 3, 11800, 2, 2), I('hoe', '冰霜锄头', 'ex_weapon_frost_hoe_v2', 3, 7600, 1, 2),
+  I('ring', '四叶草戒指', 'set_clover_ring', 4, 18000), I('hat', '博士帽', 'ui_gradcap', 4, 22000, 2, 1), I('staff', '太阳法杖', 'ex_weapon_sun_staff_v2', 4, 26000, 1, 2), I('pig', '装满的存钱罐', 'piggy_full_v2', 4, 36000, 2, 2),
+  I('star', '花园之心', 'ui_star_gold', 5, 120000), I('egg', '神秘巨蛋', '/sprites/lab/lab_egg_v2.webp', 5, 150000, 2, 2), I('cup', '冠军奖杯', '/sprites/ui/ui_trophy.webp', 5, 180000, 2, 2),
 ]);
 // lv：普通 / 机密 / 绝密。up 每件有几成机会升一档（最多升到珍品），red 大红的几率乘几
 // 特制枪的样枪（12-25）：局里捡到、带出来，进花园工坊再学一个本领就归自己。占 2×2；不参加开箱抽取、图鉴和契约（所以不让列出来），用编号查得到
@@ -141,14 +141,14 @@ export const FOES = {
 const SNOW = {
   buildings: [
     { key: 'cabin', name: '值班木屋', img: `${SN}cabin.webp`, x: 1600, y: 1920, w: 230, hit: [88, 74] },
-    { key: 'lab', name: '温室实验室', img: `${SN}green.webp`, x: 550, y: 1950, w: 220, hit: [84, 72] },
-    { key: 'depot', name: '补给站', img: `${SN}store.webp`, x: 1050, y: 1680, w: 205, hit: [86, 60] },
-    { key: 'radar', name: '雷达塔', img: `${SN}tower.webp`, x: 320, y: 1420, w: 130, hit: [48, 54] },
-    { key: 'post', name: '射击场', img: `${SN}range.webp`, x: 1650, y: 1170, w: 200, hit: [86, 64] },
-    { key: 'mail', name: '医疗帐篷', img: `${SN}med.webp`, x: 1040, y: 2250, w: 180, hit: [72, 52] },
-    { key: 'files', name: '维修间', img: `${SN}bench.webp`, x: 510, y: 830, w: 205, hit: [84, 66] },
-    { key: 'gate', name: '冰封石门', img: `${SN}gate.webp`, x: 1300, y: 560, w: 230, hit: [92, 66] },
-    { key: 'board', name: '布告栏', img: `${SN}board.webp`, x: 940, y: 1140, w: 150, hit: [60, 40] },
+    { key: 'lab', name: '温室实验室', img: `${SN}green_v2.webp`, x: 550, y: 1950, w: 220, hit: [84, 72] },
+    { key: 'depot', name: '补给站', img: `${SN}store_v2.webp`, x: 1050, y: 1680, w: 205, hit: [86, 60] },
+    { key: 'radar', name: '雷达塔', img: `${SN}tower_v2.webp`, x: 320, y: 1420, w: 130, hit: [48, 54] },
+    { key: 'post', name: '射击场', img: `${SN}range_v2.webp`, x: 1650, y: 1170, w: 200, hit: [86, 64] },
+    { key: 'mail', name: '医疗帐篷', img: `${SN}med_v2.webp`, x: 1040, y: 2250, w: 180, hit: [72, 52] },
+    { key: 'files', name: '维修间', img: `${SN}bench_v2.webp`, x: 510, y: 830, w: 205, hit: [84, 66] },
+    { key: 'gate', name: '冰封石门', img: `${SN}gate_v2.webp`, x: 1300, y: 560, w: 230, hit: [92, 66] },
+    { key: 'board', name: '布告栏', img: `${SN}board_v2.webp`, x: 940, y: 1140, w: 150, hit: [60, 40] },
   ],
   deco: [
     ...deco('pine', 92, 15, [[210, 2210], [780, 2110], [1880, 2130], [1870, 1610], [750, 1600], [1920, 1340], [810, 730], [230, 620], [1870, 830], [1400, 2390], [650, 2390], [910, 1400], [1280, 2390], [890, 2450], [710, 290], [820, 370], [250, 1840], [180, 2310], [460, 950], [1830, 2230], [900, 230], [550, 1620], [1370, 210], [790, 2320], [1880, 1960], [1560, 2420], [1820, 960], [1730, 1670], [1820, 1090], [510, 1110]]),
@@ -180,12 +180,12 @@ const SNOW = {
     ['snowman', 1840, 1280], ['hedgehog', 210, 1890], ['sprite', 700, 2290], ['yeti', 1350, 1080], ['husky', 1870, 1870],
   ],
   ice: [[830, 1730, 109], [1470, 1820, 103], [1170, 1070, 115], [1740, 1550, 92], [620, 1200, 98], [840, 620, 103]],
-  red: [1300, 350], room: [1610, 340, `${SN}bench.webp`], drops: [[730, 1950], [1270, 1610], [1350, 1140], [780, 1510], [1010, 1300], [1300, 910]], vaults: [[1210, 1170], [730, 1010], [1520, 1600]],
+  red: [1300, 350], room: [1610, 340, `${SN}bench_v2.webp`], drops: [[730, 1950], [1270, 1610], [1350, 1140], [780, 1510], [1010, 1300], [1300, 910]], vaults: [[1210, 1170], [730, 1010], [1520, 1600]],
   sites: [[1350, 2170], [250, 1650], [1350, 1370], [1570, 750], [250, 1000]], mids: [[810, 1350], [1890, 1720], [1100, 860]], guard: 'yeti',
   crew: ['snowman', 'hedgehog', 'husky', 'sprite'], floor: '/sprites/raid/snow_ground.webp', dusk: 'rgba(24,42,84,.3)', far: '#c9d9ea', road: [[74, 'rgba(120,150,190,.35)'], [62, '#a9bdd4'], [50, '#bccde0']],
   route: [[1300, 700], [1170, 910], [910, 1170], [1080, 1430], [1530, 1350], [1650, 940]],
 };
-SNOW.deco.push(...ring(`${SN}pine.webp`, 0.84));
+SNOW.deco.push(...ring(`${SN}pine_v2.webp`, 0.84));
 DECO.push(...ring());
 export const MAPS = {
   town: { key: 'town', name: '花园小镇', cover: '/sprites/base/home_scene_wide.webp', need: 0, buildings: BUILDINGS, deco: DECO, paths: PATHS, spawns: SPAWNS, exits: EXITS, spots: SPOTS, foes: FOE_AT, ice: [], red: [860, 350], room: [560, 340, `${B}b_diary.webp`], 
@@ -197,8 +197,8 @@ export const MAPS = {
 // 随机探索的 14 格（12-25）：8 种空地 + 6 种奇遇。tip 是收集册里的一句话；玩法在 raid-spots.js
 const FD = (k, n, img, tip, site = false) => ({ k, n, img, tip, site });
 export const FINDS = [
-  FD('pond', '池塘', `${D}deco_lilypad.webp`, '小鸭子游开的那片荷叶，底下有箱子', true), FD('camp', '营地', `${IC}node_camp.webp`, '站在火堆边，血会慢慢回满', true), FD('mole', '鼹鼠窝', '/sprites/battle/fx_dirt_mound.webp', '从这头钻进去，从那头出来', true), FD('tomb', '旧墓园', `${D}deco_tomb.webp`, '打退钻出来的怪，露出箱子', true),
-  FD('cannon', '旧炮台', '/sprites/ui/btn_cannon_water.webp', '8 发水炮，把一群怪冲开', true), FD('fount', '许愿喷泉', `${B}b_fountain.webp`, '丢一件不要的，血和护甲全满', true), FD('stall', '流动小摊', `${IC}node_shop.webp`, '2 件同颜色的，换 1 件更好的', true), FD('egg', '神秘巨蛋', '/sprites/lab/lab_egg.webp', '守在旁边，会孵出小伙伴', true),
+  FD('pond', '池塘', `${D}deco_lilypad.webp`, '小鸭子游开的那片荷叶，底下有箱子', true), FD('camp', '营地', `${IC}node_camp_v2.webp`, '站在火堆边，血会慢慢回满', true), FD('mole', '鼹鼠窝', '/sprites/battle/fx_dirt_mound.webp', '从这头钻进去，从那头出来', true), FD('tomb', '旧墓园', `${D}deco_tomb.webp`, '打退钻出来的怪，露出箱子', true),
+  FD('cannon', '旧炮台', '/sprites/ui/btn_cannon_water_v2.webp', '8 发水炮，把一群怪冲开', true), FD('fount', '许愿喷泉', `${B}b_fountain.webp`, '丢一件不要的，血和护甲全满', true), FD('stall', '流动小摊', `${IC}node_shop_v2.webp`, '2 件同颜色的，换 1 件更好的', true), FD('egg', '神秘巨蛋', '/sprites/lab/lab_egg.webp', '守在旁边，会孵出小伙伴', true),
   FD('map', '藏宝图', `${IC}ui_map.webp`, '走到红叉那里，挖出宝箱'), FD('thief', '背包怪', '/sprites/dungeon/mob_farm_mole.webp', '背着包就跑，追上它'), FD('lamps', '灯笼阵', `${D}deco_lantern.webp`, '照着亮的顺序走一遍'), FD('bunny', '迷路的小兔', '/sprites/plants/bunny_grass.webp', '带它一起撤离，会送谢礼'), FD('meteor', '流星', '/sprites/battle/fx_ult_meteor.webp', '石头里有稀有的东西'), FD('fly', '萤火虫', '/sprites/battle/fx_firefly.webp', '跟着它，找到藏起来的箱子'),
 ];
 export const SIGN = '/sprites/base/ui_sign.webp'; export const DOOR = `${B}b_boss.webp`; // 牌子、岔路口的门
