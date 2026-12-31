@@ -135,7 +135,7 @@ const lessonRow = l => {
 function hallHtml() {
   if (!S.gradeNum()) return gradeAsk(); // 年级还没填：先问一次（以前没填就按四年级出题，一年级的孩子一上来全是四年级的题）
   const d = S.derive(); const m = d.math;
-  const p = (k, cls, attrs, name, sub, tag) => posterHtml(cls, `study/hall_${k}`, attrs, name, sub, tag);
+  const p = (k, cls, attrs, name, sub, tag) => posterHtml(cls, `study/hall_${k === 'boss' ? 'boss_n' : k}`, attrs, name, sub, tag);
   const sj = (k, cls) => { const u = nowUnit(k); return p(k, cls, `data-studysec="${k}"`, SUBJ_NAME[k], u ? esc(u.zh || '') || uName(u) : '去看看'); };
   const multi = S.rankKids().length > 1; const mb = S.mbossState();
   const mine = multi && d.lessons.find((l) => l.arena && l.week === S.arenaWeek(d.day));

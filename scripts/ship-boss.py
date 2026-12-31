@@ -18,6 +18,8 @@ KB = {'mush': 0.9, 'king': 0.94, 'cellar': 0.93, 'ice': 1.04, 'lava': 0.855, 'ca
 SIZE = {('houqing', 'w1'): 0.88, ('houqing', 'w2'): 0.88, ('houqing', 'w4'): 0.87}   # 只有某一格画大了：(名字, 姿势) → 再乘几倍
 MOVE = {('cellar', 'slam'): (0, 16), ('batking', 'hurt'): (72, 0), ('kraken', 'slam'): (-40, 0), ('kraken', 'rec'): (-45, 0), ('houqing', 'w3'): (0, -22), ('giant', 'slam'): (-30, 0), ('jiangchen', 'slam'): (-30, 0)}   # (名字, 姿势) → (往右几个像素, 往下几个像素)，按 384 的画布算；默认脚底贴地、身子中心对准
 WIPE = {('mush', 'w4'): [(98, 248, 108, 253)]}   # 改图留下的小毛刺：(名字, 姿势) → 要擦掉的几块（成品图上的像素）
+TONE = {('yinggou', 'w4'): 'w2'}   # 改图以后某一格颜色偏亮：(名字, 姿势) → 照哪一格调（紫、金、白三种颜色分开对平均值）
+FAR = {('yinggou', 'w4'): ([(108, 383), (160, 380), (186, 362), (214, 386), (218, 400), (214, 460), (108, 460)], .84)}   # 远侧那条腿没压暗：(名字, 姿势) → (那一块的边，按原图一格 512 算；乘几倍)
 TWO = 'nightcap snail pillow phone tv chips bat mech'.split()  # 每周大王不上场打，只有平时、出招（两张_<名字>.png，左右两格）
 FOLD = lambda k: 'dungeon' if k in DG else 'zombies'
 
@@ -30,6 +32,20 @@ def cells(f, C=3, R=2):
         out.append((im, b))
     return out
 
+def tone(im, ref):  # 颜色对到参照那一格：按色相分成紫 / 金 / 白，各自把深浅分布对齐（亮的对亮的、暗的对暗的）；深描边不动
+    def part(m):
+        h = np.asarray(Image.fromarray(m[:, :, :3]).convert('HSV')).astype(int); o = (m[:, :, 3] > 200) & (h[:, :, 2] > 90); s = h[:, :, 1]; q = (h[:, :, 0] > 185) & (h[:, :, 0] < 235); return [o & (s > 45) & q, o & (s > 90) & (h[:, :, 0] > 15) & (h[:, :, 0] < 45), o & (s < 46) & ~(q & (s > 45))]
+    m = np.asarray(im).copy(); r = np.asarray(ref); d = np.zeros(m.shape[:2] + (3,)); w = np.zeros(m.shape[:2]); z = np.linspace(0, 100, 101)
+    for x, y in zip(part(m), part(r)):
+        if x.sum() > 200 and y.sum() > 200:
+            w[x] = 1
+            for c in range(3): v = m[:, :, c][x].astype(float); d[:, :, c][x] = np.interp(v, np.maximum.accumulate(np.percentile(v, z) + z * 1e-6), np.percentile(r[:, :, c][y], z)) - v
+    k = nd.gaussian_filter(w, 1); d = np.stack([nd.gaussian_filter(d[:, :, c] * w, 1) / np.maximum(k, .05) * np.minimum(1, k) for c in range(3)], 2)  # 边上过渡一点，不出硬边
+    m[:, :, :3] = np.clip(m[:, :, :3] + d, 0, 255); return Image.fromarray(m)
+
+def far(im, i, poly, v):  # 远侧那条腿压暗
+    g = Image.new('L', im.size); ImageDraw.Draw(g).polygon([(x + i % 3 * 512, y + i // 3 * 512) for x, y in poly], fill=255); k = nd.gaussian_filter(np.asarray(g) / 255., 1.2)[:, :, None]; m = np.asarray(im).copy(); m[:, :, :3] = m[:, :, :3] * (1 - k * (1 - v)); return Image.fromarray(m)
+
 def mid(im, b):  # 身子中心：不透明像素的横向中位数，伸出去的手、尾巴影响小
     a = np.asarray(im.getchannel('A'))[b[1]:b[3]] > 60; w = a.sum(0).cumsum(); return float(np.searchsorted(w, w[-1] / 2))
 
@@ -39,6 +55,10 @@ def feet(im, b):  # 脚的中心：最底下一成那一条
 def cut(k):
     two = k in TWO; f = f'{SRC}/out/姿势B_{k}.png'; P = dict(zip(['idle', 'slam'], cells(f'{SRC}/out/两张_{k}.png', 2, 1))) if two else dict(zip(A, cells(f'{SRC}/out/姿势A_{k}.png')))
     if not two and os.path.exists(f): P.update(zip(B, cells(f)))
+    for (n, p), r in TONE.items():
+        if n == k and p in P: P[p] = (tone(P[p][0], P[r][0]), P[p][1])
+    for (n, p), (poly, v) in FAR.items():
+        if n == k and p in P: P[p] = (far(P[p][0], A.index(p), poly, v), P[p][1])
     b = P['idle'][1]; s = min(N * TALL / (b[3] - b[1]), N * WIDE / (b[2] - b[0])); res = {}; off = mid(*P['idle']) - (b[0] + b[2]) / 2
     for p, (im, b) in P.items():
         q = s * (KB.get(k, 1) if p in B else 1) * SIZE.get((k, p), 1); dx, dy = MOVE.get((k, p), (0, 0)); cx = (mid(im, b) if p[0] in 'wi' and p != 'wind' else feet(im, b) * .6 + mid(im, b) * .4) - off

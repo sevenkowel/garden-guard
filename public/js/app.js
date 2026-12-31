@@ -2265,7 +2265,7 @@ function roomHtml(d, { got, all, newCards, canCount }) {
   </div>`;
 }
 // 图是任务单 24（python3 scripts/ship-room.py 切）；横着的屏幕用宽的那张背景
-const ROOM = { cards: 'room/cards', dex: 'room/dex', lab: 'room/lab' };
+const ROOM = { cards: 'room/cards', dex: 'room/dex_n', lab: 'room/lab' };
 const roomBg = () => `/sprites/room/bg${window.innerWidth > window.innerHeight ? '_wide' : ''}.webp`;
 window.addEventListener('resize', () => { const b = document.querySelector('.rm-bg'); const src = b?.closest('.lbr') ? roomBg().replace('room/', 'lab/room_') : roomBg(); if (b && b.getAttribute('src') !== src) b.setAttribute('src', src); });
 function plantsBody() {
@@ -2403,7 +2403,7 @@ function zombieDexHtml(d) {
   const all = groups.filter((g) => g.key !== 'habit').flatMap((g) => g.items);
   const found = all.filter((x) => x.on).length;
   return `
-    <div class="pg-head18 zdex"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/zdex_head.webp" alt="" draggable="false"><b>发现进度</b><span>已发现 ${found} / ${all.length}</span>
+    <div class="pg-head18 zdex"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/zdex_head_n.webp" alt="" draggable="false"><b>发现进度</b><span>已发现 ${found} / ${all.length}</span>
       <div class="mp-bar v2 zd-bar"><img class="mp-trough" src="/sprites/ui/tg_track.webp" data-fill alt="" draggable="false"><span class="mp-in"><i style="width:${Math.round((found / all.length) * 100)}%"></i></span></div>
     </div>
     ${groups.filter((g) => g.items.length).map((g) => `
