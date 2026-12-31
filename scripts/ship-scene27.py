@@ -29,8 +29,8 @@ def loop(im, ax, m, soft=5):
     o = np.concatenate([Rr * (1 - k) + L * k, a[:, m:W - m]], 1)
     if ax == 0: o = o.transpose(1, 0, 2)
     return Image.fromarray(o.round().astype('uint8'))
-def cover(im, w, h, cy=.5):
-    k = max(w / im.width, h / im.height); p = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); x, y = (p.width - w) // 2, round((p.height - h) * cy); return p.crop((x, y, x + w, y + h))
+def cover(im, w, h, cy=.5, cx=.5):
+    k = max(w / im.width, h / im.height); p = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); x, y = round((p.width - w) * cx), round((p.height - h) * cy); return p.crop((x, y, x + w, y + h))
 def flat(im, s=60):
     """地面：把大块的明暗压平，铺开来才不会一格亮一格暗"""
     a = np.asarray(im).astype(float); b = np.stack([nd.gaussian_filter(a[..., i], s, mode='wrap') for i in range(3)], 2); return Image.fromarray(np.clip(a - (b - b.mean((0, 1))) * .85, 0, 255).round().astype('uint8'))
@@ -67,7 +67,7 @@ for i in '123':
     J['跳_' + i] = lambda n, i=i: save((lambda m: m.resize((640, round(640 * m.height / m.width)), Image.LANCZOS))(loop(rgb(n), 0, 260)), 'play/jump_bg' + i, 84)
 for i in '12345': J['洞_' + i] = lambda n, i=i: save(cover(rgb(n), 860, 1290), 'play/dig_bg' + i)
 J['塔_天'] = lambda n: save(rgb(n).resize((720, 1080), Image.LANCZOS), 'play/tower_sky')
-J['塔_海报'] = lambda n: save(cover(rgb(n), 960, 800), 'play/tower')
+J['塔_海报'] = lambda n: save(cover(rgb(n), 960, 800, .5, 1), 'play/tower')
 J['蛇地'] = lambda n: save(loop(loop(rgb(n), 1, 60), 0, 60).resize((320, 320), Image.LANCZOS), 'play/snake_ground')
 J['景_雪球'] = lambda n: save(cover(rgb(n), 860, 1290, 0), 'play/snow_bg')
 J['景_砖块'] = lambda n: save(cover(rgb(n), 720, 960, 1), 'play/brick_bg')
@@ -80,9 +80,29 @@ for i in '1234': J['夜_track' + i] = lambda n, i=i: strip(n, f'play/track_far{i
 J['条_track5n'] = lambda n: strip(n, 'play/track_far5n'); J['条_mush'] = lambda n: strip(n, 'play/mush_bg'); J['条_run'] = lambda n: strip(n, 'play/run_bg')
 for k in 'nrel': J['舞台_' + k] = lambda n, k=k: save(cover(rgb(n), 960, 640), 'lab/lab_stage_' + k)
 for k in ['duo', 'shiny']: J['舞台_' + k] = lambda n, k=k: save(ic.seat(parts(n, 1, 1)[0], 'lab/lab_stage_' + k, 960, True), 'lab/lab_stage_' + k)
-for n, o, w, h in [('顶_运动', 'ui/sport_head', 900, 250), ('顶_图鉴', 'ui/zdex_head', 1080, 260), ('顶_更新', 'ui/news_head', 1080, 280), ('顶_周报', 'ui/week_head', 800, 185), ('顶_悄悄话', 'ui/wh_say_head', 900, 300)]:
+for n, o, w, h in [('顶_运动', 'ui/sport_head', 900, 250), ('顶_图鉴', 'ui/zdex_head', 1080, 260), ('顶_更新', 'ui/news_head', 1080, 280), ('顶_悄悄话', 'ui/wh_say_head', 900, 300)]:
     J[n] = lambda n, o=o, w=w, h=h: save(cover(rgb(n), round(w * 1.2), round(h * 1.2), HY.get(n, .5)), o)
-HY = {}  # 顶图取哪一段：0 最上面，1 最底下
+HY = {'顶_图鉴': .36}  # 顶图取哪一段：0 最上面，1 最底下
+def shelf(n):
+    """底栏木条：整条画，切成左、中、右三段；中段是整条压窄的，接缝才对得上"""
+    q = parts(n, 1, 1)[0]; H = 192; p = q.convert('RGBa').resize((round(q.width * H / q.height), H), Image.LANCZOS).convert('RGBA'); W = p.width; l, r = 250, 260
+    save(p.crop((0, 0, l, H)), 'ui/bar_tab_l', 92); save(p.crop((W - r, 0, W, H)), 'ui/bar_tab_r', 92); save(p.crop((l, 0, W - r, H)).resize((840, H), Image.LANCZOS), 'ui/bar_tab_m', 92)
+def board(n):
+    """棋局棋盘：背景上叠 5×8 格（每格正好 200），一深一浅加圆角细边，路沿在正中"""
+    from PIL import ImageDraw
+    im = cover(rgb(n), 1000, 1600).convert('RGBA'); k = 2; o = Image.new('RGBA', (1000 * k, 1600 * k)); d = ImageDraw.Draw(o); m = 7
+    for y in range(8):
+        for x in range(5):
+            a, b, c, e = x * 200 + m, y * 200 + m, x * 200 + 200 - m, y * 200 + 200 - m
+            if y == 3: e -= 22
+            if y == 4: b += 22
+            z = [v * k for v in (a, b, c, e)]; up = y < 4; f = (x + y) % 2
+            d.rounded_rectangle(z, 22 * k, fill=(255, 250, 225, 34) if f else (20, 40, 10, 26), outline=(70, 46, 24, 96), width=3 * k)
+            d.rounded_rectangle([z[0] + 3 * k, z[1] + 3 * k, z[2] - 3 * k, z[3] - 3 * k], 19 * k, outline=(255, 252, 235, 84), width=3 * k)
+    im.alpha_composite(o.resize((1000, 1600), Image.LANCZOS)); save(im.convert('RGB'), {'棋盘_春': 'chess/board6', '棋盘_夏': 'chess/board6_summer', '棋盘_秋': 'chess/board6_autumn', '棋盘_冬': 'chess/board6_winter'}[n], 86)
+for k in '春夏秋冬': J['棋盘_' + k] = board
+J['底栏_整条'] = shelf
+J['顶_周报'] = lambda n: save(ic.seat(parts(n, 1, 1)[0], 'ui/week_head', 1040, False), 'ui/week_head', 90)
 J['建档_底'] = lambda n: save(cover(rgb(n), 750, 1572, .5), 'ui/ob_bg')
 J['行动_池塘'] = lambda n: save(ic.seat(parts(n, 1, 1)[0], 'raid/pond', 640, True), 'raid/pond')
 for n, o, z in [('物_背包', 'ui/bag_head', 690), ('物_家长', 'ui/ob_parent', 774), ('物_队伍', 'ui/tg_team', 766), ('物_没大王', 'ui/boss_none', 630)]: J[n] = lambda n, o=o, z=z: save(ic.seat(parts(n, 1, 1)[0], o, z, True), o, 90)
@@ -91,6 +111,44 @@ J['走_冰精灵'] = lambda n: save(frames(n, 4, 1, 320, 260, 226, 250), 'raid/w
 def panes(n):
     for q, o in zip(parts(n, 3, 1), ['ui/up_all', 'ui/up_plant', 'ui/up_power']): save(q.convert('RGBa').resize((400, 600), Image.LANCZOS).convert('RGBA'), o)
 J['框_升级'] = panes
+def tower(n):
+    """闯塔的石头地板（首尾接上）、门、梯子；墙上的火把是新加的"""
+    im = Image.open(f'{IN}{n}.png').convert('RGBA'); a = np.asarray(im).copy(); a[..., 3] = np.clip((a[..., 3].astype(int) - 40) * 255 // 190, 0, 255); im = Image.fromarray(a)
+    lb, k = nd.label(nd.binary_dilation(a[..., 3] > 60, iterations=3)); sz = nd.sum(a[..., 3] > 60, lb, range(1, k + 1)); q = []
+    for i in np.where(sz > 4000)[0] + 1:
+        o = a.copy(); o[lb != i, 3] = 0; ys, xs = np.where(o[..., 3] > 60); q.append((ys.min(), xs.min(), Image.fromarray(o).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))))
+    q.sort(key=lambda t: t[0]); beam = q[0][2]; door, lad, tor = [ic.bleed(t[2]) for t in sorted(q[1:4], key=lambda t: t[1])]
+    b = np.asarray(beam)[..., 3] > 200; r = np.where(b.mean(1) > .985)[0]; c = beam.crop((14, r[0], beam.width - 14, r[-1] + 1)).convert('RGB'); c = loop(c, 1, 170); save(c.resize((round(c.width * 260 / c.height), 260), Image.LANCZOS), 'play/tower_stone')
+    f = lambda p, h: p.convert('RGBa').resize((round(p.width * h / p.height), h), Image.LANCZOS).convert('RGBA')
+    save(f(door, 380), 'play/tower_door', 90); m = np.asarray(lad)[..., 3] > 200; r = np.where(m.sum(1) > .5 * np.median(m.sum(1)))[0]; save(f(lad.crop((0, r[0] + 6, lad.width, r[-1] - 5)), 256), 'play/tower_ladder', 90); save(f(tor, 200), 'play/tower_torch', 90)
+J['塔_零件'] = tower
+def jungle(n):
+    """斗兽棋整张棋盘：木框草地上画好一深一浅的格子、两块河、六个陷阱、两个家（位置和 jungle-ai.js 一样）。红队的家在下面"""
+    riv, trap, rd, bl, g1, g2 = parts(n, 3, 2); F = Image.open(f'{IN}斗兽_框.png').convert('RGBA'); a = np.asarray(F).copy(); a[..., 3] = np.clip((a[..., 3].astype(int) - 40) * 255 // 190, 0, 255); ys, xs = np.where(a[..., 3] > 60)
+    W, H = 1080, 1389; b = Image.fromarray(a).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)).convert('RGBa').resize((W, H), Image.LANCZOS).convert('RGBA'); P = 48; cw, ch = (W - 2 * P) / 7, (H - 2 * P) / 9
+    from PIL import ImageDraw
+    def put(im, x, y, w, h, s=1):
+        p = im.convert('RGBa').resize((round(w * s), round(h * s)), Image.LANCZOS).convert('RGBA'); b.alpha_composite(p, (round(P + (x + .5) * cw - p.width / 2) if w <= cw + 1 else round(P + x * cw), round(P + (y + .5) * ch - p.height / 2) if h <= ch + 1 else round(P + y * ch)))
+    wet = {(x, y) for y in (3, 4, 5) for x in (1, 2, 4, 5)}; o = Image.new('RGBA', b.size); d = ImageDraw.Draw(o)
+    for y in range(9):
+        for x in range(7):
+            if (x, y) in wet: continue
+            z = [round(v) for v in (P + x * cw + 3, P + y * ch + 3, P + x * cw + cw - 3, P + y * ch + ch - 3)]; d.rounded_rectangle(z, 14, fill=(255, 255, 214, 74) if (x + y) % 2 else (24, 84, 20, 40), outline=(38, 84, 22, 84), width=2)
+    b.alpha_composite(o)
+    e = riv.width // 4; R = riv.resize((440, 440), Image.LANCZOS); e = 110; w, h = round(cw * 2), round(ch * 3); q = Image.new('RGBA', (w, h)); C = 74  # 河：九宫格，四角不变形，中间拉开
+    for i, (sx0, sx1, dx0, dx1) in enumerate([(0, e, 0, C), (e, 440 - e, C, w - C), (440 - e, 440, w - C, w)]):
+        for sy0, sy1, dy0, dy1 in [(0, e, 0, C), (e, 440 - e, C, h - C), (440 - e, 440, h - C, h)]: q.paste(R.crop((sx0, sy0, sx1, sy1)).resize((dx1 - dx0, dy1 - dy0), Image.LANCZOS), (dx0, dy0))
+    for x in (1, 4): b.alpha_composite(q, (round(P + x * cw), round(P + 3 * ch)))
+    fit = lambda im, s: (cw * s * im.width / max(im.size), cw * s * im.height / max(im.size))
+    for x, y in [(2, 0), (4, 0), (3, 1), (2, 8), (4, 8), (3, 7)]: put(trap, x, y, *fit(trap, .84))
+    put(bl, 3, 0, *fit(bl, .96)); put(rd, 3, 8, *fit(rd, .96)); save(b, 'play/jungle_board', 90)
+J['斗兽_块'] = jungle
+def plane(n):
+    """飞机的五样道具一排（每格 160）：子弹、零件、武器箱、护盾箱、樱桃炸弹；爱心单独一张"""
+    q = parts(n, 3, 2); b = Image.new('RGBA', (800, 160))
+    for i, p in enumerate(q[:5]): r = ic.fit(p, 156); b.paste(r, (160 * i + (160 - r.width) // 2, (160 - r.height) // 2), r)
+    save(b, 'play/plane_item', 92); save(ic.fit(q[5], 160), 'play/plane_heart', 92)
+J['图标_飞机件'] = plane
 if __name__ == '__main__':
     av = sys.argv[1:] or [k for k in J if os.path.exists(f'{IN}{k}.png')]
     for n in av: J[n](n)
