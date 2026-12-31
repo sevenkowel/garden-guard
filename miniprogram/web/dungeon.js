@@ -3,6 +3,7 @@ import { window, location } from '../dom/globals.js';
 // 地下城 + 爬塔的界面（2.0 G 组）
 // 主页：主角、钥匙、跟班、5 个地下城、爬塔和兄弟排行 → 装备页（7 个位置、背包、强化、分解、信物）
 // 一趟怎么玩：2026-12-23 起是动作玩法（learn/dgrun.js 规则、learn/dgrun-ui.js 画面），3 层，每间房打完三选一祝福、自己挑门
+import { ownArt } from './redraw.js';
 import * as S from './store.js';
 import { PLANTS } from './data.js';
 import { modal, toast, esc, askGender } from './app.js';
@@ -108,7 +109,7 @@ export function dungeonHubHtml(d) {
         ${S.genderOf() ? '' : '<button class="btn ghost" data-dglook="1">选性别</button>'}</div>
     </div>
     <div class="dg-tpick">${THEMES.map((x, i) => `<button class="${i === ti && !twr ? 'on' : ''} ${openOf(i) ? '' : 'locked'} ${g.clears[x.key] ? 'clear' : ''}" data-dgpick="${x.key}" ${openOf(i) ? '' : 'disabled'}>
-      <span class="dg-tpc"><img class="dg-tpmap" data-fill="cover" src="${DG}dg_${x.key}_map.webp" alt="" draggable="false"><img class="dg-tpboss" src="${x.boss[1]}" alt="" draggable="false">${openOf(i) ? '' : `<i class="lk">${uiIcon('lock', 18)}</i>`}${g.clears[x.key] ? '<i class="ok">✓</i>' : ''}<small>${esc(x.name)}</small></span></button>`).join('')}</div>
+      <span class="dg-tpc"><img class="dg-tpmap" data-fill="cover" src="${DG}dg_${x.key}_map.webp" alt="" draggable="false"><img class="dg-tpboss" src="${ownArt(x.boss[1])}" alt="" draggable="false">${openOf(i) ? '' : `<i class="lk">${uiIcon('lock', 18)}</i>`}${g.clears[x.key] ? '<i class="ok">✓</i>' : ''}<small>${esc(x.name)}</small></span></button>`).join('')}</div>
     <button class="dg-tw4 ${twr ? 'on' : ''}" data-dgpick="tower"><img class="dg-tw4bg" data-fill="cover" src="${DG}tower_cover.webp" alt="" draggable="false"><i class="lb-sh"></i><span class="wl-t"><b>爬塔</b><small>最高第 ${g.towerBest} 层${rank.length > 1 ? ` · 这周兄弟里第 ${myRank} 名` : ''}</small></span></button>
     <div class="dg-info">${twr ? `<b>爬塔</b><small>从第 ${start} 层开始，能爬多高就爬多高</small>`
     : `<b>${esc(t.name)}<i class="${g.clears[t.key] ? 'on' : ''}">${g.clears[t.key] ? `通关 ${g.clears[t.key]} 次` : '还没通关'}</i></b>

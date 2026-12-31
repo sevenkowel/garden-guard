@@ -1,4 +1,5 @@
 // 课堂大厅、选课、讲解、复习和结算共用一个分包。游戏里只答题时无需加载这些页面。
+import { ownArt } from '../redraw.js';
 import * as S from '../store.js';
 import { modal, toast, esc, openPage, openMakePage, posterHtml, subTop } from '../app.js';
 import { uiIcon, sunSvg, artIcon, starRow, medalSvg, seedSvg, plantSvg } from '../art.js';
@@ -265,7 +266,7 @@ function openMBoss(after) {
   if (st.beaten) { toast('这周的错题大王已经被你打倒了！'); return; }
   const all = S.derive().math.mistakes;
   const list = [...all.filter((w) => !w.fixedToday), ...all.filter((w) => w.fixedToday)].slice(0, Math.max(3, Math.min(st.left, 6)));
-  const m = modal(`<div class="ms-mboss"><img class="ms-mb-img" src="/sprites/zombies/boss_giant.webp" alt="" draggable="false">
+  const m = modal(`<div class="ms-mboss"><img class="ms-mb-img" src="${ownArt('/sprites/zombies/boss_giant.webp')}" alt="" draggable="false">
       <b>错题大王</b><i class="ms-hp big"><em style="width:${Math.round((st.left / st.hp) * 100)}%"></em></i><small>血 ${st.left} / ${st.hp}：这周你做错的题变成了它的血</small>
       <p>每答对一道错题，打掉它 1 格血。周六、周日都能打，打倒有万能碎片 ×${MBOSS.wild}。</p>
       ${list.length ? `<button class="btn big block sun" data-a="go">开打（${list.length} 题）</button>` : '<p class="muted">错题都改完了！大王没血了</p>'}</div>`, { close: true, className: 'ms-mboss-modal' });

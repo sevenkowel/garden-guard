@@ -1,6 +1,7 @@
 // 地下城、爬塔里怪的动作（2026-12-26）：每只怪只有两张图（平时、出招），这里把「平时」那张分成身子和腿、翅膀、尾巴，用斜切带着动
 // 规则（dgrun.js）只用上半截的 gaitOf / pulse（蹦着走的怪，落地时不许往前滑）；画面（dgrun-ui.js）用 makeMobs
 // 所有的图都朝左、脚踩在图高 85% 的地方；下面的数都是图上的比例
+import { runBossPose } from '../boss-pose.js';
 const FOOT = 0.85;
 // legs 迈腿：h 胯多高，cut 两条腿从哪里分开（四条腿写三个），fix 最前面那块是武器 / 钳子，不跟着迈；k 步子多大
 // robe 长袍 / 披风：底下看不出腿，左右小步；fly 拍翅膀：l / r 左右翅膀根；buzz 快速抖翅膀：top 以上是翅膀
@@ -31,7 +32,7 @@ export function pulse(e, s, go) {
 }
 
 // ---------- 画面 ----------
-export function makeMobs({ ctx, img, ok, hero, ghost = true }) {
+export function makeMobs({ ctx, img, ok, hero, ghost = true, poses = false }) {
   const mem = new WeakMap(); const dead = [];
   const of = (e) => { let v = mem.get(e); if (!v) { v = { x: e.x, y: e.y, ph: Math.random(), amt: 0, f: e.face > 0 ? -1 : 1, st: e.st, lean: 0, lv: 0, sy: 1, sv: 0, dx: 0, dv: 0, act: 9e3, bite: 9e3, hurt: 9e3, pop: 9e3, land: 9e3, tr: [], trT: 0, wing: Math.random() * 6 }; mem.set(e, v); } return v; };
   // 图上的一块（比例），按「脚底中心」当原点画；四周多取一点点，接缝才看不见
@@ -64,7 +65,7 @@ export function makeMobs({ ctx, img, ok, hero, ghost = true }) {
 
   // 往前推一帧：走了多远、该摆什么样。前倾 / 压扁 / 前冲都用弹簧跟过去，停下时会晃一下再稳住
   function step(e, dt, T) {
-    const v = of(e); const s = dt / 1000; const G = gaitOf(e); const mx = e.x - v.x; const my = e.y - v.y; const go = hypot(mx, my); v.x = e.x; v.y = e.y; const f0 = e.face > 0 ? -1 : 1; v.f += (f0 - v.f) * (1 - exp(-dt / 45)); if (abs(f0 - v.f) < 0.03) v.f = f0;
+    const v = of(e); v.dt = dt; const s = dt / 1000; const G = gaitOf(e); const mx = e.x - v.x; const my = e.y - v.y; const go = hypot(mx, my); v.x = e.x; v.y = e.y; const f0 = e.face > 0 ? -1 : 1; v.f += (f0 - v.f) * (1 - exp(-dt / 45)); if (abs(f0 - v.f) < 0.03) v.f = f0;
     const walk = (e.st === 'walk' || e.st === 'rush') && !(e.stun > 0) && go < 40; const sp = walk && dt > 0 ? go / s : 0; v.amt += (clamp(sp / 26) - v.amt) * (1 - exp(-dt / 90)); if (sp > 3) v.ph += (go / (e.size * (G.g === 'robe' ? 0.75 : G.run ? 0.78 : 0.6))) * (mx * e.face < -0.6 * abs(my) - 0.01 ? -1 : 1);
     v.wing += s * (e.stun > 0 ? 3 : e.st === 'rush' ? 26 : 13 + min(9, sp * 0.09)); for (const k of ['act', 'bite', 'hurt', 'pop', 'land']) v[k] += dt;
     if (e.st !== v.st) { if (v.st === 'under') v.pop = 0; if (v.st === 'air' && e.st !== 'air') { v.land = 0; v.sv -= 5; } if (v.st === 'rush') v.sv += 1.5; v.st = e.st; }
@@ -81,8 +82,8 @@ export function makeMobs({ ctx, img, ok, hero, ghost = true }) {
   const fly = (e, T) => (airborne(e) && !(e.stun > 0) ? 13 + 3 * sin(T / 260 + e.hop) : 0);
   // 画一只：air 是跳起来 / 飞着离地多高
   function draw(e, dt, T, imgB, air) {
-    const a = img(e.img); if (!ok(a)) { step(e, dt, T); return false; } const v = step(e, dt, T); const bi = v.b && imgB ? img(imgB) : null; const i = bi && ok(bi) ? bi : a; const G = gaitOf(e); const q = e.size / max(a.width, a.height); const y = e.y + e.size * 0.03 - air - v.up;
-    const face = (f) => (abs(f) < 0.16 ? 0.16 * (f < 0 ? -1 : 1) : f); const go = (P) => { if (i === bi || e.st === 'air' || e.st === 'cast') whole(i, q, P); else (DRAW[G.g] || DRAW.hop)(i, q, G, P, v, e); };
+    const a = img(e.img); if (!ok(a)) { step(e, dt, T); return false; } const v = step(e, dt, T); const bi = v.b && imgB ? img(imgB) : null; const pu = poses && e.kind === 'boss' ? runBossPose(e.img, e, v) : null; const pi = pu && img(pu); const ps = pi && ok(pi) ? pi : null; /* 12-31 有姿势图的大王：每个动作一张画，不切腿 */ const i = ps || (bi && ok(bi) ? bi : a); const G = gaitOf(e); const q = e.size / max(a.width, a.height); const y = e.y + e.size * 0.03 - air - v.up;
+    const face = (f) => (abs(f) < 0.16 ? 0.16 * (f < 0 ? -1 : 1) : f); const go = (P) => { if (ps) whole(i, q, { lean: P.lean * 0.3, sx: 1 + (P.sx - 1) * 0.5, sy: 1 + (P.sy - 1) * 0.5 }); else if (i === bi || e.st === 'air' || e.st === 'cast') whole(i, q, P); else (DRAW[G.g] || DRAW.hop)(i, q, G, P, v, e); };
     if (ghost) for (const o of v.tr) { ctx.save(); ctx.globalAlpha *= (o.t / 190) * 0.28; ctx.translate(o.x, o.y + e.size * 0.03 - air); ctx.scale(face(o.f), 1); whole(i, q, v.P); ctx.restore(); }
     ctx.save(); ctx.translate(e.x - v.f * v.dx, y); ctx.scale(face(v.f), 1); if (G.roll && e.st === 'rush') { const r = e.size * 0.36; ctx.translate(0, -r); ctx.rotate(-T / 70); ctx.translate(0, r); }
     if (v.pop < 240) { const u = v.pop / 240; const s = 0.15 + out(u) * 0.85 + 0.22 * sin(u * PI); ctx.scale(1, s); } /* 从土里钻出来 */
@@ -93,6 +94,6 @@ export function makeMobs({ ctx, img, ok, hero, ghost = true }) {
   const hurt = (e) => { const v = of(e); if (v.hurt < 90) return; v.hurt = 0; const p = hero(); const d = (e.x - p.x) * v.f > 0 ? -1 : 1; const m = e.kind === 'boss' ? 0.35 : 1; v.lv += d * 3.6 * m; v.dv += d * 75 * m; v.sv -= 1.6 * m; };
   // 倒下：往打它的反方向仰过去，弹一下，再淡掉；飞的掉下来，软的摊平
   const die = (e, air) => { if (e.pop || dead.length > 13) return; const v = of(e); const p = hero(); dead.push({ e, x: e.x, y: e.y, air: air + (v.up || 0), f: v.f, d: e.x < p.x ? -1 : 1, t: 0, T: e.kind === 'boss' ? 1300 : 620, soft: /ooze|float/.test(gaitOf(e).g) }); };
-  const corpses = (dt, imgB) => { for (let n = dead.length - 1; n >= 0; n--) { const o = dead[n]; o.t += dt; if (o.t >= o.T) { dead.splice(n, 1); continue; } const e = o.e; const b = imgB(e.img); const bi = b && img(b); const i = bi && ok(bi) ? bi : img(e.img); if (!ok(i)) continue; const a0 = img(e.img); const q = e.size / max(a0.width || 1, a0.height || 1); const u = o.t / o.T; const r = clamp(u / 0.42); const bump = u > 0.42 && u < 0.66 ? sin(((u - 0.42) / 0.24) * PI) : 0; const slide = o.d * out(u * 1.6) * e.size * 0.42; ctx.save(); ctx.globalAlpha *= u > 0.6 ? (1 - u) / 0.4 : 1; ctx.translate(o.x + slide, o.y + e.size * 0.03 - o.air * (1 - r * r) - sin(r * PI) * e.size * 0.16 - bump * e.size * 0.05); if (o.soft) { ctx.scale(o.f * (1 + 0.45 * r), 1 - 0.7 * r); } else { ctx.rotate(o.d * (r * r * 1.42 - bump * 0.12)); ctx.scale(o.f, 1); } piece(i, q, 0, 0, 1, 1); if (o.t < 90) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6; piece(i, q, 0, 0, 1, 1); } ctx.restore(); } };
+  const corpses = (dt, imgB) => { for (let n = dead.length - 1; n >= 0; n--) { const o = dead[n]; o.t += dt; if (o.t >= o.T) { dead.splice(n, 1); continue; } const e = o.e; const b = imgB(e.img); const bi = b && img(b); const pu = poses && e.kind === 'boss' ? runBossPose(e.img, e, {}, o.t / o.T) : null; const ps = pu && ok(img(pu)) ? img(pu) : null; const i = ps || (bi && ok(bi) ? bi : img(e.img)); if (!ok(i)) continue; const a0 = img(e.img); const q = e.size / max(a0.width || 1, a0.height || 1); const u = o.t / o.T; const r = clamp(u / 0.42); const bump = u > 0.42 && u < 0.66 ? sin(((u - 0.42) / 0.24) * PI) : 0; const slide = o.d * out(u * 1.6) * e.size * 0.42; ctx.save(); ctx.globalAlpha *= u > 0.6 ? (1 - u) / 0.4 : 1; ctx.translate(o.x + slide, o.y + e.size * 0.03 - o.air * (1 - r * r) - sin(r * PI) * e.size * 0.16 - bump * e.size * 0.05); if (o.soft) { ctx.scale(o.f * (1 + 0.45 * r), 1 - 0.7 * r); } else if (ps) ctx.scale(o.f * (1 + 0.07 * bump), 1 - 0.1 * bump); else { ctx.rotate(o.d * (r * r * 1.42 - bump * 0.12)); ctx.scale(o.f, 1); } piece(i, q, 0, 0, 1, 1); if (o.t < 90) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6; piece(i, q, 0, 0, 1, 1); } ctx.restore(); } };
   return { draw, act, bite, hurt, die, corpses, fly, of, clear: () => { dead.length = 0; } };
 }

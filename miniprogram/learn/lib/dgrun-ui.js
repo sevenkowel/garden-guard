@@ -6,7 +6,7 @@ import { DgRun, TOWER_RULES, SPIN_R } from './dgrun.js';
 import { BLESS, BLESS_Q } from './dgbless.js';
 import { makeStage } from './raid-ui.js';
 import { cvKit } from './cv-kit.js';
-import { makeMobs } from './mob-rig.js';
+import { makeMobs } from './mob-rig.js'; import { bossPoseUrls } from '../../web/boss-pose.js';
 import { plainQ } from './raid-q.js';
 import { NODES } from './skilltree.js';
 import * as S from '../../web/store.js';
@@ -58,7 +58,7 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   const sheet = (n, f, x, y, s, a = 1, up = 0) => { const i = st.img(`${DG}fx/${n}.webp`); if (!st.ok(i) || a <= 0) return false; const w = i.width / 4; const h = (s * i.height) / w; ctx.globalAlpha = a; ctx.drawImage(i, w * min(3, max(0, Math.floor(f))), 0, w, i.height, x - s / 2, y - h * (0.5 + up), s, h); ctx.globalAlpha = 1; return true; };
   // 放一段 4 格的特效：from～to 是哪几格；tl 是每格到第几毫秒为止（不写就平均分）；up：往上抬几成高（底边踩在地上的用 0.46）；low：画在人和怪脚下；drop / dx：从上面（斜着）落下来
   const show = (n, x, y, s, T, o = {}) => add({ sheet: n, x, y, s, T, s0: 1, s1: 1, ...o }); const ground = (e, s, T) => show('sunbeam', e.x, e.y, s, T, { up: 0.46 });
-  const mobs = makeMobs({ ctx, img: (x) => st.img(x), ok: (x) => st.ok(x), hero: () => g.p }); let heroF = 1; let stopT = 0; let heavyT = -300;
+  const mobs = makeMobs({ ctx, img: (x) => st.img(x), ok: (x) => st.ok(x), hero: () => g.p, poses: true }); let heroF = 1; let stopT = 0; let heavyT = -300;
   const pimg = g.fol.map((f) => plantImage(f.key, 120, S.skinOf(f.key))); const pimgB = g.fol.map((f) => plantImageB(f.key, S.skinOf(f.key))); const fx = []; const nums = []; const talk = { t: 0, x: '', sub: '' }; let shake = 0; let stop = 0; let pose = { k: 'idle', t: 0 }; let T = 0; let fade = 420; let white = 0; let cut = 0; let joy = null; let pause = false; let quiz = null; let shop = null; let endT = 0; let shut = false; let tipT = newbie ? 9000 : 0; let bossE = null; let bossLag = 0; let byeT = 0; let trail = []; let pickT = 0; let heroHurt = 0; const swing = {};
   const H = (x, y, w, h, fn) => { const q = k(); st.hit(x * q, y * q, w * q, h * q, fn); };
   const add = (o) => { if (fx.length < 90) fx.push({ t: 0, T: 320, s0: 0.6, s1: 1.2, rot: 0, ...o }); }; const num = (o) => { if (nums.length > 40) nums.shift(); nums.push({ t: 0, vx: (Math.random() - 0.5) * 34, ...o }); };
@@ -67,7 +67,7 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   const close = (over) => { if (shut) return; shut = true; st.stop(); stopMusic(); root.remove(); delete document.body.dataset.exercising; document.body.style.overflow = ''; onEnd?.({ ...g.got, over, cleared: !!g.cleared }); };
 
   // 要先下好的（12-27）：这一间要出来的怪、一动手就看得见的特效；同一处别的怪、Boss 等露出来以后再下
-  const both = (u) => [u, poseB(u)].filter(Boolean); const soon = () => crowd.flatMap((e) => both(e.img));
+  const both = (u) => [u, poseB(u), ...bossPoseUrls(u)].filter(Boolean); const soon = () => crowd.flatMap((e) => both(e.img));
   const crowd = [...g.waves.flat(), ...g.spawns.map((o) => o.e), ...g.foes]; const now = [HITC[g.w.el], crowd.some((e) => e.trait === 'drum') && 'fx_aura_ring_haste', crowd.some((e) => e.trait === 'healAura') && 'fx_aura_ring_heal', crowd.some((e) => e.kind === 'elite' || e.elite) && 'fx_elite_aura'].filter(Boolean); // 暴击、光圈、掉出来的光球和心看运气才出来，也要先下好；ai 落地时才算，排队的怪只有 trait
   st.fresh(mode === 'tower' ? 'tower' : 'dg', { need: [...new Set([...soon(), ...pimg, ...pimgB, FX('ui_xp_orb'), FX('ui_heart'), ...fxAll(['fx_dust', 'fx_poof', 'fx_impact', 'fx_impact_crit', 'fx_slash', 'fx_slash_crit', 'fx_ko', 'fx_warn_ring', 'fx_sun_hit', ...now, ...new Set(Object.values(SHOT).map((s) => s.i))])])].filter((u) => typeof u === 'string') });
   st.later([...(g.theme.mobs || []), g.theme.boss].filter(Boolean).flatMap((m) => both(m[1])));

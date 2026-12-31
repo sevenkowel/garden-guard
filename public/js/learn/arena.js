@@ -20,6 +20,7 @@ import { GEO } from './map-geo.js';
 import { ELEMENTS, elementsOf, specialOf, deckBonds, NUT_KID } from '../traits.js';
 import { runQuiz, learnQuiz, gameSprintQ } from '../study.js';
 import { plantLine, skinSays, bossLine, mobLine, talk, drawTalk, talkBox } from './lines.js';
+import { arenaBossPose, bossPoseUrls, downPose } from '../boss-pose.js';
 import { BASE_HEARTS, ROLES, roleOf, roleText, peaStyle, iceBreath, flowerFa, emptyMod, addMod, milestones, milestoneMod, extraHearts, BG_ASPECT, EL_FX, elShot, elHit, waveList, XP_OF, BAL, levelNeed, SPRITE_DIR, FOE_FX, sprite, fxAt, plantSpriteName, BOSS_SPRITE, zombieSpriteName, plantArt, spriteDone, svgImage, openBattle, cannonSkin, cskinIcon, awTrial } from '../battle.js';
 import { initMush } from './arena-mush.js';
 import { initFlower } from './arena-flower.js';
@@ -748,6 +749,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   for (const k of MAP_MOBS[night && !co ? 'night' : mapKey] || []) { sprite(MOBS[k].img); sprite(poseB(MOBS[k].img)); }
   if (bossInfo) { sprite(bossInfo.img); if (poseB(bossInfo.img)) sprite(poseB(bossInfo.img)); }
   for (const n of ['zombie_normal', 'zombie_cone', 'zombie_bucket', 'zombie_balloon', 'zombie_pole', 'zombie_bat', BOSS_SPRITE]) sprite(poseB(n));
+  for (const u of bossPoseUrls(bossInfo?.img || BOSS_SPRITE)) sprite(u); // 12-31 老 Boss 的姿势图
   const booms = []; // 爆炸、打中的一闪（素材图，淡出）
   // 口算炮、阳光冲击的大动画（2026-12-11）：{ kind: 'cannon' | 'sun', t, ... }；伤害在炮弹落地 / 光柱打到时才算
   const volleys = [];
@@ -3436,7 +3438,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     for (const z of zs) {
       let [x, y] = zPos(z); const trp = z.dead ? null : !z.vault ? (z.kb?.st ? kbPose(z) : null) : z.vault.tramp ? trampAt(z) : z.vault.ride ? rideAt(z) : null; if (trp) { x = trp.x; y = trp.y; }
       const zn = z.wisp && fxImg('fx_wisp') ? 'fx_wisp' : z.look ? MOBS[z.look].img : z.boss && bossInfo ? bossInfo.img : zombieSpriteName(z.type);
-      const zspA = zn && sprite(zn); const zbn = zspA && foeActing(z) && poseB(zn); const zspB = zbn && sprite(zbn); const zsp = zspB || zspA; // 12-25：扑咬、放技能、冲锋、快到家时换成出招图
+      const zspA = zn && sprite(zn); const zbp = zspA && z.boss && arenaBossPose(zn, z, clock, { rage: FT.enrage.hold, moving: !paused && clock >= (z.stunUntil || 0) && !z.chewing }); const zbn = (zbp && sprite(zbp) ? zbp : null) || (zspA && foeActing(z) && poseB(zn)); const zspB = zbn && sprite(zbn); const zsp = zspB || zspA; // 12-25：扑咬、放技能、冲锋、快到家时换成出招图
       const sz = unit * (z.boss ? (wave === 10 ? 0.3 : 0.24) : 0.14) * (zsp ? 1.35 : 1) * (z.sz || 1); const iz = zspB ? sz * (zspB.width / zspA.width) : sz; z.imgK = iz / sz; // iz：图画多大（出招图的画布大一圈）；血条、状态还按 sz 算
       // 被拦路坚果减速：脚下一圈冰
       if (!z.dead && clock < z.slowUntil && slowImg) { const iw = sz * 0.95; ctx.globalAlpha = 0.8; ctx.drawImage(slowImg, x - iw / 2, y + (z.fly ? unit * FLY_H : 0) - iw * 0.35, iw, iw * 0.6); ctx.globalAlpha = 1; }
@@ -3447,7 +3449,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       // 往后退的方向：和走路方向相反
       let bx = 0; let by = 0;
       if (ps.back || ps.hitBend || z.dead) { const [px0, py0] = posAt(Math.max(0, z.dist - unit * 0.05), z.pi); const bl = Math.hypot(px0 - x, py0 - (y + (z.fly ? unit * FLY_H : 0))) || 1; bx = (px0 - x) / bl; by = (py0 - (y + (z.fly ? unit * FLY_H : 0))) / bl; }
-      const dp = z.dead ? deathPose(z.fall) : null;
+      const dp = z.dead ? (zbp ? downPose(deathPose(z.fall), z.fall) : deathPose(z.fall)) : null;
       const gx = x + bx * ps.back + (dp ? (z.dieX ?? bx) * dp.back * sz : 0);
       const gy = y + by * ps.back + (dp ? (z.dieY ?? by) * dp.back * sz : 0);
       // 12-13 动作第二轮

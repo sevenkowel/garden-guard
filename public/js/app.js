@@ -1,3 +1,4 @@
+import { ownArt } from './redraw.js';
 import { GAME_PLANT, TROPHY, EXERCISES, ZOMBIES, BADGES, PLANTS, CATEGORIES, WEEKDAYS, PLAN_BONUS, PLAN_SIZE, exerciseTier, ZOMBIE_DAYS, TALK, BOSSES, XMAS, HABIT_SUN, WISH_MAX, FREQ_NAME, FOCUS_MULT, REWARD_CATS, SPORTS, SKIN_THEMES, FUSIONS, TITLES, FRAMES, LV_FRAMES, ACH_FRAMES, TIER_NAME, titleTier, LV_CHESTS, levelPack, LEVELS, REWARD_TIERS, rewardTier, ZTYPES, WORLDS, MOVES, BOSS_VARIANTS, ZOMBIE_RARITY, LAB, HIDDEN_PLANTS, RARITY_TAG, EXPEDITION, LESSON, BASE_Z, ADV2, ADV_READY, modeLevel, worldLook } from './data.js';
 import { deEmoji } from './emoji.js';
 import * as S from './store.js';
@@ -2378,7 +2379,7 @@ function zombieDex(d) {
     })) },
     { key: 'dgboss', name: '地下城 Boss', items: Object.values(MOB_BOSSES).map((b) => {
       const on = all || md.bossSeen.has(b.key); const down = all || md.bossDown.has(b.key);
-      return { id: `dgboss:${b.key}`, on, big: true, name: b.name, art: (n) => `<img class="zombie-img boss" src="${b.img}" width="${n}" height="${n}" alt="" draggable="false">`,
+      return { id: `dgboss:${b.key}`, on, big: true, name: b.name, art: (n) => `<img class="zombie-img boss" src="${ownArt(b.img)}" width="${n}" height="${n}" alt="" draggable="false">`,
         sub: on ? b.themeName : `通关「${b.themeName}」` };
     }) },
     { key: 'week', name: '每周 Boss', items: BOSSES.flatMap((b) => (BOSS_VARIANTS[b.key] || []).map((v) => ({

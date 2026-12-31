@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""老 Boss 重画的图接进游戏（2026-12-31，任务单 docs/design/2026-12-31-老Boss重画.md）
+用法：python3 scripts/ship-boss.py [名字…]        原图在 art-inbox/2026-12-31-boss/（别处用 BOSS_SRC=文件夹）；不写名字就把到了的全切一遍
+      python3 scripts/ship-boss.py 看 [名字…]     只拼检查图到 scripts/mini-test/out/boss/，不写进游戏
+原图：out/姿势A_<名字>.png（3×2：待机、走路 1～4、挨打）、out/姿势B_<名字>.png（蓄力、砸下、收回、发怒、大吼、倒下），已经是透明底
+出图：sprites/<zombies|dungeon>/boss_<名字>_own.webp（待机）、_own_b.webp（砸下，给只认两张图的地方用）、_own_<姿势>.webp；然后登记进 redraw.js 和 boss-pose.js
+大小：待机的身高、脚底（85%）、居中都和老图一样；别的姿势和待机同一个比例，伸出去的就把画布放大一圈，脚还在 85%。旧图不盖、不删"""
+import os, re, sys
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as nd
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.environ.get('BOSS_SRC') or f'{ROOT}/art-inbox/2026-12-31-boss'; SP = f'{ROOT}/public/sprites'; OUT = f'{ROOT}/scripts/mini-test/out/boss'
+Z = 'king nightcap snail pillow phone tv chips bat mech giant batking kraken houqing hanba yinggou jiangchen'.split(); DG = 'cellar mush ice lava castle'.split()
+A = ['idle', 'w1', 'w2', 'w3', 'w4', 'hurt']; B = ['wind', 'slam', 'rec', 'rage', 'roar', 'down']
+N = 384; FOOT = 0.849; TALL = 0.79; WIDE = 0.92  # 和老图一样：高最多 0.79、宽最多 0.92、脚在 0.849
+KB = {}     # 第二张图里的人整体画大画小了：名字 → 再乘几倍，才和第一张一样大
+MOVE = {}   # (名字, 姿势) → (往右几个像素, 往下几个像素)，按 384 的画布算；默认脚底贴地、身子中心对准
+FOLD = lambda k: 'dungeon' if k in DG else 'zombies'
+
+def cells(f):
+    """按一块一块归格（重心落在哪格算哪格的），不按直线切：伸过线的手也完整"""
+    m = np.asarray(Image.open(f).convert('RGBA')).copy(); a = m[:, :, 3]; a[a < 14] = 0; H, W = a.shape; L, n = nd.label(a > 40, np.ones((3, 3))); sz = nd.sum(a > 40, L, range(1, n + 1)); com = nd.center_of_mass(a > 40, L, range(1, n + 1)); out = []; grow = nd.grey_dilation(L, size=(5, 5))
+    for i in range(6):
+        r, c = divmod(i, 3); ok = [j + 1 for j in range(n) if sz[j] >= 24 and int(com[j][0] * 2 / H) == r and int(com[j][1] * 3 / W) == c]; keep = np.isin(L, ok) | (np.isin(grow, ok) & (L == 0)); q = m.copy(); q[~keep] = 0; im = Image.fromarray(q); b = im.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()
+        if not b: sys.exit(f'✗ {f} 第 {i + 1} 格是空的')
+        out.append((im, b))
+    return out
+
+def mid(im, b):  # 身子中心：不透明像素的横向中位数，伸出去的手、尾巴影响小
+    a = np.asarray(im.getchannel('A'))[b[1]:b[3]] > 60; w = a.sum(0).cumsum(); return float(np.searchsorted(w, w[-1] / 2))
+
+def feet(im, b):  # 脚的中心：最底下一成那一条
+    a = np.asarray(im.getchannel('A')) > 60; h = b[3] - b[1]; w = a[b[3] - max(4, h // 10):b[3]].sum(0).cumsum(); return float(np.searchsorted(w, w[-1] / 2))
+
+def cut(k):
+    P = dict(zip(A, cells(f'{SRC}/out/姿势A_{k}.png'))); f = f'{SRC}/out/姿势B_{k}.png'
+    if os.path.exists(f): P.update(zip(B, cells(f)))
+    b = P['idle'][1]; s = min(N * TALL / (b[3] - b[1]), N * WIDE / (b[2] - b[0])); res = {}; off = mid(*P['idle']) - (b[0] + b[2]) / 2
+    for p, (im, b) in P.items():
+        q = s * (KB.get(k, 1) if p in B else 1); dx, dy = MOVE.get((k, p), (0, 0)); cx = (mid(im, b) if p[0] in 'wi' and p != 'wind' else feet(im, b) * .6 + mid(im, b) * .4) - off
+        l, r, up = (cx - b[0]) * q - dx, (b[2] - cx) * q + dx, (b[3] - b[1]) * q - dy
+        S = max(N, int(np.ceil(max(max(l, r) * 2 + 8, (up + 4) / FOOT)))); S += S % 2
+        o = im.crop(b).convert('RGBa').resize((max(1, round((b[2] - b[0]) * q)), max(1, round((b[3] - b[1]) * q))), Image.LANCZOS).convert('RGBA'); c = Image.new('RGBA', (S, S)); c.alpha_composite(o, (max(0, round(S / 2 - l)), max(0, round(S * FOOT - up)))); res[p] = c
+    return res
+
+def look(k, R):
+    os.makedirs(OUT, exist_ok=True); W = Image.new('RGB', (6 * 400, 2 * 440), '#9fc77a'); d = ImageDraw.Draw(W)
+    for i, p in enumerate(A + B):
+        if p not in R: continue
+        m = R[p]; x = i % 6 * 400 + 200; y = i // 6 * 440 + 370; W.paste(m, (x - m.width // 2, round(y - m.height * FOOT)), m); d.line((x - 190, y, x + 190, y), fill='#c33'); d.text((x - 190, y + 20), p, fill='#000')
+    W.save(f'{OUT}/{k}.jpg', quality=88)
+    # 走路排成动图：看连着跳不跳
+    fr = []
+    for p in ['w1', 'w2', 'w3', 'w4']: c = Image.new('RGB', (480, 460), '#9fc77a'); m = R[p]; c.paste(m, (240 - m.width // 2, round(400 - m.height * FOOT)), m); fr.append(c)
+    fr[0].save(f'{OUT}/{k}_walk.gif', save_all=True, append_images=fr[1:], duration=260, loop=0)
+
+def reg(f, name, add):
+    t = open(f, encoding='utf8').read(); m = re.search(name + r' = new Set\(\[(.*?)\]\)', t); s = set(re.findall(r"'([^']+)'", m.group(1))) | set(add); open(f, 'w', encoding='utf8').write(t.replace(m.group(0), f"{name} = new Set([{', '.join(repr(x) for x in sorted(s))}])"))
+
+def main():
+    a = sys.argv[1:]; only = bool(a) and a[0] == '看'; a = a[1:] if only else a; bad = [k for k in a if k not in Z + DG]
+    if bad: sys.exit('✗ 不认识：' + ' '.join(bad))
+    todo = [k for k in (a or Z + DG) if os.path.exists(f'{SRC}/out/姿势A_{k}.png')]; full = []
+    for k in todo:
+        R = cut(k); look(k, R); print(('看 ' if only else '✓ ') + k, ' '.join(f'{p}{m.width}' for p, m in R.items()))
+        if only: continue
+        if 'slam' not in R: print('  姿势 B 还没到，先不登记'); continue
+        for p, m in R.items(): m.save(f"{SP}/{FOLD(k)}/boss_{k}_own{'' if p == 'idle' else '_' + p}.webp", quality=88, method=6, alpha_quality=92)
+        R['slam'].save(f'{SP}/{FOLD(k)}/boss_{k}_own_b.webp', quality=88, method=6, alpha_quality=92); full.append(k)
+    if full: reg(f'{ROOT}/public/js/redraw.js', 'OWN_ART', [f'{FOLD(k)}/boss_{k}' for k in full]); reg(f'{ROOT}/public/js/boss-pose.js', 'BOSS_POSED', full); print('登记好', len(full), '个。接着跑 ./scripts/sync-core.sh')
+if __name__ == '__main__': main()

@@ -1,6 +1,7 @@
 // 怪物图鉴的大卡（2026-12-13 怪物精修，方案 docs/design/2026-12-13-怪物精修方案.md）
 // 地下城小怪、每日对战地头怪点开看：故事、三项能力、技能 / 特性 / 天生强化、打倒几只（研究度）、打法提示、在哪儿能遇到
 // 放在分包里，点开才加载（主包快满了）
+import { ownArt } from '../redraw.js';
 import { MOBS, MAP_MOBS, MOB_SKILL_OF, MOB_TRAIT_OF, MOB_AFFIX_OF } from '../monsters.js';
 import { foeBadge, BADGE_RIM } from './foetext.js';
 import { THEMES } from '../dgcore.js';
@@ -152,7 +153,7 @@ export function openMob(key, d, on) {
   const rar = mobRar(key);
   const html = on ? `
     <div class="md">
-      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${m.img}" alt="" draggable="false">
+      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${ownArt(m.img)}" alt="" draggable="false">
         ${seal(rar)}${m.map ? '<span class="md-local">地头怪</span>' : ''}</div>
       <div class="md-name"><b>${esc(m.name)}</b><span class="md-arch">${a.name}</span></div>
       <div class="md-paper">
@@ -175,7 +176,7 @@ export function openMob(key, d, on) {
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" data-a="x">关闭</button></div>
     </div>` : `
     <div class="md unknown">
-      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${m.img}" alt="" draggable="false"></div>
+      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${ownArt(m.img)}" alt="" draggable="false"></div>
       <div class="md-name"><b>？？？</b></div>
       <div class="md-tip locked"><b>还没遇到过</b><span>去这些地方找找它：</span></div>
       <div class="md-where">${where.map(([k, v]) => `<span><b>${esc(k)}</b>${esc(v)}</span>`).join('')}</div>

@@ -12,6 +12,7 @@ import { poseHtml, moodHtml } from '../art.js';
 import { camSay, camWarm, camHold, camBusy } from './camsay.js';
 import { yardLayer, fieldLayer, makeParticles } from '../scene.js';
 import { drawHpBar } from './hpbar.js';
+import { advBossPose, bossPoseUrls, downPose } from '../boss-pose.js';
 import { bossLine, mobLine, plantLine, talk, drawTalk } from './lines.js';
 import { resultPanel } from '../kit.js';
 import { canCamera, canManual } from '../platform.js';
@@ -199,6 +200,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const twoPose = (t) => !!ztypeImgUrl(t);
   const zImg = (t, b = false) => (zImgs[`${t}${b ? '|b' : ''}`] ||= ztypeImage(t, 200, b));
   for (const t of [...lv.waves.map(([x]) => x), ...(lv.boss ? [lv.boss.look] : [])]) { zImg(t); if (twoPose(t)) zImg(t, true); } // 先下好，别出招时闪一下
+  const poseImgs = {}; const bossU = lv.boss ? ztypeImgUrl(lv.boss.look) : null; const poseImg = (u) => u && (poseImgs[u] ||= watchImg(Object.assign(new Image(), { src: u }))); bossPoseUrls(bossU).forEach(poseImg); // 12-31 老 Boss 的姿势图
   // 现在该画哪张：钻地弹起的一上一下换；挨打、咬门、放技能时换成出招的
   const act = (z, ms) => { z.actUntil = Math.max(z.actUntil || 0, performance.now() + ms); };
   const showB = (z, now) => twoPose(z.type) && !z.dead && (performance.now() < (z.actUntil || 0) || (z.mv === 'rise' && !reducedMotion.matches && !paused && (now / 700 + z.wob) % 2 > 1.1));
@@ -687,11 +689,11 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     }
     for (const z of zombies) {
       if (z.dead && z.fall >= 1) continue;
-      const imgA = zImg(z.type); const imgB = showB(z, now) ? zImg(z.type, true) : null; const img = imgB?.complete && imgB.width > 0 ? imgB : imgA;
+      const imgA = zImg(z.type); const bpU = z.boss ? advBossPose(bossU, z, now, { acting: showB(z, now), half: z.hp <= z.maxHp / 2, moving: !paused && !z.dead && !still }) : null; const bpI = poseImg(bpU); const imgB = bpI?.complete && bpI.width > 0 ? bpI : showB(z, now) ? zImg(z.type, true) : null; const img = imgB?.complete && imgB.width > 0 ? imgB : imgA;
       const size = z.huge ? c * 2.8 : z.boss ? c * 2 : c * (BIG[z.type] || 1);
       // 打击感（feel.js）：步子、挨打往后退（沿路往回）、倒下被打飞；巨型 Boss 横屏站在最下面一路、竖屏站在中间一列
       const ps = still ? { dy: 0, sx: 1, sy: 1, rot: 0, back: 0, shadow: 1 } : pose(z, now, !paused && !z.dead);
-      const dp = z.dead ? deathPose(z.fall) : null;
+      const dp = z.dead ? (imgB && imgB === bpI ? downPose(deathPose(z.fall), z.fall) : deathPose(z.fall)) : null;
       const ax = z.x + ps.back + (dp ? dp.back * size * 0.7 : 0);
       const [zx, y] = z.huge ? (vert() ? P(ax, midLane) : [ax, laneY(lanes - 1)]) : sp(ax, z);
       shadowAt(ctx, zx, y + c * 0.45 - size * (0.05 + footPad(imgA)) + size * 0.02 + (z.fly ? c * 0.35 : 0), size * 0.3, (dp ? dp.alpha : 1) * ps.shadow, z.fly ? 0.16 : 0.22);

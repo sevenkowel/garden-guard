@@ -62,8 +62,9 @@ def slot(icon, frame):
 
 
 P = 'plants/'
-Z = 'battle/zombie_'
+Z = 'battle/zombie_'  # 12-31 起后面都接 _own：游戏里现在的怪，不再是老绿脸
 GOLD = (255, 214, 90)
+NEW = {'battle2', 'battle4', 'coop1', 'adv3', 'chess4'}  # 有怪的五张：12-31 换成现在的怪，存成新名字 <玩法><第几步>_n.webp（线上旧版还在用老名字）；howto.js 的 NEW 要一样
 
 
 def battle1():
@@ -72,7 +73,7 @@ def battle1():
 
 
 def battle2():
-    s = Scene('battle/bg2_meadow', .12, .2, .62); s.put('battle/focus_ring', 262, 206, 62, shadow=False); s.put(P + 'pea', 262, 196, 118, shadow='foot'); s.put('cards/arrow_up', 262, 74, 58, rot=180); s.put(Z + 'normal', 150, 244, 112, shadow='foot'); return s
+    s = Scene('battle/bg2_meadow', .12, .2, .62); s.put('battle/focus_ring', 262, 206, 62, shadow=False); s.put(P + 'pea', 262, 196, 118, shadow='foot'); s.put('cards/arrow_up', 262, 74, 58, rot=180); s.put(Z + 'normal_own', 150, 244, 112, shadow='foot'); return s
 
 
 def battle3():
@@ -81,12 +82,12 @@ def battle3():
 
 
 def battle4():
-    s = Scene('adventure/head_day', .15, 0, .6); s.put('base/b_house', 92, 276, 190, shadow='foot'); s.put(P + 'pea', 226, 292, 116, flip=True, shadow='foot'); s.put('battle/fx_pea_shot', 306, 236, 32)
-    s.put(Z + 'cone', 372, 288, 142, shadow='foot'); s.put(Z + 'normal', 444, 296, 132, shadow='foot'); s.put('battle/ui_heart', 182, 70, 50).put('battle/ui_heart', 240, 70, 50).put('battle/ui_heart', 298, 70, 50); return s
+    s = Scene('adventure/head_day', .15, 0, .6); s.put('base/b_house', 92, 276, 190, shadow='foot'); s.put(P + 'pea', 226, 292, 116, flip=True, shadow='foot'); s.put('battle/fx_pea_shot', 288, 240, 28)
+    s.put(Z + 'normal_own', 426, 268, 104, shadow='foot'); s.put(Z + 'cone_own', 362, 294, 122, shadow='foot'); s.put('battle/ui_heart', 182, 70, 50).put('battle/ui_heart', 240, 70, 50).put('battle/ui_heart', 298, 70, 50); return s
 
 
 def coop1():
-    s = Scene('battle/bg3_snow', 0, .16, 1); s.put(P + 'pea', 232, 150, 104, shadow='foot'); s.put(P + 'sunflower', 236, 292, 104, shadow='foot'); s.put(Z + 'normal', 118, 164, 96, shadow='foot'); s.put(Z + 'cone', 366, 288, 104, shadow='foot'); return s
+    s = Scene('battle/bg3_snow', 0, .16, 1); s.put(P + 'pea', 232, 150, 104, shadow='foot'); s.put(P + 'sunflower', 236, 292, 104, shadow='foot'); s.put(Z + 'normal_own', 118, 164, 96, shadow='foot'); s.put(Z + 'cone_own', 366, 288, 104, shadow='foot'); return s
 
 
 def coop2():
@@ -110,7 +111,7 @@ def adv2():
 
 
 def adv3():
-    s = Scene('adventure/head_day', 0, 0, .6); s.put(P + 'pea', 92, 290, 168, flip=True, shadow='foot'); s.put('battle/fx_pea_shot', 212, 212, 46).put('battle/fx_pea_shot', 292, 206, 38); s.put('battle/fx_impact', 352, 236, 92, shadow=False); s.put(Z + 'normal', 404, 296, 186, shadow='foot'); return s
+    s = Scene('adventure/head_day', 0, 0, .6); s.put(P + 'pea', 92, 290, 168, flip=True, shadow='foot'); s.put('battle/fx_pea_shot', 212, 212, 46).put('battle/fx_pea_shot', 280, 214, 36); s.put(Z + 'normal_own', 396, 292, 152, shadow='foot'); s.put('battle/fx_impact', 336, 222, 84, shadow=False); return s
 
 
 def adv4():
@@ -148,10 +149,10 @@ def chess3():
 
 
 def chess4():
-    s = Scene('chess/board', .05, .3, .9); s.put(P + 'nut', 120, 286, 132, shadow='foot').put(P + 'pea', 64, 168, 104, flip=True, shadow='foot'); s.put('battle/fx_impact', 240, 226, 110, shadow=False); s.put(Z + 'bucket', 352, 290, 156, shadow='foot').put(Z + 'normal', 420, 168, 118, shadow='foot'); return s
+    s = Scene('chess/board', .05, .3, .9); s.put(P + 'nut', 120, 286, 132, shadow='foot').put(P + 'pea', 64, 168, 104, flip=True, shadow='foot'); s.put('battle/fx_impact', 240, 226, 110, shadow=False); s.put(Z + 'bucket_own', 352, 290, 156, shadow='foot').put(Z + 'normal_own', 420, 168, 118, shadow='foot'); return s
 
 
 if __name__ == '__main__':
     A = {k: v for k, v in list(globals().items()) if k[-1:].isdigit() and callable(v)}
-    for k in (sys.argv[1:] or A): A[k]().save(k)
+    for k in (sys.argv[1:] or A): A[k]().save(k + ('_n' if k in NEW else ''))
     print(f'✓ {len(sys.argv[1:] or A)} 张，共 {sum(os.path.getsize(OUT + f) for f in os.listdir(OUT)) // 1024}KB')

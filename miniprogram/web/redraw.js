@@ -7,6 +7,8 @@ export const OWN_ART = new Set(['battle/zombie_balloon', 'battle/zombie_bat', 'b
 // 图的地址（/sprites/plants/pea.webp、plants/pea_b、对战里只写名字的 zombie_cone 都认）→ 有新图就换成新图的地址
 export function ownArt(u) {
   if (!OWN_ART.size || typeof u !== 'string') return u;
-  const m = /^(.*?)(?:(plants|zombies|battle|play)\/)?([a-z0-9_]+?)(_b)?(\.webp)?$/.exec(u); if (!m) return u;
+  const m = /^(.*?)(?:(plants|zombies|battle|play|dungeon)\/)?([a-z0-9_]+?)(_b)?(\.webp)?$/.exec(u); if (!m) return u;
   return OWN_ART.has(`${m[2] || 'battle'}/${m[3]}`) ? `${m[1]}${m[2] ? `${m[2]}/` : ''}${m[3]}_own${m[4] || ''}${m[5] || ''}` : u;
 }
+// 万象进化的「钻头大王」借的是铁甲大王的老图（12-31 铁甲大王换成了洗衣机，名字对不上）：它自己的新图来以前照旧用老图。五个地下城大王名字一样，跟着换
+export const EVO_OLD = new Set(['/sprites/zombies/boss_mech.webp', '/sprites/zombies/boss_mech_b.webp']);
