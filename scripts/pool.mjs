@@ -30,7 +30,7 @@ async function lock() {
 }
 
 // ---------- 开进程 ----------
-function hook() { if (hooked) return; hooked = true; const stop = () => { for (const k of kids) k.kill('SIGTERM'); }; process.on('exit', stop); for (const [k, n] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(k, () => process.exit(n)); }
+function hook() { if (hooked) return; hooked = true; const stop = () => { if (!kids.size) return; for (const k of kids) k.kill('SIGTERM'); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 700); for (const k of kids) k.kill('SIGKILL'); }; /* 先叫它自己收拾临时文件夹；正埋头算的听不见，0.7 秒后强行关，别留着占内存 */ process.on('exit', stop); for (const [k, n] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(k, () => process.exit(n)); }
 /** 开一个 node 跑 file，等它结束，回 [退出码, 输出]；show：边跑边显示，不收输出。被信号关掉的退出码也不是 0 */
 export function node(file, args = [], { env = {}, cwd, show = false, ms = 0, late = '' } = {}) {
   hook();

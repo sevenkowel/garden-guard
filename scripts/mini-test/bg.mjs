@@ -1,5 +1,5 @@
 // 小程序后台自测：node scripts/mini-test/bg.mjs（不开微信开发者工具，约 20 秒）。截图在 scripts/mini-test/out/bg-*.jpg
-import { boot, sleep, testState } from './bg-lib.mjs'; import { readFileSync, writeFileSync } from 'node:fs'; import { createCanvas, loadImage } from '@napi-rs/canvas'; import { fileURLToPath } from 'node:url';
+import { boot, sleep, testState } from './bg-lib.mjs'; import fs, { readFileSync, writeFileSync } from 'node:fs'; import { createCanvas, loadImage } from '@napi-rs/canvas'; import { fileURLToPath } from 'node:url';
 const OUT = fileURLToPath(new URL('./out/', import.meta.url)); let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };
 // 试卷错题用：假照片（右上角一块红，当作姓名）、假服务器
 const sent = []; let asked = null; let picked = null;
@@ -61,6 +61,11 @@ try {
     const PP = m.load('learn/lib/paper.js'); const S2 = m.load('web/store.js'); const f = PP.openPaperForm({ kid: S2.currentKid(), grade: 4, hold() {}, touch() {}, done() {} }); ok(!!m.$('.pp-add input'), '传卷子页面'); const q = (t, a) => ({ type: 'num', q: t, a, why: '' });
     f.useResult({ title: '单元测评', full: 100, score: 53, items: [{ no: '1', raw: '370×20=', kid: '400', right: '7400', lost: 1, unit: '4a4', point: '三位数乘两位数', reason: '漏乘', sure: false, ask: q('370×20 = ？', 7400), similar: [q('240×30 = ？', 7200)] }] }); await sleep(200); ok(m.$$('.pp-it').length === 1, '核对页'); m.tree().forEach((t) => ok(false, `没有模板 ${t}`)); await m.tap('[data-p="save"]'); await sleep(200);
     const p = S2.derive().papers[0]; ok(p?.items.length === 1 && p.now === 53, '存成一张卷子'); PP.openPaper(p.id, { kid: S2.currentKid() }); await sleep(150); ok(!!m.$('.pp-total'), '汇总页'); await m.tap('.pc-paper [data-r="x"]'); const Y = openRaid({ packs, subj: 'paper', zh, grade: 4 }); await sleep(300); Y.begin(); Y.run.skip(); Y.run.ask('mag', () => {}); ok(Y.run.panel.q.item.k === 0, '专练考的是卷子上的题'); Y.close();
+  }
+  { // 下到手机上的图是软链接（bg-lib 的 put，12-31）：读、删像真文件；往上写绝不能写进仓库的原图
+    const fsx = m.wx.getFileSystemManager(); const real = new URL('../../public/sprites/icons/ui_back.webp', import.meta.url); const old = fs.readFileSync(real); const get = (filePath) => new Promise((r) => m.wx.downloadFile({ url: 'https://x/sprites/icons/ui_back.webp', filePath, success: r })); const f = `${m.wx.env.USER_DATA_PATH}/t/a.webp`;
+    const a = await get(f); const b = await get(); const like = [f, b.tempFilePath].every((q) => Buffer.from(fsx.readFileSync(q)).equals(old) && fsx.statSync(q).size === old.length); fsx.writeFileSync(f, 'x', 'utf8'); const wrote = fsx.readFileSync(f, 'utf8') === 'x'; await get(f); const back = Buffer.from(fsx.readFileSync(f)).equals(old); fsx.unlinkSync(f); fsx.unlinkSync(b.tempFilePath); let gone = 0; try { fsx.accessSync(f); } catch { gone = 1; }
+    ok(a.statusCode === 200 && like && wrote && back && gone && fs.readFileSync(real).equals(old), '下到手机上的图：能读、能盖、能删，仓库里的原图没动');
   }
   ok(true, '摇杆和开火两根手指一起按，没报错（看 bg-two.jpg、bg-reload.jpg）'); ok(!m.tree().length, `界面节点都有模板 ${m.tree().join(' ')}`);
 } catch (e) { ok(false, `中断：${e.stack}`); }
