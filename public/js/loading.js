@@ -59,7 +59,7 @@ const got = new Set(); // 这次打开里下好过的，不再问
 const bad = new WeakSet(); // 打不开的图：不等它
 export const imgBusy = (im) => !(im.complete || bad.has(im));
 // 重画过的图叫 <旧名>_v2（2027-01-01，任务、按钮、课堂、小游戏的背景……）：没下到就用旧图顶着，不空一块。返回 true 是换上了
-export const oldPic = (im) => { const s = im.getAttribute?.('src') || im.src || ''; const o = s.replace(/_v2(?=[._])/, ''); if (o === s) return false; im.src = o; return true; };
+export const oldPic = (im) => { const s = im.getAttribute?.('src') || im.src || ''; const o = s.replace(/(_summer|_autumn|_winter)?_v2(?=[._])/, ''); if (o === s) return false; im.src = o; return true; };
 if (!isMini) document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') oldPic(e.target); }, true); // 小程序的在 platform.js 的 oldShot
 export const onBad = (im) => { const no = () => { if (!oldPic(im)) bad.add(im); }; if (im.addEventListener) im.addEventListener('error', no); else im.onbad = no; return im; }; // onbad：小程序的 Image（dom/bom.js）
 //   ms 是多久没动静才放弃：一直有图在到就接着等，最多等 LONG

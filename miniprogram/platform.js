@@ -388,7 +388,7 @@ const grabQ = []; let grabN = 0; const grabs = new Map(); const spFly = new Set(
 export const grabbing = () => grabs.size; // 还有几张在等（自测看）
 const isNet = (src) => src.startsWith(BASE);
 // 重画过的图（<旧名>_v2，loading.js 的 oldPic）没下到：手机上存着旧的那张就先用它，这次打开里不再换回来
-function oldShot(key) { const o = key.replace(/_v2(?=[._])/, ''); if (o === key || spOk(spRel(key).rel)) return; const { rel } = spRel(o); if (spOk(rel) && spHas(rel)) spChoice.set(key, spFile(rel)); }
+function oldShot(key) { const o = key.replace(/(_summer|_autumn|_winter)?_v2(?=[._])/, ''); if (o === key || spOk(spRel(key).rel)) return; const { rel } = spRel(o); if (spOk(rel) && spHas(rel)) spChoice.set(key, spFile(rel)); }
 function grabDone(key) {
   spFly.delete(key); const l = grabs.get(key); const rel = spRel(key).rel;
   const cur = spChoice.get(key); if (cur && !isNet(cur)) { /* 等不及，已经用旧图了：这次打开里不换 */ } else if (spOk(rel) && spHas(rel)) spChoice.set(key, spFile(rel)); else oldShot(key); // 下好了：以后都用手机上的
