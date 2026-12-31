@@ -415,6 +415,12 @@
     两样平常招之间歇多久是 `rest`（普通 1 倍，勇士和王者 0.3 倍，12-30 定的，再短也不会更难）；预告的时间不许缩短。量难度 `DIFF=2 EASY=0.5 boss-stat.mjs 16 f2,f3`，`REST=0.6` 可以试别的倍数。镜头拉远时背景两头不许露黑边（`view.js` 的 `outX`），大王的 `zoom(b, VW)` 自己说这会儿要多远。
     断翅石像（碰亮羽毛）、停摆钟匠（跟在指针后面走）、雷云城主（把乌云推回去）12-31 接入：共用的规则 `boss-sky.js`，各自的在 `boss-wing|clock|king.js`。`f.nextK = 'fly' | 'dial' | 'cloud'` 马上来一次玩法，自测 `bg-dunsky.mjs [s1|s2|s3]`。大王身上的 `w` 是它有多宽，别拿来记时间。
     冰火山脉三个 12-31 接入：雪山大毛怪（躲到冰墙后面，`boss-yeti.js` 的 `YR`）、熔心巨人（踩住冒烟的火口，`boss-lava.js` 的 `LR`）、冰火双角兽（看亮哪只角，站对边，`boss-twin.js` 的 `WR`）；露破绽几秒、吹几口、几个火口都写在那张表里。自测 `bg-dunboss3.mjs [i1|i2|i3] [看|死|会|字|网]`，写法通用，新大王在它的 `SPEC` 加一段。
+  · **宠物**（12-31，先只有小狐狸；以后是小鸮、卷轴小蝠、水獭，点心和长大是第二步）：规则 `pet.js`（只算数），动作 `pet-rig.js`，跟着走、闻暗门、躲开怪和按钮 `pet-brain.js`，领养那段 `pet-adopt.js`，宠物页 `pet-page.js`。
+    记录是 `dn:pet` 事件，三个职业共用，**不写 `c`**；点心的写法已经留好（`op: 'feed'`，同一个 `ref` 只算一次）。一只最多加 2%，没宠物的孩子不许吃亏。
+    称号牌给它让位：`pet-brain.js` 的 `box()` 报它（连跳起来、爱心）占哪一块，`wear.js` 碰到就把牌子收起来；放大招时它跑远并淡出。镇上的人脸朝哪边画的写在 `town.js` 的 `LOOK`（一人两张图），加了人要写，不然会背对主角。
+    镇上它和人叠着时，**点到的是人**（`town.js` 里 `pet.tap` 要在画人以前登记），不然它挡在身前，铺子就点不开；自测 `bg-dunpet.mjs tap [宽x高]`（约 30 秒，十一个人各点二十来下）。
+    它**只看画面、不碰规则**：不打怪、不动随机数，画在怪、主角、掉落后面，大王出场、放大招躲到主角身后。毛色保持灰棕，别调橙。
+    图 `python3 -W ignore scripts/ship-dunpet.py [fox|npc|basket|icon]`；自测 `test-dun-pet.mjs`（在 `check.sh` 里）、`mini-test/bg-dunpet.mjs [town|tap|sword|fist|gun]`；看画面 `mini-test/dun-pet.mjs adopt|town|page|dun|boss|result|lose`（先开 8826，`CLS`、`SIZE`、`VID=1` 出录像）；改了属性跑 `sim-pet.mjs` 比带和不带。
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
   · **套装光环、背后虚影、背包流光**（12-31 主人看过样片定稿）：规矩和每套长什么样在 `aura-rule.js`（`LOOK` 一套一行，只算数），画面在 `aura.js`。2 件格子转光、3 件脚下光环、5 件背后虚影；光环画在地上红圈下面，虚影画在人和称号牌后面，武器外面那圈归强化光。
