@@ -1,0 +1,63 @@
+// 万象进化主角的第二种画法（12-31，主人：「左右转身跟个纸片人一样在翻转」）：整张画的姿势，按时间和走过的路换，不再把零件压扁翻面
+//   一个样子一张图集 evo/ps_<名字>.webp，坐标在 pose-art.js（scripts/ship-evopose.py 切的，别手改）
+//   姿势的名字：r0…r7 跑一整圈（两步），a0 a1 a2 第一刀（蓄、劈、收），b0 b1 b2 第二刀（换步、撩、收），t1 t2 t3 从右转到左（头先、正面换手、到位），
+//   i0 i1 站着，h0 h1 挨打，u0 绝招攒劲 s0…s3 转一圈的四个方向 u1 收招，d0 d1 冲刺和刹住，e0 e1 进化，v0 赢了
+//   只画了朝右的，朝左整张翻过来；中间三张是真的转过正面、把剑从一只手换到另一只手，所以翻过去看不出来
+//   用法和 rig.js 的 makeRig 一样：step(秒, { mx, my, face, aim, size, id, near, spin })、go('shoot|hurt|dash|evolve|ult|win|round')、draw(...)
+import { PS } from './pose-art.js'; export const hasPose = (id) => !!PS[id];
+const { min, max, abs, sin, cos, hypot, PI, floor, sign, exp } = Math; const cl = (u, a = 0, b = 1) => max(a, min(b, u)); const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
+export const TURN = 0.15; // 转一次身几秒；转身时照样能跑、能砍，不等它
+const STEP = 0.92; // 跑一整圈（两步）走多少个身高：照画里两只脚跨多开定的，踩着的脚才不滑
+const HIT = 0.075; // 砍中那一张停多久
+// 一段一段的动作：[到第几毫秒, 哪张]；y 离地多高（身高的几成）、sq 压扁还是拉长
+const ACT = {
+  hurt: { T: 250, l: [[80, 'h0'], [185, 'h1'], [250, 'h0']] },
+  dash: { T: 330, l: [[235, 'd0'], [330, 'd1']] },
+  evolve: { T: 900, l: [[270, 'e0'], [640, 'e1'], [760, 'e0'], [900, 'i1']], y: (t) => (t > 270 && t < 640 ? sin(((t - 270) / 370) * PI) * 0.34 : 0) },
+  ult: { T: 900, l: [[170, 'u0'], [690, 'spin'], [900, 'u1']] },
+  round: { T: 210, l: [[210, 'spin']] },
+  win: { T: 1500, l: [[150, 'e0'], [480, 'e1'], [560, 'e0'], [1500, 'v0']], y: (t) => (t > 150 && t < 480 ? sin(((t - 150) / 330) * PI) * 0.26 : 0) },
+};
+export function makePose() {
+  let T = 0; let ft = 1; let th = 0; /* 转到哪了：0 朝右、1 朝左 */ let to = 0; let ph = 0; let v = 0; let run = 0; let act = null; let fire = 9; let gap = 0.4; let side = 1; let wait = 0; let ready = 0; let lean = 0; let lv = 0; let sq = 0; let sv = 0; let px = 0; let pv = 0; let spinT = -1; let spinA = 0; let still = 0; let vx0 = 0; let gone = 0; let rear = 0; let last = 'i0';
+  const kick = (a) => { sv += a; };
+  const go = (k) => {
+    if (k === 'shoot') { if (fire > 0.06) { gap = fire > 0.8 ? 0.4 : cl(fire, 0.12, 0.5); fire = 0; side ^= 1; pv += 2.2; kick(1.5); } return; }
+    if (k === 'round') { if (!act) act = { k, t: 0 }; return; }
+    if (k === 'hurt' && ((act && act.k !== 'hurt') || spinT >= 0)) return; act = { k, t: 0 }; if (k === 'hurt') { pv -= 3.4; kick(-2); } if (k === 'evolve') kick(-2.4); if (k === 'dash') kick(2);
+  };
+  const step = (dt, { mx = 0, my = 0, face = 1, aim = null, size = 80, near = false, spin = false } = {}) => {
+    dt = min(dt, 0.1); if (dt <= 0) return; T += dt; const d = hypot(mx, my) / size; const sp = act?.k === 'dash' ? 0 : d / dt;
+    // 朝哪边：有目标就看着目标，差不多在正上正下时不来回换
+    if (aim != null) { if (abs(cos(aim)) > 0.16) ft = cos(aim) > 0 ? 1 : -1; } else ft = face > 0 ? 1 : -1; to = ft > 0 ? 0 : 1; const fast = fire < 0.1 || act ? 2.1 : 1; th += cl(to - th, (-dt / TURN) * fast, (dt / TURN) * fast); if (abs(to - th) < 0.001) th = to;
+    v += (sp - v) * min(1, dt * 16); run += ((v > 0.14 ? 1 : 0) - run) * min(1, dt * 14); rear = abs(mx) > abs(my) * 0.35 && sign(mx) !== ft ? 1 : 0; ph += ((rear ? -1 : 1) * d) / STEP; still = v > 0.14 ? 0 : still + dt;
+    // 砍：身子还没转到正面以前先等一下（最多 0.05 秒），转过来那一下正好劈出去
+    const turning = abs(to - th) > 0.35; if (!(turning && fire < 0.01)) fire += dt; ready += ((near && fire > gap * 0.5 ? 1 : 0) - ready) * min(1, dt * 20); wait = near ? 0 : wait + dt;
+    if (act) { act.t += dt * 1000; if (act.t >= ACT[act.k].T) act = null; } gone = max(0, gone - dt);
+    // 大招：攒一下 → 一直转 → 收
+    if (spin && spinT < 0) { spinT = 0; act = null; spinA = ft > 0 ? 0 : 2; } if (spinT >= 0) { spinT += dt; const w = 3 + 15 * io((spinT - 0.1) / 0.25); if (spinT > 0.14) spinA += w * dt; if (!spin) { spinT = -1; act = { k: 'ult', t: 690 }; kick(-3); } } else if (act?.k === 'ult' && act.t > 170 && act.t < 690) spinA += 17 * dt; else if (act?.k === 'round') spinA += 19 * dt; else spinA = ft > 0 ? 0 : 2;
+    // 起步往前倾、刹住往后仰；砍下去整个人往前送一下再弹回来
+    const vx = mx / size / dt; const ax = (vx - vx0) / max(dt, 0.008); vx0 += (vx - vx0) * min(1, dt * 20); const want = cl(ax * 0.012, -0.11, 0.11); for (let n = Math.ceil(dt / 0.012), i = 0; i < n; i++) { const h = dt / n; lv += (300 * (want - lean) - 22 * lv) * h; lean += lv * h; sv += (-420 * sq - 24 * sv) * h; sq += sv * h; pv += (-300 * px - 26 * pv) * h; px += pv * h; }
+  };
+  // 现在该画哪一张：[名字, 翻不翻, 离地多高]
+  const now = () => {
+    const f = ft < 0; const R = `r${((floor(ph * 8) % 8) + 8) % 8}`;
+    if (spinT >= 0) return spinT < 0.14 ? ['u0', f, 0] : [`s${floor(spinA) & 3}`, false, 0];
+    if (act) { const A = ACT[act.k]; const k = A.l.find((q) => act.t < q[0])?.[1] || 'i0'; return k === 'spin' ? [`s${floor(spinA) & 3}`, false, 0] : [k, f, A.y ? A.y(act.t) : 0]; }
+    // 转身：头先转过去（t1）→ 正面、两只手一起握着剑（t2）→ 身子到位、剑到了另一边（t3）
+    if (th !== to) { const u = to ? th : 1 - th; return [u < 0.3 ? 't1' : u < 0.68 ? 't2' : 't3', !to, 0]; }
+    const l = side ? ['b0', 'b1', 'b2', 'a0'] : ['a0', 'a1', 'a2', 'b0']; const hop = rear && run > 0.5 ? sin(cl(fire / max(0.2, gap)) * PI) * 0.07 : 0; const h1 = min(HIT, gap * 0.3); const h2 = min(0.2, gap * 0.62);
+    if (fire < h1) return [l[1], f, hop]; if (fire < h2) return [l[2], f, hop]; if (near && (fire < gap * 1.6 || ready > 0.5)) return [l[3], f, hop]; if (fire < 0.27) return [l[2], f, hop];
+    return run > 0.4 ? [R, f, 0] : [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0];
+  };
+  const draw = (c, im, id, x, y, h) => {
+    const P = PS[id]; if (!P || !(im.width || im.naturalWidth)) return null; let [n, flip, up] = now(); if (!P.f[n]) n = 'i0'; const q = P.f[n]; if (!q) return null; last = n; const k = h / P.H; const calm = n[0] === 'i' || n === 'v0'; const bre = sin(T * 2.6);
+    // 站着时胸口一起一伏、身子轻轻晃，脚一直钉在地上；跑和打的时候只有起步、出刀那一下的压扁拉长
+    const sy = 1 + cl(sq * 0.55, -0.09, 0.09) + (calm ? bre * 0.014 : 0); const sx = 2 - sy; const sk = lean * -1 + (calm ? sin(T * 1.3) * 0.012 : 0) - px * 0.25 * ft; const s = flip ? -1 : 1;
+    c.save(); c.translate(x + px * h * 0.55 * ft, y - up * h); c.transform(1, 0, sk, 1, 0, 0); c.scale(s * k * sx, k * sy); c.drawImage(im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); c.restore(); return { x: x + ft * h * 0.4, y: y - h * 0.45, a: 0 };
+  };
+  return { step, go, draw, get act() { return act?.k; }, get face() { return ft; }, get turning() { return th !== to; }, get frame() { return last; }, hurtFace: (t) => { gone = t; } };
+}
+// ---------- 怪和大王：一样的办法，姿势少一点。g 是一只怪自己的小本子（挂在怪身上，只有画面用）----------
+// 小怪一排 9 格：0～5 走，6 头先转过来，7 正面，8 挨打（都朝左画）。返回 [第几格, 翻不翻]
+export const foeFrame = (m, dt, seed = 0) => { const z = m.vz || (m.vz = { f: m.f, t: 9 }); if (m.f !== z.f) { z.f = m.f; z.t = z.t < 0.16 ? 0.16 - z.t : 0; } z.t += dt; const right = m.f > 0; if (z.t < 0.075) return [6, !right]; if (z.t < 0.16) return [7, right]; if (m.hit > 0.03) return [8, right]; const n = floor(m.wob * 1.3 + seed) % 6; return [n < 0 ? n + 6 : n, right]; };
