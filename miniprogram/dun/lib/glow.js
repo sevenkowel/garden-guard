@@ -6,13 +6,13 @@ import { document, Image } from '../../dom/globals.js';
 //   一个画面一个 id，各走各的时间，换画面、停下来都不会串。武器带 fix：画的人自己把画布挪好了（x、y 都是 0），位置又不动，火苗照样放
 //   简单版（S.lite）：旧手机自动用，或者在设置里选。火苗少一半，花纹不流，龙身子里不淌光，残影、散圈、光晕、花纹、龙身子都只画一层；颜色、龙、拖尾都在
 //   图用到哪张才下哪张，走画面自己的图库（use）；算好的外形最多留 LRU 把，离开雾海传说全放掉（free）
-import { DRG, TIERS, IRI, GOLD, DGK, tierOf, cardOf } from './glow-map.js'; import { lowMem, storageGet, storageSet } from '../../web/platform.js'; import { watchImg } from '../../web/loading.js';
+import { DRG, TIERS, IRI, GOLD, DGK, tierOf, cardOf } from './glow-map.js'; /* 骨架要用它，自测、录像在 Node 里直接引骨架：这里别引 platform.js、loading.js，存设置那几样由 view.js 从 use 传进来 */
 const { sin, cos, PI, min, max, abs, hypot, round, ceil, floor, atan2, random } = Math; const TAU = PI * 2; const PI2 = PI / 2; const cl = (u, a = 0, b = 1) => max(a, min(b, u)); const mix = (a, b, u) => a + (b - a) * u; const ss = (a, b, u) => { u = cl((u - a) / (b - a)); return u * u * (3 - 2 * u); };
 const cvs = (w, h) => { const c = document.createElement('canvas'); c.width = max(1, ceil(w)); c.height = max(1, ceil(h)); return [c, c.getContext('2d', { willReadFrequently: true })]; };
 // ---------- 图 ----------
 const LRU = 5; const SRC = (n) => `/sprites/dun/${n}.webp`; export const imgsOf = (wp) => { /* 手里这把要哪几张图 */ const t = tierOf(wp?.glow || 0); const C = cardOf(wp?.card); const l = t || C ? ['gw_trail'] : []; if (t?.at >= 7) l.push('gw_shard'); if (t?.fl) l.push('gw_flame'); if (t?.arc || C?.bolt) l.push('gw_arc'); if (t?.dragon) l.push(`gw_dg_${kindOf(wp)}`); if (C) l.push(`gc_${C.id}`, 'gw_shard'); return [...new Set(l)]; }; const kindOf = (wp) => (/_(wrap|glove|arm|tonfa)$/.test(wp.n) ? 'fist' : /_(revolver|auto|rifle|cannon)$/.test(wp.n) ? 'gun' : 'sword');
 function makeGlow(bake) {
-  let I = {}; let get = null; const pic = (n) => { if (get) { I[n] = 1; return get(n); } if (!I[n]) { I[n] = watchImg(new Image()); I[n].src = SRC(n); } return I[n]; }; const ok = (i) => i && i.complete !== false && (i.naturalWidth || i.width) > 0; const wOf = (i) => i.naturalWidth || i.width; const hOf = (i) => i.naturalHeight || i.height;
+  let I = {}; let get = null; const pic = (n) => { if (get) { I[n] = 1; return get(n); } if (!I[n]) { I[n] = new Image(); I[n].src = SRC(n); } return I[n]; }; const ok = (i) => i && i.complete !== false && (i.naturalWidth || i.width) > 0; const wOf = (i) => i.naturalWidth || i.width; const hOf = (i) => i.naturalHeight || i.height;
   const GRID = { gw_flame: [4, 2], gw_arc: [2, 4], gw_shard: [4, 2] };
   const S = { lite: 0, T: 0 }; let F = { ox: 0, dt: 0, dim: 1, back: 1, id: '' }; const cnt = new Map(); const hist = new Map(); let calls = 0;
   // 灰度的画上色：暗的地方是 deep，中间 main，最亮 core；小程序没有滤镜，所以现算一次存着
@@ -121,13 +121,13 @@ function makeGlow(bake) {
 }
 
 // ---------- 游戏里就用这一个 ----------
-const KEY = 'dun_glow'; let G = null; let dm = 1; let lw = 0; const pick = () => { const v = storageGet(KEY); return v === 'full' || v === 'lite' ? v : ''; };
+const KEY = 'dun_glow'; let G = null; let box = null; let dm = 1; let lw = 0; const pick = () => { const v = box?.get(KEY); return v === 'full' || v === 'lite' ? v : ''; };
 const near = (g) => { const h = g.h; for (const z of g.zones) if (abs((z.y ?? h.y) - h.y) < (z.r || 60) + 30 && abs(z.x + (z.len ? ((z.dir || 1) * z.len) / 2 : 0) - h.x) < (z.len ? z.len / 2 : z.r || 80) + 90) return 1; return 0; };
 export const GL = {
   init(bake) { G = G || makeGlow(bake); G.S.lite = GL.lite ? 1 : 0; }, get G() { return G; },
   // 设置里的「武器光效」：没选过的，旧手机用简单的
-  get lite() { const v = pick(); return v ? v === 'lite' : !!lowMem; }, set(v) { storageSet(KEY, v); if (G) G.S.lite = v === 'lite' ? 1 : 0; },
-  imgs: imgsOf, load: (wp) => { if (G) imgsOf(wp).forEach(G.pic); }, scene: (o) => G?.scene(o), blade: (...a) => G?.blade(...a) || null, hit: (...a) => G?.hit(...a), hits: (c, dt) => G?.drawHits(c, dt), proc: () => G?.proc(), use(f) { if (G) { G.S.lite = GL.lite ? 1 : 0; G.use(f); } }, free() { dm = 1; lw = 0; return G?.free() || []; },
+  get lite() { const v = pick(); return v ? v === 'lite' : !!box?.low; }, set(v) { box?.set(KEY, v); if (G) G.S.lite = v === 'lite' ? 1 : 0; },
+  imgs: imgsOf, load: (wp) => { if (G) imgsOf(wp).forEach(G.pic); }, scene: (o) => G?.scene(o), blade: (...a) => G?.blade(...a) || null, hit: (...a) => G?.hit(...a), hits: (c, dt) => G?.drawHits(c, dt), proc: () => G?.proc(), use(f, b) { if (b) box = b; if (G) { G.S.lite = GL.lite ? 1 : 0; G.use(f); } }, free() { dm = 1; lw = 0; return G?.free() || []; },
   // 打起来自动变暗：有怪 0.55，怪多 0.35，有怪正抬手 0.3，脚边有红圈 0.1
   fight(g, ox, dt, cls) { if (!G) return; let n = 0; let up = 0; for (const f of g.foes) if (!f.dead) { n++; if ((f.st === 'atk' && f.atk && f.t < f.atk.hit) || f.st === 'charge') up = 1; } const to = near(g) ? 0.1 : up ? 0.3 : n > 3 ? 0.35 : n ? 0.55 : 1; const low = cls === 'fist' && /^(flash|fk|ult|cradle)/.test(g.h.act || ''); /* 格斗家整个人蜷着、横着飞的几招：两只拳套挨着身子，光再淡一点，人才看得清 */ dm += ((low ? min(to, 0.12) : to) - dm) * (1 - Math.exp(-dt * 7)); lw += ((low ? 1 : 0) - lw) * (1 - Math.exp(-dt * (low ? 26 : 6))); G.scene({ id: 'fight', ox, dt, dim: dm, low: lw, busy: !!g.h.act }); },
   // 「+几」的颜色；背包格子里图标后面那团光
