@@ -2120,7 +2120,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const sway = Math.sin(o.t / 160) * unit * 0.012; const lean = Math.sin(o.t / 210) * 0.07;
       ctx.save(); ctx.globalAlpha = 0.35 * (1 - out); ctx.fillStyle = 'rgba(60,90,40,1)'; ctx.beginPath(); ctx.ellipse(o.x, o.y + unit * 0.01, Wd * 0.32, Wd * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       const spin = 0.5 + 0.5 * Math.sin(o.t / 120); // 正面和镜像慢慢交替：看着在转
-      for (const [fl, al] of [[1, 1 - 0.45 * spin], [-1, 0.45 * spin]]) {
+      if (FX4.has('fx_fa_tornado')) { // 12-31 重画的自己就有四格（冒出来、两格转、散掉），不用再叠一张镜像，不然有重影
+        const ti = fxLive('fx_fa_tornado', o.t, o.dur) || im; ctx.save(); ctx.globalAlpha = 0.95 * (1 - 0.6 * out); ctx.translate(o.x + sway, o.y + unit * 0.02); ctx.rotate(lean); ctx.drawImage(ti, -Wd / 2, -H, Wd, H); ctx.restore();
+      } else for (const [fl, al] of [[1, 1 - 0.45 * spin], [-1, 0.45 * spin]]) {
         ctx.save(); ctx.globalAlpha = 0.8 * al * (1 - out); ctx.translate(o.x + sway, o.y + unit * 0.02 - out * unit * 0.06); ctx.rotate(lean); ctx.scale(fl, 1);
         ctx.drawImage(im, -Wd / 2, -H, Wd, H); ctx.restore();
       }
@@ -2701,13 +2703,13 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       else for (let k = 0; k < 3; k++) { ctx.strokeStyle = ['rgba(140,120,255,.8)', 'rgba(90,160,255,.7)', 'rgba(255,255,255,.8)'][k]; ctx.lineWidth = Math.max(2, unit * 0.008); ctx.beginPath(); for (let a = 0; a < 7; a += 0.2) { const rr = R * (1 - a / 7.5); const px = Math.cos(a + k * 2.1) * rr; const py = Math.sin(a + k * 2.1) * rr; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
       ctx.restore(); softGlow(v.x, cy, R * 0.5, '200,180,255', 0.7);
     }
-    const sbim = sprite('fx_star_bolt');
+    const sbim = sprite('fx_star_bolt'); const st4 = FX4.has('fx_star_bolt'); // 新的星星带尾巴：头朝着飞的方向，不打转、不叠亮
     for (const o of orbStars) { // 5 颗小星星绕着转，最后一下收进去
       const u = o.t / o.dur; const rr = unit * 0.075 * (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3); const cy = o.y - unit * 0.06;
       for (let k = 0; k < 5; k++) {
         const an = o.an + k * Math.PI * 2 / 5 + u * Math.PI * 2.4; const x = o.x + Math.cos(an) * rr; const y = cy + Math.sin(an) * rr * 0.55; const S = unit * 0.05;
         softGlow(x, y, S * 0.7, '255,230,120', 0.7);
-        ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.rotate(an + Math.PI * 1.25);
+        ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); if (st4) ctx.globalCompositeOperation = 'source-over'; ctx.rotate(st4 ? Math.atan2(Math.cos(an) * 0.55, -Math.sin(an)) : an + Math.PI * 1.25);
         if (sbim) ctx.drawImage(sbim, -S / 2, -S / 2, S, S); else { ctx.fillStyle = '#fff3b0'; star(ctx, S * 0.3); }
         ctx.restore();
       }
@@ -2721,7 +2723,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           const u = (b.t - k * 50) / 300; if (u < 0 || u > 1.15) continue; const uu = Math.min(1, u); const al = u > 1 ? 1 - (u - 1) / 0.15 : 1;
           const x = b.x1 + (b.x2 - b.x1) * uu; const y = b.y1 + (b.y2 - b.y1) * uu; const S = unit * (0.11 - k * 0.012);
           softGlow(x, y, S * 0.9, b.col || '120,230,255', 0.7 * al);
-          ctx.globalAlpha = al; ctx.save(); ctx.translate(x, y); ctx.rotate(an + Math.PI * 0.75 + b.t / 60);
+          ctx.globalAlpha = al; ctx.save(); ctx.translate(x, y); if (st4) ctx.globalCompositeOperation = 'source-over'; ctx.rotate(st4 ? an : an + Math.PI * 0.75 + b.t / 60);
           if (sbim) ctx.drawImage(sbim, -S / 2, -S / 2, S, S); else { ctx.fillStyle = '#e0f7ff'; star(ctx, S * 0.3); }
           ctx.restore();
         }
