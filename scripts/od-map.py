@@ -10,6 +10,8 @@ sp=importlib.util.spec_from_file_location('gh',R/'scripts/gd-hand.py');gh=import
 OD=R/'public/sprites/od';GD=R/'public/sprites/gd';O=json.loads((OD/'map.json').read_text());G=json.loads((GD/'map.json').read_text())
 HAND={'runatk':[(76,-116,0),(75,-105,0),(72,-131,0),(76,-116,0),(75,-108,0),(73,-132,0)],'turn':[None,(-30,-71,68),(-38,-74,100),None,None,None],'spin':[(-73,-96,180),(-37,-91,150),(51,-94,25),(75,-97,0),(54,-103,-20,1),(-52,-98,-160,1)]}
 MINE={} # 自动找偏了的，手写：(图名, 第几格) → 拳头位置
+# 平时跑（runh）里拳头记飘了的几格，照放大图量的
+FIX={('boy_runh',5):(18,-109),('boy_nut_runh',5):(15,-105),('boy_frost_runh',5):(16,-97),('boy_flame_runh',5):(13,-97),('boy_scare_runh',5):(23,-104),('girl_runh',5):(27,-100),('girl_nut_runh',5):(13,-113),('girl_frost_runh',5):(24,-99),('girl_flame_runh',5):(10,-113),('girl_scare_runh',5):(16,-112),('girl_scare_runh',0):(10,-85),('girl_nut_runh',1):(9,-79)}
 def cell(n,i):
     d,m=(OD,O[n]) if n in O else (GD,G[n]);c=m.get('c',m['n']);w,h=m['w'],m['h'];x,y=i%c*w,i//c*h;return gh.Image.open(d/f'{n}.webp').convert('RGBA').crop((x,y,x+w,y+h)),m['ax'],m['ay']
 gh.cell=cell;gh.M={**G,**O};gh.HAND={a:[h and h[:3] for h in L] for a,L in HAND.items()};gh.MINE=MINE
@@ -20,6 +22,7 @@ if __name__=='__main__':
     for n,L in N.items():
         for i,h in enumerate(L):
             if len(HAND[n.split('_')[-1]][i] or ())>3: h.append(1)
+    for (n,i),(x,y) in FIX.items(): J[n][i]=[x,y,*J[n][i][2:]]
     M={}
     for w in WHO:
         for a in ACT+['runatk','spin']:
