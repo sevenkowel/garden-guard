@@ -21,7 +21,7 @@ const SC = {
   town: { own, x: 2080, n: 620, f: "K(i<15?'':i<110?'r':i<205?'':i<262?'l':i<330?'':i<395?'r d':'')", tap: { 225: 0, 460: 'npet', 540: 'npet' } },
   page: { own, x: 2700, n: 560, f: "K('')", tap: { 20: 'ngranny', 130: 'pet', 230: 'op收起来', 350: 'op带上', 470: 'op关闭' } },
   dun: { own, dun: [DUN, DIFF, 0], n: +E.FR || 2400, f: BOT, secret: 1 }, boss: { own, dun: [DUN, DIFF, 'boss'], n: +E.FR || 750, f: BOT }, result: { own, res: 1, n: 240, f: "K('')" }, lose: { own, res: 2, n: 240, f: "K('')" },
-  ult: { own, dun: [DUN, DIFF, 0], n: +E.FR || 240, f: `h.hp=h.max;if(i===60)d.press('ult');else if(i<60){${BOT}}else K('')`, ult: 1, lv: 60 },
+  ult: { own, dun: [DUN, DIFF, 0], n: +E.FR || 240, f: `h.hp=h.max;g.gauge=100;if(i===60)d.press('ult');else if(i<60){${BOT}}else K('')`, ult: 1, lv: 60 },
 };
 for (const sc of process.argv.slice(2)) {
   const q = SC[sc]; const name = sc + TAG; const fdir = `${OUT}/${name}`; fs.rmSync(fdir, { recursive: true, force: true }); fs.mkdirSync(fdir, { recursive: true }); const lv = +E.LV || q.lv || 12;
