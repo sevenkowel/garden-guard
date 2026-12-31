@@ -1,13 +1,13 @@
 // 小节课：node scripts/mini-test/bg-lesson.mjs [课…]（全部约 45 秒，几节同时跑）。在假小程序里从头到尾真的点、真的拖一遍，再查记录和奖励
 //   hall 大厅；field angle… 四年级的动手课，一节一段剧本；hand1 hand2 hand3 hand5 别的年级的动手课，照每一步交出来的 play 走；
 //   g1 g2 g3 g5 curio 走模板的新课，一节不漏（四年级和好奇屋的老模板课由 test-courses.mjs 查）：动手板先故意做错一次（要有提示），再做对。这几组把等待时间缩到五分之一
-import { spawn } from 'node:child_process';
+import { each, self } from '../pool.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { boot, sleep as sleep0, testState } from './bg-lib.mjs';
 const ALL = ['hall', 'field', 'angle', 'window', 'river', 'melon', 'hand1', 'hand2', 'hand3', 'hand5', 'g1', 'g2', 'g3', 'g5', 'curio']; const args = process.argv.slice(2);
 if (args.length !== 1) { // 几节分开跑，互不影响
-  const me = fileURLToPath(import.meta.url); const out = await Promise.all((args.length ? args : ALL).map((k) => new Promise((r) => { let s = ''; const p = spawn(process.execPath, [me, k]); p.stdout.on('data', (d) => { s += d; }); p.stderr.on('data', (d) => { s += d; }); p.on('close', (c) => r([k, c, s])); })));
+  const list = args.length ? args : ALL; const out = await each(list, async (k) => [k, ...await self([k])], { ci: list.length });
   for (const [k, , s] of out) console.log(`【${k}】\n${s.trim()}`); const n = out.filter((x) => x[1]).length; console.log(n ? `✗ ${n} 节没过` : '全部通过'); process.exit(n ? 1 : 0);
 }
 let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; }; const id = args[0];

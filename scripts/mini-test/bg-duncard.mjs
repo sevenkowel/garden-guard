@@ -1,9 +1,9 @@
 // 雾海传说「换人」页（12-30）：node scripts/mini-test/bg-duncard.mjs [sword|fist|gun]   三个职业每一把武器，亮相动作从头到尾一帧一帧量真正画出来的像素：
 //   人和武器要一直在自己那张卡片里，不压上面的名字，不压下面的星星。四种屏幕都量（最窄的那种每一把都量，别的每种武器挑两把）；SIZE=375x667 只量一种；SHOT=1 存最靠边的那一帧到 out/card/；MINI_DIR=旧代码/miniprogram 看以前是什么样
-import fs from 'node:fs'; import { spawn } from 'node:child_process'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
+import fs from 'node:fs'; import { each, self } from '../pool.mjs'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
 const CS = ['sword', 'fist', 'gun']; const cls = process.argv[2]; const Z = process.env.SIZE ? [process.env.SIZE] : ['375x667', '390x844', '430x932', '820x1180'];
 if (!process.env.ONE) { const jobs = Z.flatMap((z) => (cls ? [cls] : CS).map((c) => [z, c])); let bad = 0;
-  await Promise.all(Array.from({ length: 4 }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) { const [z, c] = j; const no = await new Promise((r) => { const p = spawn(process.execPath, [process.argv[1], c], { env: { ...process.env, SIZE: z, ONE: '1' }, stdio: ['ignore', 'inherit', 'inherit'] }); p.on('close', (n) => r(n ? 1 : 0)); }); bad += no; } })); console.log(bad ? `✗ ${bad} 组不对` : '✓ 都在自己的卡片里'); process.exit(bad ? 1 : 0); }
+  await each(jobs, async ([z, c]) => { const [n] = await self([c], { env: { SIZE: z, ONE: '1' }, show: true }); if (n) bad++; }, { ci: 4 }); console.log(bad ? `✗ ${bad} 组不对` : '✓ 都在自己的卡片里'); process.exit(bad ? 1 : 0); }
 for (const k of ['unhandledRejection', 'uncaughtException']) process.on(k, (e) => { console.log('✗ 报错', e?.stack || e); process.exit(1); });
 // 每张卡先画脚下的影子（ellipse），后面贴的图就是这个人：选中的那张抄一份画到另一张空画布上，再数像素
 let big = null; let rec = null; let nth = -1; let want = 0; const P = Object.getPrototypeOf(createCanvas(2, 2).getContext('2d')); const di = P.drawImage; const el = P.ellipse; const ft = P.fillText; let pad = null; let pc = null;
