@@ -25,7 +25,16 @@ DIR={
  '图标和界面':'任务图标统一成「一双小手正在做这件事」，描边一样粗、光从左上来；看不懂的 14 个按做事的样子重画。锁、勾、对战属性一起出大一倍的。',
  '雾海传说（只看没重画过的）':'小怪照新大王的做法：整张画的姿势按时间换，不拆零件。五个地方五家：森林是树桩和蘑菇兵，码头是背壳的水手，雷云城是发条卫兵，冰火山是一半冰一半炭的矿工，大雾城是点着蜡烛的纸灯人，不再共用一张尖耳朵光头的脸。',
 }
-SHOTS={'首页和花园':[('夜里的首页、菜地、派遣、工坊、选 Boss：屋子和场景是一套；只有选 Boss 里的绿皮兽人不合群。',['home.webp','garden.webp','exped.webp','exppick.webp','workshop.webp','bossinfo.webp'])]}
+SHOTS={
+ '首页和花园':[('夜里的首页、菜地、派遣、工坊、选 Boss：屋子和场景是一套；只有选 Boss 里的绿皮兽人不合群。',['home.webp','garden.webp','exped.webp','exppick.webp','workshop.webp','bossinfo.webp'])],
+ '每日对战':[('选卡、三张战场、图鉴。植物和战场合得来；Boss 是写实的盔甲画法，和圆圆的植物不是一套。',['battle.webp','bg-battle.webp','bg-enter-farm.webp','bg-enter-snow.webp','dex.webp'])],
+ '木剑传说':[('村子地面：路和草直直切开，树底下露出深绿方块。打架的画面好得多，两处不像一个游戏。',['tale-village.webp','tale-fight.webp','tale-skill.webp','tale-boss.webp'])],
+ '冒险':[('冒险大厅、关卡、选植物、世界地图、噩梦难度。',['adv.webp','lv.webp','pick.webp','world.webp','worldnm.webp'])],
+ '花园行动':[('大厅、白天、夜里、雪地：全游戏里最整齐的一套，大多留用。',['bg-gun-lobby.webp','bg-camp-day.webp','bg-camp-night.webp','bg-camp-snownight.webp'])],
+ '棋局':[('棋局大厅，和九种招式放出来的样子。',['chess.webp','bg-chessfx.webp'])],
+ '地下城和爬塔（旧）':[('入口两页；后两张是主角和怪一格一格排开，看得出转身时被压成一条。',['dg.webp','tower.webp','dgman.webp','dgmob.webp'])],
+ '卡片和收藏':[('伙伴列表、收藏屋、详情页。',['plants.webp','room.webp','cardinfo.webp','cardup.webp','cardstar.webp','cardawaken.webp'])],
+}
 # 转身：(在哪, 谁, 现在怎么做, 要怎么改, 文件)
 TURN=[
  ('旧地下城、爬塔','所有怪','转身时把图左右压扁到 16% 再翻过来，像纸片翻面','每只怪补一张侧转的中间姿势，或者一下转过去、不压扁','learn/mob-rig.js 的 face()'),
