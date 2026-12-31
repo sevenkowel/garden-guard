@@ -219,7 +219,7 @@ export const BOSS_LINES = {
   // 冒险关卡的 Boss（按 look）
   giant: { in: ['这片草坪，从今天起归我。', '一脚下去，花园就平了。'], half: ['你们，惹错巨人了！', '大地，给我裂开！'] },
   batking: { in: ['天黑了……开饭的时间到了。', '黑暗里，我看得清清楚楚。'], half: ['孩儿们，把他们包围！', '伤我翅膀的，一个都别想跑！'] },
-  kraken: { in: ['我从最深的海底，爬上来了。', '这一圈水管，你们挡得住几根？'], half: ['海浪，听我号令！', '触手风暴，卷走一切！'] },
+  kraken: { in: ['我从最深的海底，爬上来了。', '这一圈水管，你们挡得住几根？'], half: ['海浪，听我号令！', '水管风暴，卷走一切！'] },
   houqing: { in: ['月黑风高，正是我出来的时候。', '夜越深，我越强。'], half: ['有点本事……可惜，到此为止。', '黑夜，吞掉他们！'] },
   hanba: { in: ['我走过的地方，一滴水都不剩。', '热吗？这才刚刚开始。'], half: ['热浪，烧干一切！', '你们的花，统统给我烤干！'] },
   yinggou: { in: ['谁敢挡我的路？', '我活了一千年，从没输过。'], half: ['有意思……那我就认真了！', '千年的力量，觉醒吧！'] },
@@ -329,7 +329,7 @@ export const MOB_LINES = {
 
 const BASE = '/sprites/voice/line/';
 // 重录过、换了文件名的：平板会一直留着听过的录音，同名的不会重下（台词的位置 → 新文件名）
-const NEW_VOICE = { shield_in1: 'shield_in1b', b_mushroom_half1: 'b_mushroom_half1b', b_kraken_in1: 'b_kraken_in1b' };
+const NEW_VOICE = { shield_in1: 'shield_in1b', b_mushroom_half1: 'b_mushroom_half1b', b_kraken_in1: 'b_kraken_in1b', b_kraken_half1: 'b_kraken_half1b' };
 export const voiceFile = (name) => NEW_VOICE[name] || name;
 // 从一组里随机挑一句，同一组不连着说同一句
 const lastPick = {};
