@@ -2,7 +2,7 @@
 // 顺便查：有没有报错、有没有超出屏幕、按钮够不够 44 高。node scripts/admin-shots.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { startLab, code, PW, BILL, ROOT } from './admin-lab.mjs'; import { openChrome } from './open-chrome.mjs';
 const OUT = path.join(ROOT, 'scripts/mini-test/out/admin'); fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-const L = await startLab(); const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'; const c = await openChrome(chrome, L.dir, { args: ['--hide-scrollbars'] }); let bad = 0;
+const L = await startLab(); const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'; const c = await openChrome(chrome, L.dir, { args: ['--hide-scrollbars'], keepCache: false }); let bad = 0;
 if (!c) { await L.stop(); console.log('✗ 浏览器没起来'); process.exit(1); }
 try {
   const tab = (await (await fetch(`http://127.0.0.1:${c.cport}/json`)).json()).find((t) => t.type === 'page'); const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const wait = new Map();

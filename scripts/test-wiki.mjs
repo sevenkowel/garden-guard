@@ -1,9 +1,9 @@
 // 把 Wiki 每一页都打开一遍，查：打不开、坏链接、少图、手机上超出屏幕（约 20 秒）：node scripts/test-wiki.mjs [index.html 在哪个文件夹]
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { tidy } from './tidy.mjs';
+import { lean } from './open-chrome.mjs'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { tidy, own } from './tidy.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..'); const DIR = path.resolve(process.argv[2] || `${ROOT}/public/_mock/wiki`);
 const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'; const port = 9700 + (process.pid % 200); const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-'));
-const br = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${tmp}`, '--allow-file-access-from-files', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const br = own(spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${tmp}`, '--allow-file-access-from-files', '--mute-audio', ...lean(), 'about:blank'], { stdio: 'ignore' }), tmp);
 const sleep = (n) => new Promise((r) => setTimeout(r, n));
 let ver; for (let i = 0; i < 60 && !ver; i++) { await sleep(150); ver = await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.json()).catch(() => null); }
 const open = async () => {

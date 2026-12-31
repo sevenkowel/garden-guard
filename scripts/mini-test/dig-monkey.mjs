@@ -1,11 +1,11 @@
 // 青青世界：乱玩机器人。乱走、乱跳、乱点地图、突然存档重开，查报错、卡住、陷在墙里、坐车下不来、存档对不上
 //   先 python3 public/_mock/方块花园3D/build.py，再 node scripts/mini-test/dig-monkey.mjs [种子] [秒] [画]（默认 25 秒，约等于玩 3 小时；写「画」连画面一起跑）。改了 public/js/dig/ 就换几个种子跑一遍
-import { spawn } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import net from 'net'; import { fileURLToPath } from 'url';
+import { lean } from '../open-chrome.mjs'; import { own } from '../tidy.mjs'; import { spawn } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import net from 'net'; import { fileURLToPath } from 'url';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../public/_mock/方块花园3D/index.html');
 if (!fs.existsSync(PAGE)) { console.log('没有示意页，先跑 python3 public/_mock/方块花园3D/build.py'); process.exit(1); }
 async function open(w = 980, h = 760, dpr = 1.5) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'digm-')); const port = await new Promise((ok) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const n = s.address().port; s.close(() => ok(n)); }); });
-  const br = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', ...(process.env.NOJIT ? ['--js-flags=--jitless'] : []), '--use-angle=metal', '--ignore-gpu-blocklist', `--remote-debugging-port=${port}`, `--user-data-dir=${tmp}/p`, '--hide-scrollbars', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const br = own(spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', ...(process.env.NOJIT ? ['--js-flags=--jitless'] : []), '--use-angle=metal', '--ignore-gpu-blocklist', `--remote-debugging-port=${port}`, `--user-data-dir=${tmp}/p`, '--hide-scrollbars', '--mute-audio', ...lean(), 'about:blank'], { stdio: 'ignore' }), tmp);
   let l; for (let i = 0; i < 60 && !l; i++) { await wait(150); try { l = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); } catch {} }
   const ws = new WebSocket(l.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const cb = {}; const errs = [];
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) cb[d.id](d); else if (d.method === 'Runtime.exceptionThrown') errs.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); else if (d.method === 'Runtime.consoleAPICalled') errs.push(d.params.args.map((a) => a.value).join(' ')); };
