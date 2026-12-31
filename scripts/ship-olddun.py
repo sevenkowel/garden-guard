@@ -78,7 +78,7 @@ def boss(k,dry,M):
 BB={'cellar':.87,'mush':.9,'lava':.93,'castle':.83}
 # ---- 横幅、战场、小图 ----
 def cut(f,dry,M):
-    k=f.split('_')[1];n={'铲子':'shovel',**{a:'set_'+b for a,b in zip(['坚果','冰霜','烈焰','稻草'],['nut','frost','flame','scarecrow'])}}.get(k,k);C=gd.cells(IN/f'out/{f}.png',2,1,150)
+    k=f.split('_',1)[1];n={'铲子':'shovel',**{a:'set_'+b for a,b in zip(['坚果','冰霜','烈焰','稻草'],['nut','frost','flame','scarecrow'])}}.get(k,k);C=gd.cells(IN/f'out/{f}.png',2,1,150)
     for w,(m,b) in zip(['boy','girl'],C):
         z=420/(b[3]-b[1]);m=m.crop(b).resize((round((b[2]-b[0])*z),420),3)
         if not dry: OUT.mkdir(exist_ok=True,parents=True);m.save(OUT/f'cut_{w}_{n}.webp',quality=88,method=6);M[f'cut_{w}_{n}']={'w':m.width,'h':m.height}
