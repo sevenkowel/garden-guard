@@ -76,7 +76,7 @@ for r,why,fs in dead: w(f'<tr><td><small>{e("、".join(f["p"] for f in fs[:40]))
 w('</table></div></main></html>');open(OUT+'index.html','w').write('\n'.join(p))
 # ── 文字总表（进仓库）
 m=[f'# 旧素材盘点（2026-12-31）','',f'看了 {tot} 件（{files} 张图）：重画 {T["重画"]}、微调 {T["微调"]}、留用 {T["留用"]}；另有 {nd} 张没人用。'+(f'**还剩 {len(todo)} 组没看。**' if todo else ''),'',
- '带图的报告在 `public/_mock/素材盘点/index.html`（不进仓库，重新出：`scripts/art-audit/` 里依次跑 `scan.py`、`verdicts.py`、`sheet.py`、`report.py`）。每一件的结论和理由在 `scripts/art-audit/verdicts.json`。','']
+ '带图的报告在 `public/_mock/素材盘点/index.html`（不进仓库，重新出：`scripts/art-audit/` 里依次跑 `verdicts.py`、`sheet.py`、`shots.py`、`report.py`；加了新图才先跑 `scan.py`，它会把旧仓库查来的进库日期冲掉）。每一件的结论和理由在 `scripts/art-audit/verdicts.json`。','']
 m+=['- '+re.sub('<[^>]+>','',x) for x in info.TOP]+['','## 总表','','| 组 | 件数 | 重画 | 微调 | 留用 | 缺姿势 |','|---|--:|--:|--:|--:|---|']
 for g in done: n=cnt(g);m.append(f'| {g["title"]} | {len(g["items"])} | {n["重画"]} | {n["微调"]} | {n["留用"]} | {act(g)} |')
 m+=['','## 先做哪批','']+info.batch_md()+['',info.PACK]+['','## 每个模块的方向','']+[f'- **{k}**：{v}' for k,v in info.DIR.items() if k in mods]+['','## 重画和微调的理由','']
