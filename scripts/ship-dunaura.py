@@ -20,11 +20,12 @@ def box(p,t=26): ys,xs=np.where(nd.binary_opening(p[...,3]>t,iterations=1)); ret
 def save(i,n): i.save(O+n+'.webp',quality=90,method=6); print(n,i.size,os.path.getsize(O+n+'.webp')//1024,'KB')
 def body(p,rgb,v):
     m=nd.binary_fill_holes(nd.binary_closing(p[...,3]>46,iterations=5)); m=nd.binary_opening(m,iterations=2); f=np.clip(nd.gaussian_filter(m.astype(float),2.2)*2-1,0,1)*v; a=p[...,3]/255; o=a+f*(1-a); c=np.where(o[...,None]>.004,(p[...,:3]*a[...,None]+np.array(rgb)*(f*(1-a))[...,None])/np.maximum(o,.004)[...,None],0); return np.dstack([c,o*255])
-def ring(s,gain=1.18,w=512,thin=1,**k): # thin：往外边收窄成几成
+def ring(s,gain=1.18,w=512,thin=1,rim=None,**k): # thin：往外边收窄成几成；rim：勾一道细细的浅边（和地面颜色接近的才要）
     p=tint(cut('ring_'+s,gain),**k); x0,y0,x1,y1=box(p,60); cx,cy=(x0+x1)/2,(y0+y1)/2; r=max(x1-x0,y1-y0)/2*1.06; n=int(r*2); q=np.zeros((n,n,4)); X,Y=int(cx-r),int(cy-r); a,b=max(0,X),max(0,Y); c,d=min(p.shape[1],X+n),min(p.shape[0],Y+n); q[b-Y:d-Y,a-X:c-X]=p[b:d,a:c]; 
     if thin<1:
         from scipy import ndimage as nd
         Y,X=np.mgrid[0:n,0:n]-(n-1)/2.; d=np.hypot(X,Y)+1e-6; e=r-(r-d)/thin; f=np.where(e>0,e/d,0); m=q.copy(); m[...,:3]*=m[...,3:]/255; g=np.stack([nd.map_coordinates(m[...,i],[Y*f+(n-1)/2.,X*f+(n-1)/2.],order=1) for i in range(4)],-1)*(e>0)[...,None]; g[...,:3]=np.where(g[...,3:]>1,g[...,:3]*255/np.maximum(g[...,3:],1),0); q=g
+    if rim: a=nd.gaussian_filter(q[...,3],1.5)>110; e=nd.gaussian_filter((a&(nd.distance_transform_edt(a)<7)).astype(float),1.6)[...,None]*.9; q[...,:3]=q[...,:3]*(1-e)+np.array(rim,float)*e; q[...,3]=np.maximum(q[...,3],e[...,0]*255)
     save(small(q,w),'sa_ring_'+s)
 def bits(src,row,s,Z=84,same=False,**k):
     # 一张大图三行三列，认出一块一块再按位置排：每行一套
@@ -43,7 +44,7 @@ def bits(src,row,s,Z=84,same=False,**k):
 DO={
  'f_a':lambda:(ring('f_a',thin=.66,hue=112,sat=.82,mix=.45),bits('bits',0,'f_a',same=True,hue=112,sat=.82,mix=.45)),
  'f_b':lambda:(ring('f_b',thin=.7,gain=1.7,hue=55,mix=.8),bits('bits',2,'f_b',same=True)),
- 'f_c':lambda:(ring('f_c',thin=.8,gain=2.4,sat=.86,val=.78),bits('bits_1',0,'f_c',sat=.8,val=.92)),
+ 'f_c':lambda:(ring('f_c',thin=.8,rim=(255,214,146),gain=2.4,sat=.86,val=.78),bits('bits_1',0,'f_c',sat=.8,val=.92)),
  's_a':lambda:(ring('s_a',thin=.7,sat=.42),bits('bits_1',1,'s_a',sat=.6)),
  's_b':lambda:(ring('s_b',thin=.7,hue=246,sat=.6,mix=.6),bits('bits_1',2,'s_b',hue=246,sat=.7,mix=.6)),
  's_c':lambda:(ring('s_c',thin=.7),bits('bits_2',0,'s_c')),
