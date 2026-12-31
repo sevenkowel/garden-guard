@@ -45,9 +45,11 @@ def parts(n, c, r):
     ic.S[n] = (c, r, 0, [None] * (c * r)); return ic.cells(n)
 def ground(n):
     im = rgb(n); im = loop(loop(im, 1, 200), 0, 200); return flat(im).resize((512, 512), Image.LANCZOS)
-def frames(n, c, r, fw, fh, tall, foot, order=None, by=None):
+def frames(n, c, r, fw, fh, tall, foot, order=None, by=None, one=None):
     """动作图：每格同样缩放、脚踩同一条线、身子放正中，排成一行。tall = 第 by 格（不写就是最高的）缩到多高"""
-    q = [x for x in parts(n, c, r)]; q = [q[i] for i in (order or range(len(q)))]; ref = q[by].height if by is not None else max(x.height for x in q); k = tall / ref
+    q = [x for x in parts(n, c, r)]; q = [q[i] for i in (order or range(len(q)))]
+    if one and os.path.exists(f'{IN}{one[1]}.png'): p = parts(one[1], 1, 1)[0]; h = round(q[-1].height * one[2]); q[one[0]] = p.convert('RGBa').resize((round(p.width * h / p.height), h), Image.LANCZOS).convert('RGBA')
+    ref = q[by].height if by is not None else max(x.height for x in q); k = tall / ref
     k = min(k, (fw - 4) / max(x.width for x in q), (foot - 2) / max(x.height for x in q)); b = Image.new('RGBA', (fw * len(q), fh))
     for i, x in enumerate(q):
         p = x.convert('RGBa').resize((round(x.width * k), round(x.height * k)), Image.LANCZOS).convert('RGBA'); a = np.asarray(p)[..., 3] > 60; xs = np.where(a)[1]; cx = (np.median(xs) + (xs.min() + xs.max()) / 2) / 2
@@ -68,6 +70,9 @@ def edges(n):
     if 4 in four:
         for z in (0, 1, 2):
             if z not in four: four[z] = [lambda i: i.transpose(Image.ROTATE_180), lambda i: i.transpose(Image.FLIP_TOP_BOTTOM), lambda i: i.transpose(Image.FLIP_LEFT_RIGHT)][z](four[4])
+    LR, TB = [lambda i, m=m: i.transpose(m) for m in (Image.FLIP_LEFT_RIGHT, Image.FLIP_TOP_BOTTOM)]  # 少画了哪个弯，就把别的翻过来
+    for z, t, f in ((2, 0, TB), (0, 2, TB), (1, 0, LR), (0, 1, LR), (2, 0, TB)):
+        if z not in four and t in four: four[z] = f(four[t])
     b = Image.new('RGBA', (768, 512)); k = .5
     def put(p, x, y, w, h):
         z = min(k, (w - 4) / p.width, (h - 4) / p.height); r = p.convert('RGBa').resize((round(p.width * z), round(p.height * z)), Image.LANCZOS).convert('RGBA'); b.paste(r, (x + (w - r.width) // 2, y + (h - r.height) // 2))
@@ -83,9 +88,10 @@ for p in 'village forest snow cave market sea sand cloud'.split():
     J[f'地_{p}_边'] = edge
 for b in 'cact cap cat clock fog gull octo snow straw toad tree well'.split():
     def boss(n, b=b):
-        o = np.asarray(ic.oldpic('tale/boss_' + b))[..., 3] > 60; ys = np.where(o)[0]; save(frames(n, 2, 2, 720, 480, (ys.max() - ys.min()) * BK.get(b, 1), 440), f'tale/bossact_{b}', 90)
+        o = np.asarray(ic.oldpic('tale/boss_' + b))[..., 3] > 60; ys = np.where(o)[0]; save(frames(n, 2, 2, 800, 640, (ys.max() - ys.min()) * BK.get(b, 1), 600, one=ONE.get(b)), f'tale/bossact_{b}', 90)
     J['大王_' + b] = boss
-BK = {'toad': 1.07, 'cact': 1.06}  # 大王: 新动作放大几倍才和原来站着的一样大（照头的大小比）
+ONE = {'cat': (0, '大王_cat1', 1.16)}  # 大王: (第几格, 另画的单张大图, 比最后一格高多少倍)
+BK = {'toad': .94, 'cact': 1.0, 'cap': 1.12, 'cat': 1.08, 'clock': 1.12}  # 大王: 新动作放大几倍才和原来站着的一样大（照头的大小比）
 for k in ['day', 'night', 'pool', 'kaiju', 'tomb'] + [a + b for a in ('hard_', 'nm_') for b in ('day', 'night', 'pool', 'kaiju', 'tomb')]:
     J['天_' + k] = lambda n, k=k: save((lambda i: even(i))((lambda i: i.resize((720, round(720 * i.height / i.width)), Image.LANCZOS))(loop(rgb(n), 0, 260))), 'play/sky_' + k, 84)
 for k in 'castle cellar ice lava mushroom'.split(): J['塔_' + k] = lambda n, k=k: save(cover(rgb(n), 720, 320, .03), 'play/tower_bg_' + k)
