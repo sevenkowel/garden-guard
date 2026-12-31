@@ -5,7 +5,8 @@
   python3 -W ignore scripts/ship-foe.py [normal bat 株_pea …] [看]     不写名字切新到的；「看」只出检查图 mini-test/out/foe/<名字>.png，不写进游戏
 
 怪：走_<名字>.png 六格走路 → <图>_w1…w6；姿_<名字>.png 平时、出招、挨打、往后倒、躺下、正面 → _i _a _hurt _fall _down _face
-植物：株_<名字>.png 平时、开始蓄、蓄满、出手、带过去、收回 → _p0…_p5
+植物：株_<名字>.png 平时、开始蓄、蓄满、出手、带过去、收回 → _p0…_p5；正_1.png 侧着画的几株的正面 → _p6
+光环 环_1…3、闪电和光弹的长条 电_条：一样一张 → battle/<名字>_v2.webp，登记进 redraw.js 的 FX4_ONE（特_<名字>.png 四格的走 ship-fx1231.py）
 大小按「平时」那张和旧图一样高；走路那张没有平时，按身子的面积对。脚都在画布 85% 高，画布大小可以不同，画的时候按宽度的比例放大（和 boss-pose.js 一样）。
 步子有多长、每一格有多高是量出来的（两脚分得最开的那两格），写进 public/js/learn/foe-art.js（自动生成，别手改），走多远换一格，脚才不滑；植物出手那张的嘴在哪写在 MOUTH。
 """
@@ -17,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = f'{ROOT}
 B = {k: f'battle/zombie_{k}_own' for k in 'normal cone bucket balloon pole bat'.split()} | {k: f'zombies/zombie_{k}_own' for k in 'clone diver duck'.split()} | {k: f'zombies/habit_{k}_own' for k in 'criticized hw_missed lie sneak_game talk_back violence'.split()}
 DG = {}
 FLY = {'balloon', 'bat'}; HOP = {'lie', 'violence'}
-MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45], 'rocket': [.15, .44], 'shield': [.1, .5]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
+MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45], 'rocket': [.15, .44], 'shield': [.1, .5], 'chef': [.2, .5]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
 try: FIX = json.load(open(D + 'cut.json'))  # 例外：{"走_normal": {"use": "走_normal@2", "k": 1.03, "dx": {"2": 4}}}
 except FileNotFoundError: FIX = {}
 
@@ -109,11 +110,45 @@ def sheet(n, res, old):
         for y in range(i // c * C, i // c * C + C, 4): o.putpixel((i % c * C + C // 2, y), (60, 90, 50))
     o.save(f'{LOOK}{n}.png')
 
+def parts(f, own):
+    """一张图上几样东西：own(横着几成, 竖着几成) 说这一块归第几样，回来每样一张裁好的图"""
+    a = np.asarray(Image.open(f).convert('RGBA')).copy(); a[a[..., 3] < 14] = 0; H, W = a.shape[:2]; lab, n = nd.label(a[..., 3] > 0, np.ones((3, 3))); ix = np.arange(1, n + 1); size = nd.sum(lab > 0, lab, ix); cen = nd.center_of_mass(lab > 0, lab, ix); who = np.full(n + 1, -1)
+    for i in range(n):
+        if size[i] >= 30: who[i + 1] = own(cen[i][1] / W, cen[i][0] / H)
+    out = []
+    for k in range(who.max() + 1):
+        m = who[lab] == k; q = a.copy(); q[~m] = 0; ys, xs = np.nonzero(m); out.append(Image.fromarray(q).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)))
+    return out
+
+ONE = {'环_1': 'fx_aura_sun fx_aura_power fx_aura_goo fx_aura_heart', '环_2': 'fx_aura_crit fx_aura_reach fx_aura_zap fx_aura_frost', '环_3': 'fx_aura_ring_heal fx_aura_ring_frost fx_aura_ring_guard fx_aura_ring_veil fx_aura_ring_haste', '电_条': 'fx_ltn_arc1 fx_ltn_arc2 fx_ltn_arc3 fx_ltn_beam fx_gl_tracer fx_gl_arrow'}
+def one(n, write):
+    """光环（贴地的一片）、闪电和光弹的长条：一样一张 → battle/<名字>_v2.webp，名字登记进 redraw.js 的 FX4_ONE；旧图不动"""
+    own = {'环_3': lambda x, y: int(y * 3) * 2 + (int(x * 2) if y < 2 / 3 else 0), '电_条': lambda x, y: int(y * 6)}.get(n, lambda x, y: int(y * 2) * 2 + int(x * 2)); L = ONE[n].split(); G = parts(src(n), own); W = 640 if n == '电_条' else 384
+    if len(G) != len(L): raise SystemExit(f'{n} 应该有 {len(L)} 样，认出 {len(G)} 样')
+    o = Image.new('RGB', (900, 200 * len(L)), (142, 186, 120)); from PIL import ImageDraw; ImageDraw.Draw(o).rectangle((600, 0, 900, 200 * len(L)), fill=(236, 240, 244))
+    for i, (k, g) in enumerate(zip(L, G)):
+        g = small(g, (W - 4, round(g.height * (W - 4) / g.width))); c = Image.new('RGBA', (W, g.height + 4)); c.alpha_composite(g, (2, 2)); old = Image.open(f'{S}battle/{k}.webp'); print(f'{k} {c.size} 旧 {old.size}')
+        if write: c.save(f'{S}battle/{k}_v2.webp', quality=88, method=6)
+        for j, im in enumerate((old.convert('RGBA'), c, c)): t = small(im, (280, round(im.height * 280 / im.width))); o.paste(t, (j * 300 + 10, i * 200 + 100 - t.height // 2), t)
+        t = small(c, (64, max(1, round(c.height * 64 / c.width)))); o.paste(t, (820, i * 200 + 8), t)
+    o.save(f'{LOOK}{n}.png')
+    if write:
+        p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); m = re.search(r"FX4_ONE = new Set\(\[([^\]]*)\]\)", t); have = sorted(set(re.findall(r"'([^']+)'", m[1])) | set(L)); open(p, 'w').write(t[:m.start()] + 'FX4_ONE = new Set([' + ', '.join(f"'{x}'" for x in have) + '])' + t[m.end():])
+
+FACE = {'正_1': 'pea fire_pea ice_pea corn dragon shield'}
+def faces(n, write):
+    """侧着画的植物转身时露的正面：一张图六株 → plants/<名字>_p6.webp，和平时那张一样高"""
+    for k, o in zip(FACE[n].split(), cells(src(n))):
+        old = Image.open(f'{S}plants/{k}.webp').convert('RGBA'); Z = old.width; ys, _ = np.nonzero(np.asarray(old)[..., 3] > 24); s = (ys.max() + 1 - ys.min()) / (o['box'][3] - o['box'][1]) * FIX.get(n, {}).get('k', {}).get(k, 1)
+        r = put([o], s, Z, ys.max() + 1 - Z * .85, lambda i, q: (feet(q)[2], q['box'][3]))[0]; print(k, '正面', r.width)
+        if write: r.save(f'{S}plants/{k}_p6.webp', quality=86, method=6)
+        sheet('正_' + k, {'p6': r}, old)
+
 def table():
     """foe-art.js：现在有图的都写进去；怪 [一圈走几张图宽, 六格各多高]，植物 [嘴在图上横着、竖着百分之几]"""
     p = f'{ROOT}/public/js/learn/foe-art.js'; F = NUM
-    f = ', '.join(f'{k}: {json.dumps(F[k])}' for k in B if k in F and os.path.exists(f'{S}{B[k]}_w1.webp')); g = ', '.join(f'{k}: {json.dumps(v)}' for k, v in MOUTH.items() if os.path.exists(f'{S}plants/{k}_p0.webp'))
-    open(p, 'w').write('// 自动生成（scripts/ship-foe.py），别手改：有一格格动作的怪和植物\n// 怪：[走一圈（两步）走几张图宽，六格各有多高（都按平时那张图的宽度算）]；0 是飞的、蹦的，按时间换\nexport const FOES = { ' + f + ' };\n// 植物：出手那一格嘴（炮口、手）在哪：[横着百分之几, 竖着百分之几]，子弹从这里出来\nexport const PLANTS = { ' + g + ' };\n')
+    f = ', '.join(f'{k}: {json.dumps(F[k])}' for k in B if k in F and os.path.exists(f'{S}{B[k]}_w1.webp')); g = ', '.join(f'{k}: {json.dumps(v + [1] * os.path.exists(f"{S}plants/{k}_p6.webp"))}' for k, v in MOUTH.items() if os.path.exists(f'{S}plants/{k}_p0.webp'))
+    open(p, 'w').write('// 自动生成（scripts/ship-foe.py），别手改：有一格格动作的怪和植物\n// 怪：[走一圈（两步）走几张图宽，六格各有多高（都按平时那张图的宽度算）]；0 是飞的、蹦的，按时间换\nexport const FOES = { ' + f + ' };\n// 植物：出手那一格嘴（炮口、手）在哪：[横着百分之几, 竖着百分之几, 有正面那张的写 1]，子弹从这里出来\nexport const PLANTS = { ' + g + ' };\n')
 
 if __name__ == '__main__':
     A = sys.argv[1:]; look = '看' in A; A = [x for x in A if x != '看']
@@ -122,6 +157,8 @@ if __name__ == '__main__':
         A += [q for q in {os.path.basename(f)[:-4].split('@')[0] for f in glob.glob(D + 'out/株_*.png')} if not (os.path.exists(f'{S}plants/{q[2:]}_p0.webp') and os.path.getmtime(f'{S}plants/{q[2:]}_p0.webp') > os.path.getmtime(src(q)))]
     NUMF = D + 'num.json'; NUM = json.load(open(NUMF)) if os.path.exists(NUMF) else {}
     for n in A:
-        if n.startswith('株_'): plant(n[2:], not look)
+        if n in ONE: one(n, not look)
+        elif n in FACE: faces(n, not look)
+        elif n.startswith('株_'): plant(n[2:], not look)
         else: NUM[n] = foe(n, not look)
     if not look: json.dump(NUM, open(NUMF, 'w')); table()
