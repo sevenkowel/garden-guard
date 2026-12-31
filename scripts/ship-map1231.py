@@ -39,6 +39,7 @@ def shift(a, b):
     return (y if y < lim else y - a.shape[0]), (x if x < lim else x - a.shape[1]), m.max()
 
 HAND = {'beachR': [(40, 7)]}  # 图 + 左右：[(哪一行, 往下挪几像素)]
+WIDE = {'snowL': (640, 728)}  # 树影在边上被切断的几行：颜色差慢一点化掉
 
 def side(n):
     """左右各 1200 宽。画的时候连着地图自己的边一起画的，那一条和真的边一段一段对齐，对出来的偏差往外慢慢收掉；颜色差也一样"""
@@ -54,7 +55,7 @@ def side(n):
         gy, gx = np.mgrid[0:H, 0:X + 60].astype(np.float32); k = np.clip(1 - (X - gx) / 420, 0, 1); k = k * k * (3 - 2 * k)
         b = np.stack([nd.map_coordinates(a[..., c], [gy - dy[:, None] * k, gx - dx[:, None] * k], order=1, mode='nearest') for c in range(3)], 2)
         lo = lambda z: nd.gaussian_filter1d(np.median(z, 1), 40, axis=0); diff = lo(m[:, :60]) - lo(b[:, X:X + 60]); q = np.clip(1 - (X - gx) / 500, 0, 1)[..., None]; b = b + diff[:, None] * q
-        e = nd.gaussian_filter1d(m[:, 0] - b[:, X], 2.5, axis=0); e = np.clip(e, -45, 45); b = b + e[:, None] * (np.clip(1 - (X - gx) / 26, 0, 1) ** 1.5)[..., None]  # 正好压在线上的树：颜色差在 26 像素里化掉
+        cx = np.full(H, X); cx[slice(*WIDE.get(n + lr, (0, 0)))] = X - 4; e = nd.gaussian_filter1d(m[:, 0] - b[np.arange(H), cx], 2.5, axis=0); lm = np.where((np.arange(H) >= WIDE.get(n + lr, (H, H))[0]) & (np.arange(H) < WIDE.get(n + lr, (H, H))[1]), 95, 45)[:, None]; e = np.clip(e, -lm, lm); wd = np.full((H, 1), 26., np.float32); wd[slice(*WIDE.get(n + lr, (0, 0)))] = 100; b = b + e[:, None] * (np.clip(1 - (X - gx) / wd, 0, 1) ** 1.5)[..., None]  # 正好压在线上的树：颜色差在 26 像素里化掉
         s = b[:, X - W:X]; s = s if lr == 'L' else s[:, ::-1]; out[:, :W] = s if lr == 'L' else out[:, :W]; out[:, W:] = s if lr == 'R' else out[:, W:]
         print(n, lr, '挪了', np.round([dx.min(), dx.max(), dy.min(), dy.max()]).astype(int), '颜色差', np.abs(diff).max().round(1))
     im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(1.0, 40, 2)); im.save(f'{B}bg4_{n}_side.webp', quality=82, method=6); print(n, os.path.getsize(f'{B}bg4_{n}_side.webp') // 1024, 'KB')
