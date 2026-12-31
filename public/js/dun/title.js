@@ -32,7 +32,7 @@ export function makeTitles({ c, img, ok }) {
   const word = (S, a = 1) => { if (a < 0.02) return; const g0 = c.globalAlpha; c.globalAlpha = g0 * a; c.drawImage(S.tv, -S.w / 2, -S.h, S.w, S.h); c.globalAlpha = g0; }; // 特效盖住了牌子以后，把字再写一遍
   const FX = makeFx({ c, img, ok, ART, sweep, word });
   return { still,
-    size: (id, cls, s = 1) => { const A = ART.plate[of(id, cls).p]; const q = A.w / A.iw; return { w: A.w * s, h: A.ih * q * s, up: (A.body[0] * q + (id === 'p_100' ? 6 : 0) /* 风纹的板子两头高、中间低 */) * s /* 板子本身的上沿离图顶多远 */ }; },
+    size: (id, cls, s = 1) => { const A = ART.plate[of(id, cls).p]; const q = A.w / A.iw; return { w: A.w * s, h: A.ih * q * s, up: (A.body[0] * q + ({ p_100: 6, k_15: -15 }[id] || 0) /* 一阵风：板子两头高、中间低；王中王：自带一顶金冠，坐到金冠上面 */) * s /* 板子本身的上沿离图顶多远 */ }; },
     draw(id, x, y, o = {}) {
       const t = of(id, o.cls); const a = o.a ?? 1; const s = o.s || 1; const S = t && a > 0.01 && still(id, o.cls, (o.px || 2) * s * (o.zoom || 1)); if (!S) return false; const k = o.k ?? 0; const live = t.fx && !o.lite && k > 0.01 && ok(img(`tp_${t.fx}`)); const g0 = c.globalAlpha; c.save(); c.translate(x, y); c.scale(s, s); c.globalAlpha = g0 * a; const v = { t: o.t || 0, b: o.beat || 0, k, cls: o.cls };
       if (live) { const w = SWAY[t.fx]?.(v); if (w) { c.translate(w[0] * k, w[1] * k); if (w[2]) c.transform(1, 0, w[2] * k, 1, 0, 0); } FX[t.fx].bk?.(S, v); } c.drawImage(S.cv, -S.w / 2, -S.h, S.w, S.h); if (live) FX[t.fx].fr?.(S, v); else if (o.lite && t.fx && k > 0.01) { sweep(S, (v.b - 0.5) / 0.9, '255,250,225', 0.6 * k); word(S, k); }
