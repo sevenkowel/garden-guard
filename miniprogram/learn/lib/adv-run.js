@@ -151,7 +151,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   // 家门口的图（12-24 起，画好一个世界加一个；没有的还是代码画的篱笆）
   const houseImg = ['day', 'night', 'pool', 'tomb', 'kaiju'].includes(world.key) ? watchImg(Object.assign(new Image(), { src: `/sprites/adventure/house_${world.key}.webp` })) : null;
   const tallBg = watchImg(Object.assign(new Image(), { src: advArt(pic, 'tall') }));
-  const wideBg = pic !== world.key ? watchImg(Object.assign(new Image(), { src: advArt(pic, 'wide') })) : null; // 平板横着玩：困难 / 噩梦有自己的横版地图
+  let wideImg = null; const wideBg = () => (vert() ? null : (wideImg ||= watchImg(Object.assign(new Image(), { src: advArt(pic, 'wide') })))); // 平板横着玩用横版战场；手机竖着不下它
   // 皮肤：装饰皮肤的各层（头顶 / 身后 / 周围）；系列皮肤的子弹和命中特效（冰冻植物还是冰的样子）
   const plantSkinL = skinCanvas(mp, S.skinOf(mp));
   const shotFx = skinFxOf(S.skinOf(mp));
@@ -213,6 +213,8 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     return sixCut[t] || null;
   };
   const SIX_W = 1.34; // 六格图一格比平时那张宽多少（ship-hall.py 的 WIDE）
+  // 六格的怪腿是真的在迈，一步走的路要和图上腿跨开的宽度差不多，不然看着原地倒腿：跑得快的、大王按老步子快了一倍（走的速度没变）
+  const SIX_STEP = { fast: 1.7, boss: 1.9 };
   const DOWN = 0.36; // 倒下演到这儿换成躺着的那格，前面是挨打的那格往后仰
   const sixAt = (z, now) => {
     if (z.dead) return z.fall < DOWN ? 4 : 5;
@@ -220,7 +222,8 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     if (showB(z, now)) return 3;
     if (reducedMotion.matches || paused || now < (z.stopUntil || 0)) return 0;
     if (z.g?.fly) return 1 + Math.floor((z.ph || 0) * 4) % 2;
-    return z.ph > 0.2 && z.ph < 0.8 ? (z.side > 0 ? 1 : 2) : 0; // 脚着地那一下是平时的样子，迈到一半是跨开的
+    const rest = z.boss ? 0.3 : 0.2; // 脚着地那一下是平时的样子，迈到一半是跨开的；大王一步一歇
+    return z.ph > rest && z.ph < 1 - rest ? (z.side > 0 ? 1 : 2) : 0;
   };
   // 怪说话：每种怪一局只在第一次出场、第一次咬门时说；教练正在教动作就只冒气泡
   function mobTalk(z, kind) {
@@ -230,7 +233,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   }
   const zombies = [];
   // 测试模式（?nosync）：把怪物列表挂出来，方便脚本按真实节奏试玩、调难度
-  if (/[?&]nosync/.test(location.search)) window.__advTest = { zombies, get hearts() { return hearts; }, get played() { return played; }, get theme() { return themeN; } };
+  if (/[?&]nosync/.test(location.search)) window.__advTest = { zombies, at: (z) => [...sp(z.x, z), cell()], get hearts() { return hearts; }, get played() { return played; }, get theme() { return themeN; } };
   const shots = [];
   const pops = [];
   let lastSpawn = 0;
@@ -252,6 +255,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       huge: isBoss && !!lv.boss.huge, skills: isBoss ? bossDef.skills.map((k) => ({ ...k })) : null, shield: 0,
     };
     initFeel(z, isBoss ? (def.fly ? 'fly' : 'boss') : ZTYPES[type].arch || ZARCH[type] || 'walk');
+    if (mob6Url(z.type)) z.stepMs *= SIX_STEP[z.arch] || 1;
     zombies.push(z);
     lastSpawn = performance.now();
     if (isBoss) {
@@ -612,9 +616,9 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     const key = `${w}x${h}b${barGap}`;
     const tallReady = vert() && tallBg.complete && tallBg.width > 0;
     const house = houseImg?.complete && houseImg.width > 0 ? houseImg : null;
-    const wideReady = !vert() && wideBg?.complete && wideBg.width > 0;
+    const wide = wideBg(); const wideReady = wide?.complete && wide.width > 0;
     const key2 = `${key}${vert() ? `v${tallReady ? 1 : 0}${house ? 1 : 0}` : wideReady ? 'w' : ''}`;
-    if (!bg || bgKey !== key2) { bg = vert() ? fieldLayer({ w, h, top: top(), fieldH: fieldH(), lanes, cell: c, world: pic === world.key ? world : { ...world, water: false }, img: tallReady ? tallBg : null, house, houseH: plantX() - c * 0.3 }) : yardLayer({ w, h, top: top(), lanes, laneH: laneH(), cell: c, houseW: c * 0.38, world, img: wideReady ? wideBg : null }); bgKey = key2; }
+    if (!bg || bgKey !== key2) { bg = vert() ? fieldLayer({ w, h, top: top(), fieldH: fieldH(), lanes, cell: c, world: pic === world.key ? world : { ...world, water: false }, img: tallReady ? tallBg : null, house, houseH: plantX() - c * 0.3 }) : yardLayer({ w, h, top: top(), lanes, laneH: laneH(), cell: c, houseW: c * 0.38, world, img: wideReady ? wide : null }); bgKey = key2; }
     const still = reducedMotion.matches;
     ctx.save();
     if (!still && now < shakeUntil) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);

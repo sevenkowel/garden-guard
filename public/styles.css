@@ -11761,6 +11761,12 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 .cw-hall .sh-half .lb-t b { font-size: 22px; }
 .cw-hall .sh-half .lb-tag { bottom: 6px; }
 .cw-hall .sh-today .lb-t b { font-size: 26px; }
+/* 「今天这一节」（2027-01-01）：封面靠右，左边的人盖在实色底下，右边的人一点不压；--w --r --e --a 由 study-pages.js 的 heroFit 给 */
+.sh-hall > .sh-today { background: rgb(130, 62, 14); }
+.sh-today .lb-bg, .td-fd { position: absolute; left: auto; right: var(--r); top: 35%; width: var(--w); height: auto; min-height: 100%; aspect-ratio: 16 / 9; transform: translateY(-35%); pointer-events: none; }
+.td-fd { background: linear-gradient(90deg, rgba(130, 62, 14, 1) var(--e), rgba(130, 62, 14, 0) var(--a)); }
+.sh-hall > .sh-today .lb-sh { background: radial-gradient(circle at 0 0, rgba(255, 152, 0, .42), rgba(255, 152, 0, 0) 42%); }
+@media (min-width: 600px) and (orientation: portrait) { .sh-today .lb-bg, .td-fd { width: calc(var(--w) * .72); right: 0; } }
 .ms-unit .ms-umain small { font-size: 13px; line-height: 1.4; color: #644525; }
 .cl-restart, .cw-replay { border: 2px solid #dfc595; border-radius: 14px; background: #fff7de; color: #674223; font-size: 15px; font-weight: 800; min-height: 44px; padding: 4px 12px; }
 .cl-restart { flex: none; position: relative; z-index: 1; }

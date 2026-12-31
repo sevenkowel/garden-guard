@@ -315,6 +315,8 @@ const KID_PAGES = {
   kidlobbydone: `${KZ}for(const p of Z.derive().pending)Z.approve(p.id);while(Z.battleStatus().left>0)Z.addEvent({type:'battle',waves:3,sun:0});tabTo('sport')`,
 };
 Object.assign(PAGES, KID_PAGES);
+// 课堂最上面那张大图换成哪一课：today_<课的代号>，点名才拍（封面左右怎么放在 study-pages.js 的 HERO）
+for (const k of process.argv.slice(2).filter((x) => x.startsWith('today_'))) PAGES[k] = `tabTo('study');await S(900);const v=await import('/js/cls/study-pages.js');const l=(await import('/js/lessons.js')).lessonById('${k.slice(6)}');document.querySelector('.sh-today').outerHTML=v.heroHtml(l);await S(500)`;
 const BASIC = ['les_4a7_4', 'les_c4a7_5', 'les_e4a6_2', 'les_field_6', 'les_4a7_end', 'studybars', 'studybarwide', 'studydoctor', 'home', 'tasks', 'study', 'studymath', 'studychn', 'studyrules', 'unit', 'lobby', 'adv', 'advhard', 'world', 'pick', 'dg', 'chess', 'battle', 'water', 'room', 'plants', 'lab', 'dex', 'shop', 'shopreward', 'bank', 'bankpig', 'bankplant', 'bankpot', 'bankhar', 'bankbook', 'money', 'moneygoal', 'moneyuse', 'me', 'mweek', 'grow', 'mtalk', 'rec', 'badges', 'cardinfo', 'cardup', 'exppick', 'expnone'];
 // 三种看法：全解锁的四年级、窄屏、刚建档的一年级（没解锁的样子）
 const VIEWS = [

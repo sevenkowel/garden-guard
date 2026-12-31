@@ -553,6 +553,8 @@
 - 2027-01-01 首页、课堂、商店、我的创作、冒险重画的一批图都在 `public/sprites/hall1/`（新名字，旧图别删，线上版本在用）：`python3 -W ignore scripts/ship-hall.py [home|builds|anim|adv|bits|mobs|maps|sets|pics]` 从 `art-inbox/2027-01-01-hall/out/` 切（要装 cv2）。
   · 首页的烟、旗、火、水光、萤火虫是会动的小图（`app.js` 的 `hmFx`），底图里没有，别再画进去；白天的画换了要重跑 `scripts/night-home.py`。
   · 冒险的怪一行六格 `<怪>_6.webp`（平时、跨左、跨右、出招、挨打、倒下），名单是 `art.js` 的 `MOB6`，画法是 `learn/adv-run.js` 的 `sixAt`；一格比旧图宽 1.34 倍，手和武器才不会被切。没进名单的怪还走老办法。
+    跑得快的、大王一步走多久在 `SIX_STEP`（一步走的路要和图上腿跨开的宽度差不多，不然像原地倒腿）。看走路、出招、挨打、倒下：`node scripts/mini-test/adv-rec.mjs 名字 390x844 night-10:hard:lantern night-10:hard:wolf_king:boss`，出录像和逐格拼图到 `out/adv/`。
+  · 课堂「今天这一节」：封面靠右、左边实色给标题，每张封面两个数在 `cls/study-pages.js` 的 `HERO`；**加新封面要配一行**，看样子 `check-ui.mjs --shots --size=390x844,1180x820 today_field`。
 
 ## 分支和目录
 
