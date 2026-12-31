@@ -717,7 +717,7 @@ function renderTopbar() {
     Math.round(d.level.progress * 100), d.balance, S.kids().length, pending]);
   const warn = $('#storage-warn');
   warn.hidden = !S.storage.error;
-  if (key === topbarKey && bar.firstElementChild) return;
+  if (key === topbarKey && bar.firstElementChild) { topStatus(bar, d); return; }
   topbarKey = key;
   // 顶栏只放：头像名字、阳光、设置。声音 / 换人 / 家长中心收进设置面板，名字才放得下
   bar.innerHTML = `${TOP_BG}
@@ -738,6 +738,17 @@ function renderTopbar() {
   // 多个孩子：点头像换人（设置里也有「换人」）
   const who = $('#who-btn');
   if (who) who.onclick = () => { sfx.tap(); confirmSwitch(); };
+  topStatus(bar, d);
+}
+// 手机横着：首页那条状态放进木头栏，等级和阳光中间（2027-01-01，以前盖住「我的家」屋顶和菜地）；只换这一小块，顶栏别的不重画
+function topStatus(bar, d) {
+  const html = tab === 'home' && homeLow() ? homeStatusHtml(d, true) : ''; const old = bar.querySelector('.hm-top');
+  bar.classList.toggle('has-st', !!html);
+  if (!html) { old?.remove(); return; }
+  if (old?._html === html) return;
+  old?.remove(); const box = document.createElement('div'); box.innerHTML = deEmoji(html);
+  const el = box.firstElementChild; el._html = html; bar.insertBefore(el, bar.querySelector('#sunbox'));
+  const goal = el.querySelector('[data-shopsec]'); if (goal) goal.onclick = () => go('shop', goal.dataset.shopsec);
 }
 
 // 换人前确认一下：点错了不至于被退回选人页（回来要重新点头像，设了密码的还要再输一次）
@@ -1338,16 +1349,17 @@ function baseMapHtml(d, lay) {
 
 // 地图上面一条状态：今天赚的、能玩几分钟、攒钱目标还差多少（点目标去商店）
 const homeEasy = () => { const g = S.gradeNum(); return g === 1 || g === 2; };
-function homeStatusHtml(d) {
+// top：放在木头栏里的那一条（刻进木板的凹槽，和阳光、设置一样）；平常是画上面的一张纸卡
+function homeStatusHtml(d, top = false) {
+  const box = (cls, html) => (top ? `<div class="hm-top ${cls}">${slice3('ui/slot', 'sb-slot')}${html}</div>` : `<div class="hm-status ${cls}">${html}</div>`);
   const mins = Math.min(d.minutesLeft, Math.floor(d.balance / S.settings().rate));
   // 一、二年级只留「还能玩几分钟」：阳光顶栏有，攒钱目标在商店看
-  if (homeEasy()) return `<div class="hm-status hm-one"><span class="hm-s">${uiIcon(d.gateOpen ? 'gamepad' : 'lock', 26)}<small>还能玩</small><b>${mins}</b><small>分钟</small></span></div>`;
+  if (homeEasy()) return box('hm-one', `<span class="hm-s">${uiIcon(d.gateOpen ? 'gamepad' : 'lock', 26)}<small>还能玩</small><b>${mins}</b><small>分钟</small></span>`);
   const g = S.goal();
-  return `<div class="hm-status">
+  return box('', `
       <span class="hm-s">${sunSvg(22)}<b>${d.todayEarned}</b><small>今天</small></span>
       <span class="hm-s">${uiIcon(d.gateOpen ? 'gamepad' : 'lock', 22)}<b>${mins}</b><small>分钟可玩</small></span>
-      <button class="hm-s" data-shopsec="reward">${g ? `<span class="hm-gic">${rewardIcon(g.reward, 24)}</span>${g.left ? `<small>还差</small><b>${g.left}</b>` : '<b>攒够啦</b>'}` : `${uiIcon('star', 22)}<b>选目标</b>`}</button>
-    </div>`;
+      <button class="hm-s" data-shopsec="reward">${g ? `<span class="hm-gic">${rewardIcon(g.reward, 24)}</span>${g.left ? `<small>还差</small><b>${g.left}</b>` : '<b>攒够啦</b>'}` : `${uiIcon('star', 22)}<b>选目标</b>`}</button>`);
 }
 
 // 地图下面「今天要做」：三个小格是今天的计划（做完一个亮一个，点了打开今日清单），下面唯一的大按钮
@@ -1369,15 +1381,17 @@ function homeTodayHtml(d) {
 
 // 横版画最多裁到这个宽高比，再窄房子和 Boss 洞就被切掉了，换竖版画、两边接风景（顶栏加底栏约 167）
 const homeWide = () => window.innerWidth >= 700 && window.innerWidth / Math.max(1, window.innerHeight - 167) >= 1.28;
-let homeWas = homeWide();
-window.addEventListener('resize', () => { if (homeWide() !== homeWas) { homeWas = !homeWas; if (S.profile() && !picking() && tab === 'home') render(); } });
+// 手机横着（很矮）：状态条放进顶上的木头栏。平板、电脑、竖着的手机不算
+const homeLow = () => window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+const homeLay = () => `${homeWide()} ${homeLow()}`; let homeWas = homeLay();
+window.addEventListener('resize', () => { if (homeLay() !== homeWas) { homeWas = homeLay(); if (S.profile() && !picking() && tab === 'home') render(); } });
 function homeView() {
   const d = S.derive();
   const lay = homeWide() ? 'landscape' : 'portrait';
   // 整屏：画铺在顶栏和底栏之间（铺满缩放，最多裁掉两成），状态条和「今天要做」浮在画上
   // 活动入口（圣诞 XMAS）：只在活动那几天出现在左边，点开看规则和攒了几只袜子
   const ev = d.day >= XMAS.from && d.day <= XMAS.to ? `<button class="hm-event" data-act="xmas"><img src="/sprites/ui/ui_stocking.webp" alt="" data-fill="contain"><i>${Math.min(XMAS.need, d.xmas.length)}/${XMAS.need}</i><b>圣诞活动</b></button>` : '';
-  return `<div class="hm-scene lay-${lay} tod-${timeOfDay()} ${homeEasy() ? 'hm-easy' : ''}">${baseMapHtml(d, lay)}${homeStatusHtml(d)}${ev}${homeTodayHtml(d)}</div>`;
+  return `<div class="hm-scene lay-${lay} tod-${timeOfDay()} ${homeEasy() ? 'hm-easy' : ''}">${baseMapHtml(d, lay)}${homeLow() ? '' : homeStatusHtml(d)}${ev}${homeTodayHtml(d)}</div>`;
 }
 
 // 建筑点开的小页面（原来首页上的内容搬到这里）
