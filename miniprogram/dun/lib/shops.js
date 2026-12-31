@@ -3,7 +3,7 @@
 //   S.a 是点开的那一样；价钱、规则、能不能做都问 meta.js，这里只管画。装备格子只有一份：图是 ui.slot，十二个位置是 pages.js 的 at12，和背包共用
 //   按钮的规矩和成就页一样：竖着一列贴最右、从微信按钮下面开始，每个高 44、隔 6；要紧的排最上面、只有它是金的
 //   强化、锻造、打造、升阶走 perform：先算好、存好，再演 forge-show.js 的炉子动画，揭晓了才写结果
-import { cl, CREAM, GOLD } from './ui.js'; import { ACT_C, PAS_C } from './skic.js'; import { makeForge } from './forge-show.js';
+import { cl, CREAM, GOLD } from './ui.js'; import { ACT_C, PAS_C } from './skic.js'; import { makeForge } from './forge-show.js'; import { petPage } from './pet-page.js';
 import { CLS, CLS_KEYS } from './cls.js';
 import { DUN, REG, REGS, DIFF, BOSS, SKILLS, SK_KEYS, SK_MAX, SLOTS, PASSIVE, pasV, PAS_KEYS, PAS_MAX, EL, LV_MAX, dunOf, dunLv, isOpen, refAtk, skK } from './data.js';
 import { ITEMS, SLOT_N, Q } from './items.js';
@@ -15,7 +15,7 @@ const GN = { red: '红', yellow: '黄', blue: '蓝', green: '绿', rainbow: '彩
 const SPOT = { f: [0.185, 0.757], s: [0.262, 0.215], w: [0.515, 0.478], i: [0.75, 0.215], z: [0.785, 0.748] }; // 地图上五块空地在哪儿
 
 export function makeShops(X) {
-  const { K, ui, c, img, ok, act, open, host, head, M, I, sOf, at12, all, regOpen, seenBoss, good, dropsOf, foePic, foeName, foeIds, cardOf, knows, aw, mem, costOf, P, init, state, waitGear, suitText } = X; // waitGear：这一页的装备图到齐了再露出来
+  const { K, ui, c, img, ok, act, open, host, head, M, I, sOf, at12, all, regOpen, seenBoss, good, dropsOf, foePic, foeName, foeIds, cardOf, knows, aw, mem, costOf, P, init, state, close, waitGear, suitText } = X; // waitGear：这一页的装备图到齐了再露出来
   const { tx, fit, hit, slot, box, flow } = ui; let m; let S; let T = 0; let inT = 0; const V = { s: null, mv: 0 };
   const sfx = (n = 'tap') => K.snd?.(n); const have = (k) => (k === 'gold' ? m.gold : m.mats[k] ?? 0);
   // ---------- 骨架 ----------
@@ -161,6 +161,7 @@ export function makeShops(X) {
   const SHOW = { sword: ['show', 2700, 0], fist: ['win', 2300, 0.09], gun: ['win', 2300, 0.08] };
   P.cls = (dt) => { tick(dt); ui.cover('pg_guild', 0.55); ui.flat = false; head('换人'); ui.flat = true; const now = K.cls?.() || 'sword'; const cur = S.c || now; const y = 54; const cw = max(88, ui.TR > 40 ? ui.TR - ui.R : 0); const h = ui.H - 8 - y; const g = 8; const w = (ui.W - ui.L - ui.R - cw - g * 3) / 3; CLS_KEYS.forEach((k, i) => { const C = CLS[k]; const x = ui.L + i * (w + g); const me = k === cur; const dn = hit(x, y, w, h, () => { sfx(); if (!me || S.ct % (SHOW[k][1] + 1500) > SHOW[k][1]) S.ct = 0; S.c = k; }, `cl${k}`); box(x, y, w, h, 8, me ? 'rgba(46,40,30,.96)' : dn ? 'rgba(52,58,72,.96)' : 'rgba(24,27,36,.94)', me ? GOLD : LINE, me ? 1.8 : 1); if (me) S.ct = (S.ct || 0) + dt * 1000; /* 亮相（12-30）：三个人都换成收得住的动作，人和武器一直在自己这张卡里、不压名字和星星；各人站偏多少照量出来的宽度定，站着不挪步（一挪，头发、腰带就甩出去了）。正做着动作再点不从头来，免得剑跳一下。改大小、动作跑 bg-duncard.mjs */ const [a0, end, back] = SHOW[k]; const fh = min(200, (h - 110) / 1.36, (w - 10) / 0.98); const fy = y + h - 74 - max(0, (h - 110 - fh * 1.36) * 0.45); const t = me ? (S.ct || 0) % (end + 1500) : 9e9; const a = t < end ? a0 : ''; const hx = x + w / 2 - back * fh; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(hx, fy + 2, fh * 0.24, 8, 0, 0, 7); c.fill(); ui.hero('cls', hx, fy, fh, dt, { cls: k, act: a, t: a ? t : 0, calm: k === 'sword' }); tx(C.n, x + 14, y + 24, 20, me ? GOLD : CREAM, 'left', 900); tx(`${K.lvOf?.(k) || 1} 级`, x + 22 + ui.wide(C.n, 20, 900), y + 25, 14, LIT, 'left', 800); if (k === now && cur !== now) { const low = ui.wide(C.n, 20, 900) + 22 + 40 + 52 > w; tx('正在用', low ? x + 14 : x + w - 12, y + (low ? 48 : 24), 14, GOLD, low ? 'left' : 'right', 800); } const by = y + h - 66; ['威力', '结实', '够得远'].forEach((n, j) => { const yy = by + 8 + j * 21; tx(n, x + 14, yy, 14, LIT, 'left', 700); const bx = x + 68; const pw = (w - 82) / 5; for (let q = 0; q < 5; q++) box(bx + q * pw, yy - 4, pw - 4, 8, 4, q < C.star[j] ? '#dcab4c' : 'rgba(255,255,255,.14)'); }); }); ops({ ax: ui.W - ui.R - cw, ay: ui.TR > 40 ? 90 : 8, cw }, [cur === now ? ['正在用', () => ui.toast('点一个人，再换'), { off: 1 }] : [`换${CLS[cur].n}`, () => { K.setCls?.(cur); waitGear('gear', 'cls'); ui.toast(`${CLS[cur].n}来了！`); K.snd?.('gear'); }, { main: 1 }]]); };
   for (const k of ['smith', 'gem', 'maker', 'witch', 'book', 'skill']) { const f = init[k]; init[k] = () => { ({ m, S } = state()); m = K.meta(); f(); }; }
-  const MINE = new Set(['smith', 'gem', 'maker', 'witch', 'shop', 'book', 'quest', 'skill', 'map', 'cls']);
-  return { fire, get m0() { return state().S.play?.m0; } /* 还没揭晓：整页都照老家底画，不提前露出结果 */, has: (p) => MINE.has(p), back: (p) => { if (!MINE.has(p) || p === 'map' || p === 'cls') return false; const s = state().S; if (s === V.s && fire.on) { fire.tap(true); return true; } if (s.a && s.mine) { S = s; hide(); return true; } return false; } };
+  petPage({ K, ui, c, P, init, tick, frame, sheet, ops, act, state, close });
+  const MINE = new Set(['pet', 'smith', 'gem', 'maker', 'witch', 'shop', 'book', 'quest', 'skill', 'map', 'cls']);
+  return { fire, get m0() { return state().S.play?.m0; } /* 还没揭晓：整页都照老家底画，不提前露出结果 */, has: (p) => MINE.has(p), back: (p) => { if (!MINE.has(p) || p === 'map' || p === 'cls' || p === 'pet') return false; const s = state().S; if (s === V.s && fire.on) { fire.tap(true); return true; } if (s.a && s.mine) { S = s; hide(); return true; } return false; } };
 }

@@ -1,0 +1,10 @@
+// 宠物那一点点属性，带和不带差多少（12-31）：node scripts/sim-pet.mjs [哪几处 f1,s2… 默认全部] [每样几局] [加什么 spd:2,crit:2…]   CLS=fist|gun 换职业，SLOW=1 手慢的孩子
+//   同一批种子，先不带跑一遍、再带着跑一遍；打法一有不同后面就全变了，所以一处一处看会跳，要看一档难度的平均
+import { play, statAt } from './sim-dun.mjs'; import { DUN, DIFF, dunLv } from '../public/js/dun/data.js'; import { PETS } from '../public/js/dun/pet.js';
+const ids = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2].split(',') : DUN.map((d) => d.id); const N = +process.argv[3] || 6; const slow = +process.env.SLOW || 0; const cls = process.env.CLS || 'sword';
+const sets = [{}, ...(process.argv[4] ? process.argv[4].split(',').map((t) => { const [k, v] = t.split(':'); return { [k]: +v }; }) : [PETS.fox.fx])]; const nm = (o) => Object.entries(o).map(([k, v]) => `${k}+${v}`).join('') || '不带'; const out = [];
+for (let diff = 0; diff < 3; diff++) { const T = sets.map(() => ({ n: 0, win: 0, t: 0, hurt: 0, hp: 0 }));
+  for (const id of ids) { const L = sets.map((fx, si) => { const o = { win: 0, t: 0, hurt: 0, hp: 0 }; for (let n = 0; n < N; n++) { const stat = statAt(dunLv(id, diff)); for (const k in fx) stat[k] = (stat[k] || 0) + fx[k]; const { g } = play({ seed: n * 97 + 5, dun: id, diff, stat, slow, easy: slow ? 0.65 : 0.8, cls }); o.win += g.win ? 1 : 0; o.t += g.s.time; o.hurt += g.s.hurt; o.hp += (g.s.taken / g.h.max) * 100; } for (const k in o) T[si][k] += o[k]; T[si].n += N; return o; });
+    console.log(`${cls} ${DIFF[diff].n} ${id}  ${L.map((o, i) => `${nm(sets[i])} 赢${o.win}/${N} ${(o.t / N).toFixed(0)}秒 挨${(o.hurt / N).toFixed(1)} 掉血${(o.hp / N).toFixed(0)}%`).join('  |  ')}`); }
+  const A = T[0]; for (const [i, o] of T.entries()) { const r = { cls, slow, diff: DIFF[diff].n, fx: nm(sets[i]), n: o.n, win: +((o.win / o.n) * 100).toFixed(1), sec: +(o.t / o.n).toFixed(1), hurt: +(o.hurt / o.n).toFixed(2), hp: +(o.hp / o.n).toFixed(1), faster: +((1 - o.t / A.t) * 100).toFixed(1) }; out.push(r); console.log('平均', JSON.stringify(r)); } }
+console.log(`JSON ${JSON.stringify(out)}`);
