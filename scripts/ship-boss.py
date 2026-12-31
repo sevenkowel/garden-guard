@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.env
 Z = 'king nightcap snail pillow phone tv chips bat mech giant batking kraken houqing hanba yinggou jiangchen'.split(); DG = 'cellar mush ice lava castle'.split()
 A = ['idle', 'w1', 'w2', 'w3', 'w4', 'hurt']; B = ['wind', 'slam', 'rec', 'rage', 'roar', 'down']
 N = 384; FOOT = 0.849; TALL = 0.79; WIDE = 0.92  # 和老图一样：高最多 0.79、宽最多 0.92、脚在 0.849
-KB = {}     # 第二张图里的人整体画大画小了：名字 → 再乘几倍，才和第一张一样大
+KB = {'king': 0.94, 'cellar': 0.93, 'ice': 1.04, 'lava': 0.855, 'castle': 0.81}     # 第二张图里的人整体画大画小了：名字 → 再乘几倍，才和第一张一样大
 MOVE = {('cellar', 'slam'): (0, 16)}   # (名字, 姿势) → (往右几个像素, 往下几个像素)，按 384 的画布算；默认脚底贴地、身子中心对准
 TWO = 'nightcap snail pillow phone tv chips bat mech'.split()  # 每周大王不上场打，只有平时、出招（两张_<名字>.png，左右两格）
 FOLD = lambda k: 'dungeon' if k in DG else 'zombies'
