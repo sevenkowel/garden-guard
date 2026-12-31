@@ -21,6 +21,7 @@ FOE={'grunt':dict(f='尖帽小鬼',s='齿轮小兵',w='小海盗',i='雪地小�
 TASK=dict(re.findall(r"key: '(\w+)', label: '([^']+)', cat:",open(R+'/public/js/data.js').read()))
 OLD=dict(bamboo_hat='竹斗笠',flower_crown='花环',mini_crown='小皇冠',bowtie='领结',cape='披风',gold='金色装扮',ice='冰雪装扮',shades='墨镜',shadow='影子装扮',rainbow='彩虹装扮',santa='圣诞装扮',astronaut='宇航员',headphones='耳机',pirate='海盗',ninja='忍者',dino='恐龙',swordsman='剑客',delta_ace='特战·王牌',delta_captain='特战·队长',delta_smoke='特战·烟雾兵')
 def cn(n,path='',left=None):
+    if path=='zombies/boss_bat': return '暗夜大王' # 和小怪扑翅怪的代号都叫 bat
     if re.search('[\u4e00-\u9fff]',n): return n
     if '/dun/' in '/'+path:
         m=re.fullmatch(r'(?:hue_)?(?:([swiz])_)?(grunt|stump|shaman|bee)',n)
