@@ -278,6 +278,11 @@ export const FOE = {
   t_mush_spore: [1, 229, 261, 114, 257, 1, 320],
   t_mush_toad: [1, 268, 261, 134, 257, 1, 320],
   t_orchard_hornet: [1, 236, 207, 118, 204, 1, 320],
+  t_orchard_worm: [1, 213, 262, 106, 258, 1, 320],
+  t_snow_husky: [1, 191, 219, 96, 215, 1, 320],
+  t_snow_yeti: [1, 262, 244, 131, 240, 1, 320],
+  t_volcano_ember: [1, 220, 249, 110, 245, 1, 320],
+  t_volcano_turtle: [1, 234, 214, 117, 210, 1, 320],
 };
 export const CUT = {
   cut_boy_bow: [365, 420],
