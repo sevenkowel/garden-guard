@@ -219,6 +219,32 @@ def fxs(line):
             t = s.crop((0, h, s.width, h * 2)); a = t.getchannel('A'); H1, S1, V1 = t.convert('RGB').convert('HSV').split(); t = Image.merge('HSV', (H1.point(lambda x: (x + 82) % 256), S1, V1)).convert('RGB').convert('RGBA'); t.putalpha(a); q = Image.new('RGBA', (s.width, h * 3)); q.paste(s, (0, 0)); q.paste(t, (0, h * 2)); s = q
         s.save(f'{OUT}/{name}_{line}.webp', quality=84, method=6); v = Image.new('RGB', s.size, (206, 202, 184)); v.paste(s, (0, 0), s); v.save(f'{SRC}/看/{name}_{line}.jpg'); print(name, line, s.size, os.path.getsize(f'{OUT}/{name}_{line}.webp') // 1024, 'KB')
 
+def zones(names=('sand', 'burn', 'coil')):
+    """地上的三样（12-31）：法老的流沙（一整个圆，画的时候自己转）、跑过的地火（八格一圈）、玉龙围的圈（直的龙身弯成圆，缺口正中朝右）"""
+    done = lambda s, n, q=82: (s.save(f'{OUT}/{n}.webp', quality=q, method=6), print(n, s.size, os.path.getsize(f'{OUT}/{n}.webp') // 1024, 'KB'), (v := Image.new('RGB', s.size, (206, 202, 184))).paste(s, (0, 0), s), v.save(f'{SRC}/看/{n}.jpg'))
+    has = lambda n: n in names and os.path.exists(f'{SRC}/out/z_{n}.png')
+    if has('sand'):
+        a = load('z_sand'); ys, xs = np.where(a[..., 3] > 128); im = Image.fromarray(a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); done(im.resize((480, 480), Image.LANCZOS), 'fx_sand')
+    if has('burn'):
+        cs = grid(load('z_burn'), 4, 2); s = Image.new('RGBA', (150 * 4, 124 * 2)); W = float(np.median([q[3] - q[1] for q in cs])); k = 138 / W
+        for i, (b, x0, y0, x1, y1) in enumerate(cs):  # 焦土那一条对齐：横着看最底下三成的中间，竖着看脚底
+            low = np.where(b[int(y1 - (y1 - y0) * 0.3):y1, :, 3] > 40)[1]; cx = (low.min() + low.max()) / 2; im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); s.alpha_composite(im, (max(0, round(i % 4 * 150 + 75 - (cx - x0) * k)), max(0, round(i // 4 * 124 + 121 - im.height))))
+        done(s, 'fx_burn')
+    if has('coil'):
+        cs = grid(load('z_coil'), 1, 3); (b1, x0, y0, x1, y1), (b2, hx0, hy0, hx1, hy1), (b3, tx0, ty0, tx1, ty1) = cs
+        def tube(b, x):  # 这一列身子的上下边（背鳍不算）：从下往上量，用肚皮那条边当准
+            c = np.where(b[:, x, 3] > 128)[0]; return c.max()
+        bot = lambda b, xa, xb: float(np.median([tube(b, x) for x in range(xa, xb)])); full = lambda b, xa, xb: float(np.median([np.ptp(np.where(b[:, x, 3] > 128)[0]) for x in range(xa, xb)]))
+        th = full(b1, x0 + 60, x1 - 60) * 0.8; R, wide, pad = 236, 74, 84; S = 2 * (R + pad); k = th / wide  # 图上一像素 = 原图几像素；碰到算挨打的那一圈是 34 宽，这里两倍大
+        arc = (2 * np.pi - 1.1) * R * k; ln = lambda q: q[3] - q[1]; mid = lambda b, xa, xb: bot(b, xa, xb) - th / 2
+        half = int(pad * k); cut = lambda b, xa, xb, m: np.array(Image.fromarray(np.pad(b, ((half, half), (0, 0), (0, 0)))[int(m):int(m) + 2 * half, xa:xb]).convert('RGBa')).astype(float)
+        tail = cut(b3, tx0, tx1 - 3, mid(b3, tx1 - 40, tx1 - 6)); head = cut(b2, hx0 + 3, hx1, mid(b2, hx0 + 6, hx0 + 40)); w = 40  # 尾巴从哪一列接头最顺：背鳍、鳞片对得上的那一列
+        at = min(range(tail.shape[1] - 240, tail.shape[1] - w), key=lambda x: np.abs(tail[:, x:x + w] - head[:, :w]).mean()); m = np.linspace(0, 1, w)[None, :, None]; strip = np.concatenate([tail[:, :at], tail[:, at:at + w] * (1 - m) + head[:, :w] * m, head[:, w:]], 1)
+        st = (arc + ln(cs[1]) * 0.01) / strip.shape[1]; print('  龙身拉长', round(st, 3))
+        N = 2; yy, xx = np.mgrid[0:S * N, 0:S * N]; dx = (xx + 0.5) / N - S / 2; dy = (yy + 0.5) / N - S / 2; d = np.hypot(dx, dy); u = (np.arctan2(dy, dx) - 0.55) % (2 * np.pi); u = np.where(u > 2 * np.pi - 0.3, u - 2 * np.pi, u)
+        X = u * R * k / st; Y = half - (d - R) * k; o = np.stack([nd.map_coordinates(strip[..., c], [Y, X], order=1, cval=0) for c in range(4)], -1)
+        done(Image.fromarray(o.clip(0, 255).astype(np.uint8), 'RGBa').resize((S, S), Image.LANCZOS).convert('RGBA'), 'fx_coil')
+
 def write(tab, mobs={}):
     T = open(JS).read() if os.path.exists(JS) else ''; get = lambda n: json.loads(m.group(1)) if (m := re.search(n + r' = (\{.*?\});', T, re.S)) else {}
     old = get('PS'); old.update(tab); mb = get('MOB'); mb.update(mobs)
@@ -251,6 +277,7 @@ if __name__ == '__main__':
             k = n[4:]; mob(f'm_{k}', 5, 2, [(k, 0, 10)])
         elif n.startswith('two:'):  # two:potato_pumpkin 两只一张，每只八格
             p, q = n[4:].split('_'); mob(f'q_{p}_{q}', 4, 4, [(p, 0, 8), (q, 8, 8)])
+        elif n[:4] == 'zone': zones(*([(n[5:],)] if n[4:5] else []))  # zone 或 zone:coil 地上的流沙、地火、龙围的圈
         elif n == 'pals':
             for k in ('pal0', 'pal1', 'pal2', 'pal3'):
                 items, ht = king(200, k, True); sheet(k, items, ht)
