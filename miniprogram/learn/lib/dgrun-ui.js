@@ -30,7 +30,7 @@ const LAND = { fire: 'fx_cannon_boom', ice: 'fx_el_ice_hit', poison: 'fx_el_pois
 const POOL = { fire: 'fx_lava_puddle', poison: 'fx_psn_puddle', slime: 'fx_slime_puddle', rock: 'fx_earth_crack' };
 const BLAST = { boom: 'fx_explosion', splash: 'fx_impact', fol: 'fx_impact', counter: 'fx_shockwave', melt: 'fx_el_ice_hit' };
 const ULT_NAME = { smash: '重击', all: '彗星雨', sun: '太阳光', vine: '缠绕', frost: '冰封', thunder: '连锁闪电' }; const ULT_IC = { smash: 'icons/bskill_slam', all: 'icons/skill_star', sun: 'icons/sskill_light', vine: 'icons/skill_corn', frost: 'icons/mskill_freeze', thunder: 'battle/fx_el_electric_hit' };
-const DOOR = { fight: ['node_fight', '打怪'], elite: ['node_elite', '精英', '必掉装备'], boss: ['node_boss', 'Boss', '打倒就通关'], camp: ['node_camp', '营火', '回四成血'], shop: ['node_shop', '商人', '阳光买装备'], quiz: ['ui_gradcap', '知识石碑', '答题升祝福'], down: ['pop_levelup', '下一层'], up: ['pop_levelup', '往上爬'], exit: ['node_chest', '停下', '带走东西'] };
+const DOOR = { fight: ['node_fight', '打怪'], elite: ['node_elite_n', '精英', '必掉装备'], boss: ['node_boss', 'Boss', '打倒就通关'], camp: ['node_camp', '营火', '回四成血'], shop: ['node_shop', '商人', '阳光买装备'], quiz: ['ui_gradcap', '知识石碑', '答题升祝福'], down: ['pop_levelup', '下一层'], up: ['pop_levelup', '往上爬'], exit: ['node_chest', '停下', '带走东西'] };
 const REW = { gear: ['node_chest', '得装备'], stone: ['ui_enhance_stone', '强化石多'], bless: ['sskill_light', '祝福两次'] };
 // 12-24 codex 重画的特效（scripts/ship-dgfx.py 切），一行 4 格：起手、爆发、散开、收尾。大招和技能各用哪张：
 const ULT_FX = { smash: 'smash', all: 'comet', sun: 'sunbeam', vine: 'vine', frost: 'frost', thunder: 'thunder' }; const CAST_FX = { whirl: 'whirl', breaker: 'breaker', seedBomb: 'seedbomb', sunBeam: 'sunbeam', seedShield: 'seedshield', earthWall: 'earthwall' };

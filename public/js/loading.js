@@ -18,7 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const LOADS = {
   boot: ['花园开门啦', '', 'login/door_tall', '#6d8244'], // 打开小园丁、回到花园：站在花园门口（door.js），和登录、选孩子是同一个地方
   page: ['马上就好', '正在摆东西', 'base/home_scene', '#1f4032'],
-  battle: ['正在进入战场', '植物们在排队', 'load/battle', '#1d3f22'],
+  battle: ['正在进入战场', '植物们在排队', 'load/battle_n', '#1d3f22'],
   adv: ['冒险出发', '先活动活动手脚', 'lobby/adv_n', '#1f4420'],
   sport: ['准备运动', '站到宽一点的地方', 'load/sport', '#234a1f'],
   dg: ['走进地下城', '带好装备，跟紧队友', 'lobby/dg_n', '#25160f'],
