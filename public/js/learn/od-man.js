@@ -17,7 +17,7 @@ const SEQ = {
   cut: [[[45, 'cut', 1, 0, -28], [100, 'cut', 2, -125, 0], [235, 'cut', 2, 6, 0], [330, 'cut', 0, 80, LOW]], [[45, 'cut', 3, 0, 22], [100, 'cut', 4, 120, 0], [235, 'cut', 4, -8, 0], [330, 'cut', 0, 30, LOW]]],
   smash: [[[48, 'smash', 0, 0, -20], [100, 'smash', 1, -110, 0], [245, 'smash', 1, 5, 0], [330, 'smash', 5, 12, 0]]],
   bow: [[[50, 'shoot', 0, 0, 0], [220, 'shoot', 1, -10, 0], [330, 'shoot', 0, 0, 0]]],
-  sling: [[[50, 'shoot', 0, 0, 0], [220, 'shoot', 1, -14, 0], [330, 'shoot', 0, 0, 0]]],
+  sling: [[[50, 'shoot', 0, -20, -24], [220, 'shoot', 1, -14, 0], [330, 'cut', 0, 0, 4]]],
   cast: [[[50, 'shoot', 2, 0, -14], [105, 'shoot', 3, -80, 0], [250, 'shoot', 3, -10, 0], [330, 'cut', 0, 50, LOW]]],
   pour: [[[50, 'cut', 0, 4, -16], [110, 'shoot', 4, -10, 42], [250, 'shoot', 4, 42, 38], [330, 'cut', 0, 24, 4]]],
 };
@@ -35,13 +35,13 @@ export function makeOdMan() {
     if (o.act === 'dash') { const u = cl(t / 200); return { n: 'runh', i: 2, w: FLAT[S] ? 0 : 12, r: 15 * sin(u * PI), sx: 1 + 0.12 * sin(u * PI), sy: 1 - 0.09 * sin(u * PI) }; }
     if (o.act === 'atk') {
       if (o.legs != null) { // 边跑边打：腿照跑，胳膊往前伸着，武器甩过去；远程的那下往回顿一顿
-        const far = S === 'bow' || S === 'sling' || S === 'cast'; if (S === 'pour') return { n: 'runatk', i: p6(o.legs), w: t < 45 ? -18 * out(t / 45) : t < 110 ? mix(-18, 40, out((t - 45) / 65)) : mix(40, 4, cl((t - 200) / 130)) }; const w = far ? (t < 45 ? (S === 'cast' ? -70 * out(t / 45) : 0) : t < 95 ? mix(S === 'cast' ? -70 : 0, 0, out((t - 45) / 50)) : -9 * (1 - cl((t - 95) / 160))) : t < 45 ? mix(-45, -112, out(t / 45)) : t < 105 ? mix(-112, 26, out((t - 45) / 60)) : t < 240 ? mix(26, 18, (t - 105) / 135) : mix(18, -28, cl((t - 240) / 90)); const kick = far && t > 50 ? -5 * (1 - cl((t - 50) / 140)) : 0;
+        const far = S === 'bow' || S === 'sling' || S === 'cast'; if (S === 'pour') return { n: 'runatk', i: p6(o.legs), w: t < 45 ? -18 * out(t / 45) : t < 110 ? mix(-18, 40, out((t - 45) / 65)) : mix(40, 4, cl((t - 200) / 130)) }; const w = far ? (t < 45 ? (S === 'cast' ? -70 * out(t / 45) : 0) : t < 95 ? mix(S === 'cast' ? -70 : 0, 0, out((t - 45) / 50)) : -9 * (1 - cl((t - 95) / 160))) : t < 45 ? mix(-28, -66, out(t / 45)) : t < 105 ? mix(-66, 26, out((t - 45) / 60)) : t < 240 ? mix(26, 18, (t - 105) / 135) : mix(18, -28, cl((t - 240) / 90)); const kick = far && t > 50 ? -5 * (1 - cl((t - 50) / 140)) : 0;
         return { n: 'runatk', i: p6(o.legs), w, dx: kick, aim: 1 };
       }
       const L = SEQ[S] || SEQ.cut; const Q = o.fin && FIN[S] ? FIN[S] : L[(o.n || 0) % L.length]; const [n, i, w] = step(Q, t); const hit = Q[1][0]; const u = cl((t - Q[0][0]) / 150); return { n, i, w, aim: i && n !== 'cut' ? 0.6 : 0, sy: t > Q[0][0] && t < hit + 120 ? 1 - 0.05 * sin(u * PI) : 1, sx: t > Q[0][0] && t < hit + 120 ? 1 + 0.05 * sin(u * PI) : 1 };
     }
-    if (o.act === 'ready') { const b = sin(t / 190); return o.legs != null ? { n: 'runatk', i: p6(o.legs), w: FLAT[S] ? 0 : -28, aim: S === 'pour' ? 0 : 0.5 } : { ...(S === 'bow' || S === 'sling' ? { n: 'shoot', i: 0, w: 0 } : { n: 'cut', i: 0, w: (FLAT[S] ? 4 : LOW) + b * 3 }), sy: 1 + 0.018 * b, sx: 1 - 0.012 * b }; }
-    if (o.act === 'skill') { const u = t / (o.T || 420); const C = CAST[S] || CAST.cut; const [n, i] = C[u < 0.42 ? 0 : 1]; const v = u < 0.42 ? out(u / 0.42) : out((u - 0.42) / 0.14); return { n, i, w: S === 'pour' ? (u < 0.42 ? -10 : 45 * v) : FLAT[S] ? 0 : u < 0.42 ? -16 * v : -100 * (1 - v), up: n === 'smash' && u < 0.42 ? 14 * v : 0, sy: u < 0.42 ? 1 + 0.04 * v : 1 - 0.06 * sin(cl((u - 0.42) / 0.4) * PI) }; }
+    if (o.act === 'ready') { const b = sin(t / 190); return o.legs != null ? { n: 'runatk', i: p6(o.legs), w: FLAT[S] ? 0 : -28, aim: S === 'pour' ? 0 : 0.5 } : { ...(S === 'bow' ? { n: 'shoot', i: 0, w: 0 } : { n: 'cut', i: 0, w: (FLAT[S] ? 4 : LOW) + b * 3 }), sy: 1 + 0.018 * b, sx: 1 - 0.012 * b }; }
+    if (o.act === 'skill') { const u = t / (o.T || 420); const C = CAST[S] || CAST.cut; const [n, i] = C[u < 0.42 ? 0 : 1]; const v = u < 0.42 ? out(u / 0.42) : out((u - 0.42) / 0.14); return { n, i, w: S === 'pour' ? (u < 0.42 ? -10 : 45 * v) : FLAT[S] ? (S === 'sling' && u < 0.42 ? -22 : 0) : u < 0.42 ? -16 * v : -100 * (1 - v), up: n === 'smash' && u < 0.42 ? 14 * v : 0, sy: u < 0.42 ? 1 + 0.04 * v : 1 - 0.06 * sin(cl((u - 0.42) / 0.4) * PI) }; }
     if (o.act === 'spin') return { n: 'spin', i: p6((o.a || 0) / (2 * PI)), w: 0 };
     if (o.act === 'hurt') return { n: 'hurt', i: t < 150 ? 0 : 1, w: 0, dx: -7 * sin(cl(t / 240) * PI) };
     if (o.act === 'down') return { n: 'hurt', i: t < 130 ? 0 : t < 330 ? 3 : t < 720 ? 4 : 5, w: 0, dx: -10 * out(t / 330), up: t > 130 && t < 330 ? 10 * sin(((t - 130) / 200) * PI) : 0 };
@@ -59,8 +59,9 @@ export function makeOdMan() {
     const A = GUN[gun]; const hold = G && A && !o.bare && K.ok(ARMS); let ang = 0; if (hold) { ang = (FLAT[S] && q.n !== 'spin' ? 0 : G[2]) + (q.w || 0); if (q.aim && o.aim != null) { let r = o.aim; r = f > 0 ? r : PI - r; r = ((((r + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI; ang += cl(r / D, -55, 55) * q.aim; } }
     // 弓弦：平时是直的，瞄准那一格拉到脸边，搭着一支箭（两个弓梢离握把多远是照图量的）
     const string = (pl) => { const x = -47 - 150 * pl; ctx.lineJoin = 'round'; for (const [c2, lw] of [['#3c2a0c', 8], ['#8ccf38', 4]]) { ctx.strokeStyle = c2; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(-43, -80); ctx.lineTo(x, 0); ctx.lineTo(-43, 68); ctx.stroke(); } if (pl) { const [ax2, ay2, aw, ah, , apy] = GUN.arrow; ctx.drawImage(am, ax2, ay2, aw, ah, x - 2, -apy, aw, ah); } };
-    const arm = () => { const [x, y, gw, gh, px, py] = A; ctx.save(); ctx.translate(G[0], G[1]); ctx.rotate(ang * D); if (q.n === 'spin') ctx.scale(abs(cos(q.i * PI / 3)) * 0.35 + 0.65, 1); { const z2 = ARM * (SMALL[gun] || 1); ctx.scale(z2, z2); } if (gun === 'bow') string(q.n === 'shoot' && q.i === 0 ? 1 : 0); ctx.drawImage(am, x, y, gw, gh, -px, -py, gw, gh); ctx.restore(); };
-    if (hold && G[3]) arm(); man(); if (hold && !G[3]) { arm(); ctx.save(); ctx.beginPath(); ctx.arc(G[0], G[1], FIST, 0, 6.29); ctx.clip(); man(); ctx.restore(); }
+    const arm = () => { const [x, y, gw, gh, px, py] = A; ctx.save(); ctx.translate(G[0], G[1]); ctx.rotate(ang * D); if (q.n === 'spin') ctx.scale(abs(cos(q.i * PI / 3)) * 0.35 + 0.65, 1); { const z2 = ARM * (SMALL[gun] || 1); ctx.scale(gun === 'slingshot' && !(q.n === 'shoot' && q.i === 0) ? -z2 : z2, z2); } /* 弹弓：拉的那一格皮兜在脸边，别的时候皮兜朝前弹，不横在脸上 */ if (gun === 'bow') string(q.n === 'shoot' && q.i === 0 ? 1 : 0); ctx.drawImage(am, x, y, gw, gh, -px, -py, gw, gh); ctx.restore(); };
+    const deg = ((ang % 360) + 540) % 360 - 180; const back = G?.[3] || (!FLAT[S] && (q.n === 'runatk' || q.n === 'shoot' || q.n === 'cut') && deg < -62 && deg > -150); // 举过头的那一下画在头后面，不挡脸
+    if (hold && back) arm(); man(); if (hold && !back) { arm(); ctx.save(); ctx.beginPath(); ctx.arc(G[0], G[1], FIST, 0, 6.29); ctx.clip(); man(); ctx.restore(); }
     ctx.restore(); return true;
   }
   return { draw, get pose() { return cur; }, reset() { f0 = 0; turn = -1e4; } };
