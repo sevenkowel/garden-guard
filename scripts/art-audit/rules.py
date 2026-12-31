@@ -27,6 +27,10 @@ DEAD=[
  (r'^lab/(badge_brothers|bg_el_|card_duo|card_secret|card_shiny|fx_duo_clash|fx_shiny_burst|fx_secret_motes|lab_bg|lab_cauldron|lab_seed_gift|lab_tab_)','实验室 12-26 改成坩埚房以后不用了'),
  (r'^raid/(gun_(98k|aa12|ak47|awm|barrett|m249|m4a1|m870|mp5|qbz95|tommy|uzi)|face_(cap|eng|knight|radio))\.','没接进游戏；真枪的名字和样子也不该用'),
  (r'^play/(mush|mush_foe|mush_hero|mush_item|mush_tile|pac|pac_foe|pac_hero|pac_item)\.','换成了自己设计的 _own（redraw.js）'),
+ (r'^cards/(card_ur|card_r|corner_ribbon|info_stats|lv_tag|role_area)\.|^skins/(series_banner|skill_badge)\.|^study/arena_card\.','改版后只剩样式里的一句注释，页面上没有了'),
+ (r'^shop/(hall_pig|hall_money|cash_1)\.','存钱罐、零花钱 12-26 合成阳光银行，海报换成 hall_bank'),
+ (r'^dun/ic_(base|f|s|w|i|z)\.','12-30 整套换成 ig_*；线上旧版还在用，先别删'),
+ (r'^ui/(cat_done|ob_boy|ob_girl|ob_welcome|page_grass_wide)\.','改版后代码里没有了'),
 ]
 def rules(add):
     B='每日对战'
@@ -94,7 +98,7 @@ def rules(add):
     X='商店和皮肤'
     add('K1',X+' · 商店大厅、银行、奖励券',r'^(shop|bank)/',X,size=(110,110))
     add('K2',X+' · 主题皮肤（在卖的 36 件）',r'^skins/(dasheng|nezha|erlang|dragonking|ironfan|bullking|trex|trice|stego|ptero|ankylo|hatch|mthunder|mfalcon|mshield|mdrill|mbee|mpolar|sassault|smedic|sscout|sbomber|sguard|scaptain|pcaptain|poctopus|pshark|pmermaid|pmimic|pdiver|moonwitch|icequeen|roseprincess|rainbowknight|candymagic|moondancer)_',X,size=(60,60))
-    add('K3',X+' · 旧皮肤和日常装扮（已下架，拥有的还能穿）',r'^skins/(delta|dino|ninja|swordsman|skin_|astronaut|bowtie|cape|gold\.|headphones|ice\.|pirate|rainbow\.|santa|shades|shadow|flower|mini|skill|series|hanger|wardrobe)',X,size=(60,60))
+    add('K3',X+' · 旧皮肤和日常装扮（已下架，拥有的还能穿）',r'^skins/(delta|dino|ninja|swordsman|skin_|astronaut|bamboo_hat|bowtie|cape|gold\.|headphones|ice\.|pirate|rainbow\.|santa|shades|shadow|flower|mini|skill|series|hanger|wardrobe)',X,size=(60,60))
     add('K4',X+' · 主题海报、徽章、小兵、主题特效',r'^skins/(theme_|badge_|fx_|kid_)|^battle/fx_theme_',X,size=(120,120))
     add('K5',X+' · 植物专属皮肤（154 件）',r'^skins/',X,size=(60,60))
     add('K6',X+' · 皮肤的子弹和打中',r'^battle/fx_',X,size=(44,44))
