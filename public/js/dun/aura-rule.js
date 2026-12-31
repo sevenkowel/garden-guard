@@ -11,7 +11,7 @@ export const SUITS = {
 const FAR = 'fswiz'; export const canShow = (cnt) => Object.entries(cnt || {}).filter(([s, n]) => SUITS[s] && n >= 3).map(([s, n]) => { const five = SUITS[s].of === 5; return { s, full: five && n >= 5, v: (five ? (n >= 5 ? 3 : 1) : 2) * 10 + FAR.indexOf(s[0]) }; }).sort((a, b) => b.v - a.v);
 // 露哪一套：孩子选过、现在还穿着的就是它；没选过，或者那套脱掉了，就露最厉害的。一套都不够是 null
 export const shown = (cnt, halo) => { const l = canShow(cnt); const q = l.find((x) => x.s === halo) || l[0]; return q ? { s: q.s, full: q.full } : null; };
-// 每套长什么样：ring 光环多宽、spin 转多快（tick：像日晷那样一格一格走）、under 垫在底下的深色（石板路很亮，没有它光就看不见）、bit 小东西怎么动、n 几个、z 多大、ph 背后是什么、beat 往外推的那圈光怎么推、pa 虚影再淡几成、edge 自己发红的几套：打怪时圈画淡、换成这个颜色的亮边，免得孩子当成危险圈
+// 每套长什么样：ring 光环多宽、spin 转多快（tick：像日晷那样一格一格走）、under 垫在底下的深色（石板路很亮，没有它光就看不见）、bit 小东西怎么动、n 几个、z 多大、ph 背后是什么、beat 往外推的那圈光怎么推、pa 虚影再淡几成、lo 走路时比别的实几倍（和天、海一个颜色的要实一点才看得到）、edge 自己发红的几套：打怪时圈画淡、换成这个颜色的亮边，免得孩子当成危险圈
 export const LOOK = {
   f_a: { ring: 146, spin: 0.42, under: '8,44,26', bit: 'leaf', n: 3, z: 14, ph: 'leaf', pic: 'sa_wg_f_a' },
   f_b: { ring: 142, spin: 0.16, under: '52,34,6', bit: 'fly', n: 7, z: 26, glow: 0.55 },
@@ -19,13 +19,13 @@ export const LOOK = {
   s_a: { ring: 148, spin: 0.36, under: '26,48,92', bit: 'puff', n: 5, z: 27, ph: 'wing' },
   s_b: { ring: 146, spin: 0.85, under: '32,16,74', bit: 'star', n: 6, z: 19 },
   s_c: { ring: 146, tick: 12, under: '66,30,4', bit: 'mote', n: 6, z: 16 },
-  w_a: { ring: 150, spin: 0.55, under: '6,22,66', bit: 'bubble', n: 3, z: 13, ph: 'swim', up: 1, pic: 'sa_wh_w_a' },
+  w_a: { ring: 150, spin: 0.55, under: '6,22,66', bit: 'bubble', n: 3, z: 13, ph: 'swim', lo: 1.75, up: 1, pic: 'sa_wh_w_a' },
   w_b: { ring: 146, spin: 0.3, under: '74,20,48', bit: 'hop', n: 6, z: 13 },
   w_c: { ring: 146, edge: '255,240,214', spin: 0.38, under: '74,24,18', bit: 'sway', n: 5, z: 17, beat: 'wave' },
   i_a: { ring: 150, spin: 0.7, under: '30,16,44', bit: 'pole', n: 8, z: 17, ph: 'wolf' },
   i_b: { ring: 146, spin: 0.24, under: '4,46,54', bit: 'snow', n: 9, z: 15 },
   i_c: { ring: 146, edge: '255,226,128', spin: 0.26, under: '46,8,2', bit: 'spark', n: 9, z: 14, beat: 'heart' },
-  z_a: { ring: 150, spin: 0.32, under: '30,6,62', bit: 'shard', n: 2, z: 15, ph: 'crown', up: 1, pic: 'sa_cr_z_a' },
+  z_a: { ring: 150, spin: 0.32, under: '30,6,62', bit: 'shard', n: 2, z: 15, ph: 'crown', lo: 1.35, up: 1, pic: 'sa_cr_z_a' },
   z_b: { ring: 146, edge: '255,226,168', spin: 0.28, under: '52,2,16', bit: 'petal', n: 7, z: 17, beat: 'heart' },
   z_c: { ring: 146, edge: '226,206,255', spin: 0.34, under: '66,8,50', bit: 'bell', n: 4, z: 20, beat: 'echo' },
 };
