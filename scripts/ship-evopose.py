@@ -198,10 +198,20 @@ FXS = {'pea': [('B', 4, 2, 'bl', 128, 96, 8, 'mid', 'each'), ('F', 4, 2, 'mz', 1
        'sun': [('B', 1, 8, 'bl', 512, 88, 1, 'long', 'each'), ('H', 3, 4, 'hi', 160, 160, 3, 'mid', 'row'), ('G', 3, 2, 'gb', 400, 210, 6, 'mid', 'all')],
        'ice': [('B', 4, 2, 'bl', 136, 80, 8, 'mid', 'each'), ('H', 3, 4, 'hi', 160, 160, 3, 'mid', 'row'), ('G', 3, 2, 'gb', 400, 220, 6, 'mid', 'all')],
        'fam': [('B', 4, 2, 'bl', 88, 80, 8, 'mid', 'each'), ('H', 3, 4, 'hi', 160, 160, 3, 'mid', 'row')]}
+def plain(cs):
+    """星星：一次飞几十颗，旁边的小碎块去掉才不乱；第 8 颗单独重画过（star_B8）"""
+    if os.path.exists(f'{SRC}/out/star_B8.png'): cs[7] = grid(load('star_B8'), 1, 1)[0]
+    out = []
+    for b, *_ in cs:
+        lab, q = nd.label(b[..., 3] > 40); n = nd.sum(lab > 0, lab, range(1, q + 1)); keep = np.isin(lab, 1 + np.where(n > n.sum() * 0.09)[0]); b = b.copy(); b[~nd.binary_dilation(keep, iterations=2)] = 0; ys, xs = np.where(b[..., 3] > 40); out.append((b, xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    return out
+
 def fxs(line):
     for f, c, r, name, w, h, cols, how, sz in FXS[line]:
         if not os.path.exists(f'{SRC}/out/{line}_{f}.png'): print('缺', line, f); continue
-        cs = grid(load(f'{line}_{f}'), c, r); W = [q[3] - q[1] for q in cs]; H = [q[4] - q[2] for q in cs]; fit = lambda i: min(w * 0.96 / W[i], h * 0.96 / H[i]); s = Image.new('RGBA', (w * cols, h * (-(-len(cs) // cols))))
+        cs = grid(load(f'{line}_{f}'), c, r); cs = plain(cs) if (line, f) == ('star', 'B') else cs
+        if (line, f) == ('sun', 'B') and os.path.exists(f'{SRC}/out/sun_B12.png'): cs[:2] = grid(load('sun_B12'), 1, 2)  # 头两条单独重画过：越远越宽的阳光
+        W = [q[3] - q[1] for q in cs]; H = [q[4] - q[2] for q in cs]; fit = lambda i: min(w * 0.96 / W[i], h * 0.96 / H[i]); s = Image.new('RGBA', (w * cols, h * (-(-len(cs) // cols))))
         for i, (b, x0, y0, x1, y1) in enumerate(cs):
             g = [i] if sz == 'each' else range(len(cs)) if sz == 'all' else range(i // c * c, i // c * c + c); k = min(fit(j) for j in g); kx, ky = (w / W[i], min(h * 0.96 / H[i], w / W[i] * 1.3)) if how == 'long' else (k, k); im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((max(1, round(W[i] * kx)), max(1, round(H[i] * ky))), Image.LANCZOS).convert('RGBA')  # long：闪电、光柱左右拉满
             X = i % cols * w + (2 if how == 'left' else (w - im.width) // 2); Y = i // cols * h + (h - im.height - 4 if how == 'foot' else (h - im.height) // 2); s.paste(im, (X, Y))

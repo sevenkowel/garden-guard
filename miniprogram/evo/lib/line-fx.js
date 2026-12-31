@@ -13,7 +13,7 @@ export function makeLineFx({ c, img, ok, push, few, G }) {
   const bar = (n, x, y, a, len, w, al = 1, from = 0) => { const im = img(`evo/${n}`); if (!ok(im)) return false; const h = im.height / 8; c.save(); c.translate(x, y); c.rotate(a); if (al < 1) c.globalAlpha *= al; c.drawImage(im, 0, no() * h, im.width, h, from, -w / 2, len, w); c.restore(); return true; };
   const out = { cell, own, no,
     zap(p, u) { if (own('bl') !== 'mush' || !ok(img('evo/bl_mush'))) return false; const a = u < 0.35 ? 1 : 1 - (u - 0.35) / 0.65; for (let i = 1; i < p.length; i++) { const [x0, y0] = p[i - 1]; const [x1, y1] = p[i]; const l = hypot(x1 - x0, y1 - y0); bar('bl_mush', x0, y0, Math.atan2(y1 - y0, x1 - x0), l + 14, (30 + 3 * G().hero.q) * (1.25 - 0.4 * u) * (i & 1 ? 1 : -1), a, -7); } return true; },
-    beam(x, y, a, len, t) { return own('bl') === 'sun' && bar('bl_sun', x, y, a, len + 14, (46 + 3 * G().hero.q) * (1 + 0.07 * sin(t / 60)), 1, 10); },
+    beam(x, y, a, len, t) { if (own('bl') !== 'sun') return false; const y0 = y - 16; const X = x + Math.cos(a) * len; const Y = y + sin(a) * len; /* 从身上发出来，照到的地方不变 */ const l = hypot(X - x, Y - y0); return bar('bl_sun', x, y0, Math.atan2(Y - y0, X - x), l + 14, no() < 2 ? l * 0.36 * (1 + 0.05 * sin(t / 90)) : (46 + 3 * G().hero.q) * (1 + 0.07 * sin(t / 60)), 1, 8); },
     bolt(x, y, s) { if (own('tb') !== 'mush' || !ok(img('evo/tb_mush'))) return false; const q = no(); push({ lf: 'tb', n: 'tb_mush', i: q > 5 ? 8 : q > 3 ? 4 : 0 /* 雷和云、闪电一个颜色：紫黄、蓝、玫红 */, x, y, s, t: 0, T: 330 }); return true; },
     cloud(x, y, s, a, k) { return own('cl') === 'mush' && cell('cl_mush', 3, 1, ROW.mush[no()] === 2 ? 1 : ROW.mush[no()] === 3 ? 2 : 0, x, y, s, { a, sx: k & 1 ? -1 : 1 }); },
     // 绝招在地上开的那一大朵：太阳的日出、冰霜的冰花
