@@ -1,11 +1,11 @@
 // Wiki「新地下城」检查页的动图（12-27，约 1 分半）：先开服务（PORT=8788 node server.js），node scripts/wiki-dun.mjs [sword|fist|gun|foe|boss …]，不写就全录
 //   在真的游戏里一帧一帧打出来，存成横着一长条 public/_mock/wiki/clips/dun_*.webp，几格、多久记在 dun_<哪组>.json；名字和说明在 wiki-dun-data.mjs。只重录几段：ONLY=s1,s2
-import { spawn } from 'node:child_process'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process'; import { each, self } from './pool.mjs'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 import { HERO, WEAR } from './wiki-dun-data.mjs'; import { CLS } from '../public/js/dun/cls.js'; import { DUN, BOSS, REGS } from '../public/js/dun/data.js';
 const OUT = fileURLToPath(new URL('../public/_mock/wiki/clips/', import.meta.url)); fs.mkdirSync(OUT, { recursive: true }); const w = (m) => new Promise((r) => setTimeout(r, m)); const args = process.argv.slice(2);
 if (args[0] !== '--one') {
   const all = { sword: ['sword'], fist: ['fist'], gun: ['gun'], foe: ['foe'], boss: ['boss0', 'boss1', 'boss2'] }; const jobs = (args.length ? args : Object.keys(all)).flatMap((k) => all[k] || []); let bad = 0; const q = [...jobs];
-  await Promise.all(Array.from({ length: Math.min(4, q.length) }, async () => { while (q.length) { const j = q.shift(); await new Promise((r) => spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', j], { stdio: 'inherit' }).on('exit', (c) => { if (c) bad++; r(); })); } })); process.exit(bad ? 1 : 0);
+  await each(q, async (j) => { const [c] = await self(['--one', j], { show: true }); if (c) bad++; }, { ci: 4 }); process.exit(bad ? 1 : 0);
 }
 const job = args[1]; const only = process.env.ONLY?.split(','); const port = 9300 + Math.floor(Math.random() * 280); const cls = HERO[job] ? job : 'sword'; const dir = `/tmp/dun/wk${port}`;
 const br = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--window-size=844,390', 'about:blank'], { stdio: 'ignore' }); let L; for (let i = 0; i < 80 && !L; i++) { await w(150); L = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => 0); }

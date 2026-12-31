@@ -2,13 +2,13 @@
 //   hand 同一串真手指，画按键和不画按键各打一遍，每一帧的位置、血、冷却要完全一样；每个键按中间、按边上都认得。和以前的版本比：OLD=旧代码/miniprogram node scripts/mini-test/bg-dunhud.mjs hand
 //   rest 真的点暂停、继续、看图鉴、回镇上；停着的时候什么都不动；三种「现在回去」的话和真的记下来的对得上；手指按着时暂停不会卡住
 //   town 镇上六个圆按钮真的点得开；弹出「学会新招」时按钮收起来、点不到；弹到一半切后台、关掉重开、图没到，都不丢、不重复、不卡住；各页的页签手指点的范围至少 44
-import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
-const PART = process.argv[2]; const run = (args, env = {}) => new Promise((r) => { const c = spawn(process.execPath, [process.argv[1], ...args], { env: { ...process.env, ...env } }); let o = ''; c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('close', (n) => r([n, o])); });
-if (!PART) { const rs = await Promise.all(['hand', 'rest', 'town'].map((p) => run([p]))); for (const [, o] of rs) process.stdout.write(o); process.exit(rs.some(([n]) => n) ? 1 : 0); }
+import fs from 'node:fs'; import path from 'node:path'; import { each, self } from '../pool.mjs'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
+const PART = process.argv[2]; const run = (args, env = {}) => self(args, { env });
+if (!PART) { const rs = await each(['hand', 'rest', 'town'], (p) => run([p]), { ci: 3 }); for (const [, o] of rs) process.stdout.write(o); process.exit(rs.some(([n]) => n) ? 1 : 0); }
 let bad = 0; const ok = (c, s) => { console.log(c ? '✓' : '✗', s); if (!c) bad++; }; for (const k of ['unhandledRejection', 'uncaughtException']) process.on(k, (e) => { console.log('✗ 报错', e?.stack || e); process.exit(1); });
 const [W, H] = (process.env.SIZE || '390x844').split('x').map(Number); const CS = ['sword', 'fist', 'gun'];
 if (PART === 'hand') { // 三个职业、画和不画，一起跑
-  const OLD = process.env.OLD && path.resolve(process.env.OLD); const jobs = CS.flatMap((c) => [[c, 'on', {}], [c, 'off', {}], ...(OLD ? [[c, 'on', { MINI_DIR: OLD }]] : [])]); const rs = await Promise.all(jobs.map(async ([c, h, e]) => { const [n, o] = await run(['trace', c, h], e); if (n) { console.log(o); return null; } return JSON.parse(o.slice(o.indexOf('TRACE') + 5)); }));
+  const OLD = process.env.OLD && path.resolve(process.env.OLD); const jobs = CS.flatMap((c) => [[c, 'on', {}], [c, 'off', {}], ...(OLD ? [[c, 'on', { MINI_DIR: OLD }]] : [])]); const rs = await each(jobs, async ([c, h, e]) => { const [n, o] = await run(['trace', c, h], e); if (n) { console.log(o); return null; } return JSON.parse(o.slice(o.indexOf('TRACE') + 5)); }, { ci: jobs.length });
   const same = (a, b, t) => { if (!a || !b) { ok(false, `${t}：没跑完`); return; } let i = 0; while (i < a.l.length && a.l[i] === b.l[i]) i++; ok(i === a.l.length && a.l.length === b.l.length, i === a.l.length ? `${t}：${i} 帧完全一样（放出 ${a.acts.length} 种动作，打掉 ${a.hurt} 血）` : `${t}：第 ${i} 帧不一样了\n   ${a.l[i]}\n   ${b.l[i]}`); };
   const per = OLD ? 3 : 2; CS.forEach((c, i) => { const [a, b, d] = rs.slice(i * per, i * per + per); same(a, b, `${c} 画按键、不画按键`); if (OLD) { same(a, d, `${c} 和旧版比`); const x = Object.keys(a.map).filter((k) => a.map[k] !== d.map[k]); ok(!x.length, `${c}：屏幕上 ${Object.keys(a.map).length} 个点，按下去认的键和旧版一样 ${x.slice(0, 6).map((k) => `${k} ${d.map[k]}→${a.map[k]}`).join('；')}`); } ok(a && !a.lose.length, `${c}：每个键按中间、按边上都认得 ${a?.lose.join(' ')}`); }); process.exit(bad ? 1 : 0);
 }

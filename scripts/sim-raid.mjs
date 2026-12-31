@@ -3,11 +3,11 @@
 //   改了地图、怪的数量、空地规则后跑一遍；和旧代码比难度时用 --js 指到旧的 public/js
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { spawn } from 'node:child_process';
+import { each, self } from './pool.mjs';
 const arg = process.argv.slice(2); const N = +arg.find((x) => /^\d+$/.test(x)) || 60; const ji = arg.indexOf('--js'); const J = ji >= 0 ? `${resolve(arg[ji + 1])}/` : fileURLToPath(new URL('../public/js/', import.meta.url));
 const pi = arg.indexOf('--part'); const PART = pi >= 0 ? arg[pi + 1] : null;
 if (!PART) { // 拆成 4 份同时跑
-  const l = await Promise.all(['town', 'snow', 'meet', 'sky'].map((p) => new Promise((done) => { let o = ''; const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...arg, '--part', p]); c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('close', (code) => done([code, o.trim()])); })));
+  const l = await each(['town', 'snow', 'meet', 'sky'], async (p) => { const [code, o] = await self([...arg, '--part', p]); return [code, o.trim()]; }, { ci: 4 });
   l.forEach(([, o]) => o && console.log(o)); const n = l.filter(([c]) => c).length; console.log(n ? `✗ ${n} 份没通过` : '✓ 地图和跑局没有问题'); process.exit(n ? 1 : 0); }
 const mem = new Map(); globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k), key: (i) => [...mem.keys()][i], get length() { return mem.size; } };
 globalThis.location ||= { search: '?nosync', origin: 'http://x', href: 'http://x/?nosync' }; globalThis.window ||= globalThis; globalThis.addEventListener ||= () => {}; globalThis.document ||= { addEventListener() {}, querySelector: () => null, visibilityState: 'visible', createElement: () => ({ getContext: () => ctx }) }; const nil = () => {}; const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? () => ({ width: 10 }) : /Gradient/.test(k) ? () => ({ addColorStop: nil }) : nil), set: (o, k, v) => { o[k] = v; return true; } });

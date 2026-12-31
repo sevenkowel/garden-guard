@@ -1,9 +1,9 @@
 // 花园行动「守到天亮」自动守夜（12-27）：node scripts/sim-camp.mjs [每种几个孩子=8] [守几局=6]，几份同时跑，约 40 秒
 //   假人白天捡材料、搜箱子、搭塔，天黑站在小树苗旁边打；同一个营地一局接一局，看每一夜守不守得住。改了塔、怪、材料的数值后跑一遍
 //   目标：手生的孩子前 3 夜八成以上守得住、第 11～16 夜开始吃力，围满一圈栅栏的能多守几夜；会搭的能到 15 夜以后；一样都不搭的，第 4、5 夜守不住
-import { fileURLToPath } from 'node:url'; import { spawn } from 'node:child_process';
+import { each, self } from './pool.mjs';
 const arg = process.argv.slice(2); const nums = arg.filter((x) => /^\d+$/.test(x)).map(Number); const N = nums[0] || 8; const R = nums[1] || 6; const pi = arg.indexOf('--part'); const PART = pi >= 0 ? arg[pi + 1] : null;
-if (!PART) { const l = await Promise.all(['town:build', 'snow:kid', 'town:kid', 'town:low', 'town:bare', 'town:wall'].map((p) => new Promise((done) => { let o = ''; const c = spawn(process.execPath, [fileURLToPath(import.meta.url), String(N), String(R), '--part', p]); c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('close', (code) => done([code, o.trim()])); }))); l.forEach(([, o]) => console.log(o)); const n = l.filter(([c]) => c).length; console.log(n ? `✗ ${n} 份没通过` : '✓ 守夜没有问题'); process.exit(n ? 1 : 0); }
+if (!PART) { const l = await each(['town:build', 'snow:kid', 'town:kid', 'town:low', 'town:bare', 'town:wall'], async (p) => { const [code, o] = await self([String(N), String(R), '--part', p]); return [code, o.trim()]; }, { ci: 6 }); l.forEach(([, o]) => console.log(o)); const n = l.filter(([c]) => c).length; console.log(n ? `✗ ${n} 份没通过` : '✓ 守夜没有问题'); process.exit(n ? 1 : 0); }
 const mem = new Map(); globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k), key: (i) => [...mem.keys()][i], get length() { return mem.size; } }; const nil = () => {};
 const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? () => ({ width: 10 }) : /Gradient/.test(k) ? () => ({ addColorStop: nil }) : nil), set: (o, k, v) => { o[k] = v; return true; } });
 globalThis.location ||= { search: '?nosync', origin: 'http://x', href: 'http://x/?nosync' }; globalThis.window ||= globalThis; globalThis.addEventListener ||= nil; globalThis.document ||= { addEventListener: nil, querySelector: () => null, visibilityState: 'visible', createElement: () => ({ getContext: () => ctx }) };
