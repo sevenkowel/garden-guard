@@ -274,10 +274,9 @@ def sets():
         if not os.path.exists(f'{IN}/out/{src}.png'): continue
         im = new(src)
         for n, b in zip(names.split(), cells(im, c, r)): save(fit(im.crop(b), 160 if n == 'wait' else z, z, .19 if n == 't_bean' else .03), n)      # 豆子在格子里只占六成，和游戏里一样大
-    if os.path.exists(f'{IN}/out/装_3.png'):          # 上面三块难度牌，下面一条红丝带
+    if os.path.exists(f'{IN}/out/装_3.png'):          # 只用上面三块难度牌；下面那条丝带不接，全站的 ui/ribbon 盘点是「留用」
         im = new('装_3'); al = np.asarray(im.split()[3]) > 24; row = al.any(1); H = im.height; mid = [y for y in range(H // 3, H * 5 // 6) if not row[y]]; y = mid[len(mid) // 2] if mid else H * 6 // 10
         for n, b in zip(('mode_normal', 'mode_hard', 'mode_nm'), cells(im.crop((0, 0, im.width, y)), 3)): save(fit(im.crop(b), 192, 192, .02), n)
-        r = trim(im.crop((0, y, im.width, H))); save(small(r, (720, round(720 * r.height / r.width))), 'ribbon')
     if os.path.exists(f'{IN}/out/站_1.png'):          # 怎么站：三张各在自己那一列的正中，底下对齐
         im = new('站_1'); b = cells(im, 3); o = Image.new('RGBA', (1200, 480)); s = min(370 / max(q[2] - q[0] for q in b), 456 / max(q[3] - q[1] for q in b))
         for i, q in enumerate(b): c = small(im.crop(q), (round((q[2] - q[0]) * s), round((q[3] - q[1]) * s))); o.paste(c, (200 + 400 * i - c.width // 2, 468 - c.height), c)
