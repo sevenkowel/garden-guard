@@ -41,6 +41,11 @@ def even(im, s=70):
 CT = {'tomb': .8, 'hard_day': .72, 'kaiju': .85}  # 太花的天空：对比压低，子弹才看得清
 def calm(im, c):
     a = np.asarray(im).astype(float); m = a.mean((0, 1)); return Image.fromarray(np.clip(m + (a - m) * c, 0, 255).round().astype('uint8'))
+# 紫红、暗红的地面和敌人的粉红子弹撞色：压灰、压暗、往蓝里偏一点（红、绿、蓝各乘多少在最后）
+TN = {'nm_kaiju': (.85, .74, (.62, 1, 1.12)), 'hard_night': (.5, .7, (.78, 1, 1.04)), 'hard_kaiju': (.72, .84, (.9, 1, 1.05))}
+def dull(im, k):
+    if k not in TN: return im
+    s, l, m = TN[k]; return Image.fromarray(np.clip(np.asarray(tone(im, s, l)).astype(float) * m, 0, 255).round().astype('uint8'))
 def tone(im, sat=1, lum=1):
     from PIL import ImageEnhance
     return ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(sat)).enhance(lum)
@@ -97,7 +102,7 @@ for b in 'cact cap cat clock fog gull octo snow straw toad tree well'.split():
 ONE = {'cat': (0, '大王_cat1', 1.16), 'octo': (0, '大王_octo1', 1.05), 'tree': (0, '大王_tree1', 1.38)}  # 大王: (第几格, 另画的单张大图, 比最后一格高多少倍)
 BK = {'tree': 1.36, 'toad': .94, 'cact': 1.0, 'cap': 1.12, 'cat': 1.08, 'clock': 1.12}  # 大王: 新动作放大几倍才和原来站着的一样大（照头的大小比）
 for k in ['day', 'night', 'pool', 'kaiju', 'tomb'] + [a + b for a in ('hard_', 'nm_') for b in ('day', 'night', 'pool', 'kaiju', 'tomb')]:
-    J['天_' + k] = lambda n, k=k: save((lambda i: calm(even(i), CT.get(k, 1)))((lambda i: i.resize((720, round(720 * i.height / i.width)), Image.LANCZOS))(loop(rgb(n), 0, 260))), 'play/sky_' + k, 84)
+    J['天_' + k] = lambda n, k=k: save((lambda i: dull(calm(even(i), CT.get(k, 1)), k))((lambda i: i.resize((720, round(720 * i.height / i.width)), Image.LANCZOS))(loop(rgb(n), 0, 260))), 'play/sky_' + k, 84)
 for k in 'castle cellar ice lava mushroom'.split(): J['塔_' + k] = lambda n, k=k: save(cover(rgb(n), 720, 320, .03), 'play/tower_bg_' + k)
 for i in '123':
     J['水管_' + i] = lambda n, i=i: save(tone(cover(rgb(n), 860, 1290), *PT.get(i, (1, 1))), 'play/pipe_bg' + i)
