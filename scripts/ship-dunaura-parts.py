@@ -9,8 +9,10 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ONLY=[a for a in 
 sp=importlib.util.spec_from_file_location('s',R+'/scripts/ship-dunaura.py'); S=importlib.util.module_from_spec(sp); sp.loader.exec_module(S)
 def mask(shape,pts,soft=1.6):
     m=Image.new('L',(shape[1]*2,shape[0]*2)); ImageDraw.Draw(m).polygon([(x*2,y*2) for x,y in pts],fill=255); return nd.gaussian_filter(np.asarray(m.resize((shape[1],shape[0]),Image.LANCZOS)).astype(float)/255,soft)
-def ghost(p,tint,lo=.4,e=7,up=.22,hot=.38):   # 半透明的影子：里面透得多，边、叶脉、亮的纹路留得实，淡下去也认得出形状
-    a=np.clip(p[...,3]/255,0,1); l=p[...,:3].max(-1)*.5+p[...,:3].mean(-1)*.5; edge=1-np.clip(nd.distance_transform_edt(a>.5)/e,0,1); hi=np.clip((l-nd.gaussian_filter(l,14))/34,0,1); k=np.clip(np.maximum(edge,hi),0,1); k=nd.gaussian_filter(k,1.2); q=p.copy(); q[...,3]=p[...,3]*(lo+(1-lo)*k); t=np.array(tint,float); m=(up+hot*k)[...,None]; q[...,:3]=p[...,:3]*(1-m)+t*m; return q
+GR,BL,PU=(10,58,34),(6,22,70),(34,6,72)   # 外边的深色
+def ghost(p,tint,deep,lo=.8,e=7,up=.06,hot=.42,rim=8):   # 半透明的影子：里面也有颜色（lo 是里面留几成），边和纹路亮一点；外面一圈很细的深色边，天空、海面、窗户前面都认得出
+    a=np.clip(p[...,3]/255,0,1); l=p[...,:3].max(-1)*.5+p[...,:3].mean(-1)*.5; edge=1-np.clip(nd.distance_transform_edt(a>.5)/e,0,1); hi=np.clip((l-nd.gaussian_filter(l,14))/34,0,1); k=np.clip(np.maximum(edge,hi),0,1); k=nd.gaussian_filter(k,1.2); A=a*(lo+(1-lo)*k); m=(up+hot*k)[...,None]; C=p[...,:3]*(1-m)+np.array(tint,float)*m
+    o=np.clip(1-(nd.distance_transform_edt(a<.5)-rim+1.5)/3,0,1)*.9; o=nd.gaussian_filter(o,1); T=A+o*(1-a); C=(C*A[...,None]+np.array(deep,float)*(o*(1-a))[...,None])/np.maximum(T,.004)[...,None]; return np.dstack([C,T*255])
 def curve(pts,n=24):   # 点连成顺滑的边
     p=np.array(pts+[pts[0]],float); d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]; t=np.linspace(0,d[-1],len(pts)*n); f=CubicSpline(d,p,bc_type='periodic'); return [tuple(v) for v in f(t)]
 def atlas(name,parts,k):   # parts: [(名字, 图, 转轴)]，k 是缩小多少。排成几行
@@ -38,18 +40,18 @@ def wing():
        ('m',[(1030,690),(985,655),(960,600),(890,555),(850,560),(815,530),(820,575),(840,620),(880,665),(930,692),(985,707),(1030,712)],(1035,705)),
        ('n',[(778,673),(840,670),(900,665),(960,675),(1010,695),(1060,720),(1080,735),(1020,735),(980,750),(930,758),(880,752),(835,728),(800,695)],(1070,732)),
        ('o',[(868,844),(905,800),(930,770),(980,748),(1040,738),(1100,748),(1085,762),(1045,775),(1020,805),(980,830),(930,838)],(1090,752))]
-    for n,o,r in L: q=p.copy(); q[...,3]*=mask(sh,curve(o,8)); P.append((n,ghost(q,(206,255,150)),r))
+    for n,o,r in L: q=p.copy(); q[...,3]*=mask(sh,curve(o,8)); P.append((n,ghost(q,(206,255,150),GR),r))
     # 藤：从肩膀到梢，连着小芽
     v=[(1115,815),(1085,800),(1100,765),(1060,735),(1025,690),(1005,640),(965,590),(885,560),(905,545),(955,560),(930,520),(860,480),(780,464),(690,440),(610,405),(540,345),(470,293),(390,255),(320,205),(295,140),(330,92),(380,82),(425,115),(410,155),(375,145),(390,115),(350,110),(325,150),(350,200),(410,240),(445,255),(410,180),(455,215),(525,178),(500,240),(475,275),(560,345),(640,395),(720,425),(765,428),(700,408),(745,395),(770,400),(735,342),(800,365),(812,410),(800,440),(880,465),(945,505),(990,565),(1025,640),(1050,690),(1100,712),(1070,630),(1115,665),(1122,690),(1145,665),(1140,715),(1155,760),(1145,805)]
-    q=p.copy(); q[...,3]*=mask(sh,v,1.2); P.append(('v',ghost(q,(214,255,160),.8),(1110,760))); return atlas('sa_wg_f_a',P,.33)
+    q=p.copy(); q[...,3]*=mask(sh,v,1.2); P.append(('v',ghost(q,(214,255,160),GR,.9),(1110,760))); return atlas('sa_wg_f_a',P,.33)
 def whale():
     raw=S.cut('whale2_w_a'); p=S.body(S.tint(raw,sat=.88),(8,38,104),.72); sh=p.shape[:2]
     fin=[(92,112),(125,108),(175,150),(270,170),(370,200),(460,250),(560,285),(660,310),(745,322),(735,345),(650,350),(570,370),(490,396),(420,388),(340,378),(300,340),(230,310),(215,275),(155,255),(145,220),(105,190)]
-    q=p.copy(); q[...,3]*=mask(sh,curve(fin,8)); F=('fin',ghost(q,(150,232,255),.5),(725,332))
+    q=p.copy(); q[...,3]*=mask(sh,curve(fin,8)); F=('fin',ghost(q,(196,246,255),BL,.86,8,.06,.55,13),(725,332))
     tail=[(150,880),(175,865),(215,900),(300,905),(380,930),(450,990),(495,1092),(430,1062),(360,1060),(300,1050),(245,1020),(215,1080),(170,1092),(110,1140),(95,1195),(55,1130),(52,1040),(85,960),(130,925)]
     q=p.copy(); q[...,3]*=mask(sh,curve(tail,8)); 
     # 尾巴原来朝下，转成朝左
-    q=np.pad(q,((0,0),(300,0),(0,0))); im=Image.fromarray(np.clip(q,0,255).astype('uint8'),'RGBA').rotate(-98,Image.BICUBIC,center=(472,890)); q=np.asarray(im).astype(float); T=('tail',ghost(q,(150,232,255),.5),(472,890))
+    q=np.pad(q,((0,0),(300,0),(0,0))); im=Image.fromarray(np.clip(q,0,255).astype('uint8'),'RGBA').rotate(-98,Image.BICUBIC,center=(472,890)); q=np.asarray(im).astype(float); T=('tail',ghost(q,(196,246,255),BL,.86,8,.06,.55,13),(472,890))
     # 身子：背上的水花不要，鳍底下补成身子的颜色，再沿脊背拉直
     out=[(1196,185),(1150,145),(1060,143),(960,155),(850,168),(730,190),(640,222),(540,272),(430,330),(330,385),(240,465),(165,545),(110,640),(82,740),(92,830),(135,920),(170,935),(205,895),(178,830),(182,750),(230,670),(320,600),(450,550),(560,520),(700,515),(810,500),(920,455),(1020,385),(1100,310),(1170,240)]
     m=mask(sh,curve(out,8)); f=mask(sh,curve(fin,8),6)>.02; b=p.copy(); good=((~f)&(m>.6)).astype(float); s=46
@@ -61,10 +63,10 @@ def whale():
     a=b.copy(); a[...,:3]*=a[...,3:]/255; g=np.stack([nd.map_coordinates(a[...,i],[Y,X],order=1,cval=0) for i in range(4)],-1); g[...,:3]=np.where(g[...,3:]>1,g[...,:3]*255/np.maximum(g[...,3:],1),0)
     # 背和肚子补一道亮边（补过的地方没有）
     e=nd.gaussian_filter((g[...,3]>90).astype(float),2); rim=np.clip(4*e*(1-e),0,1)**1.5*.8; g[...,:3]=g[...,:3]*(1-rim[...,None])+np.array([128,238,255])*rim[...,None]; g[...,3]=np.maximum(g[...,3],rim*235)
-    g=ghost(g,(176,240,255),.54,7,.2,.6); A=atlas('sa_wh_w_a',[('body',g,(0,H)),F,T],.3); A['joint']=[round(d[-1]*.3,1)]; dd=cs(d); # 鳍的根在拉直以后的哪儿
+    g=ghost(g,(196,246,255),BL,.86,8,.06,.55,13); A=atlas('sa_wh_w_a',[('body',g,(0,H)),F,T],.3); A['joint']=[round(d[-1]*.3,1)]; dd=cs(d); # 鳍的根在拉直以后的哪儿
     k=np.argmin(np.hypot(X-725,Y-332)); A['fin0']=[round(float(k%N)*.3,1),round(float(k//N-H)*.3,1)]; return A
 def crown():
-    p=S.cut('crown_z_a'); p=S.tint(p,hue=279,mix=.6); x0,y0,x1,y1=S.box(p,24); p=ghost(p[y0:y1,x0:x1],(244,214,255),.42,7,.12,.72); S.save(S.small(p,400),'sa_cr_z_a'); return None
+    p=S.cut('crown_z_a'); p=S.tint(p,hue=279,mix=.6); x0,y0,x1,y1=S.box(p,24); p=ghost(p[y0:y1,x0:x1],(248,220,255),PU,.84,8,.06,.62,12); S.save(S.small(p,400),'sa_cr_z_a'); return None
 F=R+'/public/js/dun/aura-art.js'; A=json.loads(re.search(r'= (\{.*\});',open(F).read(),re.S)[1]) if os.path.isfile(F) else {}
 for s,f in {'f_a':wing,'w_a':whale,'z_a':crown}.items():
     if not ONLY or s in ONLY:
