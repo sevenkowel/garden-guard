@@ -48,6 +48,21 @@ def tame(o, t):  # 走路时近的腿画得和站着不一样：glow 腿上多�
     o = o.copy(); o[..., :3] = np.clip(f, 0, 255); return o
 def body(A):  # 身子（去掉细的武器）的正中和头顶
     m = nd.binary_opening(A, iterations=7); m = m if m.sum() > 500 else A; ys, xs = np.where(m); top = ys.min(); q = xs[ys < top + max(8, (ys.max() - top) * 0.16)]; return float(xs.mean()), float(q.mean()), float(top)
+def hover(P, H0):  # 飞着的：翅膀上下扇，身子要对在同一个地方。拿 h1 的头和身子去别的格子里找，对上哪儿就定在哪儿；别的动作用身子的正中
+    b = P['h1']['im']; h, w = b.shape[:2]; q = P['h1']; D = 2; ax, ay = float(q['cx']), float(q['cy'] + H0 * 0.42); q['bx'], q['my'] = ax, ay
+    x0, x1 = int(max(0, q['cx'] - H0 * 0.2)), int(min(w, q['cx'] + H0 * 0.2)); y0, y1 = int(q['cy'] + H0 * 0.04), int(q['cy'] + H0 * 0.4)
+    def g(o, t=0):  # 三种颜色、糊一点再比，头歪一点也认得
+        f = o.astype(float); al = f[..., 3:] / 255; f = np.concatenate([f[..., :3] * al, al * 160], -1); f = np.stack([nd.gaussian_filter(f[..., i], 4) for i in range(4)], -1); return f[::D, ::D]
+    from numpy.fft import rfft2, irfft2
+    for n in ('h0', 'h2', 'h3', 't0', 'a0', 'a2', 'o0'):
+        if n not in P: continue
+        G = g(np.pad(P[n]['im'], ((80, 80), (80, 80), (0, 0)))); best = None
+        for t in (0, -12, 12, -24, 24):
+            B = np.array(Image.fromarray(b).rotate(t, Image.BICUBIC, center=((x0 + x1) / 2, (y0 + y1) / 2))); K = g(B)[y0 // D:y1 // D, x0 // D:x1 // D]; S = (G.shape[0] + K.shape[0], G.shape[1] + K.shape[1]); cc = lambda A, B: irfft2(rfft2(A, S) * rfft2(B[::-1, ::-1], S), S)[K.shape[0] - 1:G.shape[0], K.shape[1] - 1:G.shape[1]]; one = np.ones(K.shape[:2])
+            e = sum(cc(G[..., i] ** 2, one) - 2 * cc(G[..., i], K[..., i]) + (K[..., i] ** 2).sum() for i in range(4)) / (K ** 2).sum() + abs(t) * 0.001; y, x = np.unravel_index(int(np.argmin(e)), e.shape); best = min(best or (9,), (float(e[y, x]), float(x * D - 80 - x0), float(y * D - 80 - y0), t))
+        P[n]['bx'], P[n]['my'] = ax + best[1], ay + best[2]; print(f'  {n} 头对上了，差 {best[0]:.2f}，歪 {best[3]}')
+    for n in ('t1', 'a1', 'u0'):
+        if n in P: m = nd.binary_opening(P[n]['im'][..., 3] > 128, iterations=7); ys, xs = np.where(m); P[n]['bx'], P[n]['my'] = float(P[n]['cx'] if n == 't1' else xs.mean()), float(P[n]['cy'] + H0 * 0.42 if n == 't1' else ys.mean())
 def big(who):  # 量每个姿势的头比站着时大几倍：拿 i0 的头去别的格子里找，大小、角度都试一遍。躺着、翻过来的量不准，只当参考
     kind = who.split('_')[1]; P = {}
     for sh, ns in names(kind).items():
@@ -91,8 +106,9 @@ def make(who, look):
             q = [P[f'w{i}'] for i in (a, b, c, e)]; X = [q[0]['f'], q[1]['f'], (q[2]['b'] + q[2]['f']) / 2, q[3]['b']]; X = [x - v['bx'] for x, v in zip(X, q)]; dd = (X[0] - X[3]) / 3; g = np.clip(-np.diff(X), dd * 0.55, dd * 1.45); g += dd - g.mean(); st += [round(float(v), 1) for v in g]; sway += [(q[1], X[1] - (X[0] - g[0])), (q[2], X[2] - (X[0] - g[0] - g[1]))]
         z = {'grunt': 104, 'stump': 136, 'shaman': 132}[kind] / H[kind]; print('  走路一格走', [round(v * z, 1) for v in st], '像素；身子晃', [round(float(v * z), 1) for q, v in sway])
         for q, v in sway: q['bx'] += v
+    if kind == 'bee' and 'h1' in P: hover(P, H[kind])
     art = {}
-    for n, p in P.items(): air = n in AIR or (kind == 'bee' and n != 'd0'); ax = p['bx'] if air else (p['b'] + p['f']) / 2; ay = p['h'] / 2 if air and n != 'v0' else p['h'] - 2; art[n] = [0, *map(int, pos[n]), p['w'], p['h'], round(ax), round(ay), round(p['b'] - ax), round(p['f'] - ax), round(p['cx'] - ax), round(ay - p['cy']), round(p['bx'] - ax)]
+    for n, p in P.items(): air = n in AIR or (kind == 'bee' and n != 'd0'); ax = p['bx'] if air else (p['b'] + p['f']) / 2; ay = p['my'] if 'my' in p else p['h'] / 2 if air and n != 'v0' else p['h'] - 2; art[n] = [0, *map(int, pos[n]), p['w'], p['h'], round(ax), round(ay), round(p['b'] - ax), round(p['f'] - ax), round(p['cx'] - ax), round(ay - p['cy']), round(p['bx'] - ax)]
     if not look:
         S = np.zeros((hh, W, 4), np.uint8)
         for n, (x, y) in pos.items(): S[y:y + P[n]['h'], x:x + P[n]['w']] = P[n]['im']
