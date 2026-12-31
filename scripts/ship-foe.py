@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = f'{ROOT}
 B = {k: f'battle/zombie_{k}_own' for k in 'normal cone bucket balloon pole bat'.split()} | {k: f'zombies/zombie_{k}_own' for k in 'clone diver duck'.split()} | {k: f'zombies/habit_{k}_own' for k in 'criticized hw_missed lie sneak_game talk_back violence'.split()}
 DG = {}
 FLY = {'balloon', 'bat'}; HOP = {'lie', 'violence'}
-MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.17, .54]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
+MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
 try: FIX = json.load(open(D + 'cut.json'))  # 例外：{"走_normal": {"use": "走_normal@2", "k": 1.03, "dx": {"2": 4}}}
 except FileNotFoundError: FIX = {}
 
@@ -85,6 +85,7 @@ def foe(n, write):
         gap = []
         for i in (0, 3): a, b, _ = feet(W[i]); gap.append(b - a)
         f = [feet(W[i])[1] - feet(W[i])[0] for i in (1, 2, 4, 5)]; one = min(f); st = 2 * (np.mean(gap) - one) * s / Z      # 两脚外边的距离减一只脚的长
+        if 'step' in X: st = 2 * X['step'] * s / Z  # 地上还拖着别的（被子、尾巴），量不准：一步在原稿上几个像素
     note = f'{n} 平时缩 {s0:.3f} 走缩 {s:.3f} 一圈走 {st:.2f} 张图宽 离边 {min(o["edge"] for o in P + W)} 碎块 {[o["n"] for o in P + W]} 高 ' + ' '.join(f'{k}:{np.ptp(np.nonzero(np.asarray(v)[..., 3] > 24)[0]) + 1}' for k, v in res.items()); print(note)
     if write:
         for k, im in res.items(): im.save(f'{S}{B[n]}_{k}.webp', quality=86, method=6)
