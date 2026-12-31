@@ -117,6 +117,11 @@ export const DUN_KEYS = Object.keys(DUNS);
 // 重画好的怪自动换上自己的图（12-31）：切图脚本把切好的写进 pose-art.js——小怪在 MOB（一排几格），强力怪、大王在 PS。这里只换图，别的数一个都不动
 const MY = { king3: 'mech', king2: 'thorn', tomb: 'pharaoh', wreck: 'shark', stable: 'horse', jade: 'dragon', moon: 'wolf', deep: 'angler' }; const own = (D, k) => { if (PS[k]) Object.assign(D, { img: `evo/st_${k}`, b: '', walk: '', ps: k }); };
 const MZ = { worm: 0.7, snail: 0.82, slime: 0.76, lizard: 0.82, toad: 0.86, crab: 0.86, penguin: 0.92, hound: 0.9, husky: 0.9, hedgehog: 0.92 }; /* 图里身子特别胖、特别矮的画小一点 */ const NAME = { zombie: 'tuft', batz: 'bat' }; /* 图的名字和规则里的名字不一样的 */ for (const k in POOL) { const n = NAME[k] || k; if (MOB[n]) { Object.assign(POOL[k], { img: `evo/m_${n}`, ps: MOB[n], z: MZ[n] || POOL[k].z || 1 }); delete POOL[k].sheet; } } for (const k in BIG) if (!BIG[k].ps) own(BIG[k], MY[k] || k); for (const k in DUNS) own(DUNS[k].big, MY[k]);
+// 五个从旧地下城借的大王（2027-01-01）：和旧地下城用同一套重画的图 od/b_*，一格一样大、一行 7 格。这里记一格的宽、高、身子中线、脚底线，和那边的 learn/od-map.js 一样（test-evo.mjs 会比）
+export const OD = { king1b: ['cellar', 400, 378, 214, 373], king1c: ['mush', 437, 400, 228, 396], king2b: ['ice', 367, 348, 185, 344], king2c: ['lava', 373, 398, 191, 393], king3b: ['castle', 413, 359, 217, 354] };
+// 第几格是什么姿势：站、走 4 格、挨打、举起来、砸下去、收回来、发怒、大吼、倒下、正脸。攒劲的第一下借走路里蹲得最低的那一格；冲过去用往前扑着吼的那一格
+const ODF = { i0: 0, w0: 1, w1: 2, w2: 3, w3: 4, hurt: 5, bolt0: 2, bolt1: 6, bolt2: 7, rec: 8, mad: 9, call: 10, dash: 10, dizzy: 11, die: 11, t2: 12 };
+for (const k in OD) { const [n, w, h, ax, ay] = OD[k]; const f = {}; for (const q in ODF) f[q] = [(ODF[q] % 7) * w, Math.floor(ODF[q] / 7) * h, w, h, ax, ay]; PS[`od_${n}`] = { H: 330, f }; Object.assign(BIG[k], { img: `od/bs_${n}`, b: '', ps: `od_${n}`, sh: `od/b_${n}` }); }
 
 // ---------- 装备：6 套 × 4 件，一件加一个主属性，再从三个副属性里挑两个 ----------
 export const PARTS = { cap: '叶冠', shell: '外壳', boot: '根靴', badge: '徽章' }; export const PART_KEYS = Object.keys(PARTS);
@@ -140,3 +145,8 @@ export const STATS = {
   grow: ['杀敌成长', '进化', 3, num, '锁定后每打倒 100 只，主属性多涨一点', 0.4], start: ['开局打倒数', '进化', 40, num, '一开始就算打倒了几只', 0], luck: ['传说牌机会', '进化', 0.08, p, '翻牌更容易出传说', 0.012], reroll: ['重翻', '进化', 2, num, '不满意，整排重新翻', 0], ult2: ['绝招存两次', '进化', 1, num, '攒满了还能接着攒', 0],
 };
 export const KINDS = ['进攻', '打法', '保命', '走位', '进化'];
+// 每只怪的图朝哪边画（01-01：左右反过一次，全部背对主角）。朝左画的写 LEFT，朝右画的写 RIGHT；加了新怪一定要写进来，没写 test-evo.mjs 会报错
+export const LEFT = `zombie cone pole bucket batz squirrel potato rat pumpkin worm scarecrow crow spore cavebat jelly snail toad shaman penguin snowman hedgehog snowball sprite walrus cactus
+  chili slime lizard golem moth knight jester hound mage gargoyle drummer crab gull cabbage mole stump lamp owl hornet appleworm husky yeti ember turtle
+  dash guard caller goo twin mummy mantis rain stone drill king1 king1b king1c king2 king2b king2c king3 king3b tomb wreck stable jade moon deep`.split(/\s+/); export const RIGHT = [];
+for (const [k, D] of [...Object.entries(POOL), ...Object.entries(BIG), ...Object.entries(DUNS).map(([k, v]) => [k, v.big])]) D.face = LEFT.includes(k) ? -1 : RIGHT.includes(k) ? 1 : 0;
