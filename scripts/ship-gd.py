@@ -115,10 +115,18 @@ def shift(A,B):
     for m in(A,B):
         w=Image.new('RGBA',m.size,'#808080');w.alpha_composite(m);v=np.asarray(w.convert('L').resize((m.width//4,m.height//4),4)).astype(float)-128;g.append(v)
     c=fc(g[0],g[1][::-1,::-1],'same');h,w=c.shape;q=c[h//2-22:h//2+23,w//2-22:w//2+23];y,x=np.unravel_index(q.argmax(),q.shape);return (x-22)*4,(y-22)*4
+def wide(m,ax):
+    '''车身多宽（炮管、小旗子不算）：每一行（ax=0 时每一列）有多少，取大的四分之一处'''
+    q=(np.asarray(m)[:,:,3]>60).sum(ax);return float(np.percentile(q[q>0],75))
 def mob(f,dry,M):
-    c,r,how,k,drop,parts=MOB[f];p=IN/f'out/{f}.png';C=cells(p,c,r,drop);k/=same(f)
+    c,r,how,k,drop,parts=MOB[f];p=IN/f'out/{f}.png';C=cells(p,c,r,drop);k/=same(f);k0=k;U={}
+    if f.startswith('坦克向_'): # 朝下、朝左的：履带一样宽，照朝上那张
+        fu=f.replace('坦克向_','坦克_');cu,ru,_,ku,_,pu=MOB[fu];CU=cells(IN/f'out/{fu}.png',cu,ru,drop)
+        for a,b in pu.items(): U[a[:-2]]=ku*float(np.median([wide(CU[i][0],1) for i in list(b)[:3]]))
     for n,ix in parts.items():
-        F=[];wd=[]
+        F=[];wd=[];k=k0
+        if n[:-2] in U:
+            ax=1 if n.endswith('_d') else 0;k=U[n[:-2]]/float(np.median([wide(C[i][0],ax) for i in ix]))
         for i in ix:
             m,b=C[i];a=np.asarray(m)[:,:,3]>60;ws=np.sort(a.sum(1))[::-1][:40].mean();wd.append(ws)
         std=float(np.median(wd))
@@ -146,4 +154,7 @@ if __name__=='__main__':
         n,m=hero(f,dry);M[n]=m
     for f in MOB:
         if (IN/f'out/{f}.png').exists() and f in OKS and not (A and not any(f.startswith(x) for x in A)): mob(f,dry,M)
+    for zh,en in {'坦克':'tank','突击队':'run','闯塔':'tower','雪球':'snow','摩托':'moto','飞机':'plane'}.items(): # 小游戏屋的海报，和 sprites/play/<游戏>.webp 一样大
+        f=f'海报_{zh}'
+        if f in OKS and (IN/f'out/{f}.png').exists() and not dry and not (A and not any(f.startswith(x) for x in A)): Image.open(IN/f'out/{f}.png').convert('RGB').resize((640,533),3).save(OUT/f'poster_{en}.webp',quality=84,method=6);print(f)
     if not dry: mp.write_text(json.dumps(M,ensure_ascii=False,separators=(',',':'),sort_keys=True))
