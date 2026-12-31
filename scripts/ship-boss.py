@@ -23,11 +23,12 @@ FAR = {('yinggou', 'w4'): ([(108, 383), (160, 380), (186, 362), (214, 386), (218
 TWO = 'nightcap snail pillow phone tv chips bat mech'.split()  # 每周大王不上场打，只有平时、出招（两张_<名字>.png，左右两格）
 FOLD = lambda k: 'dungeon' if k in DG else 'zombies'
 
-def cells(f, C=3, R=2):
+LINE = {'tv': .455}   # 两张的分界不在正中（出招那张的爆米花飘过来了）：在整张图宽的几分之几
+def cells(f, C=3, R=2, line=0):
     """按一块一块归格（重心落在哪格算哪格的），不按直线切：伸过线的手也完整"""
     m = np.asarray(Image.open(f).convert('RGBA')).copy(); a = m[:, :, 3]; a[a < 14] = 0; H, W = a.shape; L, n = nd.label(a > 40, np.ones((3, 3))); sz = nd.sum(a > 40, L, range(1, n + 1)); com = nd.center_of_mass(a > 40, L, range(1, n + 1)); out = []; grow = nd.grey_dilation(L, size=(5, 5))
     for i in range(C * R):
-        r, c = divmod(i, C); ok = [j + 1 for j in range(n) if sz[j] >= 24 and int(com[j][0] * R / H) == r and int(com[j][1] * C / W) == c]; keep = np.isin(L, ok) | (np.isin(grow, ok) & (L == 0)); q = m.copy(); q[~keep] = 0; im = Image.fromarray(q); b = im.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()
+        r, c = divmod(i, C); ok = [j + 1 for j in range(n) if sz[j] >= 24 and int(com[j][0] * R / H) == r and (int(com[j][1] > W * line) if line else int(com[j][1] * C / W)) == c]; keep = np.isin(L, ok) | (np.isin(grow, ok) & (L == 0)); q = m.copy(); q[~keep] = 0; im = Image.fromarray(q); b = im.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()
         if not b: sys.exit(f'✗ {f} 第 {i + 1} 格是空的')
         out.append((im, b))
     return out
@@ -53,7 +54,7 @@ def feet(im, b):  # 脚的中心：最底下一成那一条
     a = np.asarray(im.getchannel('A')) > 60; h = b[3] - b[1]; w = a[b[3] - max(4, h // 10):b[3]].sum(0).cumsum(); return float(np.searchsorted(w, w[-1] / 2))
 
 def cut(k):
-    two = k in TWO; f = f'{SRC}/out/姿势B_{k}.png'; P = dict(zip(['idle', 'slam'], cells(f'{SRC}/out/两张_{k}.png', 2, 1))) if two else dict(zip(A, cells(f'{SRC}/out/姿势A_{k}.png')))
+    two = k in TWO; f = f'{SRC}/out/姿势B_{k}.png'; P = dict(zip(['idle', 'slam'], cells(f'{SRC}/out/两张_{k}.png', 2, 1, LINE.get(k, 0)))) if two else dict(zip(A, cells(f'{SRC}/out/姿势A_{k}.png')))
     if not two and os.path.exists(f): P.update(zip(B, cells(f)))
     for (n, p), r in TONE.items():
         if n == k and p in P: P[p] = (tone(P[p][0], P[r][0]), P[p][1])
