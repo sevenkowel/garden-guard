@@ -89,6 +89,26 @@ MOB['仓鼠_A']=(3,2,'foot',.42,0,{'pc_ham_r':range(6)});MOB['仓鼠_B']=(4,2,'f
 MOB['泡泡炮手']=(3,2,'foot',.6,700,{'bb_pod':range(6)})
 for n,v in {'坚果':'nut','小鸡':'chick','雪球绿':'pea_g','雪球蓝':'pea_b','火娃':'chili','冰娃':'ice','突击队员':'troop'}.items():
     for a,(b,m) in {'跑':('run','run'),'正背走':('walk','run'),'推':('push','foot'),'挖爬':('dig','foot'),'心情':('mood','foot'),'跳飞':('fly','foot'),'跳扔':('jump','foot'),'动作':('act','foot'),'跳':('jump','foot'),'蹲打':('shoot','foot')}.items(): MOB[f'{n}_{a}']=(3,2,m,.55,700,{f'{v}_{b}':range(6)})
+PUP={'坚果','小鸡','雪球绿','雪球蓝','火娃','冰娃','突击队员'};PSC={}
+def same(f):
+    '''小角色每张画得有大有小：拿「跑」第一格的头当尺子，量这一张是几倍大，切的时候除掉'''
+    who=f.split('_')[0]
+    if who not in PUP or f.endswith('_跑') or not (IN/f'out/{who}_跑.png').exists(): return 1
+    if who not in PSC:
+        m,b=cells(IN/f'out/{who}_跑.png',3,2,700)[0];q=Image.new('RGBA',m.size,'#fff');q.alpha_composite(m);x0,y0,x1,y1=b;PSC[who]=np.asarray(q.convert('L').crop((x0,y0,x1,y0+int((y1-y0)*.5))))
+    T=PSC[who];r=[]
+    for m,b in cells(IN/f'out/{f}.png',3,2,700):
+        q=Image.new('RGBA',m.size,'#fff');q.alpha_composite(m);q=q.convert('L');g=np.asarray(q.resize((q.width//3,q.height//3),4)).astype(float);best=(0,1)
+        for rot in(0,-14,14):
+            u=N.rotate(g,rot,reshape=False,cval=255,order=1) if rot else g
+            for z in np.arange(.7,1.6,.04):
+                t=np.asarray(Image.fromarray(T).resize((int(T.shape[1]*z/3),int(T.shape[0]*z/3)),4)).astype(float)
+                if t.shape[0]>=u.shape[0] or t.shape[1]>=u.shape[1]: continue
+                t=t-t.mean();o=np.ones_like(t);s1=fc(u,o,'valid');v=np.maximum(fc(u*u,o,'valid')-s1*s1/t.size,t.size*30);v=(fc(u,t[::-1,::-1],'valid')/np.sqrt(v*(t*t).sum())).max()
+                if v>best[0]: best=(float(v),float(z))
+        r.append(best)
+    ok=[z for v,z in r if v>.6];print(f,'头',' '.join(f'{z:.2f}({v:.2f})' for v,z in r));return PFIX.get(f) or (float(np.median(ok)) if ok else 1)
+PFIX={'坚果_心情':1.04,'雪球绿_心情':1.12} # 量不准的手写在这里：图名 → 比「跑」大几倍
 def shift(A,B):
     '''B 要挪多少才和 A 叠得最齐（缩小四倍后找，两张一样大的格）'''
     g=[]
@@ -96,7 +116,7 @@ def shift(A,B):
         w=Image.new('RGBA',m.size,'#808080');w.alpha_composite(m);v=np.asarray(w.convert('L').resize((m.width//4,m.height//4),4)).astype(float)-128;g.append(v)
     c=fc(g[0],g[1][::-1,::-1],'same');h,w=c.shape;q=c[h//2-22:h//2+23,w//2-22:w//2+23];y,x=np.unravel_index(q.argmax(),q.shape);return (x-22)*4,(y-22)*4
 def mob(f,dry,M):
-    c,r,how,k,drop,parts=MOB[f];p=IN/f'out/{f}.png';C=cells(p,c,r,drop)
+    c,r,how,k,drop,parts=MOB[f];p=IN/f'out/{f}.png';C=cells(p,c,r,drop);k/=same(f)
     for n,ix in parts.items():
         F=[];wd=[]
         for i in ix:
