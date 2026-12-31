@@ -1,7 +1,7 @@
 // 地狱摇篮碰到大王（12-31 主人改的）：抱不动，就自己抱成一团朝大王滚，撞五下，最后弹起来一脚踢出去。以前蹲在旁边两手砸地的不要了
 //   这里只算数。还是 cradle 这一招：h.ball 在就是正滚着，h.t 停在 195；滚完接回原来的「跳 → 踢 → 落地」。画面在 fist3-view.js，姿势在 fist-pose.js
-//   伤害和以前连砸五下加最后一脚一样；滚的时候照旧不挨打。大王走开了，滚的方向慢慢转过去；摇杆能带一带，带不走
-export const ROLL = { in: 150, v: 470, acc: 2700, turn: 5, lean: 0.55, r: 31, back: 205, bv: 285, hop: 30, max: 2.6, see: 130, stop: 0.07 };
+//   伤害和以前连砸五下加最后一脚一样；滚的时候照旧不挨打。整招比以前短了约半秒，所以收招以后再多 safe 秒不挨打，补回来（不分等级）。大王走开了，滚的方向慢慢转过去；摇杆能带一带，带不走
+export const ROLL = { in: 150, v: 470, acc: 2700, turn: 5, lean: 0.55, r: 31, back: 205, bv: 285, hop: 30, max: 2.6, see: 130, stop: 0.07, safe: 0.5 };
 const { min, max, abs, sin, cos, PI, hypot, atan2, sign } = Math; const cl = (v, a = 0, b = 1) => max(a, min(b, v));
 export function makeRoll({ g, h, C1, live, bump, inB, f3, snd }) {
   const near = (f) => abs(f.x - h.x) < f.w * 0.5 + ROLL.r && abs(f.y - h.y) < 30 && f.z < 90;
