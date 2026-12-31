@@ -556,6 +556,7 @@
     跑得快的、大王一步走多久在 `SIX_STEP`（一步走的路要和图上腿跨开的宽度差不多，不然像原地倒腿）。看走路、出招、挨打、倒下：`node scripts/mini-test/adv-rec.mjs 名字 390x844 night-10:hard:lantern night-10:hard:wolf_king:boss`，出录像和逐格拼图到 `out/adv/`。
   · 课堂「今天这一节」整张卡是一幅画：右边清楚的封面，左边是同一张翻过去放大、模糊、染深的底（用户嫌过左边一整块棕色、中间有硬缝）。每张封面从哪儿露出来、什么底色在 `cls/study-pages.js` 的 `HERO`；**加新封面要配一行**，看样子 `check-ui.mjs --shots --size=390x844,1180x820 today_field`。
   · 首页手机横着、很宽的窗口两边接 `home_day_ext` / `home_eve_ext`（`.hm-ext`），由 `ship-hall.py ext` 从竖版两边的风景裁；换了首页横版或两边的画要重跑。
+  · 手机横着（高不到 500）时首页状态条在顶上木头栏里（`app.js` 的 `homeLow` / `topStatus`），别的屏幕还在画上；顶栏加东西要拿最长的名字和五位数阳光看：`check-ui.mjs --shots --size=667x375,844x390 homelong`。
 
 ## 分支和目录
 

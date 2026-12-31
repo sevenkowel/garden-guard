@@ -63,6 +63,8 @@ const BANKD = `{const Z=await import('/js/store.js');const D=864e5,n=Date.now();
 const MEDATA = `{const Z=await import('/js/store.js');const D=864e5,n=Date.now();if(!Z.derive().zombies.length){const {ZOMBIES}=await import('/js/data.js');const t=Z.activeTasks().slice(0,7);for(let i=1;i<6;i++)for(let j=0;j<=i%3+1;j++)Z.addEvent({type:'task',key:j?t[(i+j)%7].key:'hw_all',label:j?t[(i+j)%7].label:'作业全部写完',sun:20,ts:n-i*D,day:Z.dayOf(n-i*D)});const zb=(z,o)=>Z.addEvent({type:'zombie',key:z.key,label:z.label,zombie:z.zombie,sun:0,ts:n-5*D,day:Z.dayOf(n-5*D),...o});const c=zb(ZOMBIES[0],{note:'我今天没忍住，下次会先想一想',confessed:true});Z.replyConfess(c.id,'谢谢你告诉我们，我们一起想办法');zb(ZOMBIES[1],{sun:5,note:'吃饭的时候一直玩'});Z.addGrowth('第一次自己骑车上坡');Z.addEvent({type:'spend',kind:'game',label:'换 20 分钟游戏时间',sun:40});Z.setProfile({showcase:Z.derive().badges.slice(0,2)});await S(400)}for(let i=0;i<5;i++){await S(150);document.querySelectorAll('.modal-bg').forEach((x)=>x.remove())}}`;
 const PAGES = {
   home: `tabTo('home')`,
+  // 最长的名字、五位数阳光：顶栏几样东西不许叠、不许出屏幕，手机横着时状态条在木头栏里、不压地图
+  homelong: `const Z=await import('/js/store.js');Z.setProfile({nickname:'名字刚好有十二个字的孩子'});tabTo('home');await S(500);{const L=[...document.querySelectorAll('#topbar>.who,#topbar>.hm-top,#topbar>.sunbox,#topbar>.icon-btn')].map(e=>[e.className,e.getBoundingClientRect()]);for(let i=1;i<L.length;i++)if(L[i][1].left<L[i-1][1].right-1)throw new Error('顶栏叠在一起：'+L[i-1][0]+' 和 '+L[i][0]);if(L.at(-1)[1].right>innerWidth)throw new Error('顶栏出了屏幕');const low=innerHeight<=500&&innerWidth>innerHeight;if(!!document.querySelector('.hm-top')!==low||!!document.querySelector('.hm-status')===low)throw new Error('状态条放错地方');const q=document.querySelector('.hm-scene');q.scrollLeft=80;q.scrollTop=40;if(q.scrollLeft||q.scrollTop)throw new Error('首页的画能被滑走')}`,
   garden: `tabTo('home');await S(200);q('[data-bm=garden]')`,
   bossinfo: `tabTo('home');await S(200);q('[data-bm=bossinfo]')`,
   team: `tabTo('home');await S(200);q('[data-bm=podium]')`,
@@ -322,6 +324,8 @@ const BASIC = ['les_4a7_4', 'les_c4a7_5', 'les_e4a6_2', 'les_field_6', 'les_4a7_
 const VIEWS = [
   { key: '全解锁', w: 390, h: 844, grade: '四年级', full: true, pages: Object.keys(PAGES).filter((k) => !OB_PAGES[k] && (!LES_MORE[k] || only.includes(k)) && !KID_PAGES[k] && k !== 'expnone'), split: 5 },
   { key: '窄屏', w: 360, h: 640, grade: '四年级', full: true, pages: [...BASIC, ...Object.keys(PC_PAGES)], split: 2, tap: 40 },
+  { key: '手机横着', w: 844, h: 390, grade: '四年级', full: true, pages: ['home', 'homelong'], split: 1 },
+  { key: '横着最窄', w: 667, h: 375, grade: '四年级', full: true, pages: ['homelong'], split: 1 },
   { key: '新孩子', w: 390, h: 844, grade: '一年级', full: false, pages: [...BASIC, 'pctoday', 'pccheck', 'pcweek', 'pcstudy'], split: 2 },
   { key: '平常', w: 390, h: 844, grade: '二年级', full: false, real: true, pages: Object.keys(KID_PAGES), split: 1 },
   { key: '平常窄屏', w: 360, h: 640, grade: '四年级', full: false, real: true, pages: Object.keys(KID_PAGES), split: 1, tap: 40 },
