@@ -21,7 +21,7 @@ import { fallbackQuiz, studyPos, learnedUnits, loadLearn, kidGrade, runQuiz, mix
 let LEARN;
 export function initStudy(book) { LEARN = book; }
 const starsOf = (n) => (n >= 5 ? 3 : n >= 4 ? 2 : n >= 3 ? 1 : 0);
-const stIc = (k, cls) => `<img class="${cls}" src="/sprites/study/ic_${k}.webp" alt="" draggable="false">`;
+const stIc = (k, cls) => `<img class="${cls}" src="/sprites/study/ic_${k === 'review' ? 'review_v2' : k}.webp" alt="" draggable="false">`;
 const MATH_BADGES = BADGES.filter((b) => b.key.startsWith('math_'));
 const starTxt = (n, size = 16) => starRow(n, 3, size);
 const CN_GRADE = '一二三四五六';
@@ -193,7 +193,7 @@ async function arenaQs(n) {
   return out.slice(0, n);
 }
 const mdTxt = (day, add = 0) => { const t = new Date(`${day}T12:00:00`); t.setDate(t.getDate() + add); return `${t.getMonth() + 1}/${t.getDate()}`; };
-const boxImg = (box, open = false, cls = '') => `<img class="${cls}" src="/sprites/icons/chest_${box}_${open ? 'open' : 'closed'}.webp" alt="" draggable="false">`;
+const boxImg = (box, open = false, cls = '') => `<img class="${cls}" src="/sprites/icons/chest_${box}_${!open ? 'closed' : box === 'wood' ? 'open' : 'open_v2'}.webp" alt="" draggable="false">`;
 // 知识擂台（2026-12-26 第三版，和家庭榜同一套整屏领奖台）：比过的孩子按正确率上台，还没比的在草地上等。
 //   宝箱按自己答对几题开（木 / 银 / 金），大家都能拿好箱子，冠军只多一顶王冠 —— 年级高的哥哥不会把奖全拿走
 const ARENA_BG = 'arena'; // 露天课堂
@@ -234,7 +234,7 @@ function arenaChest(correct, after) {
   const bx = arenaBox(correct);
   const m = modal(`${woodFrame()}<div class="exr">
     ${ribbonTitle(`答对 ${correct} / ${ARENA.n}`)}
-    <div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst.webp" alt="" draggable="false">${boxImg(bx.box, false, 'exr-chest shake')}</div>
+    <div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst_light_v2.webp" alt="" draggable="false">${boxImg(bx.box, false, 'exr-chest shake')}</div>
     <div class="exr-hint">拿到一个${bx.name}，打开看看</div>
     ${artBtn('yellow', '打开宝箱', 'data-a="open"')}
   </div>`, { dismissible: false, className: 'art-panel exr-modal' });
@@ -251,8 +251,8 @@ function arenaChest(correct, after) {
     let t = 0.35;
     m.el.innerHTML = `${woodFrame()}<div class="exr opened ${tone}">
       ${ribbonTitle(bx.box === 'gold' ? '金宝箱！' : bx.box === 'silver' ? '银宝箱！' : '打开啦')}
-      <div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst.webp" alt="" draggable="false">${boxImg(bx.box, true, 'exr-chest pop')}</div>
-      <div class="exr-grid">${slots.map((it) => `<span class="exr-slot ${it.cls || ''}" style="--d:${(t += 0.16).toFixed(2)}s"><img class="exr-slot-bg" src="/sprites/ui/bag_slot.webp" alt="" draggable="false">
+      <div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst_light_v2.webp" alt="" draggable="false">${boxImg(bx.box, true, 'exr-chest pop')}</div>
+      <div class="exr-grid">${slots.map((it) => `<span class="exr-slot ${it.cls || ''}" style="--d:${(t += 0.16).toFixed(2)}s"><img class="exr-slot-bg" src="/sprites/ui/bag_slot_v2.webp" alt="" draggable="false">
         <span class="exr-slot-art">${it.art}</span><b class="exr-n">+${it.n}</b><small>${esc(it.name)}</small></span>`).join('')}</div>
       ${bx.box !== 'gold' ? `<div class="exr-hint">下周答对 ${ARENA.boxes[ARENA.boxes.indexOf(bx) - 1].min} 题就是${ARENA.boxes[ARENA.boxes.indexOf(bx) - 1].name}</div>` : ''}
       ${artBtn('green', '收下', 'data-a="ok"')}

@@ -298,7 +298,7 @@ export function initUlt(BF) {
     ctx.restore();
   }
   // 12-20 觉醒一击：每打 5 下，这一下伤害 ×1.5，打出去的子弹变大、带紫金光；打中炸开紫金光花
-  const awPop = (x, y, p) => { const el = p ? awEl(p) : 'light'; booms.push({ kind: `/sprites/cards/aw_burst_${AW_ART[el] || 'light'}.webp`, x, y, r: BF.unit * 0.075, t: 0, dur: 380 }); fx.burst(x, y, '#ffe082', 4, 0.3); fx.burst(x, y, ELEMENTS[el]?.color || '#ffe082', 4, 0.3); };
+  const awPop = (x, y, p) => { const el = p ? awEl(p) : 'light'; booms.push({ kind: `/sprites/cards/aw_burst_${AW_ART[el] || 'light'}_v2.webp`, x, y, r: BF.unit * 0.075, t: 0, dur: 380 }); fx.burst(x, y, '#ffe082', 4, 0.3); fx.burst(x, y, ELEMENTS[el]?.color || '#ffe082', 4, 0.3); };
   function softGlow(x, y, r, col, a) {
     if (a <= 0 || r <= 0) return;
     const gi = BF.glowImg(col);

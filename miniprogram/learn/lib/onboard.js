@@ -80,7 +80,7 @@ const obWhoHtml = (p) => `<div class="ob-card ob-page ob-p2">
 
 // 第 3 屏：键盘直接放在页面上，输两遍
 const obPinHtml = () => `<div class="ob-card ob-page ob-p3">
-    <div class="ob-mid"><img class="ob-parent" src="/sprites/ui/ob_parent.webp" alt="" draggable="false"></div>
+    <div class="ob-mid"><img class="ob-parent" src="/sprites/ui/ob_parent_v2.webp" alt="" draggable="false"></div>
     <div class="ob-h" id="pin-h">请爸爸妈妈设 4 位密码</div>
     <div class="ob-sub" id="pin-s">小园丁先转过身去。确认任务、换游戏时间都要用</div>
     <div class="pin-dots"><i></i><i></i><i></i><i></i></div>

@@ -152,7 +152,7 @@ HY = {'顶_图鉴': .36}  # 顶图取哪一段：0 最上面，1 最底下
 def shelf(n):
     """底栏木条：整条画，切成左、中、右三段；中段是整条压窄的，接缝才对得上"""
     q = parts(n, 1, 1)[0]; H = 192; p = q.convert('RGBa').resize((round(q.width * H / q.height), H), Image.LANCZOS).convert('RGBA'); W = p.width; l, r = 250, 260
-    save(p.crop((0, 0, l, H)), 'ui/bar_tab_l', 92); save(p.crop((W - r, 0, W, H)), 'ui/bar_tab_r', 92); save(p.crop((l, 0, W - r, H)).resize((840, H), Image.LANCZOS), 'ui/bar_tab_m', 92)
+    [q.save(f'{SP}ui/bar_tab_v2_{t}.webp', quality=92, method=6) for t, q in (('l', p.crop((0, 0, l, H))), ('r', p.crop((W - r, 0, W, H))), ('m', p.crop((l, 0, W - r, H)).resize((840, H), Image.LANCZOS)))]
 def board(n):
     """棋局棋盘：背景上叠 5×8 格（每格正好 200），一深一浅加圆角细边，路沿在正中"""
     from PIL import ImageDraw
@@ -230,6 +230,44 @@ def plane(n):
     for i, p in enumerate(q[:5]): r = ic.fit(p, 156); b.paste(r, (160 * i + (160 - r.width) // 2, (160 - r.height) // 2), r)
     save(b, 'play/plane_item', 92); save(ic.fit(q[5], 160), 'play/plane_heart', 92)
 J['图标_飞机件'] = plane
+# ---------- 第二批（觉醒爆光和底座、木剑传说海报、选孩子那一页、大炮、战场小件、加载页） ----------
+PICK2 = {}  # 哪张用第二版：{'觉爆_3': '@b'}
+def pk(n): return n + PICK2.get(n, '')
+def seat2(p, W, H, w, bottom=None, sx=1):
+    """贴边的图放进 W×H 的框正中：缩到 w 宽（sx 再横着拉一点），底边放在 bottom"""
+    k = w / p.width; q = p.convert('RGBa').resize((round(w * sx), round(p.height * k)), Image.LANCZOS).convert('RGBA'); b = Image.new('RGBA', (W, H)); y = (H - q.height) // 2 if bottom is None else bottom - q.height; b.paste(q, (round(W / 2 - q.width / 2), y), q); return b
+EL2 = {'觉爆_1': ('fire', 'ice'), '觉爆_2': ('earth', 'light'), '觉爆_3': ('thunder', 'poison'), '觉台_1': ('fire', 'ice'), '觉台_2': ('earth', 'light'), '觉台_3': ('thunder', 'poison')}
+def pair(n):
+    for e, p in zip(EL2[n], parts(pk(n), 2, 1)):
+        if n[1] == '爆': save(seat2(p, 512, 512, min(508, 508 * p.width / p.height)), f'cards/aw_burst_{e}', 86)
+        else: save(seat2(p, 582, 409, p.width * min(520 / p.width, 322 / p.height), 405, 1.1), f'cards/aw_pedestal_{e}', 88)  # 台面正中和旧图一样高，植物才站得住
+for n in EL2: J[n] = pair
+J['觉爆_0'] = lambda n: save(seat2(parts(n, 1, 1)[0], 512, 512, 506), 'cards/aw_burst', 86)
+def tale(n):
+    im = rgb(pk(n)); save(cover(im, 1200, 800), 'tale/poster', 86); save(im.crop((560, 0, 1410, 1024)).resize((660, 796), Image.LANCZOS), 'load/tale', 86)
+J['海报_木剑'] = tale
+def lit(im):
+    """黑底上画的光 → 透明图：越亮越不透明"""
+    a = np.asarray(im.convert('RGB')).astype(float); m = a.max(2); al = np.clip((m - 6) / 249, 0, 1); c = a / np.maximum(m, 1)[..., None] * 255; return Image.fromarray(np.dstack([c, al * 255]).round().astype('uint8'), 'RGBA')
+J['选人_光'] = lambda n: save(lit(rgb(pk(n))).resize((480, 555), Image.LANCZOS), 'picker/glow', 86)
+def stump(n): p = parts(pk(n), 1, 1)[0]; save(seat2(p, 640, 481, min(636, 479 * p.width / p.height), 481), 'picker/stage', 88)
+J['选人_台'] = stump
+def btns(n):
+    for p, o, W, H in zip(parts(pk(n), 1, 2), ('btn_go', 'parent'), (600, 600), (285, 206)): save(seat2(p, W, H, min(W - 4, (H - 4) * p.width / p.height)), 'picker/' + o, 90)
+J['选人_钮'] = btns
+def as_old(p, o, z=1, mode='box'):
+    """照旧图在框里的位置放（底边、左右正中一样）：box 塞进旧图的外框里，w 和旧图一样宽。z = 新图做几倍大"""
+    im = Image.open(f'{SP}{o}.webp').convert('RGBA'); W, H = im.width * z, im.height * z; a = np.asarray(im)[..., 3] > 60; ys, xs = np.where(a); x0, x1, y1 = xs.min() * z, (xs.max() + 1) * z, (ys.max() + 1) * z; h0 = y1 - ys.min() * z
+    k = (x1 - x0) / p.width if mode == 'w' else min((x1 - x0) / p.width, h0 / p.height); q = p.convert('RGBa').resize((round(p.width * k), round(p.height * k)), Image.LANCZOS).convert('RGBA'); b = Image.new('RGBA', (W, H)); b.paste(q, (round((x0 + x1 - q.width) / 2), max(0, y1 - q.height)), q); return b
+def two(n, *o):
+    for p, (k, z, m) in zip(parts(pk(n), len(o), 1), o): save(as_old(p, k, z, m), k, 90)
+J['大炮'] = lambda n: two(n, ('battle/skill_cannon_base', 1, 'box'), ('battle/skill_cannon_barrel', 1, 'box'))
+J['锁坑木箱'] = lambda n: two(n, ('battle/slot_locked', 1, 'w'), ('battle/ui_chest', 1, 'box'))
+J['升级徽章'] = lambda n: two(n, *[(f'battle/up_badge_{i}', 1, 'box') for i in (1, 2, 3)])
+J['勋章_没挨打'] = lambda n: save(as_old(parts(pk(n), 1, 1)[0], 'medal/dg_nohit'), 'medal/dg_nohit', 90)
+J['图标_复习'] = lambda n: save(seat2(parts(pk(n), 1, 1)[0], 256, 168, 252), 'study/ic_review', 90)
+J['加载_银行'] = lambda n: save(cover(rgb(n), 660, 837, 1), 'load/bank', 86)
+J['加载_工坊'] = lambda n: save(cover(rgb(n), 660, 776, .9), 'load/workshop', 86)
 if __name__ == '__main__':
     av = sys.argv[1:] or [k for k in J if os.path.exists(f'{IN}{k}.png')]
     for n in av: J[n](n)

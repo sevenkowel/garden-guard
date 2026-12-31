@@ -32,7 +32,7 @@ export const cardHtml = (w, cls = '', attrs = '', extra = '') => faceCard('R', f
 export function faceCard(rq, art, name, cls = '', attrs = '', extra = '', el = '') {
   const inner = `<span class="ck rq-${rq} mk-ck"><span class="ck-card">${cardFrame(rq, false)}<span class="ck-art">${art}</span>${el}<b class="ck-name${name.length >= 6 ? ' nl6' : name.length === 5 ? ' nl5' : ''}">${esc(name)}</b></span></span>${extra}`; return attrs ? `<button class="mk-c ${cls}" ${attrs}>${inner}</button>` : `<div class="mk-c ${cls}">${inner}</div>`;
 }
-export const gardenBg = () => '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg.webp" alt="" draggable="false">';
+export const gardenBg = () => '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg_v2.webp" alt="" draggable="false">';
 
 // kit、games：主包传进来的小游戏外壳和四个游戏（分包之间不能直接引）；lesson：拍题讲解做好的一节课，直接打开来改；after：关掉以后
 export const now = { game: null }; // 正在打的那一局，自测要用

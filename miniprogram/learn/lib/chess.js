@@ -518,7 +518,7 @@ function openChessBody(after) {
   };
   // 打的时候看：直接读场上的棋子
   const liveStats = () => (board ? board.units.filter((u) => u.side === 0 && !u.zombie).map(unitRow) : []);
-  const stIc = (n, s = 22, cls = '') => `<img class="st-ic ${cls}" src="/sprites/ui/st_${n}.webp" width="${s}" height="${s}" alt="" draggable="false">`;
+  const stIc = (n, s = 22, cls = '') => `<img class="st-ic ${cls}" src="/sprites/ui/st_${n}_v2.webp" width="${s}" height="${s}" alt="" draggable="false">`;
   const CATS = [
     { k: 'dmg', name: '伤害', ic: 'atk', top: '伤害最高', none: '还没打出伤害' },
     { k: 'heal', name: '治疗', ic: 'heal', top: '治疗最多', none: '这回合没有卡回血\n上场「治疗」类的卡才会有' },

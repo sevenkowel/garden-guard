@@ -378,10 +378,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     <div class="bt-bar">
       <div class="bt-lv"><span class="bt-orbw"><img class="bt-orb" src="${SPRITE_DIR}ui_xp_orb.webp" alt=""><b id="bt-lv">1</b></span><div class="bt-xp"><i id="bt-xp"></i></div></div>
       <button class="btn small ghost" id="bt-repick" hidden>← 换一张卡</button>
-      <button class="bt-rb" id="bt-speed" aria-label="倍速"><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn.webp" alt=""><img class="bt-rb-ic" src="/sprites/ui/st_spd.webp" alt=""><b class="bt-rb-tag" id="bt-speed-n">×1</b></button>
-      <button class="bt-rb" id="bt-water" aria-label="花园喷泉" hidden><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn.webp" alt=""><img class="bt-rb-ic" src="/sprites/ui/btn_fountain.webp" alt=""><i class="bt-rb-cd"></i><b class="bt-rb-tag" hidden></b></button>
-      <button class="bt-rb" id="bt-calc" aria-label="口算炮"><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn.webp" alt=""><img class="bt-rb-ic" src="${cskinIcon(cannonSkin()[0])}" alt=""><i class="bt-rb-cd"></i><b class="bt-rb-tag" hidden></b></button>
-      <button class="bt-rb" id="bt-skill" aria-label="阳光冲击"><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn.webp" alt=""><img class="bt-rb-ic" src="/sprites/ui/btn_sun.webp" alt=""><i class="bt-rb-cd"></i><b class="bt-rb-tag" hidden></b></button>
+      <button class="bt-rb" id="bt-speed" aria-label="倍速"><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn_v2.webp" alt=""><img class="bt-rb-ic" src="/sprites/ui/st_spd_v2.webp" alt=""><b class="bt-rb-tag" id="bt-speed-n">×1</b></button>
+      <button class="bt-rb" id="bt-water" aria-label="花园喷泉" hidden><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn_v2.webp" alt=""><img class="bt-rb-ic" src="/sprites/ui/btn_fountain.webp" alt=""><i class="bt-rb-cd"></i><b class="bt-rb-tag" hidden></b></button>
+      <button class="bt-rb" id="bt-calc" aria-label="口算炮"><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn_v2.webp" alt=""><img class="bt-rb-ic" src="${cskinIcon(cannonSkin()[0])}" alt=""><i class="bt-rb-cd"></i><b class="bt-rb-tag" hidden></b></button>
+      <button class="bt-rb" id="bt-skill" aria-label="阳光冲击"><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn_v2.webp" alt=""><img class="bt-rb-ic" src="/sprites/ui/btn_sun.webp" alt=""><i class="bt-rb-cd"></i><b class="bt-rb-tag" hidden></b></button>
     </div>`;
   // 先滚回页面顶上：战场是固定在屏幕上的，页面还停在首页滚下去的位置时，小程序里点战场的位置会整体偏下（点上面的坑选中下面的坑）
   window.scrollTo(0, 0);
@@ -451,7 +451,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   let calcReady = 0; let calcStreak = 0; let calcCd = 8000; let calcHitN = 0; // calcHitN：这局口算炮打中几次（记进对战记录，累计解锁炮台皮肤）
   // 口算炮台皮肤（12-13）：经典 / 水 / 火 / 冰雾 / 激光 / 轰炸机群；图名、炸开的颜色按皮肤换
   const CSK = cannonSkin()[0];
-  const CIMG = CSK === 'classic' ? { base: 'skill_cannon_base', barrel: 'skill_cannon_barrel', shot: 'skill_cannon_ball', boom: 'fx_cannon_boom' }
+  const CIMG = CSK === 'classic' ? { base: 'skill_cannon_base_v2', barrel: 'skill_cannon_barrel_v2', shot: 'skill_cannon_ball', boom: 'fx_cannon_boom' }
     : { base: `cskin_${CSK}_base`, barrel: `cskin_${CSK}_barrel`, shot: CSK === 'bomber' ? 'cskin_bomber_bomb' : `cskin_${CSK}_shot`, boom: CSK === 'bomber' ? 'fx_cannon_boom' : `cskin_${CSK}_boom`, plane: 'cskin_bomber_plane' };
   const CCOL = { classic: ['#ffcc80', '255,200,120', '#ffb74d'], water: ['#b3e5fc', '150,215,255', '#4fc3f7'], fire: ['#ffab91', '255,140,60', '#ff7043'],
     frost: ['#e1f5fe', '200,235,255', '#b3e5fc'], laser: ['#b2ebf2', '120,240,255', '#4dd0e1'], bomber: ['#ffcc80', '255,200,120', '#ffb74d'] }[CSK];
@@ -730,12 +730,13 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       return im ? { im, ar: im.height / im.width, hit: style.impact || 'fx_sample_' + style.key } : null;
     }
     const v = p && plantSkin(p.key).vfx; if (v) { const vi = fxAt(`fx_${v}_shot`, (clock / 160) % 1); return vi ? { im: vi, ar: vi.height / vi.width, hit: `fx_${v}_hit` } : null; } const f = p && plantSkin(p.key).fx; const im = f && sprite(skinFxUrl(f, 'shot')); return im ? { im, ar: SKIN_FX[f], hit: skinFxUrl(f, 'hit') } : null; };
-  for (const k of deck) { plantImg(k); plantSkin(k); const sp = spriteOf(k); if (sp) { sprite(sp); if (!plantSkin(k).sk && poseB(sp)) sprite(poseB(sp)); } awPics(k).forEach((n) => sprite(n)); if (isAwake(k)) sprite(`/sprites/cards/aw_burst_${AW_ART[elementsOf(k).find((e) => e !== 'none')] || 'light'}.webp`); }
-  for (const n of [bgName, 'ui_heart', 'zombie_normal', 'zombie_cone', 'zombie_bucket', 'zombie_balloon', 'zombie_pole', 'zombie_bat', BOSS_SPRITE, 'slot_empty', 'slot_locked', 'fx_pea_shot', 'fx_star_bolt', 'fx_explosion', 'fx_fire', 'fx_slow', 'fx_hit', 'fx_impact', 'fx_impact_crit', 'fx_ice_block',
+  for (const k of deck) { plantImg(k); plantSkin(k); const sp = spriteOf(k); if (sp) { sprite(sp); if (!plantSkin(k).sk && poseB(sp)) sprite(poseB(sp)); } awPics(k).forEach((n) => sprite(n)); if (isAwake(k)) sprite(`/sprites/cards/aw_burst_${AW_ART[elementsOf(k).find((e) => e !== 'none')] || 'light'}_v2.webp`); }
+  for (const n of [bgName, 'ui_heart', 'zombie_normal', 'zombie_cone', 'zombie_bucket', 'zombie_balloon', 'zombie_pole', 'zombie_bat', BOSS_SPRITE, 'slot_empty', 'slot_locked_v2', 'fx_pea_shot', 'fx_star_bolt', 'fx_explosion', 'fx_fire', 'fx_slow', 'fx_hit', 'fx_impact', 'fx_impact_crit', 'fx_ice_block',
     ...Object.values(CIMG), 'fx_muzzle_flash', 'fx_ground_ring', 'skill_sun_core', 'skill_sun_rays', 'fx_sun_beam', 'fx_sun_hit',
     ...Object.keys(EL_FX).flatMap((e) => [elShot(e), elHit(e)]), ...FOE_FX]) sprite(n);
   // 12-12 蘑菇招式、花光环的特效图
   for (const n of MF_IMGS) sprite(n);
+  for (const n of ['plant', 'power', 'all']) sprite(`/sprites/ui/up_${n}_v2.webp`); // 三选一的卡面写在样式里，先下好，弹出来时不空白
   // 12-19 闪电图（strokeBolt）、蘑菇道具图、弹簧拳头：第一次用到时才加载会漏画第一下
   for (const n of ['fx_peace_apple', 'fx_apple_shield', 'fx_duo_lychee', 'fx_duo_haw', 'fx_duo_yam', 'fx_duo_mint_leaf', 'fx_duo_pepper', 'fx_duo_firecracker', 'fx_duo_kumquat', 'fx_duo_stink', 'fx_duo_stinkflower', 'fx_duo_sugar', 'fx_duo_seed', 'fx_duo_wheat_wave', 'fx_banana', 'fx_watermelon', 'fx_gl_arrow', 'fx_gl_vortex', 'fx_gl_nova', 'fx_gl_tracer', 'fx_gl_charge', 'fx_psn_cloud', 'fx_psn_drop', 'fx_psn_puddle', 'fx_psn_mush', 'fx_psn_bubble', 'fx_paint_splash', 'fx_earth_crack', 'fx_ice_patch', 'fx_frost', 'fx_fire_scorch', 'fx_smoke']) sprite(n); // 12-19 第 2 轮盘点：光系新图
   for (const n of ['fx_ltn_arc1', 'fx_ltn_arc2', 'fx_ltn_arc3', 'fx_ltn_beam', 'fx_ltn_strike1', 'fx_ltn_strike2', 'fx_ltn_impact', 'fx_ltn_cloud', 'fx_ltn_scorch', 'fx_spatula', 'fx_picnic_basket', 'fx_soup_pot', 'fx_soup_puddle', 'fx_frog', 'fx_crystal_spike', 'fx_bell_drop', 'fx_spring_glove', 'fx_glove_hit', 'fx_sky_bolt', 'fx_star_shot', 'fx_star_hit', 'fx_shield_hit', 'fx_sound_shot', 'fx_sound_hit']) sprite(n);
@@ -2408,13 +2409,13 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const loot = []; let rushUntil = 0;
   const lootPer = {}; // 每波最多掉 2 个、场上最多 2 个（后面几波精英很多，不限会掉一地）
   // 12-20 宝箱分四种：白（精英）、橙（金色怪物、每第 3 波的精英）、金（Boss）、红（稀有：哪种都有 4% 变成红的，开了立刻升一级）
-  const CHEST = { white: ['ui_chest', '255,214,90', '#ffd54f'], orange: ['ui_chest_orange', '255,152,0', '#ffb74d'], gold: ['ui_chest_gold', '255,236,140', '#fff59d'], red: ['ui_chest_red', '255,82,82', '#ff8a80'] };
+  const CHEST = { white: ['ui_chest_v2', '255,214,90', '#ffd54f'], orange: ['ui_chest_orange', '255,152,0', '#ffb74d'], gold: ['ui_chest_gold', '255,236,140', '#fff59d'], red: ['ui_chest_red', '255,82,82', '#ff8a80'] };
   const chestN = { white: 0, orange: 0, gold: 0, red: 0 };
-  const chestImg = (t) => sprite(CHEST[t][0]) || sprite('ui_chest');
+  const chestImg = (t) => sprite(CHEST[t][0]) || sprite('ui_chest_v2');
   function dropLoot(x, y, force = false, tier = 'white') { if (AUTO || DEMO) return; if (!force && (loot.length >= 2 || (lootPer[wave] || 0) >= 2)) return; lootPer[wave] = (lootPer[wave] || 0) + 1; faHit('lootDrop');
     if (Math.random() < 0.04) tier = 'red';
     chestN[tier]++; faHit('chest_' + tier);
-    loot.push({ x, y, t0: clock, tier }); chestImg(tier); sprite('/sprites/ui/ui_mvp_glow.webp');
+    loot.push({ x, y, t0: clock, tier }); chestImg(tier); sprite('/sprites/ui/ui_mvp_glow_v2.webp');
     const [, rgb, col] = CHEST[tier];
     // 12-17 掉宝箱要夸张：金光一炸、一圈冲击波、一大把金星往上喷
     if (tier !== 'white') { fx.text(x, y - unit * 0.22, { orange: '橙色宝箱！', gold: '金色宝箱！', red: '稀有红宝箱！' }[tier], col, 0.9); fx.burst(x, y - unit * 0.06, col, 20, 0.6); }
@@ -2452,7 +2453,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     say.forEach((t2, k) => fx.text(o.x, y0 - k * unit * 0.07, t2, k ? '#fff' : col, k ? 0.7 : 0.95));
   }
   function drawLoot() {
-    const rays = sprite('/sprites/ui/ui_mvp_glow.webp');
+    const rays = sprite('/sprites/ui/ui_mvp_glow_v2.webp');
     for (const o of loot) {
       const img = chestImg(o.tier || 'white'); const rgb = CHEST[o.tier || 'white'][1];
       const a = clock - o.t0; const hop = a < 420 ? Math.sin((a / 420) * Math.PI) * unit * 0.1 : a < 560 ? Math.sin(((a - 420) / 140) * Math.PI) * unit * 0.02 : 0;
@@ -3115,7 +3116,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const [x, y] = slotXY(s);
       if (s.plant && sprOf(s.plant.key) && sprite(sprOf(s.plant.key))) continue;
       // 没开的坑：交叉木板 + 锁的图（第 18 轮改回来），缩小、半透明，看得出封着又不抢植物的眼；图没加载好时画淡淡的土坑轮廓
-      const locked = !s.open && sprite('slot_locked');
+      const locked = !s.open && sprite('slot_locked_v2');
       if (locked) {
         const sw = ps * 0.92;
         ctx.save(); ctx.globalAlpha = night ? 0.6 : 0.72;
@@ -3225,7 +3226,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (mxN) {
         const since = clock - (p.maxAt ?? -1e9); const pop = since >= 0 && since < 900 ? 1 + 0.7 * (1 - since / 900) : 1;
         softGlow(x, y - ps * 0.1, ps * (0.8 + 0.05 * Math.sin(now / 260)) * pop, '255,215,64', 0.5);
-        const rays = sprite('/sprites/ui/ui_mvp_glow.webp');
+        const rays = sprite('/sprites/ui/ui_mvp_glow_v2.webp');
         if (rays) { const rw = ps * (1.45 + 0.12 * mxN) * pop; ctx.save(); ctx.translate(x, y - ps * 0.15); ctx.rotate(now / 1700); ctx.globalAlpha = 0.45 + 0.12 * Math.sin(now / 240); ctx.drawImage(rays, -rw / 2, -rw / 2, rw, rw); ctx.restore(); }
         if (!paused && Math.random() < 0.06) fx.burst(x + (Math.random() - 0.5) * ps * 0.7, y - ps * (0.1 + Math.random() * 0.4), '#ffe082', 1, 0.08);
       }
@@ -3326,7 +3327,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (up) {
         const [k, fk, dy] = [null, [0.46, 0.46, 0.03], [0.48, 0.48, 0.045], [0.58, 0.4, 0.06]][tier];
         const bx = x + ps * 0.38 * grow; const by = y - ps * 0.5 * grow; const bs = ps * k * Math.min(1.35, Math.sqrt(grow)); // 12-15：跟着植物放大挪（巨大化后以前落在肚子上）
-        const bimg = sprite(`up_badge_${tier}`) || sprite('/sprites/dungeon/badge_plus.webp');
+        const bimg = sprite(`up_badge_${tier}_v2`) || sprite('/sprites/dungeon/badge_plus.webp');
         if (bimg) ctx.drawImage(bimg, bx - bs / 2, by - bs / 2, bs, bs);
         const txt = String(up);
         ctx.font = `900 ${Math.round(bs * fk * (txt.length > 1 ? 0.8 : 1))}px "GG Kuaile", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -4321,7 +4322,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   raf = requestAnimationFrame(frame);
   // 开局：先选卡种第一株。小程序里选卡面板后面垫的是战场截图：等底图、坑的图加载好再拍（12-11：第一次进来截图里坑还是深色椭圆）
   // 12-18：卡组植物的图也等一等（加载页盖着，进度条照着走；以前选卡时植物图还在一张张冒出来）；加载失败的不等
-  const need = [bgName, 'slot_empty', '/sprites/icons/ui_star_gold.webp', '/sprites/icons/ui_close.webp', '/sprites/ui/lv_check.webp', ...deck.map(spriteOf).filter(Boolean), ...(fitting ? [sampleArt(fitting, true), 'fx_sample_' + fitting.key] : []), ...deck.flatMap(awPics), ...(fx0 > 0 ? [sideName] : [])];
+  const need = [bgName, 'slot_empty', '/sprites/icons/ui_star_gold.webp', '/sprites/icons/ui_close.webp', '/sprites/ui/lv_check_v2.webp', ...deck.map(spriteOf).filter(Boolean), ...(fitting ? [sampleArt(fitting, true), 'fx_sample_' + fitting.key] : []), ...deck.flatMap(awPics), ...(fx0 > 0 ? [sideName] : [])];
   if (fitting) { sprite(`fx_sample_${fitting.key}`); if (fitting.impact) sprite(fitting.impact); }
   const fieldReady = () => need.slice(0, 3).every((n) => sprite(n)) && !(fx0 > 0 && !spriteDone(sideName));
   // 12-22 试放大招（卡片「觉醒」页点进来）：种上觉醒的它，路上摆一排怪，自己放一次；底栏换成「再放一次」「看完了」。不算局、不记成绩

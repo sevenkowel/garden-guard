@@ -16,7 +16,7 @@ const name = (u) => u.slice(9, -5); // '/sprites/skins/x.webp' → 'skins/x'
 
 export function skinPages(U) {
   const { q, qa, page, btn, hd, tip } = U; const D = () => U.draft.w; const N = 4; let sel = -1; let cat = 0; const back = [];
-  const info = (w) => ({ bg: '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg.webp" alt="" draggable="false">', art: `<div class="pd-spot"><img class="pd-plat" src="/sprites/ui/ob_stage.webp" alt="" draggable="false"><div class="pd-pl">${skinPic(w, 240)}</div></div>`, rows: [[plantSvg(w.plant, 40, false, null), `给${esc(PLANTS[w.plant]?.name || '一株植物')}穿的`, w.parts.length ? `戴了${w.parts.map((p) => PARTS[p.p][0]).join('、')}` : '']] });
+  const info = (w) => ({ bg: '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg_v2.webp" alt="" draggable="false">', art: `<div class="pd-spot"><img class="pd-plat" src="/sprites/ui/ob_stage.webp" alt="" draggable="false"><div class="pd-pl">${skinPic(w, 240)}</div></div>`, rows: [[plantSvg(w.plant, 40, false, null), `给${esc(PLANTS[w.plant]?.name || '一株植物')}穿的`, w.parts.length ? `戴了${w.parts.map((p) => PARTS[p.p][0]).join('、')}` : '']] });
 
   function step(i) {
     const w = D(); const go = (n) => { U.keep(); step(n); }; const base = { title: '做皮肤', top: (i + 1) / N, rt: `${i + 1} / ${N}`, back: i ? () => go(i - 1) : U.home }; const next = { next: () => { sfx.tap(); go(i + 1); } }; const nb = btn('下一步', 'next');

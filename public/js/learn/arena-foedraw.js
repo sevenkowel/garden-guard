@@ -350,7 +350,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
       const u = e2 / 560;
       if (u < 1) {
         BF.softGlow(x, y - ps2 * 0.1, ps2 * (0.8 + 1.2 * u), gl, 0.6 * (1 - u));
-        const bi = sprite(`/sprites/cards/aw_burst_${AW_ART[BF.awEl(p)] || 'light'}.webp`);
+        const bi = sprite(`/sprites/cards/aw_burst_${AW_ART[BF.awEl(p)] || 'light'}_v2.webp`);
         if (bi) { const bw = ps2 * (0.6 + 1.2 * Math.min(1, u * 1.6)); ctx.globalAlpha = (u < 0.4 ? 1 : 1 - (u - 0.4) / 0.6) * 0.7; ctx.drawImage(bi, x - bw / 2, y - ps2 * 0.15 - bw / 2, bw, bw); }
       }
       { // 头顶大字：弹出来、往上飘、淡掉

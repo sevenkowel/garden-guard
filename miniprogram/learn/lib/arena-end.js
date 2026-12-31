@@ -58,7 +58,7 @@ export function initEnd(BF) {
     const n = d1.cardMvp?.[mk] || 1;
     const said = talk(plantLine(mk, 'win'), true); // MVP 说胜利台词（传说以上；别的说出场那句）
     overlay.innerHTML = brCard(`${ribbonTitle('本局 MVP')}
-      <div class="br-show"><img class="br-glow" src="/sprites/ui/ui_mvp_glow.webp" alt="" draggable="false"><div class="br-card-art">${qCard(mk, 150, 'br-mvp-ck')}</div><img class="br-rosette" src="/sprites/ui/week_rosette.webp" alt="" draggable="false"></div>
+      <div class="br-show"><img class="br-glow" src="/sprites/ui/ui_mvp_glow_v2.webp" alt="" draggable="false"><div class="br-card-art">${qCard(mk, 150, 'br-mvp-ck')}</div><img class="br-rosette" src="/sprites/ui/week_rosette_v2.webp" alt="" draggable="false"></div>
       <div class="br-num"><span class="br-dmg">0</span><small>伤害</small></div>
       <small class="br-times">${n > 1 ? `第 ${n} 次当 MVP` : '第一次当 MVP'}</small>
       ${said ? `<span class="talk-bub inline">${esc(said)}</span>` : ''}
@@ -81,7 +81,7 @@ export function initEnd(BF) {
       ${bits.length ? `<div class="br-sub">${bits.join('<i>·</i>')}</div>` : ''}
       ${chestLine()}
       ${won ? '' : tipHtml()}
-      ${hasLoot ? `<div class="br-chest"><div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst.webp" alt="" draggable="false"><img class="exr-chest shake" src="/sprites/icons/chest_${box}_closed.webp" alt="" draggable="false"></div></div>` : ''}
+      ${hasLoot ? `<div class="br-chest"><div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst_light_v2.webp" alt="" draggable="false"><img class="exr-chest shake" src="/sprites/icons/chest_${box}_closed.webp" alt="" draggable="false"></div></div>` : ''}
       <div class="br-foot">${hasLoot ? artBtn('yellow', '打开宝箱', 'data-a="open"') : endBtns()}</div>`, won ? 'won' : 'lost');
   }
   const endBtns = () => (resultEv.again
@@ -94,7 +94,7 @@ export function initEnd(BF) {
     const { ev, mult, stars } = resultEv;
     const box = stars === 3 ? 'gold' : stars === 2 ? 'silver' : 'wood';
     let t = 0.3;
-    const slot = (art, n, name, cls = '') => `<span class="exr-slot ${cls}" style="--d:${(t += 0.12).toFixed(2)}s"><img class="exr-slot-bg" src="/sprites/ui/bag_slot.webp" alt="" draggable="false"><span class="exr-slot-art">${art}</span><b class="exr-n">+${n}</b><small>${esc(name)}</small></span>`;
+    const slot = (art, n, name, cls = '') => `<span class="exr-slot ${cls}" style="--d:${(t += 0.12).toFixed(2)}s"><img class="exr-slot-bg" src="/sprites/ui/bag_slot_v2.webp" alt="" draggable="false"><span class="exr-slot-art">${art}</span><b class="exr-n">+${n}</b><small>${esc(name)}</small></span>`;
     const shardIc = '<img class="exr-shard" src="/sprites/icons/res_shard.webp" alt="" draggable="false">';
     // 种子五种一样多：并成一格（五颗种子叠在一起），格子少一点
     const seeds = ev.seeds ? slot(`<span class="br-seeds">${['pea', 'nut', 'sunflower', 'broom', 'star'].map((k) => seedSvg(k, 22)).join('')}</span>`, ev.seeds, '每种种子') : '';
@@ -104,7 +104,7 @@ export function initEnd(BF) {
       ...Object.entries(ev.shards || {}).filter(([k]) => PLANTS[k]).map(([k, n]) => slot(`${plantArt(k, 40)}${shardIc}`, n, `${PLANTS[k].name}碎片`)),
     ].join('');
     el.classList.add('opened');
-    el.innerHTML = `<div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst.webp" alt="" draggable="false"><img class="exr-chest pop" src="/sprites/icons/chest_${box}_open.webp" alt="" draggable="false"></div>
+    el.innerHTML = `<div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst_light_v2.webp" alt="" draggable="false"><img class="exr-chest pop" src="/sprites/icons/chest_${box}_open${box === 'wood' ? '' : '_v2'}.webp" alt="" draggable="false"></div>
       <div class="exr-grid">${slots}</div>`;
     overlay.querySelector('.br-foot').innerHTML = endBtns();
     sfx.win();

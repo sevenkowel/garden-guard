@@ -13,7 +13,7 @@ const ART = new Set(['bg', 'bg_wide', 'pot', 'pot_gold', 'f3', 'f7', 'f14', 'pig
 // fill：'contain' / 'cover' 给宽高都定死的图；高度跟着宽度走的传 ''（写了 data-fill，小程序里高度会变成 0）
 const im = (src, cls, fill = '') => `<img class="${cls}"${fill ? ` data-fill="${fill}"` : ''} src="${P}${src}.webp" alt="" draggable="false">`;
 const pick = (n, old) => (ART.has(n) ? `bank/${n}` : old);
-const bgs = () => `${im(pick('bg', 'ui/ob_bg'), 'pz-bg pz-tall', 'cover')}${im(pick('bg_wide', 'rank/bg_wide'), 'pz-bg pz-wide', 'cover')}`;
+const bgs = () => `${im(pick('bg', 'ui/ob_bg_v2'), 'pz-bg pz-tall', 'cover')}${im(pick('bg_wide', 'rank/bg_wide'), 'pz-bg pz-wide', 'cover')}`;
 const NAME = { 3: '小雏菊', 7: '郁金香', 14: '金太阳树' };
 const OLD = { 3: 'plants/love_flower', 7: 'plants/sunflower', 14: 'plants/twin_sun' };
 const kind = (t) => (t >= 14 ? 14 : t >= 7 ? 7 : 3); const size = { 3: 0.8, 7: 0.92, 14: 1.06 };
@@ -23,10 +23,10 @@ function flower(t, f, cls = '') {
   const k = kind(t); const st = f >= 1 ? 3 : f >= 0.55 ? 2 : f >= 0.2 ? 1 : 0; const has = ART.has(`f${k}`);
   return `<span class="bk-f ${has ? '' : 'old'} ${cls}" style="--k:${(size[k] * (has ? 0.94 + 0.06 * f : 0.4 + 0.6 * f)).toFixed(3)}">${im(has ? `bank/f${k}_${st}` : OLD[k], 'bk-fi')}</span>`;
 }
-const pig = (b, eat) => (ART.has('pig') ? `bank/pig${!ART.has('pig_face') ? '' : eat ? '_eat' : b.total >= 500 ? '_full' : ''}` : `icons/piggy_${b.balance <= 0 && !b.locked ? 'empty' : b.total >= 500 ? 'full' : 'half'}`);
+const pig = (b, eat) => (ART.has('pig') ? `bank/pig${!ART.has('pig_face') ? '' : eat ? '_eat' : b.total >= 500 ? '_full' : ''}` : `icons/piggy_${b.balance <= 0 && !b.locked ? 'empty' : b.total >= 500 ? 'full' : 'half'}_v2`);
 const sun = (n) => sunSvg(n);
 
-export const bankImgs = () => [...new Set([`${P}${pick(...(window.innerWidth > window.innerHeight ? ['bg_wide', 'rank/bg_wide'] : ['bg', 'ui/ob_bg']))}.webp`, `${P}${pig(S.derive().piggy)}.webp`, `${P}${pig(S.derive().piggy, true)}.webp`, `${P}ui/ob_stage.webp`, `${P}${potImg(3)}.webp`])];
+export const bankImgs = () => [...new Set([`${P}${pick(...(window.innerWidth > window.innerHeight ? ['bg_wide', 'rank/bg_wide'] : ['bg', 'ui/ob_bg_v2']))}.webp`, `${P}${pig(S.derive().piggy)}.webp`, `${P}${pig(S.derive().piggy, true)}.webp`, `${P}ui/ob_stage.webp`, `${P}${potImg(3)}.webp`])];
 
 // 上次看的时候每盆长了多少（只记在这台设备上）：今天第一次进来，花当着孩子的面长高
 const SEEN = () => `garden-guard-bank-${S.currentKid() || 'x'}`;

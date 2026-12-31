@@ -51,13 +51,13 @@ export function roadHtml(h) {
       const here = l === L ? `<span class="lr2-here ${x < 50 ? 'r' : 'l'}">${h.lvFrameMini(frame, plant, 50, skin)}<img class="lr2-flag" src="${UI}lv_flag.webp" alt="" draggable="false"><i>你在这</i></span>` : '';
       const tag = st === 'can' ? 'button' : 'span'; const act = st === 'can' ? ' data-lvclaim="1"' : '';
       if (l % 5) {
-        const mark = st === 'done' ? `<img class="lr2-ok" src="${UI}lv_check.webp" alt="" draggable="false">` : st === 'can' ? `<img class="lr2-gift" src="/sprites/icons/pop_gift.webp" alt="" draggable="false"><i class="num-dot"></i>` : '';
+        const mark = st === 'done' ? `<img class="lr2-ok" src="${UI}lv_check_v2.webp" alt="" draggable="false">` : st === 'can' ? `<img class="lr2-gift" src="/sprites/icons/pop_gift.webp" alt="" draggable="false"><i class="num-dot"></i>` : '';
         return `<${tag} class="lr2-n ${st}" style="${pos}"${act}><img class="lr2-stone" src="${UI}lv_stone.webp" alt="" draggable="false"><b>${l}</b>${mark}${here}</${tag}>`;
       }
       const pk = levelPack(l); const fr = pk.frame ? LV_FRAMES.find((f) => f.key === pk.frame) : null;
       const side = x < 50 ? 'r' : 'l'; // 木牌、「还差」放在路弯出去的另一边
       return `<${tag} class="lr2-ms ${st} ${side}" style="${pos}"${act}><img class="lr2-stage" src="${UI}lv_stage.webp" alt="" draggable="false">
-        <span class="lr2-rw">${h.lvChestIc(pk.chest, 44)}${fr ? h.lvFrameMini(fr.key, plant, 36, skin) : ''}${st === 'done' ? `<img class="lr2-ok" src="${UI}lv_check.webp" alt="" draggable="false">` : st === 'can' ? '<i class="num-dot"></i>' : ''}</span>
+        <span class="lr2-rw">${h.lvChestIc(pk.chest, 44)}${fr ? h.lvFrameMini(fr.key, plant, 36, skin) : ''}${st === 'done' ? `<img class="lr2-ok" src="${UI}lv_check_v2.webp" alt="" draggable="false">` : st === 'can' ? '<i class="num-dot"></i>' : ''}</span>
         <span class="lr2-side"><span class="lr-sign"><img data-fill src="${UI}bt_quiz_plank.webp" alt="" draggable="false"><b>Lv.${l}</b></span>
         <small>${st === 'fut' ? `还差 ${sunSvg(11)}${need(l)}` : st === 'can' ? '点我领' : st === 'done' ? '领过了' : ''}</small><small class="lr2-nm">${LV_CHESTS[pk.chest].name}${fr ? ` · ${fr.name}` : ''}</small></span>${here}</${tag}>`;
     }).join('');

@@ -435,36 +435,38 @@ export const setAwakeOf = (fn) => { awakeOf = fn; };
 // ---------- 正式图标（出图工具画的，代替放大当主图的 emoji）：/sprites/icons/{名字}.webp ----------
 // 每接入一批，把名字加进这里；没有图的还是显示原来的 emoji（家长自己加的任务和奖励也是）
 const ICON_SETS = {
-  sport: 'run walk_fast hike bike swim rope badminton basketball football pingpong tennis skate dance martial',
-  move: 'jack squat arms mini',
-  world: 'day night pool tomb kaiju',
+  sport: 'run walk_fast+ hike bike swim rope badminton+ basketball football pingpong tennis+ skate dance martial',
+  move: 'jack squat arms+ mini',
+  world: 'day night pool tomb+ kaiju',
   rcat: 'game food toy outing family',
-  reward: 'weekend_30 weekend_60 new_level snack icecream drink pick_dinner burger bake sticker stationery book lego toy big_toy friend movie trip zoo park camping music skip_chore late_15 pick_weekend captain pajama',
-  pop: 'retry praise levelup freeze plan wish_no wish_price zombie_gone week gift',
-  cat: 'study family sport life chore character hobby skill screen star',
-  skill: 'pea nut mushroom flower star dragon rocket corn cherry spring',
-  sskill: 'light quest delta',
-  task: 'admit ask_q award badminton bag ball bath bathroom boardgame book_done breakfast call_elders calm chess clock clothes_ready contest cook cook_together correction craft create desk diary dictation dishes egg english_read exam_up experiment eye_ex family_photo family_trip find_reason focus25 fold fruit game_stop greet grocery grow_plant help_elder help_friend hike hug hw_all hw_chinese hw_english hw_math hw_no_phone hw_start jog keep_promise kind_words laundry lego make_bed map_read massage math_extra mental_math mistake_book money nails neat_writing new_song no_complain no_picky no_screen_bed outdoor outdoor_swap patience pc_skill pet phone_free_day phone_no plan_hw plan_weekend play_sibling poem practice praise preview pushup read_together reading recite ride_bike roll room rope rubik safety school_talk science_talk self_check share_joy share_toy shoes sing situps sleep socks stairs stick_hard stretch sweep swim table teach_back teeth thanks think_first tie_shoe timer_set trash video_limit wake walk water water_plants windows writing',
+  reward: 'weekend_30 weekend_60+ new_level snack icecream drink pick_dinner burger bake sticker stationery book lego toy big_toy friend movie trip zoo park camping music skip_chore late_15 pick_weekend captain pajama',
+  pop: 'retry+ praise levelup freeze plan+ wish_no wish_price zombie_gone week gift',
+  cat: 'study family sport life+ chore character hobby skill screen star+',
+  skill: 'pea nut mushroom flower star+ dragon rocket corn cherry spring+',
+  sskill: 'light quest+ delta',
+  task: 'admit+ ask_q award badminton bag ball bath bathroom boardgame+ book_done breakfast call_elders+ calm+ chess+ clock clothes_ready+ contest cook cook_together+ correction craft+ create desk diary dictation dishes+ egg+ english_read exam_up experiment eye_ex+ family_photo family_trip find_reason focus25 fold fruit game_stop greet grocery grow_plant help_elder help_friend hike hug hw_all+ hw_chinese hw_english hw_math hw_no_phone hw_start jog keep_promise kind_words laundry+ lego make_bed+ map_read massage math_extra mental_math+ mistake_book money+ nails neat_writing new_song no_complain no_picky no_screen_bed outdoor outdoor_swap patience pc_skill pet phone_free_day phone_no plan_hw plan_weekend play_sibling+ poem practice praise preview pushup read_together reading recite ride_bike roll room rope rubik+ safety school_talk science_talk self_check share_joy share_toy shoes sing situps sleep socks stairs stick_hard stretch sweep swim+ table teach_back+ teeth thanks think_first tie_shoe timer_set trash video_limit wake walk water water_plants windows writing',
   // 2.0 新图（出图提示词：docs/design/2026-11-29-2.0出图提示词.md）
-  ui: 'star_up key_study knowledge_shield shield_break mistake_book math_star coin_cny money_ticket coin_game refresh level_up vs enhance_stone dungeon_key star_gold block',
+  ui: 'star_up key_study+ knowledge_shield shield_break mistake_book math_star coin_cny money_ticket coin_game refresh level_up vs+ enhance_stone dungeon_key+ star_gold block',
   // 2.0 第二轮（docs/design/2026-11-30-2.0第二轮出图提示词.md）：装备特殊词条
   perk: 'lifesteal double thorns execute boss shield killheal cdr',
-  bond: 'wall icefire storm poison sunlight family grassroots rocket bounce earth',
-  piggy: 'empty half full',
-  node: 'fight elite chest camp shop boss',
-  chest: 'wood_closed wood_open silver_closed silver_open gold_closed gold_open',
+  bond: 'wall+ icefire storm poison sunlight family grassroots+ rocket bounce+ earth',
+  piggy: 'empty+ half+ full+',
+  node: 'fight elite+ chest camp+ shop+ boss+',
+  chest: 'wood_closed wood_open silver_closed silver_open+ gold_closed gold_open+',
   // 第 23 轮（docs/design/2026-12-07-第23轮派遣宝箱结算和种子出图提示词.md）：阳光、碎片、五种种子
   res: 'sun shard',
   seed: 'pea nut sunflower broom star',
-  eq: 'weapon_shovel weapon_can weapon_slingshot weapon_sword weapon_knight weapon_staff weapon_bow weapon_hammer hat_straw hat_helmet hat_flower cloth_overall cloth_vest cloth_cloak pants_work pants_shorts pants_armor shoe_boots shoe_sneaker shoe_sandal ring_flower ring_seed ring_leaf neck_seed neck_clover neck_acorn',
-  set: 'scarecrow_hat scarecrow_cloth scarecrow_pants scarecrow_shoe frost_hat frost_cloth frost_pants frost_shoe flame_hat flame_cloth flame_pants flame_shoe nut_hat nut_cloth nut_pants nut_shoe seedheart_ring seedheart_neck clover_ring clover_neck',
-  ex: 'weapon_comet_can weapon_sun_staff weapon_vine_whip weapon_frost_hoe weapon_thunder_rake token_base',
-  badge: 'streak3 first_plant boss1 boss_big upgrade5 gift_brothers', // 勋章自己的图在 /sprites/medal/（medalUrl）；这几张是别处当小图标用的
+  eq: 'weapon_shovel weapon_can weapon_slingshot weapon_sword weapon_knight weapon_staff+ weapon_bow weapon_hammer hat_straw+ hat_helmet hat_flower cloth_overall cloth_vest+ cloth_cloak pants_work pants_shorts pants_armor shoe_boots shoe_sneaker shoe_sandal ring_flower ring_seed ring_leaf neck_seed neck_clover+ neck_acorn',
+  set: 'scarecrow_hat+ scarecrow_cloth scarecrow_pants scarecrow_shoe frost_hat+ frost_cloth frost_pants frost_shoe+ flame_hat flame_cloth flame_pants flame_shoe nut_hat nut_cloth+ nut_pants nut_shoe seedheart_ring+ seedheart_neck+ clover_ring clover_neck',
+  ex: 'weapon_comet_can+ weapon_sun_staff+ weapon_vine_whip+ weapon_frost_hoe+ weapon_thunder_rake+ token_base+',
+  badge: 'streak3 first_plant', // 勋章自己的图在 /sprites/medal/（medalUrl）；这两张是别处当小图标用的
 };
-const ICON_IMG = new Set(Object.entries(ICON_SETS).flatMap(([pre, names]) => names.split(' ').map((n) => `${pre}_${n}`)));
+// 名字后面带 + 的 2027-01-01 重画过，图叫 <名字>_v2（scripts/ship-icons27.py）
+const ICON_IMG = new Map(Object.entries(ICON_SETS).flatMap(([pre, names]) => names.split(' ').map((n) => { const k = `${pre}_${n.replace('+', '')}`; return [k, `icons/${k}${n.endsWith('+') ? '_v2' : ''}`]; })));
+for (const [k, m] of [['boss1', 'boss1'], ['boss_big', 'boss_big'], ['upgrade5', 'upgrade5'], ['gift_brothers', 'gift1']]) ICON_IMG.set(`badge_${k}`, `medal/${m}`); // 这几样直接用新勋章的图
 // 没单独出图的任务 / 勋章，借用同类的图
 const TASK_ICON_ALIAS = { swim_learn: 'swim', cook_dish: 'cook', rope_trick: 'rope', rope100: 'rope', class_duty: 'sweep', pack_out: 'bag' };
-export const iconImgUrl = (name) => (ICON_IMG.has(name) ? `/sprites/icons/${name}.webp` : null);
+export const iconImgUrl = (name) => (ICON_IMG.has(name) ? `/sprites/${ICON_IMG.get(name)}.webp` : null);
 // 小园丁示范动作（12-24，codex 画，scripts/ship-sport.py 切）：一张图横着 4 格（站好、一半、到位、收回），样式 .mvd 连着放。
 // 大小由外面的 --mh（高）定；加 st-up / st-dn 就停在站好 / 到位（日常运动时跟着孩子做）。b 有男孩图、g 有女孩图；没图的动作先用旧的单张
 const POSE_ART = { jack: 'bg', squat: 'bg', arms: 'bg', knee: 'bg', side: 'bg', cross: 'bg', rise: 'bg' };
@@ -805,38 +807,17 @@ export function cardSkill(key) {
 }
 
 // ---------- 勋章（12-24）：每枚一张完整的图（172 张，scripts/ship-medal.py 切的），文件名就是成就的 key；还没拿到：整张变灰 + 一把锁 ----------
-export const medalUrl = (b) => `/sprites/medal/${b.key}.webp`;
+export const medalUrl = (b) => `/sprites/medal/${b.key}${b.key === 'dg_nohit' ? '_v2' : ''}.webp`;
 export function medalSvg(b, got = true, size = 80) {
   const w = Math.round(size * 1.12);
   return `<span class="medal-svg medal-wrap ${got ? '' : 'locked'}" style="width:${w}px;height:${w}px"><img class="medal-base" data-fill="" src="${medalUrl(b)}" alt="" draggable="false">${got ? '' : `<i class="medal-lock">${uiIcon('lock', 18)}</i>`}</span>`;
 }
 const TIER_COIN = { 铜: 'bronze', 银: 'silver', 金: 'gold' };
 
-// 等级徽章：金边盾牌 + 绿色珐琅 + 等级数字，顶上一颗星，两侧月桂
-export function levelSvg(level, size = 84) {
-  const id = uid();
-  const leaf = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="3.6" ry="8" fill="url(#${id}l)" stroke="${OUT}" stroke-width="1.3" transform="rotate(${r} ${x} ${y})"/>`;
-  const leaves = [[22, 92, -40], [13, 80, -22], [8, 66, -8], [7, 52, 6]].map(([x, y, r]) => leaf(x, y, r) + leaf(100 - x, y, -r)).join('');
-  return `<svg viewBox="-4 -6 108 116" width="${size}" height="${Math.round(size * 1.07)}" class="lv-svg" aria-hidden="true">
-    <defs>
-      <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6b8"/><stop offset=".45" stop-color="#ffc61a"/><stop offset="1" stop-color="#a8740a"/></linearGradient>
-      <linearGradient id="${id}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cd35a"/><stop offset="1" stop-color="#2e7d32"/></linearGradient>
-      <linearGradient id="${id}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc65"/><stop offset="1" stop-color="#4f8a2b"/></linearGradient>
-    </defs>
-    ${leaves}
-    <path d="M50 8 L84 19 L82 56 Q78 84 50 100 Q22 84 18 56 L16 19 Z" fill="url(#${id}g)" stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M50 16.5 L75.5 25 L74 55 Q71 76 50 89.5 Q29 76 26 55 L24.5 25 Z" fill="url(#${id}e)" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M27 28 L50 20.5 L50 50 Q38 50 27.5 56 Z" fill="#fff" opacity=".16"/>
-    <text x="50" y="44" text-anchor="middle" font-size="13" font-weight="900" fill="#fff59d" font-family="GG Kuaile, sans-serif" letter-spacing="1">LV</text>
-    <text x="50" y="${level >= 10 ? 76 : 79}" text-anchor="middle" font-size="${level >= 10 ? 30 : 38}" font-weight="900" fill="#fff" stroke="#1b4d1f" stroke-width="4" paint-order="stroke" font-family="GG Kuaile, sans-serif">${level}</text>
-    <path d="M50 -4 L54.3 5.5 L64.5 6.5 L56.8 13.3 L59.2 23.5 L50 18.2 L40.8 23.5 L43.2 13.3 L35.5 6.5 L45.7 5.5 Z" fill="#fff59d" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-  </svg>`;
-}
-
 // 勋章等级的小金币（铜 / 银 / 金），用在分区标题和统计条里
 export function tierCoinSvg(tier, size = 32) {
   const t = TIER_COIN[tier] || TIER_COIN.铜;
-  return `<img class="tier-coin" src="/sprites/ui/tier_${t}.webp" width="${size}" height="${size}" alt="" draggable="false">`;
+  return `<img class="tier-coin" src="/sprites/ui/tier_${t}_v2.webp" width="${size}" height="${size}" alt="" draggable="false">`;
 }
 
 // ---------- 怪物 ----------
@@ -1142,41 +1123,6 @@ export function yardSkySvg(tod) {
   </svg>`;
 }
 
-// 房子：画成侧面的一面墙（门、窗、台阶），夜里窗户和门灯会亮
-export function yardHouseSvg(tod) {
-  const night = tod === 'night';
-  const dusk = tod === 'dusk';
-  const wall = night ? '#8a7c6e' : '#f3e1c0';
-  const siding = night ? '#776a5d' : '#e2c99e';
-  const glass = night ? '#ffd54f' : dusk ? '#ffcc80' : '#9fd8ff';
-  return `<svg viewBox="0 0 100 400" preserveAspectRatio="xMaxYMid slice" class="yard-house-svg" aria-hidden="true">
-    <rect width="100" height="400" fill="${wall}"/>
-    ${Array.from({ length: 24 }, (_, i) => `<path d="M0 ${40 + i * 16} H100" stroke="${siding}" stroke-width="2"/>`).join('')}
-    <path d="M0 0 H100 V30 L0 44 Z" fill="${night ? '#5d2c22' : '#a0412d'}"/>
-    ${Array.from({ length: 6 }, (_, i) => `<path d="M${i * 18 - 4} ${38 - i * 2.3} q9 8 18 0" stroke="${night ? '#43201a' : '#7a2e1f'}" stroke-width="2" fill="none"/>`).join('')}
-    ${night ? '<ellipse cx="50" cy="110" rx="70" ry="60" fill="#ffd54f" opacity=".18"/>' : ''}
-    <rect x="18" y="70" width="64" height="78" rx="4" fill="#fff8ec" stroke="${OUT}" stroke-width="3"/>
-    <rect x="25" y="77" width="50" height="64" fill="${glass}"/>
-    <path d="M50 77 V141 M25 109 H75" stroke="#fff8ec" stroke-width="4"/>
-    ${night ? '' : '<path d="M30 82 l14 14 M55 82 l14 14" stroke="#fff" stroke-width="3" opacity=".6"/>'}
-    <path d="M25 77 Q32 100 27 141 L25 141 Z M75 77 Q68 100 73 141 L75 141 Z" fill="#e57373" opacity=".9"/>
-    <rect x="14" y="146" width="72" height="8" rx="2" fill="#fff8ec" stroke="${OUT}" stroke-width="2"/>
-    <rect x="12" y="200" width="76" height="140" rx="6" fill="#fff8ec" stroke="${OUT}" stroke-width="3"/>
-    <rect x="20" y="208" width="60" height="132" rx="4" fill="${night ? '#5d3a22' : '#8d5a33'}" stroke="${OUT}" stroke-width="2.5"/>
-    <rect x="28" y="218" width="44" height="44" rx="3" fill="none" stroke="${night ? '#4a2d1a' : '#6d4325'}" stroke-width="3"/>
-    <rect x="28" y="272" width="44" height="56" rx="3" fill="none" stroke="${night ? '#4a2d1a' : '#6d4325'}" stroke-width="3"/>
-    <circle cx="70" cy="278" r="4.5" fill="#ffd23f" stroke="${OUT}" stroke-width="1.5"/>
-    ${night ? '<circle cx="92" cy="226" r="26" fill="#ffd54f" opacity=".3"/>' : ''}
-    <rect x="86" y="214" width="12" height="18" rx="3" fill="${night ? '#ffe082' : '#fff8ec'}" stroke="${OUT}" stroke-width="2"/>
-    <rect x="0" y="340" width="100" height="16" fill="#a1887f" stroke="${OUT}" stroke-width="2"/>
-    <rect x="0" y="356" width="100" height="16" fill="#8d6e63" stroke="${OUT}" stroke-width="2"/>
-    <rect x="0" y="372" width="100" height="28" fill="#795548" stroke="${OUT}" stroke-width="2"/>
-    <path d="M10 348 H90 M10 364 H90" stroke="#6d4c41" stroke-width="1.5" opacity=".6"/>
-    <rect x="92" y="0" width="8" height="400" fill="#000" opacity=".12"/>
-    ${night ? '<rect width="100" height="400" fill="#0a1238" opacity=".25"/>' : ''}
-  </svg>`;
-}
-
 export function cloudSvg(w = 140) {
   return `<svg viewBox="0 0 140 60" width="${w}" aria-hidden="true"><path d="M20 50 Q4 50 6 38 Q8 26 24 28 Q26 10 48 12 Q62 0 80 12 Q100 6 106 24 Q128 22 132 38 Q134 52 116 52 Z" fill="#fff" opacity=".92"/><path d="M24 44 Q50 48 116 46" stroke="#dbeefa" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
 }
@@ -1192,10 +1138,10 @@ const ICO = {
 };
 // 2026-12-09：有现成图的图标直接用图（统一画风，小程序里也不用把 SVG 写成文件）；没有图的才用上面代码画的
 const UI_IMG = {
-  puzzle: 'icons/res_shard', trophy: 'ui/ui_trophy', sword: 'ui/st_atk', heart: 'battle/ui_heart', timer: 'ui/goal_timer',
-  target: 'icons/pop_plan', coins: 'icons/ui_coin_game', sync: 'icons/ui_refresh', switch: 'ui/ui_swap', gamepad: 'ui/nav_game',
-  mail: 'ui/wh_envelope', home: 'ui/nav_home', shop: 'ui/nav_shop', flask: 'icons/task_experiment', lock: 'ui/ui_lock_s',
-  gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'garden/cal_habit', medal: 'ui/week_rosette',
+  puzzle: 'icons/res_shard', trophy: 'ui/ui_trophy', sword: 'ui/st_atk_v2', heart: 'battle/ui_heart', timer: 'ui/goal_timer',
+  target: 'icons/pop_plan_v2', coins: 'icons/ui_coin_game', sync: 'icons/ui_refresh', switch: 'ui/ui_swap_v2', gamepad: 'ui/nav_game',
+  mail: 'ui/wh_envelope', home: 'ui/nav_home', shop: 'ui/nav_shop', flask: 'icons/task_experiment', lock: 'ui/ui_lock_s_v2',
+  gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'garden/cal_habit', medal: 'ui/week_rosette_v2',
   pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary', ticket: 'icons/ui_money_ticket',
   shield: 'icons/ui_block', up: 'cards/arrow_up', palette: 'icons/cat_hobby', sport: 'icons/cat_sport', scroll: 'ui/ob_step_scroll', bag: 'icons/task_bag',
   // 2026-12-09 补图
@@ -1204,7 +1150,7 @@ const UI_IMG = {
   back: 'icons/ui_back', // 12-12 左上角返回 / 退出
   // 12-13 美术盘点：这些以前是代码画的，找到了现成的图
   tasks: 'ui/nav_tasks', trash: 'icons/task_trash', friends: 'icons/cat_family', chart: 'battle/stat_btn', plants: 'icons/badge_first_plant',
-  shirt: 'skins/hanger', music: 'icons/reward_music', badges: 'ui/week_rosette', cold: 'cards/el_ice',
+  shirt: 'skins/hanger', music: 'icons/reward_music', badges: 'ui/week_rosette_v2', cold: 'cards/el_ice_v2',
   // 12-26 换奖励的图标早就有画好的图（reward_*），以前代码画的那几个删掉
   candy: 'icons/reward_snack', icecream: 'icons/reward_icecream', boba: 'icons/reward_drink', noodle: 'icons/reward_pick_dinner', burger: 'icons/reward_burger',
   cupcake: 'icons/reward_bake', sticker: 'icons/reward_sticker', brick: 'icons/reward_lego', heli: 'icons/reward_big_toy', film: 'icons/reward_movie', lion: 'icons/reward_zoo',

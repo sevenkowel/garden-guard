@@ -344,7 +344,7 @@ export function runQuiz(qs0, { title = '练习', onDone, again = false } = {}) {
     const q = qs[i]; const X = xOf(q); if (X && !xs) xs = X.init(q);
     const opts = (q.type === 'choice' || q.type === 'tf') ? `<div class="nq-ops ${q.type}">${q.opts.map((o) => {
       const gone = !shown && out.has(String(o)); const ok = shown && String(o) === String(q.a); const bad = gone || (shown && String(shown.pick) === String(o));
-      return `<button class="nq-op ${ok ? 'ok' : bad ? 'no' : shown ? 'dim' : ''}" data-opt="${esc(o)}" ${shown || gone ? 'disabled' : ''}>${esc(o)}${bad ? '<small class="cw-rethink">再想想</small>' : ''}${ok ? '<img src="/sprites/ui/lv_check.webp" alt="" draggable="false">' : ''}</button>`;
+      return `<button class="nq-op ${ok ? 'ok' : bad ? 'no' : shown ? 'dim' : ''}" data-opt="${esc(o)}" ${shown || gone ? 'disabled' : ''}>${esc(o)}${bad ? '<small class="cw-rethink">再想想</small>' : ''}${ok ? '<img src="/sprites/ui/lv_check_v2.webp" alt="" draggable="false">' : ''}</button>`;
     }).join('')}</div>` : '';
     const keypad = q.type === 'num' && !shown && !(tried && !again1) ? `<footer class="nq-foot"><div class="nq-in">${esc(input) || '<i>点下面的数字</i>'}</div>
       <div class="nq-keys">${['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', '.'].map((k) => (k === '.' && grade <= 2 && !String(q.a).includes('.') ? '<i></i>' : `<button data-k="${k}">${k}</button>`)).join('')}</div>

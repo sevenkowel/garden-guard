@@ -127,7 +127,7 @@ function wheres(m) {
   return out;
 }
 // 12-13：属性小图标、稀有度蜡封、档案纸都换成豆包出的图（sprites/ui/zd_* / zseal_*）
-const statIc = (k) => `<img class="md-sic" src="/sprites/ui/zd_stat_${k}.webp" alt="" draggable="false">`;
+const statIc = (k) => `<img class="md-sic" src="/sprites/ui/zd_stat_${k}_v2.webp" alt="" draggable="false">`;
 const SEAL = { 普通: ['n', 'N'], 稀有: ['r', 'R'], 史诗: ['sr', 'SR'], 传说: ['ssr', 'SSR'], 限定: ['ssr', 'UR'] };
 const seal = (rar) => { const [c, t] = SEAL[rar] || SEAL.普通; return `<span class="md-seal"><img src="/sprites/ui/zseal_${c}.webp" alt="" draggable="false"><b>${t}</b></span>`; };
 const pips = (n) => `<i class="md-pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</i>`;
@@ -274,14 +274,14 @@ export function openDex(id, it, d) {
       stats: [['hp', '血量', 5], ['speed', '速度', 2], ['power', '力气', 4]],
       secs: [['本事', skRow('bskill_slam', '大招式', '轮着来', '冲过来、跳下来、撒一圈子弹，先亮红圈再打')
           + skRow('affix_rage', '发火', '半血以后', '出招更快，还会多一招')
-          + skRow('affix_big', '大块头', '', '血量是同一层小怪的 5 倍多')],
+          + skRow('affix_big_v2', '大块头', '', '血量是同一层小怪的 5 倍多')],
         ['怎么打', '<div class="md-tip"><span>看见红圈、红线就走开；它停下来的时候多打几下，大招留到它发火以后</span></div>'],
         ['打倒拿什么', kv([['专属武器', `${esc(ex.name)}（第一次通关）`], ['套装', `「${esc(set.name)}」散件`]])],
         ['在哪儿遇到', kv([['地下城', `${esc(b.themeName)} 第 3 层`], ['爬塔', `第 ${i * 20 + 10}、${i * 20 + 20} 层`]])]],
       unknown: it.on ? '' : `${esc(it.sub)}就能见到它` };
   } else if (group === 'week') {
     const b = BOSSES.find((x) => x.key === key); const n = +(it.sub.match(/打倒 (\d+)/)?.[1] || 0);
-    o = { bg: `/sprites/battle/${{ small: 'bg_day', mid: 'bg_farm', big: 'bg_night' }[key]}.webp`, rar: it.rar, tag: '每周 Boss', sub: `${b.name}档`, name: it.name, lore: WEEK_LORE[look] || '',
+    o = { bg: `/sprites/battle/${{ small: 'bg3_meadow', mid: 'bg3_farm', big: 'bg3_mushroom' }[key]}.webp`, rar: it.rar, tag: '每周 Boss', sub: `${b.name}档`, name: it.name, lore: WEEK_LORE[look] || '',
       stats: [['hp', '血量', { small: 2, mid: 3, big: 5 }[key]], ['power', '难度', { small: 2, mid: 3, big: 5 }[key]]],
       secs: [['怎么打倒', `<div class="md-tip">${b.desc.split(/[，,+]/).map((t) => `<span>${esc(t.trim())}</span>`).join('')}</div>`],
         ['奖励', kv([['阳光', `${b.sun}`], ['植物', esc(PLANTS[b.plant].name)]])],
@@ -289,7 +289,7 @@ export function openDex(id, it, d) {
       unknown: it.on ? '' : '每周一挑 Boss 时，可能遇到这个造型；打倒一次就点亮' };
   } else {
     const z = ZOMBIES.find((x) => x.key === key);
-    o = { bg: '/sprites/battle/bg_day.webp', name: z.zombie, sub: '坏习惯', lore: '它们是坏习惯，不是你。',
+    o = { bg: '/sprites/battle/bg3_meadow.webp', name: z.zombie, sub: '坏习惯', lore: '它们是坏习惯，不是你。',
       secs: [['代表', kv([['坏习惯', esc(z.label)]])],
         ['它来了会怎样', `<div class="md-tip"><span>偷走 ${z.sun} 阳光，在花园里待 ${ZOMBIE_DAYS} 天</span></div>`],
         ['怎么赶走', `<div class="md-tip"><span>${esc(z.redeem)}</span><span>${ZOMBIE_DAYS} 天内赶走，拿回 ${Math.floor(z.sun / 2)} 阳光</span></div>`],
