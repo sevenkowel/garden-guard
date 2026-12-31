@@ -21,6 +21,7 @@ import { ELEMENTS, elementsOf, specialOf, deckBonds, NUT_KID } from '../traits.j
 import { runQuiz, learnQuiz, gameSprintQ } from '../study.js';
 import { plantLine, skinSays, bossLine, mobLine, talk, drawTalk, talkBox } from './lines.js';
 import { FX4, FX4_CORE } from '../redraw.js';
+import { arenaBossPose, bossPoseUrls, downPose } from '../boss-pose.js';
 import { BASE_HEARTS, ROLES, roleOf, roleText, peaStyle, iceBreath, flowerFa, emptyMod, addMod, milestones, milestoneMod, extraHearts, BG_ASPECT, EL_FX, elShot, elHit, waveList, XP_OF, BAL, levelNeed, SPRITE_DIR, FOE_FX, sprite, fxAt, fxLive, fxN, plantSpriteName, BOSS_SPRITE, zombieSpriteName, plantArt, spriteDone, svgImage, openBattle, cannonSkin, cskinIcon, awTrial } from '../battle.js';
 import { initMush } from './arena-mush.js';
 import { initFlower } from './arena-flower.js';
@@ -761,6 +762,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   for (const n of ['zombie_normal', 'zombie_cone', 'zombie_bucket', 'zombie_balloon', 'zombie_pole', 'zombie_bat', BOSS_SPRITE]) sprite(poseB(n));
   for (const k of deck) if (!isAwake(k) && !plantSkin(k).sk) plantUrls(k).forEach((u) => sprite(u));
   for (const k of new Set([...waveList(1, 1), ...waveList(2, 1)])) foeUrls(k).forEach((u) => sprite(u));
+  for (const u of bossPoseUrls(bossInfo?.img || BOSS_SPRITE)) sprite(u); // 12-31 老 Boss 的姿势图
   const booms = []; // 爆炸、打中的一闪（素材图，淡出）
   // 口算炮、阳光冲击的大动画（2026-12-11）：{ kind: 'cannon' | 'sun', t, ... }；伤害在炮弹落地 / 光柱打到时才算
   const volleys = [];
@@ -1739,12 +1741,12 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     if (z.elite && !z.mini && !z.boss) dropLoot(x, y, false, wave % 3 === 0 ? 'orange' : 'white');
     if (z.golden) dropLoot(x, y, true, 'orange');
-    if (z.boss && !z.mini) dropLoot(x, y, true, 'gold');
+    if (z.boss && !z.mini) z.chest = [x, y]; // 等它倒下、落地冒烟时再出宝箱（下面 zombiesAct），不然宝箱和光正好盖住倒下的样子
     if (z.golden) { faHit('goldKill'); gainXp(Math.round((4 + wave) * 10) / 10); fx.text(x, y - unit * 0.3, '打倒金色怪物！', '#ffd23f', 1); }
     // 12-17 打倒 Boss：慢动作 0.9 秒（真实时间）+ 一大团金光 + 冲击波 + 大字
     if (z.boss) {
       slowRealUntil = performance.now() + 900; faHit('bossSlow');
-      glows.push({ x, y: y - unit * 0.08, r: unit * 0.45, t: 0, dur: 700, col: '255,236,150' });
+      glows.push({ x, y: y - unit * 0.08, r: unit * 0.45, t: 0, dur: 700, col: '255,236,150', back: true });
       booms.push({ kind: 'fx_shockwave', x, y, r: unit * 0.4, t: 0, dur: 700 });
       fx.text(x, y - unit * 0.28, '打倒 Boss！', '#ffd23f', 1.25);
     }
@@ -2913,6 +2915,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           const lx = x + z.dieX * s; const ly = y + z.dieY * s;
           fx.smoke(lx, ly, z.boss ? 6 : 2); fx.burst(lx, ly - unit * 0.03, '#ffe082', z.boss ? 10 : 4, 0.18);
           booms.push({ kind: 'fx_poof', x: lx, y: ly - unit * 0.04, r: unit * (z.boss ? 0.17 : 0.085), t: 0, dur: 520 });
+          if (z.chest) { dropLoot(z.chest[0], z.chest[1], true, 'gold'); z.chest = null; }
           if (z.boss) { fx.shake(5, 300); booms.push({ kind: 'fx_shockwave', x: lx, y: ly, r: unit * 0.3, t: 0, dur: 600 }); }
         }
         continue;
@@ -3457,7 +3460,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     for (const z of zs) {
       let [x, y] = zPos(z); const trp = z.dead ? null : !z.vault ? (z.kb?.st ? kbPose(z) : null) : z.vault.tramp ? trampAt(z) : z.vault.ride ? rideAt(z) : null; if (trp) { x = trp.x; y = trp.y; }
       const zn = z.wisp && fxImg('fx_wisp') ? 'fx_wisp' : z.look ? MOBS[z.look].img : z.boss && bossInfo ? bossInfo.img : zombieSpriteName(z.type);
-      const zspA = zn && (zn === 'fx_wisp' ? fxLive(zn, now % 1e5 + 200) : sprite(zn)); const fin = zspA && !z.wisp && foeIn(z); const zbn = !fin && zspA && foeActing(z) && poseB(zn); let zspB = zbn && sprite(zbn); let zsp = zspB || zspA; // 12-25：扑咬、放技能、冲锋、快到家时换成出招图
+      const zspA = zn && (zn === 'fx_wisp' ? fxLive(zn, now % 1e5 + 200) : sprite(zn)); const zbp = zspA && z.boss && arenaBossPose(zn, z, clock, { rage: FT.enrage.hold, moving: !paused && clock >= (z.stunUntil || 0) && !z.chewing }); const fin = zspA && !z.wisp && foeIn(z); const zbn = (zbp && sprite(zbp) ? zbp : null) || (!fin && zspA && foeActing(z) && poseB(zn)); let zspB = zbn && sprite(zbn); let zsp = zspB || zspA; // 12-25：扑咬、放技能、冲锋、快到家时换成出招图
       const sz = unit * (z.boss ? (wave === 10 ? 0.3 : 0.24) : 0.14) * (zsp ? 1.35 : 1) * (z.sz || 1); let iz = zspB ? sz * (zspB.width / zspA.width) : sz; z.imgK = iz / sz; // iz：图画多大（出招图的画布大一圈）；血条、状态还按 sz 算
       // 被拦路坚果减速：脚下一圈冰
       if (!z.dead && clock < z.slowUntil && slowImg) { const iw = sz * 0.95; ctx.globalAlpha = 0.8; ctx.drawImage(slowImg, x - iw / 2, y + (z.fly ? unit * FLY_H : 0) - iw * 0.35, iw, iw * 0.6); ctx.globalAlpha = 1; }
@@ -3468,7 +3471,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       // 往后退的方向：和走路方向相反
       let bx = 0; let by = 0;
       if (ps.back || ps.hitBend || z.dead) { const [px0, py0] = posAt(Math.max(0, z.dist - unit * 0.05), z.pi); const bl = Math.hypot(px0 - x, py0 - (y + (z.fly ? unit * FLY_H : 0))) || 1; bx = (px0 - x) / bl; by = (py0 - (y + (z.fly ? unit * FLY_H : 0))) / bl; }
-      const dp = z.dead ? (fin ? foeDown(deathPose(z.fall), z.fall) : deathPose(z.fall)) : null;
+      const dp = z.dead ? (fin ? foeDown(deathPose(z.fall), z.fall) : zbp ? downPose(deathPose(z.fall), z.fall) : deathPose(z.fall)) : null;
       const gx = x + bx * ps.back + (dp ? (z.dieX ?? bx) * dp.back * sz : 0);
       const gy = y + by * ps.back + (dp ? (z.dieY ?? by) * dp.back * sz : 0);
       // 12-13 动作第二轮
@@ -3818,11 +3821,11 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (age > b.dur) { talks.splice(i, 1); continue; }
       const [tx, ty] = b.at();
       // 和已经画了的气泡撞上：往上挪一格（慢慢挪，不跳）
-      let bb = talkBox(tx, ty, b.text, unit, b.boss); let up = 0;
+      let bb = talkBox(tx, ty, b.text, unit, b.boss, w); let up = 0;
       for (const o of talkBoxes) if (boxHit(bb, o)) up = Math.max(up, bb[3] - o[1] + 4);
       if (bb[1] - up < 0) up = Math.max(0, bb[1]);
       b.up = (b.up ?? up) + (up - (b.up ?? up)) * 0.2; bb = [bb[0], bb[1] - b.up, bb[2], bb[3] - b.up]; talkBoxes.push(bb);
-      drawTalk(ctx, tx, ty - b.up, b.text, age, b.dur, unit, b.boss);
+      drawTalk(ctx, tx, ty - b.up, b.text, age, b.dur, unit, b.boss, (bb[0] + bb[2]) / 2 - tx);
     }
     ctx.restore();
     if (placing) drawPlacing(now); else { drawMoveBtn(now); drawInfoBtn(now); }

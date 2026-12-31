@@ -14,6 +14,7 @@ import { poseHtml, moodHtml } from '../../web/art.js';
 import { camSay, camWarm, camHold, camBusy } from './camsay.js';
 import { yardLayer, fieldLayer, makeParticles } from '../../web/scene.js';
 import { drawHpBar } from './hpbar.js';
+import { advBossPose, bossPoseUrls, downPose } from '../../web/boss-pose.js';
 import { bossLine, mobLine, plantLine, talk, drawTalk } from './lines.js';
 import { resultPanel } from '../../web/kit.js';
 import { canCamera, canManual } from '../../web/platform.js';
@@ -72,7 +73,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   let raf = 0;
   let bossSpawned = false;
   let tipUntil = 0; let camHint = '';
-  let combo = 0; let lastFire = -1e9; let comboAt = -1e9; // 连击
+  let combo = 0; let lastFire = -1e9; let comboAt = -1e9; let comboR = 0; // 连击；comboR：牌子往右上角挪了多少
 
   document.body.dataset.exercising = '1';
   const root = document.createElement('div');
@@ -201,6 +202,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const twoPose = (t) => !!ztypeImgUrl(t);
   const zImg = (t, b = false) => (zImgs[`${t}${b ? '|b' : ''}`] ||= ztypeImage(t, 200, b));
   for (const t of [...lv.waves.map(([x]) => x), ...(lv.boss ? [lv.boss.look] : [])]) { zImg(t); if (twoPose(t)) zImg(t, true); } // 先下好，别出招时闪一下
+  const poseImgs = {}; const bossU = lv.boss ? ztypeImgUrl(lv.boss.look) : null; const poseImg = (u) => u && (poseImgs[u] ||= watchImg(Object.assign(new Image(), { src: u }))); bossPoseUrls(bossU).forEach(poseImg); // 12-31 老 Boss 的姿势图
   // 现在该画哪张：钻地弹起的一上一下换；挨打、咬门、放技能时换成出招的
   const act = (z, ms) => { z.actUntil = Math.max(z.actUntil || 0, performance.now() + ms); };
   const showB = (z, now) => twoPose(z.type) && !z.dead && (performance.now() < (z.actUntil || 0) || (z.mv === 'rise' && !reducedMotion.matches && !paused && (now / 700 + z.wob) % 2 > 1.1));
@@ -689,11 +691,11 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     }
     for (const z of zombies) {
       if (z.dead && z.fall >= 1) continue;
-      const imgA = zImg(z.type); const imgB = showB(z, now) ? zImg(z.type, true) : null; const img = imgB?.complete && imgB.width > 0 ? imgB : imgA;
+      const imgA = zImg(z.type); const bpU = z.boss ? advBossPose(bossU, z, now, { acting: showB(z, now), half: z.hp <= z.maxHp / 2, moving: !paused && !z.dead && !still }) : null; const bpI = poseImg(bpU); const imgB = bpI?.complete && bpI.width > 0 ? bpI : showB(z, now) ? zImg(z.type, true) : null; const img = imgB?.complete && imgB.width > 0 ? imgB : imgA;
       const size = z.huge ? c * 2.8 : z.boss ? c * 2 : c * (BIG[z.type] || 1);
       // 打击感（feel.js）：步子、挨打往后退（沿路往回）、倒下被打飞；巨型 Boss 横屏站在最下面一路、竖屏站在中间一列
       const ps = still ? { dy: 0, sx: 1, sy: 1, rot: 0, back: 0, shadow: 1 } : pose(z, now, !paused && !z.dead);
-      const dp = z.dead ? deathPose(z.fall) : null;
+      const dp = z.dead ? (imgB && imgB === bpI ? downPose(deathPose(z.fall), z.fall) : deathPose(z.fall)) : null;
       const ax = z.x + ps.back + (dp ? dp.back * size * 0.7 : 0);
       const [zx, y] = z.huge ? (vert() ? P(ax, midLane) : [ax, laneY(lanes - 1)]) : sp(ax, z);
       shadowAt(ctx, zx, y + c * 0.45 - size * (0.05 + footPad(imgA)) + size * 0.02 + (z.fly ? c * 0.35 : 0), size * 0.3, (dp ? dp.alpha : 1) * ps.shadow, z.fly ? 0.16 : 0.22);
@@ -755,18 +757,19 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       if (age > z.talk.dur || z.dead) z.talk = null; else drawTalk(ctx, z.talkAt[0], z.talkAt[1], z.talk.text, age, z.talk.dur, c * 6, true);
     }
     ctx.restore();
-    // 连击条：画面上方正中，连到 3 下以上才出现，每多一下弹一下
+    // 连击条：画面上方正中，连到 3 下以上才出现，每多一下弹一下。竖屏时大王就从正中走下来，牌子滑到右上角，不盖它的脸和血条
+    comboR += ((vert() && zombies.some((z) => z.boss) ? 1 : 0) - comboR) * 0.18;
     if (combo >= 3 && now - lastFire < 2500) {
       const pop = Math.max(0, 1 - (now - comboAt) / 200);
       const fs = Math.round(Math.max(16, c * 0.28) * (1 + pop * 0.25));
       const txt = `连击 ×${combo}`;
       ctx.font = `900 ${fs}px "GG Kuaile", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(txt).width + fs * 1.4; const th = fs * 1.7; const x0 = w / 2 - tw / 2; const y0 = top() + 10;
+      const tw = ctx.measureText(txt).width + fs * 1.4; const th = fs * 1.7; const cx = w / 2 + (w / 2 - tw / 2 - 8) * comboR; const x0 = cx - tw / 2; const y0 = top() + 10;
       ctx.globalAlpha = Math.min(1, (2500 - (now - lastFire)) / 400);
       ctx.fillStyle = 'rgba(62,31,0,.78)'; ctx.beginPath(); ctx.arc(x0 + th / 2, y0 + th / 2, th / 2, Math.PI / 2, Math.PI * 1.5); ctx.arc(x0 + tw - th / 2, y0 + th / 2, th / 2, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill();
       // 下面一条进度：离断掉还有多久
       ctx.fillStyle = '#ffd23f'; ctx.fillRect(x0 + th * 0.4, y0 + th - 4, (tw - th * 0.8) * Math.max(0, 1 - (now - lastFire) / 2500), 3);
-      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, fs / 6); ctx.strokeStyle = '#3e1f00'; ctx.strokeText(txt, w / 2, y0 + th / 2); ctx.fillStyle = combo >= 10 ? '#ffd23f' : '#fff'; ctx.fillText(txt, w / 2, y0 + th / 2);
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, fs / 6); ctx.strokeStyle = '#3e1f00'; ctx.strokeText(txt, cx, y0 + th / 2); ctx.fillStyle = combo >= 10 ? '#ffd23f' : '#fff'; ctx.fillText(txt, cx, y0 + th / 2);
       ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
     }
     // 空投炸弹：从目标头顶上方 3 格处往下掉，越落越快

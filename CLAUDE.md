@@ -413,7 +413,7 @@
     铁钳船长、灯笼鱼婆婆、潮汐之王（12-31，鲸背码头）：`boss-crab.js` / `boss-fish.js` / `boss-sea.js`，三个共用的小画法 `boss-pier.js`。规矩自测 `test-dun-pier.mjs [w1|w2|w3]`，假小程序里 `bg-dunpier.mjs [w1|w2|w3]`。露破绽几秒是各自文件里的 `weak: [普通, 勇士, 王者]`；`WEAK=0.667 boss-stat.mjs` 能试别的长短。水柱、海浪只在潮汐之王这里染成青绿，公用的图别改。
     大雾之城三个（锁门将军绕背打金把手、丧钟修女一二三木头人、大雾之王点灯）12-31 接入：公用的 `boss-mist.js`，各自 `boss-gate|bell|fog.js`。给孩子看的字写「金把手」，不写别的叫法。王者关门必须从正面也打得松，不然枪手打不完（`GR.loose`）。自测 `test-dun-city.mjs`、`bg-duncity.mjs`。
     两样平常招之间歇多久是 `rest`（普通 1 倍，勇士和王者 0.3 倍，12-30 定的，再短也不会更难）；预告的时间不许缩短。量难度 `DIFF=2 EASY=0.5 boss-stat.mjs 16 f2,f3`，`REST=0.6` 可以试别的倍数。镜头拉远时背景两头不许露黑边（`view.js` 的 `outX`），大王的 `zoom(b, VW)` 自己说这会儿要多远。
-    断翅石像（碰亮羽毛）、停摆钟匠（跟在指针后面走）、雷云城主（把乌云推回去）12-31 接入：共用的规则 `boss-sky.js`，各自的在 `boss-wing|clock|king.js`。`f.nextK = 'fly' | 'dial' | 'cloud'` 马上来一次玩法，自测 `bg-dunsky.mjs [s1|s2|s3]`。大王身上的 `w` 是它有多宽，别拿来记时间。
+    断翅石像（碰亮羽毛）、停摆钟匠（跟在指针后面走）、雷云城主（把乌云推回去）12-31 接入：共用的规则 `boss-sky.js`，各自的在 `boss-wing|clock|king.js`。`f.nextK = 'fly' | 'dial' | 'cloud'` 马上来一次玩法，自测 `bg-dunsky.mjs [s1|s2|s3]`。石像在天上打不着，镜头这时不留它，先露近的那根亮羽毛、再尽量露远的（王者要碰两根，留着它另一根会压在按键底下）；自测「王者贴墙」专查这个，时钟和每局都固定了，别换成好过的局。大王身上的 `w` 是它有多宽，别拿来记时间。
     冰火山脉三个 12-31 接入：雪山大毛怪（躲到冰墙后面，`boss-yeti.js` 的 `YR`）、熔心巨人（踩住冒烟的火口，`boss-lava.js` 的 `LR`）、冰火双角兽（看亮哪只角，站对边，`boss-twin.js` 的 `WR`）；露破绽几秒、吹几口、几个火口都写在那张表里。自测 `bg-dunboss3.mjs [i1|i2|i3] [看|死|会|字|网]`，写法通用，新大王在它的 `SPEC` 加一段。
   · **宠物**（12-31，先只有小狐狸；以后是小鸮、卷轴小蝠、水獭，点心和长大是第二步）：规则 `pet.js`（只算数），动作 `pet-rig.js`，跟着走、闻暗门、躲开怪和按钮 `pet-brain.js`，领养那段 `pet-adopt.js`，宠物页 `pet-page.js`。
     记录是 `dn:pet` 事件，三个职业共用，**不写 `c`**；点心的写法已经留好（`op: 'feed'`，同一个 `ref` 只算一次）。一只最多加 2%，没宠物的孩子不许吃亏。
@@ -556,6 +556,11 @@
   · 选孩子的排法是 `pk-n1`～`pk-n7`（7 = 7 个以上，能滑）；**类名要整个写出来**，拼出来的会被小程序减肥删掉，自己的浏览器里看不出来。
   · 图：`python3 scripts/ship-login.py`（原图在 `art-inbox/2026-12-30-login/`），图标、小程序头像也是它出；小程序头像要主人自己在微信后台传。
   · 自测 `node scripts/check-login.mjs [哪组…]`（约 1 分半，只看四个时间写 `times`，每种状态几种屏幕，量脸挡没挡、手贴没贴门、字出没出框）、`mini-test/bg-login.mjs`（约 10 秒）、`node scripts/test-login-up.mjs`（约 20 秒，从上一个发布的版本升级上来，只在电脑上跑）；小程序真实排版 `node scripts/mini-test/login.js`（约 50 秒，自己起服务，不碰原来的档案）。
+- 2026-12-31 老 Boss 重画（21 个，主人同意不好的直接换掉；说明和对照表 `docs/design/2026-12-31-老Boss重画.md`）：都是「坏习惯变成的大家伙」（大床、浴缸、洗衣机…），**不再有绿皮、僵尸、吸血鬼、历史人物**；名字、本事、数值没动。
+  · 新图叫 `boss_<名>_own.webp`，换图登记在 `redraw.js` 的 `OWN_ART`，代码里照旧写老名字；老图别删，线上旧版在用。万象进化的钻头大王还借铁甲大王老图（`EVO_OLD`），它自己的新图来了再一起删。
+  · 会打的 13 个有 13 张姿势，「这一刻画哪张」只在 `boss-pose.js`（只挑图，不碰规则）；每周另外 8 个只有平时、出招两张。切图 `python3 -W ignore scripts/ship-boss.py [看] [名字…]`，带老 Boss 的海报、勋章用 `ship-boss-post.py`（存成 `_n`）。
+  · 每日对战打倒大王，先看它倒下、落地（约 1 秒）才掉宝箱，别改回一起出来，会盖住；说话气泡不伸出屏幕两边（`lines.js` 的 `talkBox` 传 `W`）；冒险有大王时「连击」牌子在右上角，不盖脸。
+  · 走路四格要真的换腿：近的腿画全、远的腿颜色深、被挡住一部分。看真对战、真冒险里的样子：`node scripts/mini-test/boss-look.mjs bat meadow farm` 或 `adv day-10 pool-10`（出录像和逐帧图到 `out/boss/`）。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 

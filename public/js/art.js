@@ -807,7 +807,9 @@ export function cardSkill(key) {
 }
 
 // ---------- 勋章（12-24）：每枚一张完整的图（172 张，scripts/ship-medal.py 切的），文件名就是成就的 key；还没拿到：整张变灰 + 一把锁 ----------
-export const medalUrl = (b) => `/sprites/medal/${b.key}.webp`;
+// MEDAL_N：12-31 换掉绿脸怪的几枚，新图叫 <key>_n（旧图线上的旧版还在用）
+const MEDAL_N = new Set(['boss_big', 'boss1', 'boss12', 'zdex_adv', 'zdex_boss']);
+export const medalUrl = (b) => `/sprites/medal/${b.key}${MEDAL_N.has(b.key) ? '_n' : ''}.webp`;
 export function medalSvg(b, got = true, size = 80) {
   const w = Math.round(size * 1.12);
   return `<span class="medal-svg medal-wrap ${got ? '' : 'locked'}" style="width:${w}px;height:${w}px"><img class="medal-base" data-fill="" src="${medalUrl(b)}" alt="" draggable="false">${got ? '' : `<i class="medal-lock">${uiIcon('lock', 18)}</i>`}</span>`;

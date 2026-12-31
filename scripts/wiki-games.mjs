@@ -24,7 +24,7 @@ export async function lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games
 
   const isSkin = (b) => /^fx_(theme|sample)_/.test(b) || !!SKN[b.replace(/^fx_|_(shot|hit)$/g, '')];
   // ---------- 每日对战 ----------
-  add('battle', '每日对战', '种植物，守住小屋', 'lobby/battle', 'battle', [
+  add('battle', '每日对战', '种植物，守住小屋', 'lobby/battle_n', 'battle', [
     ['play', '真实画面', [g('每张地图打一会儿', byClip(/^gx_bat_map_(\w+)$/, (k) => MAP[k] || k), { c: 200 })]],
     ['hero', '植物', [g('普通攻击', plants.filter((p) => p.atk).map((p) => it(p.name, p.way, { c: `atk_${p.k}`, n: 24, t: 1584, r: '1' }, `动效/atk_${p.k}`)), { p: '种在战场上真的打，中间那株就是它。' }), g('觉醒大招', plants.filter((p) => p.ult?.clip).map((p) => it(p.ult.name, `${p.name}：${p.ult.tip}`, { c: `ult_${p.k}`, n: 24, t: 2600, r: '200/388' }, `动效/ult_${p.k}`)), { c: 190 }), g('样子：平时和出招', plants.map((p) => it(p.name, p.rar, pic(p.img, `plants/${p.k}_b`), p.img)))]],
     ['foe', '怪', [g('花园怪物', foeBy(['花园怪物'])), g('地头怪', foeBy(['对战地头怪'])), g('每周 Boss', foeBy(['每周 Boss']))]],
@@ -48,7 +48,7 @@ export async function lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games
 
   // ---------- 冒险 ----------
   { const lv = (id, md) => { const l0 = D.LEVELS.find((x) => x.id === id); const x = l0 && D.modeLevel(l0, md); return x ? `${x.place || W5[l0.world] || ''} 第 ${x.n} 关` : id; }; const PO = { jack: '开合跳', squat: '深蹲', arms: '举手', knee: '高抬腿', side: '侧弓步', cross: '手碰膝', rise: '蹲起举手' }; const poseN = (b) => { if (/^mood_(boy|girl)$/.test(b)) return `加油、喝水、胜利、请退后 · ${b.endsWith('boy') ? '男孩' : '女孩'}`; const [, k, s] = /^(?:pose|mood)_(\w+?)(?:_(boy|girl))?$/.exec(b) || []; return `${PO[k] || ({ go: '加油', drink: '喝水', win: '胜利', back: '请退后' })[k] || k}${s ? (s === 'boy' ? ' · 男孩' : ' · 女孩') : ''}`; };
-    add('adv', '冒险', '真的动起来，植物才会开火', 'lobby/adv', 'adventure', [
+    add('adv', '冒险', '真的动起来，植物才会开火', 'lobby/adv_n', 'adventure', [
       ['play', '真实画面', [g('打一会儿', byClip(/^gx_adv_(\w+-\d+)_(normal|hard|nm)(_boss)?$/, (id, md, b) => lv(id, md) + (b ? ' · Boss' : ''), (id, md) => MD[md]), { c: 220 })]],
       ['hero', '动作示范', [g('动作', art(/^adventure\/pose_/, poseN), { c: 200, fr: 4 }), g('表情', art(/^adventure\/mood_/, poseN), { c: 200, fr: 4 })]],
       ['foe', '怪和 Boss', ['冒险 Boss（普通）', '冒险 · 困难', '冒险 · 噩梦'].map((t) => g(t, foeBy([t])))],
@@ -71,7 +71,7 @@ export async function lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games
 
   // ---------- 地下城 ----------
   { const HA = L('web/dungeon.js').HERO_ART; void HA; const WN = { spade: '铲子', bow: '弓', can: '水壶', comet_can: '彗星水壶', frost_hoe: '冰霜锄头', hammer: '锤子', knight: '骑士剑', set_flame: '火焰套装', set_frost: '冰霜套装', set_nut: '坚果套装', set_scarecrow: '稻草人套装', slingshot: '弹弓', staff: '法杖', sun_staff: '太阳法杖', sword: '木剑', thunder_rake: '雷霆钉耙', vine_whip: '藤鞭' }; const TH = { ice: '冰窖', cellar: '菜园地窖', mush: '蘑菇洞', mushroom: '蘑菇洞', orchard: '果园', castle: '城堡', lava: '熔岩洞', tower: '爬塔' }; const mb = (k) => { const q = /^(mob|boss)_(\w+)$/.exec(k); return q[1] === 'mob' ? M.MOBS[q[2]]?.name || q[2] : Object.values(M.MOB_BOSSES).find((b) => b.img.includes(`/${k}.`))?.name || k; }; for (const b of Object.values(M.MOB_BOSSES)) TH[b.theme] = b.themeName; const AC = { atk: '攻击', run: '跑', ult: '大招', dash: '冲刺' }; const FX = { breaker: '破甲', cast: '施法', comet: '彗星', earthwall: '土墙', frost: '冰霜', seedbomb: '种子炸弹', seedshield: '种子护盾', smash: '重击', sunbeam: '阳光束', thunder: '打雷', vine: '藤蔓', whirl: '旋风斩', whirl_end: '旋风收尾' };
-    add('dg', '地下城', '一层一层打下去，还有爬塔', 'lobby/dg', 'dungeon', [
+    add('dg', '地下城', '一层一层打下去，还有爬塔', 'lobby/dg_n', 'dungeon', [
       ['play', '真实画面', [g('打一会儿', byClip(/^gx_dg_play_(\w+)$/, (k) => TH[k] || k), { c: 200 })]],
       ['hero', '主角', Object.entries(WN).map(([w, t]) => g(t, ['boy', 'girl'].flatMap((s) => ['atk', 'run', 'ult', 'dash'].map((a) => it(`${AC[a]} · ${s === 'boy' ? '男孩' : '女孩'}`, t, clip(`gx_dg_${s}_${w}_${a}`)))), { c: 170 }))],
       ['foe', '小怪', [g('走路和出招', byClip(/^gx_dg_(mob_\w+)_(walk|atk)$/, (k, a) => `${mb(k)} · ${a === 'atk' ? '出招' : '走路'}`, (k) => TH[M.MOBS[k.slice(4)]?.theme]).sort((a, b) => a.n.localeCompare(b.n)), { c: 170 })]],
@@ -123,7 +123,7 @@ export async function lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games
   // ---------- 课堂：年级和题目在 wiki-study.mjs，这里只列界面和图 ----------
   { const WD = { teacher: '老师' }; void WD; add('study', '课堂', '一到五年级，每个单元的题和讲解', 'study/hall_math', 'study', [
     ['ui', '界面', [g('大厅和单元', ui([['study', '课堂大厅'], ['studymath', '数学'], ['studychn', '语文'], ['studyles', '一个单元'], ['studyguide', '难点讲解'], ['studyrules', '课堂奖励'], ['studygarden', '我的学习花园'], ['studycurio', '好奇屋'], ['arena', '知识擂台'], ['kidpaper', '试卷错题']]), { c: 220 }), g('答题页', ui([['quiz', '选择题'], ['quiztry', '答错一次，给提示'], ['quizyes', '答对了，拆开讲'], ['quizok', '答错两次，讲给你看'], ['quiznum', '填数题'], ['quiznumno', '填数题答错'], ['quizorder', '排一排'], ['quizmatch', '连一连'], ['quizangle', '量角器'], ['quizsay', '听一听'], ['quizlong', '长题目'], ['studybars', '条形图题'], ['kidgain', '做完一组换来什么']]), { c: 220 })]],
-    ['art', '图', [g('大厅海报', art(/^study\/hall_/, { hall_arena: '知识擂台', hall_boss: '错题大王', hall_chn: '语文', hall_chn_top: '语文页顶图', hall_eng: '英语', hall_eng_top: '英语页顶图', hall_math: '数学', hall_paper: '试卷错题', hall_review: '今日复习', hall_sprint: '口算', hall_wrong: '错题本' }), { c: 240, r: '3/2' }), g('数数博士', art(/^study\/owl_/, { owl_teacher_explain: '讲解', owl_teacher_happy: '开心', owl_teacher_idle: '平时', owl_teacher_think: '想一想' })), g('单元封面', art(/^study\/(cover\/|unit_)/), { c: 200, r: '3/2' }), g('小节课里的图', art(/^cls\//)), g('别的', rest(/^study\//))]],
+    ['art', '图', [g('大厅海报', art(/^study\/hall_/, { hall_arena: '知识擂台', hall_boss_n: '错题大王', hall_chn: '语文', hall_chn_top: '语文页顶图', hall_eng: '英语', hall_eng_top: '英语页顶图', hall_math: '数学', hall_paper: '试卷错题', hall_review: '今日复习', hall_sprint: '口算', hall_wrong: '错题本' }), { c: 240, r: '3/2' }), g('数数博士', art(/^study\/owl_/, { owl_teacher_explain: '讲解', owl_teacher_happy: '开心', owl_teacher_idle: '平时', owl_teacher_think: '想一想' })), g('单元封面', art(/^study\/(cover\/|unit_)/), { c: 200, r: '3/2' }), g('小节课里的图', art(/^cls\//)), g('别的', rest(/^study\//))]],
   ]); }
 
   // ---------- 小游戏：每个游戏自己的动图、图、声音 ----------
