@@ -102,7 +102,7 @@ for i in '123':
     J['水管_' + i] = lambda n, i=i: save(tone(cover(rgb(n), 860, 1290), *PT.get(i, (1, 1))), 'play/pipe_bg' + i)
     J['跳_' + i] = lambda n, i=i: save((lambda m: m.resize((640, round(640 * m.height / m.width)), Image.LANCZOS))(loop(rgb(n), 0, 260)), 'play/jump_bg' + i, 84)
 PT = {'1': (.72, .97)}  # 水管背景的草地画得太艳，压一点
-for i in '12345': J['洞_' + i] = lambda n, i=i: save(cover(rgb(n), 860, 1290), 'play/dig_bg' + i)
+for i in '12345': J['洞_' + i] = lambda n, i=i: save(tone(cover(rgb(n), 860, 1290), .85, .8), 'play/dig_bg' + i)
 J['塔_天'] = lambda n: save(rgb(n).resize((720, 1080), Image.LANCZOS), 'play/tower_sky')
 J['塔_海报'] = lambda n: save(cover(rgb(n), 960, 800, .5, 1), 'play/tower')
 def snake(n):
@@ -121,16 +121,18 @@ J['景_雪球'] = lambda n: save(cover(rgb(n), 860, 1290, 0), 'play/snow_bg')
 J['景_砖块'] = lambda n: save(cover(rgb(n), 720, 960, 1), 'play/brick_bg')
 J['景_泡泡'] = lambda n: save(cover(rgb(n), 860, 1147, 1), 'play/bubble_bg')
 for n, o, z in [('景_地面', 'play/ground', 480), ('景_草地', 'play/bomb_ground', 480), ('景_树篱', 'play/pac_wall', 400)]: J[n] = lambda n, o=o, z=z: save(flat(loop(loop(rgb(n), 1, 200), 0, 200)).resize((z, z), Image.LANCZOS), o)
-LIFT = {'条_hill3': (200, 235, 520, 330, 62)}  # 云太高会被裁掉的，往下挪：(左, 上, 右, 下, 挪几行)
+LIFT = {'夜_track2': (930, 50, 1180, 290, 132), '条_hill3': (200, 235, 520, 330, 62)}  # 云太高会被裁掉的，往下挪：(左, 上, 右, 下, 挪几行)
 def strip(n, o, mir=True):
     """远景长条 1500×500：地平线放在第 438 行（track.js 的 hor），最上面、最底下的颜色和老图一样，代码里铺的天和地才接得上。mir = 游戏里一正一反地铺，不用找接缝"""
     a = np.asarray(rgb(n)).astype(float); H, W = a.shape[:2]; sd = np.abs(a - np.median(a, 1, keepdims=True)).mean((1, 2)); G = H - 1
     while G > H // 2 and sd[G - 6:G].max() < 5: G -= 1
     if n in LIFT:
-        x0, y0, x1, y1, dy = LIFT[n]; m = np.median(a, 1, keepdims=True); d = (a - m)[y0:y1, x0:x1].copy(); d[np.abs(d).sum(2) < 12] = 0; a[y0:y1, x0:x1] = np.broadcast_to(m[y0:y1], (y1 - y0, x1 - x0, 3)); a[y0 + dy:y1 + dy, x0:x1] += d
+        x0, y0, x1, y1, dy = LIFT[n]; m = np.median(a, 1, keepdims=True); d = (a - m)[y0:y1, x0:x1].copy(); d[np.abs(d).sum(2) < 9] = 0; a[y0:y1, x0:x1] = np.broadcast_to(m[y0:y1], (y1 - y0, x1 - x0, 3)); a[y0 + dy:y1 + dy, x0:x1] += d
     im = Image.fromarray(np.clip(a, 0, 255).round().astype('uint8')); k = 1
     if not mir: im = loop(im, 1, 220)
     k = 1500 / im.width; im = im.resize((1500, round(H * k)), Image.LANCZOS); g = round(G * k); a = np.asarray(im.crop((0, g - 438, 1500, g + 62))).astype(float); e = np.asarray(ic.oldpic(o).convert('RGB')).astype(float); top = np.median(e[:4].reshape(-1, 3), 0) - np.median(a[:4].reshape(-1, 3), 0); low = np.median(e[-4:].reshape(-1, 3), 0) - np.median(a[-4:].reshape(-1, 3), 0)
+    m = np.median(a, 1, keepdims=True); lb, _ = nd.label(np.abs(a - m).sum(2)[:150] > 40)  # 顶上被切掉一半的星星、云角：抹掉
+    for i in set(lb[0]) - {0}: q = nd.binary_dilation(lb == i, iterations=6); a[:150][q] = np.broadcast_to(m[:150], a[:150].shape)[q]
     y = np.arange(500.)[:, None, None]; u = np.clip(1 - y / 200, 0, 1); v = np.clip((y - 400) / 60, 0, 1) if o != 'play/mush_bg' else 0 * y
     save(Image.fromarray(np.clip(a + top * u + low * v, 0, 255).round().astype('uint8')), o)
 for i in '12345': J['条_track' + i] = lambda n, i=i: strip(n, 'play/track_far' + i); J['条_hill' + i] = lambda n, i=i: strip(n, 'play/hill_far' + i)
