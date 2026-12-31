@@ -15,7 +15,7 @@ const P = m.load('learn/lib/foe-pose.js'); const { sprite } = m.load('web/battle
 runBattle({ deck: [...new Set(deck)].slice(0, 8), st: { ...S.battleStatus(S.derive()), night: false, bonusPicks: 0, map }, onEnd: () => {} });
 for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(50);
 const b = win.__battle; const T = win.__battleTest; await sleep(300);
-const go = () => { const st = b.state; if (st.placing) { b.slot(0); return false; } if (st.pendingPicks && m.$('#bt-overlay .bt-opt')) { b.pick(0); return false; } if (st.paused) { (m.$('[data-a="introok"]') || m.$('.modal-bg .m-x') || m.$('.modal-bg button'))?.click?.(); return false; } return true; };
+const go = () => { const st = b.state; if (st.placing) { b.slot(0); return false; } if (st.pendingPicks && m.$('#bt-overlay .bt-opt')) { b.pick(0); return false; } if (st.paused) { (m.$('[data-a="introok"]') || m.$('#bt-overlay [data-a="foeok"]') || m.$('.nq [data-quit]') || m.$('.modal-bg .m-x'))?.click?.(); return false; } return true; };
 for (let i = 0; i < 200 && !(go() && b.state.clock > 300); i++) { b.run(33); await sleep(8); }
 for (let i = 0; i < 100 && !all().every((u) => sprite(u)); i++) await sleep(50);
 let seed = 7; const R0 = Math.random; Math.random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
