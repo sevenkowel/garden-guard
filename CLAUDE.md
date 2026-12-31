@@ -565,8 +565,8 @@
   · 「这一刻画哪张、怎么摆」只在 `learn/foe-pose.js`，每日对战、日常运动、冒险三处共用。怪 12 张：`<图>_own_w1…w6` 走路、`i` 站、`a` 出招、`hurt` 挨打、`fall` 往后倒、`down` 躺下、`face` 转身时的正面；植物 `plants/<名>_p0…p5`（侧着画的多一张 `_p6` 正面）。一种的图全到了才用，不然还是老的两张。
   · **走多远换一格**：步子多长、每格多高是量出来的（`foe-art.js`，自动生成，别手改），踩着地的脚钉住；别改回按时间换，脚会滑。图里已经画了步子，别再压扁、摇摆。子弹从出手那张的嘴飞出来，位置在切图脚本的 `MOUTH`，觉醒的在 `arena.js` 的 `AW_MOUTH`。
   · 觉醒重画的在 `art.js` 的 `AWAKEN4`：平时 `_own_a`、蓄力 `_c`、出手 `_b`、收回 `_r`；画布可以比平时那张大，按宽度比例放。
-  · 光、电的图现在是透明底、描了边的：照平常画，**别再叠亮**（`arena.js` 的 `blend(名字)` 会自己分）。新图没下到时 `sprite()` 自动用旧图顶着。
-  · 切图 `python3 -W ignore scripts/ship-foe.py <名字…> [看]`（原图 `art-inbox/2027-01-01-foe/`，例外写在那里的 `cut.json`）；看真对战里的样子 `node scripts/mini-test/foe-look.mjs 名字 地图 怪,怪 植物,植物`（`AWAKE=1` 觉醒、`HIT=1` 怪站着挨打、`FULL=1` 另存整屏、`OLD=1` 换回老样子）。
+  · 光、电的图现在是透明底、描了边的：照平常画，**别再叠亮**（`arena.js` 的 `blend(名字)` 会自己分）。宝箱的光也一样：金黄色闪 0.15 秒就收（`chestFlash`），同一处只闪一份，之后只留宝箱和几颗星；别再加光柱、转圈的光，会盖住怪。新图没下到时 `sprite()` 自动用旧图顶着。
+  · 切图 `python3 -W ignore scripts/ship-foe.py <名字…> [看]`（原图 `art-inbox/2027-01-01-foe/`，例外写在那里的 `cut.json`）；看真对战里的样子 `node scripts/mini-test/foe-look.mjs 名字 地图 怪,怪 植物,植物`（`AWAKE=1` 觉醒、`HIT=1` 怪站着挨打、`FULL=1` 另存整屏、`CHEST=1` 掉两个宝箱、`OLD=1` 换回老样子）。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 

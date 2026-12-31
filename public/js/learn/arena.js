@@ -2443,20 +2443,32 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const loot = []; let rushUntil = 0;
   const lootPer = {}; // 每波最多掉 2 个、场上最多 2 个（后面几波精英很多，不限会掉一地）
   // 12-20 宝箱分四种：白（精英）、橙（金色怪物、每第 3 波的精英）、金（Boss）、红（稀有：哪种都有 4% 变成红的，开了立刻升一级）
-  const CHEST = { white: ['ui_chest', '255,214,90', '#ffd54f'], orange: ['ui_chest_orange', '255,152,0', '#ffb74d'], gold: ['ui_chest_gold', '255,236,140', '#fff59d'], red: ['ui_chest_red', '255,82,82', '#ff8a80'] };
+  const CHEST = { white: ['ui_chest', ['#ffc021', '#ffd95a'], '#ffd54f'], orange: ['ui_chest_orange', ['#ff9d1f', '#ffc04a'], '#ffb74d'], gold: ['ui_chest_gold', ['#ffc021', '#ffd95a'], '#fff59d'], red: ['ui_chest_red', ['#ff6a4d', '#ff9a6b'], '#ff8a80'] };
   const chestN = { white: 0, orange: 0, gold: 0, red: 0 };
   const chestImg = (t) => sprite(CHEST[t][0]) || sprite('ui_chest');
   function dropLoot(x, y, force = false, tier = 'white') { if (AUTO || DEMO) return; if (!force && (loot.length >= 2 || (lootPer[wave] || 0) >= 2)) return; lootPer[wave] = (lootPer[wave] || 0) + 1; faHit('lootDrop');
     if (Math.random() < 0.04) tier = 'red';
     chestN[tier]++; faHit('chest_' + tier);
-    loot.push({ x, y, t0: clock, tier }); chestImg(tier); sprite('/sprites/ui/ui_mvp_glow.webp');
-    const [, rgb, col] = CHEST[tier];
-    // 12-17 掉宝箱要夸张：金光一炸、一圈冲击波、一大把金星往上喷
-    if (tier !== 'white') { fx.text(x, y - unit * 0.22, { orange: '橙色宝箱！', gold: '金色宝箱！', red: '稀有红宝箱！' }[tier], col, 0.9); fx.burst(x, y - unit * 0.06, col, 20, 0.6); }
-    glows.push({ x, y: y - unit * 0.06, r: unit * 0.3, t: 0, dur: 650, col: rgb });
-    booms.push({ kind: 'fx_shockwave', x, y, r: unit * 0.22, t: 0, dur: 520 });
-    fx.burst(x, y - unit * 0.06, '#ffd54f', 26, 0.5); fx.burst(x, y - unit * 0.06, '#fff8e1', 12, 0.35); fx.shake(2, 140); sfx.coin?.();
+    loot.push({ x, y, t0: clock, tier }); chestImg(tier); const col = CHEST[tier][2]; chestFlash(x, y - unit * 0.06, tier);
+    if (tier !== 'white') { fx.text(x, y - unit * 0.22, { orange: '橙色宝箱！', gold: '金色宝箱！', red: '稀有红宝箱！' }[tier], col, 0.9); }
+    fx.burst(x, y - unit * 0.06, '#ffc93c', 6, 0.35); fx.shake(2, 140); sfx.coin?.();
   }
+  // 01-01 宝箱的光：金黄色闪一下（0.15 秒，再用 0.08 秒收掉），之后只留宝箱和几颗星；不叠亮、中间不发白，不盖住怪。同一处正在闪就不再加一层
+  const chestFlashes = [];
+  function chestFlash(x, y, tier) {
+    if (chestFlashes.some((q) => clock - q.t0 < 230 && Math.hypot(q.x - x, q.y - y) < unit * 0.35)) return;
+    chestFlashes.push({ x, y, t0: clock, col: CHEST[tier][1] });
+  }
+  function drawChestFlash() {
+    for (let i = chestFlashes.length - 1; i >= 0; i--) {
+      const q = chestFlashes[i]; const a = clock - q.t0; if (a > 230) { chestFlashes.splice(i, 1); continue; }
+      const R = unit * 0.16 * (0.6 + 0.4 * Math.min(1, a / 90));
+      ctx.save(); ctx.translate(q.x, q.y); ctx.globalAlpha = 0.8 * (a < 150 ? 1 : 1 - (a - 150) / 80); ctx.fillStyle = q.col[0]; ctx.beginPath();
+      for (let k = 0; k < 24; k++) { const t = (k / 24) * Math.PI * 2; const d = k % 2 ? R * 0.58 : R * (k % 4 ? 0.8 : 1); ctx.lineTo(Math.cos(t) * d, Math.sin(t) * d); }
+      ctx.closePath(); ctx.fill(); ctx.fillStyle = q.col[1]; ctx.beginPath(); ctx.arc(0, 0, R * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+  }
+  function star5(x, y, r1) { ctx.beginPath(); for (let k = 0; k < 10; k++) { const t = -Math.PI / 2 + (k * Math.PI) / 5; const d = k % 2 ? r1 * 0.46 : r1; ctx.lineTo(x + Math.cos(t) * d, y + Math.sin(t) * d); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
   function lootAct() {
     for (let i = loot.length - 1; i >= 0; i--) {
       const o = loot[i];
@@ -2468,7 +2480,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     const o = loot.splice(i, 1)[0]; faHit('loot');
     if (o.tier && o.tier !== 'white') { openBigLoot(o); return true; }
     const opts = ['xp', 'xp', 'rush', ...(hearts < HEARTS ? ['heal'] : [])]; const pick = opts[Math.floor(Math.random() * opts.length)];
-    fx.burst(o.x, o.y - unit * 0.04, '#ffd54f', 16, 0.35); glows.push({ x: o.x, y: o.y - unit * 0.04, r: unit * 0.14, t: 0, dur: 360, col: '255,213,79' }); sfx.coin?.();
+    fx.burst(o.x, o.y - unit * 0.04, '#ffc93c', 8, 0.35); chestFlash(o.x, o.y - unit * 0.04, 'white'); sfx.coin?.();
     if (pick === 'heal') { hearts = Math.min(HEARTS, hearts + 1); drawHearts(); fx.text(o.x, o.y - unit * 0.12, '+1 心', '#ff8a80', 0.9); }
     else if (pick === 'rush') { rushUntil = clock + 6000; fx.text(o.x, o.y - unit * 0.12, '全场加速 6 秒！', '#80d8ff', 0.9); }
     else { const n = Math.round((3 + wave * 0.6) * 10) / 10; fx.orb(o.x, o.y - unit * 0.04, unit * 0.12, h + 8, '#b9f6ca', null, 620); gainXp(n); fx.text(o.x, o.y - unit * 0.12, `经验 +${n}`, '#b9f6ca', 0.9); }
@@ -2476,8 +2488,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   }
   // 橙 / 金 / 红宝箱：一下给好几样
   function openBigLoot(o) {
-    const [, rgb, col] = CHEST[o.tier]; const y0 = o.y - unit * 0.12;
-    fx.burst(o.x, o.y - unit * 0.04, col, 26, 0.5); fx.burst(o.x, o.y - unit * 0.04, '#fff8e1', 12, 0.4); glows.push({ x: o.x, y: o.y - unit * 0.04, r: unit * 0.22, t: 0, dur: 500, col: rgb }); fx.shake(3, 200); sfx.levelup?.();
+    const col = CHEST[o.tier][2]; const y0 = o.y - unit * 0.12;
+    fx.burst(o.x, o.y - unit * 0.04, col, 12, 0.45); chestFlash(o.x, o.y - unit * 0.04, o.tier); fx.shake(3, 200); sfx.levelup?.();
     const say = [];
     if (o.tier === 'red') { gainXp(Math.max(0.1, levelNeed(level) - xp + 0.01)); say.push('立刻升一级！'); }
     else { const n = Math.round((o.tier === 'gold' ? 10 + wave * 1.5 : 6 + wave) * 10) / 10; fx.orb(o.x, o.y - unit * 0.04, unit * 0.14, h + 8, '#b9f6ca', null, 620); gainXp(n); say.push(`经验 +${n}`); }
@@ -2487,32 +2499,20 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     say.forEach((t2, k) => fx.text(o.x, y0 - k * unit * 0.07, t2, k ? '#fff' : col, k ? 0.7 : 0.95));
   }
   function drawLoot() {
-    const rays = sprite('/sprites/ui/ui_mvp_glow.webp');
+    drawChestFlash();
     for (const o of loot) {
-      const img = chestImg(o.tier || 'white'); const rgb = CHEST[o.tier || 'white'][1];
+      const img = chestImg(o.tier || 'white');
       const a = clock - o.t0; const hop = a < 420 ? Math.sin((a / 420) * Math.PI) * unit * 0.1 : a < 560 ? Math.sin(((a - 420) / 140) * Math.PI) * unit * 0.02 : 0;
       const blink = a > 4800 && Math.floor(a / 120) % 2; // 快要飞走了：一闪一闪
       const sz = unit * (o.tier === 'gold' || o.tier === 'red' ? 0.16 : 0.13) * (1 + 0.06 * Math.sin(a / 140));
       const cy = o.y - sz * 0.5 - hop;
-      // 光芒：一冒出来先炸大再收回，之后一直慢慢转、一呼一吸
-      const pop = a < 500 ? 0.3 + 1.2 * Math.sin((a / 500) * Math.PI * 0.5) : a < 800 ? 1.5 - 0.4 * ((a - 500) / 300) : 1.1; // 12-19：光芒淡一点、小一点
-      const breathe = 1 + 0.08 * Math.sin(a / 180);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      // 12-19 一道直冲天上的光柱：从宝箱一下子冲到画面顶上，越往上越淡；外面宽而淡、中间一条亮芯，边上分三层叠出柔边
-      const up = Math.min(1, a / 450); const colH = o.y * (1 - (1 - up) * (1 - up)); const flick = blink ? 0.35 : 0.85 + 0.15 * Math.sin(a / 170);
-      for (const [wk, c0, al] of [[0.9, o.tier && o.tier !== 'white' ? rgb : '255,214,100', 0.16], [0.55, o.tier && o.tier !== 'white' ? rgb : '255,224,130', 0.22], [0.26, '255,248,215', 0.42]]) {
-        const g = ctx.createLinearGradient(0, o.y, 0, o.y - colH);
-        g.addColorStop(0, `rgba(${c0},${al})`); g.addColorStop(0.35, `rgba(${c0},${al * 0.55})`); g.addColorStop(1, `rgba(${c0},0)`);
-        ctx.globalAlpha = flick; ctx.fillStyle = g; ctx.fillRect(o.x - sz * wk / 2, o.y - colH, sz * wk, colH);
-      }
-      softGlow(o.x, cy, sz * 1.1 * pop, rgb, blink ? 0.15 : 0.32);
-      if (rays) { const rw = sz * 2.4 * pop * breathe; ctx.globalAlpha = blink ? 0.15 : 0.36; ctx.translate(o.x, cy); ctx.rotate(a / 900); ctx.drawImage(rays, -rw / 2, -rw / 2, rw, rw); ctx.rotate(-a / 450); ctx.globalAlpha *= 0.5; ctx.drawImage(rays, -rw * 0.38, -rw * 0.38, rw * 0.76, rw * 0.76); }
-      ctx.restore();
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 + 0.12 * Math.sin(a / 160);
-      ctx.fillStyle = `rgba(${rgb},0.9)`; ctx.beginPath(); ctx.ellipse(o.x, o.y, sz * 0.75, sz * 0.26, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.fillStyle = 'rgba(60,38,12,0.22)'; ctx.beginPath(); ctx.ellipse(o.x, o.y - sz * 0.04, sz * 0.42, sz * 0.12, 0, 0, Math.PI * 2); ctx.fill();
       if (img && !blink) ctx.drawImage(img, o.x - sz / 2, o.y - sz - hop, sz, sz);
       else if (img) { ctx.globalAlpha = 0.5; ctx.drawImage(img, o.x - sz / 2, o.y - sz - hop, sz, sz); ctx.globalAlpha = 1; }
-      if (!paused && Math.random() < 0.22) fx.burst(o.x + (Math.random() - 0.5) * sz, cy + (Math.random() - 0.5) * sz * 0.6, Math.random() < 0.5 ? '#ffe082' : '#fffde7', 1, 0.12); // 往外冒金星
+      // 几颗小金星：从宝箱里蹦出来，停在四周一闪一闪
+      const out = Math.min(1, a / 320); const oe = 1 - (1 - out) * (1 - out); ctx.save(); ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#8a5210'; ctx.lineWidth = unit * 0.003; ctx.lineJoin = 'round';
+      for (const [sx, sy, k] of [[-0.62, -0.28, 0], [0.6, -0.42, 1], [-0.36, -0.72, 2], [0.42, 0.2, 3]]) { const tw = 0.5 + 0.5 * Math.sin(a / 230 + k * 1.9); ctx.globalAlpha = (blink ? 0.4 : 1) * (0.25 + 0.75 * tw); star5(o.x + sx * sz * oe, cy + sy * sz * oe, unit * 0.014 * (0.7 + 0.3 * tw)); }
+      ctx.restore();
     }
   }
   function drawFlyers() {
