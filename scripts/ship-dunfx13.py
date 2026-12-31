@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 R = Path(__file__).resolve().parent.parent; IN = R / 'art-inbox/2027-01-01-mobs/out'; OUT = R / 'public/sprites/dun'
-PICK = dict(spin='乙', smash='乙', thrust='乙', whirl='乙', evil='乙', crack='丙')  # 名字: 甲 / 乙，不写就是甲
+PICK = dict(root='乙', quake='乙', spin='乙', smash='乙', thrust='乙', whirl='乙', evil='乙', crack='丙')  # 名字: 甲 / 乙，不写就是甲
 HI = {'ball': 230, 'bolt': 300, 'burst': 330, 'burst2': 340, 'crack': 200, 'evil': 340, 'guard': 300, 'mhit': 230, 'palm': 260, 'smash': 300, 'thrust': 200, 'whirl': 200, 'laser': 120, 'slash': 300, 'spin': 220, 'moon': 260, 'quake': 300, 'fquake': 300, 'root': 300, 'sea': 300, 'missile': 300}  # 一格多高
 GROUND = {'bolt', 'smash', 'quake', 'fquake', 'root', 'sea', 'missile'}; SOLID = {'crack', 'quake', 'fquake', 'root', 'sea', 'missile'}
 TINT = {'slash': {'slash2': ((150, 8, 14), (255, 64, 48)), 'rslash': ((150, 6, 24), (226, 26, 48), (255, 206, 200))}, 'spin': {'spin': ((10, 60, 150), (70, 170, 255)), 'spin2': ((150, 8, 14), (255, 64, 48)), 'rspin': ((150, 6, 24), (226, 26, 48), (255, 206, 200))}}  # 暗处、亮处；最亮的芯发白
