@@ -9,7 +9,7 @@ const FOOT = 0.85;
 // hop 一蹦一蹦；ooze 一伸一缩地爬；worm 身子起波浪；float 上面一张一收，下面的须子慢半拍
 const legs = (h, cut, o = {}) => ({ g: 'legs', h, cut, k: 0.62, ...o });
 export const GAIT = {
-  boss_castle: { g: 'robe', h: 0.5, k: 0.07 }, boss_mush: { g: 'robe', h: 0.56, k: 0.07 }, boss_cellar: legs(0.72, [0.469], { k: 0.5 }), boss_ice: legs(0.74, [0.487], { k: 0.5 }), boss_lava: legs(0.72, [0.458], { k: 0.5 }),
+  boss_castle: { g: 'robe', h: 0.5, k: 0.07 }, boss_mush: legs(0.74, [0.43], { k: 0.5 }), boss_cellar: legs(0.765, [0.512], { k: 0.8 }), boss_ice: legs(0.765, [0.5], { k: 0.8 }), boss_lava: legs(0.75, [0.495], { k: 0.7 }), // 12-31 新图量的
   zombie_normal: legs(0.74, [0.55]), zombie_cone: legs(0.74, [0.48]), zombie_bucket: legs(0.72, [0.4]), zombie_pole: { g: 'hop' }, zombie_bat: { g: 'fly', l: 0.3, r: 0.56 }, // 花园怪的新样子（小芽进化里走路用）
   mob_beach_crab: legs(0.68, [0.434, 0.56, 0.706, 0.812], { fix: 1, k: 0.4 }), mob_beach_gull: { g: 'fly', r: 0.46 },
   mob_castle_drummer: legs(0.72, [0.5]), mob_castle_gargoyle: legs(0.76, [0.562]), mob_castle_hound: legs(0.66, [0.284, 0.525, 0.759], { run: 1 }), mob_castle_jester: legs(0.68, [0.528]), mob_castle_knight: legs(0.72, [0.284, 0.559], { fix: 1 }), mob_castle_mage: legs(0.72, [0.469], { k: 0.45 }),
