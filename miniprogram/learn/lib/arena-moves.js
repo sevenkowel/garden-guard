@@ -24,7 +24,7 @@ export function initMoves(BF) {
     zones.push({ kind, x, y, r, t: 0, dur, p: s.p, tick: 0, ...extra });
   }
   function styleHit(s, tx, ty) {
-    const z = s.target; const st = s.st; const hy = ty - BF.unit * 0.05;
+    const z = s.target; const st = s.st; const hy = ty - BF.unit * 0.05; const nw = FX4.has(BF.hitImg(s)); // nw：打中有 12-31 重画的专属图，不再叠一朵公用的
     if (st === 'fire') {
       booms.push({ kind: 'fx_el_fire_hit', x: tx, y: hy, r: BF.unit * 0.05, t: 0, dur: 240 });
       if (!z.fly) styleZone(s, 'fire', tx, ty + BF.unit * 0.02, BF.unit * 0.075, 2600, { dps: s.dmg * 0.2 });
@@ -49,13 +49,13 @@ export function initMoves(BF) {
       if (!z.dead && !z.boss) z.dist = Math.max(0, z.dist - 0.025 * lenOf(z));
       fx.shake(2, 120);
     } else if (st === 'cherry') {
-      booms.push({ kind: 'fx_explosion', x: tx, y: hy, r: BF.unit * 0.075, t: 0, dur: 320 });
+      if (!nw) booms.push({ kind: 'fx_explosion', x: tx, y: hy, r: BF.unit * 0.075, t: 0, dur: 320 });
       for (const o of zombies) if (o !== z && !o.dead && o.dist > 0 && Math.hypot(zPos(o)[0] - tx, zPos(o)[1] - ty) <= BF.unit * 0.1) hurt(o, s.dmg * 0.5, s.p, false, { area: true });
     } else if (st === 'candy') {
-      booms.push({ kind: 'fx_el_light_hit', x: tx, y: hy, r: BF.unit * 0.045, t: 0, dur: 220 });
+      if (!nw) booms.push({ kind: 'fx_el_light_hit', x: tx, y: hy, r: BF.unit * 0.045, t: 0, dur: 220 });
       if (!z.dead) { chill(z, 0.5, 900, BF.clock); if (!z.fly) z.gooUntil = BF.clock + 900; }
     } else if (st === 'hug') {
-      booms.push({ kind: 'fx_el_light_hit', x: tx, y: hy, r: BF.unit * 0.045, t: 0, dur: 220 });
+      if (!nw) booms.push({ kind: 'fx_el_light_hit', x: tx, y: hy, r: BF.unit * 0.045, t: 0, dur: 220 });
       if (!z.dead && !z.boss && (s.p.hugN = (s.p.hugN || 0) + 1) % 4 === 0) {
         z.dist = Math.max(0, z.dist - 0.05 * lenOf(z)); stun(z, 500);
         glows.push({ x: tx, y: hy, r: BF.unit * 0.1, t: 0, dur: 360, col: '255,140,180' });
@@ -923,6 +923,7 @@ export function initMoves(BF) {
     }
     const elc = !s.ice && s.el && s.el !== 'none' ? ELEMENTS[s.el] : null;
     const col = s.ice ? '#9fe3ff' : elc ? elc.color : '#8bd448';
+    if (BF.own4(s) || (FX4.has(BF.hitImg(s)))) { fx.burst(tx, hy, col, 4, 0.34); return; } // 12-31 重画的自己会炸开、散掉，只再溅几滴
     glows.push({ x: tx, y: hy, r: BF.unit * 0.1, t: 0, dur: 220, col: s.ice ? '150,215,255' : elc ? elc.glow : '160,255,110' });
     rings.push({ x: tx, y: hy, r: BF.unit * 0.075, t: 0, color: col, thin: true });
     for (let k = 0; k < 3; k++) puffs.push({ x: tx + (Math.random() - 0.5) * BF.unit * 0.05, y: hy + (Math.random() - 0.5) * BF.unit * 0.04, r: BF.unit * 0.022, t: k * -20, dur: 320, col });

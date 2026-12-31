@@ -803,7 +803,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const flames = [];
   const singes = []; // 12-23 火飞到了才算的：{ t 还要多久, fn }（以前龙息出手就掉血，怪一下死了嘴里的火就没了目标、喷不出来）
   const jets = []; // 12-19 喷火器 / 寒气：一颗颗火苗、冰晶从龙嘴里连续喷出去（p.stream 开着的时候每帧补）
-  const fx = makeParticles();
+  const fx = makeParticles({ drop: true });
   // 12-22 怪扎堆时文字叠成一团看不清：飘字先找空位，被压住就往上挪；挪两次还挤，不要紧的（伤害数字、小提示）就不出了。
   // 同时最多 9 条，数字最多 5 个；重要的（字号 0.85 以上：反应、打倒 Boss、宝箱……）一定出。碰到台词气泡也让开
   const rawText = fx.text; let talkBoxes = [];
@@ -840,6 +840,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     return p._st;
   }
   // 12-19 同一种打法里按植物换子弹图 / 打中效果（数值不变）：img 子弹、hit 打中、twin 两颗绕着飞、side 并排同时打、sky 从天上落
+  const own4 = (s) => { const n = shotImg(s); return !!n && FX4.has(n); }; // 这颗子弹用的是 12-31 重画的四格图
+  const shotImg = (s) => (s.kind === 'lob' ? s.img : SHOT_KEY[s.p?.key]?.img) || (s.kind === 'pea' && !s.st && (!s.el || s.el === 'none') && !s.ice ? 'fx_pea_shot' : '');
+  const hitImg = (s) => SHOT_KEY[s.p?.key]?.hit || '';
   const SHOT_KEY = { peace_apple: { img: 'fx_peace_apple', sz: 0.085, up: true, spin: true }, tank_pea: { img: 'skill_cannon_ball', sz: 0.13, shake: 1.5 }, mecha_pea: { img: 'fx_mini_rocket', sz: 0.12, long: true }, paint_pea: { hit: 'fx_mf_paint', hitR: 0.075 },
     spore_pea: { img: 'fx_spore_cloud', sz: 0.09, up: true, hit: 'fx_spore_cloud', hitR: 0.085 }, hug_pea: { img: 'ui_heart', sz: 0.075, up: true, hit: 'fx_charm_hearts', hitR: 0.06 }, sprout: { img: 'fx_sk_seed', sz: 0.075 },
     blaze_pea: { twin: ['fx_el_fire_shot', 'fx_el_fire_shot'] }, steam_pea: { twin: ['fx_el_fire_shot', 'fx_el_ice_shot'] }, double_pea: { side: true }, triple_pea: { side: true }, comet: { sky: true }, wish_star: { sky: true },
@@ -1986,7 +1989,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     get perfectN() { return perfectN; }, set perfectN(v) { perfectN = v; },
     get cleared() { return cleared; }, set cleared(v) { cleared = v; }, get raf() { return raf; }, set raf(v) { raf = v; },
     get coopSolo() { return coopSolo; }, set coopSolo(v) { coopSolo = v; }, get bondList() { return bondList; }, get killsBy() { return killsBy; },
-    get leaked() { return leaked; }, get root() { return root; }, get calcHitN() { return calcHitN; }, set calcHitN(v) { calcHitN = v; }, get bgName() { return bgName; }, get sideName() { return sideName; },
+    get leaked() { return leaked; }, get root() { return root; }, get calcHitN() { return calcHitN; }, set calcHitN(v) { calcHitN = v; }, get bgName() { return bgName; }, get sideName() { return sideName; }, own4, shotImg, hitImg,
     get resize() { return resize; }, get onMeasured() { return onMeasured; }, get glowCache() { return glowCache; }, get haloCache() { return haloCache; },
     get rushUntil() { return rushUntil; }, set rushUntil(v) { rushUntil = v; }, ultGuard: 0, kidGodUntil: 0, // 12-23 大招用：全场加速、火蛋替家挡一次、小坚果打不倒
     get endPlacing() { return endPlacing; }, get dmgList() { return dmgList; }, get chestLine() { return chestLine; },
@@ -2559,7 +2562,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     if (s.p) { s.p.kick = clock; const tx = s.target && !s.target.dead ? zPos(s.target)[0] : s.x; s.p.kickDir = tx >= s.x ? 1 : -1; }
     const star = s.kind === 'star';
     const elc = !s.ice && !star && s.el && s.el !== 'none' ? ELEMENTS[s.el] : null;
-    glows.push({ x: s.x, y: s.y, r: unit * (star ? 0.11 : 0.09), t: 0, dur: 200, col: s.ice ? '150,215,255' : star ? '255,215,80' : elc ? elc.glow : '160,255,110' });
+    if (!own4(s)) glows.push({ x: s.x, y: s.y, r: unit * (star ? 0.11 : 0.09), t: 0, dur: 200, col: s.ice ? '150,215,255' : star ? '255,215,80' : elc ? elc.glow : '160,255,110' });
     fx.burst(s.x, s.y, s.ice ? '#c9f1ff' : star ? '#fff3b0' : elc ? elc.color : '#c5f58a', star ? 5 : 4, 0.24);
   }
   // 豌豆、星星镖打中：豌豆是绿色溅一片，星星是金色炸开一圈；怪物都抖一下
@@ -3636,7 +3639,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     for (const s of shots) {
       if ((s.delay || 0) > 0 || (s.kind === 'lob' && s.t < 0) || s.ghost || (s.breath && !s.big && !s.hit.size)) continue; // breath：火喷过去就是它，打穿了接着飞才画出来
       // 豌豆、星星镖：身后一串越来越淡的拖尾 + 一圈光
-      if (s.trail && s.trail.length && !s.tracer && !s.arrow) { // 光弹、光之箭自己带尾巴
+      if (s.trail && s.trail.length && !s.tracer && !s.arrow && !own4(s)) { // 光弹、光之箭自己带尾巴；12-31 重画的子弹也是，不再垫圆点和虚光
         const star = s.kind === 'star';
         const elc = !s.ice && !star && s.el && s.el !== 'none' ? ELEMENTS[s.el] : null;
         const col = s.ice ? '#bfeaff' : star ? '#ffe680' : elc ? elc.color : '#a6e86a';
@@ -3714,7 +3717,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (peaImg || starImg) {
         // 新图的拖尾朝左（豌豆）/ 朝右下（星星）：转到飞行方向
         ctx.rotate((s.ang || -Math.PI / 2) + (starImg && !st4 ? Math.PI * 0.75 : 0));
-        const bs = unit * (starImg ? 0.1 : 0.085);
+        const bs = unit * (starImg || FX4.has('fx_pea_shot') ? 0.1 : 0.085);
         ctx.drawImage(peaImg || starImg, -bs / 2, -bs / 2, bs, bs);
         ctx.restore();
         continue;

@@ -185,7 +185,7 @@ export function yardLayer(o) {
 // 画布特效（每日对战、冒险共用）：火花、烟、飘字，再加上震屏、飞向经验条的光点、扩散圈、全屏横幅
 const FONTS = new Map();
 const fontOf = (fs) => { let f = FONTS.get(fs); if (!f) { f = `900 ${fs}px "GG Kuaile", sans-serif`; FONTS.set(fs, f); } return f; };
-export function makeParticles() {
+export function makeParticles({ drop = false } = {}) { // drop：火花画成带尖尾巴的小水滴（每日对战，12-31），不写就是圆点
   const list = [];
   let shakeA = 0; let shakeT = 0; let shakeMs = 1;
   let ban = null; // { text, sub, color, life, max }
@@ -256,8 +256,13 @@ export function makeParticles() {
           continue;
         }
         if (p.kind === 'spark') {
-          ctx.globalAlpha = 1 - t; ctx.fillStyle = p.color;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - t * 0.5), 0, Math.PI * 2); ctx.fill();
+          if (drop) { // 头圆尾尖，顺着飞的方向；越飞越小，不变透明
+            const r = p.r * 0.78 * (1 - t * t); const v = Math.hypot(p.vx, p.vy) || 1; const ux = p.vx / v; const uy = p.vy / v; const L = r * (1.6 + Math.min(2.4, v * 9)); const an = Math.atan2(uy, ux);
+            ctx.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3; ctx.fillStyle = p.color; ctx.beginPath(); ctx.moveTo(p.x - ux * L, p.y - uy * L); ctx.arc(p.x, p.y, r, an - 1.9, an + 1.9); ctx.closePath(); ctx.fill();
+          } else {
+            ctx.globalAlpha = 1 - t; ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - t * 0.5), 0, Math.PI * 2); ctx.fill();
+          }
         } else if (p.kind === 'smoke') {
           ctx.globalAlpha = 0.45 * (1 - t); ctx.fillStyle = '#d7d2c8';
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + t * 1.4), 0, Math.PI * 2); ctx.fill();

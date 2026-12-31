@@ -380,14 +380,14 @@ export function initKids(BF) {
         const ehit = !hfx && (s.ice ? elHit('ice') : s.kind === 'pea' && elHit(s.el));
         const skh = s.p && SHOT_KEY[s.p.key];
         if (skh?.hit && sprite(skh.hit)) booms.push({ kind: skh.hit, x: tx, y: ty - BF.unit * 0.05, r: BF.unit * skh.hitR, t: 0, dur: 360 });
-        const own = skh?.img || (s.kind === 'pea' && !s.st && (!s.el || s.el === 'none') && !s.ice ? 'fx_pea_shot' : ''); // 12-31 重画的子弹自己有炸开、散掉两格：打中接着播
+        const own = BF.shotImg(s); // 12-31 重画的子弹自己有炸开、散掉两格：打中接着播
         if (own && own !== skh?.hit && FX4.has(own)) booms.push({ kind: own, x: tx, y: ty - BF.unit * 0.05, r: BF.unit * (skh?.sz || 0.085) * 0.6, t: 0, dur: 240, u0: 0.47 });
         if (skh?.shake) fx.shake(skh.shake, 90);
         if (skh?.spin && !s.target.dead) { stun(s.target, 450 + 250 * (modOf(s.p.key).smile || 0)); if (Math.random() < 0.3) zText(s.target, '嘻嘻~', '#ff8a80'); } // 平安果：砸中的笑晕一下
         if (s.st) styleHit(s, tx, ty);
         else if (ehit && sprite(ehit)) booms.push({ kind: ehit, x: tx, y: ty - BF.unit * 0.05, r: BF.unit * 0.06, t: 0, dur: 260 });
         else if (own !== 'fx_pea_shot' || hfx || !FX4.has(own)) booms.push({ kind: s.ice ? 'fx_slow' : hfx ? skinFxUrl(hfx, 'hit') : 'fx_hit', x: tx, y: ty - BF.unit * 0.05, r: BF.unit * (s.ice ? 0.06 : hfx ? 0.058 : 0.045), t: 0, dur: s.ice ? 260 : hfx ? 230 : 180 });
-        if (!s.st) fx.burst(tx, ty - BF.unit * 0.04, s.ice ? '#9fe3ff' : s.kind === 'star' ? '#ffd23f' : s.kind === 'sun' ? '#ffe066' : '#9ccc65', s.ice ? 7 : 4, 0.18);
+        if (!s.st && !BF.own4(s)) fx.burst(tx, ty - BF.unit * 0.04, s.ice ? '#9fe3ff' : s.kind === 'star' ? '#ffd23f' : s.kind === 'sun' ? '#ffe066' : '#9ccc65', s.ice ? 7 : 4, 0.18);
         if (s.st) s.target.jolt = BF.clock; else if (s.kind === 'pea' || s.kind === 'star') shotHit(s, tx, ty);
         // 12-15 大豌豆砸中：一圈冲击波、屏幕一震；练满的把怪物撞退一小段（Boss 不退）
         if (s.big) {

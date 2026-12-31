@@ -48,7 +48,16 @@ def side(n):
     see = Image.new('RGB', (W * 2 + 720, H)); see.paste(im.crop((0, 0, W, H)), (0, 0)); see.paste(mp, (W, 0)); see.paste(im.crop((W, 0, W * 2, H)), (W + 720, 0)); os.makedirs(D + '看', exist_ok=True); see.save(f'{D}看/side_{n}.jpg', quality=90)
 
 def banner(n):
-    im = Image.open(f'{D}out/{n}.png').convert('RGBA'); a = np.asarray(im).copy(); a[..., 3][a[..., 3] < 10] = 0; im = Image.fromarray(a); im = im.crop(im.getbbox()); w = min(768, im.width); im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+    """字外面那圈奶油色的边去掉（别的横幅都没有）：从外面往里，奶油色的一层层吃掉，碰到深色描边就停"""
+    im = Image.open(f'{D}out/{n}.png').convert('RGBA'); a = np.asarray(im).copy(); f = a.astype(int); lum = f[..., :3] @ [.3, .59, .11]; sat = f[..., :3].max(2) - f[..., :3].min(2)
+    out = f[..., 3] < 60; pale = ((lum > 118) & (sat < 95) & (f[..., 0] >= f[..., 2] - 4)) | (f[..., 3] < 200)
+    grow = nd.binary_propagation(nd.binary_dilation(out, iterations=2) & (pale | out), mask=pale | out); lab, k = nd.label(~grow); sz = nd.sum(~grow, lab, np.arange(1, k + 1)); keep = np.r_[False, sz > 90][lab]
+    kl, kn = nd.label(keep); main = kl == 1 + nd.sum(keep, kl, np.arange(1, kn + 1)).argmax()  # 只动连着字的那一大块，旁边的小灰尘不动
+    cr = main & (f[..., 0] > 205) & (f[..., 1] > 180) & (f[..., 2] > 135) & (f[..., 0] - f[..., 2] > 18) & (f[..., 0] - f[..., 2] < 100); lb, k = nd.label(nd.binary_opening(cr)); dark = lum < 75  # 夹在两个字中间的小块奶油色：填成描边的颜色
+    for i, o in enumerate(nd.find_objects(lb), 1):
+        o2 = tuple(slice(max(0, q.start - 9), q.stop + 9) for q in o); m = lb[o2] == i; ring = nd.binary_dilation(m, iterations=7) & ~nd.binary_dilation(m, iterations=4)
+        if m.sum() < 1600 and dark[o2][ring].mean() > .7: a[o2][nd.binary_dilation(m, iterations=4) & ~dark[o2]] = np.r_[np.median(a[o2][ring & dark[o2]][:, :3], 0), 255].astype(np.uint8)
+    al = nd.gaussian_filter(keep.astype(float), .8); al = np.clip((al - .35) / .5, 0, 1); a[..., 3] = np.minimum(a[..., 3] * (keep | (al > 0)), al * 255).astype(np.uint8); im = Image.fromarray(a); im = im.crop(im.getbbox()); w = min(768, im.width); im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
     im.save(f'{B}{n}_v2.webp', quality=90, method=6); print(n, im.size, os.path.getsize(f'{B}{n}_v2.webp') // 1024, 'KB')
 
 if __name__ == '__main__':
