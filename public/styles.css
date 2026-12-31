@@ -3447,9 +3447,9 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .exr-ck.mini { flex: none; width: 40px; }
 .exr-stage { position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; width: 180px; height: 136px; margin: -4px 0; }
 /* 光：觉醒用的 aw_burst（紫）。关着时不放；普通、金箱转成金色，大丰收保留紫色 */
-.exr-rays { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; object-fit: contain; opacity: 0; pointer-events: none; filter: hue-rotate(130deg) saturate(1.4) brightness(1.1); }
+.exr-rays { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; object-fit: contain; opacity: 0; pointer-events: none; }
 .exr-rays.spin { opacity: .6; animation: exrSpin 9s linear infinite; }
-.exr.big .exr-rays { opacity: .9; filter: none; }
+.exr.big .exr-rays { opacity: .9; }
 .exr.gold .exr-rays { opacity: 1; }
 .exr-chest { position: relative; width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 6px 4px rgba(90, 50, 10, .3)); }
 .exr-chest.shake { animation: dgChShake 1.4s ease-in-out infinite; }
@@ -9222,7 +9222,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 }
 .bt-pair .bt-pair-main { gap: 10px; }
 .bt-pair .bt-duo > i { margin: 0 -6px; z-index: 2; filter: drop-shadow(0 1px 0 #fff); }
-.bt-pair .bt-av { width: 54px; height: 54px; border-radius: 0; box-shadow: none; background: url("/sprites/ui/bt_q_btn.webp?v=1") center / 100% 100% no-repeat; }
+.bt-pair .bt-av { width: 54px; height: 54px; border-radius: 0; box-shadow: none; background: url("/sprites/ui/bt_q_btn_v2.webp") center / 100% 100% no-repeat; }
 .bt-pair .bt-av > .plant-svg, .bt-pair .bt-av > img { width: 38px; height: 38px; }
 .bt-pair .bt-pair-txt { gap: 1px; }
 .bt-pair .bt-pair-txt > b { font-family: var(--game-font); font-weight: 400; font-size: 19px; color: #5c3514; }
@@ -10692,9 +10692,9 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .ss-card.v3 .ss-card-foot { position: absolute; left: 5%; bottom: 2.5%; max-width: 66%; height: 17%; font-size: 13px; display: flex; align-items: center; gap: 4px; }
 .ss-card.v3 .ss-go { position: absolute; right: 5%; bottom: 2.5%; height: 17%; display: flex; align-items: center; }
 /* 每日对战三选一：新植物、强化、全局各一张底图，标签写在图里的小牌子上 */
-.bt-opt, .bt-opt.kind-new, .bt-opt.rq-N, .bt-opt.rq-R, .bt-opt.rq-SR, .bt-opt.rq-SSR, .bt-opt.rq-UR { border: 0; border-radius: 14px; background: url("/sprites/ui/up_plant.webp") center / 100% 100% no-repeat; box-shadow: none; }
-.bt-opt.kind-up, .bt-opt.kind-up.rq-N, .bt-opt.kind-up.rq-R, .bt-opt.kind-up.rq-SR, .bt-opt.kind-up.rq-SSR, .bt-opt.kind-up.rq-UR { background-image: url("/sprites/ui/up_power.webp"); }
-.bt-opt.kind-all { background-image: url("/sprites/ui/up_all.webp"); }
+.bt-opt, .bt-opt.kind-new, .bt-opt.rq-N, .bt-opt.rq-R, .bt-opt.rq-SR, .bt-opt.rq-SSR, .bt-opt.rq-UR { border: 0; border-radius: 14px; background: url("/sprites/ui/up_plant_v2.webp") center / 100% 100% no-repeat; box-shadow: none; }
+.bt-opt.kind-up, .bt-opt.kind-up.rq-N, .bt-opt.kind-up.rq-R, .bt-opt.kind-up.rq-SR, .bt-opt.kind-up.rq-SSR, .bt-opt.kind-up.rq-UR { background-image: url("/sprites/ui/up_power_v2.webp"); }
+.bt-opt.kind-all { background-image: url("/sprites/ui/up_all_v2.webp"); }
 .bt-opt, .bt-drawer .bt-opt { padding: 24px 8px 14px; }
 .bt-opt .bt-tag, .bt-opt.kind-up .bt-tag, .bt-opt.kind-all .bt-tag, .bt-opt.tr-max .bt-tag { top: 1.4%; height: 8%; min-height: 14px; display: flex; align-items: center; padding: 0; background: none; color: #fff; line-height: 1; text-shadow: 0 1px 1px rgba(0, 0, 0, .55); }
 .bt-opt .bt-desc { color: #4a3222; }

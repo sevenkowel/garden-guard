@@ -809,7 +809,6 @@ page { background: #377062; }
  }
 .yard{ display: grid; grid-template-columns: 13% 1fr; grid-template-rows: auto 1fr; border-radius: 16px; overflow: hidden; position: relative; box-shadow: inset 0 0 0 3px rgba(0,0,0,.15); }
 .yard-sky-svg{ position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
-.yard-house-svg{ position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
 .yard-fx{ position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; overflow: hidden; z-index: 3; }
 .cloud{ position: absolute; left: -20%; animation: drift linear infinite; opacity: .95; }
 .cloud.c0{ top: 6%; animation-duration: 70s; animation-delay: -10s; }
@@ -2212,9 +2211,9 @@ page { background: #377062; }
 .exr-ck{ width: 58px; }
 .exr-ck.mini{ flex: none; width: 40px; }
 .exr-stage{ position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; width: 180px; height: 136px; margin: -4px 0; }
-.exr-rays{ position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; object-fit: contain; opacity: 0; pointer-events: none; filter: hue-rotate(130deg) saturate(1.4) brightness(1.1); }
+.exr-rays{ position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; object-fit: contain; opacity: 0; pointer-events: none; }
 .exr-rays.spin{ opacity: .6; animation: exrSpin 9s linear infinite; }
-.exr.big .exr-rays{ opacity: .9; filter: none; }
+.exr.big .exr-rays{ opacity: .9; }
 .exr.gold .exr-rays{ opacity: 1; }
 .exr-chest{ position: relative; width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 6px 4px rgba(90, 50, 10, .3)); }
 .exr-chest.shake{ animation: dgChShake 1.4s ease-in-out infinite; }
@@ -5799,7 +5798,7 @@ page { background: #377062; }
 }
 .bt-pair .bt-pair-main{ gap: 10px; }
 .bt-pair .bt-duo > .t-i{ margin: 0 -6px; z-index: 2; filter: drop-shadow(0 1px 0 #fff); }
-.bt-pair .bt-av{ width: 54px; height: 54px; border-radius: 0; box-shadow: none; background: url("https://mylearing.site/sprites/ui/bt_q_btn.webp?v=1") center / 100% 100% no-repeat; }
+.bt-pair .bt-av{ width: 54px; height: 54px; border-radius: 0; box-shadow: none; background: url("https://mylearing.site/sprites/ui/bt_q_btn_v2.webp") center / 100% 100% no-repeat; }
 .bt-pair .bt-av > .plant-svg,.bt-pair .bt-av > .t-img{ width: 38px; height: 38px; }
 .bt-pair .bt-pair-txt{ gap: 1px; }
 .bt-pair .bt-pair-txt > .t-b{ font-family: var(--game-font); font-weight: 400; font-size: 19px; color: #5c3514; }
@@ -7098,9 +7097,9 @@ page { background: #377062; }
 .zcard.v2.boss,.zcard.v2.rarity-_u4f20_u8bf4,.zcard.v2.rarity-_u9650_u5b9a{ --zf: url("https://mylearing.site/sprites/ui/zcard2_boss.webp"); --s: 64 50 54 50; --w: 16px 12px 13px 12px; border-width: 16px 12px 13px; border-image-outset: 0; }
 .zcard.v2.boss .t-b,.zcard.v2.rarity-_u4f20_u8bf4 .t-b,.zcard.v2.rarity-_u9650_u5b9a .t-b{ color: #5a1e06; }
 .zcard.v2.boss .t-span:not(.rtag),.zcard.v2.rarity-_u4f20_u8bf4 .t-span:not(.rtag),.zcard.v2.rarity-_u9650_u5b9a .t-span:not(.rtag){ color: #6b3410; }
-.bt-opt,.bt-opt.kind-new,.bt-opt.rq-N,.bt-opt.rq-R,.bt-opt.rq-SR,.bt-opt.rq-SSR,.bt-opt.rq-UR{ border: 0; border-radius: 14px; background: url("https://mylearing.site/sprites/ui/up_plant.webp") center / 100% 100% no-repeat; box-shadow: none; }
-.bt-opt.kind-up,.bt-opt.kind-up.rq-N,.bt-opt.kind-up.rq-R,.bt-opt.kind-up.rq-SR,.bt-opt.kind-up.rq-SSR,.bt-opt.kind-up.rq-UR{ background-image: url("https://mylearing.site/sprites/ui/up_power.webp"); }
-.bt-opt.kind-all{ background-image: url("https://mylearing.site/sprites/ui/up_all.webp"); }
+.bt-opt,.bt-opt.kind-new,.bt-opt.rq-N,.bt-opt.rq-R,.bt-opt.rq-SR,.bt-opt.rq-SSR,.bt-opt.rq-UR{ border: 0; border-radius: 14px; background: url("https://mylearing.site/sprites/ui/up_plant_v2.webp") center / 100% 100% no-repeat; box-shadow: none; }
+.bt-opt.kind-up,.bt-opt.kind-up.rq-N,.bt-opt.kind-up.rq-R,.bt-opt.kind-up.rq-SR,.bt-opt.kind-up.rq-SSR,.bt-opt.kind-up.rq-UR{ background-image: url("https://mylearing.site/sprites/ui/up_power_v2.webp"); }
+.bt-opt.kind-all{ background-image: url("https://mylearing.site/sprites/ui/up_all_v2.webp"); }
 .bt-opt,.bt-drawer .bt-opt{ padding: 24px 8px 14px; }
 .bt-opt .bt-tag,.bt-opt.kind-up .bt-tag,.bt-opt.kind-all .bt-tag,.bt-opt.tr-max .bt-tag{ top: 1.4%; height: 8%; min-height: 14px; display: flex; align-items: center; padding: 0; background: none; color: #fff; line-height: 1; text-shadow: 0 1px 1px rgba(0, 0, 0, .55); }
 .bt-opt .bt-desc{ color: #4a3222; }
