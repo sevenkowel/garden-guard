@@ -59,6 +59,11 @@ def hero(f,dry):
     if s is None and w!='男' and f'主角_男_{act}' in SC: # 认不出脸（背面、使劲的表情）：和男孩同一套动作比个子
         s0,h0=SC[f'主角_男_{act}'];s=s0*float(np.median([(b[3]-b[1])/q for (m,b),q in zip(C,h0)]))
     s=s or 1.08;SC[f]=(s,[b[3]-b[1] for m,b in C]);s*=FIX.get(f'{w[0]}_{act}',1);k=K/s;F=[]
+    if st and (OUT/f'{WHO[who]}_{ACT[act]}.webp').exists(): # 穿套装的：和没穿的同一格比个子、比宽，取中间数
+        n0=f'{WHO[who]}_{ACT[act]}';m0=json.loads((OUT/'map.json').read_text())[n0];S0=Image.open(OUT/f'{n0}.webp').convert('RGBA').getchannel('A').point(lambda v:255*(v>60));r=[]
+        for i,(m,b) in enumerate(C):
+            x0,y0,x1,y1=S0.crop((i*m0['w'],0,(i+1)*m0['w'],m0['h'])).getbbox();r+=[(x1-x0)/(b[2]-b[0]),(y1-y0)/(b[3]-b[1])]
+        k=float(np.median(r))*1.01
     for r in(0,1):
         row=C[r*3:r*3+3];foot=max(b[3] for m,b in row if m)
         for j,(m,b) in enumerate(row):
