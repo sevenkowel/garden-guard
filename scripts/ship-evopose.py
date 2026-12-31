@@ -219,7 +219,7 @@ def fxs(line):
             t = s.crop((0, h, s.width, h * 2)); a = t.getchannel('A'); H1, S1, V1 = t.convert('RGB').convert('HSV').split(); t = Image.merge('HSV', (H1.point(lambda x: (x + 82) % 256), S1, V1)).convert('RGB').convert('RGBA'); t.putalpha(a); q = Image.new('RGBA', (s.width, h * 3)); q.paste(s, (0, 0)); q.paste(t, (0, h * 2)); s = q
         s.save(f'{OUT}/{name}_{line}.webp', quality=84, method=6); v = Image.new('RGB', s.size, (206, 202, 184)); v.paste(s, (0, 0), s); v.save(f'{SRC}/看/{name}_{line}.jpg'); print(name, line, s.size, os.path.getsize(f'{OUT}/{name}_{line}.webp') // 1024, 'KB')
 
-def zones(names=('sand', 'burn', 'coil')):
+def zones(names=('sand', 'burn', 'coil', 'set1', 'set2')):
     """地上的三样（12-31）：法老的流沙（一整个圆，画的时候自己转）、跑过的地火（八格一圈）、玉龙围的圈（直的龙身弯成圆，缺口正中朝右）"""
     done = lambda s, n, q=82: (s.save(f'{OUT}/{n}.webp', quality=q, method=6), print(n, s.size, os.path.getsize(f'{OUT}/{n}.webp') // 1024, 'KB'), (v := Image.new('RGB', s.size, (206, 202, 184))).paste(s, (0, 0), s), v.save(f'{SRC}/看/{n}.jpg'))
     has = lambda n: n in names and os.path.exists(f'{SRC}/out/z_{n}.png')
@@ -230,6 +230,14 @@ def zones(names=('sand', 'burn', 'coil')):
         for i, (b, x0, y0, x1, y1) in enumerate(cs):  # 焦土那一条对齐：横着看最底下三成的中间，竖着看脚底
             low = np.where(b[int(y1 - (y1 - y0) * 0.3):y1, :, 3] > 40)[1]; cx = (low.min() + low.max()) / 2; im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); s.alpha_composite(im, (max(0, round(i % 4 * 150 + 75 - (cx - x0) * k)), max(0, round(i // 4 * 124 + 121 - im.height))))
         done(s, 'fx_burn')
+    for n in ('set1', 'set2'):  # 四件套放出来的：沙尘暴 / 船、小狼 / 玉龙，各四格；一排里一样大，沙尘暴的脚对齐，别的对身子中间
+        if not has(n): continue
+        cs = grid(load(f'z_{n}'), 4, 2); w, h = 190, 170; s = Image.new('RGBA', (w * 4, h * 2))
+        for r in (0, 4):
+            q = cs[r:r + 4]; k = min(w * 0.96 / max(c[3] - c[1] for c in q), h * 0.94 / max(c[4] - c[2] for c in q))
+            for i, (b, x0, y0, x1, y1) in enumerate(q):
+                im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); s.alpha_composite(im, (i * w + (w - im.width) // 2, r // 4 * h + (h - im.height - 5 if n == 'set1' else (h - im.height) // 2)))
+        done(s, f'fx_{n}')
     if has('coil'):
         cs = grid(load('z_coil'), 1, 3); (b1, x0, y0, x1, y1), (b2, hx0, hy0, hx1, hy1), (b3, tx0, ty0, tx1, ty1) = cs
         def tube(b, x):  # 这一列身子的上下边（背鳍不算）：从下往上量，用肚皮那条边当准
