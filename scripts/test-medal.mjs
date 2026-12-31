@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { BADGES } from '../public/js/data.js';
 const dir = new URL('../public/sprites/medal/', import.meta.url); const have = new Set(fs.readdirSync(dir).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)));
-const keys = BADGES.map((b) => b.key); const bad = [...keys.filter((k) => !have.has(k)).map((k) => `缺图 ${k}`), ...[...have].filter((k) => !keys.includes(k)).map((k) => `多余的图 ${k}`), ...BADGES.filter((b, i) => BADGES.findIndex((x) => x.name === b.name || x.key === b.key) !== i).map((b) => `重名 ${b.name}`)];
+const keys = BADGES.map((b) => b.key); const bad = [...keys.filter((k) => !have.has(k)).map((k) => `缺图 ${k}`), ...[...have].filter((k) => !keys.includes(k.replace(/_n$/, ''))).map((k) => `多余的图 ${k}`), ...BADGES.filter((b, i) => BADGES.findIndex((x) => x.name === b.name || x.key === b.key) !== i).map((b) => `重名 ${b.name}`)];
 if (bad.length) { console.log(`✗ 勋章：${bad.join('、')}`); process.exit(1); } console.log(`✓ 勋章：${keys.length} 枚都有图`);
 // 12-24 新加的 8 枚：塞几条记录，看该给的时候给、不该给的时候不给
 import { fileURLToPath } from 'node:url';
