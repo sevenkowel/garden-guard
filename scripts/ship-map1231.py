@@ -38,6 +38,8 @@ def shift(a, b):
     r = nd.gaussian_filter(r, 1.2, mode='wrap'); lim = 26; m = np.full_like(r, -1); ix = np.r_[0:lim, -lim:0]; m[np.ix_(ix, ix)] = r[np.ix_(ix, ix)]; y, x = np.unravel_index(m.argmax(), r.shape)
     return (y if y < lim else y - a.shape[0]), (x if x < lim else x - a.shape[1]), m.max()
 
+HAND = {'beachR': [(40, 7)]}  # 图 + 左右：[(哪一行, 往下挪几像素)]
+
 def side(n):
     """左右各 1200 宽。画的时候连着地图自己的边一起画的，那一条和真的边一段一段对齐，对出来的偏差往外慢慢收掉；颜色差也一样"""
     H, W = 1280, 1200; mp = Image.open(f'{D}out/map_{n}_ok.png' if os.path.exists(f'{D}out/map_{n}_ok.png') else f'{B}bg3_{n}.webp').convert('RGB').resize((720, H), Image.LANCZOS); M = np.asarray(mp).astype(np.float32); out = np.zeros((H, W * 2, 3), np.float32)
@@ -48,6 +50,7 @@ def side(n):
         for y in ys:
             y0, y1 = max(0, y - 110), min(H, y + 110); dv.append(shift(gm[y0:y1, :200], g[y0:y1, X:X + 200]))
         dv = np.array(dv, float); ok = dv[:, 2] > np.median(dv[:, 2]) * .4; dy, dx = [np.interp(np.arange(H), ys[ok], nd.median_filter(dv[ok, i], 3, mode='nearest')) for i in (0, 1)]; dy, dx = nd.gaussian_filter1d(dy, 50), nd.gaussian_filter1d(dx, 50)
+        for y0, v in HAND.get(n + lr, []): dy = dy + v * np.exp(-((np.arange(H) - y0) / 60) ** 2)  # 自动没对准的，手工挪
         gy, gx = np.mgrid[0:H, 0:X + 60].astype(np.float32); k = np.clip(1 - (X - gx) / 420, 0, 1); k = k * k * (3 - 2 * k)
         b = np.stack([nd.map_coordinates(a[..., c], [gy - dy[:, None] * k, gx - dx[:, None] * k], order=1, mode='nearest') for c in range(3)], 2)
         lo = lambda z: nd.gaussian_filter1d(np.median(z, 1), 40, axis=0); diff = lo(m[:, :60]) - lo(b[:, X:X + 60]); q = np.clip(1 - (X - gx) / 500, 0, 1)[..., None]; b = b + diff[:, None] * q
