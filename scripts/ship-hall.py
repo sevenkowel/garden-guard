@@ -243,8 +243,8 @@ def cover(im, w, h, cy=.5, cx=.5):
 PICS = {k: (k, 768, 432, .5, f'study/cover/{k}') for k in ('m_add m_angle m_big m_chart m_count m_decimal m_div m_fraction m_length m_money m_mul m_shape m_time m_weight '
         'c_char c_idiom c_look c_measure c_pair c_pinyin c_poem c_poly c_word e_abc e_animal e_body e_clothes e_color e_family e_food e_home e_nature e_place e_school e_sport e_time e_weather').split()}
 PICS.update({k: (k, 760, 640, .5, 'study/' + k) for k in ('hall_arena', 'hall_review', 'hall_sprint', 'hall_wrong')})
-PICS.update({'hall_ask': ('hall_ask', 1200, 400, .5, 'study/hall_ask'), 'head_math': ('顶_数学', 1200, 311, .5, 'study/learn_head_math'),
-             'shop_reward': ('店_reward', 1200, 560, .5, 'shop/hall_reward'), 'shop_coupon': ('店_coupon', 760, 640, .5, 'shop/hall_coupon'), 'shop_wish': ('店_wish', 760, 640, .5, 'shop/hall_wish'),
+PICS.update({'hall_ask': ('hall_ask', 1200, 400, .22, 'study/hall_ask'), 'head_math': ('顶_数学', 1200, 311, .3, 'study/learn_head_math'),
+             'shop_reward': ('店_reward', 1200, 560, .2, 'shop/hall_reward'), 'shop_coupon': ('店_coupon', 760, 640, .5, 'shop/hall_coupon'), 'shop_wish': ('店_wish', 760, 640, .5, 'shop/hall_wish'),
              'shop_skin': ('店_skin', 1200, 400, .5, 'shop/hall_skin'), 'shop_money': ('店_money', 1200, 428, .5, 'shop/hall_money_top'),
              'make_hall': ('创_hall', 900, 440, .5, 'make/hall'), 'make_duel': ('创_duel', 1200, 420, .5, 'make/duel')})
 PICS.update({'make_' + k: ('创_' + k, 760, 560, .5, 'make/' + k) for k in ('card', 'skin', 'level', 'lesson')})
