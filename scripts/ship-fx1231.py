@@ -39,7 +39,7 @@ def cells(im, lay):  # 一块一块归格：哪块的中心在哪格就算哪格
 
 def ship(n, write=True):
     lay = {'n': 'G'}; P = json.load(open(D + '提示词.json'))[n]['p']; lay = 'T' if '4 columns x 1 row' in P else 'L' if '1 column x 4 rows' in P else 'G'
-    F, big = cells(Image.open(f'{D}out/{n}.png').convert('RGBA'), lay); X = FIX.get(n, {}); al = X.get('al', AL.get(n, 'c'))
+    X = FIX.get(n, {}); lay = X.get('lay', lay); F, big = cells(Image.open(f'{D}out/{n}.png').convert('RGBA'), lay); al = X.get('al', AL.get(n, 'c'))
     old = Image.open(f'{B}{n}.webp').convert('RGBA'); ob = Image.fromarray((np.asarray(old)[..., 3] > 20).astype(np.uint8)).getbbox(); ow, oh = old.size
     up = max(1, (480 if max(ow, oh) >= 384 else 300 if max(ow, oh) > 170 else 200) / max(ow, oh)); W, H = X.get('size') or (round(ow * up), round(oh * up)); u = W / ow if not X.get('size') else min(W / ow, H / oh)
     bw, bh = (ob[2] - ob[0]) * u, (ob[3] - ob[1]) * u; bcx, bbot = ((ob[0] + ob[2]) / 2 * u, ob[3] * u) if not X.get('size') else (W / 2, H * .98); bcy = (ob[1] + ob[3]) / 2 * u if not X.get('size') else H / 2
