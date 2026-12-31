@@ -50,7 +50,7 @@ for m,gs in mods.items():
         if g in todo: w(f'<tr><td>{e(g["title"])}<td class=n>{len(g["items"])}<td colspan=4>还没看'); continue
         w(f'<tr><td><a href="#{g["id"]}">{e(g["title"])}</a><td class=n>{len(g["items"])}<td class="n r">{n["重画"] or ""}<td class="n w">{n["微调"] or ""}<td class="n k">{n["留用"] or ""}<td class=act>{"要补" if act(g) else ""}')
 w(f'<tr><th>合计<th class=n>{tot}<th class=n>{T["重画"]}<th class=n>{T["微调"]}<th class=n>{T["留用"]}<th></table></div>')
-w('<h2 id=batch>先做哪批</h2>'+info.batch_html(e))
+w('<h2 id=batch>先做哪批</h2>'+info.batch_html(e)+f'<p>{e(info.PACK)}</p>')
 for i,(m,gs) in enumerate(mods.items()):
     w(f'<h2 id=m{i}>{e(m)}</h2>')
     if info.DIR.get(m): w(f'<div class=dir><b>重新设计的方向：</b>{e(info.DIR[m])}</div>')
@@ -79,7 +79,7 @@ m=[f'# 旧素材盘点（2026-12-31）','',f'看了 {tot} 件（{files} 张图�
  '带图的报告在 `public/_mock/素材盘点/index.html`（不进仓库，重新出：`scripts/art-audit/` 里依次跑 `scan.py`、`verdicts.py`、`sheet.py`、`report.py`）。每一件的结论和理由在 `scripts/art-audit/verdicts.json`。','']
 m+=['- '+re.sub('<[^>]+>','',x) for x in info.TOP]+['','## 总表','','| 组 | 件数 | 重画 | 微调 | 留用 | 缺姿势 |','|---|--:|--:|--:|--:|---|']
 for g in done: n=cnt(g);m.append(f'| {g["title"]} | {len(g["items"])} | {n["重画"]} | {n["微调"]} | {n["留用"]} | {act(g)} |')
-m+=['','## 先做哪批','']+info.batch_md()+['','## 每个模块的方向','']+[f'- **{k}**：{v}' for k,v in info.DIR.items() if k in mods]+['','## 重画和微调的理由','']
+m+=['','## 先做哪批','']+info.batch_md()+['',info.PACK]+['','## 每个模块的方向','']+[f'- **{k}**：{v}' for k,v in info.DIR.items() if k in mods]+['','## 重画和微调的理由','']
 for g in done:
     by=OrderedDict()
     for x in g['items']:

@@ -29,6 +29,10 @@ DEAD=[
  (r'^play/(mush|mush_foe|mush_hero|mush_item|mush_tile|pac|pac_foe|pac_hero|pac_item)\.','换成了自己设计的 _own（redraw.js）'),
  (r'^cards/(card_ur|card_r|corner_ribbon|info_stats|lv_tag|role_area)\.|^skins/(series_banner|skill_badge)\.|^study/arena_card\.','改版后只剩样式里的一句注释，页面上没有了'),
  (r'^shop/(hall_pig|hall_money|cash_1)\.','存钱罐、零花钱 12-26 合成阳光银行，海报换成 hall_bank'),
+ (r'^dun/([swiz]\d_(far|mid|road)|bg_\w+|[swiz]_(boss|door|props|front)|front|props|gate)\.','游戏里显示的是调淡的那份 soft_*；这些是底稿，soft-dun.py 要用，别删'),
+ (r'^dun/([sz]_)?grunt\.','游戏里显示的是换过颜色的 hue_*；这三张是底稿'),
+ (r'^dun/(z_gate|t_(far|mid1|mid2|road)|loot|mage|mage_icon|fx_(orb1|mote))\.','旧镇子、旧大王零件、没放出来的术士、旧掉落图标；代码里没有或孩子碰不到'),
+ (r'^dun/fx_(bcol2?|bglow2?|bground2?|brock|bsplash2?|flame|fpuff|fulla|gfist|iceorb|ipuff2?|lavaf|lmuz|mfan|mflash|mtrace2?|nfire|pburst|pfoot|q_boom|q_spear|q_start|shot|skypillar|wu|wuf|k_kick_arc|k_king_(boom|ember|slash))\.','招式改过以后代码里没有了'),
  (r'^dun/ic_(base|f|s|w|i|z)\.','12-30 整套换成 ig_*；线上旧版还在用，先别删'),
  (r'^howto/dg[1-4]\.|^picker/(front|title)\.','地下城的怎么玩现在用 dgr1～4；选孩子只剩 glow、btn_go、stage、parent 四张'),
  (r'^ui/(cat_done|ob_boy|ob_girl|ob_welcome|page_grass_wide)\.','改版后代码里没有了'),
@@ -121,6 +125,7 @@ def rules(add):
     add('O5',Y+' · 旧成就牌（还有几处当图标用）',r'^icons/badge_',Y,size=(48,48))
     add('O6',Y+' · 按钮、木框、纸卡、弹框',r'^ui/',Y,size=(120,60))
     W_='雾海传说（只看没重画过的）'
+    add('W9',W_+' · 最近重画过的（不评，只数个数）',r'^dun/s[04]_',W_,size=(100,100),skip=True)
     add('W1',W_+' · 小怪',r'^dun/(\w_)?(bee|grunt|stump|shaman)\.|^dun/hue_',W_,size=(150,75),cell=(393,240),cols=4,per=20)
     add('W2',W_+' · 战斗背景（调淡的那份）',r'^dun/soft_',W_,big=True,cols=4,cell=(393,260),per=16,size=(667,375))
     add('W3',W_+' · 战斗背景（原图）、门、近景、摆件',r'^dun/((\w\d?_)?(far|mid|mid1|mid2|road|front2?|gate|door|props|town)|\w\d_\w+|bg_\w+)\.',W_,big=True,cols=4,cell=(393,260),per=16,size=(667,375))

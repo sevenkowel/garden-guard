@@ -58,19 +58,25 @@ def draw_sheet(title,items,S,path,names,cols=6,cell=(262,250),k=2,big=False):
             c={'重画':'#c0392b','微调':'#c77f12','留用':'#3d8b45'}[it['st']]; d.rectangle([(x+W-46)*k,(y+H-54)*k,(x+W-8)*k,(y+H-37)*k],fill=c); d.text(((x+W-42)*k,(y+H-53)*k),it['st'],font=F(13*k),fill='white')
     im.save(path,quality=84,method=4)
     return im.size
+def job(a):
+    # 一页：内容和上次一样就不重拼（记在 sheets.json）
+    title,its,S,path,kw=a; draw_sheet(title,its,S,path,None,**kw); return os.path.basename(path)
 if __name__=='__main__':
-    from groups import build
-    want=sys.argv[1:]; S=sizes(); V={}
-    vf=os.path.join(os.path.dirname(__file__),'verdicts.json')
+    import hashlib; from multiprocessing import Pool; from groups import build
+    want=sys.argv[1:]; S=sizes(); V={}; J=[]; KEEP=set(); H=A+'sheets.json'; old=json.load(open(H)) if os.path.exists(H) else {}; new={}
+    vf=os.path.join(os.path.dirname(os.path.abspath(__file__)),'verdicts.json')
     if os.path.exists(vf): V=json.load(open(vf))
-    import subprocess
     for g in build():
-        if want and not any(g['id']==w or g['id'].startswith(w+'.') for w in want): continue
-        for f in glob.glob(OUT+g['id']+'-*.webp'): os.remove(f)
-        per=g.get('per',36); its=g['items']
+        if g.get('skip'): continue
+        per=g.get('per',36); its=g['items']; n=-(-len(its)//per)
         for it in its:
-            v=V.get(it['id']); 
-            if v: it['st']=v[0]
+            if V.get(it['id']): it['st']=V[it['id']][0]
         for p in range(0,len(its),per):
-            sz=draw_sheet(f"{g['title']}（{p//per+1}/{-(-len(its)//per)}）共 {len(its)} 件",its[p:p+per],S,OUT+f"{g['id']}-{p//per+1}.webp",None,cols=g.get('cols',6),cell=g.get('cell',(262,250)),big=g.get('big',False))
-        print(g['id'],g['title'],len(its),'件',-(-len(its)//per),'张')
+            f=f"{g['id']}-{p//per+1}.webp"; KEEP.add(f); t=f"{g['title']}（{p//per+1}/{n}）共 {len(its)} 件"; q=its[p:p+per]; kw=dict(cols=g.get('cols',6),cell=g.get('cell',(262,250)),big=g.get('big',False))
+            if want and g['id'] not in want: continue
+            h=hashlib.md5(json.dumps([t,q,kw,[S.get(x) for i in q for x in i['files']]],ensure_ascii=False,sort_keys=True).encode()).hexdigest(); new[f]=h
+            if old.get(f)!=h or not os.path.exists(OUT+f): J.append((t,q,{x:S[x] for i in q for x in i['files'] if x in S},OUT+f,kw))
+    for f in os.listdir(OUT):
+        if f not in KEEP: os.remove(OUT+f)   # 分组改了以后多出来的旧页
+    with Pool(3) as P: done=list(P.imap_unordered(job,J))
+    json.dump({**{k:v for k,v in old.items() if k in KEEP},**new},open(H,'w')); print('重拼',len(done),'页，没变的',len(KEEP)-len(done),'页')
