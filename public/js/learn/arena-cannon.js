@@ -204,7 +204,7 @@ export function initCannon(BF) {
       const bh = BF.unit * 0.1 * grow * thin * (1 + 0.1 * Math.sin(b.t / 18)); if (bh < 0.5) continue;
       const reach = L * Math.min(1, b.t / 60);
       ctx.save(); ctx.translate(x0, y0); ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
-      if (b4 && beam) { const d = BF.unit * 0.05; const W = (reach + d) / 0.92; ctx.drawImage(fxLive(CIMG.shot, b.t, LASER_MS), -d - W * 0.04, -bh * 1.3, W, bh * 2.6); /* 图两头各有 4% 是透明的：从炮口的镜片里射出来，中间不空一截 */ ctx.restore(); continue; }
+      if (b4 && beam) { const d = BF.unit * (0.05 + 0.05 * Math.max(0, 1 - b.t / 120)); const W = (reach + d) / 0.92; ctx.drawImage(fxLive(CIMG.shot, b.t, LASER_MS), -d - W * 0.04, -bh * 1.3, W, bh * 2.6); /* 图两头各有 4% 是透明的：从炮口的镜片里射出来，中间不空一截；刚射出时炮身往后坐，多接一点 */ ctx.restore(); continue; }
       ctx.globalAlpha = 0.35 * thin; ctx.fillStyle = CCOL[2]; ctx.fillRect(0, -bh * 1.9, reach, bh * 3.8);
       ctx.globalAlpha = Math.min(1, 0.4 + thin);
       if (beam) ctx.drawImage(beam, 0, -bh * 1.25, reach, bh * 2.5); else { ctx.fillStyle = CCOL[0]; ctx.fillRect(0, -bh, reach, bh * 2); }
