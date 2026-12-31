@@ -36,6 +36,8 @@ node scripts/mini-test/stats-chess.js # 棋局：长按卡、打的时候「数�
 
 ## 后台自测（2026-12-22，不开微信开发者工具）
 
+不带参数的脚本会自己分几段跑：本机同时最多 2 段，别的自测在跑、或者内存不够时会先等，屏幕上写着在等什么（`scripts/pool.mjs`）。
+
 - `node scripts/mini-test/bg.mjs`：首页 → 课堂 → 花园行动，两根手指一起按（约 13 秒）
 - `node scripts/mini-test/bg-battle.mjs`：快进打一局对战
 - `node scripts/mini-test/bg-ults.mjs [植物…]`：觉醒大招各放一遍，看伤害和报错，截图 `out/ults/`（全部约 45 秒）

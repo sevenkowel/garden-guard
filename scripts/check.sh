@@ -55,6 +55,7 @@ run 雾海头顶称号 node scripts/test-dun-title.mjs
 run 雾海枪手五处 node scripts/test-dun-gun5.mjs
 run 雾海强化 node scripts/test-dun-plus.mjs
 run 自测收尾 node scripts/test-tidy.mjs
+run 自测开进程 node scripts/test-pool.mjs
 run 增量同步 node scripts/test-sync.mjs
 run 本机存储 node scripts/test-bigstore.mjs
 run 今天能做什么 node scripts/test-today.mjs

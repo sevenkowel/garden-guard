@@ -1,9 +1,9 @@
 // 雾海传说「学会新招」左边那个人（12-30，约 15 秒）：node scripts/mini-test/bg-dunpose.mjs   三个职业每一招、长短武器，从头摆到尾一帧一帧量：人和武器有没有出屏幕、有没有压到右边的字
 //   平常只量最窄的两种屏幕、最长的两种武器；ALL=1 四种屏幕、每一把武器都量（约 11 分钟，后台跑）；SIZE=390x844 只量一种
-import { spawn } from 'node:child_process'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
+import { each, self } from '../pool.mjs'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
 const CS = ['sword', 'fist', 'gun']; const ALL = process.env.ALL; const cls = process.argv[2];
 if (!CS.includes(cls)) { const Z = process.env.SIZE ? [process.env.SIZE] : ALL ? ['375x667', '390x844', '430x932', '820x1180'] : ['375x667', '820x1180']; const jobs = Z.flatMap((z) => CS.map((c) => [z, c])); let bad = 0;
-  await Promise.all(Array.from({ length: 3 }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) { const [z, c] = j; const n = await new Promise((r) => { const p = spawn(process.execPath, [process.argv[1], c], { env: { ...process.env, SIZE: z } }); let o = ''; p.stdout.on('data', (d) => { o += d; }); p.stderr.on('data', (d) => { o += d; }); p.on('close', (n) => { process.stdout.write(o); r(n ? 1 : 0); }); }); bad += n; } })); console.log(bad ? `✗ ${bad} 组不对` : '✓ 都在屏幕里，不压字'); process.exit(bad ? 1 : 0); }
+  await each(jobs, async ([z, c]) => { const [n, o] = await self([c], { env: { SIZE: z } }); process.stdout.write(o); if (n) bad++; }, { ci: 3 }); console.log(bad ? `✗ ${bad} 组不对` : '✓ 都在屏幕里，不压字'); process.exit(bad ? 1 : 0); }
 let bad = 0; const err = (t) => { if (bad++ < 12) console.log('✗', t); }; for (const k of ['unhandledRejection', 'uncaughtException']) process.on(k, (e) => { console.log('✗ 报错', e?.stack || e); process.exit(1); });
 // 压暗整屏以后、写第一个字之前贴的图，就是这个人：记下每一块的四个角
 let big = null; let box = null; let on = false; let tx = 1e9; { const P = Object.getPrototypeOf(createCanvas(2, 2).getContext('2d')); const di = P.drawImage; const fr = P.fillRect; const ft = P.fillText;

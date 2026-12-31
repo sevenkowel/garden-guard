@@ -1,7 +1,7 @@
 // 素材库（scripts/wiki.mjs）里的动效：node scripts/wiki-clips.mjs [atk|ult] [植物…]（不写就全录：190 株普攻 + 觉醒大招，约 3 分钟）
 // 用后台自测那一套真的打一遍，把战场截成 24 格一长条，存 public/_mock/wiki/clips/<atk|ult>_<植物>.webp，网页里按格播
 import { boot, sleep, testState } from './mini-test/bg-lib.mjs';
-import { spawn } from 'node:child_process';
+import { each, self } from './pool.mjs';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -18,9 +18,7 @@ if (args[0] !== '--one') {
   const plants = fs.readdirSync(new URL('../public/sprites/plants/', import.meta.url)).filter((f) => f.endsWith('.webp') && !f.endsWith('_b.webp')).map((f) => f.slice(0, -5));
   for (const kind of kinds) {
     const keys = (kind === 'ult' ? ults : plants).filter((k) => !only.length || only.includes(k)); const n = Math.min(5, keys.length);
-    await Promise.all(Array.from({ length: n }, (_, i) => new Promise((r) => {
-      spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', kind, ...keys.filter((_k, j) => j % n === i)], { stdio: 'inherit' }).on('exit', (c) => { if (c) bad++; r(); });
-    })));
+    await each(Array.from({ length: n }, (_, i) => i), async (i) => { const [c] = await self(['--one', kind, ...keys.filter((_k, j) => j % n === i)], { show: true }); if (c) bad++; }, { ci: n });
     console.log(`${kind === 'ult' ? '大招' : '普攻'} ${keys.length} 段录完`);
   }
   process.exit(bad ? 1 : 0);
