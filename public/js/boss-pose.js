@@ -31,14 +31,14 @@ export function arenaBossPose(u, z, c, o) {
   else if (b.rage != null && c - b.rage < o.rage) { const l = o.rage - (c - b.rage); p = c - b.rage < 200 ? 'rage' : l > 320 ? 'roar' : l > 70 ? 'wind' : 'slam'; if (l <= 70) b.hit = c; } // 大吼完接着跺一脚
   else if (hold > 0) { b.hold = c; p = hold < 70 ? 'slam' : 'wind'; if (hold < 70) b.hit = c; }
   else if (c >= (z.rushUntil || 0) && c - (b.hit ?? -1e9) < 240) p = 'slam'; // 刚砸下去要停住一下，下一招的预告先让一让
-  else if (z.warnUntil && c < z.warnUntil) p = 'wind';
+  else if (z.warnUntil && c < z.warnUntil) p = c - (b.hit ?? -1e9) < 430 && z.warnUntil - c > 350 ? 'rec' : 'wind'; // 紧接着又要冲：来得及就先收回来再蓄力，不从砸下直接跳过去
   else if (c < (z.rushUntil || 0)) { b.hit = c; p = z.rushUntil - c < 160 ? 'slam' : walk(z); }
   else if (c - (b.hit ?? -1e9) < 520) p = 'rec';
   else if (z.chewing) p = swing(((c + (z.wob || 0) * 97) % 640) / 640);
   else if (c - (z.castAt ?? -1e9) < 650) p = swing((c - z.castAt) / 650, 0.2, 0.6);
   else if (hurting(z, c)) p = 'hurt';
-  else if (o.moving) p = walk(z);
-  else if (z.enraged) p = 'rage';
+  else if (o.moving || !b.last) p = walk(z);
+  else return b.last; // 暂停：停在刚才那个样子，不闪一下站着的图
   return (b.last = url(u, p));
 }
 // 冒险：acting 正在出招，t 出招的钟；half 血不到一半（发怒）
