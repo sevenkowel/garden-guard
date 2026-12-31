@@ -11718,6 +11718,7 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 /* 商店大厅里的长海报 */
 .lb > .hl-wide.hl-bank { height: 19vh; } @media (max-height: 700px) and (orientation: portrait) { .lb > .hl-wide.hl-bank { height: 116px; min-height: 116px; } } 
 /* 商店大厅五张，哪一排都不许空一块：竖屏第一张占满一排；横屏上面两张、下面三张 */
+.hl-stage .lb-bg { object-position: 72% 50%; } /* 小舞台在右边，宽屏上是方格子 */
 .lb.sp5 > .hl-reward { grid-column: 1 / 3; } .lb.sp5 > .hl-reward .lb-bg { object-position: 50% 62%; }
 .lb-c.hl-bank .lb-sh { background: radial-gradient(circle at 0 0, rgba(12, 70, 140, .6), rgba(12, 70, 140, .28) 34%, rgba(12, 70, 140, 0) 58%); }
 @media (max-height: 700px) and (orientation: portrait) { .lb.sp5 > .lb-c { height: 110px; min-height: 110px; } .lb.sp5 > .hl-skin { height: 96px; min-height: 96px; } }
@@ -12010,7 +12011,7 @@ label.pa-row { position: relative; cursor: pointer; } .pa-ck { position: absolut
 .ak-fig { flex: none; display: flex; justify-content: center; margin-top: 14px; } .ak-end { margin-top: 14px; } .ak-line { margin: 0; font-size: 16px; line-height: 1.6; color: #5a3412; text-align: center; }
 .ak .cl-foot .nq-op { min-height: 58px; }
 @media (max-height: 700px) { .ak-fig .tl-svg { max-width: 128px; } }
-.sh-hall > .sh-ask .lb-bg { height: 118%; }
+.sh-hall > .sh-ask .lb-bg { height: 118%; } .sh-net .lb-bg { object-position: 50% 12%; } /* 扁格子里也看得见网住的虫 */
 /* ===== 2026-12-29 我的创作（cls/make.js、make-lesson.js）：外壳借小节课的（.cl-*），这里只有它自己的 ===== */
 .cp-page.mk > .mk-pt { display: flex; gap: 10px; } .mk-pt .cp-back img { display: block; width: 40px; height: 40px; }
 .mk .cl-foot:empty { padding-bottom: env(safe-area-inset-bottom); } .lb-make .lb-sh { background: radial-gradient(circle at 0 0, rgba(70, 36, 8, .72), rgba(70, 36, 8, .34) 36%, rgba(70, 36, 8, 0) 62%); }

@@ -1861,7 +1861,7 @@ function shopView() {
     ${posterHtml('hl-in hl-wide hl-bank', 'shop/hall_bank', 'data-bank="1"', '阳光银行', pg.ripe ? '花长好了，快来收' : pg.total ? `存着 ${pg.total}，长出 ${pg.interest}` : '存着会长大，还能换零花钱', pg.ripe || pg.ready ? `${sunSvg(16)}${pg.ripe ? `${pg.ripe} 盆能收了` : `+${pg.ready}`}` : d.purse ? `零花钱 ${d.purse} 元` : '')}
     ${p('coupon', 'hl-in', wait ? '等爸爸妈妈兑现' : '换到的都在这里', wait ? `${uiIcon('ticket', 18)}${wait} 张` : '')}
     ${p('wish', 'hl-out', d.openWishes.length ? `许了 ${d.openWishes.length} 个` : '想要什么，写下来')}
-    ${p('skin', 'hl-in hl-wide', S.oldSkins(d).length ? '旧衣服能换新的' : `有 ${S.skinCount(d)[0]} 件，一共 ${S.skinCount(d)[1]} 件`)}
+    ${p('skin', 'hl-in hl-wide hl-stage', S.oldSkins(d).length ? '旧衣服能换新的' : `有 ${S.skinCount(d)[0]} 件，一共 ${S.skinCount(d)[1]} 件`)}
   </div>`;
 }
 function studyBack() { setStudySec(''); subBack = null; render(); window.scrollTo({ top: 0 }); }

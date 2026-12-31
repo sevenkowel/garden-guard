@@ -155,7 +155,7 @@ function hallHtml() {
     ${posterHtml('sh-half sh-curio', cu.art, `data-lesson="${cu.id}"`, '好奇屋', cu.name + '？')}
     <div class="cw-subjects">${sj('math', 'cw-sub') }${sj('eng', 'cw-sub')}${sj('chn', 'cw-sub sh-warm')}</div>
     ${p('sprint', 'sh-half', 'data-sprint="1"', '口算', m.sprintBest ? `最好 ${m.sprintBest} 题` : '60 秒能对几题')}
-    ${p('wrong', 'sh-half', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
+    ${p('wrong', 'sh-half sh-net', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
     ${askOn ? p('ask', 'sh-wide sh-low sh-ask', 'data-ask="1"', '拍一道不会的题', '一步一步陪你做') : ''}
     ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/hall_paper', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
     ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low sh-w4', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
