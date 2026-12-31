@@ -16,7 +16,7 @@ A = ['idle', 'w1', 'w2', 'w3', 'w4', 'hurt']; B = ['wind', 'slam', 'rec', 'rage'
 N = 384; FOOT = 0.849; TALL = 0.79; WIDE = 0.92  # 和老图一样：高最多 0.79、宽最多 0.92、脚在 0.849
 KB = {'mush': 0.9, 'king': 0.94, 'cellar': 0.93, 'ice': 1.04, 'lava': 0.855, 'castle': 0.81, 'houqing': 0.82, 'yinggou': 0.9, 'jiangchen': 0.9, 'hanba': 0.83}     # 第二张图里的人整体画大画小了：名字 → 再乘几倍，才和第一张一样大
 SIZE = {('houqing', 'w1'): 0.88, ('houqing', 'w2'): 0.88, ('houqing', 'w4'): 0.87}   # 只有某一格画大了：(名字, 姿势) → 再乘几倍
-MOVE = {('cellar', 'slam'): (0, 16), ('batking', 'hurt'): (72, 0), ('kraken', 'slam'): (-40, 0), ('kraken', 'rec'): (-45, 0), ('houqing', 'w3'): (0, -22), ('giant', 'slam'): (-30, 0)}   # (名字, 姿势) → (往右几个像素, 往下几个像素)，按 384 的画布算；默认脚底贴地、身子中心对准
+MOVE = {('cellar', 'slam'): (0, 16), ('batking', 'hurt'): (72, 0), ('kraken', 'slam'): (-40, 0), ('kraken', 'rec'): (-45, 0), ('houqing', 'w3'): (0, -22), ('giant', 'slam'): (-30, 0), ('jiangchen', 'slam'): (-30, 0)}   # (名字, 姿势) → (往右几个像素, 往下几个像素)，按 384 的画布算；默认脚底贴地、身子中心对准
 WIPE = {('mush', 'w4'): [(98, 248, 108, 253)]}   # 改图留下的小毛刺：(名字, 姿势) → 要擦掉的几块（成品图上的像素）
 TWO = 'nightcap snail pillow phone tv chips bat mech'.split()  # 每周大王不上场打，只有平时、出招（两张_<名字>.png，左右两格）
 FOLD = lambda k: 'dungeon' if k in DG else 'zombies'
