@@ -7,7 +7,7 @@ import { Image } from '../dom/globals.js';
 // 小程序注意：点画布拿不到坐标，所以不在画布上点——选了新植物以后，面板里出一张小地图选坑；
 // 面板打开时（.arena-overlay 里有 .panel）小程序会先不画画布，不会被原生画布盖住
 
-import { ownArt } from './redraw.js';
+import { ownArt, FX4, FX4_ONE, FX4_LOOP } from './redraw.js';
 import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad } from './feel.js';
 import { PLANTS, ZTYPES, BATTLE, MAX_PLANT_LEVEL, UPGRADE_COST, SHARD_COST, STAR_POWER, AWAKEN, TALENT_LVS } from './data.js';
 import * as S from './store.js';
@@ -19,8 +19,8 @@ import { playState } from './today.js';
 import { makeParticles } from './scene.js';
 import { cardTile, emptyCard, resultPanel, rqOf, qCard, patchHtml, patchOne } from './kit.js';
 import { deEmoji } from './emoji.js';
-import { startLoad, withLoad, coverTill } from './loading.js';
-import { isMini } from './platform.js';
+import { startLoad, withLoad, coverTill, covered } from './loading.js';
+import { isMini, lowMem } from './platform.js';
 const coopRun = (fn) => require.async('../cls/lib/coop.js').then(fn).catch((e) => toast(`⚠️ ${e?.message || '没连上，再点一次'}`)); // 合作对战在分包里（12-26 主包减肥）
 import { BATTLE_MAPS, MAP_ORDER, DUAL, mapOf } from './maps.js';
 import { elementsOf, elementPower, specialOf, deckBonds } from './traits.js';
@@ -412,19 +412,34 @@ export const WARN_RING = { '255,82,82': 'fx_warn_ring', '129,212,250': 'fx_warn_
 export const FOE_FX = ['fx_dust', 'fx_poof', 'fx_shockwave', 'fx_speed_lines', 'fx_warn_ring', 'fx_warn_ring_ice', 'tip_monster_head', 'fx_warn_arrow', 'fx_spore_cloud', 'fx_ice_block', 'fx_shield_bubble', 'fx_regen', 'fx_ground_ring', 'fx_teleport', 'fx_elite_aura', 'elite_tag'];
 const ZOMBIE_SPRITES = new Set(['normal', 'cone', 'bucket', 'balloon', 'pole', 'bat']);
 const spriteCache = {};
+export const fxN = (name) => (FX4.has(name) ? 4 : FXF[name] || 0); // 这个特效分几格
 export function sprite(name) {
   let img = spriteCache[name];
   if (!img) {
     img = new Image();
     spriteCache[name] = img;
     img.onerror = () => { img.bad = true; };
-    const nm = ownArt(name); img.src = nm.startsWith('/') ? nm : `${SPRITE_DIR}${nm}.webp`; // 植物新图传的是完整路径（/sprites/plants/…）
-    for (let i = 0; i < (FXF[name] || 0); i++) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
+    const nm = FX4.has(name) || FX4_ONE.has(name) ? `${name}_v2` : ownArt(name); img.src = nm.startsWith('/') ? nm : `${SPRITE_DIR}${nm}.webp`; // 植物新图传的是完整路径（/sprites/plants/…）
+    if (FX4.has(name)) { rest.push(name); if (rest.length === 1) setTimeout(pump, 1500); } // 重画的那批一共两百多张小图：开打前只等最亮的那一格，别的几格开打后再下
+    else for (let i = 0; i < fxN(name); i++) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
   }
   return img.complete && !img.bad && img.width > 0 ? img : null;
 }
+// 12-31 重画的特效除了最亮那格以外的三格：加载页收掉以后一样一样悄悄下（前一样到了才下一样）；旧手机省内存，用到哪样才下哪样。真的用到了马上下，那一下先画最亮的那格
+const rest = []; const more = (name) => { for (const i of [0, 2, 3]) sprite(`${name}_f${i}`); }; let last = '';
+function pump() {
+  if (lowMem) { rest.length = 0; return; }
+  if (!covered() && (!last || [0, 2, 3].every((i) => spriteDone(`${last}_f${i}`)))) { last = rest.shift(); more(last); }
+  if (rest.length) setTimeout(pump, covered() ? 1500 : 60);
+}
 // 特效这一刻该画哪一格：u 是 0～1 的进度；那一格还没下好就用原名那张
-export const fxAt = (name, u) => (FXF[name] && sprite(`${name}_f${fxFrame(FXF[name], u)}`)) || sprite(name);
+const fxI = (name, i) => { if (FX4.has(name)) { if (!spriteCache[`${name}_f3`]) more(name); if (i === 1) return sprite(name); } return sprite(`${name}_f${i}`) || sprite(name); }; // 12-31 重画的那批：第 1 格就是原名那张，不多下一份
+export const fxAt = (name, u) => (fxN(name) ? fxI(name, fxFrame(fxN(name), u)) : sprite(name));
+// 12-31 飞着的子弹、一直在场上的东西：t 出现多久（毫秒）、dur 一共多久（不知道就不写）。刚出手第 0 格 → 飞着、待着第 1 格（云、光柱这些 1、2 格来回换）→ 快没了第 3 格；没重画的还是那一张
+export function fxLive(name, t = 1e6, dur = 1e9) {
+  if (!FX4.has(name)) return sprite(name);
+  return fxI(name, t < 90 ? 0 : dur - t < 140 ? 3 : FX4_LOOP.has(name) && Math.floor(t / 170) % 2 ? 2 : 1);
+}
 export const spriteDone = (n) => { const i = spriteCache[n]; return !i || i.bad || (i.complete && i.width > 0); }; // 加载好了或失败了（不用再等）
 // 12-13：对战底图解码后一张好几 MB，打完就放掉（下一局从手机缓存 / 浏览器缓存再读，很快）
 export function dropSprite(name) { const img = spriteCache[name]; if (img) { img.onload = img.onerror = null; delete spriteCache[name]; } }

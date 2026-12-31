@@ -4,7 +4,8 @@ import { document, performance } from '../../dom/globals.js';
 // BF 是整局共用的东西：会变的（时间 clock、怪 zombies、尺寸 unit……）写 BF.xxx，不变的开头一次取好
 import { sfx } from '../../web/sound.js';
 import { ELEMENTS } from '../../web/traits.js';
-import { sprite } from '../../web/battle.js';
+import { sprite, fxLive } from '../../web/battle.js';
+import { FX4 } from '../../web/redraw.js';
 import { calmFx } from '../../web/sound.js';
 import { AWAKEN2 } from '../../web/art.js';
 import { ultName, AW_ART } from './ult-info.js';
@@ -208,14 +209,14 @@ export function initUlt(BF) {
           const w = u.t / 650; ctx.save(); ctx.translate(u.x, u.y + BF.unit * 0.02); ctx.scale(1, 0.5);
           ctx.globalAlpha = 0.25 + 0.35 * w; ctx.fillStyle = '#ff3d00'; ctx.beginPath(); ctx.arc(0, 0, BF.unit * 0.24, 0, Math.PI * 2); ctx.fill();
           ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffab40'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, BF.unit * 0.24 * (1 - 0.15 * Math.sin(u.t / 60)), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-          const im = sprite('fx_ult_meteor') || sprite('fx_fire'); const e = w * w;
+          const im = fxLive('fx_ult_meteor', u.t) || sprite('fx_fire'); const e = w * w;
           const ms = BF.unit * 0.42; const y0 = -ms * 0.2; const mx = u.x + BF.unit * 0.7 * (1 - e); const my = y0 + (u.y - BF.unit * 0.05 - y0) * e; // 从画面顶上砸下来（怪在上面时也看得到整段）
           softGlow(mx, my, ms * 0.5, '255,120,40', 0.8);
           if (im) { const mh = ms * (im.height / im.width); ctx.globalAlpha = 1; ctx.drawImage(im, mx - ms * 0.3, my - mh * 0.75, ms, mh); }
         }
       } else if (u.el === 'ice') { // 全屏淡蓝 + 风雪团横着刮过 + 雪花
         const a = Math.min(1, u.t / 300) * fade; ctx.globalAlpha = 0.18 * a; ctx.fillStyle = '#b3e5fc'; ctx.fillRect(0, 0, BF.w, BF.h);
-        const bl = sprite('fx_blizzard');
+        const bl = fxLive('fx_blizzard', u.t, u.dur);
         if (bl) for (let k = 0; k < 3; k++) { const bw = BF.unit * 0.9; const bh = bw * (bl.height / bl.width); const xx = ((u.t / u.dur) * 1.4 + k * 0.45) % 1.4 * (BF.w + bw) - bw; ctx.globalAlpha = 0.6 * a; ctx.drawImage(bl, xx, BF.h * (0.2 + 0.28 * k) - bh / 2, bw, bh); }
         ctx.fillStyle = '#fff';
         for (let k = 0; k < 60; k++) { const sx = ((k * 97.3 + u.t * (0.25 + (k % 5) * 0.05)) % (BF.w + 40)) - 20; const sy = ((k * 53.1 + u.t * (0.18 + (k % 3) * 0.06)) % (BF.h + 40)) - 20; ctx.globalAlpha = 0.8 * a; ctx.beginPath(); ctx.arc(sx, sy, 1.5 + (k % 3), 0, Math.PI * 2); ctx.fill(); }
@@ -224,14 +225,14 @@ export function initUlt(BF) {
         ctx.globalAlpha = a; ctx.fillStyle = fg; ctx.fillRect(0, 0, BF.w, BF.h);
       } else if (u.el === 'poison') { // 紫雾 + 每只怪脚下钻出毒藤
         const a = Math.min(1, u.t / 250) * fade; ctx.globalAlpha = 0.14 * a; ctx.fillStyle = '#7b1fa2'; ctx.fillRect(0, 0, BF.w, BF.h);
-        const vi = sprite('fx_ult_vines') || sprite('wall_vine_full');
+        const vi = fxLive('fx_ult_vines', u.t, u.dur) || sprite('wall_vine_full');
         for (const z of u.vz || []) {
           const [zx, zy] = zPos(z); const g = Math.min(1, u.t / 300); const vh = BF.unit * 0.15 * g; const vw = vi ? vh * (vi.width / vi.height) : 0;
           softGlow(zx, zy - BF.unit * 0.03, BF.unit * 0.09, '156,39,176', 0.6 * a);
-          if (vi) for (const sd of [-1, 1]) { ctx.save(); ctx.translate(zx + sd * BF.unit * 0.035, zy + BF.unit * 0.03); ctx.scale(-sd, 1); ctx.rotate(-0.25); ctx.globalAlpha = 0.95 * a; ctx.drawImage(vi, -vw / 2, -vh, vw, vh); ctx.restore(); } // 两边各钻出一根，缠住怪（不盖住它）
+          if (vi) for (const sd of [-1, 1]) { ctx.save(); ctx.translate(zx + sd * BF.unit * 0.035, zy + BF.unit * 0.03); ctx.scale(-sd, 1); ctx.rotate(-0.25 + (FX4.has('fx_ult_vines') ? Math.sin(u.t / 150 + zx + sd) * 0.07 : 0)); ctx.globalAlpha = 0.95 * a; ctx.drawImage(vi, -vw / 2, -vh, vw, vh); ctx.restore(); } // 两边各钻出一根，缠住怪（不盖住它）
         }
       } else if (u.el === 'thunder') { // 电柱围成牢笼，柱子之间电弧乱跳，天雷一下下劈
-        const a = Math.min(1, u.t / 200) * fade; const pi = sprite('fx_elec_pillar'); const R = BF.unit * 0.24;
+        const a = Math.min(1, u.t / 200) * fade; const pi = fxLive('fx_elec_pillar', u.t, u.dur); const R = BF.unit * 0.24;
         const pts = []; for (let k = 0; k < 6; k++) { const an = (k / 6) * Math.PI * 2 + u.seed; pts.push([u.x + Math.cos(an) * R, u.y + BF.unit * 0.02 + Math.sin(an) * R * 0.5]); }
         ctx.save(); ctx.translate(u.x, u.y + BF.unit * 0.02); ctx.scale(1, 0.5); ctx.globalAlpha = 0.3 * a; ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#e1f5fe'; ctx.lineWidth = 2; ctx.globalAlpha = 0.85 * a;
@@ -245,15 +246,15 @@ export function initUlt(BF) {
         }
       } else if (u.el === 'light') { // 天上降下巨大金色光阵（地图中间），每只怪身上一道光柱
         const a = Math.min(1, u.t / 300) * fade; ctx.globalAlpha = 0.16 * a; ctx.fillStyle = '#fff8e1'; ctx.fillRect(0, 0, BF.w, BF.h);
-        const se = sprite('fx_ult_holy_seal') || sprite('fx_aw_rune') || sprite('fx_elite_aura');
-        if (se) { const sw = Math.min(BF.w, BF.unit * 1.3) * (0.85 + 0.15 * Math.min(1, u.t / 400)); const sh = sw * (se.height / se.width); ctx.globalAlpha = 0.75 * a; ctx.drawImage(se, u.x - sw / 2, u.y + BF.unit * 0.02 - sh / 2, sw, sh); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 * a * (0.7 + 0.3 * Math.sin(u.t / 90)); ctx.drawImage(se, u.x - sw / 2, u.y + BF.unit * 0.02 - sh / 2, sw, sh); ctx.globalCompositeOperation = gc; }
-        const bm = sprite('fx_sun_beam');
-        if (bm && u.t > 250 && u.t < 1300) for (const z of liveFoes()) { const [zx, zy] = zPos(z); const bw = BF.unit * 0.1; const bt = Math.min(1, (u.t - 250) / 200) * Math.min(1, (1300 - u.t) / 300); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9 * bt; ctx.drawImage(bm, zx - bw / 2, zy - BF.unit * 0.9, bw, BF.unit * 0.93); ctx.globalCompositeOperation = gc; }
+        const se = fxLive('fx_ult_holy_seal', u.t, u.dur) || sprite('fx_aw_rune') || sprite('fx_elite_aura');
+        if (se) { const sw = Math.min(BF.w, BF.unit * 1.3) * (0.85 + 0.15 * Math.min(1, u.t / 400)); const sh = sw * (se.height / se.width); ctx.globalAlpha = 0.75 * a; ctx.drawImage(se, u.x - sw / 2, u.y + BF.unit * 0.02 - sh / 2, sw, sh); if (!FX4.has('fx_ult_holy_seal')) ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 * a * (0.7 + 0.3 * Math.sin(u.t / 90)); ctx.drawImage(se, u.x - sw / 2, u.y + BF.unit * 0.02 - sh / 2, sw, sh); ctx.globalCompositeOperation = gc; }
+        const bm = fxLive('fx_sun_beam', u.t - 250, 1050);
+        if (bm && u.t > 250 && u.t < 1300) for (const z of liveFoes()) { const [zx, zy] = zPos(z); const bw = BF.unit * 0.1; const bt = Math.min(1, (u.t - 250) / 200) * Math.min(1, (1300 - u.t) / 300); if (!FX4.has('fx_sun_beam')) ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9 * bt; ctx.drawImage(bm, zx - bw / 2, zy - BF.unit * 0.9, bw, BF.unit * 0.93); ctx.globalCompositeOperation = gc; }
       } else if (u.el === 'earth') { // 每只怪脚下顶起岩刺
         const si = sprite('fx_earth_spike') || sprite('fx_crystal_spike');
         for (const [sx, sy, d] of u.sp || []) {
           const tt = u.t - d; if (tt < 0 || !si) continue; const g = tt < 150 ? tt / 150 : tt < 1000 ? 1 : Math.max(0, 1 - (tt - 1000) / 400);
-          const sh = BF.unit * 0.2 * g; const sw = sh * (si.width / si.height); ctx.globalAlpha = 1; ctx.drawImage(si, sx - sw / 2, sy + BF.unit * 0.03 - sh, sw, sh);
+          const sh = BF.unit * 0.2 * g; const sw = sh * (si.width / si.height); ctx.globalAlpha = 1; ctx.drawImage((FX4.has('fx_earth_spike') && fxLive('fx_earth_spike', tt, 1400)) || si, sx - sw / 2, sy + BF.unit * 0.03 - sh, sw, sh);
         }
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = gc;
@@ -354,7 +355,7 @@ export function initUlt(BF) {
   // 12-16 小坚果的打法记号（都很小）：爆炸兵头顶一小簇火苗，冲锋的身后有速度线
   function kidMark(k, x, y, sz, now, moving) {
     if (k.st === 'boom') { const fi = sprite('fx_fire'); if (fi) { const fh = sz * (0.32 + 0.03 * Math.sin(now / 300 + k.born)); ctx.drawImage(fi, x - fh * 0.4, y - sz * 0.88 - fh * 0.85, fh * 0.8, fh); } }
-    if (k.charge && moving) { const sl = sprite('fx_speed_lines'); if (sl) { ctx.save(); ctx.translate(x - k.face * sz * 0.55, y - sz * 0.4); ctx.scale(-k.face, 1); ctx.globalAlpha *= 0.8; ctx.drawImage(sl, -sz * 0.5, -sz * 0.25, sz, sz * 0.5); ctx.restore(); } }
+    if (k.charge && moving) { const sl = fxLive('fx_speed_lines', now % 1e5 + 200); if (sl) { ctx.save(); ctx.translate(x - k.face * sz * 0.55, y - sz * 0.4); ctx.scale(-k.face, 1); ctx.globalAlpha *= 0.8; ctx.drawImage(sl, -sz * 0.5, -sz * 0.25, sz, sz * 0.5); ctx.restore(); } }
   }
   function drawRolls() {
     for (const o of rolls) {
@@ -422,10 +423,10 @@ export function initUlt(BF) {
         if (fs) { const fw = sz * 1.9; ctx.save(); ctx.translate(x + fallDx, y - lift - sz * 0.4); ctx.rotate(an); ctx.drawImage(fs, -fw * 0.85, -fw * 0.3, fw, fw * 0.6); ctx.restore(); }
       }
       ctx.globalAlpha = fade * blink;
-      const wg = k.fly && !k.gone && sprite('fx_nut_wings');
+      const w4 = FX4.has('fx_nut_wings'); const wg = k.fly && !k.gone && sprite('fx_nut_wings');
       if (wg) { // 天上飞的小兵：背后一对翅膀，一扇一扇
         const ww = sz * 2; const fl = 0.55 + 0.45 * Math.sin(now / 55 + k.born); // 翅膀大一点、扇得更用力
-        ctx.save(); ctx.translate(x, y - hop - lift - sz * 0.5); ctx.scale(1, fl); ctx.drawImage(wg, -ww / 2, -ww * 0.3, ww, ww * 0.5); ctx.restore();
+        ctx.save(); ctx.translate(x, y - hop - lift - sz * 0.5); if (!w4) ctx.scale(1, fl); const wi = Math.floor(now / 70 + k.born) % 4; ctx.drawImage((w4 && wi !== 1 && sprite(`fx_nut_wings_f${wi}`)) || wg, -ww / 2, -ww * 0.3, ww, ww * 0.5); ctx.restore(); // 12-31 四格就是扇一下翅膀
       }
       if (runMax[k.p.key]) softGlow(x, y - sz * 0.35, sz * (0.62 + 0.05 * Math.sin(now / 200 + k.born)), '255,213,79', 0.55 * fade); // 练满的坚果派出来的小坚果也带金光
       const kidN = BF.plantSkin(k.p.key).kid; const dino = kidN && (sprite(BF.clock - (k.hitAt2 || -1e9) < 260 ? `${kidN}_b.webp` : `${kidN}.webp`) || sprite(`${kidN}.webp`)); // 12-26 新皮肤派出去的小兵（图没到就还是小坚果）
