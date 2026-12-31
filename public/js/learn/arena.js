@@ -3575,7 +3575,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
             const lx = x + bw / 2 + lw * 0.45; const ly = by + bh / 2 - lh * 0.55; const sw = Math.sin(now / 300 + (z.wob || 0)) * 0.18;
             softGlow(lx, ly + lh * 0.6, lh * 0.55, z.litCol || '255,214,120', (0.45 + 0.25 * Math.sin(now / 200)) * la);
             ctx.save(); ctx.translate(lx, ly); ctx.rotate(sw); ctx.globalAlpha = la;
-            ctx.drawImage(lim, 88 * k, 2 * k, 80 * k, 112 * k, -lw / 2, 0, lw, lh); ctx.restore(); ctx.globalAlpha = 1;
+            if (FX4.has('fx_mf_lamp')) { const S = lh / 0.5; ctx.drawImage(lim, -S / 2, -S * 0.26, S, S); } // 12-31 重画的只有灯笼，在正中间，占一半高
+            else ctx.drawImage(lim, 88 * k, 2 * k, 80 * k, 112 * k, -lw / 2, 0, lw, lh);
+            ctx.restore(); ctx.globalAlpha = 1;
           }
         }
         // 中毒（绿）/ 点燃（橙）：身上往上冒小泡泡
