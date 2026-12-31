@@ -14,9 +14,12 @@ WHO={'男':'boy','女':'girl'};SET={'':'','坚果':'nut','冰霜':'frost','烈�
 ACT={'转身':'turn','走':'walk','跑':'run','正走':'down','背走':'up','跳':'jump','推':'push','砍':'cut','砸':'smash','射':'shoot','倒':'hurt','乐':'joy','爬':'climb','站':'idle'}
 LOOP={'走':6,'跑':6,'推':4,'正走':6,'背走':6,'爬':4} # 前几格是循环的，按帽顶对齐
 K=.6 # 定型 390 高 → 234 高：手机上最大约 78 点，三倍屏正好
+def clean(a):
+    '''从外面往里，把贴着透明的「浅灰、半透明」毛边清掉（白边、没抠干净的格子底）；不透明的烟、铁皮不动'''
+    al=a[:,:,3];v=a[:,:,:3].astype(int);mx=v.max(2);mn=v.min(2);out=al==0;c=(al>0)&(al<215)&(mn>105)&(mx-mn<46);al[N.binary_propagation(N.binary_dilation(out)&(c|out),mask=c|out)&c]=0
 def cells(p,c,r,drop=0):
     '''按整块归格：每块看中心在哪一格；比 drop 小的零碎块不要'''
-    a=np.asarray(Image.open(p).convert('RGBA')).copy();al=a[:,:,3];al[al<16]=0;H,W=al.shape;w,h=W/c,H/r
+    a=np.asarray(Image.open(p).convert('RGBA')).copy();al=a[:,:,3];al[al<16]=0;clean(a);H,W=al.shape;w,h=W/c,H/r
     lab,n=N.label(al>40,np.ones((3,3)));own=np.full(n+1,-1);ids=np.arange(1,n+1);cy=N.center_of_mass(np.ones_like(al),lab,ids);sz=N.sum(al>0,lab,ids)
     for i,(y,x) in zip(ids,cy):
         if sz[i-1]>=max(30,drop): own[i]=min(c-1,int(x//w))+min(r-1,int(y//h))*c
@@ -59,6 +62,51 @@ def hero(f,dry):
     n=f'{WHO[who]}{"_"+SET[st] if st else ""}_{ACT[act]}';meta={'k':round(K,3)}
     if not dry: pack(n,F,meta)
     print(n,f'头 {s:.2f}',' '.join(f'{h:.2f}' if h else '-' for h in hs),meta.get('w'),meta.get('h'));return n,meta
+# 小游戏的怪和小角色：图名 → (几列, 几行, 怎么对齐, 缩几倍, 小于多少像素的零碎不要, {切出来的名字: 哪几格})
+#   foot：每一行共用一条脚线，左右按格子正中；run：同 foot，左右按头顶对齐；mid：上下左右都按格子正中（会飞的）；top：从上往下看的车，按图案和第一格叠齐，宽度统一（有几格画大了画小了）；名字带 _king 的也按图案叠齐
+FX=2500 # 动作线、小水滴、小石子比这小；晕眩的星星也不要（游戏里有自己的）
+TANK={'大坦克':'stove','铁角车':'horn','火箭车':'rocket','指挥车':'chief','冰霜炮':'frost','幽灵车':'ghost'}
+MOB={}
+for i,(k,v) in enumerate(TANK.items()): MOB[f'坦克_{i+1}{k}']=(3,2,'top',.6,FX,{f'tk_{v}_u':range(6)});MOB[f'坦克向_{i+1}{k}']=(3,2,'top',.6,FX,{f'tk_{v}_d':range(3),f'tk_{v}_l':range(3,6)})
+MOB['坦克_小怪']=(4,2,'top',.5,FX,{'tk_crate_u':range(4),'tk_skate_u':range(4,8)});MOB['坦克向_小怪']=(4,2,'top',.5,FX,{'tk_crate_d':(0,1),'tk_crate_l':(2,3),'tk_skate_d':(4,5),'tk_skate_l':(6,7)})
+for i,v in enumerate(['wood','kite','kettle','balloon','teapot']): MOB[f'飞机_{i+1}']=(3,2,'mid',.62,0,{f'pl_{v}':range(3),f'pl_{v}_king':range(3,6)})
+MOB['大飞艇']=(2,2,'mid',.7,0,{'pl_picnic':range(4)})
+MOB['摩托怪_12']=(4,2,'foot',.8,700,{'mt_boot':range(4),'mt_bucket':range(4,8)});MOB['摩托怪_34']=(4,2,'foot',.8,700,{'mt_cone':range(4),'mt_salt':range(4,8)});MOB['摩托怪_5']=(2,2,'foot',.75,700,{'mt_paint':range(4)})
+MOB['南瓜压路机']=(2,2,'foot',.8,0,{'mt_pumpkin':range(4)})
+for n,v in {'1毛线帽':'hat','2飞手套':'glove','3刷子刺猬':'brush','4小火炉':'oven'}.items(): MOB['雪地_'+n]=(3,2,'mid' if v=='glove' else 'foot',.5,FX,{'sn_'+v:range(6)})
+MOB['大雪怪_A']=(3,2,'foot',.8,0,{'sn_yeti_a':range(6)});MOB['大雪怪_B']=(3,2,'foot',.8,0,{'sn_yeti_b':range(6)})
+MOB['割草战车_A']=(2,2,'foot',.7,0,{'rn_mower_a':range(4)});MOB['割草战车_B']=(2,2,'foot',.7,0,{'rn_mower_b':range(4)})
+for n,v in {'1背桶虫':'barrel','2核桃':'walnut','3茄子':'eggplant','4仙人掌':'cactus'}.items(): MOB['蘑菇怪_'+n]=(3,2,'foot',.45,FX,{'ms_'+v:range(6)})
+for n,v in {'1瓢虫':'lady','2粉蛾':'moth','3独角仙':'beetle','4毛虫':'worm'}.items(): MOB['豆园怪_'+n]=(3,2,'foot',.4,FX,{'pc_'+v:range(6)})
+MOB['仓鼠_A']=(3,2,'foot',.42,0,{'pc_ham_r':range(6)});MOB['仓鼠_B']=(4,2,'foot',.48,700,{'pc_ham_d':range(4),'pc_ham_u':range(4,8)})
+MOB['泡泡炮手']=(3,2,'foot',.6,700,{'bb_pod':range(6)})
+for n,v in {'坚果':'nut','小鸡':'chick','雪球绿':'pea_g','雪球蓝':'pea_b','火娃':'chili','冰娃':'ice','突击队员':'troop'}.items():
+    for a,(b,m) in {'跑':('run','run'),'正背走':('walk','run'),'推':('push','foot'),'挖爬':('dig','foot'),'心情':('mood','foot'),'跳飞':('fly','foot'),'跳扔':('jump','foot'),'动作':('act','foot'),'跳':('jump','foot'),'蹲打':('shoot','foot')}.items(): MOB[f'{n}_{a}']=(3,2,m,.55,700,{f'{v}_{b}':range(6)})
+def shift(A,B):
+    '''B 要挪多少才和 A 叠得最齐（缩小四倍后找，两张一样大的格）'''
+    g=[]
+    for m in(A,B):
+        w=Image.new('RGBA',m.size,'#808080');w.alpha_composite(m);v=np.asarray(w.convert('L').resize((m.width//4,m.height//4),4)).astype(float)-128;g.append(v)
+    c=fc(g[0],g[1][::-1,::-1],'same');h,w=c.shape;q=c[h//2-22:h//2+23,w//2-22:w//2+23];y,x=np.unravel_index(q.argmax(),q.shape);return (x-22)*4,(y-22)*4
+def mob(f,dry,M):
+    c,r,how,k,drop,parts=MOB[f];p=IN/f'out/{f}.png';C=cells(p,c,r,drop)
+    for n,ix in parts.items():
+        F=[];wd=[]
+        for i in ix:
+            m,b=C[i];a=np.asarray(m)[:,:,3]>60;ws=np.sort(a.sum(1))[::-1][:40].mean();wd.append(ws)
+        std=float(np.median(wd))
+        for j,i in enumerate(ix):
+            m,b=C[i];q=k*(std/wd[j] if how=='top' and abs(std/wd[j]-1)<.12 else 1);a=np.asarray(m)[:,:,3]>60
+            if how=='mid' and not n.endswith('_king'): cx,fy=m.width/2,m.height/2
+            elif how in('top','mid'):
+                q0=k*(std/wd[0] if how=='top' and abs(std/wd[0]-1)<.12 else 1);m0,b0=C[ix[0]];one=lambda g,z:g.resize((round(g.width*z/k),round(g.height*z/k)),3)
+                X,Y=(b0[0]+b0[2])/2*q0/k,(b0[1]+b0[3])/2*q0/k # 第一格的正中
+                S=(1000,1000);p0=Image.new('RGBA',S);p0.paste(one(m0,q0),(round(500-X),round(500-Y)));p1=Image.new('RGBA',S);x1,y1=(b[0]+b[2])/2*q/k,(b[1]+b[3])/2*q/k;p1.paste(one(m,q),(round(500-x1),round(500-y1)));dx,dy=shift(p0,p1);dx,dy=(dx,dy) if max(abs(dx),abs(dy))<40 else (0,0);cx,fy=(x1-dx)/(q/k),(y1-dy)/(q/k)
+            else: fy=max(C[t][1][3] for t in ix if t//c==i//c);cx=top(m) if how=='run' else m.width/2
+            F.append((m.resize((round(m.width*q),round(m.height*q)),3),cx*q,fy*q))
+        meta={}
+        if not dry: pack(n,F,meta)
+        M[n]=meta;print(n,meta.get('w'),meta.get('h'))
 if __name__=='__main__':
     A=[x for x in sys.argv[1:] if x!='看'];dry='看' in sys.argv;mp=OUT/'map.json';M=json.loads(mp.read_text()) if mp.exists() else {}
     OKS=set((IN/'过关.txt').read_text().split())
@@ -66,4 +114,6 @@ if __name__=='__main__':
         f=p.stem
         if f not in OKS or (A and not any(f.startswith(x) for x in A)): continue
         n,m=hero(f,dry);M[n]=m
+    for f in MOB:
+        if (IN/f'out/{f}.png').exists() and f in OKS and not (A and not any(f.startswith(x) for x in A)): mob(f,dry,M)
     if not dry: mp.write_text(json.dumps(M,ensure_ascii=False,separators=(',',':'),sort_keys=True))
