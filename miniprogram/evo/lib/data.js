@@ -116,7 +116,7 @@ export const DUNS = {
 export const DUN_KEYS = Object.keys(DUNS);
 // 重画好的怪自动换上自己的图（12-31）：切图脚本把切好的写进 pose-art.js——小怪在 MOB（一排几格），强力怪、大王在 PS。这里只换图，别的数一个都不动
 const MY = { king3: 'mech', king2: 'thorn', tomb: 'pharaoh', wreck: 'shark', stable: 'horse', jade: 'dragon', moon: 'wolf', deep: 'angler' }; const own = (D, k) => { if (PS[k]) Object.assign(D, { img: `evo/st_${k}`, b: '', walk: '', ps: k }); };
-const NAME = { zombie: 'tuft', batz: 'bat' }; /* 图的名字和规则里的名字不一样的 */ for (const k in POOL) { const n = NAME[k] || k; if (MOB[n]) { Object.assign(POOL[k], { img: `evo/m_${n}`, ps: MOB[n] }); delete POOL[k].sheet; } } for (const k in BIG) if (!BIG[k].ps) own(BIG[k], MY[k] || k); for (const k in DUNS) own(DUNS[k].big, MY[k]);
+const MZ = { worm: 0.7, snail: 0.82, slime: 0.76, lizard: 0.82, toad: 0.86, crab: 0.86, penguin: 0.92, hound: 0.9, husky: 0.9, hedgehog: 0.92 }; /* 图里身子特别胖、特别矮的画小一点 */ const NAME = { zombie: 'tuft', batz: 'bat' }; /* 图的名字和规则里的名字不一样的 */ for (const k in POOL) { const n = NAME[k] || k; if (MOB[n]) { Object.assign(POOL[k], { img: `evo/m_${n}`, ps: MOB[n], z: MZ[n] || POOL[k].z || 1 }); delete POOL[k].sheet; } } for (const k in BIG) if (!BIG[k].ps) own(BIG[k], MY[k] || k); for (const k in DUNS) own(DUNS[k].big, MY[k]);
 
 // ---------- 装备：6 套 × 4 件，一件加一个主属性，再从三个副属性里挑两个 ----------
 export const PARTS = { cap: '叶冠', shell: '外壳', boot: '根靴', badge: '徽章' }; export const PART_KEYS = Object.keys(PARTS);
