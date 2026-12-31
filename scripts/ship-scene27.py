@@ -5,7 +5,7 @@
 要能接着铺的（地面、天空、长条远景）由这里找一条最不显眼的线接起来，不靠画的人对得准。"""
 import glob, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance
 from scipy import ndimage as nd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importlib
@@ -117,10 +117,11 @@ def snake(n):
             _, u, v = best; o[y * 80:y * 80 + 80, x * 80:x * 80 + 80] = a[v:v + 80, u:u + 80]
     save(Image.fromarray(np.clip(o, 0, 255).astype('uint8')), 'play/snake_ground', 90)
 J['蛇地'] = snake
+def rich(im, sat, br): return ImageEnhance.Brightness(ImageEnhance.Color(im.convert('RGB')).enhance(sat)).enhance(br)  # 太淡的，颜色提上来
 J['景_雪球'] = lambda n: save(cover(rgb(n), 860, 1290, 0), 'play/snow_bg')
-J['景_砖块'] = lambda n: save(cover(rgb(n), 720, 960, 1), 'play/brick_bg')
+J['景_砖块'] = lambda n: save(rich(cover(rgb(n), 720, 960, 1), 1.7, .97), 'play/brick_bg')
 J['景_泡泡'] = lambda n: save(cover(rgb(n), 860, 1147, 1), 'play/bubble_bg')
-for n, o, z in [('景_地面', 'play/ground', 480), ('景_草地', 'play/bomb_ground', 480), ('景_树篱', 'play/pac_wall', 400)]: J[n] = lambda n, o=o, z=z: save(flat(loop(loop(rgb(n), 1, 200), 0, 200)).resize((z, z), Image.LANCZOS), o)
+for n, o, z in [('景_地面', 'play/ground', 480), ('景_草地', 'play/bomb_ground', 480), ('景_树篱', 'play/pac_wall', 400)]: J[n] = lambda n, o=o, z=z: save(rich(flat(loop(loop(rgb(n), 1, 200), 0, 200)).resize((z, z), Image.LANCZOS), *((1.22, 1.06) if 'bomb' in o else (1, 1))), o)
 LIFT = {'夜_track2': (930, 50, 1180, 290, 132), '条_hill3': (200, 235, 520, 330, 62)}  # 云太高会被裁掉的，往下挪：(左, 上, 右, 下, 挪几行)
 def strip(n, o, mir=True):
     """远景长条 1500×500：地平线放在第 438 行（track.js 的 hor），最上面、最底下的颜色和老图一样，代码里铺的天和地才接得上。mir = 游戏里一正一反地铺，不用找接缝"""

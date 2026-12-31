@@ -16,6 +16,8 @@ S = {
  '图标_属性2': (3, 2, 256, ['ui/st_range', 'ui/st_dodge', 'ui/st_heal', 'ui/st_aura', 'ui/zd_stat_hp', 'ui/zd_stat_power']),
  '图标_圆钮': (3, 2, 256, ['ui/zd_stat_speed', 'ui/tier_bronze', 'ui/tier_silver', 'ui/tier_gold', 'ui/medal', 'ui/medal_boss']),
  '图标_大炮': (3, 2, 256, ['ui/btn_cannon', 'ui/btn_cannon_bomber', 'ui/btn_cannon_fire', 'ui/btn_cannon_frost', 'ui/btn_cannon_laser', 'ui/btn_cannon_water']),
+ '图标_元素': (3, 2, 256, ['cards/el_' + x for x in 'earth fire ice light poison thunder'.split()]),
+ '图标_定位': (3, 2, 256, ['cards/' + x for x in 'role_bomb role_heal role_shield role_shot role_stun card_star_off'.split()]),
  '任务_1': (3, 2, 256, ['icons/task_' + x for x in 'admit calm chess clothes_ready cook_together craft'.split()]),
  '任务_2': (3, 2, 256, ['icons/task_' + x for x in 'dishes egg eye_ex laundry money play_sibling'.split()]),
  '任务_3': (3, 2, 256, ['icons/' + x for x in 'task_rubik task_teach_back cat_life move_arms pop_plan pop_retry'.split()]),
