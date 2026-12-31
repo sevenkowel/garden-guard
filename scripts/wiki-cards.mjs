@@ -1,7 +1,7 @@
 // 素材库里的「卡片和边框」：node scripts/wiki-cards.mjs（约 20 秒），拍完再跑 node scripts/wiki.mjs
 // 自己起空数据的本机服务，用无界面浏览器打开真的游戏，把每一种卡单独拍下来，存 public/_mock/wiki/cards/；顺便记下这张卡用了哪些边框图
 // 加新卡：在下面 JOBS 里加一段，用 add(分组, 名字, 说明, 元素) 登记
-import { spawn } from 'node:child_process';
+import { lean } from './open-chrome.mjs'; import { own } from './tidy.mjs'; import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -70,7 +70,7 @@ const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-cards-'));
 const port = await freePort(); const cport = await freePort();
 const srv = spawn(process.execPath, ['server.js'], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, PORT: port, HOST: '127.0.0.1', DATA_DIR: path.join(tmp, 'data'), FAMILY_KEY: '' } });
-const br = spawn(chrome, ['--headless=new', `--remote-debugging-port=${cport}`, `--user-data-dir=${path.join(tmp, 'prof')}`, '--hide-scrollbars', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const br = own(spawn(chrome, ['--headless=new', `--remote-debugging-port=${cport}`, `--user-data-dir=${path.join(tmp, 'prof')}`, '--hide-scrollbars', '--mute-audio', ...lean(), 'about:blank'], { stdio: 'ignore' }), tmp);
 process.on('exit', () => { srv.kill(); br.kill(); });
 const up = async (u) => { for (let i = 0; i < 100; i++) { try { await fetch(u); return true; } catch { await sleep(100); } } return false; };
 if (!(await up(`http://127.0.0.1:${port}/`)) || !(await up(`http://127.0.0.1:${cport}/json/version`))) { console.log('✗ 本机服务或浏览器没起来'); process.exit(1); }

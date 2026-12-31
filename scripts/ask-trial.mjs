@@ -17,7 +17,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-ask-')); let list = []; le
 try {
   if (DIR) list = fs.readdirSync(DIR).filter((f) => /\.(jpe?g|png)$/i.test(f)).slice(0, 20).map((f) => ({ name: f, grade: Number(/([1-6])\s*年级/.exec(f)?.[1]) || 4, file: path.join(DIR, f) }));
   else {
-    chrome = await openChrome(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', tmp, { args: ['--hide-scrollbars'] }); if (!chrome) throw new Error('浏览器没起来');
+    chrome = await openChrome(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', tmp, { args: ['--hide-scrollbars'], keepCache: false }); if (!chrome) throw new Error('浏览器没起来');
     const tab = (await (await fetch(`http://127.0.0.1:${chrome.cport}/json`)).json()).find((t) => t.type === 'page'); const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const wait = new Map(); ws.onmessage = (m) => { const d = JSON.parse(m.data); wait.get(d.id)?.(d.result); }; const cmd = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
     await cmd('Emulation.setDeviceMetricsOverride', { width: 1000, height: 640, deviceScaleFactor: 1, mobile: false }); const { frameTree } = await cmd('Page.getFrameTree');
     for (const [i, [grade, q, a, svg]] of SAMPLES.entries()) { // 印在纸上、拍歪一点、一边暗一点
