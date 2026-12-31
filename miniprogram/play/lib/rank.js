@@ -13,7 +13,7 @@ export const face = (id, n) => plantSvg(S.profile(id)?.avatar || 'pea', n);
 export const flagIc = (h) => `<img class="rk-fl" src="/sprites/ui/lv_flag.webp" width="${Math.round(h * 0.67)}" height="${h}" alt="" draggable="false">`;
 const pic = (g) => (HAVE.has(g) ? `play/${g}` : 'play/hall');
 // 大游戏的进度：[海报, 名字, 取数, 怎么说]。只列着比，不算进闯关的总数（单位不一样）
-const BIG = [['battle', '每日对战', (d) => Math.max(0, ...d.battles.map((b) => b.wave || 0)), '波'], ['adv', '冒险', (d) => d.stats.advCleared, '关'], ['dg', '地下城', (d) => d.stats.dgThemes, '个'], ['dg', '爬塔', (d) => d.stats.towerBest, '层'], ['chess', '棋局', (d) => d.stats.chessBest, '回'], ['raid', '花园行动', (d) => d.stats.rdOut, '次']];
+const BIG = [['battle', '每日对战', (d) => Math.max(0, ...d.battles.map((b) => b.wave || 0)), '波'], ['adv_n', '冒险', (d) => d.stats.advCleared, '关'], ['dg_n', '地下城', (d) => d.stats.dgThemes, '个'], ['dg_n', '爬塔', (d) => d.stats.towerBest, '层'], ['chess', '棋局', (d) => d.stats.chessBest, '回'], ['raid', '花园行动', (d) => d.stats.rdOut, '次']];
 // 三张榜同一个整屏领奖台（js/podium.js）；每个游戏谁领先另开一页，不再在台子下面铺一张大表
 export function openRank(onGame, first = 'flag') {
   let tab = first; const me = S.currentKid();

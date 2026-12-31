@@ -1602,7 +1602,7 @@ export const posterHtml = (cls, src, attrs, name, sub, tag = '', more = '') => `
 const LOBBY = [
   ['battle', 'lobby/battle', 'data-act="battle"', '每日对战', '种下植物，守住花园'],
   ['dig', 'lobby/dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子'],
-  ['adv', 'lobby/adv', 'data-sportsec="adv"', '冒险', '动起来，打怪物'],
+  ['adv', 'lobby/adv_n', 'data-sportsec="adv"', '冒险', '动起来，打怪物'],
   ['raid', 'lobby/raid', 'data-raid="1"', '花园行动', '搜物资，去撤离'],
   ['dg', 'lobby/dg_n', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
   ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
