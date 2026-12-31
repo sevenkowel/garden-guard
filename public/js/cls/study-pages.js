@@ -130,24 +130,29 @@ const lessonRow = l => {
   return `<button class="ms-guide ms-les ${done ? 'done' : ''}" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="${thumb(l)}" alt="" draggable="false">
       <span><small>小节课 · 约 ${l.mins} 分钟${step ? ' · 继续第 ' + (step.i + 1) + ' 步' : done ? ' · 学过了' : ''}</small><b>${esc(l.name)}</b><em>${esc(l.sub)} ›</em></span></button>`;
 };
-// 「今天这一节」的大图：封面靠右放，左边铺实色给标题。每张封面两个数（图宽的百分之几）：[左边那个人到哪儿为止都盖住, 从哪儿起一点不压]
+// 「今天这一节」的大图：整张卡是一幅画。清楚的封面在右边，左边是同一张封面翻过去放大、模糊、染成深色铺底，标题写在上面；两张在衔接线上是同一处，看不出缝
+//   每张封面两个数（图宽的百分之几）：[左边那个人到哪儿为止都藏住, 从哪儿起完全清楚]，第三个是底色（TINT，不写是草绿），挑封面里最显眼的那种颜色
 //   加了新封面要配一行，不配的按 [30, 42]；看样子：node scripts/check-ui.mjs --shots --size=390x844,1180x820 today_field
+const TINT = { g: '30, 102, 48', b: '18, 92, 140', n: '16, 50, 112', w: '136, 66, 22', p: '122, 52, 92', r: '138, 30, 50' }; // 草绿、天蓝、夜蓝、暖棕、晚霞紫、莓红
 const HERO = {
-  c_char: [23, 36], c_idiom: [37, 47], c_look: [27, 36], c_measure: [31, 37], c_pair: [57, 65], c_pinyin: [60, 66], c_poem: [0, 9], c_poly: [30, 40], c_word: [30, 42],
-  e_abc: [41, 47], e_animal: [55, 60], e_body: [37, 42], e_clothes: [25, 34], e_color: [28, 37], e_family: [47, 50], e_food: [34, 40], e_home: [43, 50],
-  e_nature: [36, 46], e_place: [49, 57], e_school: [33, 39], e_sport: [35, 40], e_time: [29, 35], e_weather: [24, 31], m_add: [42, 50], m_angle: [33, 38], m_big: [22, 30],
-  m_chart: [21, 26], m_count: [29, 34], m_decimal: [39, 44], m_div: [34, 40], m_fraction: [25, 32], m_length: [26, 36], m_money: [40, 45], m_mul: [29, 34],
-  m_shape: [33, 38], m_time: [0, 5], m_weight: [24, 31], room: [30, 42], poem_1: [20, 40], q_compass: [15, 35], unit_4a_1: [16, 25], unit_4a_2: [0, 5],
-  unit_4a_5: [28, 42], unit_4a_6: [32, 38], unit_4a_7: [27, 31], unit_4a_8: [20, 38], unit_4b_1: [27, 32], unit_4b_2: [30, 36], unit_4b_3: [34, 42], unit_4b_4: [15, 30],
-  unit_4b_5: [15, 28], unit_4b_6: [39, 47], unit_4b_7: [0, 8], unit_4b_8: [3, 16], unit_4b_9: [24, 28],
+  c_char: [23, 36, 'w'], c_idiom: [37, 47], c_look: [27, 36], c_measure: [31, 37], c_pair: [57, 65, 'b'], c_pinyin: [60, 66, 'b'], c_poem: [0, 9, 'n'], c_poly: [30, 40],
+  c_word: [30, 42], e_abc: [41, 47], e_animal: [55, 60], e_body: [37, 42, 'b'], e_clothes: [25, 34, 'w'], e_color: [28, 37, 'b'], e_family: [47, 50, 'w'],
+  e_food: [34, 40, 'w'], e_home: [43, 50, 'w'], e_nature: [36, 46], e_place: [49, 57, 'b'], e_school: [33, 39, 'w'], e_sport: [35, 40], e_time: [29, 35, 'b'],
+  e_weather: [24, 31, 'b'], m_add: [42, 50], m_angle: [33, 38], m_big: [22, 30], m_chart: [21, 26], m_count: [29, 34, 'b'], m_decimal: [39, 44, 'w'],
+  m_div: [34, 40, 'w'], m_fraction: [25, 32, 'r'], m_length: [26, 36], m_money: [40, 45], m_mul: [29, 34], m_shape: [33, 38, 'b'], m_time: [0, 5], m_weight: [24, 31],
+  room: [30, 42, 'w'], poem_1: [20, 40, 'p'], q_compass: [15, 35, 'b'], unit_4a_1: [16, 25, 'b'], unit_4a_2: [0, 5], unit_4a_5: [28, 42, 'b'], unit_4a_6: [32, 38, 'w'],
+  unit_4a_7: [27, 31], unit_4a_8: [20, 38, 'w'], unit_4b_1: [27, 32, 'w'], unit_4b_2: [30, 36, 'w'], unit_4b_3: [34, 42], unit_4b_4: [15, 30], unit_4b_5: [15, 28],
+  unit_4b_6: [39, 47, 'w'], unit_4b_7: [0, 8, 'b'], unit_4b_8: [3, 16, 'w'], unit_4b_9: [24, 28, 'w'],
 };
-// 露出来的多就放小一点，右边的人不会被切；露出来的一开头就是人的（诗人、钟），整张往右挪，让开标题
+// w 清楚的那张多宽、r 往右挪出去多少（标题占左边 48%，清楚的画从那儿才开始）；j 衔接线在卡上的哪儿、k 底下那张放大多少才铺得满；j2、k2 是竖着的平板（那里画只有七成宽）
 function heroFit(art) {
-  const [e, a] = HERO[art.split('/').pop()] || [30, 42];
-  const w = Math.min(100, Math.max(78, 54 / (1 - a / 100))); const r = Math.max(0, 46 - (100 - w + w * a / 100));
-  return `style="--w: ${w.toFixed(1)}%; --r: ${(-r).toFixed(1)}%; --e: ${e}%; --a: ${a}%"`;
+  const [e, a0, c = 'g'] = HERO[art.split('/').pop()] || [30, 42]; const a = Math.max(a0, e + 9); const m = (e + a) / 2; const o = (100 - m) / 100;
+  const w = Math.min(100, Math.max(76, 52 / (1 - e / 100))); const r = Math.max(0, w - 52 - w * e / 100); const w2 = w * 0.72;
+  const j = 100 - w * o + r; const j2 = 100 - w2 * o; const k = (x, q) => Math.max(1.22, x / (q * o) * 1.06).toFixed(2); const n = (x) => `${x.toFixed(1)}%`;
+  return `style="--w: ${n(w)}; --r: ${n(-r)}; --e: ${e}%; --a: ${a}%; --m: ${m}%; --j: ${n(j)}; --k: ${k(j, w)}; --j2: ${n(j2)}; --k2: ${k(j2, w2)}; --c: ${TINT[c]}"`;
 }
-export const heroHtml = (l, tag = '今天这一节') => posterHtml('sh-wide sh-warm sh-today', l.art, `data-lesson="${l.id}" ${heroFit(l.art)}`, l.name, `${tag} · 约 ${l.mins} 分钟`, `${l.sub} ›`, '<i class="td-fd"></i>');
+export const heroHtml = (l, tag = '今天这一节') => { const pic = (c) => `<img class="${c}" data-fill="cover" src="/sprites/${l.art}.webp" alt="" draggable="false">`;
+  return `<button class="lb-c sh-wide sh-today" data-lesson="${l.id}" ${heroFit(l.art)}>${pic('td-bl')}<i class="td-tn"></i>${pic('lb-bg')}<span class="lb-t"><b class="${l.name.length > 6 ? 'ln' : ''}">${l.name}</b><small>${tag} · 约 ${l.mins} 分钟</small></span><em class="lb-tag">${l.sub} ›</em></button>`; };
 function hallHtml() {
   if (!S.gradeNum()) return gradeAsk(); // 年级还没填：先问一次（以前没填就按四年级出题，一年级的孩子一上来全是四年级的题）
   const d = S.derive(); const m = d.math;
