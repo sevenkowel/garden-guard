@@ -26,13 +26,13 @@ const CAST = { cut: [['cut', 1], ['cut', 5]], smash: [['smash', 2], ['smash', 1]
 const FLAT = { bow: 1, sling: 1, pour: 1 }; // 这几样在手里总是正着的（弓、弹弓竖着，水壶放平），角度只看动作给的，不跟拳头转
 const step = (S, t) => { let a = 0; for (const [b, n, i, f, g] of S) { if (t < b) return [n, i, mix(f, g, out((t - a) / (b - a)))]; a = b; } const e = S[S.length - 1]; return [e[1], e[2], e[4]]; };
 // 这个人要下的图
-export const odImgs = (look, wear) => { const w = whoOf(look, wear); return [ARMS, ...['run', 'runatk', 'cut', 'smash', 'shoot', 'idle', 'turn', 'hurt', 'joy', 'spin'].map((a) => `${w}_${a}`).filter((n) => MAN[n]).map(urlOf)]; };
+export const odImgs = (look, wear) => { const w = whoOf(look, wear); return [ARMS, ...['runh', 'runatk', 'cut', 'smash', 'shoot', 'idle', 'turn', 'hurt', 'joy', 'spin'].map((a) => `${w}_${a}`).filter((n) => MAN[n]).map(urlOf)]; };
 export function makeOdMan() {
   let f0 = 0; let turn = -1e4; let cur = null; let lastT = 0;
   const pick = (o, S) => { // → { n 图, i 第几格, w 武器再转几度, sx, sy 压扁拉长, dx 往前递, up 抬高, r 整个人歪几度 }
     const { t = 0 } = o; const p6 = (p) => ((floor(p * 6) % 6) + 6) % 6;
-    if (o.act === 'run') return { n: 'run', i: p6(o.p), w: 0 };
-    if (o.act === 'dash') { const u = cl(t / 200); return { n: 'run', i: 2, w: FLAT[S] ? 0 : 40, r: 15 * sin(u * PI), sx: 1 + 0.12 * sin(u * PI), sy: 1 - 0.09 * sin(u * PI) }; }
+    if (o.act === 'run') return { n: 'runh', i: p6(o.p), w: 0 };
+    if (o.act === 'dash') { const u = cl(t / 200); return { n: 'runh', i: 2, w: FLAT[S] ? 0 : 12, r: 15 * sin(u * PI), sx: 1 + 0.12 * sin(u * PI), sy: 1 - 0.09 * sin(u * PI) }; }
     if (o.act === 'atk') {
       if (o.legs != null) { // 边跑边打：腿照跑，胳膊往前伸着，武器甩过去；远程的那下往回顿一顿
         const far = S === 'bow' || S === 'sling' || S === 'cast'; if (S === 'pour') return { n: 'runatk', i: p6(o.legs), w: t < 45 ? -18 * out(t / 45) : t < 110 ? mix(-18, 40, out((t - 45) / 65)) : mix(40, 4, cl((t - 200) / 130)) }; const w = far ? (t < 45 ? (S === 'cast' ? -70 * out(t / 45) : 0) : t < 95 ? mix(S === 'cast' ? -70 : 0, 0, out((t - 45) / 50)) : -9 * (1 - cl((t - 95) / 160))) : t < 45 ? mix(-45, -112, out(t / 45)) : t < 105 ? mix(-112, 26, out((t - 45) / 60)) : t < 240 ? mix(26, 18, (t - 105) / 135) : mix(18, -28, cl((t - 240) / 90)); const kick = far && t > 50 ? -5 * (1 - cl((t - 50) / 140)) : 0;
@@ -52,7 +52,7 @@ export function makeOdMan() {
     const { ctx } = K; const who = whoOf(o.look, o.wear); const gun = gunOf(o.weapon || o.wear); const S = hitOf(gun); const now = o.now ?? Date.now(); let f = o.face < 0 ? -1 : 1; let q = pick(o, S); lastT = now;
     // 转身：侧脸 → 正脸 → 另一边侧脸，约 0.1 秒；出手、挨打的时候只露一格正脸，不耽误打
     if (f !== f0) { if (f0) turn = now; f0 = f; } const dt = now - turn; const quick = o.act === 'atk' || o.act === 'dash'; if (dt >= 0 && o.act !== 'spin' && o.act !== 'down' && o.act !== 'hurt') { if (quick ? dt < 26 : dt < 105) { const k = quick ? 1 : dt < 35 ? 0 : dt < 72 ? 1 : 2; q = { n: 'turn', i: k === 1 ? 2 : 1, w: 0 }; if (k === 0) f = -f; } }
-    let n = `${who}_${q.n}`; if (!MAN[n]) { n = `${who}_${q.n === 'runatk' ? 'run' : q.n === 'spin' ? 'cut' : 'idle'}`; q = { ...q, i: MAN[n] ? q.i : 0 }; } if (!MAN[n]) return false; const u = urlOf(n); if (!K.ok(u)) { K.img(u); return false; } const im = K.img(u);
+    let n = `${who}_${q.n}`; if (!MAN[n]) { n = `${who}_${q.n === 'runatk' ? 'runh' : q.n === 'spin' ? 'cut' : 'idle'}`; q = { ...q, i: MAN[n] ? q.i : 0 }; } if (!MAN[n]) return false; const u = urlOf(n); if (!K.ok(u)) { K.img(u); return false; } const im = K.img(u);
     const [, w, h, ax, ay, c] = MAN[n]; const z = o.h / TALL; const G = GRIP[n]?.[q.i]; const am = K.img(ARMS); cur = { n: q.n, i: q.i, w: q.w, a1: q.w, l1: q.i * 9, l2: 0, b: q.r || 0, f };
     const man = () => ctx.drawImage(im, (q.i % c) * w, floor(q.i / c) * h, w, h, -ax, -ay, w, h);
     ctx.save(); ctx.translate(o.x, o.y); ctx.scale(z * f, z); ctx.translate(q.dx || 0, -(q.up || 0)); if (q.r) ctx.rotate(q.r * D); ctx.scale(q.sx || 1, q.sy || 1);

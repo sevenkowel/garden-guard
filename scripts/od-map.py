@@ -13,7 +13,7 @@ MINE={} # 自动找偏了的，手写：(图名, 第几格) → 拳头位置
 def cell(n,i):
     d,m=(OD,O[n]) if n in O else (GD,G[n]);c=m.get('c',m['n']);w,h=m['w'],m['h'];x,y=i%c*w,i//c*h;return gh.Image.open(d/f'{n}.webp').convert('RGBA').crop((x,y,x+w,y+h)),m['ax'],m['ay']
 gh.cell=cell;gh.M={**G,**O};gh.HAND={a:[h and h[:3] for h in L] for a,L in HAND.items()};gh.MINE=MINE
-WHO=['boy','girl']+[f'{w}_{s}' for w in('boy','girl') for s in('nut','frost','flame','scare')];ACT=['idle','run','runh','cut','smash','shoot','jump','hurt','joy','turn']
+WHO=['boy','girl']+[f'{w}_{s}' for w in('boy','girl') for s in('nut','frost','flame','scare')];ACT=['idle','runh','cut','smash','shoot','jump','hurt','joy','turn']
 if __name__=='__main__':
     J={k:v for k,v in json.loads((GD/'hand.json').read_text()).items()};N={}
     for w in WHO: N.update(gh.find(w))
