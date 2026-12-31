@@ -428,7 +428,9 @@ export function poseB(u) {
   return /^zombie_[a-z]+$|^boss_king$/.test(u) ? `${u}_b` : /\/battle\/(zombie_[a-z]+|boss_king)\.webp$/.test(u) ? u.replace('.webp', '_b.webp') : null; // 对战里有的只写名字
 }
 export const AWAKEN_IMG = AWAKEN2; // 12-23 起 54 株全有新图
-export const awakenUrl = (key, pose = 'a') => `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
+// 2027-01-01 重新设计的觉醒（python3 scripts/ship-foe.py 醒_<名字>）：四张 _own_a 平时、_c 蓄力、_b 出招、_r 收回；旧的两张线上还在用
+export const AWAKEN4 = new Set(''.split(' ').filter(Boolean));
+export const awakenUrl = (key, pose = 'a') => AWAKEN4.has(key) ? `/sprites/awaken/${key}_own_${pose}.webp` : `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
 let awakeOf = () => false; // battle.js 接上 store：这张卡现在的孩子觉醒了没有
 export const setAwakeOf = (fn) => { awakeOf = fn; };
 
