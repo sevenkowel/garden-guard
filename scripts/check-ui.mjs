@@ -122,6 +122,7 @@ const PAGES = {
   sportlog: `tabTo('tasks');await S(300);q('[data-tasksec=sport]');await S(300);document.querySelector('.sp-move').scrollIntoView({block:'start'})`,
   dg: `tabTo('sport');await S(300);q('[data-sportsec=dg]')`,
   tower: `tabTo('sport');await S(300);q('[data-sportsec=dg]');await S(300);q('[data-dgpick=tower]')`,
+  dgbag: `tabTo('sport');await S(300);q('[data-sportsec=dg]');await S(300);q('[data-dgequip]');await S(900)`,
   chess: `tabTo('sport');await S(300);q('[data-sportsec=chess]');await S(900)`,
   battle: `(await import('/js/battle.js')).openBattle();await S(900)`,
   water: `const Z=await import('/js/store.js');for(const k of ['fountain','tower','dock'])Z.addEvent({type:'rdup',key:'work:'+k,use:{},label:'自测',sun:0});(await import('/js/battle.js')).openBattle();await S(900);[...document.querySelectorAll('.modal-bg button')].find((x)=>x.textContent.includes('开始对战')).click();await S(3500);for(let i=0;i<30;i++){const b=window.__battle;if(b.state.placing)b.slot(0);else if(b.state.pendingPicks)b.pick(0);else if(!b.state.paused)break;await S(150)}await S(900)`,
