@@ -202,7 +202,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const twoPose = (t) => !!ztypeImgUrl(t);
   const zImg = (t, b = false) => (zImgs[`${t}${b ? '|b' : ''}`] ||= ztypeImage(t, 200, b));
   for (const t of [...lv.waves.map(([x]) => x), ...(lv.boss ? [lv.boss.look] : [])]) { zImg(t); if (twoPose(t)) zImg(t, true); } // 先下好，别出招时闪一下
-  const poseImgs = {}; const bossU = lv.boss ? ztypeImgUrl(lv.boss.look) : null; const poseImg = (u) => u && (poseImgs[u] ||= watchImg(Object.assign(new Image(), { src: u }))); bossPoseUrls(bossU).forEach(poseImg); // 12-31 老 Boss 的姿势图
+  const poseImgs = {}; const bossU = lv.boss ? ztypeImgUrl(lv.boss.look) : null; const poseImg = (u) => u && (poseImgs[u] ||= watchImg(Object.assign(new Image(), { src: u }))); const posed = bossPoseUrls(bossU); posed.forEach(poseImg); // 12-31 老 Boss 的姿势图
   // 现在该画哪张：钻地弹起的一上一下换；挨打、咬门、放技能时换成出招的
   const act = (z, ms) => { z.actUntil = Math.max(z.actUntil || 0, performance.now() + ms); };
   const showB = (z, now) => twoPose(z.type) && !z.dead && (performance.now() < (z.actUntil || 0) || (z.mv === 'rise' && !reducedMotion.matches && !paused && (now / 700 + z.wob) % 2 > 1.1));
@@ -706,7 +706,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       const iq = img === imgA || !(imgA.width > 0) ? 1 : img.width / imgA.width; const iw = size * iq; const iy = -size * 0.2 - iw * 0.85; // 出招图画布大一圈：同样的比例，脚对齐
       if (img.complete) ctx.drawImage(img, -iw / 2, iy, iw, iw);
       if (z.boss) {
-        z.talkAt = [zx, y + c * 0.45 - size * 1.0];
+        z.talkAt = [zx, y + c * 0.45 - size * (posed.length ? 1.14 : 1)]; // 有姿势图的跳起来更高：气泡、血条一起抬高，不横在脸上
         if (!z.halfSaid && !z.dead && z.hp <= z.maxHp / 2) { z.halfSaid = true; const l = bossLine(lv.boss.look, 'half'); if (l && lv.mode && !camBusy()) { talk(l, true); camHold(400 + l.text.length * 220); } if (l) z.talk = { text: l.text, t0: performance.now(), dur: 2800 }; }
       }
       // 闪白：沿着怪的轮廓（小程序画布没有 filter，用白色剪影盖一层）
@@ -735,7 +735,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       if (!z.dead) {
         const bw = z.huge ? c * 1.8 : z.boss ? c * 1.3 : c * 0.72;
         const bh = z.huge ? 20 : 16;
-        const by = z.huge ? Math.max(top() + 4, y + c * 0.45 - size * 0.98) : y - (z.boss ? c * 1.36 : c * 0.8) - bh / 2;
+        const by = z.huge ? Math.max(top() + 4, y + c * 0.45 - size * (posed.length ? 1.12 : 0.98)) : y - (z.boss ? c * (posed.length ? 1.72 : 1.36) : c * 0.8) - bh / 2;
         drawHpBar(ctx, zx, by, bw, bh, z.hp / z.maxHp, z.boss);
         if (z.shield > 0) { ctx.fillStyle = '#ffb74d'; ctx.fillRect(zx - bw / 2 + bh * 0.4, by + bh, (bw - bh * 0.8) * (z.shield / z.shieldMax), 5); }
         const wk = z.boss ? weakOf(z) : null; // 小怪物不用头顶图标了：走哪条路就做哪个动作
