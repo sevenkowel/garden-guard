@@ -2,7 +2,7 @@
 //   能查：代码报错、模块引用、点击和多指触摸、界面文字、画布画面（真的画出来，能存图）
 //   查不了：真实排版（样式、位置）、微信自己的限制、声音 —— 这些发布前还是要开一次开发者工具或真机
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
-import esbuild from 'esbuild'; import { keepExports, isEsm } from '../mini-cjs.mjs'; import { createCanvas, Image as NImage, GlobalFonts } from '@napi-rs/canvas'; import { REC, mark, wrapStage } from './clip.mjs';
+import esbuild from 'esbuild'; import { keepExports, isEsm } from '../mini-cjs.mjs'; import { createCanvas, Image as NImage, GlobalFonts } from '@napi-rs/canvas'; import { REC, mark, wrapStage } from './clip.mjs'; import { follow } from '../pool.mjs'; follow();
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)); const MINI = process.env.MINI_DIR ? path.resolve(process.env.MINI_DIR) : path.join(ROOT, 'miniprogram') /* MINI_DIR=打包目录/miniprogram：用压缩好的那份跑 */; const PUB = path.join(ROOT, 'public');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -12,6 +12,31 @@ const PAINT = ['drawImage', 'fillRect', 'strokeRect', 'clearRect', 'fill', 'stro
 export const SEED = process.env.SEED === undefined || process.env.SEED === '' ? 20261228 : Number(process.env.SEED) >>> 0;
 if (process.env.SEED !== undefined && process.env.SEED !== '' && !/^\d+$/.test(process.env.SEED)) { console.log(`✗ SEED 要写数字（现在是「${process.env.SEED}」）`); process.exit(1); }
 let told = false;
+// 图等到真的要画那一下才解开（12-31，TAI-86）：以前一设地址就解，一段自测里几百张、七八百 MB，九成从来没往画布上涂过
+//   一设地址就知道宽高（只读文件头）；读不懂文件头的照旧马上解。静音、自测把 drawImage 换成空的，都走不到这里，就一张也不解
+const later = new WeakMap(); // 还没解的图 → 怎么解
+const open = (im) => { const f = later.get(im); if (f) { later.delete(im); f(); } };
+{ const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); for (const k of ['drawImage', 'createPattern']) { const o = P[k]; P[k] = function (im, ...a) { if (im && later.has(im)) open(im); return o.call(this, im, ...a); }; } }
+const sizeOf = (b) => { // webp、png 的宽高
+  if (b.length > 30 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') { const k = b.toString('latin1', 12, 16); if (k === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1]; if (k === 'VP8L') { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >>> 14) & 0x3fff) + 1]; } if (k === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; }
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)]; return null;
+};
+const head = (f) => { const b = Buffer.alloc(32); const d = fs.openSync(f, 'r'); try { return sizeOf(b.subarray(0, fs.readSync(d, b, 0, 32, 0))); } finally { fs.closeSync(d); } };
+const SRC = Object.getOwnPropertyDescriptor(NImage.prototype, 'src').set;
+// 假的图片。local：地址 → 文件；from：临时文件夹里那份是从哪儿抄来的（等到要画时，那份可能已经删了）；gone：没有这张图
+const makeImage = (local, from, gone) => {
+  const im = new NImage(); let s = ''; let on = null; let own = true; /* true：「到了」由我们喊；画布库自己解完还会喊一次，不给它看见 */ let turn = 0;
+  const size = (wh) => { for (const [k, v] of Object.entries(wh ? { width: wh[0], height: wh[1], naturalWidth: wh[0], naturalHeight: wh[1], complete: true } : {})) Object.defineProperty(im, k, { value: v, configurable: true, writable: true }); if (!wh) for (const k of ['width', 'height', 'naturalWidth', 'naturalHeight', 'complete']) delete im[k]; };
+  Object.defineProperty(im, 'onload', { get: () => (own ? null : on), set(f) { on = f; } });
+  Object.defineProperty(im, 'src', { get: () => s, set(v) {
+    s = v; later.delete(im); const t = ++turn; const f = local(v); if (!f || !fs.existsSync(f)) { gone(v); setTimeout(() => im.onerror?.(new Error('没有这张图')), 0); return; }
+    const wh = head(f); size(wh); own = !!wh; if (!wh) { SRC.call(im, fs.readFileSync(f)); return; }
+    later.set(im, () => SRC.call(im, fs.readFileSync(fs.existsSync(f) ? f : from.get(f) || f))); setTimeout(() => { if (t === turn) on?.call(im, { type: 'load', target: im }); }, 0);
+  } });
+  return im;
+};
+// 接住没人管的错。写在外面：写在 boot 里的话，这几个一直挂着的函数会把整个假手机（图、画布、存档）都拽着，开第二个时第一个放不掉
+const catchTo = (errors) => { process.on('unhandledRejection', (e) => errors.push(`没接住：${e?.stack || e}`)); process.on('uncaughtException', (e) => errors.push(`报错：${e?.stack || e}`)); console.error = (...a) => { errors.push(a.map((x) => x?.stack || String(x)).join(' ')); }; };
 
 // 一个四年级的测试账号
 export function testState() {
@@ -23,10 +48,10 @@ export function testState() {
 
 export async function boot({ width = 390, height = 844, storage = {}, api = null, photo = null, platform = 'devtools', wxMore = null, onData = null, noLand = false /* 这台手机转不了横屏 */, alias = null /* 图还没到时拿哪张顶着：路径 → 路径 */ } = {}) {
   let cap = { top: 51, height: 32, left: width - 103, right: width - 9, width: 94 }; const errors = []; const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-mini-')); const store = new Map(Object.entries(storage)); const noop = () => {}; const real = console.error;
-  console.error = (...a) => { errors.push(a.map((x) => x?.stack || String(x)).join(' ')); }; process.on('unhandledRejection', (e) => errors.push(`没接住：${e?.stack || e}`)); process.on('uncaughtException', (e) => errors.push(`报错：${e?.stack || e}`));
+  catchTo(errors);
   for (const f of ['/System/Library/Fonts/PingFang.ttc', '/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc']) if (fs.existsSync(f)) { GlobalFonts.registerFromPath(f, 'PingFang SC'); break; }
   const local = (u) => { u = String(u).replace(/^https?:\/\/[^/]+/, '').split('?')[0]; if (u.startsWith(tmp)) return u; const f = path.join(PUB, decodeURIComponent(u)); if (fs.existsSync(f) && fs.statSync(f).isFile()) return f; const a = alias?.(u); return a && fs.existsSync(path.join(PUB, a)) ? path.join(PUB, a) : null; };
-  const lost = new Set(); const mkImage = () => { const im = new NImage(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(im), 'src')?.set; let s = ''; Object.defineProperty(im, 'src', { get: () => s, set(v) { s = v; const f = local(v); if (!f || !fs.existsSync(f)) { if (fs.existsSync(tmp)) lost.add(String(v)); /* 自测已经收摊、临时文件夹删了：后面才到的图不算 */ setTimeout(() => im.onerror?.(new Error('没有这张图')), 0); return; } const b = fs.readFileSync(f); if (set) set.call(im, b); } }); return im; };
+  const lost = new Set(); const from = new Map(); const mkImage = () => makeImage(local, from, (v) => { if (fs.existsSync(tmp)) lost.add(String(v)); /* 自测已经收摊、临时文件夹删了：后面才到的图不算 */ });
   const mkCanvas = (w, h) => { const c = createCanvas(w, h); c.createImage = mkImage; c.requestAnimationFrame = (fn) => setTimeout(() => fn(Date.now()), 16);
     // 手机上 ctx.canvas 是锁死的（不能改、不能换）：直接包一层再换掉它，一读就报错。12-26 万象进化因此只剩草地，电脑上看不出来
     // 只算不画（12-27，m.mute）：假人玩几千帧，九成时间花在真的往画布上涂。静音时这几个「涂」的方法直接返回，游戏自己画画的代码照样每帧都跑（写错了照样报错），量字宽、读像素、变形也照常
@@ -43,7 +68,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
     getStorageSync: (k) => (store.has(k) ? store.get(k) : ''), setStorageSync: (k, v) => store.set(k, v), removeStorageSync: (k) => store.delete(k), clearStorageSync: () => store.clear(), getStorageInfoSync: () => ({ keys: [...store.keys()], currentSize: 1, limitSize: 10240 }), getFileSystemManager: () => fsm, createSelectorQuery: query, createOffscreenCanvas: (o) => mkCanvas(o.width || 1, o.height || 1),
     chooseMedia: (o) => { setTimeout(() => (photo ? o.success({ tempFiles: [{ tempFilePath: photo(tmp, o), size: 1 }] }) : o.fail?.({ errMsg: 'cancel' })), 3); },
     request: (o) => { const hit = api && o.url.includes('/api/') ? api(o) : null; if (hit) { setTimeout(() => o.success?.({ statusCode: 200, header: {}, data: JSON.stringify(hit) }), 3); return { abort: noop }; } setTimeout(() => { const f = o.url.includes('/api/') ? null : local(o.url); if (!f) o.fail?.({ errMsg: 'request:fail 没有网络（后台自测）' }); else { const b = fs.readFileSync(f); o.success?.({ statusCode: 200, header: {}, data: o.responseType === 'arraybuffer' ? b.buffer.slice(b.byteOffset, b.byteOffset + b.length) : o.dataType === 'json' ? JSON.parse(b) : b.toString() }); } o.complete?.(); }, 3); return { abort: noop }; },
-    downloadFile: (o) => { setTimeout(() => { if (!fs.existsSync(tmp)) return; const f = local(o.url); if (f && f.startsWith(tmp) && !fs.existsSync(f)) { o.fail?.({ errMsg: '临时文件已经删了' }); o.complete?.(); return; } /* 照片预览关掉后才轮到它 */ if (!f) { lost.add(o.url); o.success?.({ statusCode: 404 }); } else if (o.filePath) { fs.mkdirSync(path.dirname(o.filePath), { recursive: true }); fs.copyFileSync(f, o.filePath); o.success?.({ statusCode: 200, filePath: o.filePath, tempFilePath: o.filePath }); } else { const t = path.join(tmp, `t${Math.random().toString(36).slice(2)}${path.extname(f)}`); fs.copyFileSync(f, t); o.success?.({ statusCode: 200, tempFilePath: t }); } o.complete?.(); }, 3); return { abort: noop, onProgressUpdate: noop }; },
+    downloadFile: (o) => { setTimeout(() => { if (!fs.existsSync(tmp)) return; const f = local(o.url); if (f && f.startsWith(tmp) && !fs.existsSync(f)) { o.fail?.({ errMsg: '临时文件已经删了' }); o.complete?.(); return; } /* 照片预览关掉后才轮到它 */ if (!f) { lost.add(o.url); o.success?.({ statusCode: 404 }); } else if (o.filePath) { fs.mkdirSync(path.dirname(o.filePath), { recursive: true }); fs.copyFileSync(f, o.filePath); from.set(o.filePath, f); o.success?.({ statusCode: 200, filePath: o.filePath, tempFilePath: o.filePath }); } else { const t = path.join(tmp, `t${Math.random().toString(36).slice(2)}${path.extname(f)}`); fs.copyFileSync(f, t); from.set(t, f); o.success?.({ statusCode: 200, tempFilePath: t }); } o.complete?.(); }, 3); return { abort: noop, onProgressUpdate: noop }; },
     createWebAudioContext: audio, createInnerAudioContext: audio, arrayBufferToBase64: (b) => Buffer.from(b).toString('base64'), base64ToArrayBuffer: (s) => { const b = Buffer.from(s, 'base64'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }, getUpdateManager: () => ({ onUpdateReady: noop, applyUpdate: noop }),
   };
   const crash = {}; wx.onError = (f) => { crash.error = f; }; wx.onUnhandledRejection = (f) => { crash.reject = f; }; // 自测里自己叫：没接住的错
