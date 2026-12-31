@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """雾海传说后补的 30 枚勋章（12-31，每个成就都有自己的图）：python3 -W ignore scripts/ship-dunmedal.py [看]
 原图 art-inbox/2026-12-31-title/out/medal_a|b|c.png（一张 5×2），切成 sprites/dun/ic_medal2.webp（6 列，一格 148）；第几格是谁写在 items.js 的 IC2
+后来的 +15、+20 两枚：加「后补」只切它们（ic_medal3.webp，不动别的）
 「看」另存 /tmp/th/medals.png：大图一排、胸前那么大（17 像素）一排，看分不分得清"""
 import os,sys,numpy as np
 from PIL import Image
@@ -9,6 +10,11 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A=R+'/art-inbox/2
 def fit(im,n):
     a=np.asarray(im).astype(float); a[...,:3]*=a[...,3:]/255; z=n/max(im.size); w,h=max(1,round(im.width*z)),max(1,round(im.height*z))
     b=np.stack([np.asarray(Image.fromarray(a[...,i].astype('float32'),'F').resize((w,h),Image.LANCZOS)) for i in range(4)],-1); al=np.clip(b[...,3:],0,255); c=np.where(al>0,b[...,:3]*255/np.maximum(al,1),0); return Image.fromarray(np.clip(np.concatenate([c,al],-1),0,255).astype('uint8'),'RGBA')
+if '后补' in sys.argv: # +15、+20 两枚（12-31）：medal_d.png 左右各一枚 → ic_medal3.webp（2 列）
+    im=Image.open(A+'medal_d.png').convert('RGBA'); a=np.asarray(im).copy(); a[a[...,3]<12]=0; L,n=nd.label(a[...,3]>60); s=nd.sum(np.ones(L.shape),L,range(1,n+1)); two=sorted(np.argsort(-s)[:2]+1,key=lambda i:np.where(L==i)[1].mean()); S=Image.new('RGBA',(2*N,N))
+    for i,v in enumerate(two):
+        q=a.copy(); q[~nd.binary_dilation(L==v,iterations=4)]=0; q=Image.fromarray(q); q=fit(q.crop(q.getbbox()),IN); S.paste(q,(i*N+(N-q.width)//2,(N-q.height)//2))
+    S.save(R+'/public/sprites/dun/ic_medal3.webp',quality=90,method=6); print('ic_medal3',os.path.getsize(R+'/public/sprites/dun/ic_medal3.webp')//1024,'KB'); sys.exit()
 S=Image.new('RGBA',(6*N,5*N)); k=0
 for f in 'abc':
     p=A+f'medal_{f}.png'

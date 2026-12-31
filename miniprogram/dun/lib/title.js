@@ -10,7 +10,7 @@ export const cvs = (w, h) => { const c = document.createElement('canvas'); c.wid
 const GOLDY = ['#fff8d0', '#ffc845']; const PALE = ['#ffffff', '#c9d2e0'];
 export const T = {
   a_f: { p: 'oak', z: 20, gap: 1.5, col: ['#fff6d6', '#f2d79a'], line: '#2a1409' }, a_s: { p: 'sky', z: 18.5, gap: 1, col: ['#ffffff', '#d5e6f7'], line: '#1b2c48' }, a_w: { p: 'whale', z: 18.5, gap: 0.8, col: ['#fff6dc', '#ecd2a0'], line: '#1c1712' }, a_i: { p: 'icefire', z: 18.5, gap: 0.8, col: ['#ffffff', '#ffdfb8'], line: '#1a0f1e' },
-  u_10: { p: 'iron', z: 18, gap: 0.4, col: PALE, line: '#0d1119' }, d_20: { p: 'card', z: 18.5, gap: 0.8, col: ['#fff4e2', '#f3c9d8'], line: '#260f28' }, v_10: { p: 'map', z: 18.5, gap: 0.8, col: ['#fff6d6', '#f0cf8e'], line: '#2a170a' }, i_40: { p: 'case', z: 19.5, gap: 1.5, col: ['#fffbe6', '#e8dca6'], line: '#0c2118' },
+  u_10: { p: 'iron', z: 18, gap: 0.4, col: PALE, line: '#0d1119' }, u_15: { p: 'plus15', z: 18.5, gap: 1, col: ['#fff6d0', '#ffb45c'], line: '#240b04', pt: 'king', fx: 'ember' }, u_20: { p: 'plus20', z: 21, gap: 2.4, col: ['#ffffff', '#a9ecf2'], line: '#040d2a', pt: 'saint', fx: 'dragon' }, /* pt 借哪一套零件图 */ d_20: { p: 'card', z: 18.5, gap: 0.8, col: ['#fff4e2', '#f3c9d8'], line: '#260f28' }, v_10: { p: 'map', z: 18.5, gap: 0.8, col: ['#fff6d6', '#f0cf8e'], line: '#2a170a' }, i_40: { p: 'case', z: 19.5, gap: 1.5, col: ['#fffbe6', '#e8dca6'], line: '#0c2118' },
   p_100: { p: 'wind', z: 18.5, gap: 1.5, col: ['#ffffff', '#c2f5e6'], line: '#04302f', fx: 'wind' }, r_200: { p: 'break', z: 18.5, gap: 0.8, col: ['#ffffff', '#c4dcea'], line: '#0a1d28', fx: 'shard' }, a_z: { p: 'fog', z: 19.5, gap: 1.8, col: ['#ffffff', '#ffe2a8'], line: '#161d29', fx: 'fog' }, g_sss: { p: 'star', z: 18.5, gap: 0.8, col: ['#fffbe0', '#ffe08a'], line: '#0c1636', fx: 'star' },
   c_200: { p: 'combo', z: 19, gap: 0.6, col: ['#fffbe0', '#ffd861'], line: '#130b36', fx: 'combo' }, l_50: { p: 'master', z: 18.5, gap: 0.8, col: ['#ffffff', '#ece2cc'], line: '#0e0c0c', fx: 'ink' }, b_z: { p: 'brave', z: 20, gap: 1.8, col: GOLDY, line: '#0d1838', fx: 'cape' }, k_15: { p: 'king', z: 21, gap: 2, col: GOLDY, line: '#3a0508', fx: 'king' },
   o_50: { p: 'slayer', z: 18.5, gap: 0.8, col: ['#fff3dc', '#e8b98a'], line: '#120c16', fx: 'chain' }, n_5000: { p: 'war', z: 18.5, gap: 0.6, col: ['#fff2d4', '#ffc98a'], line: '#2b0d08', fx: 'scar' }, i_75: { p: 'vault', z: 18.5, gap: 0.8, col: ['#fffbe0', '#f4cf6a'], line: '#0b1f18', fx: 'gold' },
@@ -18,7 +18,7 @@ export const T = {
 };
 const of = (id, cls) => { const k = `awk_${cls}`; return T[id === 'awk' && T[k] && ART.plate[T[k].p] ? k : id]; };
 export const has = (id) => !!T[id] && !!ART.plate[T[id].p]; export const words = (id) => TITLE[id]?.n || '';
-export const titleImgs = (id, cls, lite) => { const t = of(id, cls); return t ? [`tt_${t.p}`, ...(t.fx && !lite ? [`tp_${t.fx}`] : [])] : []; }; // 只下身上这一块
+export const titleImgs = (id, cls, lite) => { const t = of(id, cls); return t ? [`tt_${t.p}`, ...(t.fx && !lite ? [`tp_${t.pt || t.fx}`] : [])] : []; }; // 只下身上这一块
 export function makeTitles({ c, img, ok }) {
   let stills = new Map(); let sw = null;
   // 牌子和字先合成一张小图存着，一帧只贴一次。Z：一个画面单位几个像素
@@ -36,7 +36,7 @@ export function makeTitles({ c, img, ok }) {
   return { still,
     size: (id, cls, s = 1) => { const A = ART.plate[of(id, cls).p]; const q = A.w / A.iw; return { w: A.w * s, h: A.ih * q * s, up: (A.body[0] * q + ({ p_100: 6, k_15: -15 }[id] || 0) /* 一阵风：板子两头高、中间低；王中王：自带一顶金冠，坐到金冠上面 */) * s /* 板子本身的上沿离图顶多远 */ }; },
     draw(id, x, y, o = {}) {
-      const t = of(id, o.cls); const a = o.a ?? 1; const s = o.s || 1; const S = t && a > 0.01 && still(id, o.cls, (o.px || 2) * s * (o.zoom || 1)); if (!S) return false; const k = o.k ?? 0; const live = t.fx && !o.lite && k > 0.01 && ok(img(`tp_${t.fx}`)); const g0 = c.globalAlpha; c.save(); c.translate(x, y); c.scale(s, s); c.globalAlpha = g0 * a; const v = { t: o.t || 0, b: o.beat || 0, k, cls: o.cls };
+      const t = of(id, o.cls); const a = o.a ?? 1; const s = o.s || 1; const S = t && a > 0.01 && still(id, o.cls, (o.px || 2) * s * (o.zoom || 1)); if (!S) return false; const k = o.k ?? 0; const live = t.fx && !o.lite && k > 0.01 && ok(img(`tp_${t.pt || t.fx}`)); const g0 = c.globalAlpha; c.save(); c.translate(x, y); c.scale(s, s); c.globalAlpha = g0 * a; const v = { t: o.t || 0, b: o.beat || 0, k, cls: o.cls };
       if (live) { const w = SWAY[t.fx]?.(v); if (w) { c.translate(w[0] * k, w[1] * k); if (w[2]) c.transform(1, 0, w[2] * k, 1, 0, 0); } FX[t.fx].bk?.(S, v); } c.drawImage(S.cv, -S.w / 2, -S.h, S.w, S.h); if (live) FX[t.fx].fr?.(S, v); else if (o.lite && t.fx && k > 0.01) { sweep(S, (v.b - 0.5) / 0.9, '255,250,225', 0.6 * k); word(S, k); }
       c.restore(); c.globalAlpha = g0; return true; },
     bytes: () => { let n = sw ? sw[0].width * sw[0].height * 4 : 0; for (const q of stills.values()) n += q.cv.width * q.cv.height * 8; return n; },

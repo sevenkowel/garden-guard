@@ -422,6 +422,10 @@
     它**只看画面、不碰规则**：不打怪、不动随机数，画在怪、主角、掉落后面，大王出场、放大招躲到主角身后。毛色保持灰棕，别调橙。
     图 `python3 -W ignore scripts/ship-dunpet.py [fox|npc|basket|icon]`；自测 `test-dun-pet.mjs`（在 `check.sh` 里）、`mini-test/bg-dunpet.mjs [town|tap|sword|fist|gun]`；看画面 `mini-test/dun-pet.mjs adopt|town|page|dun|boss|result|lose`（先开 8826，`CLS`、`SIZE`、`VID=1` 出录像）；改了属性跑 `sim-pet.mjs` 比带和不带。
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
+  · **强化到 +20、武器的光、附魔的花纹**（12-31，主人看过样片点头，样子别改）：数字在 `plus.js`（+1～+10 一个都不许动），规则在 `meta.js` 的 `OPS.plus`；平均约 60 天，改了 +11 以后的数跑 `node scripts/sim-dun-plus.mjs`（1 秒，真的敲两万遍）。记录带 `pv: 1` 是新版敲的；旧版的手机把 +11 以上当 +10 看，回到新版级和攒的把握都在，**别去掉 `pv`**。
+    光只认手里那把的图，外形、边、朝向全从透明度现算，新武器放进来不用改：画法 `glow.js`（`GL`），每一档、每张卡、龙的位置在 `glow-map.js`，图 `python3 -W ignore scripts/ship-dunglow.py [名字…]`。画人之前叫 `GL.scene({ id, dt, … })`，一个画面一个 id；画武器走 `rig.js` 的 `drawList` 就自动有光；只画武器用 `ui.blade`。副本里有怪、怪抬手、脚边有红圈时自己变暗（`GL.fight`）。「武器光效」完整 / 简单在大设置里，存 `dun_glow`，没选过的旧手机用简单的。
+    加一张卡的样子：`ship-dunglow.py` 和 `glow-map.js` 的 `CARD` 各一行。卡的本事发动时 `core.js` 叫 `lit(本事)`，花纹亮一下；新写卡的本事要接上。
+    铁匠铺成了 +13 / 15 / 18 / 20 多演一段（`forge-grand.js`），只在揭晓以后画。自测 `test-dun-plus.mjs`（1 秒，在 `check.sh` 里）、`mini-test/bg-dunglow.mjs [sword|fist|gun|smith]`（约 2 分钟）；看画面 `PLUS=20 CARD=i_yeti dun-frames.mjs`、`dun-forge.mjs p13,p20`、`dun-pages.mjs witch_i_yeti,smith20`。
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
   · **套装光环、背后虚影、背包流光**（12-31 主人看过样片定稿）：规矩和每套长什么样在 `aura-rule.js`（`LOOK` 一套一行，只算数），画面在 `aura.js`。2 件格子转光、3 件脚下光环、5 件背后虚影；光环画在地上红圈下面，虚影画在人和称号牌后面，武器外面那圈归强化光。
     **浓淡别再改**（主人先嫌太抢眼、又嫌太淡，第三次才点头）：走着看得到（光环 0.46、虚影 0.62），停下来慢慢变实（0.72、1.4，1 以上是盖两遍，不发白），打怪、打大王一直看得到、淡一档（`WAR`），怪抬手、红圈到脚边再让一让（`LOW`），大招、瞄准镜全收；只有集齐那一下、打赢大王完整亮一次约 1 秒。偏红的四套（`LOOK` 里写了 `edge`）带细细一圈浅色边，别让孩子当成危险圈。
@@ -452,6 +456,7 @@
     **走动、打架时牌子别一直全亮**（主人：「一直百分百显示很抢玩家的视野」）：20% → 50% → 100%，6 秒一轮，全亮约 1 秒，动静只在亮起来那一下；背包、结算一直完整。勋章只在胸前、不写在牌子旁边，一直完整；整张画的姿势里胸口被挡着就整个收起来，不许一闪一闪。
     **镇上牌子也贴着自己的头，照样一轮一轮亮**（退回过两次：抬到屋顶上看不出是谁的；碰到人就收起来，结果几乎看不见）：牌子画在镇上的人后面，站在人旁边时往空的一边挪最多三分之一块；镇上的人的名字往上让到牌子上面（`town.js` 的 `nameAt`），「!」站到名字右边，说话气泡再往上。顶到头像栏了牌子往下坐一点。
     换了镇上的人站哪儿、头像栏大小，跑 `bg-duntitle.mjs`（会量名字、气泡、头像栏碰没碰，全亮几秒一次）。
+    **武器上有光龙（+20）时牌子画在龙前面**（12-31 主人定）：`wear.js` 的 `over()` 在人画完以后才画牌子，脸、镇上的人还在牌子前面；没有龙的照旧在人后面。新的地方要画戴称号的人，画完记得叫 `over()`。
     加新称号：`title.js` 的 `T` 加一行，图放 `art-inbox/2026-12-31-title/out/`，`python3 -W ignore scripts/ship-title.py 名字`（加 `看` 只预览）。勋章一枚一张图，后补的 30 枚是 `ship-dunmedal.py`，第几格写在 `items.js` 的 `IC2`。别的光环、强化光各写各的，照 `wear.fight(v)` 的样子接，不用改这里。
     换了整张画的姿势，要重量头和胸口。自测 `test-dun-title.mjs`（在 `check.sh` 里）、`bg-duntitle.mjs [sword|fist|gun]`（各约 15 秒，`SIZE` 换屏幕，`SHOT=1` 存图）。
   · 改数字以后看难度：`sim-dun.mjs [f1,s2…] [难度] [几局]`（`CLS=gun|fist` 换职业，`SLOW=1` 手慢的孩子）、`sim-dun-life.mjs`（从 1 级真的打到通关）。普通难度手慢的也要过得去；远程两个挨打少疼一点（`cls.js` 的 `take`）才和剑客一样难
