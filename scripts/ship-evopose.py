@@ -15,7 +15,7 @@ SHEET = {
   'H': (1, 1, ['h1']),  # 12-31 补画：D 那张里挨打时剑脱手了，用这张代替
 }
 # 打法不一样的线，有几张大图的格子叫别的名字（和 pose.js 开头写的一样）
-Q6 = (3, 2, [f'q{i}' for i in range(6)]); MORE = {'pea': {'S': (4, 2, ['x0', 'x1', 'x2', 'x3', 'y0', 'y1', 'y2', 'y3']), 'A': (3, 2, [f'g{i}' for i in range(6)]), 'U': Q6}, 'fire': {'U': Q6}, 'mush': {'U': Q6}, 'sun': {'U': Q6}, 'ice': {'U': Q6}, 'fam': {'U': Q6}}; MORE['seed'] = {'S': MORE['pea']['S'], 'A': MORE['pea']['A']}
+Q6 = (3, 2, [f'q{i}' for i in range(6)]); MORE = {'pea': {'Su': (4, 2, [f'x{i}' for i in range(8)]), 'Sd': (4, 2, [f'y{i}' for i in range(8)]), 'A': (3, 2, [f'g{i}' for i in range(6)]), 'U': Q6}, 'fire': {'U': Q6}, 'mush': {'U': Q6}, 'sun': {'U': Q6}, 'ice': {'U': Q6}, 'fam': {'U': Q6}}; MORE['seed'] = {k: MORE['pea'][k] for k in ('Su', 'Sd', 'A')}
 def sheets(line): return {**SHEET, **MORE.get(line, {})}
 def src(line, s, i): return f'{s}{i}' if line == 'blade' else f'{line}{i}_{s}'  # 原图叫什么
 LINES = ('blade', 'pea', 'nut', 'fire', 'mush', 'star', 'sun', 'ice', 'fam', 'seed')
@@ -82,9 +82,9 @@ def hero(line, i, look):
             if cc: P = [p for p in P if p[0] != names[k]]; P.append([names[k], s, *cc])
     if not P: return log, None
     # 每张大图一个大小：站着的身高统一成 HT。R 看跑步那几格最高的（弯着腿，站直大约是它的 1.06 倍），别的按 fix.json 的 "R" "A"… 调
-    base = next(p for p in P if p[0] == 'r1'); bh = (base[7] - base[4]) * 1.0; hd = headbox(*base[2:7]); med = {'R': 1}; how = {}
-    for s in 'SATUDH':
-        l = sorted([rate(hd, *p[2:7])[::-1] + (p[0],) for p in P if p[1] == s and p[0] in ('a0', 'b0', 'a2', 'i0', 'i1', 'u0', 'u1', 'd1', 'g0', 'g1', 'x0', 'y0', 'q0', 'q4', 'q5') or (p[1] == 'H' and s == 'H')], reverse=True)
+    base = next(p for p in P if p[0] == 'r1'); bh = (base[7] - base[4]) * 1.0; hd = headbox(*base[2:7]); med = {'R': 1, 'Su': 1, 'Sd': 1}; how = {}  # 斜着瞄的两张是在跑步那张上改的，一样大
+    for s in 'ATUDH':
+        l = sorted([rate(hd, *p[2:7])[::-1] + (p[0],) for p in P if p[1] == s and p[0] in ('a0', 'b0', 'a2', 'i0', 'i1', 'u0', 'u1', 'd1', 'g0', 'g1',  'q0', 'q4', 'q5') or (p[1] == 'H' and s == 'H')], reverse=True)
         if l: med[s] = l[0][1]; how[s] = [(n, round(q, 2), round(v, 2)) for v, q, n in l]
     ref = 1; print(how)
     def cut(ht, only=None):
@@ -163,6 +163,14 @@ def cut3(n, k):
     for i, c in enumerate(cs[3:]): mx, my = (c[1] + c[3]) / 2, (c[2] + c[4]) / 2; b = np.zeros((H + 1200, W + 1200, 4), np.uint8); b[600:600 + H, 600:600 + W] = c[0]; t.paste(Image.fromarray(b[int(600 + my - side / 2):int(600 + my + side / 2), int(600 + mx - side / 2):int(600 + mx + side / 2)]).convert('RGBa').resize((z, z), Image.LANCZOS).convert('RGBA'), (i * z, 0))
     t.save(f'{OUT}/hb_{k}.webp', quality=84, method=6); v = Image.new('RGB', (900, 500), (206, 202, 184)); v.paste(s, (0, 0), s); v.paste(t, (0, 320), t); v.save(f'{SRC}/看/fx_{k}.jpg')
 
+def down():
+    """乱头怪、老鼠的第 10 格「倒下」：接在切好的九格后面。画得大小不一样，按身子占多少面积对齐"""
+    if not os.path.exists(f'{SRC}/out/m_down.png'): return print('缺 m_down')
+    for k, c in zip(('tuft', 'rat'), cells(load('m_down'), 2, 1)[0]):
+        s = Image.open(f'{OUT}/m_{k}.webp').convert('RGBA'); h = s.height; w = s.width // 9; s = s.crop((0, 0, w * 9, h)); want = float((np.array(s)[:, :w * 6, 3] > 120).sum()) / 6; b, x0, y0, x1, y1, fy = c; z = min((want / (b[..., 3] > 120).sum()) ** 0.5, (w - 4) / (x1 - x0)) * FIX.get('mob', {}).get(k + '_down', 1)
+        im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * z), round((y1 - y0) * z)), Image.LANCZOS).convert('RGBA'); t = Image.new('RGBA', (w * 10, h)); t.paste(s, (0, 0)); t.paste(im, (w * 9 + (w - im.width) // 2, round(h * 0.9) - im.height), im)
+        t.save(f'{OUT}/m_{k}.webp', quality=86, method=6); v = Image.new('RGB', t.size, (206, 202, 184)); v.paste(t, (0, 0), t); v.save(f'{SRC}/看/m_{k}.jpg'); MOBS[k] = 10; print(k, t.size, '倒下', im.size)
+
 def ring(n, k, pick):
     """转圈的刀风：画的是斜着看的椭圆，拉回正圆（游戏里转着画、再压扁）"""
     a = load(n); warn = ''; b, x0, y0, x1, y1 = grid(a, 2, 2)[pick]; im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((420, 420), Image.LANCZOS).convert('RGBA'); im.save(f'{OUT}/wr_{k}.webp', quality=84, method=6); v = Image.new('RGB', (420, 420), (206, 202, 184)); v.paste(im, (0, 0), im); v.save(f'{SRC}/看/wr_{k}.jpg'); print(n, (x1 - x0, y1 - y0), warn)
@@ -220,7 +228,7 @@ if __name__ == '__main__':
             s, pos = pack(items); s.save(f'{OUT}/ps_{name}.webp', quality=74, method=6, alpha_quality=80); tab[name] = {'H': ht, 'f': {k: [*pos[k], items[k][0].width, items[k][0].height, round(items[k][1], 1), round(items[k][2], 1)] for k in items}}; tab[name].update({'m': muzzle(items, ht)} if line in ('pea', 'seed') else {}); print(name, s.size, os.path.getsize(f'{OUT}/ps_{name}.webp') // 1024, 'KB')
             s, pos = pack(book, 2000); s.save(f'{OUT}/pg_{name}.webp', quality=72, method=6, alpha_quality=80); tab[f'pg_{name}'] = {'H': BIG, 'f': {k: [*pos[k], book[k][0].width, book[k][0].height, round(book[k][1], 1), round(book[k][2], 1)] for k in book}}; print('  图鉴用', s.size, os.path.getsize(f'{OUT}/pg_{name}.webp') // 1024, 'KB')
             if os.path.exists(f"{SRC}/out/{src(line, 'M', no)}.png"): c = cells(load(src(line, 'M', no)), 3, 1)[0][1]; still(*c[:5], f'st_{n}')
-        elif n == 'foe': strip('F1', 3, 3, 150, 150, 'm_tuft'); strip('F2', 3, 3, 170, 150, 'm_rat'); soft_pink('m_rat')
+        elif n == 'foe': strip('F1', 3, 3, 150, 150, 'm_tuft'); strip('F2', 3, 3, 170, 150, 'm_rat'); down(); soft_pink('m_rat')
         elif n == 'king':
             items, ht = king(); sheet(n, items, ht)
             if look: continue

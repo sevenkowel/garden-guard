@@ -3,7 +3,7 @@
 //   姿势的名字：r0…r7 跑一整圈（两步），a0 a1 a2 第一刀（蓄、劈、收），b0 b1 b2 第二刀（换步、撩、收），t1 t2 t3 从右转到左（头先、正面换手、到位），
 //   i0 i1 站着，h0 h1 挨打，u0 绝招攒劲 s0…s3 转一圈的四个方向 u1 收招，d0 d1 冲刺和刹住，e0 e1 进化，v0 赢了
 //   只画了朝右的，朝左整张翻过来；中间三张是真的转过正面、把剑从一只手换到另一只手，所以翻过去看不出来
-//   端炮的（豆豆）：r 是炮端平着跑，x0…x3 朝斜上打着跑，y0…y3 朝斜下；站着打 g0 g1 平、g2 g3 上、g4 g5 下（后一张是后坐力）。举盾的（坚果）：a 是盾撞、b 是跺地
+//   端炮的（豆豆）：r 是炮端平着跑，x0…x7 朝斜上打着跑，y0…y7 朝斜下；站着打 g0 g1 平、g2 g3 上、g4 g5 下（后一张是后坐力）。举盾的（坚果）：a 是盾撞、b 是跺地
 //   绝招不转圈的（豆豆、火焰、蘑菇、太阳、冰霜、家人）：q0…q5 按先后。举阳伞的（太阳）光柱一直在扫，a0…b2 六张连成一圈舞步
 //   用法和 rig.js 的 makeRig 一样：step(秒, { mx, my, face, aim, size, id, near, spin })、go('shoot|hurt|dash|evolve|ult|win|round')、draw(...)
 import { PS } from './pose-art.js'; export const hasPose = (id) => !!PS[id];
@@ -58,7 +58,7 @@ export function makePose() {
     if (act) { const A = ACT[act.k]; const k = A.l.find((q) => act.t < q[0])?.[1] || 'i0'; return k === 'spin' ? [`s${floor(spinA) & 3}`, false, 0] : [k, f, A.y ? A.y(act.t) : 0]; }
     // 转身：头先转过去（t1）→ 正面、两只手一起握着剑（t2）→ 身子到位、剑到了另一边（t3）
     if (th !== to) { const u = to ? th : 1 - th; return [u < 0.3 ? 't1' : u < 0.68 ? 't2' : 't3', !to, 0]; }
-    if (way === 'gun') { const g = { r: 0, x: 2, y: 4 }[lvl]; if (run > 0.4) return [lvl === 'r' ? R : `${lvl}${((floor(ph * 4) % 4) + 4) % 4}`, f, 0]; if (close || fire < 0.5) return [`g${g + (fire < min(0.07, gap * 0.55) ? 1 : 0)}`, f, 0]; return [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0]; }
+    if (way === 'gun') { const g = { r: 0, x: 2, y: 4 }[lvl]; if (run > 0.4) return [lvl + R[1], f, 0]; if (close || fire < 0.5) return [`g${g + (fire < min(0.07, gap * 0.55) ? 1 : 0)}`, f, 0]; return [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0]; }
     if (way === 'dance') return run > 0.4 ? [R, f, 0] : fire < 0.35 || close ? [['a0', 'a1', 'a2', 'b0', 'b1', 'b2'][floor(T * 7.5) % 6], f, 0] : [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0];
     if (way === 'shield') side = 0; /* 只有盾撞这一手，跺地单独放 */
     const l = side ? ['b0', 'b1', 'b2', 'a0'] : ['a0', 'a1', 'a2', 'b0']; const hop = rear && run > 0.5 ? sin(cl(fire / max(0.2, gap)) * PI) * 0.07 : 0; const h1 = min(HIT, gap * 0.3); const h2 = min(0.2, gap * 0.62);
