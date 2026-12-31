@@ -26,7 +26,7 @@ const SEQ = {
 };
 const LIE = new Set(['h0', 'h1', 'k2', 'l0', 'l1', 'l2', 'l3']); const high = (l) => Math.max(...l.map((n) => ART.P[n]?.[4] || 0));
 export default {
-  tall: high(['i0', 'i1', 'i2', 'f0', 'f1', 't0', 't1', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5']), top: (e) => (e.st === 'move' || e.st === 'hurt' ? 0 : high(['getup', 'up', 'down', 'tail', 'snap', 'look', 'sulk', 'rage', 'oops', 'caught', 'knock'].flatMap((k) => SEQ[k].map((q) => q[1])))), // 走动时最高多高；玩法里、爬起来时最高多高：镜头照着它让出头顶
+  tall: high(['i0', 'i1', 'i2', 'f0', 'f1', 't0', 't1', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5']), top: (e) => (e.st === 'move' || e.st === 'hurt' || (e.st === 'weak' && e.t > 300) /* 罩在钟里：钟和走路时差不多高，不用照举手够绳子的样子让，不然主角太小 */ ? 0 : high(['getup', 'up', 'down', 'tail', 'snap', 'look', 'sulk', 'rage', 'oops', 'caught', 'knock'].flatMap((k) => SEQ[k].map((q) => q[1])))), // 走动时最高多高；玩法里、爬起来时最高多高：镜头照着它让出头顶
   art: ART, SEQ, stand: 'bp_bell_s', sub: (n) => (/^l|^k/.test(n) ? 'l0' : /^j|^m/.test(n) ? 'j1' : 'i0'), any: 'rain', fall: 'o1', AIR: new Set(['m0']), LIE,
   weak: { first: 'flop', ms: 700, loop: ['l1', 'l0', 'l2', 'l0'], each: 620 }, dash: () => false,
   own: { toll(s, e, { play }) { play(e.jp, e.jp === 'tail' ? min(e.t, 700) : e.t); }, ouchL(s, e, { play }) { play('weakhit', e.t); } },

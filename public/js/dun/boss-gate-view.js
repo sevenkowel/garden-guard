@@ -49,5 +49,5 @@ export function makeGateView(V, P, { prop: prop0, picOk }) {
   void GR; return { step, over, lit, zone, items, ev, fx, bits: K.draw, reset() { K.reset(); lure = null; was = ''; al = 1; teeth = []; bird = bolt = cnt = bp = null; }, alpha: () => al, leaf: 0 /* 石头大厅，倒下时不飘树叶 */,
     // 镜头：门关着时，背后那块地方也要露在摇杆和技能键中间
     focus(b, h, VW = 0) { if (VW) VW9 = VW; if (b.st !== 'lock' || b.jp === 'pop' || b.jp === 'undo') return null; const x = b.x - b.face * 106; return { x, wide: [min(x - 30, b.x + b.face * 120), max(x + 30, b.x + b.face * 120)], side: VW > 600 ? 120 : 74, must: true, all: 1 }; },
-    zoom: (b) => (b.st === 'atk' && b.act === 'leap' ? 0.9 : 0), hot: (e) => (e.st === 'lock' && ((e.jp === 'punch' && e.t > 200 && e.t < 690) || (e.jp === 'jerk' && e.t < 330)) ? 1 : 0), tips: { go: '他关上门时，绕到背后打金把手', weak: '城门大开！快打' } };
+    zoom: (b) => (b.st === 'atk' && b.act === 'leap' ? 0.9 : 0), high: (b) => b.st !== 'weak' || b.t < 1100, /* 站着、门刚弹开时头很高：把镜头推近的招先别推，不然头到血条后面；坐下了照旧推 */ hot: (e) => (e.st === 'lock' && ((e.jp === 'punch' && e.t > 200 && e.t < 690) || (e.jp === 'jerk' && e.t < 330)) ? 1 : 0), tips: { go: '他关上门时，绕到背后打金把手', weak: '城门大开！快打' } };
 }

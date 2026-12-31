@@ -60,5 +60,5 @@ export function makeBellView(V, P, { prop: prop0, picOk }) {
   return { alpha: () => al, leaf: 0 /* 石头大厅，倒下时不飘树叶 */, board: () => ct?.X, step, over, lit, zone, items, ev, fx, shot, shoot: (e) => !!e.big, bits, reset() { K.reset(); own = []; words = []; song = []; rope = bd = ct = tip = null; was = ''; al = 1; hitT = -9; },
     // 镜头：数数的牌子（她身后那边）和主角都要露在摇杆和技能键中间
     focus(b, h, VW0 = 0) { if (VW0) VW = VW0; if (b.st !== 'toll' || !PLAY.test(b.jp)) return null; return { x: b.x, wide: [min(b.x - 60, h.x), max(b.x + 60, h.x)], side: VW0 > 600 ? 120 : 74, must: true, all: 1 }; },
-    zoom: () => 0, hot: () => 0, tips: { go: '她拉第三下钟绳以后，站着别动', weak: '她把自己扣住了！快打' } };
+    zoom: () => 0, high: () => true, /* 站着高，罩上大钟也高：把镜头推近的招先别推，不然头、钟顶到血条后面 */ hot: () => 0, tips: { go: '她拉第三下钟绳以后，站着别动', weak: '她把自己扣住了！快打' } };
 }
