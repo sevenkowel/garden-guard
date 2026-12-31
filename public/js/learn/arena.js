@@ -1725,12 +1725,12 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     if (z.elite && !z.mini && !z.boss) dropLoot(x, y, false, wave % 3 === 0 ? 'orange' : 'white');
     if (z.golden) dropLoot(x, y, true, 'orange');
-    if (z.boss && !z.mini) dropLoot(x, y, true, 'gold');
+    if (z.boss && !z.mini) z.chest = [x, y]; // 等它倒下、落地冒烟时再出宝箱（下面 zombiesAct），不然宝箱和光正好盖住倒下的样子
     if (z.golden) { faHit('goldKill'); gainXp(Math.round((4 + wave) * 10) / 10); fx.text(x, y - unit * 0.3, '打倒金色怪物！', '#ffd23f', 1); }
     // 12-17 打倒 Boss：慢动作 0.9 秒（真实时间）+ 一大团金光 + 冲击波 + 大字
     if (z.boss) {
       slowRealUntil = performance.now() + 900; faHit('bossSlow');
-      glows.push({ x, y: y - unit * 0.08, r: unit * 0.45, t: 0, dur: 700, col: '255,236,150' });
+      glows.push({ x, y: y - unit * 0.08, r: unit * 0.45, t: 0, dur: 700, col: '255,236,150', back: true });
       booms.push({ kind: 'fx_shockwave', x, y, r: unit * 0.4, t: 0, dur: 700 });
       fx.text(x, y - unit * 0.28, '打倒 Boss！', '#ffd23f', 1.25);
     }
@@ -2896,6 +2896,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           const lx = x + z.dieX * s; const ly = y + z.dieY * s;
           fx.smoke(lx, ly, z.boss ? 6 : 2); fx.burst(lx, ly - unit * 0.03, '#ffe082', z.boss ? 10 : 4, 0.18);
           booms.push({ kind: 'fx_poof', x: lx, y: ly - unit * 0.04, r: unit * (z.boss ? 0.17 : 0.085), t: 0, dur: 520 });
+          if (z.chest) { dropLoot(z.chest[0], z.chest[1], true, 'gold'); z.chest = null; }
           if (z.boss) { fx.shake(5, 300); booms.push({ kind: 'fx_shockwave', x: lx, y: ly, r: unit * 0.3, t: 0, dur: 600 }); }
         }
         continue;
@@ -3784,11 +3785,11 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (age > b.dur) { talks.splice(i, 1); continue; }
       const [tx, ty] = b.at();
       // 和已经画了的气泡撞上：往上挪一格（慢慢挪，不跳）
-      let bb = talkBox(tx, ty, b.text, unit, b.boss); let up = 0;
+      let bb = talkBox(tx, ty, b.text, unit, b.boss, w); let up = 0;
       for (const o of talkBoxes) if (boxHit(bb, o)) up = Math.max(up, bb[3] - o[1] + 4);
       if (bb[1] - up < 0) up = Math.max(0, bb[1]);
       b.up = (b.up ?? up) + (up - (b.up ?? up)) * 0.2; bb = [bb[0], bb[1] - b.up, bb[2], bb[3] - b.up]; talkBoxes.push(bb);
-      drawTalk(ctx, tx, ty - b.up, b.text, age, b.dur, unit, b.boss);
+      drawTalk(ctx, tx, ty - b.up, b.text, age, b.dur, unit, b.boss, (bb[0] + bb[2]) / 2 - tx);
     }
     ctx.restore();
     if (placing) drawPlacing(now); else { drawMoveBtn(now); drawInfoBtn(now); }

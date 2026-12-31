@@ -401,12 +401,14 @@ export function talk(line, force = false) {
 
 // 画布上的台词气泡（每日对战、冒险）：(x, y) 是尾巴尖，age / dur 毫秒；先弹出来，最后 0.3 秒淡掉
 // 气泡大概占多大地方（左、上、右、下）：对战里用来让气泡、飘字互相让开
-export function talkBox(x, y, text, unit, boss = false) {
+// W：画面多宽。给了就不让气泡伸出两边（只挪气泡，尖角还指着说话的）
+export function talkBox(x, y, text, unit, boss = false, W = 0) {
   const fs = Math.max(13, Math.round(unit * (boss ? 0.048 : 0.04)));
   const w = [...text].reduce((a, c) => a + (c > '\u2e7f' ? 1 : 0.56), 0) * fs + fs * 1.1;
-  return [x - w / 2, y - fs * 2.3, x + w / 2, y];
+  const room = Math.max(0, w / 2 - fs * 1.3); const dx = W > w + 8 ? Math.max(-room, Math.min(room, Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x)) - x)) : 0;
+  return [x + dx - w / 2, y - fs * 2.3, x + dx + w / 2, y];
 }
-export function drawTalk(ctx, x, y, text, age, dur, unit, boss = false) {
+export function drawTalk(ctx, x, y, text, age, dur, unit, boss = false, dx = 0) {
   if (age < 0 || age > dur) return;
   const t = age / dur;
   const pop = age < 160 ? 0.6 + (age / 160) * 0.5 : age < 260 ? 1.1 - ((age - 160) / 100) * 0.1 : 1;
@@ -418,7 +420,7 @@ export function drawTalk(ctx, x, y, text, age, dur, unit, boss = false) {
   ctx.scale(pop, pop);
   ctx.font = `900 ${fs}px "GG Kuaile", sans-serif`;
   const w = ctx.measureText(text).width + fs * 1.1; const h = fs * 1.75; const r = h / 2;
-  const bx = -w / 2; const by = -h - fs * 0.55;
+  const bx = dx - w / 2; const by = -h - fs * 0.55;
   ctx.beginPath();
   ctx.moveTo(bx + r, by); ctx.lineTo(bx + w - r, by); ctx.arc(bx + w - r, by + r, r, -Math.PI / 2, Math.PI / 2);
   ctx.lineTo(fs * 0.35, by + h); ctx.lineTo(0, 0); ctx.lineTo(-fs * 0.35, by + h);
@@ -426,6 +428,6 @@ export function drawTalk(ctx, x, y, text, age, dur, unit, boss = false) {
   ctx.fillStyle = boss ? '#3b1f4a' : '#fffaf0'; ctx.fill();
   ctx.lineWidth = Math.max(2, fs * 0.14); ctx.strokeStyle = boss ? '#c792ea' : '#7a4b22'; ctx.stroke();
   ctx.fillStyle = boss ? '#fff3c4' : '#5a3412'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(text, 0, by + h / 2 + fs * 0.05);
+  ctx.fillText(text, dx, by + h / 2 + fs * 0.05);
   ctx.restore();
 }

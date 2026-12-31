@@ -19,7 +19,7 @@ async function grab() {
   if (p !== last) { run = 0; last = p; } run++; if (run === 1 || run === 6) poses.push({ p, o, mx, my, n }); if (n % 45 === 20) full.push(o);
 }
 const sheet = () => {
-  const Z = 210 * (+process.env.ZOOM || 1); const S = Math.round((cv()?.width || W * 2) * 0.62); const list = poses.slice(0, 84); const cols = 12; const s = createCanvas(cols * (Z + 4), Math.ceil(list.length / cols) * (Z + 26)); const g = s.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, s.width, s.height);
+  const Z = 210 * (+process.env.ZOOM || 1); const S = Math.round((cv()?.width || W * 2) * 0.62); const list = poses.slice(-108); const cols = 12; const s = createCanvas(cols * (Z + 4), Math.ceil(list.length / cols) * (Z + 26)); const g = s.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, s.width, s.height);
   list.forEach((q, i) => { const x = (i % cols) * (Z + 4); const y = Math.floor(i / cols) * (Z + 26); g.save(); g.beginPath(); g.rect(x, y, Z, Z); g.clip(); base.call(g, q.o, q.mx - S / 2, q.my - S * 0.8, S, S, x, y, Z, Z); g.restore(); g.fillStyle = '#222'; g.font = '16px "PingFang SC"'; g.fillText(`${(q.n / 30).toFixed(1)}s ${q.p}`, x + 4, y + Z + 18); });
   fs.writeFileSync(`${OUT}${tag}_poses.jpg`, s.toBuffer('image/jpeg', 88)); const F = full.slice(0, 10); if (!F.length) return; const fw = 300; const fh = Math.round(fw * F[0].height / F[0].width); const f = createCanvas(F.length * (fw + 4), fh); const k = f.getContext('2d'); F.forEach((o, i) => base.call(k, o, i * (fw + 4), 0, fw, fh)); fs.writeFileSync(`${OUT}${tag}_full.jpg`, f.toBuffer('image/jpeg', 88));
 };
