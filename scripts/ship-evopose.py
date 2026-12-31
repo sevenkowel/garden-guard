@@ -205,6 +205,8 @@ def fxs(line):
         for i, (b, x0, y0, x1, y1) in enumerate(cs):
             g = [i] if sz == 'each' else range(len(cs)) if sz == 'all' else range(i // c * c, i // c * c + c); k = min(fit(j) for j in g); kx, ky = (w / W[i], min(h * 0.96 / H[i], w / W[i] * 1.3)) if how == 'long' else (k, k); im = Image.fromarray(b[y0:y1, x0:x1]).convert('RGBa').resize((max(1, round(W[i] * kx)), max(1, round(H[i] * ky))), Image.LANCZOS).convert('RGBA')  # long：闪电、光柱左右拉满
             X = i % cols * w + (2 if how == 'left' else (w - im.width) // 2); Y = i // cols * h + (h - im.height - 4 if how == 'foot' else (h - im.height) // 2); s.paste(im, (X, Y))
+        if name == 'tb':  # 劈下来的雷：第三排玫红（7、8 号），由蓝的那排转色
+            t = s.crop((0, h, s.width, h * 2)); a = t.getchannel('A'); H1, S1, V1 = t.convert('RGB').convert('HSV').split(); t = Image.merge('HSV', (H1.point(lambda x: (x + 82) % 256), S1, V1)).convert('RGB').convert('RGBA'); t.putalpha(a); q = Image.new('RGBA', (s.width, h * 3)); q.paste(s, (0, 0)); q.paste(t, (0, h * 2)); s = q
         s.save(f'{OUT}/{name}_{line}.webp', quality=84, method=6); v = Image.new('RGB', s.size, (206, 202, 184)); v.paste(s, (0, 0), s); v.save(f'{SRC}/看/{name}_{line}.jpg'); print(name, line, s.size, os.path.getsize(f'{OUT}/{name}_{line}.webp') // 1024, 'KB')
 
 def write(tab, mobs={}):
