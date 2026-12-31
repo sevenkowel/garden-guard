@@ -311,14 +311,19 @@ def maps():
 WIDE = 1.34     # adv-run.js 的 SIX_W 要一样
 
 
+BIG = {'mon_centipede': 1.17}      # 按站着的高矮对齐后还显小的，单独放大
+
+
 def mobs():
     """一行六格：平时、走 A、走 B、出招、挨打、倒下。平时那格和旧图一样高、脚在同一条线上，换图不跳"""
     import glob
     for f in sorted(glob.glob(f'{IN}/out/怪_*.png') + glob.glob(f'{IN}/out/动作_*.png')):
         k = os.path.basename(f)[:-4].split('_', 1)[1]; n = k if k.startswith(('mon_', 'boss_')) else 'boss_wolf_king' if k == 'wolf_king' else 'mon_' + k
+        done = f'{OUT}/{n}_6.webp'
+        if os.path.exists(done) and os.path.getmtime(done) > os.path.getmtime(f) and 'all' not in sys.argv: continue      # 原稿没变的不重切；改了切法加 all
         old = Image.open(f'{SP}/zombies/{n}_a.webp').convert('RGBA'); Z = old.width; ob = old.split()[3].point(lambda v: 255 * (v > 24)).getbbox()
         im = Image.open(f).convert('RGBA'); b = cells(im, 3, 2); al = np.asarray(im.split()[3]) > 24
-        H0 = b[0][3] - b[0][1]; W0 = b[0][2] - b[0][0]; s = min((ob[3] - ob[1]) / H0, Z * .92 / W0)
+        H0 = b[0][3] - b[0][1]; W0 = b[0][2] - b[0][0]; s = min((ob[3] - ob[1]) / H0 * BIG.get(n, 1), Z * .97 / W0)
         s = min(s, *[Z * .98 / (q[3] - q[1]) for q in b]); Y = round(Z * WIDE); s = min(s, *[Y * .99 / (q[2] - q[0]) for q in b])
         o = Image.new('RGBA', (Y * 6, Y)); foot = round(Y * .85 + ob[3] - Z * .85)                    # 一格放宽，伸出去的手和伞不被切；游戏里按「脚在 85% 那条线」换算，大小、脚底和旧图一样
         for i, q in enumerate(b):
@@ -345,4 +350,4 @@ def anim():
 
 PARTS = {'anim': anim, 'pics': pics, 'sets': sets, 'maps': maps, 'mobs': mobs, 'bits': bits, 'adv': adv, 'builds': builds, 'home': home}
 if __name__ == '__main__':
-    for p in sys.argv[1:] or PARTS: PARTS[p]()
+    for p in [x for x in sys.argv[1:] if x != 'all'] or PARTS: PARTS[p]()
