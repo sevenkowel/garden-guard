@@ -231,7 +231,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   }
   const zombies = [];
   // 测试模式（?nosync）：把怪物列表挂出来，方便脚本按真实节奏试玩、调难度
-  if (/[?&]nosync/.test(location.search)) window.__advTest = { zombies, at: (z) => [...sp(z.x, z), cell()], get hearts() { return hearts; }, get played() { return played; }, get theme() { return themeN; } };
+  if (/[?&]nosync/.test(location.search)) window.__advTest = { zombies, at: (z) => [...(z.huge && !vert() ? [z.x, laneY(lanes - 1)] : sp(z.x, z)), cell()], get hearts() { return hearts; }, get played() { return played; }, get theme() { return themeN; } };
   const shots = [];
   const pops = [];
   let lastSpawn = 0;
