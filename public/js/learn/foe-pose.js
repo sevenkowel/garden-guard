@@ -2,7 +2,9 @@
 //   图由 scripts/ship-foe.py 切：怪 <图>_own_w1…w6 走路、_i 站着、_a 出招、_hurt 挨打、_fall 往后倒、_down 躺下、_face 正面（转身用）；植物 <名字>_p0…p5 平时、开始蓄、蓄满、出手、带过去、收回，侧着画的再加 _p6 正面（转身用）
 //   几张一样的比例，脚都在 85% 高，画布大小可以不同，画的时候按宽度的比例放大（和 boss-pose.js 一样）
 //   走路按走了多远换格：FOES 里记着走一圈几张图宽；踩在地上的脚钉住，身子匀着往前，格和格之间不跳
-import { FOES, PLANTS } from './foe-art.js';
+import { FOES, PLANTS as PL } from './foe-art.js';
+import { lowMem } from '../platform.js';
+const PLANTS = lowMem ? {} : PL; // 内存小的旧手机：怪照样一格格动，植物还用平时、出手两张，少占 25 MB
 const POSES = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'i', 'a', 'hurt', 'fall', 'down', 'face'];
 const DIR = { clone: 'zombies/zombie_', diver: 'zombies/zombie_', duck: 'zombies/zombie_' };
 const HABIT = new Set(['criticized', 'hw_missed', 'lie', 'sneak_game', 'talk_back', 'violence']);
