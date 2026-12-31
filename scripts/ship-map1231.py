@@ -4,7 +4,7 @@
 
   python3 -W ignore scripts/ship-map1231.py [map_farm map_volcano side_meadow … bn_boss …]   （一张约 5 秒）
 
-原图 art-inbox/2026-12-31-fx/out/。地图 → bg4_<图>.webp（路和坑位没动，map-geo.js 不用改）；两边 → bg4_<图>_side.webp（左右各半张，紧挨地图的一条是地图自己的边，慢慢化过去）；
+原图 art-inbox/2026-12-31-fx/out/。地图 → bg4_<图>.webp（路和坑位没动，map-geo.js 不用改）；两边 → bg4_<图>_side.webp（左右各半张，靠地图那边多出 60 像素、边是透明的，盖在地图边上，接缝弯弯地绕开树）；
 横幅 → <名字>_v2.webp。旧图都不动，线上旧版还在用。名字登记在 public/js/maps.js 的 bg / side、redraw.js 的 FX4_ONE。
 """
 import os, sys
@@ -45,11 +45,11 @@ def shift(a, b):
     return (y if y < lim else y - a.shape[0]), (x if x < lim else x - a.shape[1]), m.max()
 
 HAND = {'beachR': [(40, 7)]}  # 图 + 左右：[(哪一行, 往下挪几像素)]
-WIDE = {'snowL': (640, 728)}  # 树影在边上被切断的几行：颜色差慢一点化掉
+OV = 60; LIM = {'mushroom': 34, 'snow': 50}  # 往地图里多伸的一条（地图宽 720 时的像素，arena.js 的 SIDE_OV 要一样）；接缝最多走进去多深，不许碰到路
 
 def side(n):
     """左右各 1200 宽。画的时候连着地图自己的边一起画的，那一条和真的边一段一段对齐，对出来的偏差往外慢慢收掉；颜色差也一样"""
-    H, W = 1280, 1200; mp = Image.open(f'{D}out/map_{n}_ok.png' if os.path.exists(f'{D}out/map_{n}_ok.png') else f'{B}bg3_{n}.webp').convert('RGB').resize((720, H), Image.LANCZOS); M = np.asarray(mp).astype(np.float32); out = np.zeros((H, W * 2, 3), np.float32)
+    H, W = 1280, 1200; mp = Image.open(f'{D}out/map_{n}_ok.png' if os.path.exists(f'{D}out/map_{n}_ok.png') else f'{B}bg3_{n}.webp').convert('RGB').resize((720, H), Image.LANCZOS); M = np.asarray(mp).astype(np.float32); out = np.zeros((H, (W + OV) * 2, 4), np.float32)
     for lr in 'LR':
         a = np.asarray(soft(Image.open(f'{D}out/side_{n}_{lr}.png'), n).resize((1920, H), Image.LANCZOS)).astype(np.float32); m = M
         if lr == 'R': a, m = a[:, ::-1], M[:, ::-1]  # 右边翻过来当左边算
@@ -60,12 +60,21 @@ def side(n):
         for y0, v in HAND.get(n + lr, []): dy = dy + v * np.exp(-((np.arange(H) - y0) / 60) ** 2)  # 自动没对准的，手工挪
         gy, gx = np.mgrid[0:H, 0:X + 60].astype(np.float32); k = np.clip(1 - (X - gx) / 420, 0, 1); k = k * k * (3 - 2 * k)
         b = np.stack([nd.map_coordinates(a[..., c], [gy - dy[:, None] * k, gx - dx[:, None] * k], order=1, mode='nearest') for c in range(3)], 2)
-        lo = lambda z: nd.gaussian_filter1d(np.median(z, 1), 40, axis=0); diff = lo(m[:, :60]) - lo(b[:, X:X + 60]); q = np.clip(1 - (X - gx) / 500, 0, 1)[..., None]; b = b + diff[:, None] * q
-        cx = np.full(H, X); cx[slice(*WIDE.get(n + lr, (0, 0)))] = X - 4; e = nd.gaussian_filter1d(m[:, 0] - b[np.arange(H), cx], 2.5, axis=0); lm = np.where((np.arange(H) >= WIDE.get(n + lr, (H, H))[0]) & (np.arange(H) < WIDE.get(n + lr, (H, H))[1]), 95, 45)[:, None]; e = np.clip(e, -lm, lm); wd = np.full((H, 1), 26., np.float32); wd[slice(*WIDE.get(n + lr, (0, 0)))] = 100; b = b + e[:, None] * (np.clip(1 - (X - gx) / wd, 0, 1) ** 1.5)[..., None]  # 正好压在线上的树：颜色差在 26 像素里化掉
-        s = b[:, X - W:X]; s = s if lr == 'L' else s[:, ::-1]; out[:, :W] = s if lr == 'L' else out[:, :W]; out[:, W:] = s if lr == 'R' else out[:, W:]
+        lo = lambda z: nd.gaussian_filter1d(np.median(z, 1), 16 if n + lr == 'beachR' else 40, axis=0); diff = lo(m[:, :60]) - lo(b[:, X:X + 60]); q = np.clip(1 - (X - gx) / 500, 0, 1)[..., None]; b = b + diff[:, None] * q
+        if n + lr == 'farmL':  # 地图最边上、栅栏外面那一条草地偏灰：调成和外面一样，接缝走到栅栏里面去
+            z = b[:, X - 1:X + 16]; g0 = np.median(b[:, X + 1:X + 7], 1); g0 = nd.median_filter(g0, (61, 1)); g1 = nd.median_filter(np.median(b[:, X - 14:X - 2], 1), (61, 1)); k0 = nd.gaussian_filter(np.clip((46 - np.abs(z - g0[:, None]).max(2)) / 16, 0, 1), (.8, .5)); k0[:, 0] = 0; b[:, X - 1:X + 16] = z + (g1 - g0)[:, None] * k0[..., None]
+        # 接缝不走直线：在多伸进地图的那一条里找两张最像的地方弯弯地走，绕开树和影子；线两边 10 像素里化过去
+        o = b[:, X:X + OV]; t = m[:, :OV]; L = LIM.get(n, 40); c = np.abs(nd.gaussian_filter(o - t, (1, 1, 0))).sum(2) + np.abs(np.gradient(gm[:, :OV], axis=1)) * .5; c[:, :26 if n + lr == 'farmL' else 8] += 60; c[:, L:] = 1e6; f = c.copy()
+        for y in range(1, H): f[y] += nd.minimum_filter1d(f[y - 1], 5, mode='nearest')
+        q = np.zeros(H); q[-1] = f[-1].argmin()
+        for y in range(H - 2, -1, -1): x0 = int(max(0, q[y + 1] - 2)); q[y] = x0 + f[y, x0:x0 + 5].argmin()
+        q = nd.gaussian_filter1d(q, 1.5); al = np.clip((q[:, None] + 5 - np.arange(OV)[None]) / 10, 0, 1); al = al * al * (3 - 2 * al); s = np.concatenate([b[:, X - W:X + OV], np.concatenate([np.ones((H, W)), al], 1)[..., None] * 255], 2)
+        if lr == 'L': out[:, :W + OV] = s
+        else: out[:, W + OV:] = s[:, ::-1]
+        print('  接缝两边差', round(float(c[np.arange(H), np.round(q).astype(int)].mean()), 1), '走进地图', int(q.min()), '～', int(q.max()))
         print(n, lr, '挪了', np.round([dx.min(), dx.max(), dy.min(), dy.max()]).astype(int), '颜色差', np.abs(diff).max().round(1))
-    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(1.0, 40, 2)); im.save(f'{B}bg4_{n}_side.webp', quality=82, method=6); print(n, os.path.getsize(f'{B}bg4_{n}_side.webp') // 1024, 'KB')
-    see = Image.new('RGB', (W * 2 + 720, H)); see.paste(im.crop((0, 0, W, H)), (0, 0)); see.paste(mp, (W, 0)); see.paste(im.crop((W, 0, W * 2, H)), (W + 720, 0)); os.makedirs(D + '看', exist_ok=True); see.save(f'{D}看/side_{n}.jpg', quality=90)
+    rgb = Image.fromarray(np.clip(out[..., :3], 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(1.0, 40, 2)); im = rgb.convert('RGBA'); im.putalpha(Image.fromarray(np.clip(out[..., 3], 0, 255).astype(np.uint8))); im.save(f'{B}bg4_{n}_side.webp', quality=82, method=6); print(n, os.path.getsize(f'{B}bg4_{n}_side.webp') // 1024, 'KB')
+    see = Image.new('RGB', (W * 2 + 720, H)); see.paste(mp, (W, 0)); l, r = im.crop((0, 0, W + OV, H)), im.crop((W + OV, 0, (W + OV) * 2, H)); see.paste(l, (0, 0), l); see.paste(r, (W + 720 - OV, 0), r); os.makedirs(D + '看', exist_ok=True); see.save(f'{D}看/side_{n}.jpg', quality=92)
 
 def banner(n):
     """字外面那圈奶油色的边去掉（别的横幅都没有）：从外面往里，奶油色的一层层吃掉，碰到深色描边就停"""

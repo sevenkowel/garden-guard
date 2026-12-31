@@ -473,7 +473,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 底图：夜里有专门的夜景图就用（只有林间小道有），没有就用白天的图盖一层夜色
   const bgName = night && MAP.nightBg ? MAP.nightBg : MAP.bg;
   const tintNight = night && !MAP.nightBg;
-  const sideName = MAP.side || `${bgName}_side`; let sideIn = false; // 宽屏两边的风景
+  const sideName = MAP.side || `${bgName}_side`; let sideIn = false; const SIDE_OV = 60; // 宽屏两边的风景
   const ASP = MAP.aspect || BG_ASPECT; // 12-19 第 3 版地图 9:16 竖版（maps.js 的 aspect），第 2 版 3:4
   // 这张图上路和坑位占的左右范围（0～1，留出路宽、植物半个身子的边）
   const contentX = () => {
@@ -583,17 +583,20 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       // 还没加载好时先铺底图缩小再拉大的颜色。比 2.4:1 还宽的屏，风景照镜子再接一段
       const sd = fx0 > 0 ? sprite(sideName) : null; sideIn = !!sd;
       if (sd) {
-        const sw = sd.width / 2; const dw = h * sw / sd.height;
-        for (let i = 0; i * dw < fx0; i++) for (const rt of [0, 1]) {
+        // 每半张靠地图那边多出 SIDE_OV 像素、边是透明的，盖在地图边上，接缝看不出来
+        const sw = sd.width / 2 - SIDE_OV; const dw = h * sw / sd.height; const ov = h * SIDE_OV / sd.height;
+        c.drawImage(img, fx0, 0, fw, h);
+        for (const rt of [0, 1]) c.drawImage(sd, rt ? sw + SIDE_OV : 0, 0, sw + SIDE_OV, sd.height, rt ? fx0 + fw - ov : fx0 - dw, 0, dw + ov, h);
+        for (let i = 1; i * dw < fx0; i++) for (const rt of [0, 1]) {
           const x = rt ? fx0 + fw + i * dw : fx0 - (i + 1) * dw;
-          c.save(); if (i % 2) { c.translate(2 * x + dw, 0); c.scale(-1, 1); } c.drawImage(sd, rt * sw, 0, sw, sd.height, x - 0.5, 0, dw + 1, h); c.restore();
+          c.save(); if (i % 2) { c.translate(2 * x + dw, 0); c.scale(-1, 1); } c.drawImage(sd, rt * (sw + SIDE_OV * 2), 0, sw, sd.height, x - 0.5, 0, dw + 1, h); c.restore();
         }
       } else if (fx0 > 0) {
         c.fillStyle = nightOld ? '#1d3a2d' : MAP.ground[1]; c.fillRect(0, 0, w, h);
         const t = document.createElement('canvas'); t.width = 8; t.height = 14; t.getContext('2d').drawImage(img, 0, 0, 8, 14);
         c.imageSmoothingEnabled = true; c.drawImage(t, 0, 0, w, h);
       }
-      c.drawImage(img, fx0, 0, fw, h);
+      if (!sd) c.drawImage(img, fx0, 0, fw, h);
     } else {
       const g = c.createLinearGradient(0, 0, 0, h);
       if (nightOld) { g.addColorStop(0, '#1c3a2a'); g.addColorStop(1, '#2f5a36'); } else { g.addColorStop(0, MAP.ground[0]); g.addColorStop(1, MAP.ground[1]); }

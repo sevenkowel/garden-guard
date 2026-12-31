@@ -10,7 +10,7 @@ m.$$('.modal-bg').forEach((x) => x.remove()); m.load('dom/globals.js').location.
 const { BATTLE_MAPS } = m.load('web/maps.js'); if (!BATTLE_MAPS[map]) { console.log('没有这张图：', map, Object.keys(BATTLE_MAPS).join(' ')); process.exit(1); }
 if (old) { const { FX4, FX4_ONE } = m.load('web/redraw.js'); FX4.clear(); FX4_ONE.clear(); if (BATTLE_MAPS[map].bg.startsWith('bg4')) BATTLE_MAPS[map].bg = BATTLE_MAPS[map].bg.replace('bg4', 'bg3'); }
 const S = m.load('web/store.js'); const { runBattle } = m.load('learn/lib/arena.js'); const deck = plants.split(',');
-if (process.env.CANNON) S.profile().cannon = process.env.CANNON;
+if (process.env.CANNON) S.setProfile({ cannon: process.env.CANNON });
 runBattle({ deck: [...new Set(deck)].slice(0, 8), st: { ...S.battleStatus(S.derive()), night: false, bonusPicks: 0, map }, onEnd: () => {} });
 for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(50);
 const b = win.__battle; const T = win.__battleTest; await sleep(300);
