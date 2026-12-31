@@ -8,7 +8,7 @@ import { W } from './kit.js';
 import { makeMan, manImgs } from './man.js';
 import { shakeK } from '../../web/sound.js';
 const { min, max, abs, sin, cos, PI, ceil, round, floor, hypot } = Math;
-const SP = (n) => `/sprites/${n}.webp`; const HEART = SP('battle/ui_heart'); const SWORD = SP('icons/eq_weapon_knight'); const SHIELD = SP('icons/perk_shield'); const KEY = SP('icons/ui_dungeon_key'); const AMU = SP('icons/set_seedheart_neck'); const BOMB = SP('play/p_bomb'); const FOUNT = SP('base/b_fountain'); const STAR = SP('icons/ui_star_gold');
+const SP = (n) => `/sprites/${n}.webp`; const HEART = SP('battle/ui_heart'); const SWORD = SP('icons/eq_weapon_knight'); const SHIELD = SP('icons/perk_shield'); const KEY = SP('icons/ui_dungeon_key_v2'); const AMU = SP('icons/set_seedheart_neck_v2'); const BOMB = SP('play/p_bomb'); const FOUNT = SP('base/b_fountain'); const STAR = SP('icons/ui_star_gold');
 // 每个地方：住着哪些怪（从弱到强）、两个看门的、大王、三座塔里关着谁
 export const PLACE = [
   { bg: 'cellar', mobs: ['mob_cellar_rat', 'mob_cellar_worm', 'mob_farm_mole', 'mob_cellar_potato', 'mob_cellar_crow'], gate: ['mob_cellar_pumpkin', 'mob_cellar_scarecrow'], king: 'boss_cellar', save: ['sprout', 'pea', 'dandelion'] },
@@ -134,7 +134,7 @@ export function make(K, lv, opt = {}) {
   // 大王在第 10 层等着：下面几段右上角一直挂着它，现在打它要几颗心
   function kingChip() { const c = C.kingCost(P[2][0].put, v.s); if (!kc || kc.c !== c) kc = { c, t: kc ? 420 : 0 }; const x = W - 56; const y = TOP() + 27; const q = 1 + sin((kc.t / 420) * PI) * 0.22; ctx.save(); ctx.translate(x, y); ctx.scale(q, q); chip(-50, -21, 100, 42, '#8a5a2b', 14); K.pic(mobSrc(king.m || pl.king), -27, -1, 44); K.pic(HEART, 4, 0, 20); K.tx(String(c), 29, 1, 21, '#a8321c'); ctx.restore(); }
   function scene() {
-    const { roof, fh } = geo(); const t = TOP(); if (v.part === 2) cover(SP('play/tower_sky'), -6, t - 8, W + 12, roof + 12, 0.25); else cover(SP(`play/tower_bg_${pl.bg}`), -6, t - 8, W + 12, roof + 12, 1); for (let f = 2; f >= 0; f--) cover(SP(`play/tower_bg_${pl.bg}`), 0, floorY(f) - fh + SLAB, W, fh, 1);
+    const { roof, fh } = geo(); const t = TOP(); if (v.part === 2) cover(SP('play/tower_sky'), -6, t - 8, W + 12, roof + 12, 0.25); else cover(SP(`play/tower_bg_${pl.bg}`), -6, t - 8, W + 12, roof + 12, 0); for (let f = 2; f >= 0; f--) cover(SP(`play/tower_bg_${pl.bg}`), 0, floorY(f) - fh + SLAB, W, fh, 0);
     for (let f = 3; f >= 0; f--) { const y = floorY(f); const m = f > 2 && v.part === 2 ? 14 : 0; const h = SLAB + (f > 2 ? 3 : 0); tile(SP('play/tower_stone'), m, y, W - m * 2, h, 40); ctx.fillStyle = 'rgba(255,246,214,.75)'; ctx.fillRect(m, y, W - m * 2, 2); ctx.fillStyle = 'rgba(60,30,8,.55)'; ctx.fillRect(m, y + h - 2, W - m * 2, 2); if (f < 3) K.tx(String(v.part * 3 + f + 1), 11, y - fh + SLAB + 15, 15, '#fff', 'center', { line: 'rgba(60,30,8,.75)', lw: 4 }); }
     for (let f = 0; f < 3; f++) { ladder(slotX(f % 2 ? 2 : 4), floorY(f), floorY(f + 1) - 2); if (v.s.link === f + 1) ladder(slotX(f % 2 ? 4 : 2), floorY(f), floorY(f + 1) - 2); }
     const r = v.s.win ? [] : C.hits(v.s); for (let i = 0; i < 16; i++) if (C.has(v.s, i) && !v.camp) thing(i, r.includes(i)); if (v.part === 2) cage(); man(); if (!v.camp) for (let i = 0; i < 16; i++) if (C.has(v.s, i) && C.isFoe(put(i))) label(i, r.includes(i)); if (v.part < 2 && !(ev && ev.e !== 'envoy')) kingChip();
