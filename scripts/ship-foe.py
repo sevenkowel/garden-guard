@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = f'{ROOT}
 B = {k: f'battle/zombie_{k}_own' for k in 'normal cone bucket balloon pole bat'.split()} | {k: f'zombies/zombie_{k}_own' for k in 'clone diver duck'.split()} | {k: f'zombies/habit_{k}_own' for k in 'criticized hw_missed lie sneak_game talk_back violence'.split()}
 DG = {}
 FLY = {'balloon', 'bat'}; HOP = {'lie', 'violence'}
-MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
+MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
 try: FIX = json.load(open(D + 'cut.json'))  # 例外：{"走_normal": {"use": "走_normal@2", "k": 1.03, "dx": {"2": 4}}}
 except FileNotFoundError: FIX = {}
 
