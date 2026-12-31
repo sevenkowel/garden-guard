@@ -2417,7 +2417,7 @@ function zombieDexHtml(d) {
   const all = groups.filter((g) => g.key !== 'habit').flatMap((g) => g.items);
   const found = all.filter((x) => x.on).length;
   return `
-    <div class="pg-head18 zdex"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/zdex_head_v2.webp" alt="" draggable="false"><b>发现进度</b><span>已发现 ${found} / ${all.length}</span>
+    <div class="pg-head18 zdex"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/zdex_head_n.webp" alt="" draggable="false"><b>发现进度</b><span>已发现 ${found} / ${all.length}</span>
       <div class="mp-bar v2 zd-bar"><img class="mp-trough" src="/sprites/ui/tg_track.webp" data-fill alt="" draggable="false"><span class="mp-in"><i style="width:${Math.round((found / all.length) * 100)}%"></i></span></div>
     </div>
     ${groups.filter((g) => g.items.length).map((g) => `

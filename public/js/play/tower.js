@@ -14,7 +14,7 @@ export const PLACE = [
   { bg: 'mushroom', mobs: ['mob_mush_spore', 'mob_mush_jelly', 'mob_mush_bat', 'mob_mush_snail'], gate: ['mob_mush_shaman', 'mob_mush_toad'], king: 'boss_mush', save: ['nut', 'cherry', 'lantern'] },
   { bg: 'ice', mobs: ['mob_ice_penguin', 'mob_ice_snowball', 'mob_ice_sprite', 'mob_ice_hedgehog', 'mob_ice_snowman'], gate: ['mob_ice_walrus', 'mob_snow_yeti'], king: 'boss_ice', save: ['ice_pea', 'moon_rabbit', 'broom'] },
   { bg: 'lava', mobs: ['mob_lava_chili', 'mob_lava_slime', 'mob_lava_moth', 'mob_lava_lizard', 'mob_volcano_ember'], gate: ['mob_lava_cactus', 'mob_lava_golem'], king: 'boss_lava', save: ['fire_pea', 'corn', 'rainbow_flower'] },
-  { bg: 'castle_n', mobs: ['mob_castle_jester', 'mob_castle_hound', 'mob_castle_drummer', 'mob_moon_owl'], gate: ['mob_castle_gargoyle', 'mob_castle_knight'], king: 'boss_castle', save: ['star', 'wizard', 'guardian'], mage: 'mob_castle_mage' },
+  { bg: 'castle', mobs: ['mob_castle_jester', 'mob_castle_hound', 'mob_castle_drummer', 'mob_moon_owl'], gate: ['mob_castle_gargoyle', 'mob_castle_knight'], king: 'boss_castle', save: ['star', 'wizard', 'guardian'], mage: 'mob_castle_mage' },
 ];
 const TIP = { 1: '怪头上几颗心，打它就掉几颗', 2: '拿到剑和盾，全塔的怪都好打', 3: '顺路的心先留着，缺了再喝', 4: '钥匙不够开每扇门，挑一扇', 7: '樱桃响炮，能炸掉一个小怪', 10: '许愿井：给 3 颗心，换一样装备', 13: '法师用魔法打人，盾挡不住' };
 const NPC = { shop: ['hall1/b_shop', 104], smith: ['base/b_workshop', 104], box: ['icons/chest_gold_closed', 78], spring: ['base/b_fountain', 92], hurt: ['plants/dandelion', 66], seed: ['plants/guardian', 80], gate: ['', 0], grind: ['icons/ui_enhance_stone', 82], cherry: ['plants/cherry', 84], wish: ['base/b_fountain', 92], envoy: ['zombies/boss_bat', 84], snail: ['zombies/mon_mudsnail_a', 96] };

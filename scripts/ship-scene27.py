@@ -146,7 +146,7 @@ for i in '1234': J['夜_track' + i] = lambda n, i=i: strip(n, f'play/track_far{i
 J['条_track5n'] = lambda n: strip(n, 'play/track_far5n'); J['条_mush'] = lambda n: strip(n, 'play/mush_bg', False); J['条_run'] = lambda n: strip(n, 'play/run_bg', False)
 for k in 'nrel': J['舞台_' + k] = lambda n, k=k: save(cover(rgb(n), 960, 640), 'lab/lab_stage_' + k)
 for k in ['duo', 'shiny']: J['舞台_' + k] = lambda n, k=k: save(ic.seat(parts(n, 1, 1)[0], 'lab/lab_stage_' + k, 960, True), 'lab/lab_stage_' + k)
-for n, o, w, h in [('顶_运动', 'ui/sport_head', 900, 250), ('顶_图鉴', 'ui/zdex_head', 1080, 260), ('顶_更新', 'ui/news_head', 1080, 280), ('顶_悄悄话', 'ui/wh_say_head', 900, 300)]:
+for n, o, w, h in [('顶_运动', 'ui/sport_head', 900, 250), ('顶_更新', 'ui/news_head', 1080, 280), ('顶_悄悄话', 'ui/wh_say_head', 900, 300)]:
     J[n] = lambda n, o=o, w=w, h=h: save(cover(rgb(n), round(w * 1.2), round(h * 1.2), HY.get(n, .5)), o)
 HY = {'顶_图鉴': .36}  # 顶图取哪一段：0 最上面，1 最底下
 def shelf(n):
