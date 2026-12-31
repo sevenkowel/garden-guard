@@ -430,7 +430,9 @@ export function poseB(u) {
   return /^zombie_[a-z]+$|^boss_king$/.test(u) ? `${u}_b` : /\/battle\/(zombie_[a-z]+|boss_king)\.webp$/.test(u) ? u.replace('.webp', '_b.webp') : null; // 对战里有的只写名字
 }
 export const AWAKEN_IMG = AWAKEN2; // 12-23 起 54 株全有新图
-export const awakenUrl = (key, pose = 'a') => `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
+// 2027-01-01 重新设计的觉醒（python3 scripts/ship-foe.py 醒_<名字>）：四张 _own_a 平时、_c 蓄力、_b 出招、_r 收回；旧的两张线上还在用
+export const AWAKEN4 = new Set('candy_castle cherry duo_lychee grape_gatling happy_home moon_flower shroom_castle star_dragon thunder_phoenix'.split(' ').filter(Boolean));
+export const awakenUrl = (key, pose = 'a') => AWAKEN4.has(key) ? `/sprites/awaken/${key}_own_${pose}.webp` : `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
 let awakeOf = () => false; // battle.js 接上 store：这张卡现在的孩子觉醒了没有
 export const setAwakeOf = (fn) => { awakeOf = fn; };
 
@@ -465,7 +467,7 @@ const ICON_SETS = {
 };
 // 名字后面带 + 的 2027-01-01 重画过，图叫 <名字>_v2（scripts/ship-icons27.py）
 const ICON_IMG = new Map(Object.entries(ICON_SETS).flatMap(([pre, names]) => names.split(' ').map((n) => { const k = `${pre}_${n.replace('+', '')}`; return [k, `icons/${k}${n.endsWith('+') ? '_v2' : ''}`]; })));
-for (const [k, m] of [['boss1', 'boss1'], ['boss_big', 'boss_big'], ['upgrade5', 'upgrade5'], ['gift_brothers', 'gift1']]) ICON_IMG.set(`badge_${k}`, `medal/${m}`); // 这几样直接用新勋章的图
+for (const [k, m] of [['boss1', 'boss1_n'], ['boss_big', 'boss_big_n'], ['upgrade5', 'upgrade5'], ['gift_brothers', 'gift1']]) ICON_IMG.set(`badge_${k}`, `medal/${m}`); // 这几样直接用新勋章的图
 // 没单独出图的任务 / 勋章，借用同类的图
 const TASK_ICON_ALIAS = { swim_learn: 'swim', cook_dish: 'cook', rope_trick: 'rope', rope100: 'rope', class_duty: 'sweep', pack_out: 'bag' };
 export const iconImgUrl = (name) => (ICON_IMG.has(name) ? `/sprites/${ICON_IMG.get(name)}.webp` : null);
@@ -544,13 +546,13 @@ const PAINT_FILTER = {
 // 量不准的几株手动定的：ice_pea solar_pea tank_pea cherry_pea cosmic_gatling
 // 2026-12-13 第二到四批新图（花、蘑菇、坚果 51 株）是对着网格手量的：头宽取看得见的头宽 × 0.62（和以前量的口径一样）；豌豆戴的都是变身图，用不到这里
 // 2026-12-12 第五批新图（星星 8 株 + 弹簧草、技能芽、蹦床草）和晚上补的 7 株（心愿星、天使星、灵感星、松果城墙、要塞坚果、火箭椰、太空火箭）也是对着网格手量的
-const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162,51 duo_passion:185,120,72 duo_snow_pear:194,140,89 duo_konjac:192,84,152 duo_kumquat:178,42,182 duo_snow_apple:196,134,118 duo_pepper:193,153,57 duo_mint:179,175,53 duo_roast_yam:186,191,81 duo_haw_stick:202,100,128 duo_lotus_root:196,106,50 duo_lychee:192,117,70 volcano_nut:188,157,83 angel_star:192,100,50 archmage:192,133,40 aurora:185,93,45 big_sun:208,105,70 blaze_pea:197,150,105 bomb_nut:190,118,95 '
+const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162,51 duo_passion:185,120,72 duo_snow_pear:194,140,89 duo_konjac:192,84,152 duo_kumquat:178,42,182 duo_snow_apple:196,134,118 duo_pepper:199,130,60 duo_mint:179,175,53 duo_roast_yam:186,191,81 duo_haw_stick:202,100,128 duo_lotus_root:192,170,84 duo_lychee:192,117,70 volcano_nut:188,157,83 angel_star:192,100,50 archmage:192,133,40 aurora:185,93,45 big_sun:208,105,70 blaze_pea:197,150,105 bomb_nut:190,118,95 '
   + 'bounce_nut:184,128,73 broom:190,143,51 brush:192,142,51 butter_sun:207,138,50 calm_nut:200,105,37 cannon_shroom:192,133,45 '
-  + 'chef:190,130,40 cherry:193,134,110 cherry_pea:188,160,92 clay_nut:175,124,100 clockflower:190,130,55 coach_nut:191,147,51 '
-  + 'comet:196,146,116 company:190,183,77 corn:197,139,94 cosmic_gatling:204,120,94 cozy_nut:198,126,62 crown:185,99,30 '
+  + 'chef:190,130,40 cherry:193,134,110 cherry_pea:188,160,92 clay_nut:202,180,77 clockflower:190,130,55 coach_nut:191,147,51 '
+  + 'comet:179,154,60 company:192,200,125 corn:197,139,94 cosmic_gatling:204,120,94 cozy_nut:198,126,62 crown:185,99,30 '
   + 'dawn_flower:192,155,45 double_pea:197,155,91 dragon:196,117,95 dragon_fire:198,162,38 family_chef:212,120,55 family_sun:189,125,78 '
   + 'fire_pea:192,115,117 focus_star:128,52,92 fortress:193,140,64 frost_nut:195,124,40 fruit_cannon:192,159,45 galaxy_pea:193,118,116 '
-  + 'genius_star:190,160,80 giant_shroom:170,118,55 glow_shroom:205,81,30 gold:190,93,35 golden_nut:190,130,70 growth_flower:194,102,44 '
+  + 'genius_star:190,160,80 giant_shroom:170,118,55 glow_shroom:205,81,30 gold:190,93,35 golden_nut:190,130,70 growth_flower:213,135,27 '
   + 'guard_nut:192,128,40 guardian:190,93,65 happy_home:192,141,60 harmony_bell:190,124,100 heart:190,99,80 hug_pea:195,149,112 '
   + 'ice_pea:167,140,86 inventor_shroom:195,127,50 iron_pea:189,133,116 kindbell:191,164,51 lantern:200,112,55 love_flower:190,124,45 '
   + 'magic_shroom:194,197,51 masterpiece:190,130,40 melody_shroom:190,124,65 meteor_nut:176,211,60 midas:195,93,40 muse_star:190,70,35 '
@@ -559,10 +561,10 @@ const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162
   + 'rocket:178,80,92 scholar_pea:191,116,116 shield:190,87,35 smile_flower:192,115,50 solar_pea:190,150,94 space_rocket:218,70,62 '
   + 'spore_pea:200,120,85 spring:193,75,58 sprout:190,95,35 star:162,108,38 star_nut:200,124,60 star_pea:192,127,118 '
   + 'steam_pea:195,173,121 sun_god:190,74,65 sun_king:206,166,33 sun_nut:185,93,90 sun_pea:192,121,116 sunflower:186,146,63 '
-  + 'super_star:186,90,85 tall_nut:185,114,35 tank_pea:201,135,58 timer_pea:198,140,44 toxic_pea:191,118,116 trampoline:196,120,100 '
+  + 'super_star:186,90,85 tall_nut:205,115,25 tank_pea:201,135,58 timer_pea:198,140,44 toxic_pea:191,118,116 trampoline:196,120,100 '
   + 'triple_pea:197,196,88 twin_sun:202,166,59 wall_nut:185,78,58 wisdom_star:178,95,62 wish_star:188,216,40 wizard:218,135,98 '
   // 隐藏植物（2026-12-02 量的）
-  + 'bamboo_pea:195,179,59 bamboo_rocket:193,124,73 bubble_flower:196,243,59 bunny_grass:152,118,110 cactus_nut:191,257,82 candy_pea:152,166,51 crystal_shroom:190,208,65 dandelion:188,167,46 grape_gatling:195,240,64 hourglass_flower:193,100,42 lava_coconut:205,156,38 lemon_battery:202,151,46 lotus:199,192,68 moon_flower:191,271,56 pineapple_bomb:186,197,67 pitcher_plant:190,163,38 pumpkin_knight:176,177,40 rainbow_pea:175,174,123 sakura:192,279,87 shroom_castle:190,200,88 star_dragon:188,199,49 thunder_shroom:193,216,77 unicorn_grass:182,207,70 windmill_flower:183,223,94')
+  + 'bamboo_pea:195,179,59 bamboo_rocket:193,124,73 bubble_flower:196,243,59 bunny_grass:152,118,110 cactus_nut:191,257,82 candy_pea:152,166,51 crystal_shroom:190,208,65 dandelion:198,124,30 grape_gatling:195,240,64 hourglass_flower:193,100,42 lava_coconut:205,156,38 lemon_battery:202,151,46 lotus:199,192,68 moon_flower:191,271,56 pineapple_bomb:186,197,67 pitcher_plant:190,163,38 pumpkin_knight:176,177,40 rainbow_pea:175,174,123 sakura:192,279,87 shroom_castle:190,200,88 star_dragon:188,199,49 thunder_shroom:193,216,77 unicorn_grass:182,207,70 windmill_flower:183,223,94')
   .split(' ').map((s) => { const [k, v] = s.split(':'); return [k, v.split(',').map(Number)]; }));
 // 攻击特效：穿了这个系列（或这件皮肤）的，冒险和每日对战里的子弹、命中闪光换成这一套（图是 battle/fx_re_<名字>_shot|hit，2027-01-01 重画，四格：离手、飞、炸开、散掉）
 // key 是系列名或者皮肤名（皮肤自己的一套优先，见 skinFxOf）
@@ -815,7 +817,9 @@ export function cardSkill(key) {
 }
 
 // ---------- 勋章（12-24）：每枚一张完整的图（172 张，scripts/ship-medal.py 切的），文件名就是成就的 key；还没拿到：整张变灰 + 一把锁 ----------
-export const medalUrl = (b) => `/sprites/medal/${b.key}${b.key === 'dg_nohit' ? '_v2' : ''}.webp`;
+// MEDAL_N：12-31 换掉绿脸怪的几枚，新图叫 <key>_n（旧图线上的旧版还在用）
+const MEDAL_N = new Set(['boss_big', 'boss1', 'boss12', 'zdex_adv', 'zdex_boss']);
+export const medalUrl = (b) => `/sprites/medal/${b.key}${b.key === 'dg_nohit' ? '_v2' : MEDAL_N.has(b.key) ? '_n' : ''}.webp`;
 export function medalSvg(b, got = true, size = 80) {
   const w = Math.round(size * 1.12);
   return `<span class="medal-svg medal-wrap ${got ? '' : 'locked'}" style="width:${w}px;height:${w}px"><img class="medal-base" data-fill="" src="${medalUrl(b)}" alt="" draggable="false">${got ? '' : `<i class="medal-lock">${uiIcon('lock', 18)}</i>`}</span>`;

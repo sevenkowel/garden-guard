@@ -4,7 +4,7 @@
 
   python3 -W ignore scripts/ship-fx1231.py [名字…]     不写名字就全切（约 30 秒）；加 看 只出一张检查图，不写进游戏
 
-原图 art-inbox/2026-12-31-fx/out/<名字>.png，四格按先后：起手（离手）→ 最满（飞）→ 炸开 → 散掉。
+原图 art-inbox/2026-12-31-fx/out/<名字>.png，四格按先后：起手（离手）→ 最满（飞）→ 炸开 → 散掉；01-01 又补了 12 样，在 art-inbox/2027-01-01-foe/out/特_<名字>.png。
 出四张：<名字>_v2.webp（最满的那格，别处当单张用的）和 <名字>_f0、_f2、_f3.webp，再把名字登记进 public/js/redraw.js 的 FX4。旧图 <名字>.webp 不动，线上旧版还在用。
 画布的长宽比、东西在画布里占多大，都照旧图来，所以画的代码不用改大小。
 """
@@ -14,6 +14,8 @@ from PIL import Image
 from scipy import ndimage as nd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = f'{ROOT}/art-inbox/2026-12-31-fx/'; B = f'{ROOT}/public/sprites/battle/'
 # 对齐：c 每格按自己的中心；b 底边对齐、左右按中心；k 照原图在格子里的位置（几格之间不能挪的，如一直站着的）；l 左边对齐（枪口火）；r 右边对齐（长条子弹的头）
+D2 = f'{ROOT}/art-inbox/2027-01-01-foe/out/'  # 01-01 重画的 12 样：特_<名字>.png，都是 2×2
+def pic(n): return f'{D2}特_{n}.png' if os.path.exists(f'{D2}特_{n}.png') else f'{D}out/{n}.png'
 ALIGN = {'c': '', 'b': 'dust dirt_mound earth_spike lightning_rod ult_vines sun_beam elec_pillar fa_tornado fire_tornado cskin_water_boom sun_hit sk_earthwall mf_lamp', 'l': 'muzzle_flash mf_spray', 'r': 'ice_lance haw_needle wheat_dart cskin_laser_shot', 'k': 'nut_wings wisp slow ult_meteor icicle route_arrow'}
 AL = {n if n.startswith('cskin') else 'fx_' + n: k for k, v in ALIGN.items() for n in v.split()}
 FULL = {}  # 画布比旧图要宽 / 高的：名字 → (宽, 高)
@@ -38,8 +40,8 @@ def cells(im, lay):  # 一块一块归格：哪块的中心在哪格就算哪格
     return out, big
 
 def ship(n, write=True):
-    lay = {'n': 'G'}; P = json.load(open(D + '提示词.json'))[n]['p']; lay = 'T' if '4 columns x 1 row' in P else 'L' if '1 column x 4 rows' in P else 'G'
-    X = FIX.get(n, {}); lay = X.get('lay', lay); F, big = cells(Image.open(f'{D}out/{n}.png').convert('RGBA'), lay); al = X.get('al', AL.get(n, 'c'))
+    lay = {'n': 'G'}; P = json.load(open(D + '提示词.json')).get(n, {}).get('p', ''); lay = 'T' if '4 columns x 1 row' in P else 'L' if '1 column x 4 rows' in P else 'G'
+    X = FIX.get(n, {}); lay = X.get('lay', lay); F, big = cells(Image.open(pic(n)).convert('RGBA'), lay); al = X.get('al', AL.get(n, 'c'))
     old = Image.open(f'{B}{n}.webp').convert('RGBA'); ob = Image.fromarray((np.asarray(old)[..., 3] > 20).astype(np.uint8)).getbbox(); ow, oh = old.size
     up = max(1, (480 if max(ow, oh) >= 384 else 300 if max(ow, oh) > 170 else 200) / max(ow, oh)); W, H = X.get('size') or (round(ow * up), round(oh * up)); u = W / ow if not X.get('size') else min(W / ow, H / oh)
     bw, bh = (ob[2] - ob[0]) * u, (ob[3] - ob[1]) * u; bcx, bbot = ((ob[0] + ob[2]) / 2 * u, ob[3] * u) if not X.get('size') else (W / 2, H * .98); bcy = (ob[1] + ob[3]) / 2 * u if not X.get('size') else H / 2
@@ -76,9 +78,9 @@ def core():
     open(p, 'w').write(re.sub(r"FX4_CORE = new Set\('[^']*'", f"FX4_CORE = new Set('{' '.join(L)}'", t)); print('中间补余光', len(L), '样：', ' '.join(L))
 
 if __name__ == '__main__':
-    A = sys.argv[1:]; look = '看' in A; A = [x for x in A if x != '看'] or sorted(json.load(open(D + '提示词.json'))); rows = []
+    A = sys.argv[1:]; look = '看' in A; A = [x for x in A if x != '看'] or sorted([*json.load(open(D + '提示词.json')), *(f[2:-4] for f in os.listdir(D2) if f.startswith('特_'))]); rows = []
     for n in A:
-        if not os.path.exists(f'{D}out/{n}.png'): print('还没画', n); continue
+        if not os.path.exists(pic(n)): print('还没画', n); continue
         rows.append((n, *ship(n, not look)))
     if rows and not look:
         p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); m = re.search(r"FX4 = new Set\(('([^']*)'\.split\(' '\)|\[\])\)", t); have = set((m[2] or '').split()) | {r[0] for r in rows}

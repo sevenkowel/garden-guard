@@ -5,8 +5,8 @@ import { document } from '../../dom/globals.js';
 import { DgRun, TOWER_RULES, SPIN_R } from './dgrun.js';
 import { BLESS, BLESS_Q } from './dgbless.js';
 import { makeStage } from './raid-ui.js';
-import { cvKit } from './cv-kit.js';
-import { makeMobs } from './mob-rig.js';
+import { cvKit, BT } from './cv-kit.js';
+import { makeMobs } from './mob-rig.js'; import { bossPoseUrls } from '../../web/boss-pose.js';
 import { plainQ } from './raid-q.js';
 import { NODES } from './skilltree.js';
 import * as S from '../../web/store.js';
@@ -15,12 +15,12 @@ import { plantImage, plantImageB, poseB, FXF } from '../../web/art.js';
 import { sfx, startBgm, bgmFor, stopMusic, shakeK, calmFx } from '../../web/sound.js';
 import { capsule } from '../../web/platform.js';
 
-const DG = '/sprites/dungeon/'; const FX = (n) => `/sprites/battle/${n}.webp`; const IC = (n) => `/sprites/icons/${n}.webp`;
+const DG = '/sprites/dungeon/'; const FX = BT; const IC = (n) => `/sprites/icons/${n}.webp`;
 const { min, max, sin, cos, abs, PI, round, hypot } = Math; const W = 400;
 const INK = '#4a3018'; const SUB = '#74553a';
 // 子弹图：rot 是图自己朝哪边（0 = 朝右），add = 黑底发光图
 const SHOT = {
-  arrow: { i: 'fx_gl_arrow', s: 62, add: 1 }, pea: { i: 'fx_pea_shot', s: 26 }, water: { i: 'fx_gl_tracer', s: 56, add: 1 }, magic: { i: 'fx_gl_tracer', s: 50, add: 1 }, light: { i: 'fx_el_light_shot', s: 44 }, star: { i: 'fx_star_bolt', s: 30, spin: 1 },
+  arrow: { i: 'fx_gl_arrow', s: 62 }, pea: { i: 'fx_pea_shot', s: 26 }, water: { i: 'fx_gl_tracer', s: 56 }, magic: { i: 'fx_gl_tracer', s: 50 }, light: { i: 'fx_el_light_shot', s: 44 }, star: { i: 'fx_star_bolt', s: 30, spin: 1 },
   fire: { i: 'fx_el_fire_shot', s: 40 }, ice: { i: 'fx_el_ice_shot', s: 44 }, thunder: { i: 'fx_el_electric_shot', s: 44 }, poison: { i: 'fx_el_poison_shot', s: 36 }, electric: { i: 'fx_el_electric_shot', s: 44 },
 };
 const BUL = { fire: ['fx_el_fire_shot', 0, '#ff5a2a'], ice: ['fx_el_ice_shot', 0, '#39b8ff'], poison: ['fx_el_poison_shot', 0, '#b04bff'], dark: ['fx_hex_mark', null, '#c03bff'] };
@@ -58,16 +58,16 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   const sheet = (n, f, x, y, s, a = 1, up = 0) => { const i = st.img(`${DG}fx/${n}.webp`); if (!st.ok(i) || a <= 0) return false; const w = i.width / 4; const h = (s * i.height) / w; ctx.globalAlpha = a; ctx.drawImage(i, w * min(3, max(0, Math.floor(f))), 0, w, i.height, x - s / 2, y - h * (0.5 + up), s, h); ctx.globalAlpha = 1; return true; };
   // 放一段 4 格的特效：from～to 是哪几格；tl 是每格到第几毫秒为止（不写就平均分）；up：往上抬几成高（底边踩在地上的用 0.46）；low：画在人和怪脚下；drop / dx：从上面（斜着）落下来
   const show = (n, x, y, s, T, o = {}) => add({ sheet: n, x, y, s, T, s0: 1, s1: 1, ...o }); const ground = (e, s, T) => show('sunbeam', e.x, e.y, s, T, { up: 0.46 });
-  const mobs = makeMobs({ ctx, img: (x) => st.img(x), ok: (x) => st.ok(x), hero: () => g.p }); let heroF = 1; let stopT = 0; let heavyT = -300;
+  const mobs = makeMobs({ ctx, img: (x) => st.img(x), ok: (x) => st.ok(x), hero: () => g.p, poses: true }); let heroF = 1; let stopT = 0; let heavyT = -300;
   const pimg = g.fol.map((f) => plantImage(f.key, 120, S.skinOf(f.key))); const pimgB = g.fol.map((f) => plantImageB(f.key, S.skinOf(f.key))); const fx = []; const nums = []; const talk = { t: 0, x: '', sub: '' }; let shake = 0; let stop = 0; let pose = { k: 'idle', t: 0 }; let T = 0; let fade = 420; let white = 0; let cut = 0; let joy = null; let pause = false; let quiz = null; let shop = null; let endT = 0; let shut = false; let tipT = newbie ? 9000 : 0; let bossE = null; let bossLag = 0; let byeT = 0; let trail = []; let pickT = 0; let heroHurt = 0; const swing = {};
   const H = (x, y, w, h, fn) => { const q = k(); st.hit(x * q, y * q, w * q, h * q, fn); };
   const add = (o) => { if (fx.length < 90) fx.push({ t: 0, T: 320, s0: 0.6, s1: 1.2, rot: 0, ...o }); }; const num = (o) => { if (nums.length > 40) nums.shift(); nums.push({ t: 0, vx: (Math.random() - 0.5) * 34, ...o }); };
   const say = (x, sub = '', ms = 1500) => { talk.x = x; talk.sub = sub; talk.t = ms; }; const sh = (n) => { shake = max(shake, n * shakeK()); };
-  const bg = () => (mode === 'tower' ? `${DG}tower_arena.webp` : `${DG}dg_${g.theme.key}_arena.webp`); let bgm = ''; const music = () => { const b = g.room.k === 'boss' ? 'boss' : bgmFor('dungeon', g.theme.key); if (b !== bgm) { bgm = b; try { startBgm(b); } catch { /* 没有这首就算了 */ } } };
+  const bg = () => (mode === 'tower' ? `${DG}tower_arena.webp` : `${DG}dg_${g.theme.key}_arena${g.theme.key === 'castle' ? '_n' : ''}.webp`); let bgm = ''; const music = () => { const b = g.room.k === 'boss' ? 'boss' : bgmFor('dungeon', g.theme.key); if (b !== bgm) { bgm = b; try { startBgm(b); } catch { /* 没有这首就算了 */ } } };
   const close = (over) => { if (shut) return; shut = true; st.stop(); stopMusic(); root.remove(); delete document.body.dataset.exercising; document.body.style.overflow = ''; onEnd?.({ ...g.got, over, cleared: !!g.cleared }); };
 
   // 要先下好的（12-27）：这一间要出来的怪、一动手就看得见的特效；同一处别的怪、Boss 等露出来以后再下
-  const both = (u) => [u, poseB(u)].filter(Boolean); const soon = () => crowd.flatMap((e) => both(e.img));
+  const both = (u) => [u, poseB(u), ...bossPoseUrls(u)].filter(Boolean); const soon = () => crowd.flatMap((e) => both(e.img));
   const crowd = [...g.waves.flat(), ...g.spawns.map((o) => o.e), ...g.foes]; const now = [HITC[g.w.el], crowd.some((e) => e.trait === 'drum') && 'fx_aura_ring_haste', crowd.some((e) => e.trait === 'healAura') && 'fx_aura_ring_heal', crowd.some((e) => e.kind === 'elite' || e.elite) && 'fx_elite_aura'].filter(Boolean); // 暴击、光圈、掉出来的光球和心看运气才出来，也要先下好；ai 落地时才算，排队的怪只有 trait
   st.fresh(mode === 'tower' ? 'tower' : 'dg', { need: [...new Set([...soon(), ...pimg, ...pimgB, FX('ui_xp_orb'), FX('ui_heart'), ...fxAll(['fx_dust', 'fx_poof', 'fx_impact', 'fx_impact_crit', 'fx_slash', 'fx_slash_crit', 'fx_ko', 'fx_warn_ring', 'fx_sun_hit', ...now, ...new Set(Object.values(SHOT).map((s) => s.i))])])].filter((u) => typeof u === 'string') });
   st.later([...(g.theme.mobs || []), g.theme.boss].filter(Boolean).flatMap((m) => both(m[1])));
@@ -197,7 +197,7 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   function shotD(b) { if (b.wave) { b.l0 ??= b.left; const u = min(1, 1 - b.left / b.l0); const s = (b.fin ? 1.45 : 1) * (40 + 40 * (1 - (1 - min(1, u * 2.4)) ** 2)); const al = (u < 0.5 ? 1 : 1 - (u - 0.5) * 2) * (b.hit.size ? 0.6 : 1); const im = FX(b.fin || b.crit ? 'fx_slash_crit' : 'fx_slash'); for (const [bk, k2, a2] of [[20, 0.72, 0.22], [10, 0.87, 0.45], [0, 1, 1]]) pic(im, b.x - cos(b.a) * bk, b.y - sin(b.a) * bk, s * k2, s * k2, { rot: b.a + PI / 4, a: al * a2 }); /* 刀光：甩出去越张越大、带两道残影，过半就淡掉，砍中以后更淡 */ if (b.el) pic(FX(HITC[b.el] || 'fx_impact'), b.x, b.y, 26, null, { rot: T / 90, a: 0.8 }); return; } const v = SHOT[b.img === 'pea' && b.el && SHOT[b.el] ? b.el : b.img] || SHOT.pea; pic(fxf(FX(v.i), (T / 160) % 1), b.x, b.y, v.s * (b.fin ? 1.65 : b.crit ? 1.35 : 1) * (b.fol ? 0.72 : 1), null, { rot: v.spin ? T / 80 : b.a + (v.rot || 0), add: v.add }); if (v.add) pic(FX(v.i), b.x, b.y, v.s, null, { rot: b.a, add: 1, a: 0.6 }); }
   function orbD(o) { const y = o.y - 8 - (o.t < 450 ? sin((o.t / 450) * PI) * 26 : 0); if (o.k === 'gear') { const rr2 = o.it.rar || 0; if (o.t < 1300) { o.gx = o.x; o.gy = o.y; } else o.gx ??= o.x; if (o.t >= 430 && !o.lit) { o.lit = 1; add({ i: 'fx_dust', x: o.x, y: o.y + 4, s: 60, T: 300 }); if (rr2 >= 3) { add({ i: 'fx_sun_hit', x: o.x, y: o.y - 22, s: 120, T: 420 }); sfx.levelup(); } } const up = max(0, min(1, (o.t - 430) / 260)); const off = o.t > 1300 ? max(0, 1 - (o.t - 1300) / 260) : 1; if (up > 0 && off > 0) { const w = [58, 68, 76, 88, 100][rr2]; const w2 = w * 1.15; const h2 = w2 * 1.777 * (1 - (1 - up) ** 3); pic(`${DG}loot_${rr2}.webp`, o.gx, o.gy + 2 - h2 * 0.375, w2, h2, { a: off * (0.88 + 0.12 * sin(T / 220)) }); pic(`${DG}loot_${rr2}.webp`, o.gx, o.gy + 2 - h2 * 0.375, w2, h2, { a: off * (0.55 + 0.25 * sin(T / 160)), add: 1 }); } pic(itemImg(o.it), o.x, y - up * 18 - (o.t < 1300 ? sin(T / 300) * 2.5 : 0), 46); } else pic(o.k === 'heart' ? FX('ui_heart') : o.k === 'stone' ? IC('ui_enhance_stone') : FX('ui_xp_orb'), o.x, y, o.k === 'xp' ? 17 : 27); }
   function doors() {
-    if (g.phase !== 'doors') return; for (const d of g.doors) { const [ic, n, s0] = DOOR[d.k]; const rw = REW[d.r]; const sub = rw ? rw[1] : s0; const b = sin(T / 260 + d.x) * 4; pic(FX('fx_sun_beam'), d.x, d.y - 88, 62, 226, { a: 0.75 }); pic(FX('fx_aura_ring_guard'), d.x, d.y + 4, 84, 36, { a: 0.8 }); pic(IC(rw ? rw[0] : ic), d.x, d.y - 48 + b, 62); const w = max(st.wide(n, 16, 900), sub ? st.wide(sub, 13, 700) : 0) + 26; const h = sub ? 42 : 27; pill(d.x - w / 2, d.y - 88 - h, w, h, 'rgba(28,16,8,.8)'); tx(n, d.x, d.y - 74 - h, 16, '#fff', 'center', 900); if (sub) tx(sub, d.x, d.y - 100, 13, '#ffe08a', 'center'); H((d.x - 62) / zoom, (d.y - 140) / zoom, 124 / zoom, 175 / zoom, () => { auto = d; }); pic(FX('fx_route_arrow'), d.x, d.y + 38 - b, 26, null, { rot: -PI / 2 }); }
+    if (g.phase !== 'doors') return; for (const d of g.doors) { const [ic, n, s0] = DOOR[d.k]; const rw = REW[d.r]; const sub = rw ? rw[1] : s0; const b = sin(T / 260 + d.x) * 4; pic(FX('fx_sun_beam'), d.x, d.y - 88, 62, 226, { a: 0.75 }); pic(FX('fx_aura_ring_guard'), d.x, d.y + 4, 84, 43, { a: 0.8 }); pic(IC(rw ? rw[0] : ic), d.x, d.y - 48 + b, 62); const w = max(st.wide(n, 16, 900), sub ? st.wide(sub, 13, 700) : 0) + 26; const h = sub ? 42 : 27; pill(d.x - w / 2, d.y - 88 - h, w, h, 'rgba(28,16,8,.8)'); tx(n, d.x, d.y - 74 - h, 16, '#fff', 'center', 900); if (sub) tx(sub, d.x, d.y - 100, 13, '#ffe08a', 'center'); H((d.x - 62) / zoom, (d.y - 140) / zoom, 124 / zoom, 175 / zoom, () => { auto = d; }); pic(FX('fx_route_arrow'), d.x, d.y + 38 - b, 26, null, { rot: -PI / 2 }); }
   } let auto = null;
 
   // ---------- 状态栏和按钮 ----------

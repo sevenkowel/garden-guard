@@ -3,6 +3,7 @@ import { window, document, location, performance } from '../../dom/globals.js';
 // 花园棋局（自走棋，2.0 H 组）的界面
 // 主页（冒险 → 棋局）：段位、这周成绩和周奖励、开始一局、兄弟排行、最近几局
 // 一局：布阵、商店是普通页面元素；打起来是一张画布（chess-view.js，12-23 重做）。规则和战斗在 chesscore.js
+import { ownArt } from '../../web/redraw.js';
 import { runQuiz, learnQuiz } from '../../web/study.js';
 import * as S from '../../web/store.js';
 import { PLANTS } from '../../web/data.js';
@@ -217,7 +218,7 @@ function openChessBody(after) {
   const starCls = (u) => ` st${u.star || 1}`;
   const starFx = (u) => (!u.zombie && (u.star || 1) >= 3 ? '<img class="chs-aura" src="/sprites/chess/star_glow_3b_v2.webp" alt="" draggable="false">' : '');
   const unitHtml = (u, side, extra = '') => {
-    const art = u.zombie ? `<img class="chs-zimg" src="${u.img}" alt="">` : plantArt(u.key, 50);
+    const art = u.zombie ? `<img class="chs-zimg" src="${ownArt(u.img)}" alt="">` : plantArt(u.key, 50);
     const fx2 = u.uid && u.uid === merged ? ' merged' : u.uid && u.uid === fresh ? ' fresh' : '';
     return `<div class="chs-u s${side} t${u.tier || 1}${starCls(u)} ${u.boss ? 'boss' : ''} ${foeCls(u)} ${extra}${fx2}">${padImg(side, u)}${starFx(u)}${fx2 === ' merged' ? '<i class="chs-pillar"></i>' : ''}${art}<i class="chs-st">${starMark(u)}</i>${u.zombie ? foeBadges(foeKeys(u), 'chess') : ''}</div>`;
   };
@@ -629,7 +630,7 @@ function openChessBody(after) {
   const foeInfoHtml = (u) => {
     const st = u.maxHp ? u : unitStats(u);
     const keys = foeKeys(u);
-    return `<div class="chs-ihd"><span class="chs-izimg"><img src="${u.img}" alt="" draggable="false"></span><div class="chs-ihm">
+    return `<div class="chs-ihd"><span class="chs-izimg"><img src="${ownArt(u.img)}" alt="" draggable="false"></span><div class="chs-ihm">
         <b>${esc(u.name || '怪物')}</b>
         <span class="chs-ichips">${u.boss ? chip('Boss', 'e') : u.elite ? chip('精英', 'e') : ''}${chip(u.range > 1 ? '远程' : '近身', 'k')}${chip('对面的')}</span></div></div>
       ${statCells({ maxHp: st.maxHp || u.hp, atk: st.atk, cd: st.cd || 1200, range: st.range || 1 }, u.dead != null || u.id ? u : null)}

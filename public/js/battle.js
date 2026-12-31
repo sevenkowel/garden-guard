@@ -416,8 +416,9 @@ export function sprite(name) {
   if (!img) {
     img = new Image();
     spriteCache[name] = img;
-    img.onerror = () => { if (!oldPic(img)) img.bad = true; };
-    const nm = FX4.has(name) || FX4_ONE.has(name) ? `${name}_v2` : ownArt(name); img.src = nm.startsWith('/') ? nm : `${SPRITE_DIR}${nm}.webp`; // 植物新图传的是完整路径（/sprites/plants/…）
+    const at = (n) => (n.startsWith('/') ? n : `${SPRITE_DIR}${n}.webp`); const nm = FX4.has(name) || FX4_ONE.has(name) ? `${name}_v2` : ownArt(name);
+    img.onerror = () => { if (nm !== name && !img.old) { img.old = true; img.src = at(name); } else if (!oldPic(img)) img.bad = true; }; // 新图没下到：用旧图顶着（old），再没有才算坏
+    img.src = at(nm); // 植物新图传的是完整路径（/sprites/plants/…）
     if (FX4.has(name)) { rest.push(name); if (rest.length === 1) setTimeout(pump, 1500); } // 重画的那批一共两百多张小图：开打前只等最亮的那一格，别的几格开打后再下
     else for (let i = 0; i < fxN(name); i++) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
   }

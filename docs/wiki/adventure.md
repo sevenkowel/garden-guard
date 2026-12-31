@@ -2,7 +2,7 @@
 sec: 功能介绍
 title: 冒险
 sub: 动起来，打怪物。真的开合跳、深蹲，植物才会开火
-cover: lobby/adv.webp
+cover: lobby/adv_n.webp
 ---
 
 站在摄像头前面做动作，做对一个，植物就打出一发。怪物从三条路走过来，不同的怪要用不同的动作打。

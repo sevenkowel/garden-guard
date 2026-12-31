@@ -9,7 +9,7 @@ const FT = { ...FT0, ...FOE_TUNE2 };
 import { initFeel, advance, hitFeel, pose, deathPose, tintOf, shadowAt, footPad, drawBent, DIE_MS } from '../../web/feel.js';
 import { PLANTS, ZTYPES, BATTLE, LAB } from '../../web/data.js';
 import * as S from '../../web/store.js';
-import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, shotFrame, GO_FX, GO_TILT, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, BREATH_R, morphB, AWAKEN_IMG, AWAKEN2, awakenUrl, poseB, FXF } from '../../web/art.js';
+import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, shotFrame, GO_FX, GO_TILT, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, BREATH_R, morphB, AWAKEN_IMG, AWAKEN2, AWAKEN4, awakenUrl, poseB, FXF } from '../../web/art.js';
 import { ultName, AW_ART } from './ult-info.js';
 import { sfx, startBgm, shakeK } from '../../web/sound.js';
 import { toast, esc, confirmBox, openCard } from '../../web/app.js';
@@ -22,13 +22,15 @@ import { GEO } from './map-geo.js';
 import { ELEMENTS, elementsOf, specialOf, deckBonds, NUT_KID } from '../../web/traits.js';
 import { runQuiz, learnQuiz, gameSprintQ } from '../../web/study.js';
 import { plantLine, skinSays, bossLine, mobLine, talk, drawTalk, talkBox } from './lines.js';
-import { FX4, FX4_CORE } from '../../web/redraw.js';
+import { FX4, FX4_ONE, FX4_CORE } from '../../web/redraw.js';
+import { arenaBossPose, bossPoseUrls, downPose } from '../../web/boss-pose.js';
 import { BASE_HEARTS, ROLES, roleOf, roleText, peaStyle, iceBreath, flowerFa, emptyMod, addMod, milestones, milestoneMod, extraHearts, BG_ASPECT, EL_FX, elShot, elHit, waveList, XP_OF, BAL, levelNeed, SPRITE_DIR, FOE_FX, sprite, fxAt, fxLive, fxN, plantSpriteName, BOSS_SPRITE, zombieSpriteName, plantArt, spriteDone, svgImage, openBattle, cannonSkin, cskinIcon, awTrial } from '../../web/battle.js';
 import { initMush } from './arena-mush.js';
 import { initFlower } from './arena-flower.js';
 import { initMoves } from './arena-moves.js';
 import { initKids } from './arena-kids.js';
 import { initFoeDraw } from './arena-foedraw.js';
+import { foePosed, foeUrls, plantUrls, mouthAt, still, foePose, foeDown, plantPose } from './foe-pose.js';
 import { initUlt } from './arena-ult.js';
 import { sampleArt, sampleLine } from './skin-samples.js';
 import { initSkin } from './arena-skin.js';
@@ -379,7 +381,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       <div class="arena-overlay" id="bt-overlay" hidden></div>
     </div>
     <div class="bt-bar">
-      <div class="bt-lv"><span class="bt-orbw"><img class="bt-orb" src="${SPRITE_DIR}ui_xp_orb.webp" alt=""><b id="bt-lv">1</b></span><div class="bt-xp"><i id="bt-xp"></i></div></div>
+      <div class="bt-lv"><span class="bt-orbw"><img class="bt-orb" src="${SPRITE_DIR}ui_xp_orb_v2.webp" alt=""><b id="bt-lv">1</b></span><div class="bt-xp"><i id="bt-xp"></i></div></div>
       <button class="btn small ghost" id="bt-repick" hidden>← 换一张卡</button>
       <button class="bt-rb" id="bt-speed" aria-label="倍速"><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn_v2.webp" alt=""><img class="bt-rb-ic" src="/sprites/ui/st_spd_v2.webp" alt=""><b class="bt-rb-tag" id="bt-speed-n">×1</b></button>
       <button class="bt-rb" id="bt-water" aria-label="花园喷泉" hidden><img class="bt-rb-bg" src="/sprites/ui/bt_q_btn_v2.webp" alt=""><img class="bt-rb-ic" src="/sprites/ui/btn_fountain.webp" alt=""><i class="bt-rb-cd"></i><b class="bt-rb-tag" hidden></b></button>
@@ -718,7 +720,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 快出手了没有（0～1）：蓄力要赶在子弹飞出去之前，出手那一下正好是出招的样子
   const JET_V = 0.0015; // 喷出去的火每毫秒走多少 unit（和豆子差不多快）
   // 嘴在哪（离坑中心多远）：穿红椒武士的按图上的嘴（画的时候记在 p.mouth）；觉醒的火龙头伸得远，从嘴边喷、不盖住脸；巨大化的跟着变大变高
-  const mouthOf = (p, st) => { if (p.mouth && plantSkin(p.key).mth && !(p.awake && AWAKEN_IMG.has(p.key) && !plantSkin(p.key).sk)) return p.mouth; const g = GIANT_GROW[st.gl || 0]; return [(p.aimDir || 1) * unit * (st.hot ? 0.095 : 0.04) * g, unit * (0.077 - (st.hot ? 0.137 : 0.147) * g)]; };
+  const mouthOf = (p, st) => { const mm = mouthXY(p); if (mm) { const [x0, y0] = slotXY(slots.find((q) => q.plant === p)); return [mm[0] - x0, mm[1] - y0]; } if (p.mouth && plantSkin(p.key).mth && !(p.awake && AWAKEN_IMG.has(p.key) && !plantSkin(p.key).sk)) return p.mouth; const g = GIANT_GROW[st.gl || 0]; return [(p.aimDir || 1) * unit * (st.hot ? 0.095 : 0.04) * g, unit * (0.077 - (st.hot ? 0.137 : 0.147) * g)]; };
   // 怪什么时候画出招图：扑咬往前扑的那半下（和 feel.js 的 pose 同一个 640 毫秒节奏）、放技能、Boss 蓄力 / 冲锋、撞到家门口
   const foeActing = (z) => { if (z.dead || clock < (z.stunUntil || 0) || clock < (z.frozeUntil || 0)) return false; if (z.chewing) return ((clock + (z.wob || 0) * 97) % 640) / 640 > 0.42; return clock - (z.castAt ?? -1e9) < 650 || clock < (z.rushUntil || 0) || clock < (z.holdUntil || 0) || (!!z.warnUntil && clock < z.warnUntil) || lenOf(z) - z.dist < unit * 0.09; };
   const windUp = (p) => (clock - (p.seen ?? -1e9) < 600 && clock - (p.kick ?? -1e9) > 300 ? Math.min(1, Math.max(0, ((clock - p.last) / statOf(p).rate - 0.55) / 0.35)) : 0);
@@ -726,8 +728,20 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const themeInfo = {}; const themeOfPlant = (k) => (themeInfo[k] ??= (() => { const style = fitting && k === DEMO ? fitting : S.wardrobe.get(S.wornSkin(k));
     if (style) return { t: style.theme, sample: style, ready: true };
     const w = S.wornSkin(k); const t = w && S.findSkin(w)?.theme; if (!t) return false; const ready = v3Ready(w); if (ready) for (const f of ['', '_f0', '_f1', '_f2', '_f3']) sprite(`fx_theme_${t}${f}`); return { t, ready }; })());
-  const awImg = (p, pose = null) => (p.awake && AWAKEN_IMG.has(p.key) && !plantSkin(p.key).sk ? (AWAKEN2.has(p.key) && (pose || (awBusy(p) ? 'b' : 'a')) === 'b' && sprite(awakenUrl(p.key, 'b'))) || sprite(awakenUrl(p.key)) : null);
-  const awPics = (k) => (isAwake(k) && AWAKEN_IMG.has(k) && !plantSkin(k).sk ? (AWAKEN2.has(k) ? [awakenUrl(k), awakenUrl(k, 'b'), `/sprites/awaken/ult_${k}.webp`, ...(k === 'corn' ? ['/sprites/awaken/ult_corn_s.webp', '/sprites/awaken/ult_butter.webp'] : [])] : [awakenUrl(k)]) : []);
+  // 2027-01-01 一格格动作（foe-pose.js）：几张都下好了才用，没下好照旧用两张图的老样子
+  const posed = new Map(); const allIn = (id, urls) => { if (posed.get(id) === true) return true; const L = urls(); if (!L.length) return false; let ok = true; for (const u of L) if (!sprite(u)) ok = false; posed.set(id, ok); return ok; };
+  const foeIn = (z) => !z.boss && !z.look && !z.wisp && foePosed(z.type) && allIn(z.type, () => foeUrls(z.type));
+  // 蓄力慢慢进、慢慢退（约 0.14 秒）：怪刚走开、又走进来时，不会蹲下站起一下一下地跳
+  const windE = (p) => { const v = windUp(p); const d = paused ? 0 : Math.min(60, clock - (p.wuT ?? clock)); p.wuT = clock; p.wuE = d ? (p.wuE || 0) + Math.max(-d / 140, Math.min(d / 140, v - (p.wuE || 0))) : p.wuE || 0; return p.wuE; };
+  const TALL = { growth_flower: 1.12, tall_nut: 1.12 }; // 名字里有「高」的，比旁边高出一点点（只是画大一点，挡路、射程都不变）
+  const plantIn = (p) => !p.awake && !plantSkin(p.key).sk && allIn(`p_${p.key}`, () => plantUrls(p.key));
+  // 出手那一格的嘴（炮口、手）在画面上哪儿：子弹、火、闪光都从这里出来（只管画，打不打得到还按原来的算）
+  const AW_MOUTH = { candy_castle: [0.08, 0.68], cherry: [0.06, 0.64], duo_lychee: [0.11, 0.54], grape_gatling: [0.09, 0.56], happy_home: [0.5, 0.62], moon_flower: [0.05, 0.55], shroom_castle: [0.15, 0.625], star_dragon: [0.19, 0.68], thunder_phoenix: [0.17, 0.675] }; // 重画的觉醒：出手那张的炮口、拳头、嘴在哪
+  const mouthXY = (p) => { const s0 = p && slots[p.slotI ?? -1]; const sl = s0?.plant === p ? s0 : slots.find((q) => q.plant === p); const m = sl && (plantIn(p) ? mouthAt(p.key) : p.awake && AWAKEN4.has(p.key) && !plantSkin(p.key).sk && AW_MOUTH[p.key]); if (!m || !p.pz) return null; const [x, y] = slotXY(sl); return [x + (p.aimDir === 1 ? -1 : 1) * (m[0] - 0.5) * p.pz, y + unit * 0.16 * 0.48 + (m[1] - 0.85) * p.pz]; };
+  // 重画的 9 株觉醒有四张：平时 a、蓄力 c、出手 b、收回 r；别的还是平时、出招两张
+  const awPose = (p) => { const k = clock - (p.kick ?? -1e9); if (!AWAKEN4.has(p.key)) return awBusy(p) ? 'b' : 'a'; if (!!p.stream || (k >= 0 && k < 210) || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300)) return 'b'; return k >= 0 && k < 480 ? 'r' : windE(p) > 0.3 ? 'c' : 'a'; };
+  const awImg = (p, pose = null) => { if (!p.awake || !AWAKEN_IMG.has(p.key) || plantSkin(p.key).sk) return null; const q = AWAKEN2.has(p.key) ? pose || awPose(p) : 'a'; return (q !== 'a' && sprite(awakenUrl(p.key, q))) || sprite(awakenUrl(p.key)); };
+  const awPics = (k) => (isAwake(k) && AWAKEN_IMG.has(k) && !plantSkin(k).sk ? (AWAKEN2.has(k) ? [...(AWAKEN4.has(k) ? ['a', 'c', 'b', 'r'] : ['a', 'b']).map((q) => awakenUrl(k, q)), `/sprites/awaken/ult_${k === 'duo_snow_pear' ? 'duo_snow_pear2' : k}.webp`, ...(k === 'corn' ? ['/sprites/awaken/ult_corn_s2.webp', '/sprites/awaken/ult_butter.webp'] : [])] : [awakenUrl(k)]) : []);
   // 皮肤的子弹图、打中图：子弹、抛物线、新招式（arena-moves.js）都用它；没穿带特效的皮肤返回 null
   // age：飞了多久（毫秒），不写就当已经飞出去了；tilt：第 1 格要再转多少
   const skinShotOf = (p, age) => {
@@ -754,6 +768,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   for (const k of MAP_MOBS[night && !co ? 'night' : mapKey] || []) { sprite(MOBS[k].img); sprite(poseB(MOBS[k].img)); }
   if (bossInfo) { sprite(bossInfo.img); if (poseB(bossInfo.img)) sprite(poseB(bossInfo.img)); }
   for (const n of ['zombie_normal', 'zombie_cone', 'zombie_bucket', 'zombie_balloon', 'zombie_pole', 'zombie_bat', BOSS_SPRITE]) sprite(poseB(n));
+  for (const k of deck) if (!isAwake(k) && !plantSkin(k).sk) plantUrls(k).forEach((u) => sprite(u));
+  for (const k of new Set([...waveList(1, 1), ...waveList(2, 1)])) foeUrls(k).forEach((u) => sprite(u));
+  for (const u of bossPoseUrls(bossInfo?.img || BOSS_SPRITE)) sprite(u); // 12-31 老 Boss 的姿势图
   const booms = []; // 爆炸、打中的一闪（素材图，淡出）
   // 口算炮、阳光冲击的大动画（2026-12-11）：{ kind: 'cannon' | 'sun', t, ... }；伤害在炮弹落地 / 光柱打到时才算
   const volleys = [];
@@ -1517,10 +1534,19 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     x.drawImage(im, 0, 0); const g = x.createLinearGradient(0, 0, 0, im.height * 0.4); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = g; x.fillRect(0, 0, im.width, im.height * 0.4); fadeMemo.set(im, c); return c;
   }
+  // 2027-01-01 光、电重画成透明底、描了边的：照平常画一遍，不叠亮（叠亮会发白，描边也没了）；新图没下到、顶着用旧图时还是叠亮
+  const flat = (n) => (FX4.has(n) || FX4_ONE.has(n)) && !sprite(n)?.old; const blend = (n) => (flat(n) ? 'source-over' : 'lighter');
   function strokeBolt(pts, wk, rgb, fade, kind) {
     const [x1, y1] = pts[0]; const [x2, y2] = pts[pts.length - 1]; const L = Math.hypot(x2 - x1, y2 - y1);
     const set = BOLT_IMG[kind || (+rgb.split(',')[0] < 200 ? 'c' : 'y')]; const v = Math.floor(clock / 60) + Math.round(x1 / 53);
-    const bim = L > 2 && sprite(set[v % set.length]);
+    const bn = set[v % set.length]; const bim = L > 2 && sprite(bn);
+    if (bim && flat(bn)) {
+      const beam = kind === 'beam'; const h = Math.min(Math.max(14, unit * 0.075) * Math.min(1.35, Math.max(0.65, wk)), L * 0.6);
+      const sw = Math.min(bim.width, (L / h) * bim.height * 1.5); // 短的只取图的一截，不把整条电压成弹簧
+      ctx.save(); ctx.globalAlpha = fade; ctx.translate(x1, y1); ctx.rotate(Math.atan2(y2 - y1, x2 - x1));
+      if (beam) { ctx.fillStyle = '#ffe26a'; ctx.strokeStyle = '#6b3510'; ctx.lineWidth = h * 0.09; for (const cx of [0, L]) { ctx.beginPath(); ctx.arc(cx, 0, h * 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } } // 直的那条两头是圆的，不是一刀切平
+      ctx.scale(1, (v >> 1) % 2 ? -1 : 1); ctx.drawImage(bim, 0, 0, sw, bim.height, 0, -h / 2, L, h); ctx.restore(); return;
+    }
     if (bim) { // 黑底发光图叠加上去；长度拉到这一段，粗细不跟着长度变（短的也不糊成一团）
       const h = Math.min(Math.max(12, unit * 0.075) * wk * (kind === 'beam' ? 1.6 : 1), L * 0.5);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fade; ctx.translate(x1, y1); ctx.rotate(Math.atan2(y2 - y1, x2 - x1)); ctx.scale(1, (v >> 1) % 2 ? -1 : 1);
@@ -1738,12 +1764,12 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     if (z.elite && !z.mini && !z.boss) dropLoot(x, y, false, wave % 3 === 0 ? 'orange' : 'white');
     if (z.golden) dropLoot(x, y, true, 'orange');
-    if (z.boss && !z.mini) dropLoot(x, y, true, 'gold');
+    if (z.boss && !z.mini) z.chest = [x, y]; // 等它倒下、落地冒烟时再出宝箱（下面 zombiesAct），不然宝箱和光正好盖住倒下的样子
     if (z.golden) { faHit('goldKill'); gainXp(Math.round((4 + wave) * 10) / 10); fx.text(x, y - unit * 0.3, '打倒金色怪物！', '#ffd23f', 1); }
     // 12-17 打倒 Boss：慢动作 0.9 秒（真实时间）+ 一大团金光 + 冲击波 + 大字
     if (z.boss) {
       slowRealUntil = performance.now() + 900; faHit('bossSlow');
-      glows.push({ x, y: y - unit * 0.08, r: unit * 0.45, t: 0, dur: 700, col: '255,236,150' });
+      glows.push({ x, y: y - unit * 0.08, r: unit * 0.45, t: 0, dur: 700, col: '255,236,150', back: true });
       booms.push({ kind: 'fx_shockwave', x, y, r: unit * 0.4, t: 0, dur: 700 });
       fx.text(x, y - unit * 0.28, '打倒 Boss！', '#ffd23f', 1.25);
     }
@@ -2575,9 +2601,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     if (s.p) { s.p.kick = clock; const tx = s.target && !s.target.dead ? zPos(s.target)[0] : s.x; s.p.kickDir = tx >= s.x ? 1 : -1; }
     const star = s.kind === 'star';
     const elc = !s.ice && !star && s.el && s.el !== 'none' ? ELEMENTS[s.el] : null;
+    const mm = mouthXY(s.p); const X = mm ? mm[0] : s.x; const Y = mm ? mm[1] : s.y;
     if (skinShotOf(s.p)) return; // 穿着皮肤：离手那格自己带光，不再溅植物原来颜色的水滴
-    if (!own4(s)) glows.push({ x: s.x, y: s.y, r: unit * (star ? 0.11 : 0.09), t: 0, dur: 200, col: s.ice ? '150,215,255' : star ? '255,215,80' : elc ? elc.glow : '160,255,110' });
-    fx.burst(s.x, s.y, s.ice ? '#c9f1ff' : star ? '#fff3b0' : elc ? elc.color : '#c5f58a', star ? 5 : 4, 0.24);
+    if (!own4(s)) glows.push({ x: X, y: Y, r: unit * (star ? 0.11 : 0.09), t: 0, dur: 200, col: s.ice ? '150,215,255' : star ? '255,215,80' : elc ? elc.glow : '160,255,110' });
+    fx.burst(X, Y, s.ice ? '#c9f1ff' : star ? '#fff3b0' : elc ? elc.color : '#c5f58a', star ? 5 : 4, 0.24);
   }
   // 豌豆、星星镖打中：豌豆是绿色溅一片，星星是金色炸开一圈；怪物都抖一下
   // 光柱：阳光柱图转到射击方向，60 毫秒伸出去，再慢慢变细变淡；彩虹豆叠一道彩带
@@ -2614,7 +2641,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     // 12-19 晚 天降雷重做（用户：Z 字形粗闪电太生硬、游戏感太弱）：头顶小雷云一闪一闪 → 一道发光雷瞬间劈到底 → 两张来回连闪 →
     //   落点先暗一下再爆闪、电火花四溅（焦痕画在地面层）。发光图是黑底，用 lighter 叠上去；图没加载好时还用老的 Z 字闪电
-    const boltImg = sprite('fx_mf_bolt'); const cim = sprite('fx_ltn_cloud'); const iim = sprite('fx_ltn_impact');
+    const boltImg = sprite('fx_mf_bolt'); const cim = sprite('fx_ltn_cloud');
     // 12-19 用户截图：劈下来的雷顶上是图的边，一刀切平很突兀 → 上面 40% 盖一层由黑到透明的渐变（黑在 lighter 下等于没画），像从天上渐渐亮下来
     const sims = [fadeTop(sprite('fx_ltn_strike1')), fadeTop(sprite('fx_ltn_strike2'))];
     for (const b of skyBolts) {
@@ -2649,7 +2676,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       ctx.drawImage(im, -W / 2, top, W, H); if (b.big) ctx.drawImage(im, -W / 2, top, W, H); // 大雷叠两遍更亮
       ctx.restore(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
       softGlow(b.x, b.y - unit * 0.02, b.w * (t < 90 ? 2.6 : 1.6), '255,240,170', vis);
-      if (iim) { const S = b.w * (b.fat ? 3.6 : 3) * (0.55 + Math.min(1, t / 110) * 0.75); ctx.globalAlpha = Math.max(0, 1 - t / 340); ctx.drawImage(iim, b.x - S / 2, b.y - unit * 0.03 - S * 0.38, S, S * 0.76); }
+      const iim = fxAt('fx_ltn_impact', t / 340); if (iim) { ctx.globalCompositeOperation = blend('fx_ltn_impact'); const S = b.w * (b.fat ? 3.6 : 3) * (0.55 + Math.min(1, t / 110) * 0.75); ctx.globalAlpha = Math.max(0, 1 - t / 340); ctx.drawImage(iim, b.x - S / 2, b.y - unit * 0.03 - S * 0.38, S, S * 0.76); ctx.globalCompositeOperation = 'lighter'; }
       if (b.sp) { ctx.globalAlpha = Math.max(0, 1 - t / 380); ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = Math.max(1.5, unit * 0.005); ctx.lineCap = 'round'; ctx.beginPath(); for (const q of b.sp) { ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 40, q.y - q.vy * 40); } ctx.stroke(); }
       ctx.restore();
     }
@@ -2697,20 +2724,22 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     const im = sprite('fx_sun_beam'); const fireImg = sprite('fx_fire');
     const gc = ctx.globalCompositeOperation;
     ctx.globalCompositeOperation = 'lighter';
-    const chim = sprite('fx_gl_charge');
+    const chF = flat('fx_gl_charge');
     for (const c of charges) { // 太阳炮蓄力：炮口一团光越聚越亮、越来越大，四周光点往里吸
-      const u = Math.min(1, c.t / c.dur); const R = unit * (0.03 + 0.07 * u) * (c.s.big ? 1.5 : 1); const sx = c.s.x; const sy = c.s.y;
-      if (chim) { ctx.globalAlpha = 0.5 + 0.5 * u; ctx.save(); ctx.translate(sx, sy); ctx.rotate(c.t / 120); ctx.drawImage(chim, -R * 1.4, -R * 1.4, R * 2.8, R * 2.8); ctx.restore(); }
-      softGlow(sx, sy, R * 1.6, '255,190,60', 0.5 + 0.5 * u);
+      const u = Math.min(1, c.t / c.dur); const R = unit * (0.03 + 0.07 * u) * (c.s.big ? 1.5 : 1); const q0 = chF && c.s.target && !c.s.target.dead ? zPos(c.s.target) : null; const qa = q0 ? Math.atan2(q0[1] - c.s.y, q0[0] - c.s.x) : 0; const qd = q0 ? unit * 0.075 : 0; const sx = c.s.x + Math.cos(qa) * qd; const sy = c.s.y + Math.sin(qa) * qd; // 聚在炮口前面，不盖住脸
+      const chim = fxAt('fx_gl_charge', u * 0.75); // 光点聚过来 → 聚成一团 → 烧成一个小太阳
+      if (chim) { ctx.globalAlpha = chF ? 1 : 0.5 + 0.5 * u; ctx.save(); if (chF) ctx.globalCompositeOperation = 'source-over'; ctx.translate(sx, sy); ctx.rotate(c.t / 120); const cr = R * (chF ? 0.8 : 1.4); ctx.drawImage(chim, -cr, -cr, cr * 2, cr * 2); ctx.restore(); }
+      if (!chF) softGlow(sx, sy, R * 1.6, '255,190,60', 0.5 + 0.5 * u);
       for (let k = 0; k < 6; k++) { const an = k * 1.05 + c.t / 200; const dd = unit * 0.12 * (1 - ((c.t / 300 + k / 6) % 1)); ctx.globalAlpha = 0.8; ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(sx + Math.cos(an) * dd, sy + Math.sin(an) * dd, Math.max(1.5, unit * 0.006), 0, Math.PI * 2); ctx.fill(); }
     }
-    const vim = sprite('fx_gl_vortex');
+    const vF = flat('fx_gl_vortex');
     for (const v of vortexes) { // 银河豆漩涡：转着变大，最后一下收紧
       const u = v.t / v.dur; const R = v.r * (u < 0.15 ? u / 0.15 : u > 0.85 ? 1 - (u - 0.85) / 0.15 * 0.5 : 1) * 1.25; const cy = v.y - unit * 0.03;
-      ctx.globalAlpha = 0.9; ctx.save(); ctx.translate(v.x, cy); ctx.scale(1, 0.62); ctx.rotate(-v.t / 90);
+      const vim = fxAt('fx_gl_vortex', u < 0.12 ? 0 : u < 0.8 ? 0.3 : u < 0.92 ? 0.6 : 0.9);
+      ctx.globalAlpha = vF ? 1 : 0.9; ctx.save(); if (vF) ctx.globalCompositeOperation = 'source-over'; ctx.translate(v.x, cy); ctx.scale(1, 0.62); ctx.rotate(-v.t / 90);
       if (vim) ctx.drawImage(vim, -R, -R, R * 2, R * 2);
       else for (let k = 0; k < 3; k++) { ctx.strokeStyle = ['rgba(140,120,255,.8)', 'rgba(90,160,255,.7)', 'rgba(255,255,255,.8)'][k]; ctx.lineWidth = Math.max(2, unit * 0.008); ctx.beginPath(); for (let a = 0; a < 7; a += 0.2) { const rr = R * (1 - a / 7.5); const px = Math.cos(a + k * 2.1) * rr; const py = Math.sin(a + k * 2.1) * rr; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
-      ctx.restore(); softGlow(v.x, cy, R * 0.5, '200,180,255', 0.7);
+      ctx.restore(); if (!vF) softGlow(v.x, cy, R * 0.5, '200,180,255', 0.7);
     }
     const sbim = sprite('fx_star_bolt'); const st4 = FX4.has('fx_star_bolt'); // 新的星星带尾巴：头朝着飞的方向，不打转、不叠亮
     for (const o of orbStars) { // 5 颗小星星绕着转，最后一下收进去
@@ -2911,6 +2940,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           const lx = x + z.dieX * s; const ly = y + z.dieY * s;
           fx.smoke(lx, ly, z.boss ? 6 : 2); fx.burst(lx, ly - unit * 0.03, '#ffe082', z.boss ? 10 : 4, 0.18);
           booms.push({ kind: 'fx_poof', x: lx, y: ly - unit * 0.04, r: unit * (z.boss ? 0.17 : 0.085), t: 0, dur: 520 });
+          if (z.chest) { dropLoot(z.chest[0], z.chest[1], true, 'gold'); z.chest = null; }
           if (z.boss) { fx.shake(5, 300); booms.push({ kind: 'fx_shockwave', x: lx, y: ly, r: unit * 0.3, t: 0, dur: 600 }); }
         }
         continue;
@@ -3029,6 +3059,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     boost = pressureStats(pressure);
     farthest = 0;
     wTheme = nextTheme; nextTheme = null; waveHearts = hearts;
+    for (const k of new Set(waveList(wave + 1, 1))) foeUrls(k).forEach((u) => sprite(u)); // 下一波的怪先下好
     queue = waveList(wave, (MAP.count || (NP > 1 ? DUAL.count : 1)) * (RULE?.count || 1) * (wTheme?.count || 1));
     { // 今日规则 / 这一波的样子：换一部分成会飞的、大块头
       const sky = Math.max(RULE?.sky || 0, wTheme?.sky || 0); let fl = 0; let ti = 0;
@@ -3210,9 +3241,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const rigid = plantSkin(p.key).rigid; // 12-22 角色皮肤（人、机甲）不像草那样被风吹弯，只喘气和出手时往后一顿
       const aw2 = p.awake && AWAKEN2.has(p.key) && !plantSkin(p.key).sk; // 12-22 新觉醒图：大一圈、不弯、不套光
       const nb0 = !p.awake && !plantSkin(p.key).sk && poseB(sprOf(p.key)); const nbi = nb0 && awBusy(p) && sprite(nb0); // 12-25：普通样子也有出招图了
+      const pw = plantIn(p); p.pz = 0; const ptn = turnTo(p, p.aimDir === 1 ? -1 : 1, now, 320); const pn = pw ? plantPose(p.key, ptn.u < 1 ? ptn.u : null, sinceKick, windE(p), !!p.stream || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300)) : -1; const ppi = pn >= 0 && sprite(plantUrls(p.key)[pn]); // 一格格动作
       const two = aw2 || plantSkin(p.key).p2; const wu = (two || nb0) && !paused ? windUp(p) : 0; // 有出招图的：先往后仰着蓄力，出手那下往前一冲，再慢慢收回来
       const lunge = (p.aimDir === 1 ? 1 : -1) * (sinceKick >= 0 && sinceKick < 420 ? 0.085 * Math.exp(-sinceKick / 130) : -0.05 * wu * wu);
-      const pBend = two ? lunge : nb0 ? lunge + (paused || nbi ? 0 : (Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012) * (1 - wu)) : rigid ? recoil * 0.5 : (paused ? 0 : (Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012)) + recoil;
+      const pBend = ppi ? lunge * 0.35 + (paused || pn > 0 ? 0 : Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012) : aw2 && AWAKEN4.has(p.key) ? lunge * 0.35 : two ? lunge : nb0 ? lunge + (paused || nbi ? 0 : (Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012) * (1 - wu)) : rigid ? recoil * 0.5 : (paused ? 0 : (Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012)) + recoil;
       const breathe = paused ? 0 : Math.sin(now / 760 + s.i) * 0.02;
       // 刚种下：从扁扁的一团钻出来，冒过头一点再落回去
       const se = p.sproutAt ? (Date.now() - p.sproutAt) / 480 : 1;
@@ -3221,7 +3253,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const awE = p.awAt ? Date.now() - p.awAt : 1e9;
       if (awE < AW_POP) continue;
       const awi = awImg(p);
-      const sk2 = !awi && plantSkin(p.key).p2; const spi = awi || (sk2 && ((awBusy(p) && sprite(sk2)) || (windUp(p) > 0 && plantSkin(p.key).p1 && sprite(plantSkin(p.key).p1)))) || nbi || (sprOf(p.key) && sprite(sprOf(p.key)));
+      const sk2 = !awi && plantSkin(p.key).p2; const spi = awi || (sk2 && ((awBusy(p) && sprite(sk2)) || (windUp(p) > 0 && plantSkin(p.key).p1 && sprite(plantSkin(p.key).p1)))) || ppi || nbi || (sprOf(p.key) && sprite(sprOf(p.key)));
       const awPopK = awE < AW_POP + 380 ? (() => { const v = (awE - AW_POP) / 380; return v < 0.35 ? 0.55 + 0.65 * (v / 0.35) : 1.2 - 0.2 * ((v - 0.35) / 0.65); })() : 1;
       // 升级换样子（2026-12-07，和棋盘升星一样分 3 档，档位同升级角标）：
       // 1～2 次大一点；3～4 次再大、描一圈银蓝光；5 次以上最大、金光描边、脚下金环和一团金光
@@ -3262,11 +3294,12 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         const c = Math.min(1, Math.max(0, ((clock - p.last) / statOf(p).rate - 0.78) / 0.22));
         sq *= 1 + 0.07 * c * c;
       }
+      if (ppi || (awi && AWAKEN4.has(p.key))) { sq = 1 + (sq - 1) * 0.3; lift *= 0.3; } // 压扁、鼓起已经画在图里了
       // 12-13 转身：植物图都朝左画；要打的怪在右边就翻过来对着它
-      const ptn = turnTo(p, p.aimDir === 1 ? -1 : 1, now, 320); const pfs = ptn.s; const ptl = turnLook(ptn);
+      const pfs = ppi && ptn.u < 0.5 ? ptn.from : ptn.s; const ptl = turnLook(ptn);
       ctx.save(); ctx.translate(x, ptl ? -ptl.hop * ps * 0.6 : 0); ctx.scale(pfs * (ptl ? ptl.narrow : 1), 1); ctx.translate(-x, 0);
-      // 转身中：转身前的朝向（镜像回去）慢慢淡掉，新朝向淡入
-      const pGhost = (img, gx, gy, gw, gh, bend, pv) => { if (!ptl || ptn.from === pfs) return; ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); ctx.globalAlpha = ptl.b; drawBent(ctx, img, gx, gy, gw, gh, -bend, 0, pv); ctx.restore(); ctx.globalAlpha = ptl.a; };
+      // 转身中：转身前的朝向（镜像回去）慢慢淡掉，新朝向淡入；有一格格动作的不叠，转到一半直接换朝向（有正面那张的中间露一下正面）
+      const pGhost = (img, gx, gy, gw, gh, bend, pv) => { if (!ptl || ppi || ptn.from === pfs) return; ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); ctx.globalAlpha = ptl.b; drawBent(ctx, img, gx, gy, gw, gh, -bend, 0, pv); ctx.restore(); ctx.globalAlpha = ptl.a; };
       // 觉醒的植物（12-20 夜第 4 版）：以前身后叠了五层光（转光芒、法阵、金圈、外扩圈、光焰），手机上糊成一团白、植物看不清
       // → 换成觉醒立绘（上面 awi），身上只留：一圈元素色描边（glowCol）、脚下淡淡的法阵、几颗往上飘的元素小粒子
       if (p.awake) {
@@ -3295,13 +3328,13 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
       if (spi) {
         // 新图：512 方图，小土堆底边在 85% 处，对齐到坑的位置；开火时压扁一下
-        sz = ps * 1.35 * grow;
+        sz = ps * 1.35 * grow * (!awi && !plantSkin(p.key).sk && TALL[p.key] || 1);
         if (sk2 && spi === sprite(plantSkin(p.key).p2)) sq = 1 + (sq - 1) * 0.35; // 皮肤换了出手的样子，姿势自己就有劲：只轻轻一缩，不然像忽然被踩扁
         const sq2 = sq * (1 + breathe) * spr;
-        const k2 = (aw2 && awi) || (sk2 && !plantSkin(p.key).one) ? spi.width / 448 : spi === nbi || sk2 ? spi.width / (sprite(sprOf(p.key))?.width || spi.width) : 1; const flyY = aw2 && p.key === 'thunder_phoenix' ? ps * (0.12 + 0.05 * Math.sin(now / 330)) : 0; // 出招图可能比平时那张大，按同一个比例放
+        const k2 = (aw2 && awi) || (sk2 && !plantSkin(p.key).one) ? spi.width / 448 : spi === ppi || spi === nbi || sk2 ? spi.width / (sprite(sprOf(p.key))?.width || spi.width) : 1; const flyY = aw2 && p.key === 'thunder_phoenix' && !AWAKEN4.has(p.key) ? ps * (0.12 + 0.05 * Math.sin(now / 330)) : 0; // 出招图可能比平时那张大，按同一个比例放
         const rw = sz * k2 * (2 - Math.max(0.82, sq2)); const rh = sz * k2 * sq2; const rx = x - rw / 2; const ry = y + ps * 0.48 - sz * k2 * 0.85 * sq2 + bob - lift - flyY - (hopU >= 0 && hopU < 1 ? Math.sin(hopU * Math.PI) * ps * 0.12 : 0);
         const rv = sk2 && BREATH_R.has(plantSkin(p.key).sk) && spi === sprite(plantSkin(p.key).p2) ? -1 : 1; if (rv < 0) { ctx.translate(2 * x, 0); ctx.scale(-1, 1); } // 出手图是往右打的：翻过来
-        const bpx = pBend * rw * Math.sign(pfs) * rv;
+        const bpx = pBend * rw * Math.sign(pfs) * rv; if (ppi) p.pz = sz * k2; else if (awi && AWAKEN4.has(p.key)) p.pz = sz * (sprite(awakenUrl(p.key, 'b')) || spi).width / 448;
         // 装饰皮肤：身后的装饰、植物（缩小 / 染色）、头顶或周围的装饰一起画
         const sl = awi ? null : plantSkin(p.key).layers;
         // 光边：带阴影先多画一遍（叠起来光更亮），再正常画
@@ -3455,18 +3488,18 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     for (const z of zs) {
       let [x, y] = zPos(z); const trp = z.dead ? null : !z.vault ? (z.kb?.st ? kbPose(z) : null) : z.vault.tramp ? trampAt(z) : z.vault.ride ? rideAt(z) : null; if (trp) { x = trp.x; y = trp.y; }
       const zn = z.wisp && fxImg('fx_wisp') ? 'fx_wisp' : z.look ? MOBS[z.look].img : z.boss && bossInfo ? bossInfo.img : zombieSpriteName(z.type);
-      const zspA = zn && (zn === 'fx_wisp' ? fxLive(zn, now % 1e5 + 200) : sprite(zn)); const zbn = zspA && foeActing(z) && poseB(zn); const zspB = zbn && sprite(zbn); const zsp = zspB || zspA; // 12-25：扑咬、放技能、冲锋、快到家时换成出招图
-      const sz = unit * (z.boss ? (wave === 10 ? 0.3 : 0.24) : 0.14) * (zsp ? 1.35 : 1) * (z.sz || 1); const iz = zspB ? sz * (zspB.width / zspA.width) : sz; z.imgK = iz / sz; // iz：图画多大（出招图的画布大一圈）；血条、状态还按 sz 算
+      const zspA = zn && (zn === 'fx_wisp' ? fxLive(zn, now % 1e5 + 200) : sprite(zn)); const zbp = zspA && z.boss && arenaBossPose(zn, z, clock, { rage: FT.enrage.hold, moving: !paused && clock >= (z.stunUntil || 0) && !z.chewing }); const fin = zspA && !z.wisp && foeIn(z); const zbn = (zbp && sprite(zbp) ? zbp : null) || (!fin && zspA && foeActing(z) && poseB(zn)); let zspB = zbn && sprite(zbn); let zsp = zspB || zspA; // 12-25：扑咬、放技能、冲锋、快到家时换成出招图
+      const sz = unit * (z.boss ? (wave === 10 ? 0.3 : 0.24) : 0.14) * (zsp ? 1.35 : 1) * (z.sz || 1); let iz = zspB ? sz * (zspB.width / zspA.width) : sz; z.imgK = iz / sz; // iz：图画多大（出招图的画布大一圈）；血条、状态还按 sz 算
       // 被拦路坚果减速：脚下一圈冰
       if (!z.dead && clock < z.slowUntil && slowImg) { const iw = sz * 0.95; ctx.globalAlpha = 0.8; ctx.drawImage(slowImg, x - iw / 2, y + (z.fly ? unit * FLY_H : 0) - iw * 0.35, iw, iw * 0.6); ctx.globalAlpha = 1; }
       // 打击感（feel.js）：走路的步子、挨打压扁 / 后退、倒下被打飞
       const moving = !paused && clock >= (z.stunUntil || 0) && !z.chewing;
+      if (fin && !z.gs0) { z.gs0 = z.g; z.g = still(z.g); }
       const ps = pose(z, clock, moving, z.chewing && !z.dead ? { dir: z.chewDir || -1 } : null);
-      const img0 = zsp || zImg(z.type);
       // 往后退的方向：和走路方向相反
       let bx = 0; let by = 0;
       if (ps.back || ps.hitBend || z.dead) { const [px0, py0] = posAt(Math.max(0, z.dist - unit * 0.05), z.pi); const bl = Math.hypot(px0 - x, py0 - (y + (z.fly ? unit * FLY_H : 0))) || 1; bx = (px0 - x) / bl; by = (py0 - (y + (z.fly ? unit * FLY_H : 0))) / bl; }
-      const dp = z.dead ? deathPose(z.fall) : null;
+      const dp = z.dead ? (fin ? foeDown(deathPose(z.fall), z.fall) : zbp ? downPose(deathPose(z.fall), z.fall) : deathPose(z.fall)) : null;
       const gx = x + bx * ps.back + (dp ? (z.dieX ?? bx) * dp.back * sz : 0);
       const gy = y + by * ps.back + (dp ? (z.dieY ?? by) * dp.back * sz : 0);
       // 12-13 动作第二轮
@@ -3478,7 +3511,11 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         z.faceW = want ?? z.faceW ?? 1;
       }
       const tn = turnTo(z, z.faceW ?? 1, now); const fs = tn.s;
-      const tl = dp ? null : turnLook(tn);
+      const fp = fin ? foePose(z.type, z, clock, { moving, d: z.dist, iw: sz, act: foeActing(z) && (z.chewing || clock >= (z.rushUntil || 0)), kb: z.kb && !z.dead, turn: tn.u < 1 ? tn.u : null }) : null;
+      if (fp) { const im = sprite(fp.u); if (im) { zspB = im; zsp = im; iz = sz * (im.width / zspA.width); z.imgK = iz / sz; } }
+      const img0 = zsp || zImg(z.type);
+      const fs2 = fp && tn.u < 0.5 ? tn.from : fs; // 有正面那张的：转一半换成正面，再换成新的朝向，不再两张叠着淡
+      const tl = dp || fp ? null : turnLook(tn);
       const vp = trp || (!dp && z.vault ? vaultPose(Math.min(1, (clock - z.vault.t0) / VAULT_MS)) : null);
       const bur = dp ? 0 : burrowOf(z); // 钻地冲刺：0 在地上，1 整个钻进土里只露头
       const dive = !dp && z.fly && z.skill === 'dive' && clock < (z.rushUntil || 0) ? Math.sin(Math.min(1, (FT.dive.ms - (z.rushUntil - clock)) / FT.dive.ms) * Math.PI) : 0;
@@ -3531,8 +3568,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const imgD = imgOk ? crisp(img0, iz * cvDpr) : img0; // 12-19 夜：同植物，分几步缩小再画
       // 转身中：先画转身前的朝向（慢慢淡掉），新朝向从淡到实盖在上面
       if (tl && imgOk) { ctx.save(); ctx.scale(tn.from, 1); tilt(); ctx.globalAlpha = tl.b; drawBent(ctx, imgD, -iz / 2, -iz * ay, iz, iz, wBend * tn.from, 0, ay); ctx.restore(); }
-      ctx.scale(fs, 1); tilt();
-      curBend = wBend * fs;
+      let pin = 0; if (fp?.off) { const [ax, ay1] = posAt(Math.min(lenOf(z), z.dist + unit * 0.02), z.pi); const [bx2, by2] = posAt(z.dist, z.pi); pin = fp.off * (ax - bx2) / (Math.hypot(ax - bx2, ay1 - by2) || 1); } // 踩着地的脚钉住：图往回让一点，上半身再弯回来
+      if (fp) { ctx.scale(1, fp.sy); ctx.translate(pin, 0); }
+      ctx.scale(fs2, 1); tilt();
+      curBend = (wBend - pin * 1.6) * fs2;
       if (tl) ctx.globalAlpha = tl.a;
       if (imgOk) drawBent(ctx, imgD, -iz / 2, -iz * ay, iz, iz, curBend, 0, ay);
       if (tl) ctx.globalAlpha = 1;
@@ -3653,7 +3692,12 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
     }
     // 子弹
-    for (const s of shots) {
+    for (const s0 of shots) {
+      let s = s0; // 刚出手的 0.16 秒：从嘴边、手里飞出来，再并到原来的路线上（只管画，打中的时间、地方不变）
+      if (s0.p && !((s0.delay || 0) > 0 || (s0.kind === 'lob' && s0.t < 0) || s0.ghost)) {
+        if (s0.mt == null) { s0.mt = clock; const m = mouthXY(s0.p); if (m && Math.hypot(m[0] - s0.x, m[1] - s0.y) < unit * 0.16) s0.mz = [m[0] - s0.x, m[1] - s0.y]; }
+        const u = (clock - s0.mt) / 160; if (s0.mz && u < 1) { const k = (1 - u) * (1 - u); s = Object.create(s0); s.x = s0.x + s0.mz[0] * k; s.y = s0.y + s0.mz[1] * k; }
+      }
       if ((s.delay || 0) > 0 || (s.kind === 'lob' && s.t < 0) || s.ghost || (s.breath && !s.big && !s.hit.size)) continue; // breath：火喷过去就是它，打穿了接着飞才画出来
       // 豌豆、星星镖：身后一串越来越淡的拖尾 + 一圈光
       if (s.trail && s.trail.length && !s.tracer && !s.arrow && !own4(s)) { // 光弹、光之箭自己带尾巴；12-31 重画的子弹也是，不再垫圆点和虚光
@@ -3681,13 +3725,13 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         ctx.restore(); continue;
       }
       if (s.tracer) { // 机枪光弹：青蓝色小光弹拖一道细尾
-        ctx.rotate(s.ang || -Math.PI / 2); const tim = sprite('fx_gl_tracer'); const bw = unit * 0.1; const gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+        ctx.rotate(s.ang || -Math.PI / 2); const tim = sprite('fx_gl_tracer'); const bw = unit * 0.1; const gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = tim ? blend('fx_gl_tracer') : 'lighter';
         if (tim) { const bh = bw * tim.height / tim.width; ctx.drawImage(tim, -bw * 0.8, -bh / 2, bw, bh); }
         else { const g = ctx.createLinearGradient(-bw * 0.8, 0, bw * 0.2, 0); g.addColorStop(0, 'rgba(80,220,255,0)'); g.addColorStop(1, 'rgba(200,250,255,1)'); ctx.fillStyle = g; ctx.fillRect(-bw * 0.8, -unit * 0.005, bw, unit * 0.01); softGlow(bw * 0.15, 0, unit * 0.022, '120,230,255', 0.9); }
         ctx.globalCompositeOperation = gc; ctx.restore(); continue;
       }
       if (s.arrow) { // 天使星的光之箭：图朝右，转到飞行方向；图没出来之前画一道金白光
-        ctx.rotate(s.ang || -Math.PI / 2); const aim = sprite('fx_gl_arrow'); const bw = unit * 0.18; const gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+        ctx.rotate(s.ang || -Math.PI / 2); const aim = sprite('fx_gl_arrow'); const bw = unit * 0.18; const gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = aim ? blend('fx_gl_arrow') : 'lighter';
         if (aim) { const bh = bw * aim.height / aim.width; ctx.drawImage(aim, -bw * 0.75, -bh / 2, bw, bh); }
         else { const g = ctx.createLinearGradient(-bw * 0.75, 0, bw * 0.25, 0); g.addColorStop(0, 'rgba(255,240,180,0)'); g.addColorStop(1, 'rgba(255,250,220,1)'); ctx.fillStyle = g; ctx.fillRect(-bw * 0.75, -unit * 0.006, bw, unit * 0.012); softGlow(bw * 0.2, 0, unit * 0.03, '255,235,150', 0.9); }
         ctx.globalCompositeOperation = gc; ctx.restore(); continue;
@@ -3779,13 +3823,13 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       ctx.stroke(); ctx.globalAlpha = 1;
     }
     for (const b of booms) {
-      const t = b.t / b.dur; const fr = fxN(b.kind); const f4 = FX4.has(b.kind); const img = fxAt(b.kind, b.u0 ? b.u0 + (1 - b.u0) * t : t); // u0：子弹打中，从炸开那格接着播
+      const t = b.t / b.dur; const fr = fxN(b.kind); const img = fxAt(b.kind, b.u0 ? b.u0 + (1 - b.u0) * t : t); // u0：子弹打中，从炸开那格接着播
       if (!img) continue;
       const bs = b.r * 2 * (fr === 4 ? 1 + t * 0.12 : 0.7 + t * 0.4); const bh = bs * (img.height / img.width); // 四格的图自己会从小炸到大，只再放大一点点； // 不是正方形的图（扬尘、冲击波）按比例画
       const uc = b.u0 ? b.u0 + (1 - b.u0) * t : t; const co = uc >= 0.46 && uc < 0.72 && FX4_CORE.has(b.kind) && fxAt(b.kind, 0); // 炸开那格中间是空的：最亮的芯先不马上没，缩小、暗下去
       if (co) { const ck = 1 - (uc - 0.46) / 0.26; const cs = bs * (0.55 + 0.45 * ck); const ch = cs * (co.height / co.width); ctx.globalAlpha = 0.85 * ck; ctx.drawImage(co, b.x - cs / 2, b.y - ch / 2, cs, ch); }
       ctx.globalAlpha = fr === 4 ? (t < 0.7 ? 1 : Math.max(0, (1 - t) / 0.3)) : Math.max(0, 1 - t * t);
-      if ((b.add && !f4) || /^fx_(gl_|ltn_(?!cloud|scorch))/.test(b.kind)) { const gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(img, b.x - bs / 2, b.y - bh / 2, bs, bh); ctx.globalCompositeOperation = gc; } // 黑底发光图叠加画
+      if (!flat(b.kind) && (b.add || /^fx_(gl_|ltn_(?!cloud|scorch))/.test(b.kind))) { const gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(img, b.x - bs / 2, b.y - bh / 2, bs, bh); ctx.globalCompositeOperation = gc; } // 黑底发光图叠加画
       else ctx.drawImage(img, b.x - bs / 2, b.y - (b.foot ? bh : bh / 2), bs, bh);
       ctx.globalAlpha = 1;
     }
@@ -3806,11 +3850,11 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (age > b.dur) { talks.splice(i, 1); continue; }
       const [tx, ty] = b.at();
       // 和已经画了的气泡撞上：往上挪一格（慢慢挪，不跳）
-      let bb = talkBox(tx, ty, b.text, unit, b.boss); let up = 0;
+      let bb = talkBox(tx, ty, b.text, unit, b.boss, w); let up = 0;
       for (const o of talkBoxes) if (boxHit(bb, o)) up = Math.max(up, bb[3] - o[1] + 4);
       if (bb[1] - up < 0) up = Math.max(0, bb[1]);
       b.up = (b.up ?? up) + (up - (b.up ?? up)) * 0.2; bb = [bb[0], bb[1] - b.up, bb[2], bb[3] - b.up]; talkBoxes.push(bb);
-      drawTalk(ctx, tx, ty - b.up, b.text, age, b.dur, unit, b.boss);
+      drawTalk(ctx, tx, ty - b.up, b.text, age, b.dur, unit, b.boss, (bb[0] + bb[2]) / 2 - tx);
     }
     ctx.restore();
     if (placing) drawPlacing(now); else { drawMoveBtn(now); drawInfoBtn(now); }
@@ -4445,6 +4489,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     volleys() { return volleys.map((v) => ({ kind: v.kind, t: Math.round(v.t), shells: (v.shells || v.bombs || []).filter(Boolean).length, of: v.targets?.length })); },
     fire(n = 3) { const f = frontFoes(); fireCannon(Array.from({ length: n }, (_, i) => (f.length ? f[i % f.length] : null)), 1); return CSK; }, // 直接开一炮（看皮肤）
     foes() { return zombies.filter((q) => !q.dead).map((z) => ({ look: z.look, sk: z.skill, tr: z.trait, hp: Math.round(z.hp), max: z.maxHp, d: Math.round(z.dist), y: +(zPos(z)[1] / unit).toFixed(2), inn: !!z.inn, hide: hiddenFoe(z), stone: clock < (z.stoneUntil || 0), shell: clock < (z.shellUntil || 0), cocoon: clock < (z.cocoonUntil || 0), fly: z.fly, sz: +(z.sz || 1).toFixed(2), ab: z.ab || 0, k: +traitK(z).toFixed(2) })); },
+    foes2() { return zombies.filter((z) => !z.boss).map((z) => zPos(z)); }, // 2027-01-01 每只怪站在哪（foe-look.mjs 跟着拍）
     grounds() { return grounds.length; },
     kidsGears() { return { gears: gears.map((g) => g.img), kids: kids.filter((k) => !k.gone).map((k) => k.st + (k.rage ? '!' : '')) }; },
     auras() { return slots.filter((q) => q.plant?.role.support).map((q) => { const r = auraOf(q.plant); const [x, y] = slotXY(q); return { k: q.plant.key, r: +(r / unit).toFixed(2), old: +((q.plant.role.aura || q.plant.role.range) * modOf(q.plant.key).range).toFixed(2), cover: slots.filter((o) => o !== q && Math.hypot(slotXY(o)[0] - x, slotXY(o)[1] - y) <= r).length }; }); },

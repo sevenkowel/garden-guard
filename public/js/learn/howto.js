@@ -7,6 +7,7 @@ import { sfx } from '../sound.js';
 import { BATTLE } from '../data.js';
 import { DUAL } from '../maps.js';
 
+const NEW = new Set(['battle2', 'battle4', 'coop1', 'adv3', 'chess4']); const picOf = (n) => (NEW.has(n) ? `${n}_n` : n); // 有怪的五张 12-31 换过，存的是新名字
 const HOWS = {
   battle: { title: '对战怎么玩', steps: [['选卡', '带上最喜欢的卡'], ['种下', '种在小路旁边'], ['三选一', '升级时挑一张卡'], ['守住', `守住 ${BATTLE.waves} 波就赢`]],
     more: ['坚果会派小坚果上路，拦住怪物跟它打', '稀有以上的卡有元素效果（火点燃、冰减速、电连锁……），史诗以上还有专属绝招', '特定的卡放在一起能凑成羁绊，开局自动生效', `每天换一张地图；周六、周日有两条路一起来怪物，奖励 ×${DUAL.reward}`, '打倒怪物攒经验，升级时 3 张卡选 1 张', '19 点以后是夜袭局，奖励更多', '今天做的任务种类越多，开局能多选几次'] },
@@ -24,7 +25,7 @@ const HOWS = {
 export function openHow(kind, { extra = '', onClick = null, onClose = null } = {}) {
   const h = HOWS[kind];
   const m = modal(`<h3>${h.title}</h3>
-    <div class="hw-grid">${h.steps.map(([t, sub], i) => `<div class="hw-step"><img class="hw-pic" src="/sprites/howto/${h.pic || kind}${i + 1}.webp" width="480" height="320" alt="" draggable="false"><i class="hw-n">${i + 1}</i><b>${t}</b><small>${sub}</small></div>`).join('')}</div>
+    <div class="hw-grid">${h.steps.map(([t, sub], i) => `<div class="hw-step"><img class="hw-pic" src="/sprites/howto/${picOf(`${h.pic || kind}${i + 1}`)}.webp" width="480" height="320" alt="" draggable="false"><i class="hw-n">${i + 1}</i><b>${t}</b><small>${sub}</small></div>`).join('')}</div>
     ${extra}
     <button class="hw-more" data-h="more">更多规则 ›</button>
     <ol class="hw-ol" hidden>${h.more.map((t) => `<li>${t}</li>`).join('')}</ol>

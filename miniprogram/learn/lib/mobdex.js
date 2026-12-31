@@ -2,6 +2,7 @@
 // 怪物图鉴的大卡（2026-12-13 怪物精修，方案 docs/design/2026-12-13-怪物精修方案.md）
 // 地下城小怪、每日对战地头怪点开看：故事、三项能力、技能 / 特性 / 天生强化、打倒几只（研究度）、打法提示、在哪儿能遇到
 // 放在分包里，点开才加载（主包快满了）
+import { ownArt } from '../../web/redraw.js';
 import { MOBS, MAP_MOBS, MOB_SKILL_OF, MOB_TRAIT_OF, MOB_AFFIX_OF } from '../../web/monsters.js';
 import { foeBadge, BADGE_RIM } from './foetext.js';
 import { THEMES } from '../../web/dgcore.js';
@@ -148,12 +149,12 @@ export function openMob(key, d, on) {
   const sk = MOB_SKILL_OF[key]; const tr = MOB_TRAIT_OF[key]; const inn = MOB_AFFIX_OF[key] || [];
   const tips = [sk, tr].filter((k) => k && TIP[k]).map((k) => TIP[k]);
   const theme = m.theme || ({ meadow: 'cellar', farm: 'cellar', river: 'lava', orchard: 'lava', beach: 'ice', snow: 'ice', mushroom: 'mushroom' }[m.map]);
-  const bg = m.map ? `/sprites/battle/${BATTLE_MAPS[m.map]?.bg || 'bg2_meadow'}.webp` : `/sprites/dungeon/dg_${theme}_fight.webp`;
+  const bg = m.map ? `/sprites/battle/${BATTLE_MAPS[m.map]?.bg || 'bg2_meadow'}.webp` : `/sprites/dungeon/dg_${theme}_fight${theme === 'castle' ? '_n' : ''}.webp`;
   const where = wheres(m);
   const rar = mobRar(key);
   const html = on ? `
     <div class="md">
-      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${m.img}" alt="" draggable="false">
+      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${ownArt(m.img)}" alt="" draggable="false">
         ${seal(rar)}${m.map ? '<span class="md-local">地头怪</span>' : ''}</div>
       <div class="md-name"><b>${esc(m.name)}</b><span class="md-arch">${a.name}</span></div>
       <div class="md-paper">
@@ -176,7 +177,7 @@ export function openMob(key, d, on) {
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" data-a="x">关闭</button></div>
     </div>` : `
     <div class="md unknown">
-      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${m.img}" alt="" draggable="false"></div>
+      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${ownArt(m.img)}" alt="" draggable="false"></div>
       <div class="md-name"><b>？？？</b></div>
       <div class="md-tip locked"><b>还没遇到过</b><span>去这些地方找找它：</span></div>
       <div class="md-where">${where.map(([k, v]) => `<span><b>${esc(k)}</b>${esc(v)}</span>`).join('')}</div>
@@ -190,22 +191,22 @@ export function openMob(key, d, on) {
 // ---------- 12-13：图鉴别的几组也用同一张大卡（以前是几行字，Boss 尤其单薄）----------
 // 花园怪物 / 冒险 Boss / 地下城 Boss / 每周 Boss / 坏习惯捣蛋虫。详情页从 app.js 挪到这里（主包快满了）
 const ADV_LORE = {
-  giant: '草坪上最高的怪物，一步能跨过三排花盆。', batking: '夜里领着一大群蝙蝠出门，飞得高高的。',
-  kraken: '从泳池底冒出来的海怪，触手一甩水花四溅。', houqing: '古墓里第一个醒来的怪物王，打疼了就喊手下来帮忙。',
-  hanba: '走到哪儿哪儿就干得冒烟，生气了会罩上火焰护盾。', yinggou: '古墓里跑得最快的怪物，一挨打就闪到远处。',
-  jiangchen: '古墓最深处的老怪物：叫手下、套金甲、还会回血。', stonefist: '拳头像石头一样硬，急了会披上岩石铠甲。',
+  giant: '从草坪里站起来的一大块泥巴，一步能跨过三排花盆。', batking: '拿破雨伞当翅膀，夜里领着一大群蝙蝠出门，飞得高高的。',
+  kraken: '把泳池当成自己家的大浴缸，水管胳膊一甩，水花四溅。', houqing: '古墓里的大印章，到处乱贴黄纸条，打疼了就喊手下来帮忙。',
+  hanba: '砖砌的大烤炉，走到哪儿哪儿就干得冒烟，生气了会罩上火焰护盾。', yinggou: '输不起的金奖杯，古墓里数它跑得最快，一挨打就闪到远处。',
+  jiangchen: '古墓最深处的老火锅：叫手下、套金甲、还会回血。', stonefist: '拳头像石头一样硬，急了会披上岩石铠甲。',
   clipper: '两只大钳子咔嚓咔嚓响，身边总跟着一群小钳怪，溜得还特别快。', curlhorn: '头上长着大犄角，会钻进地下再冒出来。',
   bluemail: '怪兽岛最后一关的大王，一身蓝甲又硬又亮，还会给自己补力气。',
 };
 const DG_LORE = {
-  cellar: '在地窖里腌了一百年的泡菜坛，一开盖酸味能把人熏倒。', mushroom: '蘑菇洞的老巫师，法杖一挥孢子满天飞。',
-  ice: '冰窟最里面的大雪怪，一巴掌能拍碎冰墙。', lava: '熔岩温室里长疯了的大花盆，越烤越凶。', castle: '坐在王城宝座上的皇帝，所有怪物都听它的。',
+  cellar: '在地窖里腌了一百年的泡菜坛，一开盖酸味能把人熏倒。', mushroom: '蘑菇洞的老巫师，自己就是一朵大蘑菇，法杖一挥孢子满天飞。',
+  ice: '冰窟最里面的大雪怪，肚子是个大冰箱，一巴掌能拍碎冰墙。', lava: '熔岩温室里长疯了的大花盆，越烤越凶。', castle: '从棋盘上走下来的皇帝，坐在王城宝座上，所有怪物都听它的。',
 };
 const WEEK_LORE = {
-  nightcap: '戴着睡帽到处打哈欠，被它碰到就想再睡五分钟。', snail: '背着蜗牛壳慢吞吞，什么事都想“等一下再做”。',
-  pillow: '抱着枕头不撒手，最怕你早早把作业写完。', phone: '眼睛黏在屏幕上，一刷就停不下来。',
-  tv: '脑袋是台电视机，一直在放“再看一集”。', chips: '从薯片袋里钻出来，吃完一包又一包。',
-  king: '所有坏习惯的老大，手下越多它越难打。', bat: '夜里不睡觉的怪物王，熬夜越久它越强。', mech: '穿着钢铁机甲，只有坚持一整周才打得动它。',
+  nightcap: '一张到处打哈欠的大床，被它碰到就想再睡五分钟。', snail: '背着一大卷没写完的作业慢吞吞，什么事都想“等一下再做”。',
+  pillow: '一串枕头连成的毛毛虫，最怕你早早把作业写完。', phone: '屏幕都刷裂了的大手机，一刷就停不下来。',
+  tv: '和沙发长在一起的老电视，一直在放“再看一集”。', chips: '张着大嘴的薯片袋，吃完一包又一包。',
+  king: '所有坏习惯的老大，手下越多它越难打。', bat: '夜里不睡觉的星星窗帘，打着手电筒，熬夜越久它越强。', mech: '两个熨斗当拳头的大洗衣机，只有坚持一整周才打得动它。',
 };
 // 12-24 困难 / 噩梦第 10 关的新 Boss
 const ADV2_LORE = {
@@ -271,7 +272,7 @@ export function openDex(id, it, d) {
   } else if (group === 'dgboss') {
     const b = MOB_BOSSES[key]; const th = THEMES.find((t) => t.key === key); const i = THEMES.indexOf(th);
     const ex = EXCLUSIVES[th.ex]; const set = SETS[th.set];
-    o = { bg: `/sprites/dungeon/dg_${key}_fight.webp`, rar: '传说', tag: '地下城 Boss', sub: b.themeName, name: b.name, lore: DG_LORE[key] || '',
+    o = { bg: `/sprites/dungeon/dg_${key}_fight${key === 'castle' ? '_n' : ''}.webp`, rar: '传说', tag: '地下城 Boss', sub: b.themeName, name: b.name, lore: DG_LORE[key] || '',
       stats: [['hp', '血量', 5], ['speed', '速度', 2], ['power', '力气', 4]],
       secs: [['本事', skRow('bskill_slam', '大招式', '轮着来', '冲过来、跳下来、撒一圈子弹，先亮红圈再打')
           + skRow('affix_rage', '发火', '半血以后', '出招更快，还会多一招')

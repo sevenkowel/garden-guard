@@ -561,6 +561,17 @@
   · 选孩子的排法是 `pk-n1`～`pk-n7`（7 = 7 个以上，能滑）；**类名要整个写出来**，拼出来的会被小程序减肥删掉，自己的浏览器里看不出来。
   · 图：`python3 scripts/ship-login.py`（原图在 `art-inbox/2026-12-30-login/`），图标、小程序头像也是它出；小程序头像要主人自己在微信后台传。
   · 自测 `node scripts/check-login.mjs [哪组…]`（约 1 分半，只看四个时间写 `times`，每种状态几种屏幕，量脸挡没挡、手贴没贴门、字出没出框）、`mini-test/bg-login.mjs`（约 10 秒）、`node scripts/test-login-up.mjs`（约 20 秒，从上一个发布的版本升级上来，只在电脑上跑）；小程序真实排版 `node scripts/mini-test/login.js`（约 50 秒，自己起服务，不碰原来的档案）。
+- 2026-12-31 老 Boss 重画（21 个，主人同意不好的直接换掉；说明和对照表 `docs/design/2026-12-31-老Boss重画.md`）：都是「坏习惯变成的大家伙」（大床、浴缸、洗衣机…），**不再有绿皮、僵尸、吸血鬼、历史人物**；名字、本事、数值没动。
+  · 新图叫 `boss_<名>_own.webp`，换图登记在 `redraw.js` 的 `OWN_ART`，代码里照旧写老名字；老图别删，线上旧版在用。万象进化的钻头大王还借铁甲大王老图（`EVO_OLD`），它自己的新图来了再一起删。
+  · 会打的 13 个有 13 张姿势，「这一刻画哪张」只在 `boss-pose.js`（只挑图，不碰规则）；每周另外 8 个只有平时、出招两张。切图 `python3 -W ignore scripts/ship-boss.py [看] [名字…]`，带老 Boss 的海报、勋章用 `ship-boss-post.py`（存成 `_n`）。
+  · 每日对战打倒大王，先看它倒下、落地（约 1 秒）才掉宝箱，别改回一起出来，会盖住；说话气泡不伸出屏幕两边（`lines.js` 的 `talkBox` 传 `W`）；冒险有大王时「连击」牌子在右上角，不盖脸。
+  · 走路四格要真的换腿：近的腿画全、远的腿颜色深、被挡住一部分。看真对战、真冒险里的样子：`node scripts/mini-test/boss-look.mjs bat meadow farm` 或 `adv day-10 pool-10`（出录像和逐帧图到 `out/boss/`）。
+- 2027-01-01 花园怪、常用植物、觉醒一格格动（15 种怪、25 株植物、9 株觉醒，光环和光、电也重画了）：血量、伤害、快慢、碰撞都没动，只换画。
+  · 「这一刻画哪张、怎么摆」只在 `learn/foe-pose.js`，每日对战、日常运动、冒险三处共用。怪 12 张：`<图>_own_w1…w6` 走路、`i` 站、`a` 出招、`hurt` 挨打、`fall` 往后倒、`down` 躺下、`face` 转身时的正面；植物 `plants/<名>_p0…p5`（侧着画的多一张 `_p6` 正面）。一种的图全到了才用，不然还是老的两张。
+  · **走多远换一格**：步子多长、每格多高是量出来的（`foe-art.js`，自动生成，别手改），踩着地的脚钉住；别改回按时间换，脚会滑。图里已经画了步子，别再压扁、摇摆。子弹从出手那张的嘴飞出来，位置在切图脚本的 `MOUTH`，觉醒的在 `arena.js` 的 `AW_MOUTH`。
+  · 觉醒重画的在 `art.js` 的 `AWAKEN4`：平时 `_own_a`、蓄力 `_c`、出手 `_b`、收回 `_r`；画布可以比平时那张大，按宽度比例放。
+  · 光、电的图现在是透明底、描了边的：照平常画，**别再叠亮**（`arena.js` 的 `blend(名字)` 会自己分）。新图没下到时 `sprite()` 自动用旧图顶着。
+  · 切图 `python3 -W ignore scripts/ship-foe.py <名字…> [看]`（原图 `art-inbox/2027-01-01-foe/`，例外写在那里的 `cut.json`）；看真对战里的样子 `node scripts/mini-test/foe-look.mjs 名字 地图 怪,怪 植物,植物`（`AWAKE=1` 觉醒、`HIT=1` 怪站着挨打、`FULL=1` 另存整屏、`OLD=1` 换回老样子）。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 - 2027-01-01 首页、课堂、商店、我的创作、冒险重画的一批图都在 `public/sprites/hall1/`（新名字，旧图别删，线上版本在用）：`python3 -W ignore scripts/ship-hall.py [home|ext|builds|anim|adv|bits|mobs|maps|sets|pics]` 从 `art-inbox/2027-01-01-hall/out/` 切（要装 cv2）。

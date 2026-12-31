@@ -1,5 +1,6 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 import { window, document, location, navigator, localStorage, history, screen, alert, MutationObserver, requestAnimationFrame, getComputedStyle, Notification } from '../dom/globals.js';
+import { ownArt } from './redraw.js';
 import { GAME_PLANT, TROPHY, EXERCISES, ZOMBIES, BADGES, PLANTS, CATEGORIES, WEEKDAYS, PLAN_BONUS, PLAN_SIZE, exerciseTier, ZOMBIE_DAYS, TALK, BOSSES, XMAS, HABIT_SUN, WISH_MAX, FREQ_NAME, FOCUS_MULT, REWARD_CATS, SPORTS, SKIN_THEMES, FUSIONS, TITLES, FRAMES, LV_FRAMES, ACH_FRAMES, TIER_NAME, titleTier, LV_CHESTS, levelPack, LEVELS, REWARD_TIERS, rewardTier, ZTYPES, WORLDS, MOVES, BOSS_VARIANTS, ZOMBIE_RARITY, LAB, HIDDEN_PLANTS, RARITY_TAG, EXPEDITION, LESSON, BASE_Z, ADV2, ADV_READY, modeLevel, worldLook } from './data.js';
 import { deEmoji } from './emoji.js';
 import * as S from './store.js';
@@ -1612,11 +1613,11 @@ const LB_CLS = { battle: 'lb-battle', adv: 'lb-adv', raid: 'lb-raid', dig: 'lb-d
 export const posterHtml = (cls, src, attrs, name, sub, tag = '', more = '') => `<button class="lb-c ${cls}" ${attrs}><img class="lb-bg" data-fill="cover" src="/sprites/${src}.webp" alt="" draggable="false">${more}<i class="lb-sh"></i><span class="lb-t"><b>${name}</b><small>${sub}</small></span>${tag ? `<em class="lb-tag">${tag}</em>` : ''}</button>`;
 // 大厅里有哪些游戏：加新游戏就在这里加一行（名字 key、海报、打开它的属性、标题、一句话）；张数、谁大谁小都是现排的，别写死
 const LOBBY = [
-  ['battle', 'lobby/battle', 'data-act="battle"', '每日对战', '种下植物，守住花园'],
+  ['battle', 'lobby/battle_n', 'data-act="battle"', '每日对战', '种下植物，守住花园'],
   ['dig', 'lobby/dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子'],
-  ['adv', 'lobby/adv', 'data-sportsec="adv"', '冒险', '动起来，打怪物'],
+  ['adv', 'lobby/adv_n', 'data-sportsec="adv"', '冒险', '动起来，打怪物'],
   ['raid', 'lobby/raid', 'data-raid="1"', '花园行动', '搜物资，去撤离'],
-  ['dg', 'lobby/dg', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
+  ['dg', 'lobby/dg_n', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
   ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
   ['tale', 'tale/poster_v2', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
   ['evo', 'evo/poster_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
@@ -2278,7 +2279,7 @@ function roomHtml(d, { got, all, newCards, canCount }) {
   </div>`;
 }
 // 图是任务单 24（python3 scripts/ship-room.py 切）；横着的屏幕用宽的那张背景
-const ROOM = { cards: 'room/cards', dex: 'room/dex', lab: 'room/lab' };
+const ROOM = { cards: 'room/cards', dex: 'room/dex_n', lab: 'room/lab' };
 const roomBg = () => `/sprites/room/bg${window.innerWidth > window.innerHeight ? '_wide' : ''}.webp`;
 window.addEventListener('resize', () => { const b = document.querySelector('.rm-bg'); const src = b?.closest('.lbr') ? roomBg().replace('room/', 'lab/room_') : roomBg(); if (b && b.getAttribute('src') !== src) b.setAttribute('src', src); });
 function plantsBody() {
@@ -2392,7 +2393,7 @@ function zombieDex(d) {
     })) },
     { key: 'dgboss', name: '地下城 Boss', items: Object.values(MOB_BOSSES).map((b) => {
       const on = all || md.bossSeen.has(b.key); const down = all || md.bossDown.has(b.key);
-      return { id: `dgboss:${b.key}`, on, big: true, name: b.name, art: (n) => `<img class="zombie-img boss" src="${b.img}" width="${n}" height="${n}" alt="" draggable="false">`,
+      return { id: `dgboss:${b.key}`, on, big: true, name: b.name, art: (n) => `<img class="zombie-img boss" src="${ownArt(b.img)}" width="${n}" height="${n}" alt="" draggable="false">`,
         sub: on ? b.themeName : `通关「${b.themeName}」` };
     }) },
     { key: 'week', name: '每周 Boss', items: BOSSES.flatMap((b) => (BOSS_VARIANTS[b.key] || []).map((v) => ({

@@ -13,7 +13,7 @@ export const face = (id, n) => plantSvg(S.profile(id)?.avatar || 'pea', n);
 export const flagIc = (h) => `<img class="rk-fl" src="/sprites/ui/lv_flag.webp" width="${Math.round(h * 0.67)}" height="${h}" alt="" draggable="false">`;
 const pic = (g) => (HAVE.has(g) ? `play/${g}` : 'play/hall');
 // 大游戏的进度：[海报, 名字, 取数, 怎么说]。只列着比，不算进闯关的总数（单位不一样）
-const BIG = [['battle', '每日对战', (d) => Math.max(0, ...d.battles.map((b) => b.wave || 0)), '波'], ['adv', '冒险', (d) => d.stats.advCleared, '关'], ['dg', '地下城', (d) => d.stats.dgThemes, '个'], ['dg', '爬塔', (d) => d.stats.towerBest, '层'], ['chess', '棋局', (d) => d.stats.chessBest, '回'], ['raid', '花园行动', (d) => d.stats.rdOut, '次']];
+const BIG = [['battle_n', '每日对战', (d) => Math.max(0, ...d.battles.map((b) => b.wave || 0)), '波'], ['adv_n', '冒险', (d) => d.stats.advCleared, '关'], ['dg_n', '地下城', (d) => d.stats.dgThemes, '个'], ['dg_n', '爬塔', (d) => d.stats.towerBest, '层'], ['chess', '棋局', (d) => d.stats.chessBest, '回'], ['raid', '花园行动', (d) => d.stats.rdOut, '次']];
 // 三张榜同一个整屏领奖台（js/podium.js）；每个游戏谁领先另开一页，不再在台子下面铺一张大表
 export function openRank(onGame, first = 'flag') {
   let tab = first; const me = S.currentKid();
@@ -25,7 +25,7 @@ export function openRank(onGame, first = 'flag') {
     const tip = !many ? '家里有两个孩子，就能比一比' : up ? `再${{ open: '开', lv: '过', flag: '占' }[tab]} ${up.n - mine.n + 1} ${unit}就超过${esc(up.name)}` : mine.n ? (l.some((r) => r.id !== me && r.n === mine.n) ? '并列第一，再加把劲' : '你是第一名，要守住') : '谁先开始谁就领先';
     const go = tab === 'open' && mine.n >= GAMES.length ? '' : quiz ? '<button class="btn sun" data-rkgo="quiz">去答题</button>' : p.left ? '<button class="btn sun" data-rkgo="play">去玩</button>' : '';
     return podiumHtml({ tabs: TABS.map(([k, t]) => [k, IC[k], t]), tab, attr: 'rktab', me, tip, say, go, rows: l.map((r) => ({ ...r, avatar: S.profile(r.id)?.avatar, show: `${r.n} ${unit}`, tie: r.n > 0 && l.some((x) => x !== r && x.n === r.n) })),
-      doors: many ? [['data-rklist="small"', 'play/hall', '每个小游戏', '看谁领先'], ['data-rklist="big"', 'lobby/battle', '大游戏', '看谁走得远']] : [] });
+      doors: many ? [['data-rklist="small"', 'play/hall', '每个小游戏', '看谁领先'], ['data-rklist="big"', 'lobby/battle_n', '大游戏', '看谁走得远']] : [] });
   };
   const pg = openPage('小游戏榜', html, (b, redraw) => {
     if (b.dataset.rktab) { sfx.tap(); tab = b.dataset.rktab; redraw(); return true; }

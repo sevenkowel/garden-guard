@@ -37,7 +37,7 @@ export function initFlower(BF) {
     ctx.beginPath(); ctx.arc(x, y, R, a0, a0 + 0.55); ctx.stroke();
     ctx.restore();
     if (img) {
-      const fw = ps * 1.5; const fh = fw * (img.height / img.width); const fy = y + ps * 0.42; // 12-25 重画：本来就是压扁贴地的一片光，按图的比例画
+      const fw = ps * 1.32; const fh = fw * (img.height / img.width); const fy = y + ps * 0.42; // 12-25 重画：本来就是压扁贴地的一片光，按图的比例画
       ctx.globalAlpha = ga * (0.8 + 0.2 * br); ctx.drawImage(img, x - fw / 2, fy - fh / 2, fw, fh);
       if (AURA_IMG[kind]) { const t = tintOf(img, col); if (t) { ctx.globalAlpha = ga * 0.5; ctx.drawImage(t, x - fw / 2, fy - fh / 2, fw, fh); } }
     }
