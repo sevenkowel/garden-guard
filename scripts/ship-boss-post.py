@@ -8,7 +8,7 @@ from PIL import Image
 from scipy import ndimage as nd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.environ.get('BOSS_SRC') or f'{ROOT}/art-inbox/2026-12-31-boss'; SP = f'{ROOT}/public/sprites'
 # 名字 → (游戏里的图, 上下裁在哪儿：0 贴顶、1 贴底)；透明的按画到的地方裁
-POST = {'battle': ('lobby/battle', .5), 'adv': ('lobby/adv', .5), 'dg': ('lobby/dg', .5), 'load': ('load/battle', .5), 'hall': ('study/hall_boss', .5), 'dexhead': ('ui/zdex_head', .5), 'castle': ('dungeon/dg_castle_arena', .5), 'castle2': ('dungeon/dg_castle_fight', .5)}
+POST = {'battle': ('lobby/battle', .15), 'adv': ('lobby/adv', .5), 'dg': ('lobby/dg', .5), 'load': ('load/battle', .5), 'hall': ('study/hall_boss', .5), 'dexhead': ('ui/zdex_head', .5), 'castle': ('dungeon/dg_castle_arena', .5), 'castle2': ('dungeon/dg_castle_fight', .5)}
 CUT = {'dexboard': 'room/dex', 'm1': 'medal/boss1', 'm12': 'medal/boss12', 'mbig': 'medal/boss_big', 'madv': 'medal/zdex_adv', 'mboss': 'medal/zdex_boss', 'elite': 'icons/node_elite'}
 
 def clean(m):  # 只留大块，去掉散在空处的淡点

@@ -1600,7 +1600,7 @@ const LB_CLS = { battle: 'lb-battle', adv: 'lb-adv', raid: 'lb-raid', dig: 'lb-d
 export const posterHtml = (cls, src, attrs, name, sub, tag = '', more = '') => `<button class="lb-c ${cls}" ${attrs}><img class="lb-bg" data-fill="cover" src="/sprites/${src}.webp" alt="" draggable="false">${more}<i class="lb-sh"></i><span class="lb-t"><b>${name}</b><small>${sub}</small></span>${tag ? `<em class="lb-tag">${tag}</em>` : ''}</button>`;
 // 大厅里有哪些游戏：加新游戏就在这里加一行（名字 key、海报、打开它的属性、标题、一句话）；张数、谁大谁小都是现排的，别写死
 const LOBBY = [
-  ['battle', 'lobby/battle', 'data-act="battle"', '每日对战', '种下植物，守住花园'],
+  ['battle', 'lobby/battle_n', 'data-act="battle"', '每日对战', '种下植物，守住花园'],
   ['dig', 'lobby/dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子'],
   ['adv', 'lobby/adv_n', 'data-sportsec="adv"', '冒险', '动起来，打怪物'],
   ['raid', 'lobby/raid', 'data-raid="1"', '花园行动', '搜物资，去撤离'],

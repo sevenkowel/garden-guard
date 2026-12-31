@@ -24,7 +24,7 @@ export async function lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games
 
   const isSkin = (b) => /^fx_(theme|sample)_/.test(b) || !!SKN[b.replace(/^fx_|_(shot|hit)$/g, '')];
   // ---------- 每日对战 ----------
-  add('battle', '每日对战', '种植物，守住小屋', 'lobby/battle', 'battle', [
+  add('battle', '每日对战', '种植物，守住小屋', 'lobby/battle_n', 'battle', [
     ['play', '真实画面', [g('每张地图打一会儿', byClip(/^gx_bat_map_(\w+)$/, (k) => MAP[k] || k), { c: 200 })]],
     ['hero', '植物', [g('普通攻击', plants.filter((p) => p.atk).map((p) => it(p.name, p.way, { c: `atk_${p.k}`, n: 24, t: 1584, r: '1' }, `动效/atk_${p.k}`)), { p: '种在战场上真的打，中间那株就是它。' }), g('觉醒大招', plants.filter((p) => p.ult?.clip).map((p) => it(p.ult.name, `${p.name}：${p.ult.tip}`, { c: `ult_${p.k}`, n: 24, t: 2600, r: '200/388' }, `动效/ult_${p.k}`)), { c: 190 }), g('样子：平时和出招', plants.map((p) => it(p.name, p.rar, pic(p.img, `plants/${p.k}_b`), p.img)))]],
     ['foe', '怪', [g('花园怪物', foeBy(['花园怪物'])), g('地头怪', foeBy(['对战地头怪'])), g('每周 Boss', foeBy(['每周 Boss']))]],

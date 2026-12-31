@@ -2,7 +2,7 @@
 sec: 功能介绍
 title: 每日对战
 sub: 种植物守住花园，一天一张新地图
-cover: lobby/battle.webp
+cover: lobby/battle_n.webp
 ---
 
 带 5 张植物卡进场，把植物种在路边的坑里，挡住 10 波怪物，别让它们走到家门口。一局十来分钟，地图和规则每天都不一样。
