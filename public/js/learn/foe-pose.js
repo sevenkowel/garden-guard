@@ -1,5 +1,5 @@
 // 花园怪和常用植物的一格格动作（2027-01-01）：只管「这一刻画哪一张、怎么摆」，血量、伤害、速度、出手快慢都不碰
-//   图由 scripts/ship-foe.py 切：怪 <图>_own_w1…w6 走路、_i 站着、_a 出招、_hurt 挨打、_fall 往后倒、_down 躺下、_face 正面（转身用）；植物 <名字>_p0…p5 平时、开始蓄、蓄满、出手、带过去、收回
+//   图由 scripts/ship-foe.py 切：怪 <图>_own_w1…w6 走路、_i 站着、_a 出招、_hurt 挨打、_fall 往后倒、_down 躺下、_face 正面（转身用）；植物 <名字>_p0…p5 平时、开始蓄、蓄满、出手、带过去、收回，侧着画的再加 _p6 正面（转身用）
 //   几张一样的比例，脚都在 85% 高，画布大小可以不同，画的时候按宽度的比例放大（和 boss-pose.js 一样）
 //   走路按走了多远换格：FOES 里记着走一圈几张图宽；踩在地上的脚钉住，身子匀着往前，格和格之间不跳
 import { FOES, PLANTS } from './foe-art.js';
@@ -10,7 +10,7 @@ const FLAP = { bat: 460, balloon: 1100, lie: 760, violence: 760 }; // 飞的、�
 const base = (k) => `/sprites/${DIR[k] || (HABIT.has(k) ? 'zombies/habit_' : 'battle/zombie_')}${k}_own_`;
 export const foePosed = (k) => !!FOES[k];
 export const foeUrls = (k) => (FOES[k] ? POSES.map((p) => `${base(k)}${p}.webp`) : []);
-export const plantUrls = (k) => (PLANTS[k] ? [0, 1, 2, 3, 4, 5].map((i) => `/sprites/plants/${k}_p${i}.webp`) : []);
+export const plantUrls = (k) => (PLANTS[k] ? (PLANTS[k][2] ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5]).map((i) => `/sprites/plants/${k}_p${i}.webp`) : []);
 export const mouthAt = (k) => PLANTS[k] || null;
 const STILL = { step: 600, hop: 0, squash: 0, surge: 0, tilt: 0, lean: 0, sway: 0, limp: 0 };
 export const still = (g) => (g.fly ? { ...STILL, step: g.step, hop: g.hop, tilt: g.tilt * 0.6, fly: true } : { ...STILL, step: g.step, lean: g.lean * 0.5, dust: g.dust }); // 步子画在图里了，不再另外压扁、摇摆
@@ -49,9 +49,10 @@ export function foeDown(dp, f) {
   if (f >= 0.4 && f < 0.56) { const b = Math.sin(((f - 0.4) / 0.16) * Math.PI); dp.sx = 1 + b * 0.09; dp.sy = 1 - b * 0.14; } else if (f < 0.82) { dp.sx = 1; dp.sy = 1; }
   return dp;
 }
-// 植物这一刻第几格：since 出手过了多久、wu 蓄力几成、busy 一直在喷 / 放大招
-export function plantPose(k, since, wu, busy) {
+// 植物这一刻第几格（6 是正面那张，侧着画的才有）：turn 转身到几成（没在转是 null）、since 出手过了多久、wu 蓄力几成、busy 一直在喷 / 放大招
+export function plantPose(k, turn, since, wu, busy) {
   if (!PLANTS[k]) return -1;
+  if (turn != null && turn > 0.18 && turn < 0.82 && PLANTS[k][2]) return 6;
   if (busy || (since >= 0 && since < 120)) return 3;
   if (since >= 0 && since < 250) return 4;
   if (since >= 0 && since < 400) return 5;

@@ -3213,7 +3213,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const rigid = plantSkin(p.key).rigid; // 12-22 角色皮肤（人、机甲）不像草那样被风吹弯，只喘气和出手时往后一顿
       const aw2 = p.awake && AWAKEN2.has(p.key) && !plantSkin(p.key).sk; // 12-22 新觉醒图：大一圈、不弯、不套光
       const nb0 = !p.awake && !plantSkin(p.key).sk && poseB(sprOf(p.key)); const nbi = nb0 && awBusy(p) && sprite(nb0); // 12-25：普通样子也有出招图了
-      const pw = plantIn(p); p.pz = 0; const pn = pw ? plantPose(p.key, sinceKick, paused ? 0 : windUp(p), !!p.stream || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300)) : -1; const ppi = pn >= 0 && sprite(plantUrls(p.key)[pn]); // 一格格动作
+      const pw = plantIn(p); p.pz = 0; const ptn = turnTo(p, p.aimDir === 1 ? -1 : 1, now, 320); const pn = pw ? plantPose(p.key, ptn.u < 1 ? ptn.u : null, sinceKick, paused ? 0 : windUp(p), !!p.stream || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300)) : -1; const ppi = pn >= 0 && sprite(plantUrls(p.key)[pn]); // 一格格动作
       const two = aw2 || plantSkin(p.key).p2; const wu = (two || nb0) && !paused ? windUp(p) : 0; // 有出招图的：先往后仰着蓄力，出手那下往前一冲，再慢慢收回来
       const lunge = (p.aimDir === 1 ? 1 : -1) * (sinceKick >= 0 && sinceKick < 420 ? 0.085 * Math.exp(-sinceKick / 130) : -0.05 * wu * wu);
       const pBend = ppi ? lunge * 0.35 + (paused || pn > 0 ? 0 : Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012) : two ? lunge : nb0 ? lunge + (paused || nbi ? 0 : (Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012) * (1 - wu)) : rigid ? recoil * 0.5 : (paused ? 0 : (Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012)) + recoil;
@@ -3267,10 +3267,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         sq *= 1 + 0.07 * c * c;
       }
       // 12-13 转身：植物图都朝左画；要打的怪在右边就翻过来对着它
-      const ptn = turnTo(p, p.aimDir === 1 ? -1 : 1, now, 320); const pfs = ptn.s; const ptl = turnLook(ptn);
+      const pfs = ppi && ptn.u < 0.5 ? ptn.from : ptn.s; const ptl = turnLook(ptn);
       ctx.save(); ctx.translate(x, ptl ? -ptl.hop * ps * 0.6 : 0); ctx.scale(pfs * (ptl ? ptl.narrow : 1), 1); ctx.translate(-x, 0);
-      // 转身中：转身前的朝向（镜像回去）慢慢淡掉，新朝向淡入
-      const pGhost = (img, gx, gy, gw, gh, bend, pv) => { if (!ptl || ptn.from === pfs) return; ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); ctx.globalAlpha = ptl.b; drawBent(ctx, img, gx, gy, gw, gh, -bend, 0, pv); ctx.restore(); ctx.globalAlpha = ptl.a; };
+      // 转身中：转身前的朝向（镜像回去）慢慢淡掉，新朝向淡入；有一格格动作的不叠，转到一半直接换朝向（有正面那张的中间露一下正面）
+      const pGhost = (img, gx, gy, gw, gh, bend, pv) => { if (!ptl || ppi || ptn.from === pfs) return; ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); ctx.globalAlpha = ptl.b; drawBent(ctx, img, gx, gy, gw, gh, -bend, 0, pv); ctx.restore(); ctx.globalAlpha = ptl.a; };
       // 觉醒的植物（12-20 夜第 4 版）：以前身后叠了五层光（转光芒、法阵、金圈、外扩圈、光焰），手机上糊成一团白、植物看不清
       // → 换成觉醒立绘（上面 awi），身上只留：一圈元素色描边（glowCol）、脚下淡淡的法阵、几颗往上飘的元素小粒子
       if (p.awake) {
