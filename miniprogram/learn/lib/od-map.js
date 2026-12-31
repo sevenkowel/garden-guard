@@ -111,6 +111,8 @@ export const MAN = {
   girl_scare_turn: [6, 130, 241, 66, 237, 6, "od"],
   girl_scare_runatk: [6, 176, 259, 84, 255, 6, "od"],
   girl_scare_spin: [6, 181, 226, 91, 222, 6, "od"],
+  boy_f_sword: [9, 265, 245, 108, 241, 9, "od"],
+  girl_scare_f_scare: [9, 244, 244, 96, 241, 9, "od"],
 };
 export const GRIP = {
   boy_cut: [[-15, -70, -50], [-68, -151, -125], [-11, -45, 30], [-55, -75, 150], [58, -163, -55], [57, -107, 0]],

@@ -22,7 +22,7 @@ def pack(name,F,meta):
 bb=lambda m,t=60:m.getchannel('A').point(lambda v:255*(v>t)).getbbox()
 def gcell(n,i):
     m=GM[n];return Image.open(GD/f'{n}.webp').convert('RGBA').crop((i*m['w'],0,(i+1)*m['w'],m['h']))
-FIX={} # 图名 → 再乘几倍（量不准的手写）
+FIX={'主角_女稻草_叉子打':.955} # 图名 → 再乘几倍（量不准的手写）
 def hero(f,dry,M):
     '''大小照 gd 里同一个人同一格比：跑着打比跑步，转身比没穿套装的转身，转圈比男孩的转圈（男孩的比脸）'''
     _,w,act=f.split('_');who,st=w[0],w[1:];base=f'{gd.WHO[who]}{"_"+gd.SET[st] if st else ""}';C=gd.cells(IN/f'out/{f}.png',3,2,120);r=[]
@@ -48,6 +48,20 @@ def hip(m):
     a=np.asarray(m)[:,:,3]>60;ys=np.where(a.any(1))[0];h=ys[-1]-ys[0];b=a[int(ys[-1]-h*.45):int(ys[-1]-h*.28)];xs=np.where(b.any(0))[0];return float((xs[0]+xs[-1])/2)
 def feet(m):
     a=np.asarray(m)[:,:,3]>60;ys=np.where(a.any(1))[0];h=ys[-1]-ys[0];xs=np.where(a[int(ys[-1]-h*.6):].any(0))[0];return float((xs[0]+xs[-1])/2)
+# 打架的整张画（连人带家伙，9 格）：主角_<谁>_<家伙>打 → <人>_f_<武器>；后脚的鞋尖每格钉在同一个地方，只有前脚往前迈
+FG={'木剑打':'sword','叉子打':'scare'}
+def fight(f,dry,M):
+    _,w,act=f.split('_');who,st=w[0],w[1:];base=f'{gd.WHO[who]}{"_"+gd.SET[st] if st else ""}';C=gd.cells(IN/f'out/{f}.png',3,3,120);T=gd.face(who,st);hs=[gd.headsize(m,T) for m,b in C];k=K/float(np.median([h for h in hs if h]))*FIX.get(f,1);F=[];S=[]
+    for i,(m,b) in enumerate(C):
+        m=m.resize((round(m.width*k),round(m.height*k)),3);a=np.asarray(m)[:,:,3]>128;foot=round(max(C[j][1][3] for j in range(i//3*3,i//3*3+3))*k);lab,n=gd.N.label(a[foot-24:foot+3],np.ones((3,3)));L=[]
+        for q in range(1,n+1):
+            ys,xs=np.where(lab==q)
+            if len(xs)>150: L.append((xs.min(),xs.max()))
+        L.sort();S.append(L);F.append([m,L[0][1] if len(L)>1 else L[0][0]+52,foot])
+    toe=S[0][0][1];mid=(S[0][0][0]+S[0][-1][1])/2 # 第 1 格两脚正中 = 游戏里站的地方
+    F=[(m,x+mid-toe,y) for m,x,y in F];n=f'{base}_f_{FG[act]}';meta={}
+    if not dry: pack(n,F,meta);M[n]=meta
+    print(n,f'缩 {k:.3f}','脸',hs,meta.get('w'),meta.get('h'))
 # ---- 怪 ----
 MK=.6 # 512 一格里站着约 370 高 → 222：手机上 70 点，三倍屏正好
 def mob(f,dry,M):
@@ -109,7 +123,8 @@ if __name__=='__main__':
     T=list(json.loads((IN/'任务.json').read_text()))
     for f in T:
         if not want(f): continue
-        if f.startswith('主角_'): hero(f,dry,M)
+        if f.startswith('主角_') and f.endswith('打') and f.split('_')[2] in FG: fight(f,dry,M)
+        elif f.startswith('主角_'): hero(f,dry,M)
         elif f.startswith('怪_'): mob(f,dry,M)
         elif f.startswith('转身怪_'): turnmob(f,dry,M)
         elif f.startswith('横幅_'): cut(f,dry,M)
