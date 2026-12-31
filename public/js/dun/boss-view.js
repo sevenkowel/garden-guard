@@ -1,7 +1,7 @@
 // 大王的画面总管（12-30）：现在这一间的大王有没有自己的画法、用大图还是小图、图没到先用什么顶、用完放掉。每个大王自己的在 boss-<名字>-view.js
 //   图没到时：先有道具和顶替小图那一张（几十 KB，最先下）→ 大王先用顶替的几张动；连它也没到，画一团影子写「图还在路上」。规则一直照走，躲得了、打得了，图到齐自动换上
 import { KITS, kitOf } from './boss-kits.js'; import { makePoser } from './boss-pose.js'; import { unbake } from './rig.js'; import { lowMem } from '../platform.js';
-const NONE = { step() { }, focus: () => null, zone: () => false, items: () => [], lift: () => 0, ev() { }, fx: () => false, shoot: () => false, hide: () => false, away: () => false, hot: () => 0, shot: () => false, bits() { }, over() { }, zoom: () => 0, high: () => false, tips: {}, reset() { } };
+const NONE = { step() { }, focus: () => null, zone: () => false, items: () => [], lift: () => 0, ev() { }, fx: () => false, shoot: () => false, hide: () => false, away: () => false, hot: () => 0, shot: () => false, bits() { }, over() { }, lit() { }, zoom: () => 0, high: () => false, /* 正在主角头上画记号：称号先收起来（wear.js） */ mark: () => false, tips: {}, reset() { } };
 // 这个大王要下哪些图；small：小一号的那份（解开占的内存只有一半多），旧手机用（platform.js 的 lowMem）
 export const bossImgs = (id, small) => { const k = KITS[id]; return k ? [k.pose.stand, ...k.pose.art.img.map((n) => (small ? `${n}s` : n))] : [id, `key_${id}`]; };
 export function makeBossView(V) {

@@ -2,10 +2,10 @@
 //   以前是零件硬摆出来的，僵。图和关节是 scripts/ship-fistpose.py 切的（pose-art.js），规则、时间都不在这里：fist3.js、flash.js
 //   每个姿势进来时先差十几度，几十毫秒转到位、冲过一点再收住，停着也慢慢往前送，不会定成一张贴纸；拳套单独套上去，孩子换了哪副就是哪副
 //   踢的时候让脚底正好碰到怪（aim）；抱着的怪夹在身子和前面那条胳膊中间（carry）
-import { POSE } from './pose-art.js'; import { C1, C3 } from './fist3.js'; import { T4, isFlash } from './flash.js'; import { drawList, cvs } from './rig.js';
+import { POSE } from './pose-art.js'; import { C1, C3, WALK1 } from './fist3.js'; import { T4, isFlash } from './flash.js'; import { drawList, cvs } from './rig.js';
 const { sin, cos, PI, min, max, abs, floor, sign } = Math; const cl = (v, a = 0, b = 1) => max(a, min(b, v)); const mix = (a, b, u) => a + (b - a) * u; const eo = (u) => 1 - (1 - cl(u)) ** 3; const ei = (u) => cl(u) ** 2.2; const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
 const Q = 118 / 452; // 图上一个像素是画面里多大（站直 118）
-export const POSE_IMG = { ult: ['pose_king'], cradle: ['pose_crad'], flash: ['pose_flash'] };
+export const POSE_IMG = { ult: ['pose_king'], cradle: ['pose_crad', 'pose_ball'], flash: ['pose_flash'] };
 // 霸皇踢六脚：[姿势, 踢怪身上多高（几成）, 踢出去之前收腿用哪张]
 export const KICK6 = [['k_side', 0.55, 'k_cham'], ['k_round', 0.8, 'k_turn'], ['k_spin', 0.5, 'k_turn'], ['k_axe', 0.7, 'k_cham'], ['k_high', 0.95, 'k_turn'], ['k_last', 0.75, 'k_turn']];
 const FK = ['f_flat', 'f_back', 'f_fly']; // 闪电连环踢轮着来：平踢、回身踢、飞踢；最后一脚 f_last
@@ -33,13 +33,19 @@ export function makeFistPose(V) {
   // ---------- 地狱摇篮：抱住、转身、蹲着抱紧、举起来、往后倒、头朝下砸，再翻过去接下一圈 ----------
   const SW = 236; // 抱住以后到哪一毫秒抡到另一边
   const HM = [-20, -140]; // c_roll 绕着哪儿翻（从脚底量，图上的像素）
-  const solo = () => !V.g.foes.some((f) => f.hug) && h().t > C1.grab;
+  // 抱成团朝大王滚（12-31）：六张画好的，挑离现在转到的角度最近的那张，差的几度再转一点补上；身子一直贴着地滚（pose-art.js 的 z 记着每个角度最低点多低）
+  const BALL = ['b_0', 'b_1', 'b_2', 'b_3', 'b_4', 'b_5']; let bz = 26; let spin0 = 0; const wrap = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
+  const ballAt = (sp) => { let n = BALL[0]; let e = 999; for (const k of BALL) { const q = wrap(sp - POSE[k].z[0]); if (abs(q) < abs(e)) { e = q; n = k; } } const l = POSE[n].z; const v = cl((e + 60) / 15, 0, 7.999); const i = floor(v); return { n, rot: e, lo: mix(l[1 + i], l[2 + i], v - i) * Q }; };
+  const ball = (b) => { if (b.ph === 'in' && b.t < 95) { const u = b.t / 95; return { n: 'b_in', rot: mix(-10, 20, u), dz: 33, dx: 6 * u, qx: 1 + 0.06 * u }; } const k = Math.exp(-b.hit / 0.05) * (b.n ? 1 : 0); return { ...ballAt(b.spin), dz: bz, qx: 1 - 0.16 * k + (b.ph === 'go' ? 0.05 : 0), qy: 1 + 0.1 * k - (b.ph === 'go' ? 0.03 : 0) }; };
+  // 滚完：团着落地，猛地弹开，收着膝盖升上去，一脚踢平，再借力往后翻
+  const spring = (t) => { const v = t - C1.jump; if (v < 62) { const a = wrap(spin0); const u = eo(v / 62); return { ...ballAt(a * (1 - u)), dz: bz, qx: 1 + 0.12 * sin(PI * v / 62), qy: 1 - 0.14 * sin(PI * v / 62) }; } if (t < C1.kick - 74) { const u = pre(t, C1.jump + 62, C1.kick - 74); return { n: 'b_up', rot: into(v - 62, 26, 60) + mix(4, -9, u), dz: 30 + 8 * eo(u), dx: -4 * u, ...hit(v - 62) }; }
+    if (t < C1.kick + 150) { const u = t - C1.kick + 74; const w = t - C1.kick; const e = w > 0 ? Math.exp(-w / 60) : 0; return aim({ n: 'b_kick', rot: into(u, -24, 66) + (w > 0 ? -3 * cl(w / 150) : 0), dx: 8 * e, sx: 1 + 0.05 * e, sy: 1 - 0.03 * e }, 0.6, 34, 84); } return null; };
   const cradle = (t, miss) => {
-    if (t < 40) return null; if (miss) return t < 230 ? { n: 'c_grab', rot: into(t - 40, -9), dx: 12 * eo((t - 40) / 90), sy: 1 - 0.03 * pre(t, 90, 200) } : null; const alone = solo(); const B = alone ? -1 : 1; // 抱不动大王：转过来对着它，抡起两个拳头砸
+    if (t < 40) return null; if (miss) return t < 230 ? { n: 'c_grab', rot: into(t - 40, -9), dx: 12 * eo((t - 40) / 90), sy: 1 - 0.03 * pre(t, 90, 200) } : null; if (h().ball) return ball(h().ball); if (h().bk && t >= C1.jump - 2 && t < C1.kick + 150) return spring(t); const B = 1;
+    if (h().crT != null && t >= h().crT && t - h().crT < WALK1.turn) { const w = io((t - h().crT) / WALK1.turn); return { n: 'c_lift', F: w < 0.5 ? -1 : 1, rot: w < 0.5 ? mix(6, -12, w * 2) : mix(-14, -6, w * 2 - 1), sx: 0.7 + 0.3 * abs(cos(PI * w)), sy: 1 + 0.05 * sin(PI * w), a: mix(0, -40, w), sw: w }; } // 边走边翻时换方向：把怪抡过头顶
     if (t < 130) return { n: 'c_grab', rot: into(t - 40, -9), dx: 14 * eo((t - 40) / 60), ...hit(t - C1.grab) };
     if (t < C1.end) {
-      if (alone) { const v = (t - C1.roll) / C1.each; const i = floor(max(0, v)); const u = v < 0 ? 0 : (v - i) * C1.each; const up = v < 0 ? pre(t, 130, C1.roll) : u; if (v < 0) return { n: 'c_hamup', F: B, rot: mix(10, -10, eo(up * 1.4)), dz: 58 + 8 * eo(up * 1.6) - 6 * sin(PI * up), sy: 0.95 + 0.05 * eo(up * 2), dx: 4 }; if (u < 118) return { n: 'c_hamup', F: B, rot: mix(8, -12, eo(u / 90)), dz: 58 + 12 * sin(PI * cl(u / 125)), dx: mix(16, 8, u / 118) }; if (u < 292) { const w = u - 118; return { n: 'c_hamdn', F: B, rot: into(w, -26, 48), dx: 12 + 3 * (i % 2), dz: 0, sy: 1 - 0.07 * Math.exp(-max(0, w - 50) / 46) * (w > 40 ? 1 : 0), sx: 1 + 0.04 * Math.exp(-max(0, w - 50) / 46) }; } return { n: 'c_land', F: B, rot: 0, dx: 12, sy: 0.96 + 0.06 * pre(t, 0, 1) }; }
-      if (t < SW) { const u = pre(t, 130, SW); const w = io(u); /* 抡过去：先朝原来那边举起来，怪过了头顶人才转身（12-30 以前怪一下子从右边跳到左边） */ return { n: 'c_lift', F: w < 0.5 ? -1 : 1, rot: w < 0.5 ? mix(10, -12, w * 2) : mix(-14, 4, w * 2 - 1), sx: 0.7 + 0.3 * abs(cos(PI * w)), sy: 1 + 0.05 * sin(PI * w), a: mix(0, 6, u), sw: w }; } if (t < C1.roll - 66) { const u = pre(t, SW, C1.roll - 66); return { n: 'c_roll', rot: 3 + 3 * sin(t / 46) * (1 - u) + 5 * u, sy: 1.04 - 0.08 * eo(u * 2) , sx: 0.98 + 0.03 * eo(u * 2), a: 6 + 4 * sin(t / 38) }; } // 怪在挣，人越蹲越低
+      if (t < SW) { const u = pre(t, 130, SW); const w = io(u); /* 抡过去：先朝原来那边举起来，怪过了头顶人才转身（12-30 以前怪一下子从右边跳到左边） */ return { n: 'c_lift', F: w < 0.5 ? -1 : 1, rot: w < 0.5 ? mix(10, -12, w * 2) : mix(-14, 4, w * 2 - 1), sx: 0.7 + 0.3 * abs(cos(PI * w)), sy: 1 + 0.05 * sin(PI * w), a: mix(0, 6, u), sw: w }; } if (t < C1.roll - 66) { const u = pre(t, SW, C1.roll - 66); const go = min(1, (h().vx1 || 0) / 30); /* 蹲着挪：一颠一颠地跳着走，脚不拖地 */ return { n: 'c_roll', dz: 7 * go * abs(sin(t / 52)), rot: 3 + 3 * sin(t / 46) * (1 - u) + 5 * u, sy: 1.04 - 0.08 * eo(u * 2) , sx: 0.98 + 0.03 * eo(u * 2), a: 6 + 4 * sin(t / 38) }; } // 怪在挣，人越蹲越低
       const v = (t - C1.roll) / C1.each; const u = v < 0 ? t - C1.roll : (v - floor(v)) * C1.each;
       if (u < 62) { const k = pre(u, v < 1 ? -66 : 0, 62); return { n: 'c_lift', rot: mix(v < 1 ? 7 : 3, -19, k ** 1.4), pv: [-98, 0], dx: 8, sy: 0.95 + 0.08 * eo(k * 1.6), a: mix(0, -36, k ** 1.5) }; }
       if (u < 130) { const k = pre(u, 62, 130); return { n: 'c_arch', rot: mix(20, -14, k ** 1.2), dx: 15, a: mix(-62, -140, k) }; }
@@ -59,7 +65,7 @@ export function makeFistPose(V) {
     if (act === 'fkz') { if (t < 74 && kN >= 0) return aim({ n: last ? 'f_last' : n, rot: 5 * (t / 74), dx: 4 + 5 * (t / 74) }, [0.55, 0.7, 0.42][kN % 3], 0); if (t < 236) { const u = t - 74; const e = Math.exp(-u / 60); return { n: 'f_land', rot: mix(-8, 0, eo(u / 60)), dx: 16 * (1 - io(u / 162)), sy: 1 - 0.09 * e, sx: 1 + 0.05 * e }; } return null; }
     if (t < 30) return { n: 'f_tuck', rot: 0, dz: 50 }; if (t < 318) { const u = t - 30; return { n: 'f_flat', rot: into(u, 14) + 6 * cl(u / 288), dz: 58 - 16 * ei(u / 288), ...hit(u - 60) }; } if (t < 440) { const e = Math.exp(-(t - 318) / 60); return { n: 'f_land', rot: 0, sy: 1 - 0.09 * e, sx: 1 + 0.05 * e, dx: 10 * (1 - pre(t, 330, 440)) }; } return null; };
   const at = (q) => (q.act === 'ult' ? king(q.t) : q.act === 'cradle' ? cradle(q.t) : q.act === 'crmiss' ? cradle(q.t, 1) : isFlash(q.act) ? flash(q.act, q.t) : null);
-  const mat = (s) => { const F = h().face * (s.F || 1); c.scale(F, 1); const [a, b] = s.pv || [0, 0]; c.translate(a * Q, b * Q); c.rotate((s.rot || 0) * PI / 180); c.scale(s.sx || 1, s.sy || 1); c.translate(-a * Q, -b * Q); };
+  const mat = (s) => { const F = h().face * (s.F || 1); c.scale(F * (s.qx || 1), s.qy || 1); const [a, b] = s.pv || [0, 0]; c.translate(a * Q, b * Q); c.rotate((s.rot || 0) * PI / 180); c.scale(s.sx || 1, s.sy || 1); c.translate(-a * Q, -b * Q); };
   // 残影：把这一格染成蓝的，存着反复用；不放招一会儿就放掉
   const tint = (n, col) => { const k = n + col; let e = tints.get(k); used = 0; if (e) return e; const r = POSE[n].r; const [cv, g] = cvs(r[2] / 2, r[3] / 2); g.drawImage(V.img(`pose_${POSE[n].s}`), r[0], r[1], r[2], r[3], 0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-atop'; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height); tints.set(k, cv); return cv; };
   const layer = (s, r) => c.drawImage(V.img(`pose_${POSE[s.n].s}`), r[0], r[1], r[2], r[3], -r[4] * Q, -r[5] * Q, r[2] * Q, r[3] * Q);
@@ -76,7 +82,8 @@ export function makeFistPose(V) {
     get on() { return !!S; }, get pose() { return S; }, holds,
     go(e) { last = !!e.last; kN = e.n ?? 0; }, kick(i) { bump = { t: 0, i }; }, // 霸皇踢第几脚踢中了
     target: (up) => { const f = foe(); if (!f) return null; const p = spot(f, up); return { x: h().x + h().face * p.x, z: p.z }; },
-    step(d, dt) { if (G0 !== V.g) { G0 = V.g; tints.clear(); flyer.clear(); S = null; } bump.t += V.g.hold > 0 ? dt * 0.4 : d; soar(d); const s = at(h()); S = s && has(s.n) ? s : null; if (!S && tints.size && (used += dt) > 2) tints.clear(); },
+    step(d, dt) { if (G0 !== V.g) { G0 = V.g; tints.clear(); flyer.clear(); S = null; } bump.t += V.g.hold > 0 ? dt * 0.4 : d; { const b = h().ball; if (b) { spin0 = b.spin; bz += (ballAt(b.spin).lo - bz) * min(1, d * 34); } } soar(d); const s = at(h()); S = s && has(s.n) ? s : null; if (!S && tints.size && (used += dt) > 2) tints.clear(); },
+    hip() { if (!S) return null; const q = POSE[S.n]; const F = h().face * (S.F || 1); return [F * (S.dx || 0), -(S.dz || 0) - (q.r[5] > q.r[3] * 0.8 ? 54 : 0)]; }, // 火顺着小腿往胯那边烧
     // 着火时两只脚在哪（和 rig 的 J 一样从脚底中间量）
     feet() { if (!S) return null; const F = h().face * (S.F || 1); const l = POSE[S.n].f.map(([x, y]) => { const [a, b] = turn(S, x, y); return [F * (a * Q + (S.dx || 0)), b * Q - (S.dz || 0)]; }); return { footA: l[0], footB: l[1] }; },
     draw(e, one, al = 1, lit = 0) { /* lit：挨打提亮的那一遍，只提亮自己，怀里的怪不跟着再画 */ const s = S; const X = V.sx(e.x) + e.face * (s.F || 1) * (s.dx || 0); const Y = V.sy(e.y, e.z) - (s.dz || 0); const put = (fn) => { c.save(); c.globalAlpha = al; c.translate(X, Y); mat(s); fn(); c.restore(); }; put(() => layer(s, POSE[s.n].r)); const l = lit ? [] : V.g.foes.filter(holds).reverse(); l.forEach((f, j) => { const i = l.length - 1 - j; const p = carry(s, f, i); c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.translate(-V.sx(f.x), -(V.sy(f.y, f.z) - p.h)); one(f); c.restore(); }); if (!lit && l.length && POSE[s.n].arm) put(() => layer(s, POSE[s.n].arm)); put(() => gloves(s)); c.globalAlpha = 1; },
