@@ -2,7 +2,7 @@
 // 1. 解锁规则：局数、关数、1000 局送觉醒卡、碎片；2. 每株打法放一遍：查报错，和「按身体算的老打法」比伤害（倍数），截 4 张拼成 out/gp/<植物>.jpg
 import { boot, sleep, testState } from './bg-lib.mjs';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { each, self } from '../pool.mjs';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
@@ -16,10 +16,7 @@ if (args[0] !== '--one') {
   const D = await import('../../public/js/data.js');
   const keys = args.length ? args : D.GAME_PLANTS.map((g) => g.key);
   const n = Math.min(4, keys.length);
-  await Promise.all(Array.from({ length: n }, (_, i) => new Promise((r) => {
-    const c = spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', ...(i ? [] : ['--rule']), ...keys.filter((_k, j) => j % n === i)], { stdio: 'inherit' });
-    c.on('exit', (code) => { if (code) bad++; r(); });
-  })));
+  await each(Array.from({ length: n }, (_, i) => i), async (i) => { const [code] = await self(['--one', ...(i ? [] : ['--rule']), ...keys.filter((_k, j) => j % n === i)], { show: true }); if (code) bad++; }, { ci: n });
   console.log(bad ? `✗ 有 ${bad} 份没过` : `✓ ${D.GAME_PLANTS.length} 株的规则和打法都过了（这次放了 ${keys.length} 株）`); process.exit(bad ? 1 : 0);
 }
 const m = await boot({ storage: testState() });
