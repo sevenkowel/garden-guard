@@ -103,7 +103,7 @@ for i in '123':
     J['水管_' + i] = lambda n, i=i: save(tone(cover(rgb(n), 860, 1290), *PT.get(i, (1, 1))), 'play/pipe_bg' + i)
     J['跳_' + i] = lambda n, i=i: save((lambda m: m.resize((640, round(640 * m.height / m.width)), Image.LANCZOS))(loop(rgb(n), 0, 260)), 'play/jump_bg' + i, 84)
 PT = {'1': (.72, .97)}  # 水管背景的草地画得太艳，压一点
-for i in '12345': J['洞_' + i] = lambda n, i=i: save(tone(cover(rgb(n), 860, 1290), .85, .8), 'play/dig_bg' + i)
+for i in '12345': J['洞_' + i] = lambda n, i=i: save(tone(cover(rgb(n).transpose(Image.FLIP_LEFT_RIGHT) if i == '5' else rgb(n), 860, 1290), .85, .8), 'play/dig_bg' + i)
 J['塔_天'] = lambda n: save(rgb(n).resize((720, 1080), Image.LANCZOS), 'play/tower_sky')
 J['塔_海报'] = lambda n: save(cover(rgb(n), 960, 800, .5, 1), 'play/tower')
 def snake(n):
@@ -136,7 +136,11 @@ def strip(n, o, mir=True):
     m = np.median(a, 1, keepdims=True); lb, _ = nd.label(np.abs(a - m).sum(2)[:150] > 40)  # 顶上被切掉一半的星星、云角：抹掉
     for i in set(lb[0]) - {0}: q = nd.binary_dilation(lb == i, iterations=6); a[:150][q] = np.broadcast_to(m[:150], a[:150].shape)[q]
     y = np.arange(500.)[:, None, None]; u = np.clip(1 - y / 200, 0, 1); v = np.clip((y - 400) / 60, 0, 1) if o != 'play/mush_bg' else 0 * y
-    save(Image.fromarray(np.clip(a + top * u + low * v, 0, 255).round().astype('uint8')), o)
+    a = a + top * u + low * v
+    if o == 'play/track_far4n':  # 小屋脚下的雪慢慢淡成路边雪地的颜色，不断开一截
+        w = np.clip((y - 385) / 50, 0, 1); a = a * (1 - w * .92) + np.median(e[-4:].reshape(-1, 3), 0) * w * .92
+    if o == 'play/mush_bg': a = a * .74 + np.array([214, 238, 246.]) * .26  # 退到后面去：和前面的砖、树桩分得开
+    save(Image.fromarray(np.clip(a, 0, 255).round().astype('uint8')), o)
 for i in '12345': J['条_track' + i] = lambda n, i=i: strip(n, 'play/track_far' + i); J['条_hill' + i] = lambda n, i=i: strip(n, 'play/hill_far' + i)
 for i in '1234': J['夜_track' + i] = lambda n, i=i: strip(n, f'play/track_far{i}n')
 J['条_track5n'] = lambda n: strip(n, 'play/track_far5n'); J['条_mush'] = lambda n: strip(n, 'play/mush_bg', False); J['条_run'] = lambda n: strip(n, 'play/run_bg', False)
