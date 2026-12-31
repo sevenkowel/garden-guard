@@ -227,7 +227,7 @@ export function initUlt(BF) {
         for (const z of u.vz || []) {
           const [zx, zy] = zPos(z); const g = Math.min(1, u.t / 300); const vh = BF.unit * 0.15 * g; const vw = vi ? vh * (vi.width / vi.height) : 0;
           softGlow(zx, zy - BF.unit * 0.03, BF.unit * 0.09, '156,39,176', 0.6 * a);
-          if (vi) for (const sd of [-1, 1]) { ctx.save(); ctx.translate(zx + sd * BF.unit * 0.035, zy + BF.unit * 0.03); ctx.scale(-sd, 1); ctx.rotate(-0.25); ctx.globalAlpha = 0.95 * a; ctx.drawImage(vi, -vw / 2, -vh, vw, vh); ctx.restore(); } // 两边各钻出一根，缠住怪（不盖住它）
+          if (vi) for (const sd of [-1, 1]) { ctx.save(); ctx.translate(zx + sd * BF.unit * 0.035, zy + BF.unit * 0.03); ctx.scale(-sd, 1); ctx.rotate(-0.25 + (FX4.has('fx_ult_vines') ? Math.sin(u.t / 150 + zx + sd) * 0.07 : 0)); ctx.globalAlpha = 0.95 * a; ctx.drawImage(vi, -vw / 2, -vh, vw, vh); ctx.restore(); } // 两边各钻出一根，缠住怪（不盖住它）
         }
       } else if (u.el === 'thunder') { // 电柱围成牢笼，柱子之间电弧乱跳，天雷一下下劈
         const a = Math.min(1, u.t / 200) * fade; const pi = fxLive('fx_elec_pillar', u.t, u.dur); const R = BF.unit * 0.24;
