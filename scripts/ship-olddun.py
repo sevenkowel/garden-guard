@@ -82,6 +82,22 @@ def cut(f,dry,M):
         z=420/(b[3]-b[1]);m=m.crop(b).resize((round((b[2]-b[0])*z),420),3)
         if not dry: OUT.mkdir(exist_ok=True,parents=True);m.save(OUT/f'cut_{w}_{n}.webp',quality=88,method=6);M[f'cut_{w}_{n}']={'w':m.width,'h':m.height}
         print(f'cut_{w}_{n}',m.size)
+# ---- 武器 ----  每件：握把正中在原稿（1536×1024）的哪里；切成一张 arms.webp，缩到 0.48（画的时候再缩一半，正好是手机三倍屏）
+GRIPS={'甲':{'shovel':(165,269),'sword':(637,267),'knight':(1125,267),'frost':(131,747),'hammer':(640,747),'nut':(1136,746)},'乙':{'staff':(152,262),'sun_staff':(648,266),'flame':(1176,272),'frost_hoe':(168,758),'thunder_rake':(640,762),'scare':(1160,758)},'丙':{'vine_whip':(141,283),'can':(731,102),'comet_can':(1181,112),'slingshot':(397,835),'bow':(816,734),'arrow':(1040,723)}}
+def arms(M):
+    L=[];q=.48
+    for k,G in GRIPS.items():
+        C=gd.cells(IN/f'out/武器_{k}.png',3,2,150)
+        for i,((n,(gx,gy)),(m,b)) in enumerate(zip(G.items(),C)):
+            px,py=gx-i%3*512+60,gy-i//3*512+60
+            if n=='bow': # 弓弦由代码画（能拉开）：弦在弓梢左边那一条，从上梢到下梢之间抠掉
+                a=np.asarray(m).copy();a[int(py-150):int(py+128),:int(px-80)]=0;m=Image.fromarray(a);lab,cnt=gd.N.label(a[:,:,3]>40);z=gd.N.sum(a[:,:,3]>0,lab,range(1,cnt+1));a[(lab!=1+int(np.argmax(z)))]=0;m=Image.fromarray(a)
+            b=bb(m);m=m.crop(b);m=m.resize((round(m.width*q),round(m.height*q)),3);L.append((n,m,(px-b[0])*q,(py-b[1])*q))
+    W=1000;x=y=h=0;S=Image.new('RGBA',(W,1000));A={}
+    for n,m,px,py in sorted(L,key=lambda v:-v[1].height):
+        if x+m.width>W: x=0;y+=h+4;h=0
+        S.paste(m,(x,y));A[n]=[x,y,m.width,m.height,round(px,1),round(py,1)];x+=m.width+4;h=max(h,m.height)
+    S.crop((0,0,W,y+h)).save(OUT/'arms.webp',quality=90,method=6,alpha_quality=96);M['arms']={'p':A};print('arms',W,y+h)
 OK=set((IN/'过关.txt').read_text().split()) if (IN/'过关.txt').exists() else set()
 if __name__=='__main__':
     A=[x for x in sys.argv[1:] if x!='看'];dry='看' in sys.argv;OUT.mkdir(parents=True,exist_ok=True);mp=OUT/'map.json';M=json.loads(mp.read_text()) if mp.exists() else {};want=lambda f:f in OK and (IN/f'out/{f}.png').exists() and (not A or any(f.startswith(x) for x in A))
@@ -99,6 +115,7 @@ if __name__=='__main__':
             C=gd.cells(IN/'out/小图.png',2,2,50)
             for n,(m,b) in zip(['badge_plus','bag_all','mark_sel','tag_wear'],C):
                 o=Image.open(R/f'public/sprites/dungeon/{n}.webp');q=m.crop(b);S=(o.width*2,o.height*2);z=min(S[0]/q.width,S[1]/q.height);q=q.resize((round(q.width*z),round(q.height*z)),3);W=Image.new('RGBA',S);W.paste(q,((S[0]-q.width)//2,(S[1]-q.height)//2));W.save(OUT/f'ui_{n}.webp',quality=90,method=6)
+    if {'武器_甲','武器_乙','武器_丙'}<=OK and (not A or any(x.startswith('武器') for x in A)) and not dry: arms(M)
     if not A or any(x.startswith('大王') for x in A):
         for k in BO: boss(k,dry,M)
         for n in('castle','castle2'):

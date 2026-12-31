@@ -14,7 +14,7 @@ import { plantArt, cardPower } from './battle.js';
 import { elementsOf, elementPower, ELEMENTS } from './traits.js';
 import { eq } from './dgtile.js';
 import { SLOTS, SLOT_KEYS, STATS, RARITY, SETS, EXCLUSIVES, ENHANCE, TOKEN, LEAD_MAX, LEAD_COST, BAG_MAX, BASES, PERKS, heroStats, heroPower, itemName, itemStats, itemScore, mainValue, statText, rollItem, rollRarity, leadOf, tokenOk } from './gear.js';
-import { THEMES, themeOf, FLOORS, ROLE_TEXT, roleOfBody } from './dgcore.js';
+import { arenaImg, THEMES, themeOf, FLOORS, ROLE_TEXT, roleOfBody } from './dgcore.js';
 
 // 图：/sprites/dungeon/（主角、怪、背景）；装备、节点、宝箱是图标（/sprites/icons/，art.js 的 ICON_SETS）
 const DG = '/sprites/dungeon/';
@@ -248,10 +248,10 @@ async function openRun({ mode, theme, floor = 1, best = 0, firstClear = false, o
   };
   try {
     if (as) hero.weapon = as[1];
-    const [look, hv] = as || [d.dg.look, heroVar(d.dg.equip)]; const G = look === 'girl' ? 'girl' : 'boy'; const D = '/sprites/dungeon/'; const pose = (p) => (hv ? `${D}hero/hero_${G}_${hv}_${p}.webp` : `${D}hero_${G}_${p}.webp`);
-    const [m, man] = await withLoad(mode === 'tower' ? 'tower' : 'dg', () => Promise.all([require.async('../learn/lib/dgrun-ui.js'), require.async('../play/lib/man.js').catch(() => null)]), { title: mode === 'tower' ? `第 ${floor} 层` : t.name, imgs: () => [mode === 'tower' ? `${D}tower_arena.webp` : `${D}dg_${t.key}_arena.webp`, `/sprites/hero/${G}${/^set_/.test(hv) ? `_${hv}` : ''}.webp`, '/sprites/hero/arms.webp'] });
+    const [look, hv] = as || [d.dg.look, heroVar(d.dg.equip)];
+    const m = await withLoad(mode === 'tower' ? 'tower' : 'dg', () => require.async('../learn/lib/dgrun-ui.js'), { title: mode === 'tower' ? `第 ${floor} 层` : t.name, imgs: () => [arenaImg(mode, t.key, floor), '/sprites/od/arms.webp'] });
     return m.openDgRun({
-      mode, theme: t.key, floor, best, hero, followers, look, hv, newbie, ease: newbie || S.gradeNum() <= 2 ? 0.8 : 1, drops, balance: d.balance, man,
+      mode, theme: t.key, floor, best, hero, followers, look, hv, newbie, ease: newbie || S.gradeNum() <= 2 ? 0.8 : 1, drops, balance: d.balance,
       itemImg: (it) => `/sprites/icons/${itemImgName(it)}.webp`, itemText: (it) => { const [k, v] = Object.entries(itemStats(it))[0]; return [itemName(it), `${STATS[k].name} +${STATS[k].pct ? `${Math.round(v * 100)}%` : Math.round(v)}`]; },
       shopGoods: (L) => [0, 1].map(() => dropItem(t, L, 1)).map((it) => { const x = { ...it, rar: Math.max(2, it.rar) }; return { it: x, price: Math.round(25 * L * (x.rar + 1)) }; }), onEnd,
     });
