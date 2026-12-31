@@ -13,11 +13,12 @@ import { camSay, camWarm, camHold, camBusy } from './camsay.js';
 import { yardLayer, fieldLayer, makeParticles } from '../scene.js';
 import { drawHpBar } from './hpbar.js';
 import { advBossPose, bossPoseUrls, downPose } from '../boss-pose.js';
+import { foePosed, foeUrls, foePose, foeDown, still as poseStill } from './foe-pose.js';
 import { bossLine, mobLine, plantLine, talk, drawTalk } from './lines.js';
 import { resultPanel } from '../kit.js';
 import { canCamera, canManual } from '../platform.js';
 import { ZARCH } from '../monsters.js';
-import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad, DIE_MS } from '../feel.js';
+import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad, DIE_MS, drawBent } from '../feel.js';
 import { HEARTS, reducedMotion, BOSS_PHASES, levelScale, bookOf, mainPlant, plantSkill, openLevel, bossSkillsOf, drawMove, shuffleWaves, moveOf } from '../adventure.js';
 const SHOT_PACE = 0.6; // 子弹飞行速度倍率（越小飞得越慢）
 const LANE_ORDER = ['arms', 'jack', 'side', 'cross', 'knee', 'squat', 'rise']; // 路的顺序：横屏从上到下、竖屏从左到右
@@ -201,6 +202,8 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const zImg = (t, b = false) => (zImgs[`${t}${b ? '|b' : ''}`] ||= ztypeImage(t, 200, b));
   for (const t of [...lv.waves.map(([x]) => x), ...(lv.boss ? [lv.boss.look] : [])]) { zImg(t); if (twoPose(t)) zImg(t, true); } // 先下好，别出招时闪一下
   const poseImgs = {}; const bossU = lv.boss ? ztypeImgUrl(lv.boss.look) : null; const poseImg = (u) => u && (poseImgs[u] ||= watchImg(Object.assign(new Image(), { src: u }))); bossPoseUrls(bossU).forEach(poseImg); // 12-31 老 Boss 的姿势图
+  // 2027-01-01 花园怪一格格动作（和每日对战同一套图）：这一种的图全到了才用，不然还是老的两张
+  for (const [t] of lv.waves) foeUrls(t).forEach(poseImg); const posed = (z) => !z.boss && foePosed(z.type) && foeUrls(z.type).every((u) => { const i = poseImgs[u]; return i?.complete && i.width > 0; });
   // 现在该画哪张：钻地弹起的一上一下换；挨打、咬门、放技能时换成出招的
   const act = (z, ms) => { z.actUntil = Math.max(z.actUntil || 0, performance.now() + ms); };
   const showB = (z, now) => twoPose(z.type) && !z.dead && (performance.now() < (z.actUntil || 0) || (z.mv === 'rise' && !reducedMotion.matches && !paused && (now / 700 + z.wob) % 2 > 1.1));
@@ -689,11 +692,11 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     }
     for (const z of zombies) {
       if (z.dead && z.fall >= 1) continue;
-      const imgA = zImg(z.type); const bpU = z.boss ? advBossPose(bossU, z, now, { acting: showB(z, now), half: z.hp <= z.maxHp / 2, moving: !paused && !z.dead && !still }) : null; const bpI = poseImg(bpU); const imgB = bpI?.complete && bpI.width > 0 ? bpI : showB(z, now) ? zImg(z.type, true) : null; const img = imgB?.complete && imgB.width > 0 ? imgB : imgA;
+      const imgA = zImg(z.type); const bpU = z.boss ? advBossPose(bossU, z, now, { acting: showB(z, now), half: z.hp <= z.maxHp / 2, moving: !paused && !z.dead && !still }) : null; const fp = posed(z) ? foePose(z.type, z, now, { moving: !paused && !z.dead && !still && now >= (z.stopUntil || 0), d: 1e5 - z.x, iw: c * (BIG[z.type] || 1), act: showB(z, now) }) : null; if (fp && !z.gs0) { z.gs0 = z.g; z.g = poseStill(z.g); } const bpI = poseImg(fp?.u || bpU); const imgB = bpI?.complete && bpI.width > 0 ? bpI : showB(z, now) ? zImg(z.type, true) : null; const img = imgB?.complete && imgB.width > 0 ? imgB : imgA;
       const size = z.huge ? c * 2.8 : z.boss ? c * 2 : c * (BIG[z.type] || 1);
       // 打击感（feel.js）：步子、挨打往后退（沿路往回）、倒下被打飞；巨型 Boss 横屏站在最下面一路、竖屏站在中间一列
       const ps = still ? { dy: 0, sx: 1, sy: 1, rot: 0, back: 0, shadow: 1 } : pose(z, now, !paused && !z.dead);
-      const dp = z.dead ? (imgB && imgB === bpI ? downPose(deathPose(z.fall), z.fall) : deathPose(z.fall)) : null;
+      const dp = z.dead ? (fp ? foeDown(deathPose(z.fall), z.fall) : imgB && imgB === bpI ? downPose(deathPose(z.fall), z.fall) : deathPose(z.fall)) : null;
       const ax = z.x + ps.back + (dp ? dp.back * size * 0.7 : 0);
       const [zx, y] = z.huge ? (vert() ? P(ax, midLane) : [ax, laneY(lanes - 1)]) : sp(ax, z);
       shadowAt(ctx, zx, y + c * 0.45 - size * (0.05 + footPad(imgA)) + size * 0.02 + (z.fly ? c * 0.35 : 0), size * 0.3, (dp ? dp.alpha : 1) * ps.shadow, z.fly ? 0.16 : 0.22);
@@ -701,14 +704,15 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       ctx.translate(zx, y + c * 0.45);
       if (dp) { ctx.translate(0, -dp.up * size); ctx.rotate((vert() ? -1 : 1) * dp.rot); ctx.scale(dp.sx, dp.sy); ctx.globalAlpha = dp.alpha; }
       else { ctx.translate(0, ps.dy * size); ctx.rotate(ps.rot); ctx.scale(ps.sx, ps.sy); }
+      let bend = 0; if (fp && !dp) { const pin = vert() ? 0 : -fp.off; ctx.scale(1, fp.sy); ctx.translate(pin, 0); bend = -pin * 1.6; } // 踩着地的脚钉住（竖屏是往下走的，不用）
       const iq = img === imgA || !(imgA.width > 0) ? 1 : img.width / imgA.width; const iw = size * iq; const iy = -size * 0.2 - iw * 0.85; // 出招图画布大一圈：同样的比例，脚对齐
-      if (img.complete) ctx.drawImage(img, -iw / 2, iy, iw, iw);
+      if (img.complete) { if (bend) drawBent(ctx, img, -iw / 2, iy, iw, iw, bend, 0, 0.85); else ctx.drawImage(img, -iw / 2, iy, iw, iw); }
       if (z.boss) {
         z.talkAt = [zx, y + c * 0.45 - size * 1.0];
         if (!z.halfSaid && !z.dead && z.hp <= z.maxHp / 2) { z.halfSaid = true; const l = bossLine(lv.boss.look, 'half'); if (l && lv.mode && !camBusy()) { talk(l, true); camHold(400 + l.text.length * 220); } if (l) z.talk = { text: l.text, t0: performance.now(), dur: 2800 }; }
       }
       // 闪白：沿着怪的轮廓（小程序画布没有 filter，用白色剪影盖一层）
-      if (z.flash > 0 && !z.dead) { const wt = whiteOf(img); if (wt) { ctx.globalAlpha = Math.min(1, z.flash / 120) * 0.8; ctx.drawImage(wt, -iw / 2, iy, iw, iw); ctx.globalAlpha = 1; } }
+      if (z.flash > 0 && !z.dead) { const wt = whiteOf(img); if (wt) { ctx.globalAlpha = Math.min(1, z.flash / 120) * 0.8; if (bend) drawBent(ctx, wt, -iw / 2, iy, iw, iw, bend, 0, 0.85); else ctx.drawImage(wt, -iw / 2, iy, iw, iw); ctx.globalAlpha = 1; } }
       ctx.restore();
       if (!z.dead && now < (z.slowUntil || 0)) {
         const cy = y + c * 0.45 - size * 0.55;
