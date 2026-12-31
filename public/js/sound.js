@@ -31,6 +31,7 @@ export const SHK_STEPS = 3;
 const SHK = [0.35, 0.65, 1];
 const sk3 = (v) => (Number.isInteger(v) && v >= 1 && v <= SHK_STEPS ? v : 2);
 export function calmFx() { return !!prefs().calm; } // 12-22 少一点闪光：大招不再全屏闪
+export function titleOn() { return prefs().ttl; } // 12-31 雾海传说头顶的称号：显示 / 不显示
 export function shakeK() { const p = prefs(); return p.shake ? SHK[p.sk - 1] : 0; }
 
 let prefsCache = null;
@@ -43,13 +44,13 @@ function prefs() {
     try { m = localStorage.getItem(LS_MUTE) === '1'; } catch { /* ignore */ }
     c = { music: !m, sfx: !m };
   }
-  prefsCache = { music: c.music !== false, sfx: c.sfx !== false, mv: step(c.mv), sv: step(c.sv), talk: c.talk !== false, shake: c.shake !== false, sk: sk3(c.sk), calm: c.calm === true };
+  prefsCache = { music: c.music !== false, sfx: c.sfx !== false, mv: step(c.mv), sv: step(c.sv), talk: c.talk !== false, shake: c.shake !== false, sk: sk3(c.sk), calm: c.calm === true, ttl: c.ttl !== false };
   return prefsCache;
 }
 export function soundPrefs() { return { ...prefs() }; }
 export function setSoundPrefs(patch) {
   const p = { ...prefs(), ...patch };
-  prefsCache = { music: !!p.music, sfx: !!p.sfx, mv: step(p.mv), sv: step(p.sv), talk: p.talk !== false, shake: p.shake !== false, sk: sk3(p.sk), calm: p.calm === true };
+  prefsCache = { music: !!p.music, sfx: !!p.sfx, mv: step(p.mv), sv: step(p.sv), talk: p.talk !== false, shake: p.shake !== false, sk: sk3(p.sk), calm: p.calm === true, ttl: p.ttl !== false };
   try {
     localStorage.setItem(LS_SND, JSON.stringify(prefsCache));
     localStorage.setItem(LS_MUTE, !prefsCache.music && !prefsCache.sfx ? '1' : '0');

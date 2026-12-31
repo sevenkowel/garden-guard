@@ -410,7 +410,10 @@
     图走到大王前面一间才下，离开就放掉（`BV.drop` + `rig.js` 的 `unbake`，以前缩好的图从来不放，连打几处会越积越多）；旧手机用小一号的（`platform.js` 的 `lowMem`，两边各写各的）。没重做的大王照旧用 `buildBig`。玩法里要孩子跑去哪儿的，**孩子正放着走不开的招（狙击、抱摔、大招）时要等他放完**，不然枪手开着镜子就来不及（`boss-mush.js` 的 `busy`）。自测 `bg-dunboss.mjs`，真的开发者工具里看 `dunboss.js`。旧图 `f_mush.webp`、`key_f_mush.webp` 游戏里不再下，手机上的旧版还在用，下一次发布以后再删
     罐子精（引它撞石头）、树心守卫（打掉花苞）12-30 照样片接入：规则 `boss-jar.js` / `boss-tree.js`，两个共用的道具画法 `boss-prop.js`。花苞是 `g.foes` 里带 `thing: 1` 的东西，挨打走它自己的 `take`；大王 `f.soft` 是多疼、`f.hard` 是少疼。**自己记在怪身上的数，名字先搜一遍 `gun*.js`、`core.js`**：记时间的 `pt` 和喷冰枪的重名，孩子一喷花苞就全收走了。
     要孩子跑过去的，时间按路有多远留（`boss-jar.js` 的 `walk`），不能写死；端着狙击枪的最多等 9 秒。自测 `bg-dunboss2.mjs [f2|f3]`；`f.nextK = 'roll' | 'plant'` 可以马上来一次玩法。
+    铁钳船长、灯笼鱼婆婆、潮汐之王（12-31，鲸背码头）：`boss-crab.js` / `boss-fish.js` / `boss-sea.js`，三个共用的小画法 `boss-pier.js`。规矩自测 `test-dun-pier.mjs [w1|w2|w3]`，假小程序里 `bg-dunpier.mjs [w1|w2|w3]`。露破绽几秒是各自文件里的 `weak: [普通, 勇士, 王者]`；`WEAK=0.667 boss-stat.mjs` 能试别的长短。水柱、海浪只在潮汐之王这里染成青绿，公用的图别改。
+    大雾之城三个（锁门将军绕背打金把手、丧钟修女一二三木头人、大雾之王点灯）12-31 接入：公用的 `boss-mist.js`，各自 `boss-gate|bell|fog.js`。给孩子看的字写「金把手」，不写别的叫法。王者关门必须从正面也打得松，不然枪手打不完（`GR.loose`）。自测 `test-dun-city.mjs`、`bg-duncity.mjs`。
     两样平常招之间歇多久是 `rest`（普通 1 倍，勇士和王者 0.3 倍，12-30 定的，再短也不会更难）；预告的时间不许缩短。量难度 `DIFF=2 EASY=0.5 boss-stat.mjs 16 f2,f3`，`REST=0.6` 可以试别的倍数。镜头拉远时背景两头不许露黑边（`view.js` 的 `outX`），大王的 `zoom(b, VW)` 自己说这会儿要多远。
+    断翅石像（碰亮羽毛）、停摆钟匠（跟在指针后面走）、雷云城主（把乌云推回去）12-31 接入：共用的规则 `boss-sky.js`，各自的在 `boss-wing|clock|king.js`。`f.nextK = 'fly' | 'dial' | 'cloud'` 马上来一次玩法，自测 `bg-dunsky.mjs [s1|s2|s3]`。大王身上的 `w` 是它有多宽，别拿来记时间。
     冰火山脉三个 12-31 接入：雪山大毛怪（躲到冰墙后面，`boss-yeti.js` 的 `YR`）、熔心巨人（踩住冒烟的火口，`boss-lava.js` 的 `LR`）、冰火双角兽（看亮哪只角，站对边，`boss-twin.js` 的 `WR`）；露破绽几秒、吹几口、几个火口都写在那张表里。自测 `bg-dunboss3.mjs [i1|i2|i3] [看|死|会|字|网]`，写法通用，新大王在它的 `SPEC` 加一段。
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · 满级 60（12-29，方案 TAI-58 第一步）：经验在 `meta.js` 的 `needOf`（53 级以后慢下来，快慢只改 `SLOW_AT`、`SLOW_BY` 两个数），打几趟升到几级用 `TO=60 Q=1 sim-dun-life.mjs 2` 量。三个职业几级学哪招各排各的，写在 `data.js` 的 `LEARN`（只写和 `SKILLS` 的 `at` 不一样的，这个职业没有的招写 `NEVER`）；「某技能 +1」从 `meta.js` 的 `AF_SK` 里抽，**加新招别动它**，旧装备的词条会全变。以前的记录按当时的等级算升阶、打造（`m.old`），别删
@@ -419,13 +422,25 @@
     自测 `test-dun-book.mjs [sword|fist|gun]`（全部约 9 秒，24 份编的老存档，`check.sh` 里一个职业一段）、`node scripts/mini-test/bg-dunbook.mjs`（约 25 秒，按画面上看得见的字真的点一遍，`SIZE=375x667` 换屏幕）
   · **装备图标和手里的武器**（12-30 整套换新，主人看过点头）：图标 `dun/ig_*`（一张 6 列、一格 148，格子顺序在 `items.js` 的 `wpIc` / `plainIc`），手里的一把一张 `dun/wh_<地方>_<种类>`，坐标在 `gear-art.js`（别手改），都由 `python3 scripts/ship-dungear.py` 出；只下手里那把。旧的 `ic_base`、`ic_f|s|w|i|z`、`wp_base`、`wp_katana`… 游戏里不再用（线上旧版本、`gun-new-art.py` 还在用，先别删），别再往回指。
     有装备格子的新页面要写进 `pages.js` 的 `GEARP`，图到齐了才露出来，换装备那一下图标和手里的才会一起变。格子里的记号各占一角（`ui.slot`）：左上「穿着 / 更好」、右上「+N / 新」、右下锁，图标自己让开，别往左下放（会盖住握把）
+  · **技能图标：主动金色、被动绿色**（12-31 主人定）：每一格从哪来只写在 `skic.js` 的 `SK_ART`，图 `sk_sword|gun|fist|pas` 由 `python3 scripts/skill-icons.py [看]`（约 5 秒）出，换新图、整套重做也走它（步骤写在脚本开头）；重画的底稿是黑底白图，在 `scripts/skill-art/`。绿的要一直比金的暗一档，脚本会量。
+    页面上画技能一律用 `ui.skill`（还不能用的传 `off: true`，别再调透明），被动底下永远写着「被动」；满级金星、能学的加号是 `ui.mark`。副本里能放是金的，冷却、气不够整个变灰（`hud.js` 的 `icon` / `wait`），按住蓄力外面一圈；普攻、跳、闪、后跳不是技能，还是蓝的，别也换成金的。图案缩到 50 像素要认得出，一个职业里不许有两个轮廓差不多的。技能页左边站的是当前职业的主角（`who: 'me'`），和别的铺子里的人一样高；剑按左边的空位自己往下垂、变短一点（`rig.js` 的 `room`），别碰到右边的板子。平板上换大一倍的零件图 `<职业>_x2`（`scripts/ship-dunbig.py`，重切了人物要跟着重跑），离开就放掉
   · **觉醒**（12-29，方案 TAI-58 第二步）：55 级接任务 → 王者「王的大厅」一次 → 3 个觉醒之证 → 打败自己的影子，才有大招、气槽、头像框和称号。规则 `awaken.js`（掉不掉只看这局的种子，至少一趟一个），影子 `shadow.js`（血、伤害在 `SH`，输一次弱多少在 `helpOf`），页面和动画 `aw-page.js`；开关只有 `stat.aw`（0 就不攒气、没大招）。以前花在大招上的点重放时不收，等于退回，练到过几级记在 `ult0`；跟大招有关的装备觉醒前折成技能伤害（`earlyFx`），新加这类词条要写进去。图 `python3 -W ignore scripts/ship-dunaw.py`
     试玩跳级 `cheat(级, 0 没觉醒 | 1 只差影子 | 2 觉醒了)`：穿的、会的和真打上来的孩子差不多（12-30，每个职业每几级一套，在 `jump.js`，自动生成别手改；带最近学会的七招、每趟两瓶药水，不弹新招提醒）。改了掉落、强化、升级快慢要重出：`gen-dun-jump.mjs`（三步，写在文件开头，一共约 15 分钟）。
     难度 `AW=0 sim-dun.mjs z3 2 20`、影子 `sim-dun.mjs trial`（`LOST=2` 输过两次、`SLOW=2` 刚学会）；真 Chrome 走一遍 `CLS=gun node scripts/mini-test/dun-awaken.mjs`（约 1 分钟）
   · **枪手的尼尔狙击 `sn`（35 级）、量子爆弹 `nk`（45 级）**（12-29，用户看过样片点头）：规则 `gun2.js`、姿势和画面 `gun2-view.js`，图由 `python3 -W ignore scripts/gun-new-art.py` 切，带了这两招才下。瞄准时打不到人；爆弹**先斜着扎进地里、停一下再炸**（用户说过「在空中就爆炸」不对），停多久是 `NK.wait`（0.6 秒），点一下砸最近的怪，按住能选地方。看画面 `node scripts/gun-new-rec.mjs s1|s10|nk|nk2 look`（先开 8788）。新招的键别叫 `s10`、`s11`：好几处只看前两个字
-  · **枪手的激光炮 `s6`、格林机枪 `s8`、喷火枪 `fg`（25 级）、喷冰枪 `ig`（30 级）、大招「天空光炮」`sky`**（12-29，用户看过样片点头）：规则 `gun3.js`、姿势和画面 `gun3-view.js`，图由 `python3 scripts/gun3/art.py` 切，带了哪招才下哪招的图，大招的图觉醒后才下。用户定的：激光炮蓄满了等松手才发；蓄力、扫射站着不动，喷火喷冰能慢慢走；光柱固定不动，那时人能走能开枪；大王冻 1.2 秒、之后 7 秒冻不住（`THR`）；机枪子弹要连成一条线（一颗伤害画成三颗，别拿画面的颗数算伤害）。端着重家伙时打不断、只掉一半血（`STAND`），去掉会比以前难很多。觉醒试炼的影子还用旧动作 `s6o`、`s8o`。看画面 `node scripts/gun3/rec.mjs lz|sky|fg|ig|bossig|gat look`（先 `python3 -m http.server 8798 -d public`）
+  · **枪手的激光炮 `s6`、格林机枪 `s8`、喷火枪 `fg`（25 级）、喷冰枪 `ig`（30 级）、大招「天空光炮」`sky`**（12-29，用户看过样片点头）：规则 `gun3.js`、姿势和画面 `gun3-view.js`，图由 `python3 scripts/gun3/art.py` 切，带了哪招才下哪招的图，大招的图觉醒后才下。用户定的：激光炮蓄满了等松手才发、站着不动；机枪、喷火、喷冰能慢慢走；光柱亮着时人能走能开枪；大王冻 1.2 秒、之后 7 秒冻不住（`THR`）；端着重家伙时打不断、只掉一半血（`STAND`），去掉会比以前难很多。觉醒试炼的影子还用旧动作 `s6o`、`s8o`。看画面 `node scripts/gun3/rec.mjs lz|sky|fg|ig|bossig|gat look`（先 `python3 -m http.server 8798 -d public`）
+  · **枪手五处又改过一次**（12-31 主人定的）：图 `python3 -W ignore scripts/gun3/art5.py`，规矩自测 `test-dun-gun5.mjs`（在 `check.sh` 里）。
+    喷火喷冰细长，火头走到哪儿规则就打到哪儿（`frontOf`，画面和规则用同一个，别分开写）；机枪一秒 9 颗、一颗一颗真的在飞（`shells`），画的就是规则里那颗的位置，别再加密成一条线；
+    光柱落下后自己追（`CHASE`，要比最慢的怪还慢，追谁看 `prey`）；三连重射打出「破防」（`CRK`，怪身上是 `crk` / `crkT` / `crkUp`，`hitFoe` 里乘一下），小骷髅由 `gun3-view.js` 的 `skull` 画，站哪儿由 `skullAt` 找空位（不压别的骷髅、血条、名字、连击数；换地方是缩小再冒出来，别改成滑过去）。
+    录像 `node scripts/gun3/rec5.mjs fg|ig|gat|sky|hv|bosshv [old]`（先在 8811 开 `public`，`old` 是 8812 的旧代码；带声音，`RANGE=1` 画出打得到的地方）。
   · **后半段的怪更结实**（12-30 主人定）：勇士 26 级起九处、王者 37 级起六处，血 1.25 倍、伤害 1.15 倍，名单只在 `data.js` 的 `LATE`；前半段和王者「王的大厅」不许动，`test-dun.mjs` 会查
   · **抓人的招先看怪死没死**（12-30）：抱摔抓着的怪被烧死时，再去摆它的姿势就会变成打不到、不消失的怪，房间打不完。新写抓人、定住的招，每一步先看 `f.dead`；`test-dun.mjs` 会让怪死在每一招的半路上。
+  · **头顶称号、胸前勋章**（12-31 主人看过样子定的）：`wear.js`（跟着头走、让开别的东西、勋章夹进零件）、`title.js`（牌子和字）、`title-fx.js`（14 块会动的）、`breath.js`（时隐时现）、`head-pos.js`（整张画的姿势里头和胸口在哪儿）。
+    **走动、打架时牌子别一直全亮**（主人：「一直百分百显示很抢玩家的视野」）：20% → 50% → 100%，6 秒一轮，全亮约 1 秒，动静只在亮起来那一下；背包、结算一直完整。勋章只在胸前、不写在牌子旁边，一直完整；整张画的姿势里胸口被挡着就整个收起来，不许一闪一闪。
+    **镇上牌子也贴着自己的头，照样一轮一轮亮**（退回过两次：抬到屋顶上看不出是谁的；碰到人就收起来，结果几乎看不见）：牌子画在镇上的人后面，站在人旁边时往空的一边挪最多三分之一块；镇上的人的名字往上让到牌子上面（`town.js` 的 `nameAt`），「!」站到名字右边，说话气泡再往上。顶到头像栏了牌子往下坐一点。
+    换了镇上的人站哪儿、头像栏大小，跑 `bg-duntitle.mjs`（会量名字、气泡、头像栏碰没碰，全亮几秒一次）。
+    加新称号：`title.js` 的 `T` 加一行，图放 `art-inbox/2026-12-31-title/out/`，`python3 -W ignore scripts/ship-title.py 名字`（加 `看` 只预览）。勋章一枚一张图，后补的 30 枚是 `ship-dunmedal.py`，第几格写在 `items.js` 的 `IC2`。别的光环、强化光各写各的，照 `wear.fight(v)` 的样子接，不用改这里。
+    换了整张画的姿势，要重量头和胸口。自测 `test-dun-title.mjs`（在 `check.sh` 里）、`bg-duntitle.mjs [sword|fist|gun]`（各约 15 秒，`SIZE` 换屏幕，`SHOT=1` 存图）。
   · 改数字以后看难度：`sim-dun.mjs [f1,s2…] [难度] [几局]`（`CLS=gun|fist` 换职业，`SLOW=1` 手慢的孩子）、`sim-dun-life.mjs`（从 1 级真的打到通关）。普通难度手慢的也要过得去；远程两个挨打少疼一点（`cls.js` 的 `take`）才和剑客一样难
   · 加一个职业：`cls.js` 的 `CLS` 加一行（名字、技能的字、武器）和一套招 → `acts2.js` 的 `LOOP` / `ACTS` → `ship-duncls.py` 切图 → `view.js` 的 `HERO2` → `snd.js` 的 `C` → `bg-dun.mjs` 的 `CS`
   · **三种小个子怪换了颜色**（12-30 主人定，画没动）：齿轮小兵陶土红、骷髅小兵赭黄、尖帽小鬼亮一点，以前和地面一个颜色，看不清。游戏里取的是 `dun/hue_<怪>.webp`（`view.js` 的 `HUE`，精英、怪物卡一起跟着），由 `python3 -W ignore scripts/ship-dunmob.py`（约 8 秒）在大原图上换色再切；别直接改切好的图，描边会染红、起锯齿。重切了这三种怪要重跑。新画的怪别和自己那处的地面一个颜色
@@ -439,6 +454,8 @@
     霸皇踢最后一脚三只怪错开飞、摇篮把怪抡过头顶，都只是画的位置（`soar`、`carry`），真的位置不动。蓝光带是 `ship-fistfx.py band` 收尖的，人一离开 0.13 秒就淡掉。
     **爆光和弧光一律画在人后面**（`under`），踢出去的腿要一直看得见；对大王画在大王前、人后。看画面 `fist3/shot.mjs g3,g1,gb,g2,ps,pm,pb,g3l`，`ZOOM=2` 放大，`WP=great,i,0` 换拳套
   · **格斗家的「武神步」= 跑得快一点 + 脚后的紫色拖尾**（给人看的字写「紫光」，别写「花瓣光」；12-30 用户定：30 级能学、要花技能点，学了才有；镇上不要）：和别的被动同一种写法，`data.js` 的 `PASSIVE.wu`，几级学写在 `LEARN`；加多少用 `pasV` 算（4、5.5、7、8.5、10%），只加跑步，和装备的合起来封顶 `core.js` 的 `RUN_CAP`（70%）。以后给某个职业单独加被动照这个写。画面 `petal.js`，每一脚落地散一扇；没学照旧扬土，着火（烈焰焚步）、放闪电连环踢到蓝色光带散完、走路、在镇上都没有。大小、浓淡、数量上限在 `PT`；画在怪和地上红圈下面，别挪到上面。图由 `ship-fist3.py petal_run petal_bit` 切，图标 `ship-fist3-icon.py wu`；量难度 `CLS=fist WU=5 sim-dun.mjs`；看画面 `fist3/shot.mjs p1,pf,pz`（默认学满，`WU=0` 看没学的，`SLOT4=flash` 加 `pk` 看接闪电连环踢）
+  · **格斗家三招 12-31 主人又改了一次**：虎啸能蓄力（规则 `tiger.js`、画面 `tiger-view.js`，点一下的时间、伤害一点不能变，喊「猛虎下山」）；烈焰焚步 20 秒，拳法 2 倍、腿法 4 倍（满级 5 倍），烧着时冷却停着、熄了至少歇 8 秒（数字都在 `fist3.js` 的 `RAGE3`）；地狱摇篮抱着怪能走（`WALK1`），碰到大王改成抱成团滚过去撞五下再踢（`roll.js`，伤害和以前一样，滚着的人画在大王前面）。
+    自测 `node scripts/test-dun-fist.mjs [虎啸|焚步|摇篮|滚]`（不到 1 秒，在 `check.sh` 里）；看画面 `fist3/shot.mjs t1,t2,t3,t4,t6`（虎啸）、`gw,gwl,gwu`（抱着走）、`DUN=z3 … bl,br,bm,bw,bx`（对大王滚），`HUD=1 SIZE=667x375 … hud` 拍带按钮的整屏，`VIDEO=1` 录带声音的录像。
   · **闪电连环踢 `flash`**（12-29 接入，格斗家 40 级，主人看过样片定的快慢和光带）：规则和时间表 `flash.js`（每脚多疼按人的等级查 `POW4`，和地狱摇篮的 `POW` 一样：**升级时实际伤害不许往下掉**，自测会查），画面 `flash-view.js`，姿势在 `acts2.js` 末尾（`fk1`～`fk4` 四种踢法、`fkb` 往回闪、`fkz` 收招、`fkm` 没有怪）。踢的时候镜头对准一群怪的正中，不跟着人跑；大王不推、不麻。收招能接下一招之前人一定要落地，不然会停在半空。图和单独一张的图标 `flash_icon` 用 `ship-flashkick.py` 切；看画面 `node scripts/mini-test/flashkick/shot.mjs m3,m5,ma`（先 `PORT=8791 node server.js`；大王要写 `DUN=z3 … mb`）
   · 声音：`python3 scripts/dun-sfx.py [名字…]` 现算的原创声音（换了声音要换文件名）
   · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王
