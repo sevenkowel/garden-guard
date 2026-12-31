@@ -3,7 +3,7 @@
 #   python3 -W ignore scripts/ship-evopose.py [名字…] [看]     名字：blade1…blade8、pea1…、head:pea、fx:pea（这条线的弹和特效）、foe、king、fx、ground；加「看」只出拼图，不写进游戏
 #   原图 art-inbox/2026-12-31-evo/out/，出来的图 public/sprites/evo/ps_*.webp，坐标写进 public/js/evo/pose-art.js（别手改）
 #   对不准的写 FIX：{ 名字: { 姿势: (右移, 下移, 放大) } }，右移、下移是「站直身高的百分之几」
-import json, os, re, sys
+import fcntl, json, os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
@@ -265,6 +265,7 @@ def zones(names=('sand', 'burn', 'coil', 'set1', 'set2')):
         done(Image.fromarray(o.clip(0, 255).astype(np.uint8), 'RGBa').resize((S, S), Image.LANCZOS).convert('RGBA'), 'fx_coil')
 
 def write(tab, mobs={}):
+    lock = open(f'{SRC}/.写坐标', 'w'); fcntl.flock(lock, fcntl.LOCK_EX)  # 几份一起切时排着队写，不会互相盖掉
     T = open(JS).read() if os.path.exists(JS) else ''; get = lambda n: json.loads(m.group(1)) if (m := re.search(n + r' = (\{.*?\});', T, re.S)) else {}
     old = get('PS'); old.update(tab); mb = get('MOB'); mb.update(mobs)
     open(JS, 'w').write('// 自动生成（scripts/ship-evopose.py），别手改：每个姿势 [在图集里的 x, y, 宽, 高, 身子中线, 脚底线]，H 是站直多高\nexport const PS = ' + json.dumps(old, separators=(',', ':'), ensure_ascii=False).replace('},"', '},\n"') + ';\n// 重画好的小怪：一排几格\nexport const MOB = ' + json.dumps(mb, separators=(',', ':')) + ';\n')
