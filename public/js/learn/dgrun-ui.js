@@ -5,7 +5,7 @@ import { BLESS, BLESS_Q } from './dgbless.js';
 import { makeStage } from './raid-ui.js';
 import { cvKit } from './cv-kit.js';
 import { makeMobs, mobImgs } from './mob-rig.js';
-import { makeOdMan, odImgs } from './od-man.js';
+import { makeOdMan, odImgs, planted } from './od-man.js';
 import { BURST, CUT } from './od-map.js';
 import { plainQ } from './raid-q.js';
 import { NODES } from './skilltree.js';
@@ -168,7 +168,7 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   }
   function drawRig(p, dt, a) {
     const o = doing(p, dt); const f = p.dashT > 0 && abs(p.dx) > 0.2 ? (p.dx > 0 ? 1 : -1) : p.face; ctx.save(); ctx.globalAlpha *= a; const y = p.y + 4; const reach = pose.fin ? 15 : g.w.wave ? 8 : -5; // 近身武器往前递一步，远程的往回顿一下；转身的正脸在 od-man.js 里
-    const jab = pose.k === 'atk' && p.dashT <= 0 && o.act === 'atk' ? reach * sin(PI * max(0, min(1, (pose.t - (pose.fin ? 90 : 45)) / 225))) : 0; const x = p.x + jab * cos(pose.a || 0); const y2 = y + jab * sin(pose.a || 0);
+    const jab = !planted(who, hv) && pose.k === 'atk' && p.dashT <= 0 && o.act === 'atk' ? reach * sin(PI * max(0, min(1, (pose.t - (pose.fin ? 90 : 45)) / 225))) : 0; const x = p.x + jab * cos(pose.a || 0); const y2 = y + jab * sin(pose.a || 0);
     const ok = rigD(rig, x, y2, f, o); if (ok && heroHurt > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * min(1, heroHurt / 120); rigD(ghost, x, y2, f, { ...o, bare: true }); } ctx.restore(); return ok;
   }
   function heroD(dt) {

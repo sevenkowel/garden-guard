@@ -40,10 +40,12 @@ def find(a,T,cx,cy): # 头在哪：站着那格的头（帽子加脸）转几个
 def measure(w):
     a,ax,ay=cell(f'{w}_idle',0);cr=crown(a);H=ay-cr;al=a[...,3]>128;xs=np.where(al[cr+3])[0];cx=int((xs.min()+xs.max())/2)
     T=a.copy();T[cr+int(H*.44):]=0;x0=max(0,cx-62);T=T[max(0,cr-4):cr+int(H*.44),x0:cx+62];tx,ty=cx-x0,min(4,cr);out={}
-    B=[f[1]-f[0] for f in feet(a,ay)];B=np.mean(B) if len(B)>1 else 50 # 一只鞋多宽；脚距 = 最外面两边的距离减一只鞋
-    def sp(f): return None if not f or f[-1][1]-f[0][0]<B*1.35 else round((f[-1][1]-f[0][0]-B)/H*100)
+    B=[f[1]-f[0] for f in feet(a,ay)];B=np.mean(B) if len(B)>1 else 50 # 一只鞋多宽
+    def sp(f): # 两只鞋分得开就量两只鞋的正中；连在一起的（鞋挨着、家伙垂在脚边）用最外面两边减一只鞋
+        if not f or f[-1][1]-f[0][0]<B*1.35: return None
+        g=[q for q in f if B*.6<q[1]-q[0]<B*1.7];return round((sum(g[1][:2])-sum(g[0][:2]))/2/H*100) if len(f)==2 and len(g)==2 else round((f[-1][1]-f[0][0]-B)/H*100)
     r=feet(a,ay);out['idle',0]=(100,sp(r),(cx,cr,0,0),r,a,ax,ay);orn=cr-top(a)
-    for k,L in [*USE.items(),*((n[len(w)+1:],range(9)) for n in M['od'] if n.startswith(f'{w}_f_'))]:
+    for k,L in [*USE.items(),*((n[len(w)+1:],range(9)) for n in M['od'] if n.startswith((f'{w}_f_',f'{w}_f2_')))]:
         for i in L:
             n=f'{w}_{k}'
             if n not in M['gd'] and n not in M['od']: continue

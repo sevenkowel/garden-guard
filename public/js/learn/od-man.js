@@ -23,12 +23,15 @@ const SEQ = {
 };
 const FIN = { cut: [[90, 'cut', 1, 0, -40], [145, 'cut', 5, -95, 0], [400, 'cut', 5, 5, 0], [490, 'cut', 0, 50, LOW]], smash: [[90, 'smash', 2, 0, -14], [140, 'smash', 1, -120, 0], [400, 'smash', 1, 6, 0], [490, 'smash', 5, 0, 0]] };
 const CAST = { cut: [['cut', 1], ['cut', 5]], smash: [['smash', 2], ['smash', 1]], bow: [['shoot', 0], ['shoot', 1]], sling: [['shoot', 0], ['shoot', 1]], cast: [['shoot', 2], ['shoot', 3]], pour: [['shoot', 2], ['shoot', 4]] };
-// 打架的整张画（连人带家伙，<人>_f_<武器>，9 格；2027-01-01 站直了打）：有图的那几套用这张，不再叠武器、不往下压
-//   on 先关着：主人看过再打开；[到第几毫秒, 第几格]
-export const NEWF = { on: false }; const fig = (who, gun) => (NEWF.on && MAN[`${who}_f_${gun}`] ? `f_${gun}` : '');
+// 打架的整张画（连人带家伙，9 格；2027-01-01）：第 1 版 <人>_f_<武器>（站直了，但僵），第 2 版 <人>_f2_<武器>（跨半步、转腰、换表情）；有图的那几套不再叠武器、不往下压
+//   on：0 = 老画面（跟以前一样），1 = 第 1 版，2 = 第 2 版（没有第 2 版的用第 1 版）。主人看过再打开；下面是 [到第几毫秒, 第几格]
+export const NEWF = { on: 0 }; const fig = (who, gun) => (NEWF.on >= 2 && MAN[`${who}_f2_${gun}`] ? `f2_${gun}` : NEWF.on && MAN[`${who}_f_${gun}`] ? `f_${gun}` : '');
+export const planted = (look, wear) => fig(whoOf(look, wear), gunOf(wear))[1] === '2'; // 脚步画在图里的，外面别再把整个人往前推
 const FSEQ = {
-  sword: { hit: [[[45, 1], [66, 2], [185, 3], [262, 4], [330, 7]], [[45, 4], [66, 5], [205, 6], [330, 7]]], fin: [[90, 1], [112, 2], [395, 8], [490, 7]], cast: [1, 2, 8] },
-  scare: { hit: [[[45, 1], [66, 2], [200, 3], [280, 4], [330, 8]], [[45, 5], [66, 6], [200, 7], [262, 6], [330, 8]]], fin: [[90, 5], [112, 6], [395, 7], [490, 8]], cast: [5, 6, 7] },
+  // 第 2 版 9 格：等着打、抬手、砍下去、砍到底、收回来、第二下往后拉、往上撩、大抬手、最后重击（最后重击最多停 110 毫秒）
+  f2_sword: { hit: [[[45, 1], [100, 2], [205, 3], [290, 4], [330, 0]], [[45, 5], [165, 6], [270, 4], [330, 0]]], fin: [[90, 7], [200, 8], [290, 3], [400, 4], [490, 0]], cast: [[260, 7], [370, 8], [450, 3], [540, 4], [620, 0]] },
+  f_sword: { hit: [[[45, 1], [66, 2], [185, 3], [262, 4], [330, 7]], [[45, 4], [66, 5], [205, 6], [330, 7]]], fin: [[90, 1], [112, 2], [395, 8], [490, 7]], cast: [1, 2, 8] },
+  f_scare: { hit: [[[45, 1], [66, 2], [200, 3], [280, 4], [330, 8]], [[45, 5], [66, 6], [200, 7], [262, 6], [330, 8]]], fin: [[90, 5], [112, 6], [395, 7], [490, 8]], cast: [5, 6, 7] },
 };
 const FLAT = { bow: 1, sling: 1, pour: 1 }; // 这几样在手里总是正着的（弓、弹弓竖着，水壶放平），角度只看动作给的，不跟拳头转
 const step = (S, t) => { let a = 0; for (const [b, n, i, f, g] of S) { if (t < b) return [n, i, mix(f, g, out((t - a) / (b - a)))]; a = b; } const e = S[S.length - 1]; return [e[1], e[2], e[4]]; };
@@ -37,13 +40,16 @@ export const odImgs = (look, wear) => { const w = whoOf(look, wear); const g = f
 export function makeOdMan() {
   let f0 = 0; let turn = -1e4; let cur = null; let lastT = 0;
   const fight = (o, n, G) => { // 整张画的打架：站着打、等着打、放招；跑着打还是老办法
-    const { t = 0 } = o; if (o.legs != null) return null; const Q = FSEQ[G]; const at = (L) => (L.find(([b]) => t < b) || L[L.length - 1])[1];
-    if (o.act === 'atk') { // 身子以脚为轴轻轻晃：攒劲往后仰，打出去往前压一下再站回来，脚不动
-      const L = o.fin ? Q.fin : Q.hit[(o.n || 0) % Q.hit.length]; const [a, b] = [L[0][0], L[1][0]]; const m = o.fin ? 5 : 3.5; const lean = t < a ? -m * out(t / a) : t < b ? mix(-m, m, (t - a) / (b - a)) : m * (1 - cl((t - b) / 150)) ** 2;
+    const { t = 0 } = o; if (o.legs != null) return null; const Q = FSEQ[G]; const v2 = G[1] === '2'; const at = (L, x = t) => (L.find(([b]) => x < b) || L[L.length - 1])[1];
+    // 攒劲慢慢压下去；打中那一下往前顶住，再弹回来晃一小下（0.2 秒里停住）：脚钉在地上，只有上身动
+    const spring = (a, m, x = t) => { const k = x < a ? -out(x / a) * 0.8 : Math.exp(-(x - a) / 75) * cos((x - a) / 36); return { shear: m * k, sy: x < a ? 1 - 0.012 * out(x / a) : 1 - 0.02 * k, sx: x < a ? 1 : 1 + 0.015 * k }; };
+    if (o.act === 'atk') { // 第 1 版：身子以脚为轴轻轻晃
+      const L = o.fin ? Q.fin : Q.hit[(o.n || 0) % Q.hit.length]; const [a, b] = [L[0][0], L[1][0]]; if (v2) return { n, i: at(L), w: 0, tip: 1, ...spring(a, o.fin ? 5 : 4) };
+      const m = o.fin ? 5 : 3.5; const lean = t < a ? -m * out(t / a) : t < b ? mix(-m, m, (t - a) / (b - a)) : m * (1 - cl((t - b) / 150)) ** 2;
       return { n, i: at(L), w: 0, tip: 1, lean };
     }
-    if (o.act === 'ready') { const b = sin(t / 190); return { n, i: 0, w: 0, sy: 1 + 0.012 * b, sx: 1 - 0.008 * b }; }
-    if (o.act === 'skill') { const u = t / (o.T || 420); return { n, i: Q.cast[u < 0.42 ? 0 : u < 0.47 ? 1 : 2], w: 0 }; }
+    if (o.act === 'ready') { const b = sin(t / 190); return { n, i: 0, w: 0, sy: 1 + 0.012 * b, sx: 1 - 0.008 * b, shear: v2 ? 0.9 * sin(t / 190 - 0.9) : 0 }; }
+    if (o.act === 'skill') { const u = t / (o.T || 420); if (v2) { const x = u * 620; return { n, i: at(Q.cast, x), w: 0, ...spring(260, 5, x) }; } return { n, i: Q.cast[u < 0.42 ? 0 : u < 0.47 ? 1 : 2], w: 0 }; }
     return null;
   };
   const pick = (o, S) => { // → { n 图, i 第几格, w 武器再转几度, sx, sy 压扁拉长, dx 往前递, up 抬高, r 整个人歪几度 }
@@ -66,14 +72,14 @@ export function makeOdMan() {
     const b = sin(t / 330); return { n: 'idle', i: 0, w: FLAT[S] ? 0 : 38, sy: 1 + 0.016 * b, sx: 1 - 0.01 * b };
   };
   function draw(K, o) {
-    const { ctx } = K; const who = whoOf(o.look, o.wear); const gun = gunOf(o.weapon || o.wear); const S = hitOf(gun); const now = o.now ?? Date.now(); let f = o.face < 0 ? -1 : 1; const fg = fig(who, gun); let q = (fg && fight(o, fg, gun)) || pick(o, S); lastT = now;
+    const { ctx } = K; const who = whoOf(o.look, o.wear); const gun = gunOf(o.weapon || o.wear); const S = hitOf(gun); const now = o.now ?? Date.now(); let f = o.face < 0 ? -1 : 1; const fg = fig(who, gun); let q = (fg && fight(o, fg, fg)) || pick(o, S); lastT = now;
     // 转身：侧脸 → 正脸 → 另一边侧脸，约 0.1 秒；出手、挨打的时候只露一格正脸，不耽误打
     if (f !== f0) { if (f0) turn = now; f0 = f; } const dt = now - turn; const quick = o.act === 'atk' || o.act === 'dash'; if (dt >= 0 && o.act !== 'spin' && o.act !== 'down' && o.act !== 'hurt') { if (quick ? dt < 26 : dt < 105) { const k = quick ? 1 : dt < 35 ? 0 : dt < 72 ? 1 : 2; q = { n: 'turn', i: k === 1 ? 2 : 1, w: 0 }; if (k === 0) f = -f; } }
-    if (q.tip && o.aim != null) { let r = f > 0 ? o.aim : PI - o.aim; r = ((((r + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI; q.r = cl(r / D, -40, 40) * 0.14; } if (q.lean) q.r = (q.r || 0) + q.lean;
+    if (q.tip && o.aim != null) { let r = f > 0 ? o.aim : PI - o.aim; r = ((((r + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI; { const k = cl(r / D, -40, 40) * 0.14; if (q.n[1] === '2') q.shear = (q.shear || 0) + k; else q.r = k; } } if (q.lean) q.r = (q.r || 0) + q.lean;
     let n = `${who}_${q.n}`; if (!MAN[n]) { n = `${who}_${q.n === 'runatk' ? 'runh' : q.n === 'spin' ? 'cut' : 'idle'}`; q = { ...q, i: MAN[n] ? q.i : 0 }; } if (!MAN[n]) return false; const u = urlOf(n); if (!K.ok(u)) { K.img(u); return false; } const im = K.img(u);
     const [, w, h, ax, ay, c] = MAN[n]; const z = o.h / TALL; const G = GRIP[n]?.[q.i]; const am = K.img(ARMS); cur = { n: q.n, i: q.i, w: q.w, a1: q.w, l1: q.i * 9, l2: 0, b: q.r || 0, f };
     const man = () => ctx.drawImage(im, (q.i % c) * w, floor(q.i / c) * h, w, h, -ax, -ay, w, h);
-    ctx.save(); ctx.translate(o.x, o.y); ctx.scale(z * f, z); ctx.translate(q.dx || 0, -(q.up || 0)); if (q.r) ctx.rotate(q.r * D); ctx.scale(q.sx || 1, q.sy || 1);
+    ctx.save(); ctx.translate(o.x, o.y); ctx.scale(z * f, z); ctx.translate(q.dx || 0, -(q.up || 0)); if (q.r) ctx.rotate(q.r * D); if (q.shear) ctx.transform(1, 0, -Math.tan(q.shear * D), 1, 0, 0); ctx.scale(q.sx || 1, q.sy || 1);
     const A = GUN[gun]; const hold = G && A && !o.bare && K.ok(ARMS); let ang = 0; if (hold) { ang = (FLAT[S] && q.n !== 'spin' ? 0 : G[2]) + (q.w || 0); if (q.aim && o.aim != null) { let r = o.aim; r = f > 0 ? r : PI - r; r = ((((r + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI; ang += cl(r / D, -55, 55) * q.aim; } }
     // 弓弦：平时是直的，瞄准那一格拉到脸边，搭着一支箭（两个弓梢离握把多远是照图量的）
     const string = (pl) => { const x = -47 - 150 * pl; ctx.lineJoin = 'round'; for (const [c2, lw] of [['#3c2a0c', 8], ['#8ccf38', 4]]) { ctx.strokeStyle = c2; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(-43, -80); ctx.lineTo(x, 0); ctx.lineTo(-43, 68); ctx.stroke(); } if (pl) { const [ax2, ay2, aw, ah, , apy] = GUN.arrow; ctx.drawImage(am, ax2, ay2, aw, ah, x - 2, -apy, aw, ah); } };
