@@ -46,13 +46,17 @@ def fade(c, k=14):  # 四条边 14 像素里慢慢淡掉
     c = c.copy(); h, w = c.shape[:2]; r = lambda L: np.clip(np.minimum(np.arange(L) + 0.5, L - np.arange(L) - 0.5) / k, 0, 1); c[..., 3] *= np.minimum(r(h)[:, None], r(w)[None]); return c
 def side(c, k=10):  # 贴地的：左右和上边慢慢淡掉，底下那条地面线不动
     c = c.astype(float); h, w = c.shape[:2]; r = lambda L: np.clip((np.minimum(np.arange(L), L - 1 - np.arange(L)) + 0.5) / k, 0, 1); t = np.clip((np.arange(h) + 0.5) / k, 0, 1); c[..., 3] *= np.minimum(r(w)[None], t[:, None]); return c.astype(np.uint8)
-BOLD = {'spin': (2.1, 5, 0.9), 'thrust': (1.3, 5, 0.8), 'bolt': (1.7, 6, 0.9)}  # 太细的：加粗几像素、外面一圈光多宽、多浓
+BOLD = {'spin': (2.1, 5, 0.9), 'thrust': (3.6, 8, 1.0, (24, 104, 220)), 'bolt': (2.4, 7, 1.0), 'smash': (1.6, 6, 1.0, (22, 96, 214))}  # 太细的：加粗几像素、外面一圈光多宽、多浓、（可以不写）往什么颜色上染
 def over(a, b):  # b 盖在 a 上面（预乘）
     p, q = a / 255, b / 255; al = q[..., 3:] + p[..., 3:] * (1 - q[..., 3:]); rgb = q[..., :3] * q[..., 3:] + p[..., :3] * p[..., 3:] * (1 - q[..., 3:]); return (np.concatenate([rgb / np.maximum(al, 1e-4), al], -1) * 255 + 0.5).clip(0, 255).astype(np.uint8)
 def zoom(c, kx, ky):  # 绕着正中放大缩小
     h, w = c.shape[:2]; p = shrink(c.astype(float), 1) if kx == ky == 1 else np.array(Image.fromarray(c).resize((round(w * kx), round(h * ky)), Image.LANCZOS)); q = np.zeros_like(c); H, W = p.shape[:2]; x, y = (w - W) // 2, (h - H) // 2; q[max(0, y):min(h, y + H), max(0, x):min(w, x + W)] = p[max(0, -y):max(0, -y) + min(h, y + H) - max(0, y), max(0, -x):max(0, -x) + min(w, x + W) - max(0, x)]; return q
 def bold(c, n, i):  # 加粗、加亮：几份大小差一点点的叠在一起，芯更白，外面垫一圈深色的光
-    r, g, al = BOLD[n]; r = r * (1 if i in (1, 2) else 0.7); L = c.astype(float); lum = nd.gaussian_filter(nd.grey_dilation(L[..., 3], footprint=np.hypot(*np.ogrid[-4:5, -4:5]) <= r + 0.6), 0.7); idx = nd.distance_transform_edt(L[..., 3] < 24, return_distances=False, return_indices=True); rgb = L[..., :3][tuple(idx)]; k = np.clip((lum - 150) / 90, 0, 1)[..., None] * 0.55; rgb = rgb * (1 - k) + 255 * k; body = np.concatenate([rgb, np.clip(lum * 1.25, 0, 255)[..., None]], -1); m = L[..., 3] > 60; base = L[..., :3][m].mean(0) if m.any() else np.array([120, 120, 120]); deep = np.clip((base - base.min() * 0.75) * 0.8, 0, 255); glow = np.zeros_like(L); glow[..., :3] = deep; glow[..., 3] = np.clip(nd.gaussian_filter(lum, g) * 1.7, 0, 255) * al; return over(glow, body)
+    r, g, al, *hue = BOLD[n]; r = r * (1 if i in (1, 2) else 0.7); L = c.astype(float); lum = nd.gaussian_filter(nd.grey_dilation(L[..., 3], footprint=np.hypot(*np.ogrid[-4:5, -4:5]) <= r + 0.6), 0.7); idx = nd.distance_transform_edt(L[..., 3] < 24, return_distances=False, return_indices=True); rgb = L[..., :3][tuple(idx)]; k = np.clip((lum - 150) / 90, 0, 1)[..., None] * 0.55; rgb = rgb * (1 - k) + 255 * k; 
+    if hue: q = np.clip((235 - lum) / 150, 0, 1)[..., None] * 0.75; rgb = rgb * (1 - q) + np.array(hue[0], float) * q
+    body = np.concatenate([rgb, np.clip(lum * 1.25, 0, 255)[..., None]], -1); m = L[..., 3] > 60; base = L[..., :3][m].mean(0) if m.any() else np.array([120, 120, 120]); deep = np.array(hue[0], float) * 0.72 if hue else np.clip((base - base.min() * 0.75) * 0.8, 0, 255); glow = np.zeros_like(L); glow[..., :3] = deep; glow[..., 3] = np.clip(nd.gaussian_filter(lum, g) * 1.7, 0, 255) * al; o = over(glow, body); o = over(o, c) if n == 'smash' else o  # 重击里有石头，原来的盖回最上面，不然糊成白块
+    if not hue: return o
+    h, w = o.shape[:2]; e = np.clip((np.minimum(np.arange(w), w - 1 - np.arange(w)) + 0.5) / (w * 0.08), 0, 1); o = o.astype(float); o[..., 3] *= e[None]; return o.astype(np.uint8)
 def tail(o, n):  # 最后一格几乎没有的：把第三格淡一半、散开一点垫在底下，看着是慢慢没的
     e = [float((c[..., 3].astype(float) ** 1.2).sum()) for c in o]
     if e[3] > e[2] * 0.42: return o

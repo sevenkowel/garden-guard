@@ -81,6 +81,8 @@ def big(who):  # 量每个姿势的头比站着时大几倍：拿 i0 的头去�
         res[n] = best
     A0 = nd.binary_opening(A, iterations=6).sum()
     for sh, ns in names(kind).items(): l = [(n, *res[n]) for n in ns if n in res and res[n][0] > 0]; good = [q[2] for q in l if q[1] > 0.5]; ar = [(nd.binary_opening(P[n][..., 3] > 128, iterations=6).sum() / A0) ** 0.5 for n in ns if n in P]; print(f'{who} {sh}：按头量大 {np.median(good) if good else 0:.2f} 倍，按身子面积量大 {np.median(ar):.2f} 倍 |', ' '.join(f'{n}:{k:.2f}({z:.2f})' for n, z, k, r in l))
+def even(o, ref):  # 有的一张画整个暗了一截：三种颜色各自提到和站着时一样亮（描边不动，亮处不过头）
+    a = o[..., 3] > 200; f = o[..., :3].astype(float); g = np.clip(ref / f[a].mean(0), 1, 1.22); t = np.clip((f.mean(-1, keepdims=True) - 24) / 30, 0, 1); o = o.copy(); o[..., :3] = np.clip(f * (1 + (g - 1) * t * 1.08), 0, 255); return o
 def make(who, look):
     kind = who.split('_')[1]; T = json.loads((TAB / '调.json').read_text()) if (TAB / '调.json').exists() else {}; T = T.get(who, {}); P = {}; s0 = None; A0 = 0; miss = []
     for sh, ns in names(kind).items():
@@ -94,7 +96,7 @@ def make(who, look):
             ku = T.get('k', {}).get(sh, auto); one = IN / f'单_{n}_{who}.png'
             if one.exists(): c = solo(one); ku = round(A0 / nd.binary_opening(c[0][..., 3] > 128, iterations=6).sum() ** 0.5, 3); print(f'  {n} 用单张补画的，缩成 {ku}')
             if n in T.get('drop', []): b = c[0]; lab, q = nd.label(nd.binary_dilation(b[..., 3] > 60, iterations=1)); b[..., 3][lab != 1 + int(np.argmax(nd.sum(b[..., 3] > 60, lab, range(1, q + 1))))] = 0  # 多画的碎块（一团白气）
-            o = shrink(c[0], s0 * ku * T.get('nk', {}).get(n, 1)); o = o if kind == 'bee' else o[:, ::-1]; o = leg(o, T['leg']) if n[0] == 'w' and 'leg' in T else o; o = tame(o, T['tame']) if n[0] == 'w' and 'tame' in T else o; h, w = o.shape[:2]; A = o[..., 3] > 128; low = int(h - max(6, H[kind] * 0.03)); Q = nd.binary_opening(A, np.ones((1, 19), bool)); Q = Q if Q[low:].any() else A; col = np.where(Q[low:].any(0))[0]; seg = np.split(col, np.where(np.diff(col) > 10)[0] + 1) if len(col) else [np.array([w // 2])]; seg = [q for q in seg if len(q) > 8] or [col]; F = T.get('fix', {}).get(n, {}); bx, cx, cy = body(A)
+            o = shrink(c[0], s0 * ku * T.get('nk', {}).get(n, 1)); o = o if kind == 'bee' else o[:, ::-1]; o = even(o, P['i0']['im'][..., :3][P['i0']['im'][..., 3] > 200].astype(float).mean(0)) if T.get('even') and 'i0' in P else o; o = leg(o, T['leg']) if n[0] == 'w' and 'leg' in T else o; o = tame(o, T['tame']) if n[0] == 'w' and 'tame' in T else o; h, w = o.shape[:2]; A = o[..., 3] > 128; low = int(h - max(6, H[kind] * 0.03)); Q = nd.binary_opening(A, np.ones((1, 19), bool)); Q = Q if Q[low:].any() else A; col = np.where(Q[low:].any(0))[0]; seg = np.split(col, np.where(np.diff(col) > 10)[0] + 1) if len(col) else [np.array([w // 2])]; seg = [q for q in seg if len(q) > 8] or [col]; F = T.get('fix', {}).get(n, {}); bx, cx, cy = body(A)
             P[n] = dict(im=o, w=w, h=h, bx=bx, b=F.get('b', float(seg[0].mean())), f=F.get('f', float(seg[-1].mean())), cx=cx, cy=cy)
     if miss: print(f'  缺 {who}：{" ".join(miss)}')
     if not P: return
