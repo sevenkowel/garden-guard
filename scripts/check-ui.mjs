@@ -515,7 +515,7 @@ function seed(v) {
   if (v.fresh) return 'if(!sessionStorage.s){sessionStorage.s=1;localStorage.clear()}';
   const values = { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, familyNight: 5 };
   const kid = (nickname, avatar) => ({ createdAt: now - 9e8, nickname, avatar, birthday: '', grade: v.grade, gender: 'boy', agreedRules: { values, at: now }, updatedAt: now, battleDeck: ['pea'] });
-  const events = v.full ? [{ id: 'a', ts: now - 36e5, day, device: '自测', kid: 'k1', sun: 99999, type: 'testpack', label: '体验包' }] : [];
+  const events = v.full ? [{ id: 'a', ts: now - 36e5, day, device: '自测', kid: 'k1', sun: 99999, type: 'testpack', label: '体验包' }, { id: 'pt', ts: now - 35e5, day, device: '自测', kid: 'k1', sun: 0, type: 'rdup', key: 'dn:pet', op: 'own', x: 'fox', label: '领到小狐狸' /* 设置里才有「宠物」那一行 */ }] : [];
   const state = { version: 1, profile: null, kids: { k1: kid('测试豆', 'pea'), k2: kid('小测', 'sunflower') }, settings: { _at: { pinHash: 1 }, pinHash: '3daef02a', updatedAt: 1 }, events };
   const guides = ['tour20', 'tasks', 'shop', 'plants', 'me', 'lab', 'battle', 'dg', 'chess', 'study', 'sport', 'how_battle', 'how_coop', 'how_adv', 'how_dg', 'how_chess'];
   return `if(!sessionStorage.s){sessionStorage.s=1;localStorage.clear();localStorage.setItem('garden-guard-test-state-v1',${JSON.stringify(JSON.stringify(state))});for(const n of ['garden-guard-test','garden-guard']){localStorage.setItem(n+'-guide-k1',${JSON.stringify(JSON.stringify(guides))});localStorage.setItem(n+'-kid','k1');localStorage.setItem(n+'-news',${JSON.stringify(NEWS[0].id)})}{const d=new Date();localStorage.setItem('gg-bt-intro-k1',d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate())}}`;

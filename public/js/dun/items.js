@@ -61,6 +61,7 @@ for (const r of REGS) for (const k of ['grunt', 'stump', 'shaman', 'bee']) { con
 export const NPC = {
   guard: { n: '顿叔', t: '训练场', at: 1, say: ['木桩不会还手，尽管打', '我没睡，我在听你的脚步'] }, sage: { n: '青岚', t: '道场', at: 1, say: ['技能点不够？多打几趟就有了', '退点不收东西，大胆试'] }, captain: { n: '阿澜', t: '码头', at: 1, say: ['风正好，去哪儿？', '雾又往前走了一点'] }, keeper: { n: '灰雀', t: '藏宝馆', at: 1, say: ['每件装备都有来历', '缺哪件，我告诉你去哪儿找'] }, smith: { n: '红砧', t: '铁匠铺', at: 3, say: ['来，把家伙给我！', '敲坏了算我的，不会碎'] },
   chief: { n: '磐石', t: '公会', at: 5, say: ['大雾的事，就靠你了', '今天的三件小事，做了吗？'] }, trader: { n: '小算盘', t: '杂货铺', at: 8, say: ['旧东西别扔，给我', '药水带两瓶，心里踏实'] }, maker: { n: '老榫', t: '工坊', at: 10, say: ['有图纸，我就做得出来', '旧装备升一升，还能穿'] }, gem: { n: '琉璃', t: '珠宝店', at: 12, say: ['慢一点，宝石怕吓着', '三颗小的，合成一颗大的'] }, witch: { n: '乌羽', t: '高塔', at: 28, say: ['乌鸦说你带了卡来', '把怪的本事贴到装备上'] },
+  granny: { n: '苔婆婆', t: '街上', at: 5, say: ['慢点走，别踩着小草'] }
 }; export const NPC_KEYS = Object.keys(NPC);
 // 店里卖的：give 给什么；cost 收什么；max 一天最多买几份；at 几级才卖
 export const GOODS = { trader: [{ id: 'g_potion', n: '恢复药水', ic: ['ic_mat', 3], give: { potion: 1 }, cost: { gold: 80 }, max: 6 }, { id: 'g_stone', n: '强化石 5 颗', ic: ['ic_mat', 0], give: { stone: 5 }, cost: { gold: 260 }, max: 4 }, { id: 'g_ore', n: '铁矿 5 块', ic: ['ic_mat', 1], give: { ore: 5 }, cost: { gold: 220 }, max: 4 }, { id: 'g_frag', n: '图纸碎片', ic: ['ic_mat', 2], give: { frag: 1 }, cost: { gold: 500 }, max: 2, at: 10 }], gem: GEM_KEYS.map((c) => ({ id: `g_${c}`, n: GEMS[c].n, ic: GEMS[c].ic, give: { gem: c }, cost: { gold: 320, ore: 1 }, max: 2 })) };

@@ -415,6 +415,12 @@
     两样平常招之间歇多久是 `rest`（普通 1 倍，勇士和王者 0.3 倍，12-30 定的，再短也不会更难）；预告的时间不许缩短。量难度 `DIFF=2 EASY=0.5 boss-stat.mjs 16 f2,f3`，`REST=0.6` 可以试别的倍数。镜头拉远时背景两头不许露黑边（`view.js` 的 `outX`），大王的 `zoom(b, VW)` 自己说这会儿要多远。
     断翅石像（碰亮羽毛）、停摆钟匠（跟在指针后面走）、雷云城主（把乌云推回去）12-31 接入：共用的规则 `boss-sky.js`，各自的在 `boss-wing|clock|king.js`。`f.nextK = 'fly' | 'dial' | 'cloud'` 马上来一次玩法，自测 `bg-dunsky.mjs [s1|s2|s3]`。大王身上的 `w` 是它有多宽，别拿来记时间。
     冰火山脉三个 12-31 接入：雪山大毛怪（躲到冰墙后面，`boss-yeti.js` 的 `YR`）、熔心巨人（踩住冒烟的火口，`boss-lava.js` 的 `LR`）、冰火双角兽（看亮哪只角，站对边，`boss-twin.js` 的 `WR`）；露破绽几秒、吹几口、几个火口都写在那张表里。自测 `bg-dunboss3.mjs [i1|i2|i3] [看|死|会|字|网]`，写法通用，新大王在它的 `SPEC` 加一段。
+  · **宠物**（12-31，先只有小狐狸；以后是小鸮、卷轴小蝠、水獭，点心和长大是第二步）：规则 `pet.js`（只算数），动作 `pet-rig.js`，跟着走、闻暗门、躲开怪和按钮 `pet-brain.js`，领养那段 `pet-adopt.js`，宠物页 `pet-page.js`。
+    记录是 `dn:pet` 事件，三个职业共用，**不写 `c`**；点心的写法已经留好（`op: 'feed'`，同一个 `ref` 只算一次）。一只最多加 2%，没宠物的孩子不许吃亏。
+    称号牌给它让位：`pet-brain.js` 的 `box()` 报它（连跳起来、爱心）占哪一块，`wear.js` 碰到就把牌子收起来；放大招时它跑远并淡出。镇上的人脸朝哪边画的写在 `town.js` 的 `LOOK`（一人两张图），加了人要写，不然会背对主角。
+    镇上它和人叠着时，**点到的是人**（`town.js` 里 `pet.tap` 要在画人以前登记），不然它挡在身前，铺子就点不开；自测 `bg-dunpet.mjs tap [宽x高]`（约 30 秒，十一个人各点二十来下）。
+    它**只看画面、不碰规则**：不打怪、不动随机数，画在怪、主角、掉落后面，大王出场、放大招躲到主角身后。毛色保持灰棕，别调橙。
+    图 `python3 -W ignore scripts/ship-dunpet.py [fox|npc|basket|icon]`；自测 `test-dun-pet.mjs`（在 `check.sh` 里）、`mini-test/bg-dunpet.mjs [town|tap|sword|fist|gun]`；看画面 `mini-test/dun-pet.mjs adopt|town|page|dun|boss|result|lose`（先开 8826，`CLS`、`SIZE`、`VID=1` 出录像）；改了属性跑 `sim-pet.mjs` 比带和不带。
   · 手感数字在 `core.js` 开头（顿帧 `HOLD`、招 `MV`、冷却 `CD`、怪 `FOE`）；震动三档在 `snd.js`
   · **强化到 +20、武器的光、附魔的花纹**（12-31，主人看过样片点头，样子别改）：数字在 `plus.js`（+1～+10 一个都不许动），规则在 `meta.js` 的 `OPS.plus`；平均约 60 天，改了 +11 以后的数跑 `node scripts/sim-dun-plus.mjs`（1 秒，真的敲两万遍）。记录带 `pv: 1` 是新版敲的；旧版的手机把 +11 以上当 +10 看，回到新版级和攒的把握都在，**别去掉 `pv`**。
     光只认手里那把的图，外形、边、朝向全从透明度现算，新武器放进来不用改：画法 `glow.js`（`GL`），每一档、每张卡、龙的位置在 `glow-map.js`，图 `python3 -W ignore scripts/ship-dunglow.py [名字…]`。画人之前叫 `GL.scene({ id, dt, … })`，一个画面一个 id；画武器走 `rig.js` 的 `drawList` 就自动有光；只画武器用 `ui.blade`。副本里有怪、怪抬手、脚边有红圈时自己变暗（`GL.fight`）。「武器光效」完整 / 简单在大设置里，存 `dun_glow`，没选过的旧手机用简单的。
