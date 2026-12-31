@@ -19,7 +19,7 @@ B = {k: f'battle/zombie_{k}_own' for k in 'normal cone bucket balloon pole bat'.
 DG = {}
 FUR = {'bat': (252, 200, 132), 'balloon': (184, 160, 216)}  # 会飞的：按毛身子的颜色找身子，六格对得准，翅膀和伞怎么动身子都不晃
 FLY = {'balloon', 'bat'}; HOP = {'lie', 'violence'}
-MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45], 'rocket': [.15, .44], 'shield': [.1, .5], 'chef': [.2, .5], 'heart': [.09, .6], 'gold': [.5, .16], 'cherry': [.08, .5], 'corn': [.31, .55], 'brush': [.18, .31], 'kindbell': [.3, .62], 'sprout': [.11, .32], 'comet': [.15, .53], 'clay_nut': [.1, .59], 'company': [.16, .3], 'dragon': [.29, .57], 'clockflower': [.35, .41], 'crown': [.16, .5], 'duo_lotus_root': [.41, .45]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
+MOUTH = {'growth_flower': [.37, .43], 'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45], 'rocket': [.15, .44], 'shield': [.1, .5], 'chef': [.2, .5], 'heart': [.09, .6], 'gold': [.5, .16], 'cherry': [.08, .5], 'corn': [.31, .55], 'brush': [.18, .31], 'kindbell': [.3, .62], 'sprout': [.11, .32], 'comet': [.15, .53], 'clay_nut': [.1, .59], 'company': [.16, .3], 'dragon': [.29, .57], 'clockflower': [.35, .41], 'crown': [.16, .5], 'duo_lotus_root': [.41, .45]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
 try: FIX = json.load(open(D + 'cut.json'))  # 例外：{"走_normal": {"use": "走_normal@2", "k": 1.03, "dx": {"2": 4}}}
 except FileNotFoundError: FIX = {}
 
@@ -152,7 +152,7 @@ def one(n, write):
         if k == '-': continue  # 画得太细，另画了一张（弹_条）
         old = Image.open(f'{S}battle/{k}.webp')
         if n == '界_1':  # 坑、瞄准圈、经验球、藤墙：画布和旧图一样大，东西放在旧图的正中、一样宽，代码里的位置不用动
-            l, t0, r, b = old.convert('RGBA').getchannel('A').point(lambda v: 255 * (v > 40)).getbbox(); w = r - l; h = round(g.height * w / g.width); y = round((t0 + b - h) / 2); c = Image.new('RGBA', (old.width, max(old.height, h + 2))); c.alpha_composite(small(g, (w, h)), (l, min(max(0, y), c.height - h)))
+            l, t0, r, b = old.convert('RGBA').getchannel('A').point(lambda v: 255 * (v > 40)).getbbox(); w = round((r - l) * (.8 if k == 'ui_xp_orb' else 1)); l += (r - l - w) // 2; h = round(g.height * w / g.width); y = round((t0 + b - h) / 2); c = Image.new('RGBA', (old.width, max(old.height, h + 2))); c.alpha_composite(small(g, (w, h)), (l, min(max(0, y), c.height - h)))
         else: g = small(g, (W - 4, round(g.height * (W - 4) / g.width))); c = Image.new('RGBA', (W, g.height + 4)); c.alpha_composite(g, (2, 2))
         print(f'{k} {c.size} 旧 {old.size}')
         if write: c.save(f'{S}battle/{k}_v2.webp', quality=88, method=6)
