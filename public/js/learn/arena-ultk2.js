@@ -464,7 +464,7 @@ export function initUltKey2(BF, H, L) {
       dur: 4000, sum: 3500,
       start() { sfx.freeze?.(); },
       tick(u) { once(u, 'hit', 500, () => { all(u, 1.5, (z) => { if (z.dead) return; stun(z, 3000); z.vulnK = Math.max(BF.clock < (z.vulnUntil || 0) ? z.vulnK : 0, z.boss ? 0.5 : 1); z.vulnUntil = BF.clock + 3000; }); }); every(u, 'z', 700, 800, 4, () => { for (const z of live().slice(0, 10)) say(z, 'Zzz', '#e1bee7'); }); every(u, 'n', 1100, 600, 4, () => all(u, 0.45)); once(u, 'end', 3300, () => { fx.shake(5, 250); sfx.pop?.(); all(u, 1.2, (z) => pop(z, 'fx_duo_sugar', 0.08, 380)); }); },
-      draw(u) { const a = inOut(u, this.dur, 350, 600); veil('205,225,255', 0.55 * a); const im = art('duo_snow_pear'); if (!im) return; const W = Math.max(U() * 0.95, BF.w * 0.55); const H2 = W * (im.height / im.width); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const q = (u.t / 3600 + j * 0.5 + i * 0.27) % 1; img(im, BF.w * (0.25 + 0.5 * i) + Math.sin(u.t / 700 + i) * U() * 0.03, -H2 / 2 + q * (BF.h + H2), W * 0.85, { a: 0.62 * a }); } },
+      draw(u) { const a = inOut(u, this.dur, 350, 600); veil('205,225,255', 0.55 * a); const im = art('duo_snow_pear2'); if (!im) return; const W = Math.max(U() * 0.95, BF.w * 0.55); const H2 = W * (im.height / im.width); for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const q = (u.t / 3600 + j / 3 + i * 0.17) % 1; img(im, BF.w * (0.25 + 0.5 * i) + Math.sin(u.t / 700 + i) * U() * 0.03, -H2 / 2 + q * (BF.h + H2), W * 0.85, { a: 0.8 * a }); } },
     },
     duo_passion: { // 电盘飞出去：3 个电盘在场里弹来弹去
       dur: 4300, sum: 3900,

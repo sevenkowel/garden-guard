@@ -20,7 +20,7 @@ const { min, max, sin, cos, abs, PI, round, hypot } = Math; const W = 400;
 const INK = '#4a3018'; const SUB = '#74553a';
 // 子弹图：rot 是图自己朝哪边（0 = 朝右），add = 黑底发光图
 const SHOT = {
-  arrow: { i: 'fx_gl_arrow', s: 62, add: 1 }, pea: { i: 'fx_pea_shot', s: 26 }, water: { i: 'fx_gl_tracer', s: 56, add: 1 }, magic: { i: 'fx_gl_tracer', s: 50, add: 1 }, light: { i: 'fx_el_light_shot', s: 44 }, star: { i: 'fx_star_bolt', s: 30, spin: 1 },
+  arrow: { i: 'fx_gl_arrow', s: 62 }, pea: { i: 'fx_pea_shot', s: 26 }, water: { i: 'fx_gl_tracer', s: 56 }, magic: { i: 'fx_gl_tracer', s: 50 }, light: { i: 'fx_el_light_shot', s: 44 }, star: { i: 'fx_star_bolt', s: 30, spin: 1 },
   fire: { i: 'fx_el_fire_shot', s: 40 }, ice: { i: 'fx_el_ice_shot', s: 44 }, thunder: { i: 'fx_el_electric_shot', s: 44 }, poison: { i: 'fx_el_poison_shot', s: 36 }, electric: { i: 'fx_el_electric_shot', s: 44 },
 };
 const BUL = { fire: ['fx_el_fire_shot', 0, '#ff5a2a'], ice: ['fx_el_ice_shot', 0, '#39b8ff'], poison: ['fx_el_poison_shot', 0, '#b04bff'], dark: ['fx_hex_mark', null, '#c03bff'] };
