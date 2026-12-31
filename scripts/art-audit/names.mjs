@@ -14,6 +14,7 @@ for (const l of D.LEVELS || []) if (l.boss?.look) set(`zombies/boss_${l.boss.loo
 for (const z of D.ZOMBIES || []) set(`zombies/habit_${z.key}`, z.zombie); for (const b of D.BADGES || []) set(`medal/${b.key}`, b.name);
 for (const s of [...(D.SKINS || []), ...((W.CLOSET || W.default || []).values?.() || [])]) { const o = A.SKIN_OWNER?.[s.key] || s.plant; if (o) set(`skins/${s.key}_${o}`, s.name); }
 for (const [k, v] of Object.entries(W)) if (v instanceof Map || Array.isArray(v)) for (const s of v.values()) if (s?.key && s?.name) set(`skins/${s.key}_${s.plant || A.SKIN_OWNER?.[s.key] || ''}`, s.name);
+for (const l of Object.values(D.ADV_PLAN || {})) set(`zombies/boss_${l.boss}`, l.bossName);
 for (const g of RU.GAMES || []) set(`play/${g.key}`, g.name); for (const a of Object.values(D.ADV2 || {})) set(`adventure/${a.name}`, a.name);
 const extra = { GAMES: (RU.GAMES || []).map((g) => [g.key, g.name]), WKEYS: Object.keys(W), UI_IMG: A.UI_IMG || {}, ICON: [...(A.ICON_IMG || [])], owner: A.SKIN_OWNER || {} };
 fs.writeFileSync(`${R}scripts/mini-test/out/audit/names.json`, JSON.stringify({ N, extra })); console.log(Object.keys(N).length, '个名字', extra.WKEYS.join(' ')); process.exit(0);

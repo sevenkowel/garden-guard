@@ -1,6 +1,12 @@
 # 素材盘点：每组收哪些图（正则，先中先算）；DEAD 是查过代码、没人用的
 OWN='normal|cone|bucket|balloon|pole|bat'
 DEAD=[
+ (r'^raid/walk_zombie_(normal|cone|bucket|pole|bat)\.','老绿皮怪的走路图；这五只换了新样子以后不用了（新样子还没有走路图）'),
+ (r'^chess/(board[2-5]?|referee)\.','旧棋盘和裁判，现在用 board6'),
+ (r'^adventure/(lock_cloud|pose_(arms|jack|squat))\.','12-24 换成小园丁四格示范图；锁住的云改版后没有了'),
+ (r'^battle/wall_vine_(hurt|broken)\.','藤墙坏掉的样子，代码里没有了'),
+ (r'^dungeon/tower_fight\.','旧回合制爬塔的背景，动作版用 tower_arena'),
+ (r'^skins/series_(basic|dbz|delta|gourd|light|mecha|medal|quest|soul)\.|^shop/cash_5\.|/w_(leopard|mouse|pineapple)\.','代码里没有'),
  (r'^battle/zombie_(normal|cone|bucket|balloon|pole|bat)(_b)?\.','换成了自己设计的 _own（redraw.js）'),
  (r'^zombies/(boss_(bluemail|clipper|curlhorn|stonefist)|habit_\w+?|zombie_(clone|diver|duck))(?<!_own)(?<!_own_b)(_b)?\.webp$(?<!_own\.webp)(?<!_own_b\.webp)','换成了自己设计的 _own（redraw.js）'),
  (r'^awaken/(?!ult_).*(?<!_[ab])\.webp$','旧觉醒图，换成了 _a、_b 两张'),

@@ -90,9 +90,7 @@ def fill(g,many,R,W,K):
     g('A10',K,'形状清楚、和战场是一套',{
         'battle/slot_empty':(R,'11-18 的空坑：像一个高高的土盆，和现在从上往下看的地图对不上，而且满地都是，一直看得见'),
         'battle/slot_locked':(R,'11-18 的锁坑：木板和链条太碎，手机上看不出是锁着'),
-        'battle/wall_vine_full':(R,'11-30 的藤墙：满是细叶子，手机上一团暗绿，正中那张脸看不清'),
-        'battle/wall_vine_hurt':(R,'同上，坏了一半和没坏在手机上看不出差别'),
-        'battle/wall_vine_broken':(R,'同上，藤中间还留着抠图的白点'),
+        'battle/wall_vine_full':(R,'11-30 的藤墙：满是细叶子，手机上一团暗绿，正中那张脸看不清（现在只在新藤蔓图没下好时顶着）'),
         'battle/ui_xp_orb':(R,'11-18 的旧球：四周一圈毛边绿光，抠得不干净'),
         'battle/ui_chest':(W,'最普通的木箱是 11-18 的画法，和后来三只亮箱子描边粗细不一样，重出一只同款的'),
         'battle/skill_cannon_barrel':(W,'炮管花纹很细、偏写实，手机上糊成一片棕，花纹要减少'),
