@@ -185,9 +185,9 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   const fv = [];
   function folD(f, i, dt) {
     if (swing[i] > 0) swing[i] -= dt; const v = (fv[i] ||= { x: f.x, y: f.y, ph: i * 0.37, amt: 0, f: 1 }); const go = hypot(f.x - v.x, f.y - v.y); v.x = f.x; v.y = f.y; v.amt += ((f.moving ? 1 : 0) - v.amt) * min(1, dt / 90); if (f.moving) v.ph += go / 34; else if (v.ph % 1 > 0.05) v.ph += dt / 420;
-    const e = g.near(f.x, f.y, 400); const face = (e ? e.x < f.x : g.p.face < 0) ? -1 : 1; v.f += (face - v.f) * min(1, dt / 55); const u = v.ph % 1; const z = u > 0.25 && u < 0.75 ? (u - 0.25) * 2 : 0; const up = z ? z * (1 - z) * 44 : 0; let sy = z ? 1.06 : 1 - 0.14 * v.amt * sin((u < 0.25 ? u * 4 : (u - 0.75) * 4) * PI); let dx = 0;
+    const e = g.near(f.x, f.y, 400); const face = (e ? e.x < f.x : g.p.face < 0) ? -1 : 1; if (face !== v.f && !(v.tn > 0)) v.tn = 150; if (v.tn > 0) { v.tn -= dt; if (v.tn < 75) v.f = face; } /* 转身：小跳一下，在半空翻过来，不压扁 */ const u = v.ph % 1; const z = u > 0.25 && u < 0.75 ? (u - 0.25) * 2 : 0; const up = max(z ? z * (1 - z) * 44 : 0, v.tn > 0 ? sin((v.tn / 150) * PI) * 9 : 0); let sy = z ? 1.06 : 1 - 0.14 * v.amt * sin((u < 0.25 ? u * 4 : (u - 0.75) * 4) * PI); let dx = 0;
     if (swing[i] > 0) { const q = 1 - swing[i] / 220; if (q < 0.3) { sy *= 1 - 0.5 * q; dx = -16 * q; } else { const w = sin(((q - 0.3) / 0.7) * PI); sy *= 1 + 0.08 * w; dx = 6 * w; } } else sy *= 1 + sin(T / 300 + i) * 0.02;
-    shadow(f.x, f.y, 14 - up * 0.25, 0.22); const w = abs(v.f) < 0.18 ? 0.18 : abs(v.f); stand(pimg[i], f.x + face * dx, f.y - up, 50, { b: swing[i] > 0 && swing[i] < 160 ? pimgB[i] : null, flip: v.f < 0, sx: w * (2 - sy), sy });
+    shadow(f.x, f.y, 14 - up * 0.25, 0.22); stand(pimg[i], f.x + face * dx, f.y - up, 50, { b: swing[i] > 0 && swing[i] < 160 ? pimgB[i] : null, flip: v.f < 0, sx: 2 - sy, sy });
   }
   function foe(e, dt) {
     if (e.st === 'under') { pic(FX('fx_dirt_mound'), e.x + sin(T / 28) * 2, e.y, 60); return; } const s = e.size; const air = e.st === 'air' ? sin(min(1, e.air / e.airT) * PI) * 110 : mobs.fly(e, T); const up = air + (mobs.of(e).up || 0); // 离地越高影子越小
