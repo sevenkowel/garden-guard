@@ -30,6 +30,7 @@ SHOTS={
  '每日对战':[('选卡、三张战场、图鉴。植物和战场合得来；Boss 是写实的盔甲画法，和圆圆的植物不是一套。',['battle.webp','bg-battle.webp','bg-enter-farm.webp','bg-enter-snow.webp','dex.webp'])],
  '木剑传说':[('村子地面：路和草直直切开，树底下露出深绿方块。打架的画面好得多，两处不像一个游戏。',['tale-village.webp','tale-fight.webp','tale-skill.webp','tale-boss.webp'])],
  '冒险':[('冒险大厅、关卡、选植物、世界地图、噩梦难度。',['adv.webp','lv.webp','pick.webp','world.webp','worldnm.webp'])],
+ '小游戏屋':[('32 张真画面：主角和道具大多好看；雪球里的绿脸怪、炸弹人里的捣蛋大王不合群，过马路、贪吃蛇的地面太平。',['play_a.webp','play_b.webp'])],
  '花园行动':[('大厅、白天、夜里、雪地：全游戏里最整齐的一套，大多留用。',['bg-gun-lobby.webp','bg-camp-day.webp','bg-camp-night.webp','bg-camp-snownight.webp'])],
  '棋局':[('棋局大厅，和九种招式放出来的样子。',['chess.webp','bg-chessfx.webp'])],
  '地下城和爬塔（旧）':[('入口两页；后两张是主角和怪一格一格排开，看得出转身时被压成一条。',['dg.webp','tower.webp','dgman.webp','dgmob.webp'])],
