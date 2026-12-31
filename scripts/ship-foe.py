@@ -17,8 +17,9 @@ from scipy import ndimage as nd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = f'{ROOT}/art-inbox/2027-01-01-foe/'; S = f'{ROOT}/public/sprites/'; LOOK = f'{ROOT}/scripts/mini-test/out/foe/'; os.makedirs(LOOK, exist_ok=True)
 B = {k: f'battle/zombie_{k}_own' for k in 'normal cone bucket balloon pole bat'.split()} | {k: f'zombies/zombie_{k}_own' for k in 'clone diver duck'.split()} | {k: f'zombies/habit_{k}_own' for k in 'criticized hw_missed lie sneak_game talk_back violence'.split()}
 DG = {}
+FUR = {'bat': (252, 200, 132), 'balloon': (184, 160, 216)}  # 会飞的：按毛身子的颜色找身子，六格对得准，翅膀和伞怎么动身子都不晃
 FLY = {'balloon', 'bat'}; HOP = {'lie', 'violence'}
-MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45], 'rocket': [.15, .44], 'shield': [.1, .5], 'chef': [.2, .5]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
+MOUTH = {'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45], 'rocket': [.15, .44], 'shield': [.1, .5], 'chef': [.2, .5], 'heart': [.09, .6]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
 try: FIX = json.load(open(D + 'cut.json'))  # 例外：{"走_normal": {"use": "走_normal@2", "k": 1.03, "dx": {"2": 4}}}
 except FileNotFoundError: FIX = {}
 
@@ -52,6 +53,8 @@ def cells(f, c=3, r=2):
 
 def body(o):  # 身子的横向中心：上面六成的重心（腿怎么迈，身子都在正中）
     m = o['al'][:int(o['al'].shape[0] * .6)]; return np.nonzero(m)[1].mean() + o['box'][0]
+def fur(o, n):  # 毛身子的正中和大小（开方）
+    a = np.asarray(o['im']).astype(int); m = (np.abs(a[..., :3] - FUR[n]).max(2) < 34) & (a[..., 3] > 200); m = nd.binary_opening(m, iterations=2); m = nd.binary_fill_holes(nd.binary_closing(m, iterations=10)); lab, k = nd.label(m); m = lab == 1 + np.argmax(nd.sum(m, lab, np.arange(1, k + 1))); y, x = np.nonzero(m); return (x.min() + x.max()) / 2 + o['box'][0], (y.min() + y.max()) / 2 + o['box'][1], float(np.sqrt(m.sum()))
 def feet(o):  # 踩在地上的那条：最底下一成
     m = o['al'][int(o['al'].shape[0] * .9):]; xs = np.nonzero(m.any(0))[0]; return xs.min() + o['box'][0], xs.max() + o['box'][0], np.nonzero(m)[1].mean() + o['box'][0]
 
@@ -71,15 +74,17 @@ def src(n): f = D + 'out/' + FIX.get(n, {}).get('use', n) + '.png'; DG[f] = n; r
 def foe(n, write):
     old = Image.open(f'{S}{B[n]}.webp').convert('RGBA'); Z = old.width; om = np.asarray(old)[..., 3] > 24; ys, xs = np.nonzero(om); oh = ys.max() + 1 - ys.min(); oy = (ys.max() + 1 + ys.min()) / 2 - Z * .85; ofoot = ys.max() + 1 - Z * .85
     res = {}; st = 0; X = FIX.get('姿_' + n, {}); P = cells(src('姿_' + n)); s0 = oh / (P[0]['box'][3] - P[0]['box'][1]) * X.get('k', 1); dx = X.get('dx', {})
+    f0 = fur(P[0], n) if n in FLY else 0
     def xy(i, o):
         j = dx.get(str(i), 0)
-        if n in FLY: return body(o) + j, (o['cy'] - oy / s0 if i != 4 else o['box'][3])
+        if n in FLY: return (f0[0] if i == 0 else body(o)) + j, (o['cy'] - oy / s0 if i != 4 else o['box'][3])
         return ((feet(o)[2] if i == 1 else body(o) if i in (0, 2, 5) else (o['box'][0] + o['box'][2]) / 2) + j, o['box'][3] if i in (0, 1, 4, 5) else o['line'])
     for k, im in zip(('i', 'a', 'hurt', 'fall', 'down', 'face'), put(P, s0, Z, 0 if n in FLY else ofoot, xy)): res[k] = im
     X = FIX.get('走_' + n, {}); W = cells(src('走_' + n)); ia = P[0]['area'] * s0 * s0; s = float(np.sqrt(ia / np.median([o['area'] for o in W]))) * X.get('k', 1); dx = X.get('dx', {})
+    if n in FLY: fw = [fur(o, n) for o in W]; s = s0 * f0[2] / float(np.median([f[2] for f in fw])); up = (P[0]['cy'] - oy / s0 - f0[1]) * s0; print('  毛身子', [round(f[2] * s) for f in fw], '平时', round(f0[2] * s0))
     def wy(i, o):
         j = dx.get(str(i), 0)
-        if n in FLY: return body(o) + j, o['cy'] - oy / s
+        if n in FLY: return fw[i][0] + j, fw[i][1] + up / s
         return body(o) + j, o['line'] if n in HOP else o['box'][3]
     for i, im in enumerate(put(W, s, Z, 0 if n in FLY else ofoot, wy)): res[f'w{i + 1}'] = im
     if n not in FLY and n not in HOP:
