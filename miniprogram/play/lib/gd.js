@@ -38,7 +38,7 @@ const nameOf = (look, wear) => (SET[wear] ? `${look}_${SET[wear]}` : look);
 // 要先下的图：basic 只要基本动作；list 可以点名要哪几个动作
 export const heroImgs = (look, wears = [''], list = BASE) => [ARMS, ...wears.flatMap((w) => list.filter((a) => GD[`${nameOf(look, w)}_${a}`]).map((a) => gdSrc(`${nameOf(look, w)}_${a}`)))];
 // 手张着、没有握位的几格：武器先背着；挨打那一格松松地拎着
-const LOOSE = { hurt0: [-15, -62, 58], joy0: [8, -76, -62], hurt1: [-62, -80, 62] }; const MORE = { idle5: [40, -69, -25] }; /* 另一只手抬起来挠头：武器在前面这只拳头里 */
+const LOOSE = { hurt0: [-15, -62, 58], joy0: [8, -76, -62], hurt1: [-62, -80, 62] }; const MORE = { idle5: [40, -69, -25], turn1: [-29, -66, -20], turn2: [-36, -65, -20], turn3: [30, -66, 200] }; /* 另一只手抬起来挠头：武器在前面这只拳头里；转身三格也一直握着，不会空一下 */
 const TURN = 130;
 const A = {
   idle: (t, o) => { if (o.v === 'f') return { n: 'turn', i: 2, ...breath(t) }; if (o.v === 'b') return { n: 'turn', i: 5, ...breath(t) }; const q = t % 5600; const k = floor(t / 5600); if (q > 4100) { const u = (q - 4100) / 1500; const i = (o.armed ? [1, 5, 1, 5] : [1, 3, 4, 2])[k % 4]; const s = sin(q / 130); return { n: 'idle', i, ...breath(t), r: i === 5 ? s * 1.2 : i === 4 ? s * 0.8 : 0, sy: 1 + 0.03 * sin(cl(u * 4) * PI), ga: i === 1 ? 74 : s * 2 }; /* 手抬到胸口那格：武器放平，别竖到嘴边 */ } return { n: 'idle', i: 0, ...breath(t) }; },
@@ -87,7 +87,7 @@ export function makeHero(old) {
     let n = `${me}_${q.n}`; let i = q.i; let flip = f; let turning = false; if (turn) { const u = (now - turn.t) / turn.T; if (u >= 1 || u < 0) turn = null; else { turning = true; n = `${me}_turn`; i = turn.l[min(turn.l.length - 1, floor(u * turn.l.length))]; flip = 1; q.sh = 0; q.sy = min(1.02, max(0.98, q.sy)); q.y = max(0, q.y) + turn.hop * sin(u * PI); /* 走着走着转身：轻轻一跳转过去，脚不在地上滑 */ } } if (v !== 's' && !turning) flip = 1;
     const x = o.x + q.x * k * flip; const y = o.y - q.y * k; const opt = { face: flip, r: q.r, sx: q.sx * (o.sx || 1), sy: q.sy * (o.sy || 1), sh: q.sh, cut: HIP }; const act1 = n.slice(me.length + 1);
     // 武器：握得住的格子跟着拳头；手张开、腾不出手的时候背在背上
-    const h = armed && K.ok((K.img(ARMS), ARMS)) && !(o.act === 'down' && (o.t || 0) > 110); const grip = h && !turning && q.g !== 'back' && (GRIP[n]?.[i] || MORE[act1 + i] || LOOSE[act1 + i]); const loose = grip && grip === LOOSE[act1 + i];
+    const h = armed && K.ok((K.img(ARMS), ARMS)) && !(o.act === 'down' && (o.t || 0) > 110); const grip = h && q.g !== 'back' && (GRIP[n]?.[i] || MORE[act1 + i] || LOOSE[act1 + i]); const loose = grip && grip === LOOSE[act1 + i];
     const W = (gx, gy, deg) => { const a = PARTS.arms.p[gun]; const { ctx } = K; ctx.save(); ctx.translate(x, y); if (q.r) ctx.rotate(q.r * D * flip); ctx.scale(k * flip * opt.sx, k * opt.sy); ctx.translate(gx, gy); ctx.rotate(deg * D); ctx.drawImage(K.img(ARMS), a[0], a[1], a[2], a[3], -a[4] * Z - 6, -a[5] * Z, a[2] * Z, a[3] * Z); ctx.restore(); };
     const back = act1 === 'climb' && i < 4 || (act1 === 'turn' && i === 5) || act1 === 'up'; if (h && !grip && !back) W(-26, act1 === 'climb' || q.n === 'smash' || (q.n === 'push' && i === 4) ? -112 : -128, 58); if (loose) W(grip[0], grip[1], grip[2] + q.ga);
     if (!gdPic(K, n, i, x, y, k, opt)) return old ? old.draw(K, o) : false;
