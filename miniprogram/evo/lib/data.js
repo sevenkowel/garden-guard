@@ -116,7 +116,7 @@ export const DUNS = {
 export const DUN_KEYS = Object.keys(DUNS);
 // 重画好的怪自动换上自己的图（12-31）：切图脚本把切好的写进 pose-art.js——小怪在 MOB（一排几格），强力怪、大王在 PS。这里只换图，别的数一个都不动
 const MY = { king3: 'mech', king2: 'thorn', tomb: 'pharaoh', wreck: 'shark', stable: 'horse', jade: 'dragon', moon: 'wolf', deep: 'angler' }; const own = (D, k) => { if (PS[k]) Object.assign(D, { img: `evo/st_${k}`, b: '', walk: '', ps: k }); };
-for (const k in POOL) if (MOB[k]) { Object.assign(POOL[k], { img: `evo/m_${k}`, ps: MOB[k] }); delete POOL[k].sheet; } for (const k in BIG) if (!BIG[k].ps) own(BIG[k], MY[k] || k); for (const k in DUNS) own(DUNS[k].big, MY[k]);
+const NAME = { zombie: 'tuft', batz: 'bat' }; /* 图的名字和规则里的名字不一样的 */ for (const k in POOL) { const n = NAME[k] || k; if (MOB[n]) { Object.assign(POOL[k], { img: `evo/m_${n}`, ps: MOB[n] }); delete POOL[k].sheet; } } for (const k in BIG) if (!BIG[k].ps) own(BIG[k], MY[k] || k); for (const k in DUNS) own(DUNS[k].big, MY[k]);
 
 // ---------- 装备：6 套 × 4 件，一件加一个主属性，再从三个副属性里挑两个 ----------
 export const PARTS = { cap: '叶冠', shell: '外壳', boot: '根靴', badge: '徽章' }; export const PART_KEYS = Object.keys(PARTS);
