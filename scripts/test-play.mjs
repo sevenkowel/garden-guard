@@ -1,6 +1,7 @@
 // 试玩自测一起跑（12-26）：假人把每个游戏、每个页面真的走一遍，就是 scripts/mini-test/ 里的 bg*.mjs
 //   node scripts/test-play.mjs          全部（本机约 9 分钟）
 //   node scripts/test-play.mjs battle   只跑一组；GitHub 上每组一台机器，同时跑
+//   本机同时 2 项（JOBS=几 可以改），内存不够会等，别的工作区在跑会排队：见 pool.mjs
 // 加了新的 bg-xxx.mjs：写进 GROUPS 的一组，或者写进 SKIP 并写原因，两边都没有会报错。跟着时间走的（量走位、手感）放 alone，那一组一个一个跑
 //   LIST=1 node scripts/test-play.mjs [组]   只查分组对不对（加了组名就列出那一组）；SEED=数字 换随机数种子；DRAW=1 假人每一帧都真画（慢，对比用）
 import { CI, each, node } from './pool.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
@@ -29,6 +30,8 @@ const lost = [...all.filter((f) => !known.has(f)).map((f) => `${f} 没写进任�
 const here = (n) => all.includes(n.split(' ')[0]); // LATER 里的文件到了没有
 { const seen = new Set(); for (const n of Object.values(GROUPS).flat()) { if (seen.has(n)) lost.push(`「${n}」写了两遍`); seen.add(n); } }
 for (const f of ['bg-play', 'bg-playboss']) { const has = new Set(Object.values(GROUPS).flat().filter((n) => n.startsWith(`${f} `)).flatMap((n) => n.split(' ').slice(1))); const keys = new Set([...fs.readFileSync(path.join(DIR, `${f}.mjs`), 'utf8').matchAll(/(?:want|await each)\('(\w+)'|only\.includes\('(\w+)'\)/g)].map((x) => x[1] || x[2])); for (const k of keys) if (!has.has(k)) lost.push(`${f} 里的 ${k} 没写进任何一组`); for (const k of has) if (!keys.has(k)) lost.push(`${f} 没有 ${k} 这一样（分组里写错了，会什么都不跑就算过）`); if (Object.values(GROUPS).flat().includes(f)) lost.push(`${f} 要写成带参数的几片，不带参数会整个再跑一遍`); }
+// 自己开几个进程的一律走 pool.mjs（12-31：各开各的，几个工作区加起来把内存用光过）。bg-land 只多开一个、等它完了再走，不算
+for (const f of all) if (f !== 'bg-land' && /process\.execPath|worker_threads/.test(fs.readFileSync(path.join(DIR, `${f}.mjs`), 'utf8'))) lost.push(`${f} 自己开进程，要改用 scripts/pool.mjs`);
 if (lost.length) { console.log(lost.map((x) => `✗ ${x}（scripts/test-play.mjs）`).join('\n')); process.exit(1); }
 const want = process.argv.slice(2); for (const g of want) if (!GROUPS[g]) { console.log(`✗ 没有「${g}」这一组：${Object.keys(GROUPS).join(' ')}`); process.exit(1); }
 if (process.env.LIST) { for (const g of want) console.log(GROUPS[g].filter(here).join('\n')); process.exit(0); } // LIST=1 加组名：列出这一组跑哪些（check.yml 用它看要不要装 ffmpeg）
