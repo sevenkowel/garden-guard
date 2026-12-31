@@ -235,3 +235,4 @@ export const CUT = {
   cut_girl_staff: [403, 420],
   cut_girl_sword: [344, 420],
 };
+export const BURST = [4, 449, 290, 227, 148, 4];

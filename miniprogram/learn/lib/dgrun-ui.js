@@ -8,7 +8,7 @@ import { makeStage } from './raid-ui.js';
 import { cvKit } from './cv-kit.js';
 import { makeMobs, mobImgs } from './mob-rig.js';
 import { makeOdMan, odImgs } from './od-man.js';
-import { CUT } from './od-map.js';
+import { BURST, CUT } from './od-map.js';
 import { plainQ } from './raid-q.js';
 import { NODES } from './skilltree.js';
 import { arenaImg } from '../../web/dgcore.js';
@@ -47,7 +47,7 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
   const zoom = g.width / W;
   // 主角（2027-01-01 重画）：od-man.js 一格一个整张画的姿势 + 叠在拳头里的武器
   const who = look === 'girl' ? 'girl' : 'boy'; const rig = makeOdMan(); const ghost = makeOdMan(); const MK = { ctx, img: (s) => st.img(s), ok: (s) => st.ok(st.img(s)) }; let ran = 0; let at = null; let atkN = 0; let lostT = 0; const manNeed = odImgs(who, hv); manNeed.forEach((s) => st.img(s));
-  const cutKey = CUT[`cut_${who}_${hv || 'shovel'}`] ? `/sprites/od/cut_${who}_${hv || 'shovel'}.webp` : hv ? `${DG}hero/hero_${who}_${hv}_cutin.webp` : `${DG}hero_${who}_cutin.webp`; st.img(cutKey);
+  const cutKey = CUT[`cut_${who}_${hv || 'shovel'}`] ? `/sprites/od/cut_${who}_${hv || 'shovel'}.webp` : hv ? `${DG}hero/hero_${who}_${hv}_cutin.webp` : `${DG}hero_${who}_cutin.webp`; st.img(cutKey); st.img('/sprites/od/cut_burst.webp');
   const rigD = (m, x, y, face, o) => m.draw(MK, { look: who, wear: hv, weapon: /^set_/.test(hv) ? hv : g.weapon || hv, x, y, h: 78, face, now: T, ...o });
   // 现在该做哪个动作
   const doing = (p, dt) => {
@@ -260,7 +260,7 @@ export function openDgRun({ mode, theme, floor = 1, hero, followers, look, hv = 
     draw(dt) {
       g.resize(HH(), top); T += dt; const hold = pause || document.hidden; if (!hold) { if (stop > 0) stop -= dt; else { const kb = keysMove(); if (kb) { auto = null; g.move(...kb); } else if (joy) g.move(joy.dx, joy.dy); else if (auto && g.phase === 'doors') g.move(auto.x - g.p.x, auto.y - g.p.y); else { auto = null; g.move(0, 0); } if (g.phase !== 'doors') auto = null; g.step(dt); } events(); }
       st.at(k()); world(hold ? 0 : dt); hud(hold ? 0 : dt);
-      if (cut > 0) { cut -= dt; const r = cut / 560; const x = r > 0.8 ? (1 - (r - 0.8) / 0.2) : r < 0.2 ? r / 0.2 : 1; const hh = HH(); const y = hh * 0.22; ctx.save(); ctx.globalAlpha = 0.86 * x; ctx.fillStyle = '#2a1408'; ctx.beginPath(); ctx.moveTo(-10, y - 58); ctx.lineTo(W + 10, y - 92); ctx.lineTo(W + 10, y + 62); ctx.lineTo(-10, y + 92); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#ffd257'; ctx.lineWidth = 3; ctx.stroke(); ctx.clip(); ctx.globalAlpha = x; pic(FX('fx_speed_lines'), W / 2, y, 460, 220, { a: 0.35 }); { const c = st.img(cutKey); const x0 = 112 - (1 - x) * 120; if (/\/od\//.test(cutKey) && st.ok(c)) { const h = 218; const w = (h * c.width) / c.height; ctx.drawImage(c, x0 + 16 - w / 2, y + 104 - h, w, h); } else pic(cutKey, x0, y + 12, 200); } tx(ULT_NAME[g.H.skill] || '大招', 285 + (1 - x) * 120, y, 36, '#fff', 'center', 900, true); ctx.restore(); }
+      if (cut > 0) { cut -= dt; const r = cut / 560; const x = r > 0.8 ? (1 - (r - 0.8) / 0.2) : r < 0.2 ? r / 0.2 : 1; const hh = HH(); const y = hh * 0.22; ctx.save(); ctx.globalAlpha = 0.86 * x; ctx.fillStyle = '#2a1408'; ctx.beginPath(); ctx.moveTo(-10, y - 58); ctx.lineTo(W + 10, y - 92); ctx.lineTo(W + 10, y + 62); ctx.lineTo(-10, y + 92); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#ffd257'; ctx.lineWidth = 3; ctx.stroke(); ctx.clip(); ctx.globalAlpha = x; pic(FX('fx_speed_lines'), W / 2, y, 460, 220, { a: 0.35 }); { const b = st.img('/sprites/od/cut_burst.webp'); const e = 560 - cut; const f = [70, 210, 350, 500].findIndex((v) => e < v); if (f >= 0 && st.ok(b)) { const [, w, h, ax, ay, c] = BURST; const z = 0.82; ctx.globalAlpha = f === 3 ? (500 - e) / 150 : 1; ctx.drawImage(b, (f % c) * w, Math.floor(f / c) * h, w, h, 150 - ax * z, y - ay * z, w * z, h * z); ctx.globalAlpha = x; } } { const c = st.img(cutKey); const x0 = 112 - (1 - x) * 120; if (/\/od\//.test(cutKey) && st.ok(c)) { const h = 218; const w = (h * c.width) / c.height; ctx.drawImage(c, x0 + 16 - w / 2, y + 104 - h, w, h); } else pic(cutKey, x0, y + 12, 200); } tx(ULT_NAME[g.H.skill] || '大招', 285 + (1 - x) * 120, y, 36, '#fff', 'center', 900, true); ctx.restore(); }
       if (white > 0) { white -= dt; ctx.fillStyle = `rgba(255,250,220,${max(0, white / 260) * 0.7})`; ctx.fillRect(-10, -10, W + 20, HH() + 20); } if (g.paused && g.phase !== 'end') st.hits.length = 0; if (g.phase === 'bless') blessD(dt); if (g.phase === 'quiz') quizD(); if (g.phase === 'shop' && shop) shopD(); if (pause) { st.hits.length = 0; pauseD(); }
       if (fade > 0) { fade -= dt; ctx.fillStyle = `rgba(14,7,3,${max(0, fade / 420)})`; ctx.fillRect(-10, -10, W + 20, HH() + 20); } if (g.phase === 'end') { endT -= dt; if (endT <= 0) close(g.over); }
     },
