@@ -221,9 +221,9 @@ export const BOSS_LINES = {
   giant: { in: ['这片草坪，从今天起归我。', '一脚下去，花园就平了。'], half: ['你们，惹错巨人了！', '大地，给我裂开！'] },
   batking: { in: ['天黑了……开饭的时间到了。', '黑暗里，我看得清清楚楚。'], half: ['孩儿们，把他们包围！', '伤我翅膀的，一个都别想跑！'] },
   kraken: { in: ['我从最深的海底，爬上来了。', '这一圈水管，你们挡得住几根？'], half: ['海浪，听我号令！', '水管风暴，卷走一切！'] },
-  houqing: { in: ['月黑风高，正是我出来的时候。', '夜越深，我越强。'], half: ['有点本事……可惜，到此为止。', '黑夜，吞掉他们！'] },
+  houqing: { in: ['站好别动，我来给你盖个章！', '见一个，盖一个！'], half: ['谁撕了我的纸条？全都重贴！', '纸条，贴满他们！'] },
   hanba: { in: ['我走过的地方，一滴水都不剩。', '热吗？这才刚刚开始。'], half: ['热浪，烧干一切！', '你们的花，统统给我烤干！'] },
-  yinggou: { in: ['谁敢挡我的路？', '我活了一千年，从没输过。'], half: ['有意思……那我就认真了！', '千年的力量，觉醒吧！'] },
+  yinggou: { in: ['谁敢挡我的路？', '比赛一百场，我从没输过。'], half: ['有意思……那我就认真了！', '不算不算，重新比一次！'] },
   jiangchen: { in: ['我是最古老的怪物，见过恐龙。', '小家伙们，你们太年轻了。'], half: ['见识一下，远古的力量！', '大地，为我颤抖！'] },
   stonefist: { in: ['岩石的拳头，硬碰硬！', '吼——地动山摇！'], half: ['岩拳，砸碎大地！', '石头发怒，山也要塌！'] },
   clipper: { in: ['呼哈哈哈，这片花园归我夹！', '我的大钳子，正好夹住你们。'], half: ['小钳怪，都出来帮忙！', '咔嚓咔嚓，包围他们！'] },
@@ -238,7 +238,7 @@ export const BOSS_LINES = {
   chips: { in: ['咔嚓咔嚓……来一包吧，就一包。', '青菜？零食才是王道！'], half: ['零食大军，全部出动！', '你们竟然，一口都不吃？！'] },
   king: { in: ['捣蛋大王，驾到！', '整整一周，我都在等这一刻。'], half: ['我还没输……第二形态！', '你们的好习惯，居然伤得到我？！'] },
   bat: { in: ['天黑了，不睡觉的孩子，都归我。', '关灯以后，就是我的时间。'], half: ['天……怎么亮了？！', '早睡早起……是我最怕的武器！'] },
-  mech: { in: ['机甲启动。坏习惯，全速前进。', '钢铁拳头，专打好习惯。'], half: ['警报！装甲受损，全力反击！', '坚持一整周？那就接我全部火力！'] },
+  mech: { in: ['洗衣机启动。坏习惯，全速转！', '钢铁拳头，专打好习惯。'], half: ['警报！泡泡漏了，全力甩干！', '坚持一整周？那就接我的熨斗拳！'] },
   // 12-24 冒险困难 / 噩梦第 10 关的新 Boss
   scarecrow_king: { in: ['雷声，就是我的战鼓！', '暴风雨里，稻草也能称王！'], half: ['雷电，听我号令！', '想点着我？先问问闪电！'] },
   wolf_king: { in: ['红月升起，今晚归我！', '闻到了，是害怕的味道。'], half: ['嗷呜——狼群，集合！', '红月之力，全部给我！'] },
@@ -330,7 +330,7 @@ export const MOB_LINES = {
 
 const BASE = '/sprites/voice/line/';
 // 重录过、换了文件名的：平板会一直留着听过的录音，同名的不会重下（台词的位置 → 新文件名）
-const NEW_VOICE = { shield_in1: 'shield_in1b', b_mushroom_half1: 'b_mushroom_half1b', b_kraken_in1: 'b_kraken_in1b', b_kraken_half1: 'b_kraken_half1b' };
+const NEW_VOICE = { shield_in1: 'shield_in1b', b_mushroom_half1: 'b_mushroom_half1b', b_kraken_in1: 'b_kraken_in1b', b_kraken_half1: 'b_kraken_half1b', b_houqing_in0: 'b_houqing_in0b', b_houqing_in1: 'b_houqing_in1b', b_houqing_half0: 'b_houqing_half0b', b_houqing_half1: 'b_houqing_half1b', b_yinggou_in1: 'b_yinggou_in1b', b_yinggou_half1: 'b_yinggou_half1b', b_mech_in0: 'b_mech_in0b', b_mech_half0: 'b_mech_half0b', b_mech_half1: 'b_mech_half1b' };
 export const voiceFile = (name) => NEW_VOICE[name] || name;
 // 从一组里随机挑一句，同一组不连着说同一句
 const lastPick = {};
