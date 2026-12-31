@@ -56,6 +56,7 @@ def card(k):
     if q.get('rd'):  # 钟的紫光画成了方的：越往外越淡，修成圆的
         y,x=np.mgrid[:200,:200]; m=np.clip((90-np.hypot(x-99.5,y-99.5))/30,0,1)
         for i in range(4): v=o[256:456,i*200:i*200+200,3]; v[:]=(v*m).astype('uint8')
+    if k=='i_lava': c=o[130:240,520:630,3]; yy,xx=np.mgrid[48:88,:110]; c[48:88]=(c[48:88]*np.clip((np.clip(yy-59,0,99)*.5+3-abs(xx-56.5))/2.5,0,1)*(yy>59)).astype('uint8')  # 第三格那颗掉下来的水滴：两边的影子擦掉，掉落时单独用它
     save(o,'gc_'+k)
 def cutof(n):
     if n+'C' not in P: P[n+'C']=cut(Image.open(A+n+'.png'))
