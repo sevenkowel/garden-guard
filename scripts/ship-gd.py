@@ -13,6 +13,7 @@ R=Path(__file__).resolve().parent.parent;IN=R/'art-inbox/2027-01-01-hero';OUT=R/
 WHO={'男':'boy','女':'girl'};SET={'':'','坚果':'nut','冰霜':'frost','烈焰':'flame','稻草':'scare'}
 ACT={'转身':'turn','走':'walk','跑':'run','正走':'down','背走':'up','跳':'jump','推':'push','砍':'cut','砸':'smash','射':'shoot','倒':'hurt','乐':'joy','爬':'climb','站':'idle'}
 LOOP={'走':6,'跑':6,'推':4,'正走':6,'背走':6,'爬':4} # 前几格是循环的，按帽顶对齐
+FIX={'男_跑':1.05,'男_背走':1.07,'女_背走':1.07,'男_正走':1.03,'女_正走':1.03,'男_转身':.95,'女_转身':.95,'女_乐':.96} # 量脸会偏的几张（跑步低着头、背影没有脸）：再缩这么多，和走路一样高
 K=.6 # 定型 390 高 → 234 高：手机上最大约 78 点，三倍屏正好
 def clean(a):
     '''从外面往里，把贴着透明的「浅灰、半透明」毛边清掉（白边、没抠干净的格子底）；不透明的烟、铁皮不动'''
@@ -57,7 +58,7 @@ def hero(f,dry):
     _,w,act=f.split('_');who,st=w[0],w[1:];C=cells(IN/f'out/{f}.png',3,2,120);T=face(who,st);hs=[headsize(m,T) if m else None for m,b in C];ok=[h for h in hs if h];s=float(np.median(ok)) if len(ok)>1 else None
     if s is None and w!='男' and f'主角_男_{act}' in SC: # 认不出脸（背面、使劲的表情）：和男孩同一套动作比个子
         s0,h0=SC[f'主角_男_{act}'];s=s0*float(np.median([(b[3]-b[1])/q for (m,b),q in zip(C,h0)]))
-    s=s or 1.08;SC[f]=(s,[b[3]-b[1] for m,b in C]);k=K/s;F=[]
+    s=s or 1.08;SC[f]=(s,[b[3]-b[1] for m,b in C]);s*=FIX.get(f'{w[0]}_{act}',1);k=K/s;F=[]
     for r in(0,1):
         row=C[r*3:r*3+3];foot=max(b[3] for m,b in row if m)
         for j,(m,b) in enumerate(row):
