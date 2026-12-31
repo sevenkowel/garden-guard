@@ -71,7 +71,7 @@ const A = {
 };
 const LOOPS = /^(run|walk|climb|push)$/;
 export function makeHero(old) {
-  let id = null; let t0 = 0; let from = null; let cur = null; let last = 0; let on = ''; let pop = -999; let face = 0; let turn = null; let was = null; let way = '';
+  let id = null; let t0 = 0; let from = null; let cur = null; let last = 0; let on = ''; let shown = null; let pop = -999; let face = 0; let turn = null; let was = null; let way = '';
   function draw(K, o) {
     const who = nameOf(o.look, o.wear); const st = SET[o.wear]; const now = o.now ?? Date.now(); if (on !== who) { const l = o.bare ? ['idle', 'run'] : ['idle', 'cut', 'runh']; l.forEach((a) => K.img(gdSrc(`${who}_${a}`))); if (l.every((a) => K.ok(gdSrc(`${who}_${a}`)))) on = who; else if (on && on.split('_')[0] === o.look) { /* 新的一身还没到：先穿着刚才那身 */ } else return old ? old.draw(K, o) : false; }
     const me = on; const has = (a) => GD[`${me}_${a}`] && (K.img(gdSrc(`${me}_${a}`)), K.ok(gdSrc(`${me}_${a}`))); const T = (a) => (GD[`${me}_${a}`] || GD[`${o.look}_${a}`] || GD.boy_run)[5]; const gun = PARTS.arms.p[o.weapon] ? o.weapon : GUN[o.wear || ''] || (PARTS.arms.p[o.wear] ? o.wear : 'shovel'); const armed = !o.bare; const v = o.v || 's'; const k = o.h / TALL;
@@ -83,8 +83,8 @@ export function makeHero(old) {
     const pic = `${q.n}${q.i}`; if (was && was !== pic && !LOOPS.test(o.act)) pop = now; was = pic; if (LOOPS.test(o.act)) pop = -999; cur = q; last = now; const e = now - pop; if (e >= 0 && e < 200) { const b = 0.028 * Math.exp(-e / 70) * cos(e / 32); q.sy *= 1 - b; q.sx *= 1 + b * 0.8; }
     // 转身：侧 → 斜 → 正 → 斜 → 侧，真的转过去，不压扁
     const dir = v === 's' ? (f > 0 ? 'r' : 'l') : v; if (way && dir !== way && (LOOPS.test(o.act) || o.act === 'idle') && has('turn') && now - last < 400) { const l = { rl: [1, 2, 3], lr: [3, 2, 1], rf: [1], lf: [3], fr: [1], fl: [3], rb: [0], lb: [4], br: [0], bl: [4], fb: [0], bf: [0] }[way + dir]; turn = l ? { l, t: now, T: (l.length > 1 ? TURN : 70) * (o.act === 'idle' ? 1 : 0.7), hop: o.act === 'idle' ? 0 : l.length > 1 ? 13 : 7 } : null; } way = dir; face = f;
-    let n = `${me}_${q.n}`; let i = q.i; let flip = f; let turning = false; if (turn) { const u = (now - turn.t) / turn.T; if (u >= 1 || u < 0) turn = null; else { turning = true; n = `${me}_turn`; i = turn.l[min(turn.l.length - 1, floor(u * turn.l.length))]; flip = 1; q.sh = 0; q.sy = min(1.02, max(0.98, q.sy)); q.y = max(0, q.y) + turn.hop * sin(u * PI); /* 走着走着转身：轻轻一跳转过去，脚不在地上滑 */ } } if (v !== 's' && !turning) flip = 1;
-    const x = o.x + q.x * k * flip; const y = o.y - q.y * k; const opt = { face: flip, r: q.r, sx: q.sx * (o.sx || 1), sy: q.sy * (o.sy || 1), sh: q.sh, cut: HIP }; const act1 = n.slice(me.length + 1);
+    let n = `${me}_${q.n}`; let i = q.i; let flip = f; let turning = false; if (turn) { const u = (now - turn.t) / turn.T; if (u >= 1 || u < 0) turn = null; else { turning = true; n = `${me}_turn`; i = turn.l[min(turn.l.length - 1, floor(u * turn.l.length))]; flip = 1; q.sh = 0; q.sy = 1; q.y = turn.hop * sin(u * PI); /* 走着走着转身：轻轻一跳转过去，脚不在地上滑 */ } } if (v !== 's' && !turning) flip = 1;
+    const x = o.x + q.x * k * flip; const y = o.y - q.y * k; const opt = { face: flip, r: q.r, sx: q.sx * (o.sx || 1), sy: q.sy * (o.sy || 1), sh: q.sh, cut: HIP }; const act1 = n.slice(me.length + 1); shown = { n, i, y: q.y, sy: q.sy, turning }; /* 真正画出来的是哪张，给自测看 */
     // 武器：握得住的格子跟着拳头；手张开、腾不出手的时候背在背上
     const h = armed && K.ok((K.img(ARMS), ARMS)) && !(o.act === 'down' && (o.t || 0) > 110); const grip = h && q.g !== 'back' && (GRIP[n]?.[i] || MORE[act1 + i] || LOOSE[act1 + i]); const loose = grip && grip === LOOSE[act1 + i];
     const W = (gx, gy, deg) => { const a = PARTS.arms.p[gun]; const { ctx } = K; ctx.save(); ctx.translate(x, y); if (q.r) ctx.rotate(q.r * D * flip); ctx.scale(k * flip * opt.sx, k * opt.sy); ctx.translate(gx, gy); ctx.rotate(deg * D); ctx.drawImage(K.img(ARMS), a[0], a[1], a[2], a[3], -a[4] * Z - 6, -a[5] * Z, a[2] * Z, a[3] * Z); ctx.restore(); };
@@ -93,7 +93,7 @@ export function makeHero(old) {
     if (h && back) W(30, -138, 122); if (grip && !loose) { W(grip[0], grip[1], grip[2] + q.ga + (act1 === 'cut' && i === 0 ? 42 : 0)); const { ctx } = K; ctx.save(); ctx.translate(x, y); if (q.r) ctx.rotate(q.r * D * flip); ctx.scale(k * flip * opt.sx, k * opt.sy); ctx.beginPath(); ctx.arc(grip[0], grip[1], FIST, 0, 6.29); ctx.clip(); const g = GD[n]; ctx.drawImage(K.img(gdSrc(n)), i * g[1], 0, g[1], g[2], -g[3], -g[4], g[1], g[2]); ctx.restore(); }
     if (q.tr) { const { ctx } = K; ctx.save(); ctx.translate(x, y); ctx.scale(k * flip, k); trail(ctx, q.tr, [0, -104], (LEN[gun] || 260) * 0.29 + 66); ctx.restore(); } return true;
   }
-  return { draw, get pose() { return cur; }, get on() { return on; }, reset() { id = null; cur = null; way = ''; turn = null; } };
+  return { draw, get pose() { return cur; }, get shown() { return shown; }, get on() { return on; }, reset() { id = null; cur = null; way = ''; turn = null; } };
 }
 // 武器划过的光：一条越往后越细越淡的弯月（和 man.js 同一个画法，按新图的大小）
 function trail(ctx, tr, [x, y], R0) {
