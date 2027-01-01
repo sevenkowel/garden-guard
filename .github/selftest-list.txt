@@ -1,0 +1,64 @@
+node scripts/mini-test/bg-lastwave.mjs one mushroom meadow
+node scripts/mini-test/bg-lastwave.mjs one farm river
+node scripts/mini-test/bg-lastwave.mjs one orchard beach snow
+node scripts/mini-test/bg-lastwave.mjs co mushroom meadow
+node scripts/mini-test/bg-lastwave.mjs co farm river
+node scripts/mini-test/bg-lastwave.mjs co orchard beach
+node scripts/mini-test/bg-lastwave.mjs co snow
+node scripts/mini-test/bg-lastwave.mjs rule
+node scripts/mini-test/bg-dunpier.mjs w1 死 sword
+node scripts/mini-test/bg-dunpier.mjs w2 死 sword
+node scripts/mini-test/bg-dunpier.mjs w3 死 sword
+node scripts/mini-test/bg-dun.mjs 7 gun
+node scripts/mini-test/bg-dunboss.mjs 看 667x375
+node scripts/mini-test/bg-dunboss2.mjs f2 看 390x844
+node scripts/mini-test/bg-dunboss2.mjs f3 看 390x844
+node scripts/mini-test/bg-dunboss3.mjs i1 看 390x844
+node scripts/mini-test/bg-dunboss3.mjs i2 看 390x844
+node scripts/mini-test/bg-dunboss3.mjs i3 看 390x844
+node scripts/mini-test/bg-dunaura.mjs look sword fs
+node scripts/mini-test/bg-dunaura.mjs town sword
+node scripts/mini-test/bg-dunboss.mjs 死
+node scripts/mini-test/bg-dunboss.mjs 会
+node scripts/mini-test/bg-dunboss.mjs 字 sword
+node scripts/mini-test/bg-dunbook.mjs
+node scripts/mini-test/bg-dunshop.mjs look
+node scripts/mini-test/bg-dunshop.mjs tap1
+node scripts/mini-test/bg-dunshop.mjs tap2
+node scripts/mini-test/bg-dunshop.mjs buy
+node scripts/mini-test/bg-dunforge.mjs
+node scripts/mini-test/bg-duntitle.mjs sword
+node scripts/mini-test/bg-duntitle.mjs fist
+node scripts/mini-test/bg-duntitle.mjs gun
+node scripts/mini-test/bg-dunskill.mjs
+node scripts/mini-test/bg-dunpet.mjs town
+node scripts/mini-test/bg-dunpet.mjs tap 390x844
+node scripts/mini-test/bg-dunpet.mjs sword
+node scripts/mini-test/bg-dunpet.mjs fist
+node scripts/mini-test/bg-dunpet.mjs gun
+node scripts/mini-test/bg-duns0.mjs
+node scripts/mini-test/bg-duns4.mjs
+node scripts/mini-test/bg-duncard.mjs sword
+node scripts/mini-test/bg-duncard.mjs fist
+node scripts/mini-test/bg-duncard.mjs gun
+node scripts/mini-test/bg-dunhud.mjs
+node scripts/mini-test/bg-dunpose.mjs
+node scripts/mini-test/bg-dunach.mjs
+node scripts/mini-test/bg-dunnums.mjs
+node scripts/mini-test/bg-dunboss.mjs 网
+node scripts/mini-test/bg-chessfx.mjs
+node scripts/mini-test/bg-adv.mjs
+node scripts/mini-test/bg-playsim.mjs
+node scripts/mini-test/bg-usage.mjs
+node scripts/mini-test/bg-dig.mjs
+node scripts/mini-test/bg-dunglow.mjs sword
+node scripts/mini-test/bg-dunglow.mjs fist
+node scripts/mini-test/bg-dunglow.mjs gun
+node scripts/mini-test/bg-dunglow.mjs smith
+node scripts/mini-test/bg-dunaura.mjs fight sword
+node scripts/mini-test/bg-dunsky.mjs s1 看 390x844
+node scripts/mini-test/bg-dunsky.mjs s2 看 390x844
+node scripts/mini-test/bg-dunsky.mjs s3 看 390x844
+node scripts/mini-test/bg-duncity.mjs z1 看 390x844
+node scripts/mini-test/bg-duncity.mjs z2 看 390x844
+node scripts/mini-test/bg-duncity.mjs z3 看 390x844
