@@ -1,0 +1,8 @@
+node scripts/mini-test/bg-dunaura.mjs fight sword
+node scripts/mini-test/bg-dunaura.mjs fight gun
+node scripts/mini-test/bg-dunking.mjs res gun fsw
+SIZE=375x667 node scripts/mini-test/bg-dunking.mjs res sword iz
+SIZE=820x1180 node scripts/mini-test/bg-dunking.mjs res gun w
+node scripts/mini-test/bg-dunking.mjs pos sword z_a,f_a
+node scripts/mini-test/bg-duntitle.mjs sword
+node scripts/mini-test/bg-duntitle.mjs gun
