@@ -2770,7 +2770,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     // 12-19 放大镜（大太阳）：一束聚起来的阳光从花上照到怪物身上，落点一个刺眼的小亮点
     const sbm = sprite('fx_sun_beam');
     for (const sl of slots) {
-      const l = sl.plant?.lens; if (!l || l.z.dead || !sbm) continue; const [px, py] = slotXY(sl); const [zx, zy0] = zPos(l.z); const zy = zy0 - unit * 0.05; const x1 = px; const y1 = py - unit * 0.14;
+      const l = sl.plant?.lens; if (!l || l.z.dead || !sbm) continue; const [px, py] = slotXY(sl); const [zx, zy0] = zPos(l.z); const zy = zy0 - unit * 0.05; const [x1, y1] = mouthXY(sl.plant) || [px, py - unit * 0.14]; // 有六格图的从镜子、花心照出去，不压着脸
       const L = Math.hypot(zx - x1, zy - y1); const an = Math.atan2(zy - y1, zx - x1); const W = unit * 0.05 * (0.75 + 0.25 * (l.heat || 1)) * (1 + 0.15 * Math.sin(clock / 70)); // 越烤越烫，光束越粗
       ctx.save(); ctx.translate(x1, y1); ctx.rotate(an - Math.PI / 2); ctx.globalAlpha = 0.85; ctx.drawImage(sbm, -W / 2, 0, W, L); ctx.restore();
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(zx, zy, unit * 0.05, '255,230,120', 0.9); softGlow(x1, y1, unit * 0.06, '255,220,110', 0.7); ctx.restore();

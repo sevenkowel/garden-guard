@@ -39,6 +39,7 @@ def dig(a, L):
         m = nd.binary_dilation(lab == k, iterations=3); print('  挖掉', int(m.sum()), '像素'); a[m] = 0
     return a
 
+# cut.json 里 "one": [3]：这一格只留最大的一块，零碎的不要
 # cut.json 里 "dy": {"4": 20}：这一格武器垂得比脚低，脚比最低处高几个像素（原稿上的），按脚踩地
 def cells(f, c=3, r=2):
     """一块一块归格：碎块跟着离它最近的那只走，伸出格子的手脚不会切断"""
@@ -49,7 +50,9 @@ def cells(f, c=3, r=2):
         if i not in big and size[i] >= 30: own[i + 1] = min(r - 1, int(cen[i][0] * r / H)) * c + min(c - 1, int(cen[i][1] * c / W))
     out = []
     for k in range(c * r):
-        m = own[lab] == k; q = a.copy(); q[~m] = 0; ys, xs = np.nonzero(m)
+        m = own[lab] == k
+        if k in FIX.get(DG.get(f, ''), {}).get('one', []): m = lab == max((i + 1 for i in range(n) if own[i + 1] == k), key=lambda j: size[j - 1])  # 只留最大那一块（车底下飘着的灰影子不要）
+        q = a.copy(); q[~m] = 0; ys, xs = np.nonzero(m)
         if len(ys) < 4000: raise SystemExit(f'{f} 第 {k + 1} 格没有东西')
         box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1); edge = min(box[0], box[1], W - box[2], H - box[3])
         out.append(dict(im=Image.fromarray(q).crop(box), al=m[box[1]:box[3], box[0]:box[2]], box=box, cx=(k % c + .5) * W / c, cy=(k // c + .5) * H / r, area=m.sum(), edge=edge, n=int((own == k).sum())))
