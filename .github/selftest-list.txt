@@ -1,0 +1,57 @@
+# 微调过的那几格再量，每格 200 局
+node feel/pas-measure.mjs gun katana 1 30 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun katana 1 30 200 live,new 0,2
+node feel/pas-measure.mjs gun great 1 30 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun great 1 30 200 live,new 0,2
+node feel/pas-measure.mjs gun mace 1 30 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun mace 1 30 200 live,new 0,2
+node feel/pas-measure.mjs gun ext 1 30 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun ext 1 30 200 live,new 0,2
+node feel/pas-measure.mjs gun katana 1 40 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun katana 1 40 200 live,new 0,2
+node feel/pas-measure.mjs gun great 1 40 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun great 1 40 200 live,new 0,2
+node feel/pas-measure.mjs gun mace 1 40 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun mace 1 40 200 live,new 0,2
+node feel/pas-measure.mjs gun ext 1 40 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun ext 1 40 200 live,new 0,2
+node feel/pas-measure.mjs gun katana 1 50 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun katana 1 50 200 live,new 0,2
+node feel/pas-measure.mjs gun great 1 50 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun great 1 50 200 live,new 0,2
+node feel/pas-measure.mjs gun mace 1 50 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun mace 1 50 200 live,new 0,2
+node feel/pas-measure.mjs gun ext 1 50 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs gun ext 1 50 200 live,new 0,2
+node feel/pas-measure.mjs fist katana 1 18 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist katana 1 18 200 live,new 0,2
+node feel/pas-measure.mjs fist great 1 18 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist great 1 18 200 live,new 0,2
+node feel/pas-measure.mjs fist mace 1 18 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist mace 1 18 200 live,new 0,2
+node feel/pas-measure.mjs fist ext 1 18 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist ext 1 18 200 live,new 0,2
+node feel/pas-measure.mjs fist katana 1 30 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist katana 1 30 200 live,new 0,2
+node feel/pas-measure.mjs fist great 1 30 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist great 1 30 200 live,new 0,2
+node feel/pas-measure.mjs fist mace 1 30 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist mace 1 30 200 live,new 0,2
+node feel/pas-measure.mjs fist ext 1 30 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist ext 1 30 200 live,new 0,2
+node feel/pas-measure.mjs fist katana 1 40 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist katana 1 40 200 live,new 0,2
+node feel/pas-measure.mjs fist great 1 40 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist great 1 40 200 live,new 0,2
+node feel/pas-measure.mjs fist mace 1 40 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist mace 1 40 200 live,new 0,2
+node feel/pas-measure.mjs fist ext 1 40 200 live,new 0,2
+EL=fire node feel/pas-measure.mjs fist ext 1 40 200 live,new 0,2
+node feel/pas-measure.mjs gun katana 1 30 60 live,new 9
+node feel/pas-measure.mjs gun katana 1 50 60 live,new 9
+node feel/pas-measure.mjs gun great 1 30 60 live,new 9
+node feel/pas-measure.mjs gun great 1 50 60 live,new 9
+node feel/pas-measure.mjs gun mace 1 30 60 live,new 9
+node feel/pas-measure.mjs gun mace 1 50 60 live,new 9
+node feel/pas-measure.mjs gun ext 1 30 60 live,new 9
+node feel/pas-measure.mjs gun ext 1 50 60 live,new 9

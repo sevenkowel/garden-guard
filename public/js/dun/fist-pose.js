@@ -5,7 +5,7 @@
 import { POSE } from './pose-art.js'; import { C1, C3, WALK1 } from './fist3.js'; import { T4, isFlash } from './flash.js'; import { drawList, cvs } from './rig.js';
 const { sin, cos, PI, min, max, abs, floor, sign } = Math; const cl = (v, a = 0, b = 1) => max(a, min(b, v)); const mix = (a, b, u) => a + (b - a) * u; const eo = (u) => 1 - (1 - cl(u)) ** 3; const ei = (u) => cl(u) ** 2.2; const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
 const Q = 118 / 452; // 图上一个像素是画面里多大（站直 118）
-export const POSE_IMG = { ult: ['pose_king'], cradle: ['pose_crad', 'pose_ball'], flash: ['pose_flash'] };
+export const POSE_IMG = { ult: ['pose_king', 'pose_low'], cradle: ['pose_crad', 'pose_ball'], flash: ['pose_flash', 'pose_low'] };
 // 霸皇踢六脚：[姿势, 踢怪身上多高（几成）, 踢出去之前收腿用哪张]
 export const KICK6 = [['k_side', 0.55, 'k_cham'], ['k_round', 0.8, 'k_turn'], ['k_spin', 0.5, 'k_turn'], ['k_axe', 0.7, 'k_cham'], ['k_high', 0.95, 'k_turn'], ['k_last', 0.75, 'k_turn']];
 const FK = ['f_flat', 'f_back', 'f_fly']; // 闪电连环踢轮着来：平踢、回身踢、飞踢；最后一脚 f_last
@@ -59,9 +59,9 @@ export function makeFistPose(V) {
     if (t < C1.land + 96) { const u = t - C1.land; const e = u > 0 ? Math.exp(-u / 60) : 0; return { n: 'c_land', rot: mix(-10, 0, cl((u + 30) / 40)), sy: 1 - 0.08 * e, sx: 1 + 0.05 * e, dz: 3 * cl(-u / 30) }; } return null; };
   // ---------- 闪电连环踢 ----------
   const flash = (act, t) => { const n = last ? 'f_last' : FK[kN % 3];
-    if (act === 'flash') return t < 34 ? null : { n: 'f_low', rot: 0, dx: -8 * eo((t - 34) / 80), sy: 1 - 0.07 * eo((t - 34) / 90), sx: 1 + 0.03 * eo((t - 34) / 90) };
+    if (act === 'flash') return t < 34 ? null : { n: 'k_crouch', rot: 0, dx: -8 * eo((t - 34) / 80), sy: 1 - 0.07 * eo((t - 34) / 90), sx: 1 + 0.03 * eo((t - 34) / 90) };
     if (act[2] >= '1' && act[2] <= '4') { if (t < 26) return { n: 'f_tuck', rot: mix(6, -10, t / 26), dz: 54, sx: 1.05, sy: 0.96 }; const u = t - 26; return aim({ n, rot: into(u, [14, -16, 18][kN % 3] * (last ? 1.3 : 1), 26) + (u > 40 ? 3 * cl((u - 40) / 80) : 0), dx: 4 * cl((u - 30) / 80), ...hit(t - T4.go) }, [0.55, 0.7, 0.42][kN % 3], n === 'f_back' ? 0 : 30); }
-    if (act === 'fkb') return t < T4.back + 6 ? { n: 'f_land', rot: mix(-7, 0, t / 50), dx: 0, dz: 7 * sin(PI * cl(t / 50)) } : { n: 'f_low', rot: 0, sy: 1 - 0.07 * pre(t, 56, 95), dx: -5 * pre(t, 56, 95) };
+    if (act === 'fkb') return t < T4.back + 6 ? { n: 'f_land', rot: mix(-7, 0, t / 50), dx: 0, dz: 7 * sin(PI * cl(t / 50)) } : { n: 'k_crouch', rot: 0, sy: 1 - 0.07 * pre(t, 56, 95), dx: -5 * pre(t, 56, 95) };
     if (act === 'fkz') { if (t < 74 && kN >= 0) return aim({ n: last ? 'f_last' : n, rot: 5 * (t / 74), dx: 4 + 5 * (t / 74) }, [0.55, 0.7, 0.42][kN % 3], 0); if (t < 236) { const u = t - 74; const e = Math.exp(-u / 60); return { n: 'f_land', rot: mix(-8, 0, eo(u / 60)), dx: 16 * (1 - io(u / 162)), sy: 1 - 0.09 * e, sx: 1 + 0.05 * e }; } return null; }
     if (t < 30) return { n: 'f_tuck', rot: 0, dz: 50 }; if (t < 318) { const u = t - 30; return { n: 'f_flat', rot: into(u, 14) + 6 * cl(u / 288), dz: 58 - 16 * ei(u / 288), ...hit(u - 60) }; } if (t < 440) { const e = Math.exp(-(t - 318) / 60); return { n: 'f_land', rot: 0, sy: 1 - 0.09 * e, sx: 1 + 0.05 * e, dx: 10 * (1 - pre(t, 330, 440)) }; } return null; };
   const at = (q) => (q.act === 'ult' ? king(q.t) : q.act === 'cradle' ? cradle(q.t) : q.act === 'crmiss' ? cradle(q.t, 1) : isFlash(q.act) ? flash(q.act, q.t) : null);
@@ -69,8 +69,10 @@ export function makeFistPose(V) {
   // 残影：把这一格染成蓝的，存着反复用；不放招一会儿就放掉
   const tint = (n, col) => { const k = n + col; let e = tints.get(k); used = 0; if (e) return e; const r = POSE[n].r; const [cv, g] = cvs(r[2] / 2, r[3] / 2); g.drawImage(V.img(`pose_${POSE[n].s}`), r[0], r[1], r[2], r[3], 0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-atop'; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height); tints.set(k, cv); return cv; };
   const layer = (s, r) => c.drawImage(V.img(`pose_${POSE[s.n].s}`), r[0], r[1], r[2], r[3], -r[4] * Q, -r[5] * Q, r[2] * Q, r[3] * Q);
-  const TON = { k_spin: [-128, -168], k_round: [-60], k_side: [-46], k_high: [-48], k_cham: [-62], k_turn: [-60, -38] }; // 旋棍比拳套长：护在脸前的那只手朝前上方斜一点，别横在脸上
-  const gloves = (s) => { const wp = V.wp(); const k = V.rigOf(h()).k; const im = V.img('fist'); const turn = wp?.n.endsWith('_tonfa') ? TON[s.n] : null; for (const [i, [x, y, a0]] of POSE[s.n].g.entries()) { const a = turn?.[i] ?? a0; const r = a * PI / 180; const f = abs(a) > 90 ? -1 : 1; drawList(c, 'fist', [['blade', [k * cos(r), k * sin(r), -k * f * sin(r), k * f * cos(r), x * Q, y * Q], 0, 0, 0, 0]], im, k, 0, 0, V.px, 'n', wp); } };
+  const TON = { k_last: [-105] }; // 旋棍横着长：举在头顶的那只手往上斜一点，别横在脸上
+  // 整张画的招里拳套缩小一点（12-31 主人要求：每一格都要认得出头和脸、看得清踢出去的腿）：普攻、站着的大小不动。手原来举在脸前面的那几格重画过，放低了（pose_low）
+  const SMALL = { arm: 0.66, glove: 0.8, tonfa: 0.88, claw: 0.8 }; const smallOf = (wp) => { for (const k in SMALL) if (wp?.n.endsWith(`_${k}`)) return SMALL[k]; return 1; };
+  const gloves = (s) => { const wp = V.wp(); const k = V.rigOf(h()).k * smallOf(wp); const im = V.img('fist'); const turn = wp?.n.endsWith('_tonfa') ? TON[s.n] : null; for (const [i, [x, y, a0]] of POSE[s.n].g.entries()) { const a = turn?.[i] ?? a0; const r = a * PI / 180; const f = abs(a) > 90 ? -1 : 1; drawList(c, 'fist', [['blade', [k * cos(r), k * sin(r), -k * f * sin(r), k * f * cos(r), x * Q, y * Q], 0, 0, 0, 0]], im, k, 0, 0, V.px, 'n', wp); } };
   // 抱着的怪在画面哪儿、歪几度：跟着人两条胳膊圈起来的那一点
   const carry = (s, f, i) => { const q = h(); const F = q.face * (s.sw != null ? 1 : s.F || 1); const p = POSE[s.n].h; if (!p) return null; const [x, y] = turn(s, p[0], p[1]); const a = (s.a ?? s.rot ?? 0) + i * 9; const half = f.h * 0.42; const up = s.n === 'c_roll' ? max(0, cos(a * PI / 180)) : s.n === 'c_lift' ? 0.45 : 0; /* 蹲着时怪往前、往下一点，露出人的脸 */ const z = max(-y * Q - up * 15 + (s.dz || 0) + q.z + i * 5, half * (0.44 + 0.3 * abs(cos(a * PI / 180)))); if (s.sw != null) { /* 从身前贴着地，过头顶，到另一边：一条弧线 */ const w = s.sw; const x1 = (s.dx || 0) + x * Q + up * 17 + i * 11 * (1 - 2 * (up === 0)); return { x: V.sx(q.x + F * mix(-(40 + i * 16), x1, w)), y: V.sy(q.y, mix(half, z, w) + 58 * sin(PI * w)), a: F * PI / 180 * (a * w - (1 - 2 * w) * 46 * sin(PI * w) * -1), h: half }; } return { x: V.sx(q.x + F * ((s.dx || 0) + x * Q + up * 17 + i * 11 * (1 - 2 * (up === 0)))), y: V.sy(q.y, z), a: a * F * PI / 180, h: half }; };
   const holds = (f) => !!(S && f.hug && h().act === 'cradle' && h().t < C1.end && POSE[S.n].h && (S.n !== 'c_grab'));
