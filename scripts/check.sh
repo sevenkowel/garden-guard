@@ -24,6 +24,7 @@ run 代码写法 bash -c 'E=scripts/mini-test/node_modules/.bin/eslint; [[ -x $E
 for p in 规矩 升级1 升级2 新招 半路剑客 半路格斗家 半路枪手; do run "新地下城·$p" node scripts/test-dun.mjs $p; done
 run 雾海格斗家三招 node scripts/test-dun-fist.mjs
 run 雾海格斗家新被动 node scripts/test-dun-fistpas.mjs
+run 雾海剑客新被动 node scripts/test-dun-swordpas.mjs
 run 雾海枪手新被动 node scripts/test-dun-gunpas.mjs
 run 雾海老被动退点 node scripts/test-dun-pas2.mjs
 for p in sword fist gun; do run "雾海装备图鉴·$p" node scripts/test-dun-book.mjs $p; done
