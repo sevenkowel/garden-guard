@@ -1,0 +1,4 @@
+node scripts/mini-test/bg-planeview.mjs
+node scripts/mini-test/pose-read.mjs pose2
+node scripts/mini-test/tank-look.mjs
+node scripts/check-ui.mjs --shots --size=360x640 lv exstart exwin sportlog mkset_tank

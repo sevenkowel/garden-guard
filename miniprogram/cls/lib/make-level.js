@@ -8,7 +8,7 @@ import * as R from './mk-rule.js';
 import * as L from './mk-level.js';
 import { stage, clamp } from './shell.js';
 
-const M = (n) => `make/t2_${n}`; const img = (n, s = 44) => `<img src="/sprites/${M(n)}.webp" width="${s}" height="${s}" alt="" draggable="false">`;
+const M = (n) => `make/t${n === 'e3' || n === 'e4' ? 3 : 2}_${n}`; /* 保险柜车、扫把车又画过一版，换了图要换名字 */ const img = (n, s = 44) => `<img src="/sprites/${M(n)}.webp" width="${s}" height="${s}" alt="" draggable="false">`;
 const HI = { box: 420, pac: 440, tank: 388, mush: 300 }; const KN = { pac: 'bp', mush: 'bk', tank: 'bt' }; const VIEW = 10; // 蘑菇跑跑一屏看 10 格
 
 // 画一张地图，返回怎么把手指换成格子。o：{ off 蘑菇跑跑往右翻了几格 }

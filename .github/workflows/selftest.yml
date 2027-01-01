@@ -1,0 +1,121 @@
+# 自测搬到 GitHub 上跑（27-1-1，TAI-107）：本机内存紧，重活一次只能跑一个；还没合并的代码推到 selftest/名字，单子里的每条命令分到几台机器同时跑
+#   只在推到 selftest/** 时跑，和合并前的「自动检查」（check.yml）互不相干，过了也不能代替它
+#   跑什么写在 .github/selftest-list.txt，一行一条；怎么拆、怎么算没过在 scripts/selftest.mjs；怎么推用 scripts/selftest-push.sh，说明见 docs/功能/自测搬到GitHub.md
+#   只能读代码：不用任何密钥，不部署，不往仓库里写
+name: selftest
+run-name: 自测 · ${{ github.ref_name }}
+on:
+  push:
+    branches: ['selftest/**']
+permissions:
+  contents: read
+# 和孩子的手机一样用北京时间，原因见 check.yml
+env:
+  TZ: Asia/Shanghai
+# 同一个分支又推了新的，旧的不用跑完
+concurrency:
+  group: selftest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    name: 看单子
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tai: ${{ steps.p.outputs.tai }}
+      apt: ${{ steps.p.outputs.apt }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, sparse-checkout: "scripts\n.github" }
+      - id: p
+        env: { GH_TOKEN: '${{ github.token }}' } # 只用来问「现在谁在跑」，决定排哪个位子、能不能借；问不到也照跑
+        run: node scripts/selftest.mjs plan
+
+  # 快检查永远跑，和单子无关：推送前本机不跑的时候，靠这里保证一项不少
+  quick:
+    name: 快检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # 位子是所有 selftest 分支共用的：几个组同时推，加起来也最多占 12 台（正式检查没在跑时短的再借 6 台），剩下的留给正式的合并检查。排队的不会被顶掉。哪号给谁在 selftest.mjs 开头
+    # 快检查占 11、12 号：运行号是双数的排 12，单数的排 11
+    concurrency:
+      group: selftest-seat-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && '12' || '11' }}
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: scripts/mini-test/package-lock.json }
+      - run: npm ci --prefix scripts/mini-test
+      - run: node scripts/selftest.mjs quick
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: selftest-quick, path: '${{ runner.temp }}/selftest/', retention-days: 5, if-no-files-found: ignore }
+
+  run:
+    name: 第 ${{ matrix.n }} 台（位子 ${{ matrix.seat }}，约 ${{ matrix.about }} 分）
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 70 # 脚本自己到 60 分钟就收手，把没跑到的写成「没过」
+    concurrency: { group: 'selftest-seat-${{ matrix.seat }}', queue: max }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.tai) }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: scripts/mini-test/package-lock.json }
+      # 中文字体：和 check.yml 的「试玩」一样的做法，存着的也是同一份
+      - name: 中文字体（先找存着的）
+        uses: actions/cache@v6
+        with: { path: ~/gg-fonts, key: font-noto-sans-cjk-regular-v1 }
+      - name: 中文字体
+        run: |
+          F=/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+          if [ -s ~/gg-fonts/NotoSansCJK-Regular.ttc ]; then
+            sudo mkdir -p "$(dirname "$F")" && sudo cp ~/gg-fonts/NotoSansCJK-Regular.ttc "$F"
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+            mkdir -p ~/gg-fonts && cp "$F" ~/gg-fonts/
+          fi
+          test -s "$F"
+      # 开浏览器量字的（check-ui、check-login）要 apt 装的那套字体，量曲子的要 ffmpeg：单子里用到才装
+      - name: 单子里要多装的
+        if: needs.plan.outputs.apt != ''
+        env: { APT: '${{ needs.plan.outputs.apt }}' }
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT
+      # 不少录像、截图的脚本写死了 Mac 上 Chrome 的位置：在那里放一个转接，脚本不用改。青青世界（3D）写死的 metal 是 Mac 才有的，换成 Chrome 自带的软件画图
+      - name: Chrome 在 Mac 的位置放一个转接
+        run: |
+          D="/Applications/Google Chrome.app/Contents/MacOS"; sudo mkdir -p "$D"
+          sudo tee "$D/Google Chrome" >/dev/null <<'SH'
+          #!/bin/bash
+          a=(); for x in "$@"; do if [[ "$x" == --use-angle=metal ]]; then a+=(--use-angle=swiftshader --enable-unsafe-swiftshader); else a+=("$x"); fi; done
+          exec google-chrome "${a[@]}"
+          SH
+          sudo chmod +x "$D/Google Chrome"; "$D/Google Chrome" --version
+      - run: npm ci --prefix scripts/mini-test
+      - run: CHROME="$(command -v google-chrome)" node scripts/selftest.mjs run ${{ matrix.n }}
+      - name: 截图和全部输出（留 5 天）
+        if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: 'selftest-${{ matrix.n }}', path: '${{ runner.temp }}/selftest/', retention-days: 5, if-no-files-found: ignore }
+
+  # 汇总成一页。哪台机器没交结果（超时、被停、没开起来），它那几条都算没过
+  sum:
+    name: 汇总
+    needs: [plan, quick, run]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, sparse-checkout: "scripts\n.github" }
+      - uses: actions/download-artifact@v7
+        with: { pattern: 'selftest-*', path: '${{ runner.temp }}/selftest-in' }
+      - run: node scripts/selftest.mjs sum
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: summary, path: '${{ runner.temp }}/selftest/', retention-days: 5, if-no-files-found: ignore }
