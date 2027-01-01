@@ -1,4 +1,4 @@
-# 自测搬到 GitHub 上跑（27-1-1，TAI-107）：本机内存紧，重活一次只能跑一个；还没合并的代码推到 selftest/名字，单子里的每条命令分到最多 11 台机器同时跑
+# 自测搬到 GitHub 上跑（27-1-1，TAI-107）：本机内存紧，重活一次只能跑一个；还没合并的代码推到 selftest/名字，单子里的每条命令分到几台机器同时跑
 #   只在推到 selftest/** 时跑，和合并前的「自动检查」（check.yml）互不相干，过了也不能代替它
 #   跑什么写在 .github/selftest-list.txt，一行一条；怎么拆、怎么算没过在 scripts/selftest.mjs；怎么推用 scripts/selftest-push.sh，说明见 docs/功能/自测搬到GitHub.md
 #   只能读代码：不用任何密钥，不部署，不往仓库里写
@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@v7
         with: { persist-credentials: false, sparse-checkout: "scripts\n.github" }
       - id: p
+        env: { GH_TOKEN: '${{ github.token }}' } # 只用来问「现在谁在跑」，决定排哪个位子、能不能借；问不到也照跑
         run: node scripts/selftest.mjs plan
 
   # 快检查永远跑，和单子无关：推送前本机不跑的时候，靠这里保证一项不少
@@ -35,8 +36,11 @@ jobs:
     name: 快检查
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # 位子（1～12）是所有 selftest 分支共用的：几个组同时推，加起来也最多占 12 台，剩下 8 台留给正式的合并检查。排队的不会被顶掉
-    concurrency: { group: selftest-seat-12, queue: max }
+    # 位子是所有 selftest 分支共用的：几个组同时推，加起来也最多占 12 台（正式检查没在跑时短的再借 6 台），剩下的留给正式的合并检查。排队的不会被顶掉。哪号给谁在 selftest.mjs 开头
+    # 快检查占 11、12 号：运行号是双数的排 12，单数的排 11
+    concurrency:
+      group: selftest-seat-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && '12' || '11' }}
+      queue: max
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -49,14 +53,13 @@ jobs:
         with: { name: selftest-quick, path: '${{ runner.temp }}/selftest/', retention-days: 5, if-no-files-found: ignore }
 
   run:
-    name: 第 ${{ matrix.n }} 台
+    name: 第 ${{ matrix.n }} 台（位子 ${{ matrix.seat }}，约 ${{ matrix.about }} 分）
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 70 # 脚本自己到 60 分钟就收手，把没跑到的写成「没过」
     concurrency: { group: 'selftest-seat-${{ matrix.seat }}', queue: max }
     strategy:
       fail-fast: false
-      max-parallel: 11
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.tai) }}
     steps:

@@ -18,6 +18,7 @@ put() { git update-index --add --cacheinfo "$3,$(git hash-object -w "$1"),$2"; }
 put "$LIST" .github/selftest-list.txt 100644
 put "$HERE/.github/workflows/selftest.yml" .github/workflows/selftest.yml 100644
 put "$HERE/scripts/selftest.mjs" scripts/selftest.mjs 100644
+put "$HERE/scripts/selftest-sec.json" scripts/selftest-sec.json 100644 # 每条以前用了几秒，分台要用
 NEW="$(git commit-tree "$(git write-tree)" -p "$MAIN" -m "自测用：${NAME}，内容同 ${SHA:0:8}，不合并")"
 unset GIT_INDEX_FILE
 echo "自测提交 ${NEW:0:8} = ${SHA:0:8} 加上："; git -c core.quotepath=off diff --name-status "$SHA" "$NEW"

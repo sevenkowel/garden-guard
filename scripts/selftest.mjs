@@ -3,11 +3,16 @@
 //   node scripts/selftest.mjs quick     跑快检查（每次都跑，单子里不用写）
 //   node scripts/selftest.mjs run 3     跑第 3 台的那几条，一条一条来，没过也接着跑下一条
 //   node scripts/selftest.mjs sum       收齐各台的结果；没交结果的算没过；有一条没过就退出码 1
+//   node scripts/selftest.mjs learn 运行号…   把那几趟每条真的用了几秒记进 selftest-sec.json，分台的时候照着估（在电脑上跑，要 gh）
 //   node scripts/selftest.mjs look 提交号   推之前看：和 main 的差别里有没有不能公开的（selftest-push.sh 会叫）
 // 怎么算过（和 test-play.mjs 一样严）：退出码 0，输出里没有以 ✗ 开头的行，也没超时。最后一行写「跳过」的是没查，不算过。没过不会自动再跑一次
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url)); const TMP = process.env.RUNNER_TEMP || path.join(ROOT, 'scripts/mini-test/out'); const OUT = path.join(TMP, 'selftest'); const IN = path.join(TMP, 'selftest-in'); const SHOTS = path.join(ROOT, 'scripts/mini-test/out');
-const LIST = '.github/selftest-list.txt'; const SEATS = 11; /* 快检查另占第 12 个位子 */ const MIN = 15; /* 一条默认最多几分钟 */ const TOTAL = 60; /* 一台机器一共最多几分钟，比 yml 里的 timeout-minutes 少 10 */
+const LIST = '.github/selftest-list.txt'; const MIN = 15; /* 一条默认最多几分钟 */ const TOTAL = 60; /* 一台机器一共最多几分钟，比 yml 里的 timeout-minutes 少 10 */
+// 位子：所有 selftest 分支共用，一个位子同时只有一台机器，所以推得再多也只占这么多台；GitHub 一共给 20 台，正式的合并检查要 13 台
+//   长的（一条估 5 分钟以上）只排 1～5 号，短的排 6～10 号，互相不挡；11、12 号给快检查（selftest.yml 里写死）；正式检查没在跑的时候，短的再借 13～18 号。短的一台最多几分钟，正式检查来了也等不久
+const LONG = [1, 2, 3, 4, 5]; const SHORT = [6, 7, 8, 9, 10]; const LEND = [13, 14, 15, 16, 17, 18]; const SEC = path.join(ROOT, 'scripts/selftest-sec.json');
+const BIG = 300; /* 估几秒以上算长的 */ const FULL = { short: 200, long: 600 }; /* 一台大约装多少秒的活 */ const SETUP = 45; /* 一台机器开起来、装东西要几秒 */
 const QUICK = { i: 0, cmd: './scripts/check.sh', min: 12 }; const say = (k, v) => { if (process.env[k]) fs.appendFileSync(process.env[k], `${v}\n`); };
 const die = (s) => { console.log(`✗ ${s}`); process.exit(1); };
 
@@ -24,8 +29,36 @@ export function readList(txt) {
   return { jobs, apt: [...apt] };
 }
 const list = () => { const f = path.join(ROOT, LIST); if (!fs.existsSync(f)) die(`没有单子 ${LIST}`); const l = readList(fs.readFileSync(f, 'utf8')); if (!l.jobs.length) die('单子是空的，一条都没有'); return l; };
-/** 第 n 台拿哪几条：轮着发。一条一条排下来，长的写在前面就比较匀 */
-const mine = (jobs, n) => { const k = Math.min(SEATS, jobs.length); return jobs.filter((j) => (j.i - 1) % k === n - 1); };
+/** 每条大约几秒：一样的命令以前跑过就用那个数；没有就用同一个脚本里最慢的；再没有就猜，写了「最多几分」的按一半算 */
+export function guess(jobs, sec = fs.existsSync(SEC) ? JSON.parse(fs.readFileSync(SEC, 'utf8')) : {}) {
+  const file = (c) => /[\w./-]+\.(mjs|js|sh|py)\b(?!.*\.(mjs|js|sh|py)\b)/.exec(c)?.[0]; const by = {}; for (const [c, v] of Object.entries(sec)) by[file(c)] = Math.max(by[file(c)] || 0, v);
+  return jobs.map((j) => ({ ...j, sec: sec[j.cmd] ?? by[file(j.cmd)] ?? (j.min > MIN ? j.min * 30 : /^node scripts\/test-(?!play)/.test(j.cmd) ? 10 : 120) }));
+}
+/** 分台：长的和短的不放在一台。几条短的凑一台，省得几秒钟的活也占一台；每条放进眼下最空的那台 */
+export function pack(jobs, sec) {
+  const all = guess(jobs, sec); const out = [];
+  for (const long of [true, false]) {
+    const l = all.filter((j) => j.sec > BIG === long).sort((a, b) => b.sec - a.sec || a.i - b.i); if (!l.length) continue;
+    const bins = Array.from({ length: Math.min(l.length, 40, Math.ceil(l.reduce((s, j) => s + j.sec, 0) / FULL[long ? 'long' : 'short'])) }, () => ({ long, sec: 0, jobs: [] }));
+    for (const j of l) { const b = bins.reduce((m, x) => (x.sec < m.sec ? x : m)); b.jobs.push(j); b.sec += j.sec; } out.push(...bins);
+  }
+  return out.map((b, i) => ({ ...b, n: i + 1 }));
+}
+const mine = (jobs, n) => pack(jobs)[n - 1]?.jobs || [];
+/** 现在哪些位子排着多少活、正式检查在不在跑。机器的名字里写着位子和大约几分钟，照着加。问不到就当正式检查在跑，不借 */
+async function busy() {
+  const load = {}; const R = process.env.GITHUB_REPOSITORY; if (!R) return { load, lend: false, why: '不在 GitHub 上' };
+  const api = async (u) => { const r = await fetch(`https://api.github.com/repos/${R}/actions/${u}`, { headers: { accept: 'application/vnd.github+json', ...(process.env.GH_TOKEN ? { authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) }, signal: AbortSignal.timeout(15e3) }); if (!r.ok) throw new Error(`GitHub 回 ${r.status}`); return r.json(); };
+  try {
+    const live = (await api('runs?per_page=80')).workflow_runs.filter((r) => r.status !== 'completed' && String(r.id) !== process.env.GITHUB_RUN_ID);
+    await Promise.all(live.filter((r) => r.path?.endsWith('/selftest.yml')).map(async (r) => { for (const j of (await api(`runs/${r.id}/jobs?per_page=100`)).jobs) { const m = /位子 (\d+)，约 (\d+) 分/.exec(j.name); if (!m || j.status === 'completed') continue; const gone = j.status === 'in_progress' ? (Date.now() - Date.parse(j.started_at)) / 1000 : 0; load[m[1]] = (load[m[1]] || 0) + Math.max(20, m[2] * 60 - gone); } }));
+    const on = live.some((r) => r.path?.endsWith('/check.yml')); return { load, lend: !on, why: on ? '正式检查在跑，不借' : '正式检查没在跑，短的能借 6 个' };
+  } catch (e) { return { load, lend: false, why: `没问到谁在跑（${e.message}），不借` }; }
+}
+/** 每台排到哪个位子：活多的先挑，挑眼下最空的 */
+export function seat(bins, { load = {}, lend = false }, from = 0) {
+  const w = { ...load }; return [...bins].sort((a, b) => b.sec - a.sec).map((b) => { const l = b.long ? LONG : lend ? [...LEND, ...SHORT] : SHORT; const o = l.map((_, i) => l[(i + from) % l.length]); const s = o.reduce((m, x) => ((w[x] || 0) < (w[m] || 0) ? x : m)); const t = b.sec + SETUP; w[s] = (w[s] || 0) + t; return { n: b.n, seat: s, about: Math.ceil(t / 60) }; }).sort((a, b) => a.n - b.n);
+}
 const strip = (s) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r(?!\n)/g, '\n'); // eslint-disable-line no-control-regex
 export function judge({ code, sig, late, min, out }) {
   const lines = strip(out).split('\n').filter((l) => l.trim());
@@ -82,6 +115,12 @@ function sum() {
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, '汇总.md'), page); fs.writeFileSync(path.join(OUT, '汇总.json'), JSON.stringify(all.map(({ out, ...r }) => r), null, 1)); say('GITHUB_STEP_SUMMARY', page);
   for (const r of all) console.log(`${r.state === '过' ? '✓' : '✗'} ${r.i} ${r.cmd}：${r.state}${r.why ? `（${r.why}）` : ''}，${r.sec} 秒`); console.log(red ? `✗ ${red} 条没过或没查` : '✓ 都过了'); process.exit(red ? 1 : 0);
 }
+/** 把几趟真的用时记下来：只记过了的（没过的多半半路停了） */
+function learn(ids) {
+  const old = fs.existsSync(SEC) ? JSON.parse(fs.readFileSync(SEC, 'utf8')) : {}; let n = 0;
+  for (const id of ids) { const d = path.join(OUT, `学${id}`); fs.rmSync(d, { recursive: true, force: true }); execFileSync('gh', ['run', 'download', id, '-n', 'summary', '-D', d]); for (const r of JSON.parse(fs.readFileSync(path.join(d, '汇总.json'), 'utf8'))) if (r.i && r.state === '过') { old[r.cmd] = Math.ceil(r.sec); n++; } fs.rmSync(d, { recursive: true, force: true }); }
+  fs.writeFileSync(SEC, `${JSON.stringify(Object.fromEntries(Object.entries(old).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`); console.log(`✓ 记了 ${n} 条，一共 ${Object.keys(old).length} 条`);
+}
 /** 推之前看一遍和 main 的差别：仓库是公开的，推上去就收不回来 */
 function look(sha, seen) {
   const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=off', ...a], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 1e9 }); const bad = [];
@@ -100,7 +139,7 @@ function look(sha, seen) {
 
 const [what, arg, more] = process.argv.slice(2);
 if (what === 'plan') {
-  const { jobs, apt } = list(); const k = Math.min(SEATS, jobs.length); const from = (+process.env.GITHUB_RUN_NUMBER || 0) * 5; // 位子错开：两个组同时推、都只有几条时，不会都去挤 1 号
-  const tai = Array.from({ length: k }, (_, j) => ({ n: j + 1, seat: ((from + j) % SEATS) + 1 })); for (const t of tai) console.log(`第 ${t.n} 台：\n${mine(jobs, t.n).map((j) => `  ${j.i} ${j.cmd}（最多 ${j.min} 分）`).join('\n')}`); say('GITHUB_OUTPUT', `tai=${JSON.stringify(tai)}\napt=${apt.join(' ')}`);
+  const { jobs, apt } = list(); const bins = pack(jobs); const b = await busy(); const tai = seat(bins, b, +process.env.GITHUB_RUN_NUMBER || 0); console.log(b.why); // 位子错开：同时推的两组不会都去挤同一个
+  for (const t of tai) console.log(`第 ${t.n} 台（位子 ${t.seat}，约 ${t.about} 分）：\n${bins[t.n - 1].jobs.map((j) => `  ${j.i} ${j.cmd}（估 ${Math.round(j.sec)} 秒，最多 ${j.min} 分）`).join('\n')}`); say('GITHUB_OUTPUT', `tai=${JSON.stringify(tai)}\napt=${apt.join(' ')}`);
 } else if (what === 'quick') await run([QUICK], 'quick');
-else if (what === 'run') { const l = mine(list().jobs, +arg); if (!l.length) die(`第 ${arg} 台没有活`); await run(l, +arg); } else if (what === 'sum') sum(); else if (what === 'look') look(arg || 'HEAD', more === '看过图'); else if (process.argv[1] === fileURLToPath(import.meta.url)) die('要写 plan、quick、run 几、sum 或 look 提交号');
+else if (what === 'run') { const l = mine(list().jobs, +arg); if (!l.length) die(`第 ${arg} 台没有活`); await run(l, +arg); } else if (what === 'sum') sum(); else if (what === 'learn') learn(process.argv.slice(3)); else if (what === 'look') look(arg || 'HEAD', more === '看过图'); else if (process.argv[1] === fileURLToPath(import.meta.url)) die('要写 plan、quick、run 几、sum、learn 运行号 或 look 提交号');
