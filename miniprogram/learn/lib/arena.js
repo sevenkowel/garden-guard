@@ -803,9 +803,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const starPops = []; // 星星镖打中时炸开的一圈光芒
   // 12-13 台词气泡（learn/lines.js）：{ at: () => [x, y] 尾巴尖, text, t0, dur, boss }；每张卡一局只说一次出场、一次大招
   const talks = []; const saidK = new Set();
-  const sayLine = (line, at, boss = false, mob = false) => {
+  const sayLine = (line, at, boss = false, mob = false, who = null) => {
     const text = talk(line, boss); if (!text) return;
-    talks.push({ at, text, t0: Date.now(), dur: boss ? 2800 : 2200, boss, mob });
+    talks.push({ at, text, t0: Date.now(), dur: boss ? 2800 : 2200, boss, mob, who });
     if (talks.length > 2) talks.splice(Math.max(0, talks.findIndex((b) => !b.boss)), 1); // 12-22：同时最多 2 个气泡（以前 4 个会叠在一起），先收掉不是 Boss 的
   };
   const plantSay = (p, kind) => {
@@ -828,7 +828,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     const at = () => { const [x, y] = p0 || zPos(z); if (z.dead && !p0) p0 = [x, y]; return [Math.max(fx0 + fw * 0.2, Math.min(fx0 + fw * 0.8, x)), Math.max(unit * 0.14, y - unit * 0.2 * (z.sz || 1))]; };
     sayLine(line, at, false, true);
   };
-  const bossSay = (z, kind) => { if (bossInfo) sayLine(bossLine(bossInfo.key, kind), () => { const [x, y] = zPos(z); return [x, y - unit * 0.24]; }, true); };
+  const bossSay = (z, kind) => { if (bossInfo) sayLine(bossLine(bossInfo.key, kind), () => { const [x, y] = zPos(z); return [x, y - unit * 0.24]; }, true, false, z); };
   const mfx = []; // 12-12 蘑菇招式的特效（横扫、法阵、声波……）{ kind, x, y, t, dur, … }
   const zones = []; // 地上留一会儿的：酱（变慢）、颜料（掉血 + 变慢）；12-16 豌豆的火、冰、毒云
   const lasers = []; const arcs = []; // 12-16 激光豆的光柱、连锁电的电弧
@@ -3862,7 +3862,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     const tn = Date.now(); talkBoxes = [];
     for (let i = talks.length - 1; i >= 0; i--) {
       const b = talks[i]; const age = tn - b.t0;
-      if (age > b.dur) { talks.splice(i, 1); continue; }
+      if (age > b.dur || b.who?.dead) { talks.splice(i, 1); continue; } // 大王倒下那一刻，它的气泡马上收掉
       const [tx, ty] = b.at();
       // 和已经画了的气泡撞上：往上挪一格（慢慢挪，不跳）
       let bb = talkBox(tx, ty, b.text, unit, b.boss, w); let up = 0;
