@@ -17,12 +17,12 @@ const QUICK = { i: 0, cmd: './scripts/check.sh', min: 12 }; const say = (k, v) =
 const die = (s) => { console.log(`✗ ${s}`); process.exit(1); };
 
 /** 单子：一行一条命令，# 开头是说明；行尾「 # 最多30分」改这一条的限时，「 # 最多30分 安静12分」连没出字能等多久也改；「@装 包名」多装 apt 包 */
-export function readList(txt) {
+export function readList(txt, sec = fs.existsSync(SEC) ? JSON.parse(fs.readFileSync(SEC, 'utf8')) : {}) {
   const jobs = []; const apt = new Set();
   for (const raw of txt.split('\n')) {
     const s = raw.trim(); if (!s || s.startsWith('#')) continue;
     if (s.startsWith('@')) { const [k, ...v] = s.split(/\s+/); if (k !== '@装' || !v.length || v.some((x) => !/^[a-z0-9][a-z0-9.+-]*$/.test(x))) die(`单子里这一行看不懂：${s}`); v.forEach((x) => apt.add(x)); continue; }
-    const m = /^(.*?)\s+#\s*(?:最多\s*(\d+)\s*分)?\s*(?:安静\s*(\d+)\s*分)?\s*$/.exec(s); const cmd = m ? m[1] : s; const min = +(m?.[2] || MIN); const hush = +(m?.[3] || HUSH); if ([min, hush].some((x) => x < 1 || x > TOTAL)) die(`限时要在 1～${TOTAL} 分钟之间：${s}`);
+    const m = /^(.*?)\s+#\s*(?:最多\s*(\d+)\s*分)?\s*(?:安静\s*(\d+)\s*分)?\s*$/.exec(s); const cmd = m ? m[1] : s; const min = +(m?.[2] || MIN); const hush = +(m?.[3] || Math.min(TOTAL, Math.max(HUSH, Math.ceil((sec[cmd] || 0) * 1.5 / 60)))); /* 以前跑过的按它的用时放宽：整套 check-ui 9 分半里一个字都不出，不是卡住 */ if ([min, hush].some((x) => x < 1 || x > TOTAL)) die(`限时要在 1～${TOTAL} 分钟之间：${s}`);
     if (/check-(ui|login)\.mjs|test-sw\.mjs/.test(cmd)) apt.add('fonts-noto-cjk'); if (/bg-tune|test-film|test-play\.mjs (.* )?play\b/.test(cmd)) apt.add('ffmpeg'); // check.yml 里也是这几样才装
     for (const [f] of cmd.matchAll(/[\w./-]+\.m?js\b/g)) { const p = path.join(ROOT, f); if (fs.existsSync(p) && /\bffmpeg\b|\bfilm\b[^}]*\} from '[^']*film\.mjs'/.test(fs.readFileSync(p, 'utf8'))) apt.add('ffmpeg'); } // 录像的脚本
     jobs.push({ i: jobs.length + 1, cmd, min, hush });
