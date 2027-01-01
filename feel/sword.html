@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>试四种剑</title>
+<link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/public/styles.css">
+<style>
+html,body{margin:0;height:100%;width:100%;max-width:none;background:#377062;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#rm{position:fixed;inset:0;z-index:2;/* 横着拿时按钮叠在画面上 */--t:0px;--h:300px;font-family:inherit}
+#top{position:absolute;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 8px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#top .btn,#ver .btn,#hit .btn{min-width:0;width:100%;padding:0 4px;margin:0;--bh:46px;font-size:17px}
+#row{position:absolute;left:8px;right:8px;display:flex;align-items:center;gap:8px;height:42px}
+#say{flex:1;min-width:0;color:#fff3cf;font-size:15px;line-height:1.25;font-weight:700}
+#ver{display:grid;grid-template-columns:62px 74px;gap:5px}#ver .btn,#hit .btn{--bh:38px;font-size:14px}
+.rd-arena{position:fixed!important;left:0!important;right:0!important;bottom:auto!important;top:var(--t)!important;height:var(--h)!important;width:auto!important;z-index:1!important}
+.rd-cv{pointer-events:none}
+#pad{position:absolute;left:0;right:0;bottom:0;top:calc(var(--t) + var(--h));z-index:2}
+#hit{position:absolute;left:12px;top:8px;display:grid;grid-template-columns:76px 66px;gap:6px}
+#joy{position:absolute;left:16px;bottom:calc(14px + env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:rgba(20,40,34,.5);border:3px solid #e2b877;box-sizing:border-box;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#f2cf8f,#b9783a);border:2px solid #5a3410;box-sizing:border-box}
+.k{position:absolute;border-radius:50%;border:3px solid #5a3410;background:radial-gradient(circle at 40% 28%,#f6d79a,#c98a45 70%,#a8692e);color:#4a2a0c;font:900 17px/1 inherit;font-family:inherit;padding:0;touch-action:none;display:flex;align-items:center;justify-content:center}
+.k.on{filter:brightness(1.18);transform:scale(.94)}
+.atk{right:14px;bottom:calc(16px + env(safe-area-inset-bottom));width:96px;height:96px;font-size:22px}
+.jump{right:118px;bottom:calc(14px + env(safe-area-inset-bottom));width:66px;height:66px}
+.dodge{right:96px;bottom:calc(92px + env(safe-area-inset-bottom));width:66px;height:66px}
+.back{right:14px;bottom:calc(122px + env(safe-area-inset-bottom));width:66px;height:66px}
+@media (orientation:landscape) and (max-height:520px){
+#top{left:50%;right:auto;transform:translateX(-50%);width:330px;z-index:3;padding-top:6px}#top .btn{--bh:38px;font-size:15px}
+#row{z-index:3;left:auto;right:12px;top:6px!important;width:142px}#say{display:none}#pad{top:0;pointer-events:none}#pad>*{pointer-events:auto}#hit{left:calc(12px + env(safe-area-inset-left))}
+#joy{left:calc(18px + env(safe-area-inset-left));opacity:.72}.k{opacity:.82}}
+</style>
+<script src="/feel/safe.js"></script></head><body><div id="rm"><div id="top"></div><div id="row"><div id="say"></div></div><div id="pad"><div id="hit"></div><div id="joy"><div id="knob"></div></div></div></div><script type="module" src="/feel/sword.js"></script></body></html>
