@@ -7707,7 +7707,7 @@ page { background: #377062; }
 .hm-scene.lay-landscape .hm-today{ left: auto; right: 6px; transform: none; flex-direction: column; align-items: stretch; gap: 8px; width: 24.5%; box-sizing: border-box; }
 .hm-scene.lay-landscape .hm-today .hm-plan{ justify-content: center; }
 .hm-scene.lay-landscape .hm-today .hm-plan .t-small,.hm-scene.lay-landscape .hm-today .hm-plan .t-b{ display: none; }
-.hm-scene.lay-landscape .hm-today .hm-go{ --bh: 46px; min-width: 0; margin: 5px 0; padding: 3px 2px 5px; font-size: 17px; line-height: 1.1; white-space: normal; }
+.hm-scene.lay-landscape .hm-today .hm-go{ --bh: 46px; min-width: 0; margin: 5px 0; padding: 3px 2px 5px; font-size: 17px; line-height: 19px; white-space: normal; }
  
 }
 @media (max-width: 960px) and (max-height: 640px){
@@ -9553,7 +9553,7 @@ page { background: #377062; }
 .ck.rq-N .ck-card.ck-s{ --ny: 84.4%; }
 .ck.rq-R .ck-card.ck-s{ --ny: 83.5%; }
 .ck.rq-SR .ck-card.ck-s{ --ny: 84.5%; }
-.ck.rq-SSR .ck-card.ck-s{ --ny: 84.1%; }
+.ck.rq-SSR .ck-card.ck-s{ --ny: 84.4%; }
 .ck.rq-UR .ck-card.ck-s{ --ny: 82.9%; }
 .lh-card.lh-p1{ --ny: 87.3%; }
 .lh-card.lh-p2{ --ny: 85.7%; }
@@ -9566,7 +9566,7 @@ page { background: #377062; }
  }
 .gv.big{ --nd: 0px; }
 .gv.awk .gv-name{ top: 80.5%; height: 12.4%; }
-.lh-card > .t-b{ top: calc(var(--ny) - 5.3% - .02em); }
+.lh-card > .t-b{ top: calc(var(--ny) - 5.3% - .02em + .45px); }
 .btn.btn.btn:not(.red):not(.link),.art-btn.art-btn.art-btn{ padding-top: 0; padding-bottom: calc(var(--bh) * .08 + .04em); }
 .dr,.dr-mb{
   --H: 100vh; --px: .5; --fw: max(100vw, calc(var(--H) * .5628)); --fh: max(var(--H), calc(100vw * 1.7768)); --gx: 29.7%; --gf: 35.7%; --gw: 34.27%;

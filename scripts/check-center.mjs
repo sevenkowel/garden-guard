@@ -37,6 +37,8 @@ const gauge = async (A, B, L, FACE) => {
     if (o.face) { const h = o.b[3] - o.b[1]; box = [o.b[0], o.b[1] + h * FACE[0], o.b[2], o.b[1] + h * FACE[1]]; for (const [p, q] of o.imgs) { l = Math.min(l, p * k); r = Math.max(r, q * k - 1); } } else {
       const cy = Math.round((t + m) / 2); const c = at(b, Math.round((l + r) / 2), cy); const ok = (x, y) => x >= 0 && y >= 0 && x < W && y < b.height && df(at(b, x, y), c) < 90; const w = Math.round((x1 - x0) * 0.2); const row = (y) => { let n = 0; for (let x = cx - w; x <= cx + w; x++) if (ok(x, y)) n++; return n > w * 1.8; };
       let u = cy; while (row(u - 1)) u--; let d = cy; while (row(d + 1)) d++; const q = Math.round((d - u) / 4); const col = (x) => { let n = 0; for (let y = u + q; y <= d - q; y++) if (ok(x, y)) n++; return n > (d - u - 2 * q) * 0.9; }; let f = cx; while (col(f - 1)) f--; let g = cx; while (col(g + 1)) g++; box = [f / k, u / k, (g + 1) / k, (d + 1) / k];
+      // 名字牌都在卡的正中（27-1-1 量了 130 多张，最多差 0.6 像素）。认出来的牌子偏了 1.2 以上，是花纹把一边认窄了，左右就照卡的正中量；字真的偏了照样报（自检里有一张）
+      const c0 = (o.b[0] + o.b[2]) / 2; if (Math.abs((box[0] + box[2]) / 2 - c0) > 1.2) { const h = Math.max(c0 - box[0], box[2] - c0); box[0] = c0 - h; box[2] = c0 + h; }
     }
     const ink = [l / k, t / k, (r + 1) / k, (m + 1) / k]; const mid = (v, i) => (v[i] + v[i + 2]) / 2; return { ...o, box, ink, dx: +(mid(ink, 0) - mid(box, 0)).toFixed(2), dy: +(mid(ink, 1) - mid(box, 1)).toFixed(2) };
   });
