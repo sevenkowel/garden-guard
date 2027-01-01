@@ -58,7 +58,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   let looked = false; catchTo(errors); guard(errors, () => looked);
   for (const f of ['/System/Library/Fonts/PingFang.ttc', '/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc']) if (fs.existsSync(f)) { GlobalFonts.registerFromPath(f, 'PingFang SC'); break; }
   const local = (u) => { u = String(u).replace(/^https?:\/\/[^/]+/, '').split('?')[0]; if (u.startsWith(tmp)) return u; const f = path.join(PUB, decodeURIComponent(u)); if (fs.existsSync(f) && fs.statSync(f).isFile()) return f; const a = alias?.(u); return a && fs.existsSync(path.join(PUB, a)) ? path.join(PUB, a) : null; };
-  const lost = new Set(); const from = new Map(); const mkImage = () => makeImage(local, from, (v) => { if (fs.existsSync(tmp)) lost.add(String(v)); /* 自测已经收摊、临时文件夹删了：后面才到的图不算 */ });
+  const lost = new Set(); const from = new Map(); const mkImage = () => makeImage(local, from, (v) => { if (v && fs.existsSync(tmp)) lost.add(String(v)); /* 自测已经收摊、临时文件夹删了：后面才到的图不算 */ });
   const mkCanvas = (w, h) => { const c = createCanvas(w, h); c.createImage = mkImage; c.requestAnimationFrame = (fn) => setTimeout(() => fn(Date.now()), 16);
     // 手机上 ctx.canvas 是锁死的（不能改、不能换）：直接包一层再换掉它，一读就报错。12-26 万象进化因此只剩草地，电脑上看不出来
     // 只算不画（12-27，m.mute）：假人玩几千帧，九成时间花在真的往画布上涂。静音时这几个「涂」的方法直接返回，游戏自己画画的代码照样每帧都跑（写错了照样报错），量字宽、读像素、变形也照常
