@@ -1,6 +1,6 @@
 #!/bin/bash
 # 手机试新被动的屋子（三个职业）：把现在的版本复制一份固定的，从那一份开，主人玩的时候改代码不受影响。feel/pas-room.sh [端口]
-#   文件夹 art-inbox/2027-01-02-被动/试玩屋/（不提交）；进程号记在 试玩屋/pid。整份换新：再跑一遍
+#   文件夹 art-inbox/2027-01-02-被动/试玩屋/（不提交）；进程号记在 试玩屋/pid。整份换新：先看 试玩屋/log.txt 最后一行几点有人在玩，过了 10 分钟再跑一遍
 set -e; cd "$(dirname "$0")/.."; PT=${1:-8872}; D=art-inbox/2027-01-02-被动/试玩屋; N=$D/$(date +%m%d-%H%M%S); mkdir -p "$N/public" "$N/feel"
 for f in public/*; do case $f in */_mock|*/vendor) ;; *) cp -cR "$f" "$N/public/";; esac; done
 cp feel/pas-room.html "$N/feel/index.html"; cp feel/pas-room.js feel/lab.js feel/safe.js feel/serve.mjs "$N/feel/"
