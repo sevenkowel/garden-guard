@@ -2637,9 +2637,11 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const nearOwn = (j) => { const p = j.p; if (!p) return false; const sl = slots[p.slotI ?? -1]?.plant === p ? slots[p.slotI] : slots.find((q) => q.plant === p); if (!sl) return false; const [x, y] = slotXY(sl); const z = p.pz || unit * 0.2; const u = j.t / j.dur; const r = (j.s0 + (j.s1 - j.s0) * Math.sqrt(Math.max(0, u))) * 0.5; return ((j.x - x) / (z * 0.34 + r)) ** 2 + ((j.y - (y + unit * 0.077 - z * 0.36)) / (z * 0.4 + r)) ** 2 < 1; };
   // 打中、爆炸的图也分两遍：贴在地上的圈（冲击波、地裂）画在植物和怪后面，不从脸上横过去（2027-01-01）
   const GROUND_FX = new Set(['fx_shockwave', 'fx_ground_ring', 'fx_mf_crack', 'fx_lava_puddle']);
+  // 扔出去的炸弹在自己跟前炸开：火球画在植物后面，不把自己整个盖住
+  const selfBoom = (b) => { const sl = b.own && slots.find((q) => q.plant === b.own); if (!sl) return false; const [x, y] = slotXY(sl); return Math.hypot(b.x - x, b.y - y + unit * 0.04) < b.r + unit * 0.08; };
   function drawBooms(back) {
     for (const b of booms) {
-      if (GROUND_FX.has(b.kind) !== back) continue; const t = b.t / b.dur; const fr = fxN(b.kind); const img = fxAt(b.kind, b.u0 ? b.u0 + (1 - b.u0) * t : t); // u0：子弹打中，从炸开那格接着播
+      if ((GROUND_FX.has(b.kind) || (b.back ??= selfBoom(b))) !== back) continue; const t = b.t / b.dur; const fr = fxN(b.kind); const img = fxAt(b.kind, b.u0 ? b.u0 + (1 - b.u0) * t : t); // u0：子弹打中，从炸开那格接着播
       if (!img) continue;
       const bs = b.r * 2 * (fr === 6 ? 1 : fr === 4 ? 1 + t * 0.12 : 0.7 + t * 0.4); const bh = bs * (img.height / img.width); // 四格的图自己会从小炸到大，只再放大一点点； // 不是正方形的图（扬尘、冲击波）按比例画
       const uc = b.u0 ? b.u0 + (1 - b.u0) * t : t; const co = uc >= 0.46 && uc < 0.72 && FX4_CORE.has(b.kind) && fxAt(b.kind, 0); // 炸开那格中间是空的：最亮的芯先不马上没，缩小、暗下去
@@ -2714,6 +2716,40 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
       if (back) { ctx.globalCompositeOperation = gc; continue; } const tl = Math.min(1, b.t / 300); const t0 = Math.min(tl, off / (Math.hypot(b.x2 - b.x1, b.y2 - b.y1) || 1)); ctx.globalAlpha = 0.35 * (1 - b.t / b.dur); ctx.strokeStyle = `rgb(${b.col || '120,230,255'})`; ctx.lineWidth = b.w * 0.6; ctx.beginPath(); ctx.moveTo(b.x1 + (b.x2 - b.x1) * t0, b.y1 + (b.y2 - b.y1) * t0); ctx.lineTo(b.x1 + (b.x2 - b.x1) * tl, b.y1 + (b.y2 - b.y1) * tl); ctx.stroke();
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = gc;
+    }
+    ctx.globalAlpha = 1;
+  }
+  // 激光：挨着自己那一截画在植物后面（back），往身后打的时候光柱才不会从自己脸上横过去
+  function drawRays(back) {
+    const gc = ctx.globalCompositeOperation; const im = sprite('fx_sun_beam'); const fireImg = sprite('fx_fire');
+    for (const b of lasers) {
+      if (b.beads || (back && b.fork)) continue;
+      const u = b.t / b.dur; const grow = Math.min(1, b.t / 60); const fade = u < 0.25 ? 1 : 1 - (u - 0.25) / 0.75;
+      const L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1) * grow; const an = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
+      const w = b.w * (1 - u * 0.5);
+      ctx.save(); ctx.translate(b.x1, b.y1); ctx.rotate(an - Math.PI / 2);
+      if (!b.fork) { const cut = unit * 0.2; ctx.beginPath(); ctx.rect(-unit, back ? -unit : cut, unit * 2, back ? unit + cut : L + unit); ctx.clip(); }
+      if (b.rainbow) {
+        const cols = ['#ff5252', '#ffab40', '#ffee58', '#69f0ae', '#40c4ff', '#b388ff'];
+        ctx.globalAlpha = 0.75 * fade;
+        cols.forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect(-w + (k * 2 * w) / 6, 0, (2 * w) / 6 + 0.5, L); });
+      }
+      // 12-19 激光看得出颜色和本事：先铺一层这株植物颜色的光边（普通叠法，草地、雪地上都看得见），再叠光束图和白芯
+      const col = b.col || '255,214,64';
+      if (!b.rainbow) { const g = ctx.createLinearGradient(-w * 1.6, 0, w * 1.6, 0); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.22, `rgba(${col},.9)`); g.addColorStop(0.78, `rgba(${col},.9)`); g.addColorStop(1, `rgba(${col},0)`); ctx.globalAlpha = fade; ctx.fillStyle = g; ctx.fillRect(-w * 1.6, 0, w * 3.2, L); }
+      if (b.burn && fireImg) { // 灼烧：光柱上一路窜火苗（普通叠法，火是橙红色的）
+        const step = unit * 0.07; const n = Math.floor(L / step);
+        for (let k = 1; k <= n; k++) { const fw = w * (1.5 + 0.35 * Math.sin(b.t / 60 + k * 1.7)); ctx.globalAlpha = 0.85 * fade; ctx.drawImage(fireImg, (k % 2 ? -0.35 : 0.35) * w - fw / 2, k * step - fw * 0.8, fw, fw); }
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      if (im) { ctx.globalAlpha = 0.8 * fade; ctx.drawImage(im, -w * 0.9, 0, w * 1.8, L); }
+      else { ctx.globalAlpha = 0.9 * fade; ctx.fillStyle = '#fff6c2'; ctx.fillRect(-w / 2, 0, w, L); }
+      const core = 0.22 + 0.12 * (b.th || 0) + (b.big ? 0.15 : 0); // 变粗、巨激光：白芯更粗更亮
+      ctx.globalAlpha = Math.min(1, 0.7 + 0.15 * (b.th || 0) + (b.foc ? 0.1 * b.foc : 0)) * fade; ctx.fillStyle = '#ffffff'; ctx.fillRect(-w * core, 0, w * core * 2, L);
+      if (b.big) { const g2 = ctx.createLinearGradient(-w * 2.2, 0, w * 2.2, 0); g2.addColorStop(0, `rgba(${col},0)`); g2.addColorStop(0.5, `rgba(${col},.55)`); g2.addColorStop(1, `rgba(${col},0)`); ctx.globalAlpha = fade * (0.7 + 0.3 * Math.sin(b.t / 40)); ctx.fillStyle = g2; ctx.fillRect(-w * 2.2, 0, w * 4.4, L); } // 巨激光：外面再罩一层抖动的光
+      ctx.restore(); ctx.globalCompositeOperation = gc;
+      if (b.t < 120 && (back || b.fork)) softGlow(b.x1, b.y1, w * (b.big ? 3.5 : 2.2), col, 0.8 * (1 - b.t / 120)); // 出手：植物嘴前一亮
+      if (b.big && !back) softGlow(b.x1 + (b.x2 - b.x1) * grow, b.y1 + (b.y2 - b.y1) * grow, w * 2.4, col, 0.7 * fade); // 巨激光头上一团光，不是方头
     }
     ctx.globalAlpha = 1;
   }
@@ -2831,7 +2867,6 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(x2, y2, sp.w * 1.6, '255,240,150', 0.8 * fade); ctx.restore();
     }
     ctx.globalAlpha = 1;
-    const im = sprite('fx_sun_beam'); const fireImg = sprite('fx_fire');
     const gc = ctx.globalCompositeOperation;
     ctx.globalCompositeOperation = 'lighter';
     const chF = flat('fx_gl_charge');
@@ -2863,35 +2898,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = gc;
-    drawBeads(false);
-    for (const b of lasers) {
-      if (b.beads) continue;
-      const u = b.t / b.dur; const grow = Math.min(1, b.t / 60); const fade = u < 0.25 ? 1 : 1 - (u - 0.25) / 0.75;
-      const L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1) * grow; const an = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
-      const w = b.w * (1 - u * 0.5);
-      ctx.save(); ctx.translate(b.x1, b.y1); ctx.rotate(an - Math.PI / 2);
-      if (b.rainbow) {
-        const cols = ['#ff5252', '#ffab40', '#ffee58', '#69f0ae', '#40c4ff', '#b388ff'];
-        ctx.globalAlpha = 0.75 * fade;
-        cols.forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect(-w + (k * 2 * w) / 6, 0, (2 * w) / 6 + 0.5, L); });
-      }
-      // 12-19 激光看得出颜色和本事：先铺一层这株植物颜色的光边（普通叠法，草地、雪地上都看得见），再叠光束图和白芯
-      const col = b.col || '255,214,64';
-      if (!b.rainbow) { const g = ctx.createLinearGradient(-w * 1.6, 0, w * 1.6, 0); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.22, `rgba(${col},.9)`); g.addColorStop(0.78, `rgba(${col},.9)`); g.addColorStop(1, `rgba(${col},0)`); ctx.globalAlpha = fade; ctx.fillStyle = g; ctx.fillRect(-w * 1.6, 0, w * 3.2, L); }
-      if (b.burn && fireImg) { // 灼烧：光柱上一路窜火苗（普通叠法，火是橙红色的）
-        const step = unit * 0.07; const n = Math.floor(L / step);
-        for (let k = 1; k <= n; k++) { const fw = w * (1.5 + 0.35 * Math.sin(b.t / 60 + k * 1.7)); ctx.globalAlpha = 0.85 * fade; ctx.drawImage(fireImg, (k % 2 ? -0.35 : 0.35) * w - fw / 2, k * step - fw * 0.8, fw, fw); }
-      }
-      ctx.globalCompositeOperation = 'lighter';
-      if (im) { ctx.globalAlpha = 0.8 * fade; ctx.drawImage(im, -w * 0.9, 0, w * 1.8, L); }
-      else { ctx.globalAlpha = 0.9 * fade; ctx.fillStyle = '#fff6c2'; ctx.fillRect(-w / 2, 0, w, L); }
-      const core = 0.22 + 0.12 * (b.th || 0) + (b.big ? 0.15 : 0); // 变粗、巨激光：白芯更粗更亮
-      ctx.globalAlpha = Math.min(1, 0.7 + 0.15 * (b.th || 0) + (b.foc ? 0.1 * b.foc : 0)) * fade; ctx.fillStyle = '#ffffff'; ctx.fillRect(-w * core, 0, w * core * 2, L);
-      if (b.big) { const g2 = ctx.createLinearGradient(-w * 2.2, 0, w * 2.2, 0); g2.addColorStop(0, `rgba(${col},0)`); g2.addColorStop(0.5, `rgba(${col},.55)`); g2.addColorStop(1, `rgba(${col},0)`); ctx.globalAlpha = fade * (0.7 + 0.3 * Math.sin(b.t / 40)); ctx.fillStyle = g2; ctx.fillRect(-w * 2.2, 0, w * 4.4, L); } // 巨激光：外面再罩一层抖动的光
-      ctx.restore(); ctx.globalCompositeOperation = gc;
-      if (b.t < 120) softGlow(b.x1, b.y1, w * (b.big ? 3.5 : 2.2), col, 0.8 * (1 - b.t / 120)); // 出手：植物嘴前一亮
-      if (b.big) softGlow(b.x1 + (b.x2 - b.x1) * grow, b.y1 + (b.y2 - b.y1) * grow, w * 2.4, col, 0.7 * fade); // 巨激光头上一团光，不是方头
-    }
+    drawBeads(false); drawRays(false);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const a of arcs) {
       if (a.t < 0) continue;
@@ -3326,7 +3333,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     ctx.globalAlpha = 1;
     // 植物出手时身后的一团光（画在植物后面，不盖住植物）
     for (const g of glows) { if (!g.back) continue; const t = g.t / g.dur; softGlow(g.x, g.y, g.r * (0.6 + 0.7 * t), g.col, 0.75 * (1 - t)); }
-    drawDangers(now); drawBooms(true); drawMvs(now, true); drawBeads(true); drawJets(true);
+    drawDangers(now); drawBooms(true); drawMvs(now, true); drawBeads(true); drawRays(true); drawJets(true);
     // 植物（开火时缩一下）
     for (const s of slots) {
       const p = s.plant;
