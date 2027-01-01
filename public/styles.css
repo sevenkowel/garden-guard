@@ -10324,7 +10324,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes mvddn { 0% { transform: translateX(-25%); } 100% { transform: translateX(-50%); } }
 @keyframes mvdup { 0% { transform: translateX(-75%); } 100% { transform: translateX(0); } }
 /* 高抬腿、手碰膝：左一下右一下，两边停得一样久（第 2 格左、第 3 格右、第 4 格换腿）；蹲起举手：蹲着、举着各停够，才看得清先蹲再举 */
-.mvd-knee .mvd-i, .mvd-cross .mvd-i { animation: mvdlr 2s step-end infinite; } .mvd-rise .mvd-i { animation: mvdrise 2.6s step-end infinite; }
+.mvd-knee .mvd-i, .mvd-cross .mvd-i { animation-name: mvdlr; animation-duration: 2s; } .mvd-rise .mvd-i { animation-name: mvdrise; animation-duration: 2.6s; }
 @keyframes mvdlr { 0% { transform: translateX(-25%); } 36% { transform: translateX(-75%); } 50% { transform: translateX(-50%); } 86%, 100% { transform: translateX(-75%); } }
 @keyframes mvdrise { 0% { transform: translateX(0); } 18% { transform: translateX(-25%); } 50% { transform: translateX(-50%); } 86%, 100% { transform: translateX(-75%); } }
 .mvd-knee.st-dn .mvd-i, .mvd-cross.st-dn .mvd-i { animation: none; transform: translateX(-50%); } .mvd-rise.st-dn .mvd-i { animation: none; transform: translateX(-25%); } .mvd-rise.st-up .mvd-i { animation: mvdtop 1s step-end 1 both; }
