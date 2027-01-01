@@ -23,7 +23,7 @@ export function makeFist3({ g, h, ev, area, hitFoe, burn, stop, pk, up5, PR, HOL
   const f3 = (k, o = {}) => ev('f3', { k, x: h.x, y: h.y, face: h.face, ...o }); const snd = (n, rate = 1) => ev('snd', { n, rate }); const quake = (v, down = 1) => ev('kick', { dir: h.face, v, down });
   let held = []; let boss = null; const live = (f) => !f.dead && f.st !== 'intro' && f.st !== 'trans';
   // 抱着、定住的怪：不会动、不会出手。大王绝对不能这样弄
-  const hold = (f, act = 'hurt', t = 90) => { f.st = 'hurt'; f.act = act; f.t = t; f.stunD = 1e4; f.vx = f.vz = 0; f.armor = 0; f.burn = null; f.hug = 1; };
+  const hold = (f, act = 'hurt', t = 90) => { if (f.dead) return; f.st = 'hurt'; f.act = act; f.t = t; f.stunD = 1e4; f.vx = f.vz = 0; f.armor = 0; f.burn = null; f.hug = 1; };
   const free = (f) => { f.hug = 0; f.kr = null; if (f.dead) return; f.stunD = 320; f.t = 0; if (f.z > 4) { f.st = 'air'; f.act = 'float'; f.air = f.air || 0; f.hits = f.hits || 0; } }; const freeAll = () => { for (const f of held) free(f); held = []; boss = null; };
   const inB = (x) => { const [la, lb] = g.lock || [0, g.D.w]; return cl(x, la + 16, lb - 16); };
   const hit = (f, o) => hitFoe(f, { kind: 'light', heavy: 1, skill: 1, any: 1, ground: 1, dir: h.face, ...o });

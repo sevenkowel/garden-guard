@@ -7,11 +7,11 @@ export const slotsAt = (cls, L) => { if (cls === 'sword' && L >= 30) return L >=
 // 手里拿哪个地方的那一把（只管样子）：连人重画过的只有水域拳套、冰火臂铠；剑客四把都拿默认款（b），这次连人重画的就是它，别的款等主人定了再说。没写的是冰火
 export const LOOKW = { sword: { katana: 'b', great: 'b', mace: 'b', ext: 'b' }, fist: { katana: 'w', great: 'i' }, gun: {} };
 export const TY = ['katana', 'great', 'mace', 'ext']; // 每个职业的四种武器（名字、打法在 wk.js）
-import { P2_OF, OLD_PAS } from '../public/js/dun/pas2.js';
-// 被动：'' 照屋子原来的（暴击、少掉血各一点）、none 一个都没有、new 新的八个学到的全点满、old 正式游戏里的老八个全点满、fa1…：只点满这一个
-const pasAt = (cls, L, p) => { const full = (o) => Object.fromEntries(Object.keys(o).filter((k) => o[k] <= L).map((k) => [k, 5])); if (p === 'none') return {}; if (p === 'new') return full(P2_OF[cls]); if (p === 'old') return full(OLD_PAS); if (p) return Object.fromEntries(p.split('+').map((q) => q.split(':')).map(([k, v]) => [k, +(v || 5)])); return { p1: Math.min(3, Math.floor(L / 8)), p3: Math.min(3, Math.floor(L / 12)) }; };
+import { PASSIVE } from '../public/js/dun/pas.js';
+// 被动：'' 和 none 一个都没有、new 这一级能学的全点满、new-whet 全点满但去掉这一个、whet 或者 whet:3+crit 只点这几个
+const pasAt = (cls, L, p) => { const all = (no = '') => Object.fromEntries(Object.keys(PASSIVE).filter((k) => PASSIVE[k].c === cls && PASSIVE[k].at0 <= L && k !== no).map((k) => [k, 5])); if (!p || p === 'none') return {}; if (p.startsWith('new')) return all(p.slice(4)); return Object.fromEntries(p.split('+').map((q) => q.split(':')).map(([k, v]) => [k, +(v || 5)])); };
 export const MORE = {}; // 看画面时多给的：{ glow 强化几级, card 附魔哪张, weapon 换哪一款 }（room.js 从网址里读）
-export const statAt = (cls, L, way, ty = 'katana', pas = '') => { const own = ownSkills(L).filter((q) => q !== 'ult'); const n = Math.min(10, 1 + Math.floor(spAt(L) / (own.length + 5))); return { lv: L, aw: 0, atk: Math.round(refAtk(L)), hp: Math.round(refHp(L)), crit: 8 + L * 0.25, critD: 60, sk: Object.fromEntries(own.map((q) => [q, { lv: n, pick: 'a' }])), slots: slotsAt(cls, L), pas: pasAt(cls, L, pas), way: way ? 1 : 0, wtype: ty, ...MORE.stat, el: /(^|\+)(ga8|p8)|^(new|old)$/.test(pas) ? 'ice' : '' /* 属性弹：屋子在冰火山脉，怕冰 */, look: { weapon: [ty, MORE.reg || LOOKW[cls]?.[ty] || 'i'], ...MORE.look } }; };
+export const statAt = (cls, L, way, ty = 'katana', pas = '') => { const own = ownSkills(L).filter((q) => q !== 'ult'); const n = Math.min(10, 1 + Math.floor(spAt(L) / (own.length + 5))); return { lv: L, aw: 0, atk: Math.round(refAtk(L)), hp: Math.round(refHp(L)), crit: 8 + L * 0.25, critD: 60, sk: Object.fromEntries(own.map((q) => [q, { lv: n, pick: 'a' }])), slots: slotsAt(cls, L), pas: pasAt(cls, L, pas), way: way ? 1 : 0, wtype: ty, ...MORE.stat, el: 'fire', look: { weapon: [ty, MORE.reg || LOOKW[cls]?.[ty] || 'i'], ...MORE.look } }; };
 export const fkAt = (L, diff) => { const late = (diff === 1 && L >= 26) || (diff === 2 && L >= 37); return foeAt(L, diff, late ? LATE : undefined); };
 // 小怪房：一批一批地来，近的、远的、壮的都有；n 批（页面上给很多批，打不完）
 // boss：0 一群怪、1 大王、2 一次只来一只（精英）
