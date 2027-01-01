@@ -609,6 +609,8 @@
   · 发布命令只发 main 上检查过的代码，顺序是服务器 → 小程序上传 → 打版本号；发错了 `./deploy/release.sh --back` 换回上一版。体验版还是用户自己在微信后台选。`upload.sh` 不再单独用。
   · **每次 main 正式发布，都要更新 Wiki 并发到外网**（2026-12-27 用户定，跟着「发布」走，不用另外问）：文章在发布前改好进 PR，发布成功后在 main 主目录重新生成、检查、`./deploy/wiki.sh`，步骤见 `docs/发布流程.md`。
   · 仓库改成私人以后（公开时 GitHub 照旧全跑）：GitHub 只跑快检查，界面、加载、试玩在电脑上跑 `./scripts/check-all.sh`，没过合并不了、发布不了。
+  · 推送前本机只查密钥（连中间每个提交）和动过的样式，整套快检查在 GitHub 上跑，推完要看结果（27-1-1，钩子 `scripts/install-hooks.sh`，自测 `scripts/test-hooks.sh`）。
+    还没合并的代码要跑一大堆自测、量难度、截图，别占本机：单子写好跑 `scripts/selftest-push.sh 名字 单子文件`，在 GitHub 上分几台同时跑，见 `docs/功能/自测搬到GitHub.md`。新图推之前要用眼睛看过，推上去就公开了。
   · 自动检查是 `.github/workflows/check.yml`；加了新的 `bg-xxx.mjs`，要写进 `scripts/test-play.mjs` 的 `GROUPS` 或 `SKIP`，不然会报错。
     自测收尾（关浏览器、关服务、删临时文件夹）一律用 `scripts/tidy.mjs`：等它真的退出再删，删不掉只提醒，不改检查结果。
     自测、模拟、录像要同时开几个进程，一律用 `scripts/pool.mjs` 的 `parts` / `each`，别自己 `spawn`（12-31，电脑内存用光崩过一次）：本机同时最多 2 个（`JOBS=几` 改），内存空闲不到 40% 就等（`MINFREE=几` 改），整台电脑只让一组跑（占一个本机端口当锁，进程没了自动让出）；GitHub 上照旧多开、不用锁。套着跑不会自己等自己。自测 `node scripts/test-pool.mjs`。
