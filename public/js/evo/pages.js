@@ -5,7 +5,7 @@ import { INK, SUB, HEAD, GOLD } from './ui.js';
 import { sfx } from '../sound.js';
 
 const { min, max, floor, ceil } = Math; export const FRUIT = 'battle/fx_fruit_apple'; const SI = [...Object.keys(MAIN), ...Object.keys(STATS)]; /* 属性图标 evo/stats 里的顺序 */ const GREEN = '#3f7d1c'; const B = { b: true };
-import { makeRig, hasRig } from './rig.js';
+import { makeRig, hasRig } from './rig.js'; import { makePose, hasPose } from './pose.js';
 export const PAGE_IMGS = [FRUIT, 'evo/ui_stage', 'evo/ui_slot', 'evo/ui_slot_on', 'ui/topwood', 'evo/ui_node', 'evo/ui_node2', 'evo/stats', 'cards/arrow_up', 'icons/ui_star_gold', ...LINE_KEYS.map((l) => faceOf(l)), 'evo/hi_book', 'evo/hi_ach', 'evo/hi_stat', 'evo/hi_gear'];
 const LINE_BG = { pea: 'voidpilot', nut: 'elephant', fire: 'emberdragon', mush: 'sporerider', star: 'starlines', sun: 'sunrise', ice: 'glacierbeast', blade: 'sakurablade', fam: 'berrytea' }; const SET_BG = { pharaoh: 'desertbell', captain: 'zhouyu', night: 'midnightbell', jade: 'jadesword', wolf: 'moonrabbit', beacon: 'narwhal' }; // 每条线、每套装备背后的风景（现成的舞台画）
 // 奖章：正式的 24 枚是任务单 60，没到之前借勋章墙上意思对得上的
@@ -29,7 +29,9 @@ export function makePages(U, o, { begin, leave, quiz, getLoot, say }) {
   };
   const glow = (x, y, r, col) => { const q = c.createRadialGradient(x, y, r * 0.1, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(x - r, y - r, r * 2, r * 2); };
   // 换成零件的主角在图鉴、装备页里也是活的：会呼吸、换脚，过一阵子自己比划一下
-  const man = makeRig(board); let manT = 0; let manK = ''; let manN = 0; const alive = (im, x, y, h) => { const id = im.slice(4); if (!hasRig(id)) return false; const s = img(`evo/rig_${id}`); if (!ok(s)) return false; const dt = min(0.05, max(0, (T - manT) / 1000)); manT = T; if (manK !== id) { manK = id; manN = T + 900; } if (T > manN) { man.go(['ult', 'win', 'dash'][floor(T / 1000) % 3]); manN = T + 5200; } man.step(dt || 0.001, { id, size: h }); return !!man.draw(c, s, id, x, y, h * 0.86, dens()); };
+  const man = makeRig(board); let manT = 0; let manK = ''; let manN = 0; // 整张画的那种（pose.js）：站一会儿就转个身，隔几秒露一手，让孩子看得到它会什么
+  const pman = makePose(); let pmT = 0; let pmK = ''; let pmA = 0; let pmF = 1; let pmN = 0; const alivePose = (im, x, y, h) => { const id = `pg_${im.slice(7)}`; if (!hasPose(id)) return false; const s = img(`evo/${id}`); if (!ok(s)) return false; const dt = min(0.05, max(0, (T - pmT) / 1000)); pmT = T; if (pmK !== id) { pmK = id; pmA = T + 1100; pmF = 1; pmN = 0; } if (T > pmA) { const k = ['turn', 'cut', 'turn', 'win'][pmN++ % 4]; pmA = T + (k === 'turn' ? 1500 : k === 'cut' ? 1700 : 2600); if (k === 'turn') pmF = -pmF; else if (k === 'cut') { pman.go('shoot'); pmC = T + 380; } else pman.go(k); } if (pmC && T > pmC) { pmC = 0; pman.go('shoot'); } pman.step(dt || 0.001, { face: pmF, size: h, near: T < pmC }); return !!pman.draw(c, s, id, x, y, h * 0.8); }; let pmC = 0;
+  const alive = (im, x, y, h) => { if (im.startsWith('evo/st_')) return alivePose(im, x, y, h); const id = im.slice(4); if (!hasRig(id)) return false; const s = img(`evo/rig_${id}`); if (!ok(s)) return false; const dt = min(0.05, max(0, (T - manT) / 1000)); manT = T; if (manK !== id) { manK = id; manN = T + 900; } if (T > manN) { man.go(['ult', 'win', 'dash'][floor(T / 1000) % 3]); manN = T + 5200; } man.step(dt || 0.001, { id, size: h }); return !!man.draw(c, s, id, x, y, h * 0.86, dens()); };
   const stand = (im, x, foot, h, dark) => { pic('evo/ui_stage', x, foot + h * 0.05, h * 1.05); glow(x, foot - h * 0.5, h * 0.8, dark ? 'rgba(255,236,170,.75)' : 'rgba(255,240,180,.55)'); const b = 1 + Math.sin(T / 520) * 0.012; if (!dark && alive(im, x, foot - h * 0.03, h)) return; stamp(tiny(im, 0, 1, false, floor(h), dark), x, foot + h * 0.1, b); };
   const turn = (x, y, dir, fn) => { pic('cards/arrow_up', x + dir * Math.sin(T / 300) * 2, y, 36, { rot: dir * 1.571 }); hit(x - 26, y - 30, 52, 60, () => { sfx.tap(); fn(); }); };
 
