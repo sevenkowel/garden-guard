@@ -85,11 +85,12 @@ export function initKids(BF) {
   const kidHp = (p) => NUT_KID.hp * p.power * modOf(p.key).wallHp * (BOND.earth ? 1.4 : 1) * (1 + 0.2 * Math.max(0, BF.wave - 1));
   function nutAct(p, st2) {
     p.spots = spotsOf(p);
-    if (!p.spots.length || BF.clock < (p.kidT || 0)) return;
+    const left = (p.kidT || 0) - BF.clock; if (!p.spots.length || left > 450) return;
     // 场上有怪物（在路上、看得见）才派；同时最多 kidMax 个
     const st = p.pst; const X = NUTX[st] || {};
     if (!zombies.some((z) => !z.dead && z.dist > 0 && (!z.fly || X.air) && seen(z))) return;
     if (kids.filter((k) => k.p === p && !k.gone).length >= kidMax(p)) return;
+    if (left > 0) { p.wuN = Math.min(1, (450 - left) / 300); p.wuAt = BF.clock; return; } // 快派兵了：先蓄力（只是样子，派兵的时间不变）
     const md = modOf(p.key);
     p.kidT = BF.clock + NUT_KID.every * (X.every || 1) * (st2.rate / (ROLES.nut.rate * ATK_PACE)) / md.regen;
     // 路有好几条：派到前面怪物最多的那条
@@ -410,7 +411,7 @@ export function initKids(BF) {
           if (s.sst === 'high' && !z.boss && !z.fly && !z.vault && !(BF.clock < (z.rideCd || 0)) && !(BF.clock < (z.steadyUntil || 0))) { // 高弹：整只弹飞往回落（借撑杆跳的动作），落地砸旁边的
             // 12-19 蹦床草：伸出藤蔓把怪物抓到自己的蹦床上，蹦两下，再高高地弹回路的后面（以前和普通弹簧一样直接往回推）
             const sl = slots.find((q) => q.plant === s.p); const [spx, spy] = sl ? slotXY(sl) : [s.sx ?? tx, s.sy ?? ty];
-            const o = s; z.hideUntil = BF.clock + TRAMP_MS; if (z.elite) z.rideCd = BF.clock + TRAMP_MS + 3000; z.vault = { ms: TRAMP_MS, tramp: { x0: tx, y0: ty, px: spx, py: spy - BF.unit * 0.05, launched: false }, t0: BF.clock, d0: z.dist, d1: Math.max(0, z.dist - kd * 1.6 * (z.elite ? KB_RES.elite.k : 1)), fn: (q) => { const [lx, ly] = zPos(q); for (const n of zombies) if (!n.dead && n.dist > 0 && Math.hypot(zPos(n)[0] - lx, zPos(n)[1] - ly) <= BF.unit * 0.09) hurt(n, o.dmg * (n === q ? 0.5 : 0.7), o.p, false, { area: true }); booms.push({ kind: 'fx_shockwave', x: lx, y: ly, r: BF.unit * 0.08, t: 0, dur: 380 }); } };
+            const o = s; z.hideUntil = BF.clock + TRAMP_MS; if (z.elite) z.rideCd = BF.clock + TRAMP_MS + 3000; z.vault = { ms: TRAMP_MS, tramp: { p: o.p, x0: tx, y0: ty, px: spx, py: spy - BF.unit * 0.05, launched: false }, t0: BF.clock, d0: z.dist, d1: Math.max(0, z.dist - kd * 1.6 * (z.elite ? KB_RES.elite.k : 1)), fn: (q) => { const [lx, ly] = zPos(q); for (const n of zombies) if (!n.dead && n.dist > 0 && Math.hypot(zPos(n)[0] - lx, zPos(n)[1] - ly) <= BF.unit * 0.09) hurt(n, o.dmg * (n === q ? 0.5 : 0.7), o.p, false, { area: true }); booms.push({ kind: 'fx_shockwave', x: lx, y: ly, r: BF.unit * 0.08, t: 0, dur: 380 }); } };
           } else { z.kbNext = KB_OF[s.p.key] || null; z.dist = Math.max(0, z.dist - kd); }
           if (s.sst === 'snow' && !z.fly) styleZone(s, 'ice', tx, ty + BF.unit * 0.02, BF.unit * 0.08, 2400, { slow: 0.35 });
           if (s.sst === 'moon') stun(z, 1000);

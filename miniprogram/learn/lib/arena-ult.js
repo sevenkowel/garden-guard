@@ -430,9 +430,6 @@ export function initUlt(BF) {
       }
       if (runMax[k.p.key]) softGlow(x, y - sz * 0.35, sz * (0.62 + 0.05 * Math.sin(now / 200 + k.born)), '255,213,79', 0.55 * fade); // 练满的坚果派出来的小坚果也带金光
       const kidN = BF.plantSkin(k.p.key).kid; const dino = kidN && (sprite(BF.clock - (k.hitAt2 || -1e9) < 260 ? `${kidN}_b.webp` : `${kidN}.webp`) || sprite(`${kidN}.webp`)); // 12-26 新皮肤派出去的小兵（图没到就还是小坚果）
-      const big = !dino && BF.sprOf(k.p.key) && sprite(BF.sprOf(k.p.key));
-      // 整张图画出来的宽度是 sz / 0.8（只取中间 80%），按屏幕实际像素要这么大
-      const spi = big && crisp(big, BF.unit * 0.13 / 0.8 * dpr);
       const dbase = dino && sprite(`${kidN}.webp`); // 两张同一个比例，按平时那张的宽度放大
       const shake = warn && left < 1500 ? Math.sin(now / 30) * BF.unit * 0.003 : 0;
       ctx.save();
@@ -440,12 +437,7 @@ export function initUlt(BF) {
       if (k.dig || rise) { ctx.beginPath(); ctx.rect(x - sz, y - sz * 2, sz * 2, sz * 2 + sz * 0.02); ctx.clip(); } // 地面以下不画：像钻进土里 / 从土里冒出来
       ctx.translate(x + fallDx + hurtK + shake - k.face * punch * BF.unit * 0.012, y - hop - lift + sink * sz * 0.95); ctx.scale(k.face * (1 + punch * 0.08), 1 - punch * 0.08); if (k.fly && !k.gone) ctx.rotate(Math.sin(now / 360 + k.born) * 0.12); // 飞的：身子左右轻轻摆，像在空中滑翔
       if (dino) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; const dw = sz * 1.3 * (dino.width / (dbase?.width || dino.width)); ctx.drawImage(dino, -dw / 2, sz * 0.03 - dw * 0.85, dw, dw); } // 脚在图的 85% 高
-      else if (spi) {
-        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-        // 512 方图：身子大约在 8%～76% 高，底下是土堆，不画
-        const iw = spi.width; const ih = spi.height || iw;
-        ctx.drawImage(spi, iw * 0.1, ih * 0.06, iw * 0.8, ih * 0.7, -sz / 2, -sz * 0.875, sz, sz * 0.875);
-      } else {
+      else if (!BF.drawMini(k.p, BF.clock - (k.hitAt2 || -1e9), sz)) {
         ctx.fillStyle = '#a1887f'; ctx.beginPath(); ctx.ellipse(0, -sz * 0.4, sz * 0.34, sz * 0.4, 0, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();

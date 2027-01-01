@@ -23,7 +23,7 @@ T = {
     'brick': lambda: fit(cell('mush_tile', 2, 4, 2)), 'leaf': lambda: fit(cell('mush_tile', 3, 4, 2)), 'leafm': lambda: on(fit(cell('mush_tile', 3, 4, 2)), cell('mush_item', 1, 4), 56, 20, 20), 'sun': lambda: fit(cell('mush_item', 0, 4), 78),
     'k0': lambda: gd('ms_barrel'), 'k1': lambda: gd('ms_walnut'), 'k2': lambda: gd('ms_eggplant'), 'k3': lambda: gd('ms_cactus'), 'stump': lambda: fit(stump()), 'stumpk': lambda: on(on(Image.new('RGBA', (96, 96), (0, 0, 0, 0)), gd('ms_cactus'), 58, 20, 0), stump(), 60, 18, 44), 'pit': lambda: fit(im('hall1/t_pit')), 'mush': lambda: fit(cell('mush_hero', 0, 4, 2), BODY), 'flag': lambda: fit(cell('mush_tile', 7, 4, 2)),
     'tbrick': lambda: fit(im('play/brick')), 'ice': lambda: fit(im('play/ice')), 'bush': lambda: fit(im('play/bush')), 'water': lambda: fit(im('play/water')), 'pot': lambda: fit(im('play/pot'), BODY), 'tank': lambda: gd('tk_me'),
-    'e1': lambda: gd('tk_crate_d'), 'e2': lambda: gd('tk_skate_d'), 'e3': lambda: fit(im('play/e3').rotate(180), BODY), 'e4': lambda: fit(im('play/e4').rotate(180), BODY),  # 后两辆游戏里也还是老图，画了新的再换
+    'e1': lambda: gd('tk_crate_d'), 'e2': lambda: gd('tk_skate_d'), 'e3': lambda: gd('tk_safe_d'), 'e4': lambda: gd('tk_broom_d'),
     'bp5': lambda: fit(im('hall1/t_bp5'), BODY),
 }
 for i, n in enumerate(('stove', 'horn', 'rocket', 'chief', 'frost', 'ghost')): T[f'bt{i + 1}'] = lambda n=n: gd(f'tk_{n}_u')
@@ -31,7 +31,7 @@ for i, n in enumerate(('lady', 'worm', 'moth', 'beetle')): T[f'bp{i + 1}'] = lam
 for i, n in enumerate(('zombies/boss_snail', 'zombies/boss_pillow', 'zombies/boss_curlhorn', 'hall1/boss_thorn_queen_a', 'hall1/boss_jade_dragon_a')): T[f'bk{i + 1}'] = lambda n=n: fit(im(n), BODY)
 if __name__ == '__main__':
     out = {n: f() for n, f in T.items()}; tot = 0
-    for n, o in out.items(): p = SP / f'make/t2_{n}.webp'; o.save(p, quality=86, method=6); tot += p.stat().st_size
+    for n, o in out.items(): p = SP / f'make/t{3 if n in ("e3", "e4") else 2}_{n}.webp'; o.save(p, quality=86, method=6); tot += p.stat().st_size
     print(len(out), '张', tot // 1024, 'KB')
     if len(sys.argv) > 1:
         b = Image.new('RGBA', (1000, 108 * 5), (230, 215, 180, 255)); d = ImageDraw.Draw(b)

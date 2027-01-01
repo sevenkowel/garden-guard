@@ -47,7 +47,7 @@ function demoHtml() {
     <div data-xd="a" style="position:absolute;left:0;top:0;right:0;bottom:0">
       <img src="/sprites/plants/peace_apple.webp" alt="" ${FIT} style="${ABS};left:2%;bottom:6px;width:72px;height:72px">
       ${ZS.map(([x], i) => `<img data-xd="z" data-ph="${i * 200}" src="${ownArt(`${SP}${zImg[i]}.webp`)}" alt="" ${FIT} style="${zst};left:${x}%">${star(`s${i}`, x)}`).join('')}
-      <img data-xd="ap" src="${SP}fx_peace_apple.webp" alt="" ${FIT} style="${ABS};width:34px;height:30px;left:14%;top:48%;opacity:0">
+      <img data-xd="ap" src="${SP}fx_peace_apple_v2.webp" alt="" ${FIT} style="${ABS};width:34px;height:30px;left:14%;top:48%;opacity:0">
       <span data-xd="t0" style="${tx};left:56%;top:26px">嘻嘻~</span>
       ${cap('① 笑脸苹果弹：弹着砸 3 只')}</div>
     <div data-xd="b" style="position:absolute;left:0;top:0;right:0;bottom:0;opacity:0">
@@ -112,7 +112,7 @@ export function xmasHtml() {
       <small style="font-size:12px;font-weight:800;color:${BR}">光属性 · 攻守平衡</small>
       ${demoHtml()}
       <div style="align-self:stretch;display:flex;flex-direction:column;gap:6px;text-align:left;font-size:13px;line-height:1.45">
-        ${skill('/sprites/battle/fx_peace_apple.webp', '笑脸苹果弹', '弹着砸 3 只怪物，砸中的笑晕一下')}
+        ${skill('/sprites/battle/fx_peace_apple_v2.webp', '笑脸苹果弹', '弹着砸 3 只怪物，砸中的笑晕一下')}
         ${skill('/sprites/battle/fx_apple_shield.webp', '平安护盾', '每波最先到家门口的 2 只被弹回去（Boss 挡不住）')}</div>
       <button data-card="${XMAS.plant}" style="margin-top:2px;padding:6px 18px;border:0;border-radius:16px;background:#f5b800;color:#5a3410;font-size:14px;font-weight:800;box-shadow:0 3px 0 #c78f00">看卡片详情 ›</button>
     </div>

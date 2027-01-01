@@ -14,8 +14,8 @@ const FB_ROWS = [
   ['hw', 'task_hw_all', '📝', '作业', (r) => r.hwDone, (r) => `${r.hwDone} 天`, null, '和上周的自己比，赶上了就有王冠', ['去写作业', 'data-go="tasks:today"'], (r) => r.hwLast],
   ['streak', 'badge_streak3', '🔥', '连胜', (r) => r.streak, (r) => `${r.streak} 天`, null, '和上周的自己比，赶上了就有王冠', ['去写作业', 'data-go="tasks:today"'], (r) => r.streakLast],
   ['study', 'cat_study', '📖', '课堂', (r) => r.classDays, (r) => `${r.classDays} 天`, (u, m) => `离${u.name}还差 ${u.classDays - m.classDays} 天`, '这周有几天去课堂学了', ['去课堂', 'data-go="study"']],
-  ['wave', 'badge_boss1', '⚔️', '对战', (r) => r.bestWave, (r) => `${r.bestWave} 波`, (u, m) => `离${u.name}还差 ${u.bestWave - m.bestWave} 波`, '这周每日对战最多打到第几波', ['去对战', 'data-act="battle"']],
-  ['ups', 'badge_upgrade5', '⬆️', '升级', (r) => r.ups, (r) => `${r.ups} 次`, (u, m) => `离${u.name}还差 ${u.ups - m.ups} 次`, '这周给植物升了几次级', ['去升级', 'data-go="plants:cards"']],
+  ['wave', 'badge_boss1_v2', '⚔️', '对战', (r) => r.bestWave, (r) => `${r.bestWave} 波`, (u, m) => `离${u.name}还差 ${u.bestWave - m.bestWave} 波`, '这周每日对战最多打到第几波', ['去对战', 'data-act="battle"']],
+  ['ups', 'badge_upgrade5_v2', '⬆️', '升级', (r) => r.ups, (r) => `${r.ups} 次`, (u, m) => `离${u.name}还差 ${u.ups - m.ups} 次`, '这周给植物升了几次级', ['去升级', 'data-go="plants:cards"']],
 ];
 
 const crownIc = (size) => gameIcon('rcat_family', '👑', size);
