@@ -3391,7 +3391,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (up) {
         const [k, fk, dy] = [null, [0.46, 0.46, 0.03], [0.48, 0.48, 0.045], [0.58, 0.4, 0.06]][tier];
         const bx = x + ps * 0.38 * grow; const by = y - ps * 0.5 * grow; const bs = ps * k * Math.min(1.35, Math.sqrt(grow)); // 12-15：跟着植物放大挪（巨大化后以前落在肚子上）
-        const bimg = sprite(`up_badge_${tier}_v2`) || sprite('/sprites/dungeon/badge_plus.webp');
+        const bimg = sprite(`up_badge_${tier}_v2`) || sprite('/sprites/od/ui_badge_plus.webp');
         if (bimg) ctx.drawImage(bimg, bx - bs / 2, by - bs / 2, bs, bs);
         const txt = String(up);
         ctx.font = `900 ${Math.round(bs * fk * (txt.length > 1 ? 0.8 : 1))}px "GG Kuaile", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

@@ -197,7 +197,7 @@ export const MAPS = {
 const FD = (k, n, img, tip, site = false) => ({ k, n, img, tip, site });
 export const FINDS = [
   FD('pond', '池塘', `${D}deco_lilypad.webp`, '小鸭子游开的那片荷叶，底下有箱子', true), FD('camp', '营地', `${IC}node_camp_v2.webp`, '站在火堆边，血会慢慢回满', true), FD('mole', '鼹鼠窝', '/sprites/battle/fx_dirt_mound.webp', '从这头钻进去，从那头出来', true), FD('tomb', '旧墓园', `${D}deco_tomb.webp`, '打退钻出来的怪，露出箱子', true),
-  FD('cannon', '旧炮台', '/sprites/ui/btn_cannon_water_v2.webp', '8 发水炮，把一群怪冲开', true), FD('fount', '许愿喷泉', `${B}b_fountain.webp`, '丢一件不要的，血和护甲全满', true), FD('stall', '流动小摊', `${IC}node_shop_v2.webp`, '2 件同颜色的，换 1 件更好的', true), FD('egg', '神秘巨蛋', '/sprites/lab/lab_egg.webp', '守在旁边，会孵出小伙伴', true),
+  FD('cannon', '旧炮台', '/sprites/ui/btn_cannon_water_v2.webp', '8 发水炮，把一群怪冲开', true), FD('fount', '许愿喷泉', `${B}b_fountain.webp`, '丢一件不要的，血和护甲全满', true), FD('stall', '流动小摊', `${IC}node_shop_v2.webp`, '2 件同颜色的，换 1 件更好的', true), FD('egg', '神秘巨蛋', '/sprites/lab/lab_egg_v2.webp', '守在旁边，会孵出小伙伴', true),
   FD('map', '藏宝图', `${IC}ui_map.webp`, '走到红叉那里，挖出宝箱'), FD('thief', '背包怪', '/sprites/dungeon/mob_farm_mole.webp', '背着包就跑，追上它'), FD('lamps', '灯笼阵', `${D}deco_lantern.webp`, '照着亮的顺序走一遍'), FD('bunny', '迷路的小兔', '/sprites/plants/bunny_grass.webp', '带它一起撤离，会送谢礼'), FD('meteor', '流星', '/sprites/battle/fx_ult_meteor.webp', '石头里有稀有的东西'), FD('fly', '萤火虫', '/sprites/battle/fx_firefly.webp', '跟着它，找到藏起来的箱子'),
 ];
 export const SIGN = '/sprites/hall1/ui_sign.webp'; export const DOOR = '/sprites/hall1/b_boss.webp'; // 牌子、岔路口的门

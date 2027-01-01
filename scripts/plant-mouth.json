@@ -13,6 +13,7 @@
   "fruit_cannon": [0.2, 0.45],
   "genius_star": [0.07, 0.48],
   "glow_shroom": [0.17, 0.47],
+  "golden_nut": [0.34, 0.64],
   "guard_nut": [0.15, 0.47],
   "harmony_bell": [0.08, 0.53],
   "hug_pea": [0.22, 0.48],
@@ -32,6 +33,7 @@
   "star_pea": [0.29, 0.36],
   "sun_nut": [0.19, 0.6],
   "twin_sun": [0.04, 0.58],
+  "wall_nut": [0.04, 0.62],
   "wisdom_star": [0.36, 0.48],
   "wish_star": [0.11, 0.53]
 }

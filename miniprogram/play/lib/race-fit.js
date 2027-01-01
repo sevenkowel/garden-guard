@@ -10,7 +10,7 @@ export const CARS = [
 ];
 export const MODS = [
   { id: 'm0', n: '发动机', say: '跑得更快一点', cost: 2, img: 'battle/fx_mf_gear_v2' },
-  { id: 'm1', n: '轮胎', say: '过弯抓得更牢', cost: 1, img: 'battle/cskin_bomber_bomb' },
+  { id: 'm1', n: '轮胎', say: '过弯抓得更牢', cost: 1, img: 'battle/cskin_bomber_bomb_v2' },
   { id: 'm2', n: '尾翼', say: '跟在别人后面借到的风更大', cost: 2, img: 'raid/mod_sight' },
   { id: 'm3', n: '氮气瓶', say: '开局就有一格氮气', cost: 2, img: 'icons/skill_rocket' },
   { id: 'm4', n: '保险杠', say: '撞了箱子只慢一点点', cost: 2, img: 'raid/eq_armor_purple' },
