@@ -33,9 +33,12 @@ def strip(n):
     W, H = STRIP[n]; im = light(thick(rd(n)) if n == 'lend' else rd(n)); al = im[..., 3]; g = groups(al, 4, 0); xs = np.nonzero((al > 60).any(0))[0]; x0, x1 = xs[0], xs[-1] + 1; o = []
     for a, b in g:  # 芯对齐：最亮的那一行放在格子同一高度
         y = (al[a:b] * (al[a:b] > 120)).sum(1).argmax() + a; L = x1 - x0; h = L * H / W; o.append(put(im, (x0, y - h * .68 if n == 'lend' else y - h / 2, x1, y + h * .32 if n == 'lend' else y + h / 2), (W, H)))
-    if n == 'long':  # 接在剑身上的那头慢慢变实，不留一道直边
-        for q in o: q[..., 3] = (q[..., 3] * np.clip((np.arange(W) + 1) / (W * .09), 0, 1)).astype(np.uint8)
-    save(n, np.vstack(o))
+    if n == 'long':  # 接在剑身上的那头从没有慢慢变实，像从剑里长出来，不留一道边
+        t = np.clip(np.arange(W) / (W * .46), 0, 1); t = t * t * (3 - 2 * t)
+        for q in o: q[..., 3] = (q[..., 3] * t).astype(np.uint8)
+    o = np.vstack(o); save(n, o)
+    if n == 'long':  # 光刃跟着那一招的颜色：崩山红里透白、邪光斩紫白，别的用蓝白
+        for k, col in (('longr', (255, 26, 58)), ('longp', (160, 52, 255))): c = o[..., :3].astype(np.float32); w = (c.min(2) / np.maximum(c.max(2), 1))[..., None] ** 1.5; q = o.copy(); q[..., :3] = (255 * w + np.array(col) * (1 - w)).round(); save(k, q)
 def cells(n):
     k, S, bg, _ = CELL[n]; im = (solid if bg == 'g' else light)(rd(n)); al = im[..., 3]; g = groups(al, k, 1); B = []
     for a, b in g:
