@@ -1,0 +1,22 @@
+node scripts/mini-test/bg-dgheroes.mjs boy - sword knight can
+node scripts/mini-test/bg-dgheroes.mjs boy slingshot staff hammer
+node scripts/mini-test/bg-dgheroes.mjs boy vine_whip bow frost_hoe
+node scripts/mini-test/bg-dgheroes.mjs boy thunder_rake sun_staff comet_can
+node scripts/mini-test/bg-dgheroes.mjs boy set_nut set_frost set_flame set_scarecrow
+node scripts/mini-test/bg-dgheroes.mjs girl - sword knight can
+node scripts/mini-test/bg-dgheroes.mjs girl slingshot staff hammer
+node scripts/mini-test/bg-dgheroes.mjs girl vine_whip bow frost_hoe
+node scripts/mini-test/bg-dgheroes.mjs girl thunder_rake sun_staff comet_can
+node scripts/mini-test/bg-dgheroes.mjs girl set_nut set_frost set_flame set_scarecrow
+LOOK=boy node scripts/mini-test/bg-dgman.mjs sword hammer bow staff can set_scarecrow
+LOOK=boy node scripts/mini-test/bg-dgman.mjs - knight slingshot vine_whip frost_hoe
+LOOK=boy node scripts/mini-test/bg-dgman.mjs thunder_rake sun_staff comet_can set_nut set_frost set_flame
+LOOK=girl node scripts/mini-test/bg-dgman.mjs sword hammer bow staff can set_scarecrow
+LOOK=girl node scripts/mini-test/bg-dgman.mjs - knight slingshot vine_whip frost_hoe
+LOOK=girl node scripts/mini-test/bg-dgman.mjs thunder_rake sun_staff comet_can set_nut set_frost set_flame
+SEED=7 LOOK=boy node scripts/mini-test/bg-dgman.mjs sword hammer bow staff can set_scarecrow
+SEED=7 LOOK=boy node scripts/mini-test/bg-dgman.mjs - knight slingshot vine_whip frost_hoe
+SEED=7 LOOK=boy node scripts/mini-test/bg-dgman.mjs thunder_rake sun_staff comet_can set_nut set_frost set_flame
+SEED=7 LOOK=girl node scripts/mini-test/bg-dgman.mjs sword hammer bow staff can set_scarecrow
+SEED=7 LOOK=girl node scripts/mini-test/bg-dgman.mjs - knight slingshot vine_whip frost_hoe
+SEED=7 LOOK=girl node scripts/mini-test/bg-dgman.mjs thunder_rake sun_staff comet_can set_nut set_frost set_flame
