@@ -11,7 +11,7 @@ export const PR9 = {
   wave: { v: 620, life: 0.5, y: 32, fan: [0, 60, -60] }, leech: { hits: 12, pot: 9, back: 0.9 }, // 吸血：pot 一口气最多回百分之几的血，以后每秒长回 back：不会站着不死
   scar: 5, scarT: 5, scarA: 0.16, shade: 3, echo: 0.09, sw: { per: 3, max: 6, far: 560, v: 1750, wait: 0.16, gap: 0.052 }, rage: 0.65, // 掉了这么多血就是最疼
   crack: 5, crackT: 4, combo: 30, dash: 0.06, stand: [1.5, 270], blast: [4, 112, 0.12], chain: [0.9, 130], chainCd: 1, god: [3, 6], // god：几套连招、出来几秒
-  hop: [4, 250, 0.1], shield: 5, mis: [10, 0.5, 0.09], ars: [6, 0.1, 0.55, 560], cd: { fire: 1, ice: 4, light: 1.8, dark: 1.2 }, bulA: 0.2, bolt: 0.5, sip: 0.8, // 属性子弹：几秒起作用一次、小闪电多疼、暗一次回几成血（%），隔的时间就是上限
+  hop: [4, 250, 0.1], shield: 5, mis: [10, 0.5, 0.09], ars: [6, 0.1, 0.5, 560], cd: { fire: 1, ice: 4, light: 1.8, dark: 1.2 }, bulA: 0.2, bolt: 0.5, sip: 0.8, // 属性子弹：几秒起作用一次、小闪电多疼、暗一次回几成血（%），隔的时间就是上限
 };
 export function makePas({ cls, g, h, S, ev, stat, hitFoe, burn, freeze, boltAt, addSh, R }) {
   const Q = PR9; const L = (k) => (PASSIVE[k].c === cls && stat.pas?.[k]) || 0; if (!Object.keys(PASSIVE).some(L)) return null; const V = (k) => pasV(k, L(k)); const N = (k) => pasN(k, L(k));

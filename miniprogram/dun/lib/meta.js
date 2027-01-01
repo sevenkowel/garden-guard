@@ -12,8 +12,8 @@
 //     { k:'plus', uid } 强化 | { k:'forge', uid } 锻造 | { k:'pass', from:uid, to:uid } 传承（只给转成图鉴以前的老记录用） | { k:'lift', uid } 升阶
 //     { k:'gem', uid, i:第几个孔, c:'red', l:1..5 } { k:'ungem', uid, i } { k:'merge', c, l } 三颗合一颗 | { k:'card', uid, card:'f_grunt' } { k:'cardswap', card:要的, from:多的那张 } 三张换一张
 //     { k:'craft', it:装备id, q:3|4|5 } 打造 | { k:'break', uids } 分解 { k:'sell', uids } 卖掉（锁着的、穿着的自动跳过）；junk(m) 给出能放心分解的 uids
-//     { k:'sk', s:'s1', lv:要升到几级 } { k:'pas', p:'p1', lv } { k:'pick', s, p:'a'|'b' } { k:'slots', slots:[7] } { k:'el', el:'fire' } { k:'reset' } 退技能点，不收东西
-//     { k:'skok', s } 放好了的这一招，孩子知道了 { k:'skno', s } 这一招先不换，不再问 { k:'sklook', s } 在技能页看过了 { k:'skhi' } 旧存档提醒过了 { k:'skpas', ps:['p1'] } 这几个被动能学了，孩子知道了 { k:'skback' } 老被动的点退回来了，孩子知道了
+//     { k:'sk', s:'s1', lv:要升到几级 } { k:'pas', p:'whet', lv } { k:'pick', s, p:'a'|'b' } { k:'slots', slots:[7] } { k:'el', el:'fire' } { k:'reset' } 退技能点，不收东西
+//     { k:'skok', s } 放好了的这一招，孩子知道了 { k:'skno', s } 这一招先不换，不再问 { k:'sklook', s } 在技能页看过了 { k:'skhi' } 旧存档提醒过了 { k:'skpas', ps:['whet'] } 这几个被动能学了，孩子知道了 { k:'skback' } 老被动的点退回来了，孩子知道了
 //     { k:'awq' } 接觉醒任务 { k:'awaken' } 打赢自己的影子，觉醒
 //   图鉴（12-29，bk 是 1 以后）：有名字的 75 件在 m.book{id:uid}，不进 bag，不能分解、卖掉；重复拿到只留好的，差的变材料。强化、锻造、宝石、怪物卡记在位置上 m.slot{weapon:{plus,fail,forge,gem[3],card}…}，件上的 plus / forge / gem / card 只是照着位置抄的一份（sync），别去改它
 //     { k:'book' } 老存档转成图鉴（门口第一次打开时自动记一条，只认第一条）；plus forge gem ungem card 也能写 slot:'weapon'；换装、升阶记的是装备名字 it，强化记的是哪一格，两台设备留下的不是同一件也对得上
@@ -146,7 +146,7 @@ function jumpSkills(m, L) {
   for (const s of SK_KEYS) if (lv[s] >= SK_MAX) m.sk.pick[s] = 'a';
 }
 export const jumpRow = (L) => (L < 3 ? null : [...JUMP[nowCls()]].sort((x, y) => Math.abs(x[0] - L) - Math.abs(y[0] - L))[0]); // 离得最近的一档；装备等级不会超过人的等级
-// 试玩面板跳级（12-30）：金币、材料、技能点给够，能敲强化看炉子、能学 30 级的被动（学满要 5 点）。自测、算难度的不带 rich，还是和真打上来的孩子一样
+// 试玩面板跳级（12-30）：金币、材料、技能点给够，能敲强化看炉子、能学 45 级的被动（学满要 5 点）。自测、算难度的不带 rich，还是和真打上来的孩子一样
 const richen = (m) => { m.gold = max(m.gold, 30000); m.mats.stone = max(m.mats.stone, 400); m.mats.ore = max(m.mats.ore, 200); m.mats.frag = max(m.mats.frag, 100); if (m.lv >= 10) m.spx = 8; };
 function seedState(m, L, aw = 0) {
   const bk = m.bk; const f = blank(); for (const k of Object.keys(f)) if (k !== 'T') m[k] = f[k]; m.free = true; m.cheated = L; m.sk.hi = 1; /* 试玩不弹新招提醒 */ m.lv = L; m.old = { lv: min(L, OLD_MAX), exp: 0 }; m.gold = 800; m.mats.potion = 6; const J = jumpRow(L); const cn = DUN.filter((d) => d.lv <= L); if (aw && L >= AW_LV) { m.awq = 1; m.proof = PROOF_N; if (aw === 2) { m.aw = 1; m.title = 'awk'; } }
