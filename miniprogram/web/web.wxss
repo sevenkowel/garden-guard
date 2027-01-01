@@ -9557,12 +9557,11 @@ page { background: #377062; }
 .ck.rq-UR .ck-card.ck-s{ --ny: 82.9%; }
 .lh-card.lh-p1{ --ny: 87.3%; }
 .lh-card.lh-p2{ --ny: 85.7%; }
-.ck .ck-card .ck-name{ top: calc(var(--ny) - 5.5%); height: 11%; line-height: 1; }
+.ck .ck-card .ck-name{ top: calc(var(--ny) - 5.5% + .03em); height: 11%; line-height: 1; }
 .gv .gv-name,.gv.g-SSR .gv-name{ top: calc(var(--ny) - 5% - .02em); height: 10%; }
 .gv.awk .gv-name{ top: 80.5%; height: 12.4%; }
 .lh-card > .t-b{ top: calc(var(--ny) - 5.3% - .02em); }
-.btn,.art-btn{ padding-bottom: calc(var(--bh) * .12 + .06em) !important; }
-.btn.red,.btn.link{ padding-bottom: 3px !important; }
+.btn.btn.btn:not(.red):not(.link),.art-btn.art-btn.art-btn{ padding-top: 0; padding-bottom: calc(var(--bh) * .08 + .04em); }
 .dr,.dr-mb{
   --H: 100vh; --px: .5; --fw: max(100vw, calc(var(--H) * .5628)); --fh: max(var(--H), calc(100vw * 1.7768)); --gx: 29.7%; --gf: 35.7%; --gw: 34.27%;
   --ln: #6b3a1e; --f1: #fffdf0; --f2: #ffd873; --nt: var(--nav-h, 0px); --up: 0px; --fd: .15;

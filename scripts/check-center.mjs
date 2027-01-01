@@ -1,13 +1,13 @@
 // 名字、按钮里的字居不居中（2027-01-01，主人在手机上看出皮肤卡的名字偏下）：check-ui.mjs 每一页都会叫它，单独一项「字没居中」
 //   量的是真的画出来的墨迹，不是行高：同一页拍两张，一张字是纯色、一张字透明，两张不一样的地方就是字
 //   名字牌的位置也从第二张图上认（从字的中间往外，颜色一直是牌子底色的那一块），不看样式里写的数，所以卡框图换了、配错了都量得出来
-//   按钮图下面有一截厚边，「面」是 4%～84%，字要在面的正中
+//   按钮图下面有一截厚边，亮的那一面是 6%～86%，字要在面的正中
 // 差多少算歪：上下 1 像素、左右 1.5 像素（左右还有字间距那一点）
-export const TOL = { y: 1, x: 1.5 }; const SC = 3; const FACE = [0.035, 0.845];
+export const TOL = { y: 1, x: 1.5 }; const SC = 3; const FACE = [0.06, 0.86];
 
 // 在页面里执行：找出这一页要量的字，打上记号。same：量过的同一种不再量（同一种卡框 + 同样几个字 + 同样字号）
 const pick = (seen) => {
-  const was = new Set(seen); const out = []; let n = 0; document.querySelectorAll('[data-ctr]').forEach((e) => e.removeAttribute('data-ctr'));
+  const was = new Set(seen); const out = []; let n = 0; for (const a of document.getAnimations()) { try { if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish(); else a.cancel(); } catch { /* 没开始的不管 */ } } document.querySelectorAll('[data-ctr]').forEach((e) => e.removeAttribute('data-ctr'));
   const show = (e, box) => { const r = e.getBoundingClientRect(); const b = box.getBoundingClientRect(); if (r.width < 4 || b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) return null; const at = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)[0]; return at && (box.contains(at) || at.contains(box)) ? [r, b] : null; };
   const lines = (e) => { const g = document.createRange(); g.selectNodeContents(e); const ys = [...g.getClientRects()].filter((r) => r.width > 1 && r.height > 6).map((r) => r.top + r.height / 2); return ys.length ? Math.max(...ys) - Math.min(...ys) : 99; };
   const add = (kind, e, box, face, sig, kids = []) => { const v = show(e, box); if (!v) return; const t = e.textContent.trim(); const c = getComputedStyle(e); const key = `${kind}|${sig}|${kind === '名字' ? [...t].length : e.className}|${c.fontSize}|${Math.round(v[1].width)}x${Math.round(v[1].height)}`; if (!t || was.has(key)) return; was.add(key); e.dataset.ctr = n; const [r, b] = v;
@@ -45,7 +45,12 @@ const calm = `(async()=>{for(let i=0;i<200;i++){if(!document.querySelector('.ld'
 
 /** t：浏览器那一页；js：在页面里执行；seen：这种看法里量过的（Set）；pic：拍完把没改颜色的那张交出来（拼对比图用）。返回量到的每一条 { kind, sel, t, dx, dy } */
 export async function center(t, js, seen, pic) {
-  await js(calm); const shot = async () => (await t.cmd('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { x: 0, y: 0, width: await js('innerWidth'), height: await js('innerHeight'), scale: SC } })).data;
+  await js(calm); const [w, h, dpr] = await js('[innerWidth,innerHeight,devicePixelRatio]') || []; if (!w) return [{ kind: '名字', sel: '没量成', t: '', bad: '没量成' }];
+  const dense = (n) => t.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: n, mobile: true }); await dense(SC); // 照手机的 3 倍屏量：1 倍屏上字只能落在整像素上，自己就差半个多像素
+  try { return await measure(t, js, seen, pic); } finally { await dense(dpr); }
+}
+async function measure(t, js, seen, pic) {
+  const shot = async () => (await t.cmd('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })).data; await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))');
   if (pic) pic(await shot());
   for (let i = 0; i < 3; i++) { // 机器忙的时候浏览器偶尔不回话，再量一遍；三遍都不行才报
     const L = await js(`(${pick})(${JSON.stringify([...seen])})`); if (L && !L.length) return [];

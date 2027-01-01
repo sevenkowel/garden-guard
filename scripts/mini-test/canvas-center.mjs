@@ -3,7 +3,8 @@
 //   上下两行、字旁边有图标的会被算进来，所以这里只列单子给人看，不判过不过
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const OUT = fileURLToPath(new URL('./out/center/', import.meta.url)); const TOL = 1.2;
-export function watch(createCanvas) {
+export function watch(createCanvas, fonts) {
+  for (const [f, n] of [['kuaile-ui', 'GG Kuaile'], ['kuaile-ext', 'GG Kuaile Ext']]) fonts.registerFromPath(fileURLToPath(new URL(`../../public/sprites/fonts/${f}.woff2`, import.meta.url)), n); // 平时自测不装游戏字体，量字要用真的
   const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const fill = P.fillText; const seen = new Map(); let busy = false;
   const near = (a, i, c) => Math.abs(a[i] - c[0]) + Math.abs(a[i + 1] - c[1]) + Math.abs(a[i + 2] - c[2]);
   P.fillText = function (t, x, y, ...r) {
