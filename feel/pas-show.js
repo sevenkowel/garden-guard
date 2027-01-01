@@ -30,7 +30,7 @@ export const SC = {
   quick: { vs: { vw: 232, dx: 46, t: 'n' }, n: 240, x: 240, pre: (g) => { put(g, 112); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 355); }, cut: [30, 130], say: '子弹连成一串' },
   pierce: { vw: 470, dx: 70, n: 240, x: 200, pre: (g) => { for (const d of [150, 200, 250, 300]) put(g, d, 50 + ((d / 50) % 2) * 8); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 505); }, cut: [20, 120], say: '后面的怪也跳数字' },
   hop: { vw: 460, dx: 70, n: 260, x: 220, pre: (g) => { put(g, 170); put(g, 250, 84); put(g, 260, 22); put(g, 330, 50); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 555); }, cut: [20, 140], say: '金色子弹弹来弹去' },
-  shield: { from: 205, n: 520, x: 420, pre: (g) => { g.h.hp = g.h.max * 0.8; }, each: (i, g) => { if (i === 240) hurt(g, 62); if (i > 240) for (const f of g.foes) if (f.st !== 'atk' && i % 60 === 0) f.cd = 0; }, cut: [205, 330], say: '护盾长出来，替你挡一下' },
+  shield: { from: 505, n: 820, x: 420, pre: (g) => { g.h.hp = g.h.max * 0.8; }, each: (i, g) => { if (i === 540) hurt(g, 62); if (i > 540) for (const f of g.foes) if (f.st !== 'atk' && i % 60 === 0) f.cd = 0; }, cut: [505, 630], say: '护盾长出来，替你挡一下' },
   bull: { vw: 400, dx: 90, n: 260, x: 240, pre: (g) => { put(g, 190); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 440); }, cut: [20, 140], say: '怪头上出现靶心' },
   missile: { vw: 460, dx: 90, n: 300, x: 220, pre: (g) => { put(g, 170); put(g, 270, 80); put(g, 300, 24); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 530); }, cut: [110, 240], say: '导弹拐弯追过去' },
   elem: { vw: 400, dx: 90, n: 240, x: 240, pre: (g) => { put(g, 170); put(g, 220, 66); g.h.hp = g.h.max * 0.5; }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 460); }, cut: [20, 140], say: '子弹换颜色' },
