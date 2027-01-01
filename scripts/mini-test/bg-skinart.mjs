@@ -20,6 +20,9 @@ async function fight(wear, tag, long = false, full = null) { // long：补打的
   m.load('learn/lib/arena.js').runBattle({ deck, st: { ...S.battleStatus(S.derive()), night: false, bonusPicks: 0, map: 'meadow' }, demo: 'corn', onEnd: () => {} });
   for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(50); await sleep(500); const b = win.__battle; const T = win.__battleTest; b.openAll(); deck.forEach((p, i) => b.plantKey(p, i)); await sleep(400);
   const cv = m.$('canvas.game');
+  // 补了六格的：先画一帧让游戏自己去下图，下完再开打（假的时间走得比下图快，不等的话一局打完图还没到）。最多等 20 秒，到了还没下好就点名报错
+  const FP = m.load('learn/lib/foe-pose.js'); const { spriteDone } = m.load('web/battle.js'); const late = () => Object.values(wear).filter((k) => !FP.plantUrls(FP.skinPose(k)).every(spriteDone));
+  b.draw(); for (const t0 = Date.now(); late().length && Date.now() - t0 < 20000;) await sleep(50); ok(!late().length, `·${tag} 六格图 20 秒内都下好了${late().length ? `，没好的 ${late().join(' ')}` : ''}`);
   for (let i = 0; i < (long ? (full ? 400 : 130) : 54); i++) {
     if (full && i >= 130 && full()) break;
     if (i % 16 === 0) deck.forEach((p) => { const at = T.slots().findIndex((q) => q.k === p); if (at >= 0) T.pin(at, 'bucket', 2); });
