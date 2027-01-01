@@ -51,7 +51,8 @@ def feet(m):
 # 打架的整张画（连人带家伙，9 格）：主角_<谁>_打<家伙> → <人>_f_<武器>；后脚的鞋尖每格钉在同一个地方，只有前脚往前迈
 FG={'小铲子':'shovel','水壶':'can','骑士剑':'knight','法杖':'staff','弓':'bow','木剑':'sword','太阳法杖':'sun_staff','冰霜锄':'frost_hoe','弹弓':'slingshot','彗星水壶':'comet_can','藤鞭':'vine_whip','大木锤':'hammer','雷霆耙':'thunder_rake','坚果棒':'nut','冰霜剑':'frost','火把':'flame','叉子':'scare'}
 # 画出来的脚距比标准宽几个点、个子高几个点：{图名: {第几格: (两脚收拢百分之几, 身子降百分之几)}}。髋以下顺着腿连续地收，鞋整只平移、不剪开；髋以上原样往下坐
-TUCK={'主角_男_打木剑':{0:(2,0),1:(4,0),2:(6,3.5),3:(2.5,1),4:(6,0),5:(6,0),6:(3.5,3.5),7:(6.5,0),8:(5,4)}}
+TUCK={f:{int(i):tuple(v) for i,v in t.items()} for f,t in json.loads((R/'scripts/od-tuck.json').read_text()).items()} # 量出来的，一套一行（art-inbox/2027-01-01-olddun/量版.py 存）
+SIZE=json.loads((R/'scripts/od-size.json').read_text()) # 每格缩几倍：九格的头要一样大（scripts/od-head.py 量）
 def tuck(m,sh,foot,H,near,down):
     from scipy.ndimage import map_coordinates as mc
     a=np.asarray(m).astype(float);h,w=a.shape[:2];a[...,:3]*=a[...,3:]/255;hip,ank=foot-.33*H,foot-.12*H;D=down/100*H;N=near/200*H;y=np.arange(h,dtype=float)
@@ -59,21 +60,24 @@ def tuck(m,sh,foot,H,near,down):
     s=np.interp(ys,[hip,ank],[0,1]);l,r=sh[0],sh[-1];x=np.arange(w,dtype=float);X=np.empty((h,w))
     for i in range(h): n=N*s[i];X[i]=np.interp(x,[l[0]+n-900,l[1]+n,r[0]-n,r[1]-n+900],[l[0]-900,l[1],r[0],r[1]+900])
     q=np.stack([mc(a[...,c],[np.repeat(ys[:,None],w,1),X],order=3,mode='constant',prefilter=True) for c in range(4)],-1).clip(0,255);A=q[...,3:];q[...,:3]=np.where(A>0,q[...,:3]*255/np.maximum(A,1),0);return Image.fromarray(q.clip(0,255).astype('uint8'))
+def boots(m,foot,z,B=55):
+    '''两只鞋的左右边（z = 原图一个点等于几个成品点的倒数）：脚边会垂着锤头、剑尖，所以宽窄像鞋的才算，多出来的留离身子近的两个；认不出两只就只返回连在一起的那一块'''
+    a=np.asarray(m)[:,:,3]>128;lab,n=gd.N.label(a[round(foot-24*z):round(foot+3*z)],np.ones((3,3)));L=[]
+    for q in range(1,n+1):
+        ys,xs=np.where(lab==q)
+        if len(xs)>150*z*z: L.append((int(xs.min()),int(xs.max())))
+    H=207*z;xs=np.where(a[round(foot-H*.95):round(foot-H*.45)])[1];X=float(np.median(xs));d=lambda q:abs((q[0]+q[1])/2-X);C=sorted((q for q in L if .38*B*z<q[1]-q[0]<1.75*B*z and d(q)<.6*H),key=d)[:2]
+    return sorted(C) if len(C)==2 else sorted(L,key=d)[:1]
 def fight(f,dry,M):
-    _,w,act=f.split('_');who,st=w[0],w[1:];base=f'{gd.WHO[who]}{"_"+gd.SET[st] if st else ""}';C=gd.cells(IN/f'out/{f}.png',3,3,120);T=gd.face(who,st);hs=[gd.headsize(m,T) for m,b in C];k=K/float(np.median([h for h in hs if h]))*FIX.get(f,1);F=[];S=[]
-    def shoes(m,foot,z):
-        a=np.asarray(m)[:,:,3]>128;lab,n=gd.N.label(a[round(foot-24*z):round(foot+3*z)],np.ones((3,3)));L=[]
-        for q in range(1,n+1):
-            ys,xs=np.where(lab==q)
-            if len(xs)>150*z*z: L.append((xs.min(),xs.max()))
-        return sorted(L)
+    _,w,act=f.split('_');who,st=w[0],w[1:];base=f'{gd.WHO[who]}{"_"+gd.SET[st] if st else ""}';C=gd.cells(IN/f'out/{f}.png',3,3,120);ks=SIZE[f];F=[];S=[]
     for i,(m,b) in enumerate(C):
-        if i in TUCK.get(f,{}): fo=max(C[j][1][3] for j in range(i//3*3,i//3*3+3));m=tuck(m,shoes(m,fo,1/k),fo,207/k,*TUCK[f][i])
-        m=m.resize((round(m.width*k),round(m.height*k)),3);foot=round(max(C[j][1][3] for j in range(i//3*3,i//3*3+3))*k);L=shoes(m,foot,1);S.append(L);F.append([m,L[0][1] if len(L)>1 else L[0][0]+52,foot])
+        k=ks[i]
+        if i in TUCK.get(f,{}): fo=max(C[j][1][3] for j in range(i//3*3,i//3*3+3));m=tuck(m,boots(m,fo,1/k),fo,207/k,*TUCK[f][i])
+        m=m.resize((round(m.width*k),round(m.height*k)),3);foot=round(max(C[j][1][3] for j in range(i//3*3,i//3*3+3))*k);L=boots(m,foot,1);S.append(L);len(L)<2 and print('   第',i+1,'格没认出两只鞋，站位可能偏',L);F.append([m,L[0][1] if len(L)>1 else L[0][0]+52,foot])
     toe=S[0][0][1];mid=(S[0][0][0]+S[0][-1][1])/2 # 第 1 格两脚正中 = 游戏里站的地方
     F=[(m,x+mid-toe,y) for m,x,y in F];n=f'{base}_f_{FG[act[1:]]}';meta={}
     if not dry: pack(n,F,meta);M[n]=meta
-    print(n,f'缩 {k:.3f}','脸',hs,meta.get('w'),meta.get('h'))
+    print(n,f'缩 {ks[0]:.3f}',meta.get('w'),meta.get('h'))
 # ---- 怪 ----
 MK=.6 # 512 一格里站着约 370 高 → 222：手机上 70 点，三倍屏正好
 def mob(f,dry,M):
