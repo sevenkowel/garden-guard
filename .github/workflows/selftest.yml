@@ -83,9 +83,16 @@ jobs:
         if: needs.plan.outputs.apt != ''
         env: { APT: '${{ needs.plan.outputs.apt }}' }
         run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT
-      # 不少录像、截图的脚本写死了 Mac 上 Chrome 的位置：在那里放一个指过来的链接，脚本不用改
-      - name: Chrome 放一份到 Mac 的位置
-        run: sudo mkdir -p "/Applications/Google Chrome.app/Contents/MacOS" && sudo ln -s "$(command -v google-chrome)" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+      # 不少录像、截图的脚本写死了 Mac 上 Chrome 的位置：在那里放一个转接，脚本不用改。青青世界（3D）写死的 metal 是 Mac 才有的，换成 Chrome 自带的软件画图
+      - name: Chrome 在 Mac 的位置放一个转接
+        run: |
+          D="/Applications/Google Chrome.app/Contents/MacOS"; sudo mkdir -p "$D"
+          sudo tee "$D/Google Chrome" >/dev/null <<'SH'
+          #!/bin/bash
+          a=(); for x in "$@"; do if [[ "$x" == --use-angle=metal ]]; then a+=(--use-angle=swiftshader --enable-unsafe-swiftshader); else a+=("$x"); fi; done
+          exec google-chrome "${a[@]}"
+          SH
+          sudo chmod +x "$D/Google Chrome"; "$D/Google Chrome" --version
       - run: npm ci --prefix scripts/mini-test
       - run: CHROME="$(command -v google-chrome)" node scripts/selftest.mjs run ${{ matrix.n }}
       - name: 截图和全部输出（留 5 天）
