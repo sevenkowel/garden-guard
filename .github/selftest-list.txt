@@ -1,0 +1,2 @@
+node scripts/mini-test/dun-blood.mjs look
+SIZE=667x375 node scripts/mini-test/dun-blood.mjs look
