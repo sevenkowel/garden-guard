@@ -1,0 +1,49 @@
+node scripts/mini-test/bg-dunedge.mjs 看 sword 375x667
+node scripts/mini-test/bg-dunedge.mjs 看 sword 820x1180
+node scripts/mini-test/bg-dunedge.mjs 看 fist 375x667
+node scripts/mini-test/bg-dunedge.mjs 看 fist 820x1180
+node scripts/mini-test/bg-dunedge.mjs 看 gun 375x667
+node scripts/mini-test/bg-dunedge.mjs 看 gun 820x1180
+node scripts/mini-test/bg-dunedge.mjs 量 sword 375x667
+node scripts/mini-test/bg-dunedge.mjs 量 sword 820x1180
+node scripts/mini-test/bg-dunedge.mjs 量 fist 375x667
+node scripts/mini-test/bg-dunedge.mjs 量 fist 820x1180
+node scripts/mini-test/bg-dunedge.mjs 量 gun 375x667
+node scripts/mini-test/bg-dunedge.mjs 量 gun 820x1180
+node scripts/mini-test/bg-duncity.mjs z3 看 375x667
+node scripts/mini-test/bg-duncity.mjs z3 看 390x844
+node scripts/mini-test/bg-duncity.mjs z3 看 820x1180
+node scripts/mini-test/bg-duncity.mjs z3 死 sword
+node scripts/mini-test/bg-duncity.mjs z3 死 gun
+node scripts/mini-test/bg-duncity.mjs z3 字 sword
+node scripts/mini-test/bg-duncity.mjs z3 字 fist
+node scripts/mini-test/bg-dunboss3.mjs i2 看 375x667
+node scripts/mini-test/bg-dunboss3.mjs i2 看 820x1180
+node scripts/mini-test/bg-dunpier.mjs w2 看 375x667
+node scripts/mini-test/bg-dunpier.mjs w2 看 820x1180
+node scripts/mini-test/bg-dunpier.mjs w2 会 sword 1
+node scripts/mini-test/bg-dunpier.mjs w2 字 sword
+node scripts/mini-test/bg-dun.mjs 7 sword
+node scripts/mini-test/bg-dun.mjs 7 boss1
+node scripts/mini-test/bg-dun.mjs 7 boss2
+node scripts/mini-test/bg-dunwk.mjs sword
+node scripts/mini-test/bg-dunskill.mjs 
+node scripts/mini-test/bg-dunhud.mjs 
+node scripts/mini-test/bg-duns0.mjs 
+node scripts/mini-test/bg-duns4.mjs 
+node scripts/mini-test/bg-duntap.mjs page
+node scripts/mini-test/bg-dunboss.mjs 看 820x1180
+node scripts/mini-test/bg-dunboss.mjs 死
+node scripts/mini-test/bg-dunboss3.mjs i1 会 sword 1
+node scripts/mini-test/bg-dunboss3.mjs i1 看 820x1180
+node scripts/mini-test/bg-dunboss3.mjs i3 看 820x1180
+node scripts/mini-test/bg-dunking.mjs yield sword z_a,f_a,s_a
+node scripts/mini-test/bg-dunaura.mjs fight sword
+node scripts/mini-test/bg-dunglow.mjs sword
+node scripts/mini-test/bg-dunwk.mjs fist
+node scripts/mini-test/bg-dunwk.mjs gun
+node scripts/mini-test/bg-dun.mjs 7 fist
+node scripts/mini-test/bg-dun.mjs 7 gun
+node scripts/mini-test/bg-dun.mjs 7 foe1
+node scripts/mini-test/bg-dun.mjs 7 foe3
+node scripts/test-dun-gunair.mjs
