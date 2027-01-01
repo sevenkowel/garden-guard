@@ -128,6 +128,9 @@ export const MAN = {
   boy_nut_f_nut: [9, 311, 264, 144, 260, 9, "od"],
   boy_r_bow: [9, 211, 256, 108, 252, 9, "od"],
   boy_r_hammer: [9, 253, 255, 125, 251, 9, "od"],
+  boy_r_knight: [9, 283, 259, 142, 256, 9, "od"],
+  boy_r_shovel: [9, 251, 264, 125, 260, 9, "od"],
+  boy_r_sword: [9, 282, 261, 127, 257, 9, "od"],
   boy_r_vine_whip: [9, 323, 265, 144, 262, 9, "od"],
   boy_scare_f_scare: [9, 310, 254, 145, 250, 9, "od"],
   girl_f_bow: [9, 268, 254, 136, 251, 9, "od"],
@@ -146,6 +149,9 @@ export const MAN = {
   girl_flame_f_flame: [9, 304, 267, 129, 264, 9, "od"],
   girl_frost_f_frost: [9, 335, 268, 146, 264, 9, "od"],
   girl_nut_f_nut: [9, 291, 255, 125, 251, 9, "od"],
+  girl_r_knight: [9, 277, 275, 134, 271, 9, "od"],
+  girl_r_shovel: [9, 245, 261, 116, 258, 9, "od"],
+  girl_r_sword: [9, 259, 268, 122, 264, 9, "od"],
   girl_scare_f_scare: [9, 291, 248, 125, 244, 9, "od"],
 };
 export const GRIP = {
