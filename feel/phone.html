@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#377062;touch-action:n
 #act [data-a=back]{grid-column:1/3;border-radius:34px} #act .atk{grid-row:1/3;grid-column:3;height:100%;border-radius:34px;background:#ffd35c;border-color:#8a5a1e;font-size:24px} #act .a.dn{transform:scale(.94);background:#ffc23a}
 @media (orientation:landscape){#app{display:grid;grid-template-columns:150px 1fr 220px;grid-template-rows:auto auto 1fr auto;gap:4px 8px;padding:4px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
  #r1{grid-area:1/1/2/3}#r2{grid-area:1/3/2/4;grid-template-columns:repeat(4,1fr)}#r2.p{grid-area:4/1/5/4;grid-template-columns:repeat(10,1fr)}#say{grid-area:2/1/3/4;min-height:20px;line-height:20px}#box{grid-area:3/2/4/3;max-height:none;min-height:0}#sk{grid-area:4/1/5/4;grid-template-columns:repeat(8,1fr)}#sk.p{grid-area:1/3/2/4}#sk.p .k{height:38px;padding:0} #sk.p i{width:26px;height:26px;background-size:auto 26px}#app .btn{--bh:38px;font-size:14px}
- #ctl{display:contents}#stick{grid-area:3/1/4/2;align-self:end}#act{grid-area:3/3/4/4;align-self:end}}
+ #ctl{display:contents}#stick{grid-area:3/1/4/2;align-self:end}#act{grid-area:3/3/4/4;align-self:end} #app.few #r2 .btn{font-size:15px;padding:0 1px 3px}}
 </style>
 <script src="safe.js"></script></head><body>
 <div id="app"><div class="row" id="r1"></div><div class="row" id="r2"></div><p id="say"></p><div id="box"></div><div class="row" id="sk"></div>
