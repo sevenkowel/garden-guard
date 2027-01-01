@@ -1849,7 +1849,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         for (const c of ['#ff5252', '#ffd740', '#69f0ae', '#40c4ff', '#e040fb']) fx.burst(px, py - unit * 0.1, c, 3, 0.3);
       }
       const awHit = p.awake && p.atkN % 5 === 0;
-      if (awHit) { st2 = { ...st2, dmg: st2.dmg * 1.5 }; softGlow(px, py - unit * 0.08, unit * 0.16, '255,215,100', 0.8); fx.burst(px, py - unit * 0.1, '#ffe082', 5, 0.3); fx.burst(px, py - unit * 0.1, ELEMENTS[awEl(p)]?.color || '#ffe082', 5, 0.3); fx.text(px, py - unit * 0.2, '觉醒一击!', '#ffe066', 0.6); }
+      if (awHit) { st2 = { ...st2, dmg: st2.dmg * 1.5 }; if (!ownSplash(p.key) || skinShotOf(p)) { /* 豌豆一家不溅：正好盖在脸上 */ softGlow(px, py - unit * 0.08, unit * 0.16, '255,215,100', 0.8); fx.burst(px, py - unit * 0.1, '#ffe082', 5, 0.3); fx.burst(px, py - unit * 0.1, ELEMENTS[awEl(p)]?.color || '#ffe082', 5, 0.3); } fx.text(px, py - unit * 0.2, '觉醒一击!', '#ffe066', 0.6); }
       const shot0 = shots.length; let breathMs = 0;
       if (!fitting && p.atkN === 6 && !skinSays(p.key)) plantSay(p, 'ult'); // 打到第 6 下喊一次招式（史诗以上才有）
       const frz = !!md.freeze && p.atkN % md.freeze === 0;
