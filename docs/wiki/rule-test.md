@@ -16,7 +16,7 @@ sub: 改完跑哪个命令
 
 | 改了 | 跑 |
 |---|---|
-| 每日对战 | `bg-battle.mjs`、`bg-lastwave.mjs`（真的打完 10 波）、`bg-enter.mjs` |
+| 每日对战 | `bg-battle.mjs`、`bg-lastwave.mjs`（七张地图，白天、夜里、兄弟一起、八种今日规则，都真的打完 10 波）、`bg-enter.mjs` |
 | 觉醒大招 | `bg-ults.mjs` |
 | 皮肤 | `bg-skin3.mjs`、`bg-skinlook.mjs`、`bg-skinhall.mjs` |
 | 限定植物 | `bg-gameplants.mjs` |

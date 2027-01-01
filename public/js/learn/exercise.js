@@ -51,8 +51,9 @@ function makeGame(canvas, tier, kinds, { onAllDown, onHalf, tapBar = () => false
   const houseImg = watchImg(Object.assign(new Image(), { src: '/sprites/adventure/house_day.webp' }));
   const lawnImg = { tall: watchImg(Object.assign(new Image(), { src: '/sprites/adventure/train_tall.webp' })), wide: watchImg(Object.assign(new Image(), { src: '/sprites/adventure/train_wide.webp' })) };
   const zImgs = Object.fromEntries(kinds.map((k) => [k, zombieImage(k, 200)])); const zImgsB = Object.fromEntries(kinds.map((k) => [k, zombieImage(k, 200, true)]));
-  // 一格格的动作图（foe-pose.js）：这一局的几种怪、豌豆的六格；哪张没下好就画原来那张
-  const pics = {}; for (const u of [...kinds.flatMap(foeUrls), ...plantUrls('pea').slice(0, 6)]) pics[u] = watchImg(Object.assign(new Image(), { src: u }));
+  const BEAN = '/sprites/battle/fx_bean_v2.webp'; // 打出去的豆子（头朝右）
+  // 一格格的动作图（foe-pose.js）：这一局的几种怪、豌豆的每一格；哪张没下好就画原来那张
+  const pics = {}; for (const u of [...kinds.flatMap(foeUrls), ...plantUrls('pea'), BEAN]) pics[u] = watchImg(Object.assign(new Image(), { src: u }));
   const pic = (u) => { const i = u && pics[u]; return i && i.complete && i.width > 0 ? i : null; };
   const allIn = {}; const posed = (k) => foePosed(k) && (allIn[k] ||= foeUrls(k).every(pic));
   const zombies = [];
@@ -181,6 +182,7 @@ function makeGame(canvas, tier, kinds, { onAllDown, onHalf, tapBar = () => false
       if (plantImg.complete) { const [px, py] = P(plantX(), r); const pq = r === shotLane ? performance.now() - shotAt : 1e9; const pb = pq < 400 ? pic(plantUrls('pea')[plantPose('pea', null, pq, 0, false)]) || (pq < 300 && plantImgB?.complete && plantImgB.width > 0 ? plantImgB : null) : pic(plantUrls('pea')[0]); const im = pb || plantImg; const pw = c * 0.9 * (pb ? pb.width / plantImg.width : 1); ctx.drawImage(im, px - pw / 2, py + c * 0.265 + bob - pw * 0.85, pw, pw); }
     }
     for (const p of peas) {
+      const bi = pic(BEAN); if (bi) { const [bx, by] = P(p.x, p.lane, -c * 0.12); const bs = c * 0.5; ctx.save(); ctx.translate(bx, by); if (portrait()) ctx.rotate(-Math.PI / 2); ctx.drawImage(bi, -bs * 0.62, -bs / 2, bs, bs); ctx.restore(); continue; }
       ctx.beginPath();
       ctx.fillStyle = '#7ed957'; ctx.strokeStyle = '#2f7a2a'; ctx.lineWidth = 3;
       ctx.arc(...P(p.x, p.lane, -c * 0.12), c * 0.11, 0, Math.PI * 2);

@@ -1,8 +1,9 @@
 // 花园飞行队的装备（12-26）：飞机、主炮、僚机、配件的名单。怎么得到、怎么升级在 gear.js（几个游戏共用），界面在 hangar.js，打的时候在 plane.js
 
+// z up：这张图的格子比别的大（弹弓伸在机头前面），画的时候放大多少、往上挪多少，机身才和别的飞机一样大、在同一个地方；gun：每一级的弹弓口在哪（离飞机正中几点），子弹从那里出来
 // hp 几颗心，rate 开火间隔的倍数，dmg 伤害倍数，body 身子多大（小的好躲），cost 几张图纸；bot 变形以后的样子（codex 画的 plane_bot<几> 到了就用它）和用哪种炮
 export const PLANES = [
-  { id: 'p0', n: '叶子号', art: 'plane_me', hp: 4, rate: 1, dmg: 1, body: 1, skill: 'bang', say: '什么都会一点', sk: '樱桃大爆炸，炸掉满屏子弹', cost: 0, bot: { n: '豌豆机甲', img: 'mecha_pea', g: 'g0' } },
+  { id: 'p0', n: '叶子号', art: 'plane_me_v2', z: 240 / 210, up: 20 / 210, gun: [[[0, -47]], [[-22, -25], [22, -25]], [[-32, -25], [-21, -25], [20, -25], [31, -25]]], hp: 4, rate: 1, dmg: 1, body: 1, skill: 'bang', say: '什么都会一点', sk: '樱桃大爆炸，炸掉满屏子弹', cost: 0, bot: { n: '豌豆机甲', img: 'mecha_pea', g: 'g0' } },
   { id: 'p1', n: '火焰号', art: 'plane_me1', hp: 4, rate: 0.84, dmg: 1, body: 1, skill: 'flame', say: '开火最快', sk: '一道火墙往前推', cost: 2, bot: { n: '烈焰战甲', img: 'dragon', g: 'g1' } },
   { id: 'p2', n: '坚果号', art: 'plane_me2', hp: 6, rate: 1.05, dmg: 1, body: 1.05, skill: 'tank', say: '最耐打，有六颗心', sk: '六秒打不坏，还能撞飞机', cost: 3, bot: { n: '城堡巨人', img: 'fortress', g: 'g9' } },
   { id: 'p3', n: '冰晶号', art: 'plane_me3', hp: 4, rate: 0.95, dmg: 1, body: 0.68, skill: 'freeze', say: '身子小，好躲', sk: '全场冻住四秒', cost: 3, bot: { n: '冰霜骑士', img: 'ice_dragon', g: 'g2' } },
