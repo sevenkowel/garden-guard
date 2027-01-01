@@ -4,7 +4,7 @@ const q = new URLSearchParams(location.search); const pick = (k, l, d) => (l.inc
 MORE.reg = q.get('reg') || ''; MORE.look = { ...(q.get('plus') ? { glow: +q.get('plus') } : {}), ...(q.get('card') ? { card: q.get('card') } : {}) }; if (q.get('stat')) MORE.stat = JSON.parse(q.get('stat')); // 看画面用：&reg=f&plus=20&card=i_yeti&stat={…}
 const S = { cls: pick('cls', KS, 'sword'), way: q.get('way') !== '0', diff: +pick('diff', ['0', '1', '2'], '0'), lv: +pick('lv', ['8', '30', '50'], '30'), boss: q.get('boss') === '1', ty: pick('ty', TY, 'katana'), pas: q.get('pas') || '', map: pick('map', ['i', 'f'], 'i') }; /* map：雪山 / 森林 */ /* pas：格斗家的新被动，new 全点满（见 lab.js 的 pasAt） */
 const wn = (t) => KIND[kindOf(S.cls, t)].n;
-const SAY = { sword: '砍到剑一闪，下招自动蓄满', fist: '招别重样，最后一招震开一片', gun: '跳一下，下一枪是大子弹' }; // 每句不超过 15 个字
+const SAY = { sword: '剑一闪，按住重招，很快蓄满', fist: '招别重样，最后一招震开一片', gun: '跳一下，下一枪是大子弹' }; // 每句不超过 15 个字
 const PC = matchMedia('(hover: hover) and (pointer: fine)').matches; const T0 = performance.now(); const told = new Set(); let V = null; let open = false; let wop = false; let tip = null; let ended = 0; let meta = null; let sayT = 0;
 const make = () => { useCls(S.cls); meta = { stat: statAt(S.cls, S.lv, S.way, S.ty, S.cls === 'fist' && S.way ? S.pas : ''), clear: {}, wins: 9 }; };
 const go = () => { make(); open = wop = false; ended = 0; if (V) { V.paused = false; V.start(dunAt(S.map, S.boss), S.diff, 0); } }; make(); const KAT = () => S.cls === 'sword' && S.ty === 'katana';

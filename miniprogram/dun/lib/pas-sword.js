@@ -26,7 +26,7 @@ export function makePasSword({ g, h, S, ev, stat, heal, weaken }) {
     full: () => mend(SA.round), // 剑势攒满了
     // 砍碎一颗飞来的子弹：够数了返回 true，攒一格剑势
     orb: (s) => { if (!L('sa3')) return false; cnt('斩弹'); w('split', { x: s.x, y: s.y, z: s.z }); if (++orbs < 6 - V('sa3')) return false; orbs = 0; return true; },
-    // 出招：白送蓄满的那一招，记下来
+    // 出招、松手：满势放出去的那一招，记下来
     skill: (s, gift) => { free = gift ? s : ''; hit = new Set(); if (gift && L('sa8')) w('long', { s, v: V('sa8') }); },
     hit: (f, o) => { if (!free || o.sk !== free || !L('sa4') || f.thing || hit.has(f) || hit.size >= SA.most) return; hit.add(f); const l = CHG.filter((k) => k !== free && g.cd[k] > 0.05); for (const k of l) g.cd[k] = max(0, g.cd[k] - V('sa4')); cnt('连环势'); w('chain4', { l, v: V('sa4'), n: hit.size }); },
     far: (act) => (L('sa8') && free && act === `${free}x` ? 1 + V('sa8') / 100 : 1), // 长锋：只有满势的那一招

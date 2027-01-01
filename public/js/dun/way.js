@@ -1,6 +1,6 @@
 // 三个职业各自的打法（12-31，试手感用）。只算数，Node 里能跑；画面在 way-view.js
 //   默认关着：makeRun 的 stat.way 有值才开，core.js 里每个挂接点都先看 W 在不在，关着的时候一个数都不变
-//   剑客「剑势」：普攻一套砍满几轮（或者挥刀正好碰上怪打过来、弹开一次），下一个蓄力招点一下就是满的
+//   剑客「剑势」：普攻一套砍满几轮（或者挥刀正好碰上怪打过来、弹开一次），就是「满势」：下一个蓄力招按住 0.3 秒就蓄满，松手放出去才算用掉（27-1-1 主人：不要自动放）。点一下、没蓄满就松手、蓄着闪开，满势都还在
 //   格斗家「一口气」：不重样地接招，攒满几招震开一片，打散架势；挨打只掉一层。普攻打完一套算一招
 //   枪手「重枪」：没有装弹，按住一直打。后跳或者闪一下，下一枪是大子弹，轰得退怪，还能打上骷髅（隔 wk.js 的 gap 秒才有下一颗）；不跳也行，每打中几发自动有一记小重枪
 //   十二种武器一套几下、多快都不一样（wk.js），所以几轮算满、弹开的空当、重枪多疼按武器各写各的，一分钟触发的次数才差不多
@@ -11,9 +11,10 @@ export const WAY = {
   fist: { cap: 4, low: 3, lowLv: 10, gap: 3.5, layer: 0.02, boom: 1, r: 190, off: 1, bossCd: 8, back: 0.4, fin: 1.5, base: 0.88, boss: [0.95, 0.85, 0.975, 0.945], finB: [1.5, 1, 1, 1] }, // 几招一轮（10 级以前 low 招）、隔多久断、一层多疼多少、震开多疼、多大一圈、小怪站不稳几秒、大王隔几秒能打断一次、接上新招别的招冷却少几秒、最后一招多疼几倍、平常每一下乘几（会接了伤害会涨，这里压一点，免得王者白送）、打大王再乘几、打大王时最后一招几倍（四个数是 10 级、30 级、40 级、50 级，中间慢慢变：等级越高招越多越接得上，打大王就太快；低年级刚开始玩的不压。震开、打断照旧）
   gun: { every: { rev: 6, rfl: 4, can: 3, xbo: 8 }, big: { rev: 1.6, rfl: 1.5, can: 1.5, xbo: 1.8 }, small: { rev: 2.6, rfl: 1.7, can: 1.75, xbo: 2.3 }, up: 1.2, t: 3, boss: [0.95, 0.93, 1, 1.05] }, // 打中几发轮到一记小重枪、大子弹乘几、小重枪乘几、骷髅多疼、骷髅几秒、打大王乘几（10、30、40、50 级，中间慢慢变：三十级上下新被动一下学齐了，打大王偏快；五十级偏慢，补一点）
 };
+export const RUSH = { ms: 300, ok: 0.7 }; // 满势：从按下去到蓄满几毫秒；松手时蓄到几成就算满（差一点点也算，再早就是点一下）
 const { max, min, abs, sign } = Math;
 const NOPAR = new Set(['pool', 'beam', 'vent', 'zone', 'root', 'circle', 'ring', 'puff']); // 从地上冒出来的、光柱、大风：剑弹不开
-const CHARGE = new Set(['s8', 's6', 's4', 's5']); const FREE = new Set(['up', 'thrust', 'bcut', 'dive']); const LOCK = new Set(['cradle', 'flash', 'ult', 's9', 's0', 'tiger']);
+const FREE = new Set(['up', 'thrust', 'bcut', 'dive']); const LOCK = new Set(['cradle', 'flash', 'ult', 's9', 's0', 'tiger']);
 export function makeWay({ g, h, stat, cls, ev, stop, setF, stun, area, want, trySkill, ground, cl, hitFoe, bossOf, burn, freeze, boltAt, heal }) {
   const K = { ...WAY[cls], ...(stat.wayK || {}) }; let cap = cls === 'fist' ? (stat.lv < K.lowLv ? K.low : K.cap) : 0; let KW = null; const of = (v) => (v && typeof v === 'object' ? v[KW?.kind] ?? Object.values(v)[0] : v); const n = {}; const cnt = (k) => { n[k] = (n[k] || 0) + 1; };
   const S = g.way = { k: cls, cap, v: 0, used: new Set(), t: 0, win: 0, ok: 0, okAt: -9, n, K }; // v 攒了几格；t 一口气还能接多久；win 弹开的空当
@@ -40,7 +41,12 @@ export function makeWay({ g, h, stat, cls, ev, stop, setF, stun, area, want, try
     mul: (f, o) => { if (P && !o.xq) return mul0(f, o) * P.mul(f, o); if (A && !o.xq) return mul0(f, o) * A.mul(); if (Q && !o.xq) return mul0(f, o) * Q.mul(f, o); return mul0(f, o); },
     hit: (f, o) => { if (o.kind === 'burn' || o.xq) return; P?.threw(f, o); Q?.hit(f, o); A?.hit(f, o); if (cls === 'sword' && h.act === 'a4' && !KW?.has('a4')) round(); /* 开着双刀时是另一套普攻 */ if (cls === 'fist') { const k = o.sk || (FREE.has(h.act) ? h.act : ''); if (k) chain(k); else hitA = h.act; } },
     go: (act) => { if (cls === 'sword' && /^a\d$|^up$|^thrust$/.test(act)) { par = S.win; a4 = 0; } },
-    skill: (s) => { if (cls === 'fist' && K.fin > 1 && S.v === cap - 1 && !S.used.has(s)) { fin = s; finT = g.T + 3; cnt('压轴'); ev('way', { k: 'fin', s }); } A?.skill(s, CHARGE.has(s) && S.v >= cap); if (cls === 'sword' && CHARGE.has(s) && S.v >= cap) { S.v = 0; S.lit = 0; good('白送蓄满'); h.cw = 0; h.cq = 1; h.act = `${s}x`; h.t = 0; h.did = 0; ev('way', { k: 'free', s, x: h.x, y: h.y }); ev('chgGo', { s, q: 1, x: h.x, y: h.y, face: h.face }); } },
+    skill: (s) => { if (cls === 'fist' && K.fin > 1 && S.v === cap - 1 && !S.used.has(s)) { fin = s; finT = g.T + 3; cnt('压轴'); ev('way', { k: 'fin', s }); } A?.skill(s, false); },
+    // 满势时按住蓄得多快（平常的几倍）；不是满势回 0，照平常的快慢
+    rush: (C) => (cls === 'sword' && S.v >= cap ? C.full / (RUSH.ms - C.w) : 0),
+    kept: () => { if (cls === 'sword' && S.v >= cap) ev('way', { k: 'kept' }); }, // 点了一下、蓄到一半松手、闪开：满势没花掉，剑上再闪一下告诉孩子还在
+    // 松手放出去了：满势到这会儿才用掉，这一刀就是蓄满的
+    spend: (s) => { if (cls !== 'sword' || S.v < cap) return; S.v = 0; S.lit = 0; h.cq = 1; good('满势一刀'); A?.skill(s, true); ev('way', { k: 'free', s, x: h.x, y: h.y }); },
     step: (dt) => { par = max(0, par - dt); P?.step(dt); Q?.step(dt); A?.step(dt); if (cls === 'fist') { if (S.v > 0 && (S.t -= dt) <= 0) { if (P?.slip()) lost(); else { S.v = 0; S.used.clear(); ev('way', { k: 'off' }); } } // 打中以后，没用过的招可以半路接上去
       if (hitA && hitA === h.act && !LOCK.has(h.act) && !h.grab && h.st === '' && !(['s8', 's3'].includes(h.act) && h.t < 700)) { const k = g.slots.find((q) => want(q) && q !== h.act && g.cd[q] <= 0); if (k && trySkill()) { cnt('半路接'); hitA = ''; return true; } } if (!h.act) hitA = ''; }
       return false; } };
