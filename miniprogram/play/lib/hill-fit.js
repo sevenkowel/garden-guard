@@ -9,7 +9,7 @@ export const TRUCKS = [
   { id: 'p4', n: '石榴装甲车', v: 1, pow: 1.15, spin: 0.95, fuel: 1.25, grip: 1.15, fix: 1, say: '省油，还多一次扶正', sk: '多扶正一次', cost: 4 },
 ];
 export const TUNES = [
-  { id: 'm0', n: '发动机', say: '上坡更有劲，跑得更快', need: 0, img: 'battle/fx_mf_gear' },
+  { id: 'm0', n: '发动机', say: '上坡更有劲，跑得更快', need: 0, img: 'battle/fx_mf_gear_v2' },
   { id: 'm1', n: '轮胎', say: '沙地、冰面不打滑', need: 0, img: 'play/hill_wheel' },
   { id: 'm2', n: '减震', say: '落地更稳，不乱弹', need: 0, img: 'raid/mod_bolt' },
   { id: 'm3', n: '油箱', say: '一瓶油能跑更远', need: 0, img: 'raid/mod_mag' },

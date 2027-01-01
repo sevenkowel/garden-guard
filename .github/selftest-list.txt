@@ -1,0 +1,8 @@
+node scripts/mini-test/bg-skinart.mjs own2
+node scripts/mini-test/bg-skinart.mjs own2
+node scripts/mini-test/bg-skinart.mjs own2
+node scripts/mini-test/face-look.mjs popcorn_dragon
+node scripts/mini-test/face-look.mjs dragon_fire
+SKIN=1 node scripts/mini-test/face-look.mjs popcornship
+SKIN=1 node scripts/mini-test/face-look.mjs emberdragon
+node scripts/mini-test/bg-evocalm.mjs ice,blade,fam
