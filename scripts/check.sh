@@ -58,6 +58,7 @@ run 雾海伤害数字 node scripts/test-dun-nums.mjs
 run 雾海血条 node scripts/test-dun-blood.mjs
 run 雾海小怪动作 node scripts/test-dun-mob.mjs
 for p in z1 z2 z3; do run "雾海大雾之城·$p" node scripts/test-dun-city.mjs $p; done
+run 雾海破绽不收短 node scripts/test-dun-weak.mjs
 run 雾海十二种武器 node scripts/test-dun-weapon.mjs
 run 雾海头顶称号 node scripts/test-dun-title.mjs
 run 雾海宠物 node scripts/test-dun-pet.mjs
@@ -78,6 +79,7 @@ run 拍题讲解 node scripts/test-ask.mjs
 run 我的创作 node scripts/test-make.mjs
 run 创作命令行 node scripts/test-makecli.mjs
 run 多家庭 node scripts/test-family.mjs
+run 总开关 node scripts/test-switch.mjs
 has scripts/test-spcache.mjs && run 图片缓存 node scripts/test-spcache.mjs
 has scripts/pack-web.mjs && run 网页大小 node scripts/pack-web.mjs --check
 run 四个时间 node scripts/test-tod.mjs

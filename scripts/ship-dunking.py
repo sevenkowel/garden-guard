@@ -12,6 +12,15 @@ def part(p,x0,x1,grow=26):   # 横着 x0～x1 里最大的一块，连同它边�
     L,_=nd.label(p[...,3]>70); m=np.zeros(p.shape[:2],bool); k=np.bincount(L[:,x0:x1].ravel()); k[0]=0; m=L==k.argmax(); near=nd.binary_dilation(m,iterations=grow); q=p.copy(); a=q[...,3]*near; q[...,3]=np.clip((a-16)*255/239,0,255); return q
 def ghost(p,t=.3):   # 影子的颜色：往淡紫收一点（皮肤不再是真人的肉色），王冠、剑柄留着金色
     c=p[...,:3]; l=c@[.3,.59,.11]; r,g,b=c[...,0],c[...,1],c[...,2]; v=np.stack([l*.80+30,l*.70+22,l*.92+44],-1); gold=np.clip((r-b-40)/40,0,1)*np.clip((c.max(-1)-c.min(-1))/90,0,1); k=(t*(1-gold*.75))[...,None]; return np.dstack([np.clip(c*(1-k)+v*k,0,255),p[...,3]])
+def wide(art):   # 每个姿势从脚底往上、16 格一段，不透明的地方左右各到哪儿（离脚底几格，没有就是 0, 0）：画的时候空白的地方不搬。只读切好的图
+    ims=[np.asarray(Image.open(O+n+'.webp').convert('RGBA'))[...,3] for n in art['img']]; f=39/CW; art['B']={}
+    for n,(k,x,y,w,h,ax,ay,_) in art['P'].items():
+        a=ims[k][y:y+h,x:x+w]>2; out=[]
+        for j in range(int(np.ceil(ay*f/16))):
+            y1=int(np.ceil(ay-j*16/f))+1; y0=int(ay-(j+1)*16/f)-1; r=np.where(a[max(0,y0):max(0,y1)].any(0))[0]; out.append([int(np.floor((r.min()-ax)*f))-1,int(np.ceil((r.max()+1-ax)*f))+1] if len(r) else [0,0])
+        art['B'][n]=out
+def save(art): open(R+'/public/js/dun/king-art.js','w',encoding='utf8').write('// 自动生成（scripts/ship-dunking.py），别手改。P：姿势 [第几张图, x, y, 宽, 高, 中线, 脚底线, 眼睛]；cw 王冠在图里多宽；B：从脚底往上 16 格一段，左右各到哪儿\nexport const ART = '+json.dumps(art,separators=(',',':'))+';\n')
+if 'wide' in os.sys.argv: q=open(R+'/public/js/dun/king-art.js',encoding='utf8').read(); art=json.loads(q[q.index('= ')+2:].strip().rstrip(';')); wide(art); save(art); raise SystemExit   # 图没动，只重量宽窄
 # 名字: 原图, 横着从哪到哪, 王冠左边、宽、冠尖, 眼睛（离冠尖几个王冠宽）
 E34=[(.235,.84),(.375,.83)]; UPE=[(.30,.735),(.42,.73)]; P={'i0':('idle',0,1024,402,246,20,E34),'i1':('idle2',0,780,357,160,27,E34),'i2':('idle2',800,1536,1027,161,27,E34),'t0':('turn',0,750,301,166,17,[(-.115,.90),(.115,.90)]),'t1':('turn',760,1536,1035,162,19,[(.05,.86),(.22,.85)]),
  'wind':('cut1',0,630,358,138,205,E34),'cut':('cut1',640,1536,896,139,223,E34),'low':('cut2',0,785,239,160,99,E34),'back':('cut2',790,1536,989,162,99,E34),'lift':('raise',0,690,240,158,611,UPE),'high':('raise',700,1536,1004,158,611,UPE)}
@@ -31,7 +40,7 @@ for k,(names,out) in enumerate([(['i0','i1','i2','t0','t1'],'sa_kg_z_a'),(['wind
     at=pack(it,out,1200 if k==0 else 1400)
     for n,q in it: art['P'][n]=[k,*map(int,at[n]),q.shape[1],q.shape[0],*an[n]]
 p=load('ring'); ys,xs=np.where(p[...,3]>60); cx,cy=(xs.min()+xs.max())/2,(ys.min()+ys.max())/2; r=max(xs.max()-xs.min(),ys.max()-ys.min())/2*1.03; im=Image.fromarray(ghost(p,.12).astype('uint8')).crop((int(cx-r),int(cy-r),int(cx+r),int(cy+r))); q=small(np.asarray(im).astype(float),512/im.width); Image.fromarray(q.astype('uint8')).save(O+'sa_ring2_z_a.webp',quality=90,method=6)
-open(R+'/public/js/dun/king-art.js','w',encoding='utf8').write('// 自动生成（scripts/ship-dunking.py），别手改。P：姿势 [第几张图, x, y, 宽, 高, 中线, 脚底线, 眼睛]；cw 王冠在图里多宽\nexport const ART = '+json.dumps(art,separators=(',',':'))+';\n')
+wide(art); save(art)
 # 对齐看一眼：几张叠着、排着
 if os.environ.get('LOOK'):
     Z=np.zeros((760,11*330,3),'uint8')+np.array([96,140,190],'uint8'); S=Image.fromarray(Z); ims=[Image.open(O+f'{n}.webp').convert('RGBA') for n in art['img']]

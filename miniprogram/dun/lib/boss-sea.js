@@ -11,7 +11,7 @@ export function makeSea({ g, h, R, ev, cl, setF, hurtMe, pickOf, slow, stop }) {
   const calm = () => /^(a\d|r\d|w\d|k\d|hurt|dodge|back|jump|land|float|down|getup|roll)/.test(h.act); const busy = () => !!h.act && !calm(); const swinging = () => !!h.act && !/^(hurt|dodge|back|jump|land|float|down|getup|roll|win)/.test(h.act);
   const kit = (f) => ['waves', 'roots', 'slam', ...(f.phase > 1 || g.diff > 0 ? ['pull'] : []), ...(f.phase > 2 ? ['rain', 'spin'] : [])];
   const phase = (f) => { if (f.dead) return; const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) mad(f, 2); else if (f.phase === 2 && r < 0.3) mad(f, 3); else if (f.phase === 1 && r < 0.86 && !f.ult) { f.ult = 1; f.want = 'pearl'; } };
-  const mad = (f, n) => { f.phase = n; if (f.st === 'pearl') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; f.weakT = min(f.weakT, max(0.12, 0.6 - f.t / 1000)); return; } rage(f); };
+  const mad = (f, n) => { f.phase = n; if (f.st === 'pearl') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; if (g.diff > 1) f.weakT = min(f.weakT, max(0.12, 0.6 - f.t / 1000)); return; /* 露着破绽：先记着，爬起来再生气；只有王者会把破绽收短（看 boss-mist.js） */ } rage(f); };
   const rage = (f) => { setF(f, 'trans', 'mad'); f.want = ''; f.jcd = f.lost ? 14 : 5; f.lost = 0; f.madN = 0; f.broke = 0; f.z = 0; f.jp = ''; f.flop = 0; drop(); g.zones.length = 0; slow(0.3, 0.4); };
   // ---------- 珍珠 ----------
   const drop = () => { const q = g.pearl; if (q && !q.off) { q.off = 1; q.offT = 0; g.foes = g.foes.filter((p) => p !== q); } if (g.track) { g.track.gone = 1; g.track.t = 0; g.track = null; } };

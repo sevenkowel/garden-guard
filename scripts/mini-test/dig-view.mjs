@@ -1,5 +1,5 @@
 // 青青世界的镜头和地图页（约 20 秒）：node scripts/mini-test/dig-view.mjs [--shots]。真的打开网页版外壳，用假手指捏、拖、点按钮；截图在 out/digview/
-// 查：两指捏拉远拉近、按钮、滚轮、锁住以后怎么碰都不动、存档带着走；地图五片、每个地标都在屏幕里、不互相压着、能点到 44
+// 查：两指捏拉远拉近、按钮、滚轮、锁住以后怎么碰都不动、存档带着走；一局的结尾（天黑 → 自己结束 → 回花园）；地图五片、每个地标都在屏幕里、不互相压着、能点到 44
 import { lean } from '../open-chrome.mjs'; import { own } from '../tidy.mjs'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../public', import.meta.url)), OUT = fileURLToPath(new URL('./out/digview', import.meta.url)), SHOTS = process.argv.includes('--shots'); if (SHOTS) fs.mkdirSync(OUT, { recursive: true });
 const T = { js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', html: 'text/html' }; const wait = (n) => new Promise((r) => setTimeout(r, n));
@@ -18,7 +18,7 @@ async function run(w, h, name, play) {
     const ev = async (e) => { const r = await send('Runtime.evaluate', { expression: `(async()=>{${e}})()`, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description); return r.result.result.value; };
     const shot = async (n) => { if (!SHOTS) return; await wait(350); const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 82 }); fs.writeFileSync(`${OUT}/${name}-${n}.jpg`, Buffer.from(r.result.data, 'base64')); };
     await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true }); await send('Page.navigate', { url: U }); await wait(400);
-    await ev(`const W=await import('/js/dig/web.js'),M=await import('/js/dig/main.js');window.M=M;window.S=M.S;window.kept=null;const o={save:null,rest:-1,learned:true,easy:false,tip:'自测',start(){window.READY=1},keep(s){window.kept=s},leave(){},setVol(){}};window.reopen=(s)=>{window.READY=0;W.openWeb({...o,save:s})};W.openWeb(o);
+    await ev(`const W=await import('/js/dig/web.js'),M=await import('/js/dig/main.js');window.M=M;window.S=M.S;window.kept=null;const o={save:null,rest:-1,learned:true,easy:false,tip:'自测',start(){window.READY=1},keep(s){window.kept=s},leave(){window.left=1},setVol(){}};window.reopen=(s)=>{window.READY=0;W.openWeb({...o,save:s})};W.openWeb(o);
       const el=document.querySelector.bind(document);window.pe=(t,i,x,y)=>el('.dgw canvas').dispatchEvent(new PointerEvent(t,{pointerId:i,clientX:x,clientY:y,bubbles:true,cancelable:true}));window.fr=(n=3)=>new Promise(r=>{const f=()=>n--?requestAnimationFrame(f):r();f()});window.z=()=>+(S.cz||0).toFixed(3);window.press=(s)=>{const b=el(s);const r=b.getBoundingClientRect();b.dispatchEvent(new PointerEvent('pointerdown',{pointerId:9,clientX:r.x+9,clientY:r.y+9,bubbles:true}));b.dispatchEvent(new PointerEvent('pointerup',{pointerId:9,bubbles:true}));b.click();}`);
     for (let i = 0; i < 150 && !await ev('return window.READY||0'); i++) await wait(100); await wait(500);
     await ev(`for(const m of ['wood','stone','coal','copper','iron','crystal'])S[m]=128;await fr(4)`); await shot('1玩');
@@ -41,6 +41,9 @@ async function run(w, h, name, play) {
       R.forEach((a,i)=>{if(a.x<sd.right||a.r>innerWidth||a.y<0||a.b>innerHeight)B.push(a.n+' 出去了');if(a.r-a.x<44||a.b-a.y<44)B.push(a.n+' 太小');for(const b of R.slice(i+1))if(a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1)B.push(a.n+' 压着 '+b.n);});
       const im=[...document.querySelectorAll('.dgw-map .pg.on img')].filter(e=>!e.naturalWidth).length;if(im)B.push(im+' 张图没打开');return {n:R.length,B}`); all += r.n; ok(!r.B.length, `第 ${i + 1} 片：${r.n} 座${r.B.length ? '，' + r.B.join('、') : ''}`); await shot('地图' + (i + 1)); } ok(all === 24, `一共 ${all} 座地标`);
     const tabs = await ev(`return [...document.querySelectorAll('.dgw-map button')].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),r.bottom<=innerHeight]}).filter(r=>r[0]<44||r[1]<44||!r[2]).length`); ok(!tabs, tabs ? `有 ${tabs} 个按钮小于 44 或出了屏幕` : '按钮都够大');
+    if (play) { // 一局的结尾：时间到了天黑，过一会儿自己弹出牌子，点「回花园」离开，挖到的都存了
+      await ev(`document.querySelector('.dgw-map')?.remove();S.pause=false;S.stone=77;S.rest=0.3;window.kept=null;for(let i=0;i<200&&S.rest;i++)await fr(3);await fr(10)`); ok(await ev(`return S.rest===0&&!document.querySelector('.dgw-o')&&/天黑/.test(document.querySelector('.dgw').innerText)`), '时间到：天黑了，先提醒回家，不马上赶人'); await shot('5天黑'); await ev(`S.late=44.6;for(let i=0;i<300&&!document.querySelector('.dgw-o');i++)await fr(3)`); ok(await ev(`return /这一局玩完了/.test(document.querySelector('.dgw-o')?.innerText||'')&&window.kept?.stone===77`), '再过一会儿：自己结束，挖到的存好了'); await shot('6结束'); await ev(`[...document.querySelectorAll('.dgw-o button')].pop().click();await new Promise(r=>setTimeout(r,300))`); ok(await ev(`return window.left===1`), '点「回花园」离开');
+    }
     ok(!errs.length, errs.length ? '报错 ' + errs[0].slice(0, 300) : '没有报错'); ws.close();
   } catch (e) { bad++; say.push(`✗ ${name} ${e.stack}`); } finally { br.kill(); }
 }

@@ -16,14 +16,16 @@ const label = new WeakMap(); // 整屏画面 → 是哪个游戏
 
 // 只记一下「正要去哪个」，不拦（比如点开地下城的大厅，还没开打）
 export const near = (mode, sub = '', name = '') => { last = { mode, sub, name }; };
+// 现在为什么不能开始：总开关收起来了、家长关了、今天的时间用完了。能玩是 null。游戏里面再开一局（雾海出发）也问这里
+export function whyNot(mode) {
+  const d = S.derive(); const box = (title, body) => ({ title, body, ok: '知道了', cancel: '' });
+  if (!S.gameOn(mode)) return box(`${NAME[mode]}先歇一阵`, '它在修整，修好了会再打开。你的等级、装备都好好留着');
+  if (!S.isPlayOn(mode)) return box(`${NAME[mode]}没有开`, '这个游戏爸爸妈妈先关掉了。想玩的话，去跟他们商量');
+  if (S.playOver(d)) { const cap = S.playCap(d); return box('今天的游戏时间用完啦', `${cap ? `今天玩满 ${cap} 分钟了` : '今天没有游戏时间'}。课堂、任务、日常运动照样能做，明天再来玩`); }
+  return null;
+}
 export function enter(mode, sub = '', name = '') {
-  const d = S.derive();
-  if (!S.isPlayOn(mode)) { confirmBox({ title: `${NAME[mode]}没有开`, body: '这个游戏爸爸妈妈先关掉了。想玩的话，去跟他们商量', ok: '知道了', cancel: '' }); return false; }
-  if (S.playOver(d)) {
-    const cap = S.playCap(d);
-    confirmBox({ title: '今天的游戏时间用完啦', body: `${cap ? `今天玩满 ${cap} 分钟了` : '今天没有游戏时间'}。课堂、任务、日常运动照样能做，明天再来玩`, ok: '知道了', cancel: '' });
-    return false;
-  }
+  const no = whyNot(mode); if (no) { confirmBox(no); return false; }
   near(mode, sub, name); return true;
 }
 function now() {

@@ -114,7 +114,7 @@ async function handle(req, res) {
     if (on('POST', '/api/logout-all')) { auth.logoutAll(); audit(req, '全部设备退出'); return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, '', 0) }); }
     if (on('GET', '/api/overview')) { const d = await game('/overview'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
     if (on('GET', '/api/stats')) { const d = await game(`/stats${/^\w{1,16}$/.test(url.searchParams.get('fam') || '') ? `?fam=${url.searchParams.get('fam')}` : ''}`); return json(res, 200, d?.ok ? { ...d, errors: undefined, tips: weekly(d) } : { ok: false, why: GAME ? 'down' : 'off' }); }
-    if (on('GET', '/api/watch')) { const d = await game('/health'); const { done, ...w } = watch.state(); return json(res, 200, { ok: true, why: GAME ? 'down' : 'off', names: d?.names || {}, health: d?.health || null, errors: (d?.errors || []).filter((e) => !(done[e.id] >= e.last)).map((e) => ({ ...e, net: isNet(e) })), ...w, mail: mail.info() }); }
+    if (on('GET', '/api/watch')) { const d = await game('/health'); const { done, ...w } = watch.state(); return json(res, 200, { ok: true, why: GAME ? 'down' : 'off', names: d?.names || {}, sw: d?.sw || [], health: d?.health || null, errors: (d?.errors || []).filter((e) => !(done[e.id] >= e.last)).map((e) => ({ ...e, net: isNet(e) })), ...w, mail: mail.info() }); }
     if (on('POST', '/api/error-done')) { watch.done(String(b.id || '').slice(0, 300)); return json(res, 200, { ok: true }); }
     if (on('POST', '/api/mail')) { // 能改收件邮箱，就能把提醒引到别处：再要一次 6 位数字
       const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' });
@@ -138,6 +138,7 @@ async function handle(req, res) {
     }
     if (on('GET', '/api/works')) { const d = await game('/works'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
     if (on('POST', '/api/works')) { const op = b.op === 'on' ? 'on' : 'off'; const r = await game('/works/set', { fam: String(b.fam || ''), id: String(b.id || ''), op }); if (r?.ok) audit(req, op === 'on' ? '放回了作品' : '收起了作品', String(b.id).slice(0, 24)); return json(res, 200, r || { ok: false }); }
+    if (on('POST', '/api/switch')) { const r = await game('/switch/set', { k: String(b.k || ''), on: b.on === true }); if (r?.ok) audit(req, b.on === true ? '打开了游戏' : '收起了游戏', r.name); return json(res, 200, r || { ok: false }); }
     if (on('POST', '/api/look')) { audit(req, '看了家庭数据', String(b.name || '').slice(0, 20)); return json(res, 200, { ok: true }); }
     if (on('GET', '/api/audit')) return json(res, 200, { ok: true, list: auditList() });
     if (on('GET', '/api/account')) return json(res, 200, { ok: true, devices: auth.devices(me.id), codes: auth.codesLeft() });
