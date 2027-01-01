@@ -425,7 +425,7 @@
   · **藏宝馆按种类记打倒几只**（12-30 修：以前只记总数，20 种小怪永远不亮）：一趟的 `foes`（`core.js` 的 `result`）→ `meta.js` 的 `addFoes`，名单是 `data.js` 的 `FOE_IDS`。没带 `foes` 的老记录由 `old-foes.js` 照种子把打完的房间数回来，只补一定打倒过的；**那是抄下来的老排法，改 `layRooms` 时别跟着改**。
     加了新怪、新大王、新装备、新成就，跑 `node scripts/test-dun-foes.mjs`（约 6 秒，在 `check.sh` 里分三段）：真的打一遍 15 处，再从记录推，遇不到的、记不上的都会报
   · **打完几间只有一个数**（12-30 修）：`core.js` 的 `result().rooms`（走出去的 + 清完了还没走的），找到暗门的那间照样算，暗室自己不算，一处最多 5 间；别处别再自己加。以前找到暗门的记录少写一间，`old-foes.js` 是照那个老规矩数的，别改。自测 `test-dun-foes.mjs 间数`
-  · **存档每按一下就整份重放**，所以推存档的代码（`meta.js`、`old-foes.js`）要省：`test-dun.mjs 升级1` 会打印毫秒数，和一段固定计算比，超过 2.2 倍就报（现在 0.7 倍上下）；报了去查慢在哪，别改大。强化、升技能、领奖这几种记录做完只看几枚成就（`meta.js` 的 `AFTER`），加新成就想一下归不归它管，漏了 `test-dun.mjs 规矩` 会报。老记录的怪一条只数一次、记住结果
+  · **存档每按一下就整份重放**，所以推存档的代码（`meta.js`、`old-foes.js`）要省：`test-dun.mjs 升级1` 会打印毫秒数，和一段固定计算比，超过 1.5 倍就报（现在 0.7 倍上下，机器忙时到 1 倍）；报了去查慢在哪，别改大。强化、升技能、领奖这几种记录做完只看几枚成就（`meta.js` 的 `AFTER`），加新成就想一下归不归它管，漏了 `test-dun.mjs 规矩` 会报。老记录的怪一条只数一次、记住结果
   · **结算「胜利舞台」**（12-30 主人选的乙）：`result.js`（版面、点开一件）、`win.js` + `win-data.js`（六套动作，已经定稿，别动；`win-data.js` 自动生成）、`stage.js`（台子、旗、门外、六档评分的光）。五个地方各有打赢、没打赢两个样子，按副本名字的头一个字母选。人是 `python3 scripts/ship-dunwin.py` 切的，台子是 `python3 -W ignore scripts/ship-dunstage.py [地方:哪样]`。
     大王那一间就悄悄下图，打倒大王以后一格一格先画过一遍（`view.js` 的 `resStep` → `res.ahead` / `warm`），所以打开时不顿；图没到先用平时的小人和大王的画顶着，按钮一开始就能点；离开时 `res.leave()` 把大图放掉。慢手机自动换成省力的画法（`WN.lite`）。手里拿的是身上那把，枪背在背上的位置在 `BACK`，旋棍撑地、插地的剑按武器长短自己算。怪物卡要全部写出来；「+几」是位置的，这里不写
     看画面 `node scripts/mini-test/dun-result.mjs [place|grade|loot|open|sword|gun|fist]`（先开 8788；`ONE="cls=gun wp=w_great dun=w2 gr=SS loot=8 card=3"` 自己配，`MS=1` 量快慢）
