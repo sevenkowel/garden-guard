@@ -298,7 +298,7 @@ export function initGame(BF, T) {
       mvArc(p, el, px, py - U() * 0.06, tx, ty, { img: `fx_el_${el}_shot`, sz: 0.09, dur: 440, hgt: 0.15, rot: true, dmg: st.dmg * (last ? 1 : 0.85), frz, lz: z, onHit: EL_ON[el], onLand: (m) => { splash(m, m.tx, m.ty, 0.07, m.dmg); if (!last) return; for (const [i, e] of ['fire', 'light', 'poison'].entries()) boom(`fx_el_${e}_hit`, m.tx + (i - 1) * U() * 0.06, m.ty, 0.1, 420); boom('fx_firework', m.tx, m.ty, 0.18, 620); splash(m, m.tx, m.ty, 0.17, st.dmg * 1.5); fx.text(m.tx, m.ty - U() * 0.2, '三色齐!', '#ffd54f', 0.85); fx.shake(5, 240); sfx.boom?.(); } });
     },
     gp_all: (p, st, R, z, px, py, frz) => { // 四叶草掌柜：扔 4 片幸运叶，各追各的
-      const n = 4 + (st.multi || 0); for (let i = 0; i < n; i++) mvFly(p, 'light', px, py - U() * 0.08, R[i % R.length], { an: -Math.PI / 2 + (i - (n - 1) / 2) * 0.5, v: 0.0013, turn: 0.0065, life: 1900, im: () => sprite('/sprites/battle/fx_duo_mint_leaf.webp'), sz: 0.075, spin: 0.012, glow: '255,225,110', trail: true, dmg: (st.dmg * 1.6) / n, frz: frz && !i, onHit: EL_ON.light });
+      const n = 4 + (st.multi || 0); for (let i = 0; i < n; i++) mvFly(p, 'light', px, py - U() * 0.08, R[i % R.length], { an: -Math.PI / 2 + (i - (n - 1) / 2) * 0.5, v: 0.0013, turn: 0.0065, life: 1900, im: () => sprite('/sprites/battle/fx_duo_mint_leaf.webp'), sz: 0.075, spin: 0.012, glow: '255,225,110', trail: true, under: (m) => Math.hypot(m.x - px, m.y - py + U() * 0.07) < U() * 0.14 /* 叶子在自己身边时从背后过，不盖脸 */, dmg: (st.dmg * 1.6) / n, frz: frz && !i, onHit: EL_ON.light });
     },
   };
 
@@ -313,7 +313,7 @@ export function initGame(BF, T) {
     if (rush > 0) { rush -= ms; for (const s of slots) if (s.plant && s.plant.last != null) s.plant.last -= ms * 0.35; }
     const s = slots.find((q) => q.plant?.key === 'gp_all'); if (!s) return;
     if (gWave !== BF.wave) { gWave = BF.wave; gAt = 4500; }
-    if (gAt > 0 && zombies.some(on) && (gAt -= ms) <= 0) { const g = GIFT[Math.floor(Math.random() * 3)]; const [x, y] = BF.slotXY(s); g[2](); GP.gifts++; fx.text(x, y - U() * 0.24, g[0], g[1], 1); glows.push({ x, y: y - U() * 0.08, r: U() * 0.3, t: 0, dur: 600, col: '255,235,130' }); fx.burst(x, y - U() * 0.08, '#a5d6a7', 16, 0.5); sfx.coin?.(); }
+    if (gAt > 0 && zombies.some(on) && (gAt -= ms) <= 0) { const g = GIFT[Math.floor(Math.random() * 3)]; const [x, y] = BF.slotXY(s); g[2](); GP.gifts++; fx.text(x, y - U() * 0.24, g[0], g[1], 1); glows.push({ x, y: y - U() * 0.08, r: U() * 0.3, t: 0, dur: 600, col: '255,235,130', back: true }); fx.burst(x, y - U() * 0.24, '#a5d6a7', 10, 0.3); /* 光在背后，碎片从头顶冒，脸一直看得见 */ sfx.coin?.(); }
   }
   // 和以前按身体算的打法比出来的倍数（scripts/mini-test/bg-gameplants.mjs 会量）
   const MV_K = { gp_moto: 1.4, gp_race: 0.55, gp_hill: 0.7, gp_duo: 1.4, gp_dig: 3.2, gp_pipe: 0.5, gp_jump: 0.55, gp_run: 2, gp_bomb2: 1.8, gp_snow2: 2, gp_go: 2.2, gp_brick2: 0.71, gp_pac: 3.6, gp_bubble2: 1.8, gp_match: 1.5, gp_slice: 1.6, gp_link: 1.5, gp_run2: 1.3, gp_bubble: 0.95, gp_snake: 0.55, gp_plane2: 0.85, gp_bomb: 1.3, gp_match2: 1.4, gp_tank2: 1.3, gp_all: 3.3, gp_sudoku: 1.5, gp_pac2: 0.6, gp_five: 0.5, gp_jungle: 2, gp_gold: 2, gp_mush: 0.65, gp_tank: 2, gp_snow: 0.5, gp_box: 0.8, gp_mush2: 1.1 };
