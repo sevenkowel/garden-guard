@@ -9,7 +9,7 @@
 const { min, max, sin, PI, ceil, round, abs, exp } = Math; const cl = (v, a = 0, b = 1) => min(b, max(a, v)); const sm = (u) => { const t = cl(u); return t * t * (3 - 2 * t); };
 // 颜色：[正中, 亮的纹路, 上下两边, 液面那道亮边]。大王五种颜色亮度调成差不多的：大招一下流掉十几管时只看得到颜色在走，不会一闪一闪
 export const TONE = {
-  hp: ['#cb2b31', '#f4787a', '#7a0e19', '#ffc0b4'], low: ['#e2332c', '#ff9a8a', '#8e1212', '#ffd6cc'], mp: ['#2f7fdc', '#86c0ff', '#163f86', '#d2e8ff'], full: ['#d99a26', '#ffe28a', '#8a5a12', '#fff6d0'], fire: ['#e0601e', '#ffb45e', '#93260f', '#ffe2b0'], hot: ['#f08a2c', '#ffe2a0', '#b0381a', '#ffffff'],
+  hp: ['#cb2b31', '#f4787a', '#7a0e19', '#ffc0b4'], sh: ['#3b9dff', '#a8deff', '#1a5aa6', '#effaff'], low: ['#e2332c', '#ff9a8a', '#8e1212', '#ffd6cc'], mp: ['#2f7fdc', '#86c0ff', '#163f86', '#d2e8ff'], full: ['#d99a26', '#ffe28a', '#8a5a12', '#fff6d0'], fire: ['#e0601e', '#ffb45e', '#93260f', '#ffe2b0'], hot: ['#f08a2c', '#ffe2a0', '#b0381a', '#ffffff'],
   b0: ['#c8303f', '#f4848c', '#760f22', '#ffccd0'], b1: ['#bd5f1a', '#f4ab66', '#6f3208', '#ffe0ba'], b2: ['#7d4bd6', '#b99af4', '#44208c', '#e4d6ff'], b3: ['#2a76cc', '#80b8f6', '#143f80', '#cfe6ff'], b4: ['#258a4c', '#76d49a', '#0e4f2a', '#cdf6dc'],
 };
 export const BOSS5 = ['b0', 'b1', 'b2', 'b3', 'b4'];

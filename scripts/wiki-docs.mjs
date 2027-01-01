@@ -1,7 +1,9 @@
 // Wiki 的文章和玩法数据（2026-12-26，scripts/wiki.mjs 用）：docs/wiki/*.md → 网页；小游戏的关数、Boss、装备、限定植物、音乐、图从游戏代码里读
 // 文章怎么写见 docs/wiki/写法.md
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path'; import { PASSIVE as PAS, pasOfCls } from '../public/js/dun/pas.js';
+// 文章里写 @PAS:sword@，换成这个职业八样被动的表（数字从代码现读，调了不用改文章）
+const pasTable = (c) => ['| 几级学 | 名字 | 有什么用 | 学 1 级 | 学满 5 级 |', '| --- | --- | --- | --- | --- |', ...pasOfCls(c).map((k) => { const p = PAS[k]; return `| ${p.at0} | ${p.n} | ${p.d} | ${p.say(1)} | ${p.say(5)} |`; })].join('\n');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 只认写法.md 里说的那几样；图片地址里的 @SP@ 是素材、@SH@ 是截图，网页打开时再换成真的
@@ -40,7 +42,7 @@ export function guide({ m, ROOT, OUT, has }) {
     if (u.startsWith('doc:')) { const k = u.slice(4); const to = `doc_${k}`; if (copy(`${ROOT}docs/design/${k}`, to)) return { url: `@SH@${encodeURIComponent(to)}` }; miss.push(`${at}：没有 ${u}`); return null; }
     if (has.has(u)) return { url: `@SP@${u}` }; miss.push(`${at}：没有素材 ${u}`); return null;
   };
-  const read = (f) => { const s = fs.readFileSync(f, 'utf8'); const x = /^---\n([\s\S]*?)\n---\n/.exec(s); const meta = {}; if (x) for (const l of x[1].split('\n')) { const y = /^(\w+): *(.*)$/.exec(l); if (y) meta[y[1]] = y[2].trim(); } return { meta, body: x ? s.slice(x[0].length) : s }; };
+  const read = (f) => { const s = fs.readFileSync(f, 'utf8'); const x = /^---\n([\s\S]*?)\n---\n/.exec(s); const meta = {}; if (x) for (const l of x[1].split('\n')) { const y = /^(\w+): *(.*)$/.exec(l); if (y) meta[y[1]] = y[2].trim(); } return { meta, body: (x ? s.slice(x[0].length) : s).replace(/^@PAS:(\w+)@$/gm, (_, c) => pasTable(c)) }; };
   const ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
   const docs = {};
   for (const f of ls(DIR).filter((x) => x.endsWith('.md') && x !== '写法.md')) {

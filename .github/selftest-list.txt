@@ -1,0 +1,37 @@
+DIFF=0 LV=10 node scripts/sim-dun-kid.mjs s1 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=0 LV=20 node scripts/sim-dun-kid.mjs w1 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=0 LV=30 node scripts/sim-dun-kid.mjs i1 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=0 LV=45 node scripts/sim-dun-kid.mjs z3 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=0 LV=60 node scripts/sim-dun-kid.mjs z3 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=1 LV=10 node scripts/sim-dun-kid.mjs f2 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=1 LV=20 node scripts/sim-dun-kid.mjs s2 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=1 LV=30 node scripts/sim-dun-kid.mjs w2 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=1 LV=45 node scripts/sim-dun-kid.mjs z1 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=1 LV=60 node scripts/sim-dun-kid.mjs z3 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=2 LV=10 node scripts/sim-dun-kid.mjs f1 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=2 LV=20 node scripts/sim-dun-kid.mjs s1 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=2 LV=30 node scripts/sim-dun-kid.mjs w1 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=2 LV=45 node scripts/sim-dun-kid.mjs i2 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=2 LV=60 node scripts/sim-dun-kid.mjs z3 fist 0,1,2 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs f1 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs f2 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs f3 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs s1 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs s2 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs s3 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs w1 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs w2 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs w3 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs i1 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs i2 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs i3 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs z1 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs z2 fist 0,1 150 kid,kidp # 最多30分 安静12分
+DIFF=2 node scripts/sim-dun-kid.mjs z3 fist 0,1 150 kid,kidp # 最多30分 安静12分
+ONE=1 node scripts/sim-pas.mjs fist 40 20 # 最多30分 安静12分
+ONE=1 node scripts/sim-pas.mjs fist 40 35 # 最多30分 安静12分
+ONE=1 node scripts/sim-pas.mjs fist 40 50 # 最多30分 安静12分
+ONE=1 DIFF=2 node scripts/sim-pas.mjs fist 40 50 # 最多30分 安静12分
+MASH=1 node scripts/sim-pas.mjs fist 40 20 # 最多30分 安静12分
+MASH=1 node scripts/sim-pas.mjs fist 40 35 # 最多30分 安静12分
+MASH=1 node scripts/sim-pas.mjs fist 40 50 # 最多30分 安静12分

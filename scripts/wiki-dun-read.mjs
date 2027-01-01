@@ -1,13 +1,13 @@
 // 把新地下城的名字、说明、数字从游戏里读出来，配上录好的动图，给 wiki.mjs 用（12-27）。看得见的样子写在 wiki-dun-data.mjs
 import fs from 'node:fs'; import { HERO, MOVE, REGFOE, FXN, WEAR, SCENE, PAGES } from './wiki-dun-data.mjs';
-import { SKILLS, PASSIVE, pasV, PAS_MAX, WTYPE, REG, REGS, FOES, BOSS, DUN } from '../public/js/dun/data.js'; import { ITEMS, NPC, Q, SLOT_N, TITLE, ACH } from '../public/js/dun/items.js'; import { CLS, CLS_KEYS, useCls } from '../public/js/dun/cls.js'; import { artOf, SK_ART } from '../public/js/dun/skic.js';
+import { SKILLS, PASSIVE, WTYPE, REG, REGS, FOES, BOSS, DUN } from '../public/js/dun/data.js'; import { ITEMS, NPC, Q, SLOT_N, TITLE, ACH } from '../public/js/dun/items.js'; import { CLS, CLS_KEYS, useCls } from '../public/js/dun/cls.js'; import { artOf, SK_ART } from '../public/js/dun/skic.js';
 export function dunData({ ROOT, OUT }) {
   const idx = {}; for (const j of ['sword', 'fist', 'gun', 'foe', 'boss0', 'boss1', 'boss2']) { const f = `${OUT}clips/dun_${j}.json`; if (fs.existsSync(f)) Object.assign(idx, JSON.parse(fs.readFileSync(f))); }
   const has = (p) => fs.existsSync(`${ROOT}public/sprites/dun/${p}.webp`); const clip = (id) => (idx[id] && fs.existsSync(`${OUT}clips/dun_${id}.webp`) ? { f: `dun_${id}`, ...idx[id] } : null); const miss = []; const need = (id) => { const c = clip(id); if (!c) miss.push(id); return c; };
   const ic = (S) => { const [n, k] = artOf(S); return [n, k, SK_ART[n].length]; };
   const heroes = CLS_KEYS.map((c) => { useCls(c); const H = HERO[c]; const row = ([k, n, d]) => ({ k, n, d, c: need(`${c}_${k}`) }); return { k: c, n: CLS[c].n, say: CLS[c].say, move: H.move.map(row), atk: H.atk.map(row), rage: H.rage.map(row), rageN: SKILLS.s7.n,
     sk: H.sk.map(([k, , fx]) => { const S = SKILLS[k.replace(/^(s\d)h$/, '$1')]; return { k, n: /^s\dh$/.test(k) ? `${S.n} · 按住` : S.n, at: S.at, cd: S.cd, say: S.say, up: S.up, a: S.a, b: S.b, fx, ic: ic(S), c: need(`${c}_${k}`) }; }),
-    pas: Object.entries(PASSIVE).filter(([, P]) => P.at < 99).map(([k, P]) => ({ k, n: P.n, at: P.at, say: P.base ? `${P.say(pasV(k, 1))}；满级快 ${pasV(k, PAS_MAX)}%` : P.say(P.per), ic: ic(P) })),
+    pas: Object.entries(PASSIVE).filter(([, P]) => P.at < 99).map(([k, P]) => ({ k, n: P.n, at: P.at, say: `${P.d}。1 级：${P.say(1)}；学满：${P.say(5)}`, ic: ic(P) })),
     wear: [{ k: 'first', n: ITEMS.b_sword.n, d: `出发时送的${WTYPE.sword.n}` }, ...WEAR.T.flatMap((t) => ['', ...REGS].filter((r) => ITEMS[`${r || 'b'}_${t}`]).map((r) => ({ k: `${t}_${r || 'b'}`, n: ITEMS[`${r || 'b'}_${t}`]?.n || WTYPE[t].n, d: `${WTYPE[t].n} · ${r ? REG[r].n : '普通'}` })))].map((x) => ({ ...x, c: need(`${c}_w_${x.k}`) })), glow: WEAR.G.map(([v, n]) => ({ k: `glow${v}`, n, d: '强化后发光', c: need(`${c}_w_glow${v}`) })) }; }); useCls('sword');
   const foes = REGS.map((r) => ({ k: r, n: REG[r].n, l: ['grunt', 'stump', 'shaman', 'bee'].map((b) => ({ k: `${r}_${b}`, n: FOES[r][b], d: REGFOE[b], c: ['walk', 'atk', 'die'].map((a) => need(`foe_${r}_${b}_${a}`)) })) }));
   const PLAY = { z_gate: { n: '绕到背后打金把手', d: '他关上城门时，打前面没什么用；打掉金把手，城门大开' }, z_bell: { n: '一二三，木头人', d: '第三声响过就别动，她把自己扣进大钟里' }, z_king: { n: '点亮三盏雾灯', d: '跟着黄箭头走，三盏都亮了，雾就散' } }; // 有自己玩法的大王
