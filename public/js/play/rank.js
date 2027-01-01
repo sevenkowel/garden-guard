@@ -16,7 +16,7 @@ const BIG = [['battle_n', '每日对战', (d) => Math.max(0, ...d.battles.map((b
 // 三张榜同一个整屏领奖台（js/podium.js）；每个游戏谁领先另开一页，不再在台子下面铺一张大表
 export function openRank(onGame, first = 'flag') {
   let tab = first; const me = S.currentKid();
-  const IC = { open: gameIcon('ui_key_study', '🔑', 34), lv: gameIcon('badge_boss1', '⚔️', 34), flag: flagIc(34) };
+  const IC = { open: gameIcon('ui_key_study', '🔑', 34), lv: gameIcon('badge_boss1_v2', '⚔️', 34), flag: flagIc(34) };
   const html = () => {
     const B = board(); const [, , unit, say] = TABS.find((x) => x[0] === tab); const l = B.rank[tab]; const many = l.length > 1;
     // 我离前一名还差多少，和一个直接过去的按钮

@@ -2,7 +2,7 @@
 // 老 Boss 的姿势图（2026-12-31，任务单 docs/design/2026-12-31-老Boss重画.md）：每日对战、冒险、地下城共用，只管「这一刻该画哪一张」，血量、伤害、招式、节奏都不碰
 //   图 /sprites/<zombies|dungeon>/boss_<名字>_own_<姿势>.webp，由 scripts/ship-boss.py 切；几张一样的比例，脚都在 85% 高，画布大小可以不同，画的时候按宽度的比例放大
 //   姿势：w1～w4 走路、hurt 挨打、wind 蓄力、slam 砸下、rec 收回、rage 发怒、roar 大吼、down 倒下；站着就是 _own 那张
-export const BOSS_POSED = new Set(['batking', 'castle', 'cellar', 'giant', 'hanba', 'houqing', 'ice', 'jiangchen', 'king', 'kraken', 'lava', 'mush', 'yinggou']);
+export const BOSS_POSED = new Set(['batking', 'bluemail', 'castle', 'cellar', 'chips', 'clipper', 'curlhorn', 'giant', 'hanba', 'houqing', 'ice', 'jiangchen', 'king', 'kraken', 'lava', 'mech', 'mush', 'phone', 'pillow', 'snail', 'stonefist', 'tv', 'yinggou']);
 const POSES = ['w1', 'w2', 'w3', 'w4', 'hurt', 'wind', 'slam', 'rec', 'rage', 'roar', 'down'];
 const base = (u) => { const m = /\/(zombies|dungeon)\/boss_([a-z]+?)(_own)?\.webp$/.exec(u || ''); return m && BOSS_POSED.has(m[2]) ? `/sprites/${m[1]}/boss_${m[2]}_own_` : null; };
 export const bossPoseUrls = (u) => { const b = base(u); return b ? POSES.map((p) => `${b}${p}.webp`) : []; };
