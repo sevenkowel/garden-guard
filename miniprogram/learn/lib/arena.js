@@ -4459,9 +4459,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     paths() { return paths.map((q) => q.pts.map(([x, y]) => [Math.round(x), Math.round(y)])); }, // 12-17 查路线点对不对得上底图
     bolt(x, y, t = 60, fat = false) { skyBolts.length = 0; skyBolts.push({ x, y, t, dur: 420, w: unit * 0.1, big: fat, fat, fn: () => {} }); }, // 12-19 截天雷某一刻（再调 __battle.draw()）
     // 12-19 测特效：在第 i 个坑的植物射程里摆 n 只怪（钉住不走），方便截打中的那一帧
-    pin(i, type = 'bucket', n = 3, gap = 3) {
+    pin(i, type = 'bucket', n = 3, gap = 3, side = 0) { // side：只放右边（1）/ 左边（-1），看转身用
       const sl = slots[i]; if (!sl) return 0; const [px, py] = slotXY(sl); const out = [];
-      for (let pi = 0; pi < paths.length; pi++) for (let d = 0; d < paths[pi].len; d += unit * 0.02) { const [x, y] = posAt(d, pi); const r = Math.hypot(x - px, y - py); if (r < runit * 0.3 && r > runit * 0.08) out.push([d, pi, r]); }
+      for (let pi = 0; pi < paths.length; pi++) for (let d = 0; d < paths[pi].len; d += unit * 0.02) { const [x, y] = posAt(d, pi); const r = Math.hypot(x - px, y - py); if (r < runit * 0.3 && r > runit * 0.08 && (!side || (x - px) * side > unit * 0.1)) out.push([d, pi, r]); }
       out.sort((a, b) => Math.abs(a[2] - runit * 0.2) - Math.abs(b[2] - runit * 0.2));
       for (let k = 0; k < n && out.length; k++) { const [d, pi] = gap < 1 ? [Math.max(0, out[0][0] - k * gap * unit), out[0][1]] : out[Math.min(out.length - 1, k * gap)]; /* gap < 1：沿路每只隔 gap 个 unit */ const n0 = zombies.length; spawn(type); const z = zombies[n0]; if (!z) break; z.pi = pi; z.dist = d; z._zp = null; z.pinned = true; z.hp = z.maxHp = z.maxHp * 50; }
       return n;

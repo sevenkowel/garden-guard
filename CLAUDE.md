@@ -589,6 +589,9 @@
   · 加一株、一件：原图放 `art-inbox/2027-01-01-rest/out/`（`株_` 六格、`醒_` 四格、`皮_` 六格），先 `python3 -W ignore scripts/plant-look.py 输出.jpg 名字…` 看，最右一格带 10% 格线，照它把出手那张的嘴、拳头、炮口在哪写进 `scripts/plant-mouth.json`（皮肤写 `皮_<皮肤>`），再 `python3 -W ignore scripts/ship-foe.py 株_名字…`。**没写嘴的位置不会登记**，游戏里还是老的两张。
   · 皮肤走同一套函数（`foe-pose.js` 的 `skinPose`，名字前面加 `@`）；没补的自动退回平时、出手两张。
   · 小游戏里和每日对战同名的大王用同一批图：`play/boss-act.js` 的 `drawBoss` / `downBoss`（走路按走了多远换格；冒险的大王是六格，没有蓄力那张，用压扁代替）。冒险的怪和大王旧名字由 `redraw.js` 的 `MON27` 换到 `hall1/`。看真的打起来：`node scripts/mini-test/king-look.mjs run:15 mush:20 bomb:10 snow:20`，出录像和逐格图到 `out/king/`。
+  · 蓄力那格的头（连花瓣、帽子）不许比平时窄一成以上，压扁了就要变宽；像向日葵那样一眼看得出是合拢、缩身的可以留（主人定）。
+  · 喷火：火从嘴前面开始，挨着自己身子的火苗画在植物后面（`arena.js` 的 `drawJets`），出手的火和光盖住脸不超过两格。
+  · 接进去以后自动查：`node scripts/mini-test/face-look.mjs [名字,…|all]`（`AWAKE=1` 觉醒、`SKIN=1` 皮肤，各约 3 分钟）：真对战里都用上新图、任何一刻一株只画一格、脚不动、火不盖脸；盖脸的那几格存在 `out/face/`。
   · 存 webp 别用 `method=6`：这种图一张要 20 多秒，`method=4` 只要 0.02 秒，大小差不多。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
