@@ -34,7 +34,7 @@ export function cardTile(k, d, opts = {}) {
   const st = opts.star ?? (d?.stars?.[k] || 0);
   const rq = rqOf(k); const small = /ck-mini/.test(cls);
   return `<${tag} class="ck rq-${rq} ${corner ? 'has-corner' : ''} ${cls}" ${attrs}>
-    ${cardFace(rq, plantSvg(k, size, false, lk.skin), small ? cardName(lk.name) : lk.name, `${corner ? `<em class="ck-corner">${corner}</em>` : ''}${noEl ? '' : elIcons(k)}${d?.awakened?.has(k) ? '<img class="ck-awk" src="/sprites/cards/aw_badge.webp" alt="已觉醒" draggable="false">' : ''}${mark ? '<i class="ck-mark"><img data-fill="" src="/sprites/dungeon/mark_sel.webp" alt="已选" draggable="false"></i>' : ''}`, noLv ? null : lv, small, lk.th)}
+    ${cardFace(rq, plantSvg(k, size, false, lk.skin), small ? cardName(lk.name) : lk.name, `${corner ? `<em class="ck-corner">${corner}</em>` : ''}${noEl ? '' : elIcons(k)}${d?.awakened?.has(k) ? '<img class="ck-awk" src="/sprites/cards/aw_badge.webp" alt="已觉醒" draggable="false">' : ''}${mark ? '<i class="ck-mark"><img data-fill="" src="/sprites/dungeon/mark_sel_v2.webp" alt="已选" draggable="false"></i>' : ''}`, noLv ? null : lv, small, lk.th)}
     ${st ? `<span class="ck-st">${starRow(st, st, 11)}</span>` : keepSt ? '<span class="ck-st ck-st-none"></span>' : ''}
     ${sub ? `<small class="ck-sub">${sub}</small>` : ''}
     ${badge != null ? `<i class="ck-badge">${badge}</i>` : ''}

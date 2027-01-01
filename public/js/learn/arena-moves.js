@@ -91,7 +91,8 @@ export function initMoves(BF) {
     }
     const foc = md.focus && s.p?.focN ? s.p.focN : 0;
     const lc = LASER_COL[s.p?.key] || '255,214,64';
-    lasers.push({ x1: s.x, y1: s.y, x2, y2, w, t: 0, dur: beads ? 560 : s.big || solar ? 480 : burn ? 520 : 320, rainbow: s.p?.key === 'rainbow_pea', burn, foc, col: lc, th, big: s.big || solar, beads });
+    const mm = BF.mouthXY(s.p); // 有六格图的：光从剑尖、炮口出来，不从头顶冒、不盖住脸（打谁、打多远还是照原来算）
+    lasers.push({ x1: mm ? mm[0] : s.x, y1: mm ? mm[1] : s.y, x2, y2, w, t: 0, dur: beads ? 560 : s.big || solar ? 480 : burn ? 520 : 320, rainbow: s.p?.key === 'rainbow_pea', burn, foc, col: lc, th, big: s.big || solar, beads });
     if (solar) { booms.push({ kind: 'fx_shockwave', x: s.x, y: s.y + BF.unit * 0.02, r: w * 1.6, t: 0, dur: 380 }); fx.shake(2, 120); }
     if (prism && s.target) { // 棱镜：光打中第一只，从它身上分出红、绿、蓝三道光打旁边 3 只
       booms.push({ kind: 'fx_sun_hit', x: tx, y: ty, r: BF.unit * 0.08, t: 0, dur: 360 });
@@ -126,12 +127,12 @@ export function initMoves(BF) {
   // 银河豆：一道细紫光点到目标身上，那里转起一个星河漩涡，把同一条路上附近的怪物吸过去，转完炸开（炸到的都挨）
   function vortexShot(s) {
     const [tx, ty0] = zPos(s.target); const ty = ty0 - BF.unit * 0.04; const gk = s.big ? 1.5 : 1;
-    lasers.push({ x1: s.x, y1: s.y, x2: tx, y2: ty, w: BF.unit * 0.016, t: 0, dur: 220, col: LASER_COL.galaxy_pea, fork: true });
+    const mm = BF.mouthXY(s.p); lasers.push({ x1: mm ? mm[0] : s.x, y1: mm ? mm[1] : s.y, x2: tx, y2: ty, w: BF.unit * 0.016, t: 0, dur: 220, col: LASER_COL.galaxy_pea, fork: true });
     vortexes.push({ z: s.target, x: tx, y: ty0, t: 0, dur: 700, r: BF.unit * 0.13 * gk, dmg: s.dmg * 1.1, p: s.p, frz: s.frz, gk });
   }
   // 连锁电：打中一只，电弧再跳到旁边 2 只（练了弹射跳得更多），跳过去的打六成
   function chainShot(s) {
-    let z = s.target; let [x0, y0] = [s.x, s.y]; let dmg = s.dmg; const hit = new Set();
+    let z = s.target; let [x0, y0] = BF.mouthXY(s.p) || [s.x, s.y]; let dmg = s.dmg; const hit = new Set();
     const hops = 3 + (s.bounce || 0);
     const cm = s.p ? modOf(s.p.key) : {}; const fall = Math.min(1, 0.6 + 0.15 * (cm.cfall || 0)); // 导电：跳过去的电不那么弱
     // 落雷：每几发从天上劈一道雷，砸在这一发的目标身上，旁边的也挨（练 1 / 2 / 3 级：每 4 / 3 / 2 发）
@@ -440,9 +441,10 @@ export function initMoves(BF) {
   const v3Shot = (p, age) => (p && BF.plantSkin(p.key).vfx && BF.skinShotOf(p, age)) || null;
   function drawMvs(now) {
     const gc = ctx.globalCompositeOperation;
-    for (const m of mvs) {
-      if (m.delay > 0) continue;
-      if (m.type === 'gp') { m.paint?.(m, now); continue; }
+    for (const m0 of mvs) {
+      if (m0.delay > 0) continue;
+      if (m0.type === 'gp') { m0.paint?.(m0, now); continue; }
+      const mq = (m0.type === 'fly' || m0.type === 'arc') && m0.p && BF.fromMouth(m0, m0.p, m0.x, m0.y, m0.t, m0.type === 'arc' ? m0.dur : 0); const m = mq ? Object.create(m0) : m0; if (mq) { m.x += mq[0]; m.y += mq[1]; }
       const rgb = EL_RGB[m.el] || '255,255,255'; const sks = (m.type === 'fly' || m.type === 'arc') && BF.skinShotOf(m.p, m.t); const im = sks ? sks.im : mvImg(m); // 12-22 飞出去的都换成皮肤的子弹（朝飞的方向转）
       if (m.aw) BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,210,90', 0.6);
       if (m.type === 'fly') {
@@ -489,7 +491,7 @@ export function initMoves(BF) {
         if (m.zig) { ctx.beginPath(); for (let k = 0; k <= 40; k++) { const an = (k / 40) * Math.PI * 2; const r2 = rr + (k % 2 ? 1 : -1) * BF.unit * 0.012; k ? ctx.lineTo(Math.cos(an) * r2, Math.sin(an) * r2) : ctx.moveTo(Math.cos(an) * r2, Math.sin(an) * r2); } ctx.stroke(); }
         else { ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke(); }
         ctx.restore();
-        if (im && (m.stink || m.img === 'fx_frost')) for (let k = 0; k < 6; k++) { const an = k * 1.05 + 0.3; drawMvImg(im, m.x + Math.cos(an) * rr * 0.75, m.y + BF.unit * 0.02 + Math.sin(an) * rr * 0.375 - BF.unit * 0.03, BF.unit * 0.08, 0, 0.8 * a); }
+        if (im && (m.stink || m.img === 'fx_frost')) for (let k = 0; k < 6; k++) { const an = k * 1.05 + 0.3; const ix = Math.cos(an) * rr * 0.75; const iy = Math.sin(an) * rr * 0.375 - BF.unit * 0.01; if (!m.stink && Math.abs(ix) < BF.unit * 0.1 && iy > -BF.unit * 0.13 && iy < BF.unit * 0.08) continue; /* 冰花还贴着自己身子时不画，出了身子才露，不糊在脸上 */ drawMvImg(im, m.x + ix, m.y + iy, BF.unit * 0.08, 0, 0.8 * a); }
         if (m.quake) for (let k = 0; k < 8; k++) { const an = k * 0.785; if (Math.random() < 0.4) fx.burst(m.x + Math.cos(an) * rr, m.y + Math.sin(an) * rr * 0.5, '#a1887f', 1, 0.15); }
       } else if (m.type === 'sky') {
         const k = Math.min(1, m.t / m.dur);
@@ -519,10 +521,10 @@ export function initMoves(BF) {
         ctx.restore(); BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,240,140', a);
       } else if (m.type === 'bite') {
         if (m.z.dead && m.t > 200) continue;
-        const [zx, zy] = zPos(m.z); const out = m.t < 160 ? m.t / 160 : m.t > m.dur - 160 ? (m.dur - m.t) / 160 : 1; const hx = m.x + (zx - m.x) * out; const hy = m.y + (zy - BF.unit * 0.06 - m.y) * out;
-        ctx.save(); ctx.strokeStyle = '#558b2f'; ctx.lineWidth = BF.unit * 0.018; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.quadraticCurveTo((m.x + hx) / 2, Math.min(m.y, hy) - BF.unit * 0.06, hx, hy); ctx.stroke(); ctx.restore();
+        const [zx, zy] = zPos(m.z); const out = m.t < 160 ? m.t / 160 : m.t > m.dur - 160 ? (m.dur - m.t) / 160 : 1; BF.hold(m.p); const [ox, oy] = BF.mouthXY(m.p) || [m.x, m.y]; const hx = ox + (zx - ox) * out; const hy = oy + (zy - BF.unit * 0.06 - oy) * out; // 从嘴里伸出来，越伸越大，不盖住自己的脸
+        ctx.save(); ctx.strokeStyle = '#558b2f'; ctx.lineWidth = BF.unit * 0.018; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo((ox + hx) / 2, Math.min(oy, hy) - BF.unit * 0.05 * out, hx, hy); ctx.stroke(); ctx.restore();
         const bi = spr2('fx_pitcher_bite', BF.sprOf('pitcher_plant')); const chomp = m.t > 160 ? 1 + 0.12 * Math.sin(m.t / 45) : 1;
-        ctx.save(); ctx.translate(hx, hy); if (hx < m.x) ctx.scale(-1, 1); drawMvImg(bi, 0, 0, BF.unit * 0.12 * chomp, 0, 1); ctx.restore();
+        ctx.save(); ctx.translate(hx, hy); if (hx < m.x) ctx.scale(-1, 1); drawMvImg(bi, 0, 0, BF.unit * 0.12 * chomp * (0.2 + 0.8 * out), 0, 1); ctx.restore();
       } else if (m.type === 'rod') {
         const ri = fxLive('fx_lightning_rod', m.t, m.dur); const a = Math.min(1, m.t / 150, (m.dur - m.t) / 300); const rh = BF.unit * 0.2;
         if (ri) { const rw = rh * (ri.width / ri.height); ctx.globalAlpha = a; ctx.drawImage(ri, m.x - rw / 2, m.y - rh, rw, rh); } else { ctx.globalAlpha = a; ctx.fillStyle = '#90a4ae'; ctx.fillRect(m.x - 2, m.y - rh, 4, rh); }
@@ -712,11 +714,9 @@ export function initMoves(BF) {
       }
       if (cr) { const w = BF.unit * 0.11 * gk; ctx.globalAlpha = Math.min(1, (o.t + 300) / 120) * (o.t > 450 ? Math.max(0, 1 - (o.t - 450) / 200) : 1); ctx.drawImage(cr, o.x - w / 2, o.y - w / 2, w, w); }
       if (o.t < 0) continue;
-      const big = BF.sprOf(o.p.key) && sprite(BF.sprOf(o.p.key)); if (!big) continue;
       const up = o.t < 150 ? o.t / 150 : o.t < 400 ? 1 : Math.max(0, 1 - (o.t - 400) / 250); const sz = BF.unit * 0.12 * gk;
       ctx.save(); ctx.beginPath(); ctx.rect(o.x - sz, o.y - sz * 2, sz * 2, sz * 2 + BF.unit * 0.01); ctx.clip();
-      ctx.globalAlpha = 1; const iw = big.width; const ih = big.height || iw;
-      ctx.drawImage(big, iw * 0.1, ih * 0.06, iw * 0.8, ih * 0.7, o.x - sz / 2, o.y - sz * 0.875 * up + sz * 0.1 * (1 - up), sz, sz * 0.875); ctx.restore();
+      ctx.globalAlpha = 1; ctx.translate(o.x, o.y + sz * 0.975 * (1 - up)); BF.drawMini(o.p, o.t, sz); ctx.restore();
     }
     ctx.globalAlpha = 1;
   }

@@ -1070,7 +1070,7 @@ function meNumsHtml(d) {
   const it = [
     [uiIcon('coins', 22), d.totalEarned, '累计赚到'], [gameIcon('badge_streak3', '', 24), `${d.streak}<small>天</small>`, '作业连胜'],
     [uiIcon('shield', 22), `${d.cleanDays}<small>天</small>`, '没有捣蛋虫'], [uiIcon('target', 22), d.plansDone, '计划达成'],
-    [gameIcon('badge_boss1', '', 24), d.bossesDefeated, '打倒 Boss'], [starImg(22), d.advStars, '冒险星星'],
+    [gameIcon('badge_boss1_v2', '', 24), d.bossesDefeated, '打倒 Boss'], [starImg(22), d.advStars, '冒险星星'],
     [uiIcon('sword', 22), d.stats.raidsWon, '对战通关'], [uiIcon('cards', 22), [...d.activated].filter((k) => !PLANTS[k]?.gp).length, '植物伙伴'],
   ];
   return `<div class="ui-card me-nums">${it.map(([ic, v, l]) => `<div>${ic}<b>${v}</b><small>${l}</small></div>`).join('')}</div>`;
@@ -2712,7 +2712,7 @@ export function growthItems(d, kid = S.currentKid()) {
 
 // 成长记录时间线：自动记下的里程碑用正式图标；爸爸妈妈写的保留他们选的 emoji
 function growthTimelineHtml(items) {
-  const ic = (g) => ({ skill: gameIcon('cat_skill', '✨', 26), grad: uiIcon('cap', 24), boss: gameIcon('badge_boss_big', '👑', 26), join: gameIcon('badge_first_plant', '🌱', 26) }[g.kind] || `<span class="gt-emo">${esc(g.icon)}</span>`);
+  const ic = (g) => ({ skill: gameIcon('cat_skill', '✨', 26), grad: uiIcon('cap', 24), boss: gameIcon('badge_boss_big_v2', '👑', 26), join: gameIcon('badge_first_plant', '🌱', 26) }[g.kind] || `<span class="gt-emo">${esc(g.icon)}</span>`);
   // 第 16 轮：灰线换成往上长的绿藤，每条前面一个小叶子节点，图标放进纸条里
   return `<div class="gt-line v2">${items.map((g) => `
     <div class="gt-item ${g.by === 'parent' ? 'parent' : ''}">
