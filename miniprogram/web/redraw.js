@@ -23,8 +23,10 @@ export function fx4At(u, t, ok = () => true) {
   const m = FX27.exec(u); if (!m || !FX4.has(m[1])) return null; const l = fx4Urls(u); const all = l.map((q) => ok(q)); const i = t < 0.14 ? 0 : t < 0.42 ? 1 : t < 0.72 ? 2 : 3; return all[i] ? l[i] : u;
 }
 export const fx4Urls = (u) => { const m = FX27.exec(u); return m && FX4.has(m[1]) ? ['_f0', '_v2', '_f2', '_f3'].map((q) => u.replace('.webp', `${q}.webp`)) : []; };
+// 又重画过一遍的：_own 那张已经传上服务器、手机存过，新的叫 _own2
+export const OWN2 = new Set(['plants/clay_nut']);
 export function ownArt(u) {
   if (!OWN_ART.size || typeof u !== 'string') return u; const fx = FX27.exec(u)?.[1]; if (fx && (FX4.has(fx) || FX4_ONE.has(fx))) return u.replace('.webp', '_v2.webp'); if (BG27.test(u)) return u.replace('.webp', '_v2.webp'); if (MON27.test(u) && !/_own_b\.|boss_[a-z]+_b\./.test(u)) return u.replace(MON27, '/hall1/$1');
   const m = /^(.*?)(?:(plants|zombies|battle|play|dungeon)\/)?([a-z0-9_]+?)(_b)?(\.webp)?$/.exec(u); if (!m) return u;
-  return OWN_ART.has(`${m[2] || 'battle'}/${m[3]}`) ? `${m[1]}${m[2] ? `${m[2]}/` : ''}${m[3]}_own${m[4] || ''}${m[5] || ''}` : u;
+  const q = `${m[2] || 'battle'}/${m[3]}`; return OWN_ART.has(q) ? `${m[1]}${m[2] ? `${m[2]}/` : ''}${m[3]}_own${OWN2.has(q) ? '2' : ''}${m[4] || ''}${m[5] || ''}` : u;
 }

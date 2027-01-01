@@ -106,6 +106,8 @@ def foe(n, write):
         for k, im in res.items(): im.save(f'{S}{B[n]}_{k}.webp', quality=86, method=4)
     hs = [np.ptp(np.nonzero(np.asarray(res[f'w{i}'])[..., 3] > 24)[0]) + 1 for i in range(1, 7)]; sheet(n, res, old); return [round(float(st), 3)] + ([] if n in FLY else [round(float(h) / Z, 3) for h in hs])
 
+V2 = set('brush chef cherry clay_nut corn fire_pea heart nut'.split())  # 又重画过一遍的 8 株：老名字已经传上服务器，新的存成 <名字>_v2_p0…、clay_nut_own2（foe-pose.js 的 V2、redraw.js 的 OWN2）；再重画就换成 v3
+PN = lambda n: f'plants/{n}' + ('_v2' if n in V2 else '')
 NEW = {'clay_nut', 'comet', 'company', 'crown', 'duo_lotus_root', 'growth_flower', 'tall_nut', 'dandelion', 'duo_pepper', 'trampoline'}  # 重新设计的：平时那张、出手那张也换（<名字>_own.webp、_own_b.webp，登记进 redraw.js 的 OWN_ART，全站跟着换）
 def plant(n, write):
     A = f'plants/{n}'; old = Image.open(f'{S}{A}.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
@@ -115,9 +117,9 @@ def plant(n, write):
     R = put(P, s, Z, ofoot, xy); res = {f'p{i}': im for i, im in enumerate(R)}
     print(f'{n} 缩 {s:.3f} 画布 {R[0].width} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]} 高 ' + ' '.join(f'{k}:{np.ptp(np.nonzero(np.asarray(v)[..., 3] > 24)[0]) + 1}' for k, v in res.items()))
     if write:
-        for k, im in res.items(): im.save(f'{S}{A}_{k}.webp', quality=86, method=4)
+        for k, im in res.items(): im.save(f'{S}{PN(n)}_{k}.webp', quality=86, method=4)
         if n in NEW:
-            j = (R[0].width - Z) // 2; t = round(R[0].width * .85 - Z * .85); R[0].crop((j, t, j + Z, t + Z)).save(f'{S}{A}_own.webp', quality=88, method=4); res['p3'].save(f'{S}{A}_own_b.webp', quality=88, method=4)
+            j = (R[0].width - Z) // 2; t = round(R[0].width * .85 - Z * .85); R[0].crop((j, t, j + Z, t + Z)).save(f'{S}{A}_own{"2" * (n in V2)}.webp', quality=88, method=4); res['p3'].save(f'{S}{A}_own{"2" * (n in V2)}_b.webp', quality=88, method=4)
             p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); m = re.search(r"OWN_ART = new Set\(\[([^\]]*)\]\)", t); L = sorted(set(re.findall(r"'([^']+)'", m[1])) | {f'plants/{n}'}); open(p, 'w').write(t[:m.start()] + 'OWN_ART = new Set([' + ', '.join(f"'{x}'" for x in L) + '])' + t[m.end():])
     sheet('株_' + n, res, old)
 
@@ -194,13 +196,13 @@ def faces(n, write):
     for k, o in zip(FACE[n].split(), cells(src(n), *((1, 1) if n == '正_2' else ()))):
         old = Image.open(f'{S}plants/{k}.webp').convert('RGBA'); Z = old.width; ys, _ = np.nonzero(np.asarray(old)[..., 3] > 24); s = (ys.max() + 1 - ys.min()) / (o['box'][3] - o['box'][1]) * FIX.get(n, {}).get('k', {}).get(k, 1)
         r = put([o], s, Z, ys.max() + 1 - Z * .85, lambda i, q: (feet(q)[2], q['box'][3]))[0]; print(k, '正面', r.width)
-        if write: r.save(f'{S}plants/{k}_p6.webp', quality=86, method=4)
+        if write: r.save(f'{S}{PN(k)}_p6.webp', quality=86, method=4)
         sheet('正_' + k, {'p6': r}, old)
 
 def table():
     """foe-art.js：现在有图的都写进去；怪 [一圈走几张图宽, 六格各多高]，植物 [嘴在图上横着、竖着百分之几]"""
     p = f'{ROOT}/public/js/learn/foe-art.js'; F = NUM
-    f = ', '.join(f'{k}: {json.dumps(F[k])}' for k in B if k in F and os.path.exists(f'{S}{B[k]}_w1.webp')); g = ', '.join(f'{k}: {json.dumps(v + [1] * os.path.exists(f"{S}plants/{k}_p6.webp"))}' for k, v in MOUTH.items() if os.path.exists(f'{S}plants/{k}_p0.webp'))
+    f = ', '.join(f'{k}: {json.dumps(F[k])}' for k in B if k in F and os.path.exists(f'{S}{B[k]}_w1.webp')); g = ', '.join(f'{k}: {json.dumps(v + [1] * os.path.exists(f"{S}{PN(k)}_p6.webp"))}' for k, v in MOUTH.items() if os.path.exists(f'{S}{PN(k)}_p0.webp'))
     h = ', '.join(f'{k[2:]}: {json.dumps(v + [0, SKINQ[k[2:]]])}' for k, v in MOUTH.items() if k.startswith('皮_') and os.path.exists(f'{S}skins/{k[2:]}_{SKINQ[k[2:]]}_p0.webp'))
     open(p, 'w').write('// 自动生成（scripts/ship-foe.py），别手改：有一格格动作的怪和植物\n// 怪：[走一圈（两步）走几张图宽，六格各有多高（都按平时那张图的宽度算）]；0 是飞的、蹦的，按时间换\nexport const FOES = { ' + f + ' };\n// 植物：出手那一格嘴（炮口、手）在哪：[横着百分之几, 竖着百分之几, 有正面那张的写 1]，子弹从这里出来\nexport const PLANTS = { ' + g + ' };\n// 在卖的皮肤：[嘴横着, 嘴竖着, 0, 哪株植物穿]\nexport const SKINS = { ' + h + ' };\n')
 
@@ -208,7 +210,7 @@ if __name__ == '__main__':
     A = sys.argv[1:]; look = '看' in A; A = [x for x in A if x != '看']
     if not A:
         A = [n for n in B if os.path.exists(src('走_' + n)) and os.path.exists(src('姿_' + n)) and not (os.path.exists(f'{S}{B[n]}_w1.webp') and os.path.getmtime(f'{S}{B[n]}_w1.webp') > max(os.path.getmtime(src('走_' + n)), os.path.getmtime(src('姿_' + n))))]
-        A += [q for q in {os.path.basename(f)[:-4].split('@')[0] for f in glob.glob(D + 'out/株_*.png') + glob.glob(D2 + 'out/株_*.png')} if not (os.path.exists(f'{S}plants/{q[2:]}_p0.webp') and os.path.getmtime(f'{S}plants/{q[2:]}_p0.webp') > os.path.getmtime(src(q)))]
+        A += [q for q in {os.path.basename(f)[:-4].split('@')[0] for f in glob.glob(D + 'out/株_*.png') + glob.glob(D2 + 'out/株_*.png')} if not (os.path.exists(f'{S}{PN(q[2:])}_p0.webp') and os.path.getmtime(f'{S}{PN(q[2:])}_p0.webp') > os.path.getmtime(src(q)))]
     NUMF = D + 'num.json'; NUM = json.load(open(NUMF)) if os.path.exists(NUMF) else {k: json.loads(v) for k, v in re.findall(r'(\w+): (\[[^\]]*\])', re.search(r'FOES = \{(.*?)\}', open(f'{ROOT}/public/js/learn/foe-art.js', encoding='utf8').read())[1])}  # 量好的步子：没有存档就从上次写好的表里拿回来
     for n in A:
         if n in ONE: one(n, not look)
