@@ -1209,7 +1209,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     const [x, y] = zPos(z);
     booms.push({ kind: 'fx_shockwave', x, y, r: unit * rk * 1.15, t: 0, dur: 560 });
     booms.push({ kind: 'fx_ground_ring', x, y, r: unit * rk * 0.8, t: 0, dur: 700 });
-    booms.push({ kind: 'fx_dust', x, y, r: unit * 0.16 * big, t: 0, dur: 600, foot: true });
+    booms.push({ kind: 'fx_dust', x, y, r: unit * 0.16 * big, t: 0, dur: 600, foot: true, back: z.boss });
     rings.push({ x, y, r: unit * rk, t: 0, color: '#ff7043' });
     fx.shake(7 * big, 380); sfx.slam?.();
     const hit = plantsNear(x, y, unit * rk);
@@ -1227,7 +1227,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       return;
     }
     if (z.warnUntil) {
-      if (clock >= z.warnUntil && z.chgArm) { z.warnUntil = 0; z.chgArm = false; z.rushUntil = clock + FT.charge.ms; z.rushK = FT.charge.k; const [x, y] = zPos(z); fx.text(x, y - unit * 0.2, '冲锋！', '#ff8a65', 0.7); fx.shake(4, 250); booms.push({ kind: 'fx_dust', x, y, r: unit * 0.12, t: 0, dur: 500, foot: true }); }
+      if (clock >= z.warnUntil && z.chgArm) { z.warnUntil = 0; z.chgArm = false; z.rushUntil = clock + FT.charge.ms; z.rushK = FT.charge.k; const [x, y] = zPos(z); fx.text(x, y - unit * 0.2, '冲锋！', '#ff8a65', 0.7); fx.shake(4, 250); booms.push({ kind: 'fx_dust', x, y, r: unit * 0.12, t: 0, dur: 500, foot: true, back: z.boss }); }
       return;
     }
     if (clock < (z.rushUntil || 0)) {
@@ -2963,7 +2963,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     if (el === 'fire' && (frozen || rec('ice'))) {
       name = '融化'; col = '#ffe0b2'; hurt(z, dmg * 0.8, p, true, { area: true });
       if (frozen) { z.frozeUntil = clock; z.stunUntil = Math.min(z.stunUntil || 0, clock + 100); }
-      T.ice = -1e9; z.chillN = 0; booms.push({ kind: 'fx_poof', x, y: hy, r: unit * 0.09 * rk, t: 0, dur: 520 }); fx.burst(x, hy, '#ffffff', 10, 0.3); fx.burst(x, hy, '#ffcc80', 6, 0.3);
+      T.ice = -1e9; z.chillN = 0; booms.push({ kind: 'fx_poof', x, y: hy, r: unit * 0.09 * rk, t: 0, dur: 520, back: !!z.boss }); fx.burst(x, hy, '#ffffff', 10, 0.3); fx.burst(x, hy, '#ffcc80', 6, 0.3);
     } else if (el === 'thunder' && frozen) {
       name = '碎冰'; col = '#b3e5fc'; z.frozeUntil = clock; z.stunUntil = clock;
       areaHit(x, y, unit * 0.13 * rk, dmg * 0.9, p); T.ice = -1e9; z.chillN = 0;
@@ -3066,7 +3066,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           const [x, y] = zPos(z); const s = unit * (z.boss ? 0.3 : 0.14) * 0.55;
           const lx = x + z.dieX * s; const ly = y + z.dieY * s;
           fx.smoke(lx, ly, z.boss ? 6 : 2); fx.burst(lx, ly - unit * 0.03, '#ffe082', z.boss ? 10 : 4, 0.18);
-          booms.push({ kind: 'fx_poof', x: lx, y: ly - unit * 0.04, r: unit * (z.boss ? 0.17 : 0.085), t: 0, dur: 520 });
+          booms.push({ kind: 'fx_poof', x: lx, y: ly - unit * 0.04, r: unit * (z.boss ? 0.17 : 0.085), t: 0, dur: 520, back: z.boss });
           if (z.chest) { dropLoot(z.chest[0], z.chest[1], true, 'gold'); z.chest = null; }
           if (z.boss) { fx.shake(5, 300); booms.push({ kind: 'fx_shockwave', x: lx, y: ly, r: unit * 0.3, t: 0, dur: 600 }); }
         }
@@ -3094,7 +3094,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         if (k >= 1 && z.kb.st && z.kb.st !== 'zap') kbLand(z);
         if (!z.fly && !z.kb.st && k < 0.85 && clock - z.kb.puff > 70 && sprite('fx_dust')) { // 脚下一路蹭起土（飞回去的不蹭）
           z.kb.puff = clock; const [lx, ly] = zPos(z);
-          if (ly > 0) booms.push({ kind: 'fx_dust', x: lx, y: ly + unit * 0.01, r: unit * (z.boss ? 0.08 : 0.05), t: 0, dur: 340, foot: true });
+          if (ly > 0) booms.push({ kind: 'fx_dust', x: lx, y: ly + unit * 0.01, r: unit * (z.boss ? 0.08 : 0.05), t: 0, dur: 340, foot: true, back: z.boss });
         }
         if (k >= 1) z.kb = null;
       }
@@ -3108,7 +3108,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           const vf = z.vault.fn; const vk = z.vault.ride?.k; z.dist = z.vault.d1; z.vault = null; if (vf) vf(z);
           const [lx, ly] = zPos(z);
           const soft = vk === 'nap' || vk === 'vine' || vk === 'rewind' || vk === 'squash' || vk === 'frog' || vk === 'bell'; // 原地的不冒灰
-          if (!soft && sprite('fx_dust')) booms.push({ kind: 'fx_dust', x: lx, y: ly + unit * 0.01, r: unit * 0.08, t: 0, dur: 420, foot: true });
+          if (!soft && sprite('fx_dust')) booms.push({ kind: 'fx_dust', x: lx, y: ly + unit * 0.01, r: unit * 0.08, t: 0, dur: 420, foot: true, back: z.boss });
           if (!soft) fx.burst(lx, ly, '#cdb89c', 5, 0.12);
         } else z.dist = tr ? z.vault.d0 : z.vault.ride ? z.vault.d0 + (z.vault.d1 - z.vault.d0) * rideMove(z.vault.ride.k, vt) : z.vault.d0 + (z.vault.d1 - z.vault.d0) * vaultPose(vt).move;
       }
@@ -3119,14 +3119,14 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         if (st.landed && z.g.dust && !z.fly) {
           const [lx, ly] = zPos(z);
           if (ly > 0) {
-            if (sprite('fx_dust')) booms.push({ kind: 'fx_dust', x: lx, y: ly + unit * 0.01, r: unit * (z.boss ? 0.11 : 0.065), t: 0, dur: 380, foot: true });
+            if (sprite('fx_dust')) booms.push({ kind: 'fx_dust', x: lx, y: ly + unit * 0.01, r: unit * (z.boss ? 0.11 : 0.065), t: 0, dur: 380, foot: true, back: z.boss });
             else fx.burst(lx, ly, '#cdb89c', z.boss ? 6 : 3, z.boss ? 0.1 : 0.07);
           }
           if (z.boss) fx.shake(2, 140); // Boss 一步一震
         } else if (st.landed && fastFoe(z) && sprite('fx_dust')) {
           // 12-13 跑得快的：每一步脚后跟踢起一小团土
           const [lx, ly] = zPos(z); const [bx0, by0] = posAt(Math.max(0, z.dist - unit * 0.04), z.pi);
-          if (ly > 0) booms.push({ kind: 'fx_dust', x: bx0, y: by0 + unit * 0.01, r: unit * 0.04, t: 0, dur: 300, foot: true });
+          if (ly > 0) booms.push({ kind: 'fx_dust', x: bx0, y: by0 + unit * 0.01, r: unit * 0.04, t: 0, dur: 300, foot: true, back: z.boss });
         }
         let nd = z.dist + z.speed * slow * dt * st.mul * (entering(z) ? 1.9 : 1) * (clock < (z.charmUntil || 0) ? -0.8 : 1); // 被爱心花迷住：往回走
         let chew = null;
@@ -4559,6 +4559,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     park(i, gap = 0.03, off = 0) { const [sx, sy] = slotXY(slots[i]); const zs = zombies.filter((z) => !z.dead); if (!zs.length) return 0; const L = lenOf(zs[0]); let best = 0; let bd = 1e9; for (let d = 0; d <= L; d += L / 300) { const [x, y] = posAt(d, zs[0].pi || 0); const e = Math.hypot(x - sx, y - sy); if (e < bd) { bd = e; best = d; } } zs.forEach((z, k) => { z.dist = Math.max(1, best + (off + (k - (zs.length - 1) / 2) * gap) * L); z.skill = null; z.trait = null; z.guardUntil = 0; z.ab = 0; }); return zs.length; },
     gl() { return [charges.length, vortexes.length, orbStars.length, shots.filter((s) => s.tracer || s.arrow || s.nova).length, lasers.length, shots.length, zombies.filter((z) => !z.dead && z.spore && clock < z.spore.until).length]; }, // 12-19 第 2 轮：光系新打法在场几个
     fxn() { return { ride: zombies.filter((z) => !z.dead && z.vault?.ride).map((z) => z.vault.ride.k).join(','), lens: slots.filter((q) => q.plant?.lens).length, thunder: [skyBolts.length, alarms.length, spears.length, slots.filter((q) => q.plant?.tesla).length, orbs.filter((o) => o.bird).length, gears.filter((g) => g.zap).length].join(','), jets: jets.length, streams: slots.filter((q) => q.plant?.stream).length, vault: zombies.filter((z) => !z.dead && z.vault).length, stun: zombies.filter((z) => !z.dead && clock < (z.stunUntil || 0) - 300).length, small: shots.filter((q) => q.small && q.t >= 0).length, warn: dangers.length, line: flames.filter((f) => f.line).length, meteors: meteors.length, feathers: feathers.length, missiles: missiles.length, sprouts: sprouts.length, orbs: orbs.length, whirls: whirls.length, gears: gears.length, rolls: rolls.filter((o) => o.t > 350).length, kids: kids.filter((k) => !k.gone).map((k) => k.st || '-').join(','), bub: zombies.filter((z) => !z.dead && clock < (z.bubbleUntil || 0)).length, ice: zombies.filter((z) => !z.dead && clock < (z.frozeUntil || 0)).length, bolt: mfx.filter((m) => m.kind === 'bolt').length, lasers: lasers.length, arcs: arcs.length, zones: zones.map((z) => z.kind).join(',') }; },
+    bossOnly() { for (const z of zombies) if (!z.boss && !z.dead) { z.hp = 0; z.dead = true; z.fall = 1; } }, // 只留大王（boss-face.mjs 用）
     wipe() { let n = 0; for (const z of zombies) if (!z.dead) { z.hp = 0; z.dead = true; z.fall = 1; n++; } return n; },
     awake(i) { const q = slots[i]; if (q?.plant) { q.plant.awake = true; q.plant.awAt = Date.now(); q.plant.awPop = false; } return !!q?.plant; },
     mvOff(v) { mvOff = !!v; },

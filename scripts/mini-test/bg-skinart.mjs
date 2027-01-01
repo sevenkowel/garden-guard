@@ -21,7 +21,8 @@ async function fight(wear, tag, long = false, full = null) { // long：补打的
   for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(50); await sleep(500); const b = win.__battle; const T = win.__battleTest; b.openAll(); deck.forEach((p, i) => b.plantKey(p, i)); await sleep(400);
   const cv = m.$('canvas.game');
   // 补了六格的：先画一帧让游戏自己去下图，下完再开打（假的时间走得比下图快，不等的话一局打完图还没到）。最多等 20 秒，到了还没下好就点名报错
-  const FP = m.load('learn/lib/foe-pose.js'); const { spriteDone } = m.load('web/battle.js'); const late = () => Object.values(wear).filter((k) => !FP.plantUrls(FP.skinPose(k)).every(spriteDone));
+  const FP = m.load('learn/lib/foe-pose.js'); const { spriteDone } = m.load('web/battle.js'); const { PLANT_ART } = m.load('web/art.js'); const urls = (p, k) => { const q = FP.skinPose(k, p, PLANT_ART[p]?.body || 'pea'); return q ? FP.plantUrls(q) : []; }; const none = Object.entries(wear).filter(([p, k]) => SIX[k] && !urls(p, k).length).map((q) => q[1]); ok(!none.length, `·${tag} 登记过六格的都拿得到图名${none.length ? `，拿不到 ${none}` : ''}`); // 拿不到图名就等于没等图，当场报
+  const late = () => Object.entries(wear).filter(([p, k]) => !urls(p, k).every(spriteDone)).map((q) => q[1]);
   b.draw(); for (const t0 = Date.now(); late().length && Date.now() - t0 < 20000;) await sleep(50); ok(!late().length, `·${tag} 六格图 20 秒内都下好了${late().length ? `，没好的 ${late().join(' ')}` : ''}`);
   for (let i = 0; i < 90; i++) { T.wipe(); b.run(33); } b.draw(); // 先清场 3 秒，画一帧平时站着的样子：一直喷火的（爆米花战舰）有怪时嘴一直张着，打起来看不到平时那格
   for (let i = 0; i < (long ? (full ? 400 : 130) : 54); i++) {
