@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no"><title>试新被动</title>
+<link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/public/styles.css">
+<style>
+html,body{margin:0;height:100%;width:100%;max-width:none;background:#0a1213;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* 这一层和游戏画面一样大、一样转：竖着拿时整个横过来 */
+#ui{position:fixed;left:0;top:0;width:var(--w,100vw);height:var(--h,100vh);z-index:200;pointer-events:none;transform-origin:0 0;--i:34px}
+.rot #ui{transform:translateX(var(--h)) rotate(90deg)}
+#ui [hidden]{display:none}
+#try{position:absolute;left:50%;bottom:4px;width:76px;height:44px;margin-left:-38px;border:0;padding:0;border-radius:12px;background:rgba(20,23,32,.66);color:#fff3cf;font:800 16px/44px "PingFang SC","Microsoft YaHei",sans-serif;text-align:center;pointer-events:auto;touch-action:none}
+#pan{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.62);pointer-events:auto}
+#in{box-sizing:border-box;width:min(100%,920px);display:flex;flex-direction:column;gap:8px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.rot #in{padding-left:max(16px,env(safe-area-inset-top));padding-right:max(16px,env(safe-area-inset-bottom))}
+.row{display:flex;gap:18px;margin:0}.grp{display:flex;gap:6px;flex:1 1 0;min-width:0}
+#ui .btn{--bh:44px;flex:1 1 0;min-width:0;width:auto;margin:0;padding:0 2px 3px;font-size:16px;letter-spacing:0;white-space:nowrap;touch-action:none}
+#ps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.psv{display:flex;align-items:center;gap:8px;height:54px;min-width:0;padding:0 10px;border:0;border-radius:10px;background:rgba(44,50,64,.96);color:#aeb6c6;font:700 15px/1 "PingFang SC","Microsoft YaHei",sans-serif;text-align:left;touch-action:none}
+.psv i{flex:none;width:var(--i);height:var(--i);border-radius:50%;background-size:auto var(--i);background-repeat:no-repeat;filter:grayscale(1) brightness(.7)}.psv span{flex:1;white-space:nowrap}.psv b{flex:none;font-size:13px;font-weight:700}
+.psv.on{background:#2f5a46;color:#fff}.psv.on i{filter:none}.psv.on b{color:#ffd76a}
+.low #ui{--i:28px}
+@media (max-height:359px) and (orientation:landscape),(max-width:359px) and (orientation:portrait){#ui{--i:28px}#ui .btn{--bh:40px;font-size:14px}.psv{height:44px;font-size:13px;padding:0 6px;gap:5px}.psv b{font-size:12px}#in{gap:6px}.row{gap:10px}}
+@media (max-width:700px) and (orientation:landscape),(max-height:700px) and (orientation:portrait){#ui{--i:28px}#ui .btn{font-size:14px}.psv{font-size:14px;padding:0 7px;gap:5px}.psv b{font-size:12px}.row{gap:10px}.grp{gap:4px}}
+</style>
+<script src="/feel/safe.js"></script></head><body>
+<div id="ui"><button id="try" hidden>试玩</button><div id="pan" hidden><div id="in"><div class="row" id="r1"></div><div class="row" id="r2"></div><div id="ps"></div><div class="row" id="r3"></div></div></div></div>
+<script type="module" src="/feel/pas-room.js"></script></body></html>
