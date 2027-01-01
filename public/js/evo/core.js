@@ -236,7 +236,7 @@ export function makeRun({ seed = 1, easy = false, vw = 400, vh = 800, pack = {},
   g.enter = (k) => { if (g.mode !== 'gate') return; g.mode = 'dun'; g.dun = { k, t: 0, win: false, met: 0 }; g.gates = []; for (const p of g.pals) { p.x -= g.x; p.y -= g.y; } g.x = 0; g.y = 0; heal(g.hpm); g.safe = 2; dunT = 0; sweep(); ev('enter', { k }); };
   g.home = () => { if (g.mode !== 'gate') return; g.gates = []; g.over = 'win'; ev('win'); };
   const dunStep = (dt) => { const d = g.dun; d.t += dt; const D = DUNS[d.k]; if (d.t < 28) { dunT += dt * 5.4; while (dunT >= 1) { dunT--; if (g.mobs.length < min(cap, 64)) { const [x, y] = rim(); mob(pick(D.mobs), g.x + x, g.y + y); } } } else if (!d.met) { d.met = 1; big(d.k, D.big); } else if ((dunT += dt * 1.6) >= 1) { dunT--; if (g.mobs.length < 26) { const [x, y] = rim(); mob(pick(D.mobs), g.x + x, g.y + y); } } if (g.boss && d.t > 130) g.boss.hp = max(1, g.boss.hp - g.boss.m * 0.012 * dt); };
-  g.lite = (n) => { cap = min(cap, n); }; // 手机跟不上时少来几只
+  g.big = big; /* 自测、试玩屋用：马上来一只，平常不走这里 */  g.lite = (n) => { cap = min(cap, n); }; // 手机跟不上时少来几只
 
   // ---------- 一步 ----------
   g.step = (ms, jx = 0, jy = 0) => {

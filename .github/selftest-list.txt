@@ -1,0 +1,17 @@
+node scripts/mini-test/bg-finish.mjs battle
+node scripts/mini-test/bg-finish.mjs dg
+node scripts/mini-test/bg-finish.mjs tower
+node scripts/mini-test/bg-dunfirst.mjs
+node scripts/mini-test/bg-adv2.mjs day-1:normal tomb-10:normal
+node scripts/mini-test/bg-adv.mjs
+node scripts/mini-test/bg-chessfx.mjs
+node scripts/mini-test/bg-dig.mjs
+node scripts/mini-test/bg-duncard.mjs sword
+node scripts/mini-test/bg-dunnums.mjs
+node scripts/mini-test/bg-dunpose.mjs
+node scripts/mini-test/bg-usage.mjs
+CLS=sword SLOW=1 node scripts/sim-dun-life.mjs 2 3 # 最多30分 安静12分
+CLS=fist SLOW=1 node scripts/sim-dun-life.mjs 2 3 # 最多30分 安静12分
+CLS=gun SLOW=1 node scripts/sim-dun-life.mjs 2 3 # 最多30分 安静12分
+node scripts/sim-raid.mjs 30
+node scripts/sim-dgrun.mjs 20
