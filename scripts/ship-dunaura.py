@@ -54,7 +54,7 @@ DO={
  'i_a':lambda:(ring('i_a',thin=.7),bits('bits_3',0,'i_a')),
  'i_b':lambda:(ring('i_b',thin=.7),bits('bits_3',1,'i_b')),
  'i_c':lambda:(ring('i_c',thin=.7),bits('bits_3',2,'i_c')),
- 'z_a':lambda:(ring('z_a',thin=.66,hue=279,mix=.6),bits('bits_4',0,'z_a',hue=279,mix=.6)),
+ 'z_a':lambda:(bits('bits_4',0,'z_a',hue=279,mix=.6),), # 弑王的光环、国王在 ship-dunking.py
  'z_b':lambda:(ring('z_b',thin=.7),bits('bits_4',1,'z_b')),
  'z_c':lambda:(ring('z_c',thin=.7),bits('bits_4',2,'z_c',same=True)),
 }

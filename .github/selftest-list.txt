@@ -1,0 +1,28 @@
+SIZE=568x320 node scripts/mini-test/dun-first.mjs new
+SIZE=640x360 node scripts/mini-test/dun-first.mjs new
+SIZE=844x390 node scripts/mini-test/dun-first.mjs new
+SIZE=1024x768 node scripts/mini-test/dun-first.mjs new
+SIZE=1180x820 node scripts/mini-test/dun-first.mjs new
+node scripts/mini-test/dun-first.mjs say
+node scripts/mini-test/dun-first.mjs quit
+node scripts/mini-test/dun-first.mjs old
+node scripts/mini-test/dun-first.mjs set
+node scripts/mini-test/dun-first.mjs real
+SHOT=1 node scripts/mini-test/bg-dunhow.mjs sword
+SHOT=1 node scripts/mini-test/bg-dunhow.mjs fist
+SHOT=1 node scripts/mini-test/bg-dunhow.mjs gun
+SIZE=375x667 node scripts/mini-test/bg-dunhow.mjs sword
+SIZE=320x568 node scripts/mini-test/bg-dunhow.mjs fist
+SIZE=820x1180 node scripts/mini-test/bg-dunhow.mjs gun
+node scripts/mini-test/bg-duncard.mjs sword
+node scripts/mini-test/bg-duncard.mjs fist
+node scripts/mini-test/bg-duncard.mjs gun
+node scripts/mini-test/bg-dunshop.mjs look
+node scripts/mini-test/bg-duntitle.mjs fist
+node scripts/mini-test/bg-dunpet.mjs town
+node scripts/mini-test/bg-dunpet.mjs tap 390x844
+node scripts/mini-test/bg-duntap.mjs page
+node scripts/mini-test/bg-dunskill.mjs
+node scripts/mini-test/bg-dunhud.mjs town
+node scripts/check-ui.mjs --load dun
+node scripts/mini-test/bg-dunfirst.mjs
