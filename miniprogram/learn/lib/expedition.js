@@ -15,7 +15,7 @@ import { sfx } from '../../web/sound.js';
 // ---------- 干活的场景（12-25）：派出去的植物真的在那个地方干活。位置都是场景图（16:9）上的百分比 ----------
 // box 东西装进哪儿（img 空的 = 图里本来就画着矿车、鱼篮、宝箱）；at 三个站位：x、y 脚踩的地方，w 多宽，l 朝左（植物图本来都朝左，没写的翻过来），t 拿什么（没有 = 空手），fx 敲下去出什么，wx、wy 敲在哪儿
 const SH = 'icons/eq_weapon_shovel'; const HM = 'icons/eq_weapon_hammer';
-const DUST = 'battle/fx_dust'; const ROCK = 'battle/fx_el_earth_hit_f0'; const WATER = 'battle/cskin_water_boom'; const PICK = 'battle/fx_el_light_hit_f1';
+const DUST = 'battle/fx_dust_v2'; const ROCK = 'battle/fx_el_earth_hit_f0'; const WATER = 'battle/cskin_water_boom_v2'; const PICK = 'battle/fx_el_light_hit_f1';
 const SEEDS = ['icons/seed_pea', 'icons/seed_sunflower', 'icons/seed_nut']; const MIX = ['icons/res_sun', 'icons/seed_pea', 'icons/res_shard'];
 const WORK = {
   forest: { box: { x: 50, y: 97, w: 18, img: 'icons/chest_wood_open' }, out: SEEDS, at: [{ x: 19, y: 90, w: 30, t: SH, fx: DUST, wx: 35, wy: 91 }, { x: 75, y: 87, w: 29, fx: PICK, wx: 90, wy: 60 }, { x: 46, y: 64, w: 22, fx: PICK, wx: 58, wy: 55 }] },

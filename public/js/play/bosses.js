@@ -1,3 +1,4 @@
+import { posePics } from './boss-act.js';
 // 小游戏大 Boss 的名单（12-26 用户点头）：每个大 Boss 都不一样。突击队的在 run-boss.js，花园飞行队的在 plane-lv.js
 //   img：[平时, 出招]（/sprites/zombies/boss_<名字>.webp），foot 脚底在图高的几成；怎么打写在各自的游戏文件里，do 是它会的招
 const V = (n, a, b, foot, o) => ({ n, img: [a, b], foot, ...o });
@@ -17,4 +18,4 @@ export const BOSSES = {
 export const bossAt = (g, lv) => { const b = BOSSES[g]; return b && lv % b.every === 0 ? { ...b.list[(lv / b.every - 1) % b.list.length], i: (lv / b.every - 1) % b.list.length, round: Math.floor((lv / b.every - 1) / b.list.length) } : null; };
 const Z = (n) => `/sprites/zombies/boss_${n}.webp`;
 export const bossImg = (b, act) => Z(b.img[act ? 1 : 0]);
-export const bossPics = (g, lv) => { const b = bossAt(g, lv); return b ? [...(b.img || []).map(Z), ...['bn_boss', 'bn_boss_rage', 'fx_warn_ring', 'emo_dizzy'].map((n) => `/sprites/battle/${n}.webp`)] : []; };
+export const bossPics = (g, lv) => { const b = bossAt(g, lv); return b ? [...(b.img || []).map(Z), ...posePics(b), ...['bn_boss', 'bn_boss_rage', 'fx_warn_ring', 'emo_dizzy'].map((n) => `/sprites/battle/${n}.webp`)] : []; };
