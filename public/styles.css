@@ -11126,6 +11126,27 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
   .hm-scene.lay-landscape .hm-today .hm-go { --bh: 46px; min-width: 0; margin: 5px 0; padding: 3px 2px 5px; font-size: 17px; line-height: 1.1; white-space: normal; } /* 中号按钮；上下留 5 像素，整块和原来一样高、按钮中心不动 */
 }
 @media (max-width: 960px) and (max-height: 640px) { .hm-scene.lay-landscape .hm-today .hm-go > :first-child { display: none; } }
+/* 很窄的横屏手机（不到 700 宽、高不到 500）：和宽一点的同一种排法。画往左靠，右边让给「今天要做」；牌子收紧、菜地和工坊的错开，免得碰在一起 */
+@media (max-width: 699px) and (max-height: 500px) and (orientation: landscape) {
+  .hm-scene.lay-landscape .hm-art { --aw: max(calc(var(--hm-h) * var(--ratio)), min(100vw, calc(var(--hm-h) * var(--ratio) * 1.35))); width: var(--aw); left: max(30px, calc(100vw - var(--aw) * 1.33)); transform: translate(0, -50%); }
+  .lay-landscape .hm-hot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 100%; min-width: 48px; height: 100%; min-height: 48px; transform: translate(-50%, -50%); }
+  .lay-landscape .hm-lb .bm-sign.big { min-width: 0; padding: 4px 9px 6px; } .lay-landscape.hm-easy .hm-lb .bm-sign.big { font-size: 16px; }
+  .lay-landscape .hm-main .bm-sign.big { transform: translateX(-50%) scale(1.06); }
+  .lay-landscape .lb-plot { margin-left: -8px; } .lay-landscape .lb-workshop { margin: -3px 0 0 15px; }
+  .lay-landscape .lb-house .bm-dot { left: 4px; top: -52px; } .lay-landscape .lb-greenhouse .bm-dot { left: -30px; } .lay-landscape .lb-podium .bm-tag { left: -14px; }
+  .hm-scene.lay-landscape .hm-today { width: 150px; gap: 4px; } .hm-scene.lay-landscape .hm-today .hm-go { margin: 2px 0; } .hm-scene .hm-today .hm-cells { gap: 2px; }
+  .hm-scene.lay-landscape .hm-event { left: 6px; right: auto; top: 6px; }
+}
+@media (max-width: 650px) and (max-height: 500px) and (orientation: landscape) { /* 名字长就分两行 */
+  #topbar.has-st .who .name.ln { max-height: 30px; line-height: 15px; white-space: normal; } #topbar.has-st .who .lv { line-height: 16px; white-space: nowrap; } #topbar.has-st .lvbar { display: none; }
+}
+@media (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .hm-scene.lay-landscape .hm-art { top: calc(50% + 4px); }
+  .lay-landscape .hm-lb .bm-sign.big { top: -12px; padding: 3px 8px 5px; font-size: 13px; } .lay-landscape.hm-easy .hm-lb .bm-sign.big { padding: 3px 7px 5px; font-size: 14px; }
+  .lay-landscape .lb-house .bm-dot { left: -2px; }
+  #topbar.has-st .who { gap: 6px; } #topbar.has-st .who .lv { font-size: 12px; } #topbar.has-st .sunbox .sun-ic { width: 26px; height: 26px; }
+  .hm-top .hm-s { padding: 0 4px; } .hm-top b { font-size: 14px; } .hm-top .ui-ic, .hm-top .sun-ic, .hm-top .star-ic { width: 16px; height: 16px; }
+}
 
 /* ===== 2026-12-26 实验室「坩埚房」（learn/lab.js、lab-brew.js；方案 docs/design/2026-12-26-实验室重做方案.md）=====
    整屏一间屋子（套在 .rm 里，不能滑）：上面大锅、底座、墙边四样东西；下面植物盘自己滑。横屏：左屋子、右植物盘
