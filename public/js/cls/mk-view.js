@@ -41,10 +41,10 @@ export function make(K, lv, opt) {
     title: '创作对战', dbg: { D, X, Y },
     step(dt) { D.step(dt); events(); for (const s of S.values()) for (const k of ['hit', 'act', 'big']) s[k] = max(0, s[k] - dt); for (const u of all()) if (u.hp <= 0) st(u).gone = min(1, st(u).gone + dt / 420); if (D.win !== null && !ended) ended = D.t || 1; if (ended) { ended += dt; if (ended - D.t > 900 && !K.busy) K.end({ win: D.win === 0, score: 0, title: D.win === 0 ? '你赢了！' : '差一点点', text: D.win === 0 ? `${opt.bn}被你打败了` : '换一换队伍，或者改改点数再来' }); } },
     draw() {
-      const { ctx } = K; K.cover(FX('bg3_meadow'), 0, 0, K.W, K.H); ctx.fillStyle = 'rgba(24,40,10,.16)'; ctx.fillRect(0, 0, K.W, K.H); K.pill(10, K.y0 + 6, K.wide(opt.bn, 15, true) + 26, 28); K.tx(opt.bn, 23, K.y0 + 21, 15, '#ffe9a8', 'left', { b: true });
+      const { ctx } = K; K.cover(FX('bg3_meadow'), 0, 0, K.W, K.H); ctx.fillStyle = 'rgba(24,40,10,.16)'; ctx.fillRect(0, 0, K.W, K.H); K.pill(10, K.y0 + 6, K.wide(opt.bn, 15, true) + 26, 28); K.tx(opt.bn, 23, K.y0 + 20, 15, '#ffe9a8', 'left', { b: true });
       D.U[1].forEach(unit); D.U[0].forEach(unit);
       for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; const u = (D.t - s.at) / s.T; if (u >= 1) { shots.splice(i, 1); continue; } if (u < 0) continue; const x0 = X(s.from); const y0 = Y(s.from) - 50; const x1 = X(s.to); const y1 = Y(s.to) - 46; const big = s.kind === 'heavy' || s.kind === 'suck' || s.kind === 'freeze' || s.kind === 'burn1'; if (s.kind === 'rain') { K.pic(FX('fx_boulder'), x1, y1 - 170 * (1 - u), 74, { rot: u * 3 }); continue; } K.pic(shotOf(s.from), x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, big ? 82 : 42, { rot: Math.atan2(y1 - y0, x1 - x0) }); }
-      for (const [u, o] of said) bubble(u, o); const go = D.U[0].find((u) => u.en >= 100 && u.hp > 0); if (first && go) { K.pill(K.W / 2 - 104, K.y1 - 22, 208, 30, 'rgba(255,250,236,.96)'); K.tx('亮了就点它，放绝招', K.W / 2, K.y1 - 6, 16, '#7a4416'); }
+      for (const [u, o] of said) bubble(u, o); const go = D.U[0].find((u) => u.en >= 100 && u.hp > 0); if (first && go) { K.pill(K.W / 2 - 104, K.y1 - 22, 208, 30, 'rgba(255,250,236,.96)'); K.tx('亮了就点它，放绝招', K.W / 2, K.y1 - 7, 16, '#7a4416'); }
     },
     down(x, y) { const u = D.U[0].find((v) => v.hp > 0 && Math.abs(x - X(v)) < 60 && y > Y(v) - 110 && y < Y(v) + 100); if (u) { if (D.ult(u)) events(); else K.sfx.tap(); } },
     keys: {}, press() {},

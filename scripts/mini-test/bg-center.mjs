@@ -10,9 +10,12 @@ const file = (u) => { u = String(u || '').split('?')[0]; if (/^data:/.test(u)) r
 const css = ['web/web.wxss', 'pages/web/web.wxss', 'app.wxss'].map((f) => path.join(MINI, f)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8').replace(/@import[^;]+;/g, '')).join('\n').replace(/url\("?(https?:[^")]+)"?\)/g, (_, u) => `url("${file(u)}")`).replace(/(^|[\s,}>])page(?=[\s,{.])/g, '$1body').replace(/([\d.]+)rpx/g, (_, n) => `${(n / 750) * 100}vw`);
 const font = (n, f) => `@font-face{font-family:"${n}";src:url(data:font/woff2;base64,${fs.readFileSync(path.join(PUB, 'sprites/fonts', f)).toString('base64')}) format("woff2")}`;
 // view、text、image 三种小程序标签平时的样子（排在样式表前面，谁都能盖过它）；image 写了 widthFix 的高度跟着图走
-const BASE = `view{display:block}text{display:inline}image,.im{display:inline-block;width:320px;height:240px;overflow:hidden}body{margin:0}${font('GG Kuaile', 'kuaile-ui.woff2')}${font('GG Kuaile Ext', 'kuaile-ext.woff2')}`;
+const BASE = `view{display:block}text{display:inline}image,.im{display:inline-block;width:320px;height:240px;overflow:hidden}body{margin:0}.ld{display:none!important}${font('GG Kuaile', 'kuaile-ui.woff2')}${font('GG Kuaile Ext', 'kuaile-ext.woff2')}`;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`); const FIT = { scaleToFill: 'fill', aspectFill: 'cover', aspectFit: 'contain' };
 const html = (k, img) => (k || []).map((o) => { const a = `class="${esc(o.c)}" style="${esc(o.s)}"`; if (o.n === 'x') return `<text class="n t-text">${esc(o.t)}</text>`; if (o.n === 'g' || o.n === 'im') { const m = o.n === 'g' ? 'widthFix' : o.m || 'widthFix'; return `<img class="im ${esc(o.c)}" style="${esc(o.s)};${FIT[m] ? `object-fit:${FIT[m]}` : 'height:auto'}" src="${esc(file(o.n === 'g' ? img[o.p] : o.src))}">`; } if (o.n === 'bt') return `<view ${a}><view class="bi">${html(o.k, img)}</view></view>`; if (o.n === 'hs') return `<view class="hsv" style="overflow:auto"><view ${a}>${html(o.k, img)}</view></view>`; if (o.n === 'z') return ''; return `<view ${a}>${html(o.k, img)}</view>`; }).join('');
+
+// 页面只把变了的那几处发给微信（'r.k[3].c' 这种写法），微信自己拼回整棵树；假小程序不拼，这里照着拼
+const put = (p, page) => { for (const [k, v] of Object.entries(p)) { if (!/[.[]/.test(k)) { page.data[k] = structuredClone(v); continue; } delete page.data[k]; const w = k.match(/[^.[\]]+/g); const z = w.pop(); let o = page.data; for (const x of w) { o = o?.[x]; } if (o) o[z] = structuredClone(v); } };
 
 const tmp = newDir('gg-center-'); const C = await openChrome(find(), tmp, { keepCache: false, args: ['--hide-scrollbars', '--allow-file-access-from-files'] }); if (!C) { console.log('✗ 浏览器没起来'); process.exit(1); }
 const tab = (await (await fetch(`http://127.0.0.1:${C.cport}/json/list`)).json()).find((x) => x.type === 'page'); const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const wait = new Map(); ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { wait.get(d.id)?.(d.result || { error: d.error }); wait.delete(d.id); } };
@@ -20,9 +23,9 @@ const t = { cmd: (method, params = {}) => new Promise((r) => { const i = ++id; w
 await t.cmd('Page.enable');
 
 for (const [w, h] of (process.env.SIZE || '360x780,392x850').split(',').map((s) => s.split('x').map(Number))) {
-  const m = await boot({ storage: testState(), width: w, height: h }); const seen = new Set(); let n = 0; await t.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true });
+  const m = await boot({ storage: testState(), width: w, height: h, onData: put }); const seen = new Set(); let n = 0; await t.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true });
   const look = async (name) => {
-    await sleep(300); m.page.flush?.(); const d = m.page.data; const f = path.join(tmp, 'p.html'); const img = m.load('dom/render.js').allImages();
+    for (let i = 0; i < 60 && m.$('.ld:not(.ld-out)'); i++) await sleep(100); await sleep(300); m.page.flush?.(); const d = m.page.data; const f = path.join(tmp, 'p.html'); const img = m.load('dom/render.js').allImages();
     fs.writeFileSync(f, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${BASE}</style><style>${css}</style><body><view class="n t-html" style="${esc(d.nav)}${esc(d.hs)}"><view class="navbar"></view><view class="${esc(d.r?.c)}" style="${esc(d.r?.s)}">${html(d.r?.k, { ...img, ...d.img })}</view></view>`);
     await t.cmd('Page.navigate', { url: pathToFileURL(f).href }); for (let i = 0; i < 100 && !(await js(`document.readyState==='complete'&&[...document.images].every((x)=>x.complete)`)); i++) await sleep(40); await js('document.fonts.ready.then(()=>1)');
     const R = []; for (const y of [0, 0.7]) { await js(`scrollTo(0,innerHeight*${y})`); R.push(...await center(t, js, seen)); }

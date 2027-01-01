@@ -586,7 +586,7 @@ async function run(v, pages) {
       if (y && !(await js(`(()=>{const a=scrollY;scrollBy(0,innerHeight*.75);return scrollY-a>40})()`))) break; const was = new Set(ctr); const pic = (n) => (KEEP ? (b) => b && fs.writeFileSync(path.join(KEEP, `${v.key}-${k}-${y}-${n}.png`), Buffer.from(b, 'base64')) : null);
       const R = await center(t, js, ctr, pic('后')); for (const x of R) { mids.push({ v: v.key, page: k, y, ...x }); if (off(x)) note(v.key, k, { kind: '字没居中', sel: `${x.sel} ${x.fs || ''}`, val: said(x), text: x.t }); }
       if (PAIR && R.length && await js(OLDC)) { for (const x of await center(t, js, was, pic('前'))) mids.push({ v: v.key, page: k, y, old: 1, ...x }); await js(`document.getElementById('__old').remove();window.__mid.forEach((r)=>{r[0].insertRule(r[1],r[0].cssRules.length)})`); }
-    } if (ONLYC) { total.pages++; continue; }
+    } if (ONLYC) { if (++total.pages % 15 === 0) console.log(`  · 看了 ${total.pages} 页，${Math.round((Date.now() - t0) / 1000)} 秒`); continue; }
     const r = await js(`(${probe})(${v.tap || 44}, ${MAXFS})`); if (r && STATS) { stat.push([r.sizes, `${v.key}-${k}`]); for (const [t, n, l] of r.inv) { const key = `${t} ${n} ｜ ${l}`; if (!inv.has(key)) inv.set(key, new Set()); inv.get(key).add(k); } }
     if (!r) { note(v.key, k, { kind: '报错', sel: `没量成：${last || '超时'}`, val: '', text: '' }); continue; }
     total.pages++; total.texts += r.texts; total.btns += r.btns;

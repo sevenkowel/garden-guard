@@ -3,7 +3,7 @@
 //   名字牌的位置也从第二张图上认（从字的中间往外，颜色一直是牌子底色的那一块），不看样式里写的数，所以卡框图换了、配错了都量得出来
 //   按钮图下面有一截厚边，亮的那一面是 6%～86%，字要在面的正中
 // 差多少算歪：上下 1 像素、左右 1.5 像素（左右还有字间距那一点）
-export const TOL = { y: 1, x: 1.5 }; const SC = 3; const FACE = [0.06, 0.86];
+export const TOL = { y: 1, x: 1.5 }; const FACE = [0.06, 0.86];
 
 // 在页面里执行：找出这一页要量的字，打上记号。same：量过的同一种不再量（同一种卡框 + 同样几个字 + 同样字号）
 const pick = (seen) => {
@@ -41,12 +41,12 @@ const gauge = async (A, B, L, FACE) => {
 };
 
 // 在页面里执行：加载页收掉、看得见的图都下完再量（最多等 20 秒）
-const calm = `(async()=>{for(let i=0;i<200;i++){if(!document.querySelector('.ld')&&[...document.images].every((x)=>{const r=x.getBoundingClientRect();return x.complete||!r.width||r.bottom<0||r.top>innerHeight}))break;await new Promise((r)=>setTimeout(r,100))}await document.fonts.ready;await new Promise((r)=>requestAnimationFrame(()=>requestAnimationFrame(r)));return 1})()`;
+const calm = `(async()=>{for(let i=0;i<200;i++){if(![...document.querySelectorAll('.ld')].some((x)=>x.getClientRects().length)&&[...document.images].every((x)=>{const r=x.getBoundingClientRect();return x.complete||!r.width||r.bottom<0||r.top>innerHeight}))break;await new Promise((r)=>setTimeout(r,100))}await document.fonts.ready;await new Promise((r)=>requestAnimationFrame(()=>requestAnimationFrame(r)));return 1})()`;
 
 /** t：浏览器那一页；js：在页面里执行；seen：这种看法里量过的（Set）；pic：拍完把没改颜色的那张交出来（拼对比图用）。返回量到的每一条 { kind, sel, t, dx, dy } */
 export async function center(t, js, seen, pic) {
   await js(calm); const [w, h, dpr] = await js('[innerWidth,innerHeight,devicePixelRatio]') || []; if (!w) return [{ kind: '名字', sel: '没量成', t: '', bad: '没量成' }];
-  const dense = (n) => t.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: n, mobile: true }); await dense(SC); // 照手机的 3 倍屏量：1 倍屏上字只能落在整像素上，自己就差半个多像素
+  const dense = (n) => t.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: n, mobile: true }); await dense(w > 600 ? 2 : 3); // 照真机量（手机 3 倍屏、平板 2 倍屏）：1 倍屏上字只能落在整像素上，自己就差半个多像素
   try { return await measure(t, js, seen, pic); } finally { await dense(dpr); }
 }
 async function measure(t, js, seen, pic) {
