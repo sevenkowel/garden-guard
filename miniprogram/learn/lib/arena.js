@@ -885,7 +885,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     ctx.save(); ctx.translate(x, y); ctx.rotate(an); if (!spin) { if (Math.cos(an) < -0.3) ctx.scale(1, -1); ctx.rotate(q.tilt); }
     ctx.globalAlpha = a; ctx.drawImage(q.im, -w * (spin ? 0.5 : 0.62), -h / 2, w, h); ctx.restore(); return true;
   };
-  const own4 = (s) => !!skinShotOf(s.p) || FX4.has(shotImg(s)); // 这颗子弹用的是重画的四格图（12-31 的，或者穿着皮肤的）：不再垫圆点、虚光
+  const snowShot = (s) => s.p?.key === 'ice_pea' && s.kind === 'pea' && (!s.st || s.st === 'ice') && !skinShotOf(s.p); // 冰霜豆：飞的就是手里那颗带叶子的雪球
+  const own4 = (s) => !!skinShotOf(s.p) || snowShot(s) || FX4.has(shotImg(s)); // 这颗子弹用的是重画的四格图（12-31 的，或者穿着皮肤的）：不再垫圆点、虚光
   const shotImg = (s) => (skinShotOf(s.p) ? '' /* 穿着皮肤：飞的是皮肤的子弹 */ : (s.kind === 'lob' ? s.img : SHOT_KEY[s.p?.key]?.img) || (s.kind === 'pea' && !s.st && (!s.el || s.el === 'none') && !s.ice ? 'fx_pea_shot' : ''));
   const hitImg = (s) => SHOT_KEY[s.p?.key]?.hit || '';
   const SHOT_KEY = { peace_apple: { img: 'fx_peace_apple', sz: 0.085, up: true, spin: true }, tank_pea: { img: 'skill_cannon_ball', sz: 0.13, shake: 1.5 }, mecha_pea: { img: 'fx_mini_rocket', sz: 0.12, long: true }, paint_pea: { hit: 'fx_mf_paint', hitR: 0.075 },
@@ -2010,7 +2011,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     get runit() { return runit; }, set runit(v) { runit = v; }, get paths() { return paths; }, set paths(v) { paths = v; }, get plantSkin() { return plantSkin; }, get themeOfPlant() { return themeOfPlant; }, get awImg() { return awImg; }, isAwake, TRIAL, get skinShotOf() { return skinShotOf; }, drawSkinShot,
     get spikes() { return spikes; }, get plantSay() { return plantSay; }, get ATK_PACE() { return ATK_PACE; }, get SHOT_KEY() { return SHOT_KEY; },
     get faUp() { return faUp; }, get foeCue() { return foeCue; }, get zText() { return zText; }, get KB_OF() { return KB_OF; }, get KB_RES() { return KB_RES; },
-    get muzzle() { return muzzle; }, get styleZone() { return styleZone; }, get styleHit() { return styleHit; }, get splitLob() { return splitLob; },
+    get muzzle() { return muzzle; }, get snowShot() { return snowShot; }, get mouthXY() { return mouthXY; }, get styleZone() { return styleZone; }, get styleHit() { return styleHit; }, get splitLob() { return splitLob; },
     get STAR_FN() { return STAR_FN; }, get nearFoes() { return nearFoes; }, get THUNDER_FN() { return THUNDER_FN; }, get shotHit() { return shotHit; }, get skinPop() { return skinPop; },
     get FT() { return FT; }, get TURN_MS() { return TURN_MS; }, get HEARTS() { return HEARTS; }, get hearts() { return hearts; }, set hearts(v) { hearts = v; },
     get fy0() { return fy0; }, set fy0(v) { fy0 = v; }, get bossWeak() { return bossWeak; }, get FOE_AURA_COL() { return FOE_AURA_COL; }, get fxImg() { return fxImg; },
@@ -3758,7 +3759,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         ctx.restore(); continue;
       }
       // 元素豌豆（冰豆也算）：有正式图就用图，图朝右飞，转到飞行方向
-      const eshot = s.kind === 'pea' && ((s.p?.key === 'ice_pea' && !s.st && 'fx_icebean_shot') || ST_SHOT[s.st] || elShot(s.ice ? 'ice' : s.el)); // 冰霜豆：飞的就是手里那颗带叶子的雪球
+      const eshot = s.kind === 'pea' && ((snowShot(s) && 'fx_icebean_shot') || ST_SHOT[s.st] || elShot(s.ice ? 'ice' : s.el));
       const eimg = eshot && fxAt(eshot, (clock / 160 + (s.x0 || 0)) % 1);
       if (eimg) {
         ctx.rotate(s.ang || -Math.PI / 2);

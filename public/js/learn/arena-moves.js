@@ -27,7 +27,7 @@ export function initMoves(BF) {
       if (!sk) booms.push({ kind: 'fx_el_fire_hit', x: tx, y: hy, r: BF.unit * 0.05, t: 0, dur: 240 });
       if (!z.fly) styleZone(s, 'fire', tx, ty + BF.unit * 0.02, BF.unit * 0.075, 2600, { dps: s.dmg * 0.2 });
     } else if (st === 'ice') {
-      if (!sk) booms.push({ kind: 'fx_el_ice_hit', x: tx, y: hy, r: BF.unit * 0.05, t: 0, dur: 240 });
+      if (!sk) booms.push(BF.snowShot(s) ? { kind: 'fx_icebean_hit', x: tx, y: hy, r: BF.unit * 0.06, t: 0, dur: 280 } : { kind: 'fx_el_ice_hit', x: tx, y: hy, r: BF.unit * 0.05, t: 0, dur: 240 });
       if (!z.fly) styleZone(s, 'ice', tx, ty + BF.unit * 0.02, BF.unit * 0.08, 2400, { slow: 0.35 });
     } else if (st === 'poison') {
       // 12-19 用户：毒云应该下毒雨。三株毒豆各打各的：毒雾豆头顶飘毒云一直下毒雨；孢子豆孢子寄生在头上、倒下炸孢子；颜料豆泼一片紫颜料（挨打更疼、变慢）
@@ -309,7 +309,8 @@ export function initMoves(BF) {
   // ---- 12-22 觉醒后自己的普攻（一株一种，先做 6 株样板；没写的用原来的打法）----
   const MV_AW = {
     ice_pea: (p, st, R, z, px, py, frz) => { // 冰龙弹：穿过 2 只，飞过的地方留一条冰道
-      mvFly(p, 'ice', px, py - BF.unit * 0.08, z, { v: 0.0012, turn: 0.004, pierce: true, maxHit: 2, life: 1300, img: 'fx_icebean_shot', alt: 'fx_el_ice_shot', sz: 0.12, rot: true, up: true, dmg: st.dmg * 0.72, frz, onHit: EL_ON.ice, step: 0.06,
+      const h = BF.mouthXY(p); // 雪球从手里出来，再并到原来的路线上（只管画）
+      mvFly(p, 'ice', px, py - BF.unit * 0.08, z, { mo: h && [h[0] - px, h[1] - py + BF.unit * 0.08], hitImg: 'fx_icebean_hit', v: 0.0012, turn: 0.004, pierce: true, maxHit: 2, life: 1300, img: 'fx_icebean_shot', alt: 'fx_el_ice_shot', sz: 0.12, rot: true, up: true, dmg: st.dmg * 0.72, frz, onHit: EL_ON.ice, step: 0.06,
         drop: (m) => { const n = zones.filter((q) => q.kind === 'ice' && q.p === p); if (n.length < 6) zones.push({ kind: 'ice', x: m.x, y: m.y + BF.unit * 0.06, r: BF.unit * 0.045, t: 0, dur: 1300, p, tick: 0, slow: 0.25 }); } });
     },
     corn: (p, st, R, z, px, py, frz) => { // 先一把玉米粒，再补一发黄油弹（粘住 0.6 秒）
@@ -444,10 +445,10 @@ export function initMoves(BF) {
       if (m.delay > 0) continue;
       if (m.type === 'gp') { m.paint?.(m, now); continue; }
       const rgb = EL_RGB[m.el] || '255,255,255'; const sks = (m.type === 'fly' || m.type === 'arc') && BF.skinShotOf(m.p, m.t); const im = sks ? sks.im : mvImg(m); // 12-22 飞出去的都换成皮肤的子弹（朝飞的方向转）
-      if (m.aw) BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,210,90', 0.6);
+      if (m.aw && !m.up) BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,210,90', 0.6);
       if (m.type === 'fly') {
-        const wob = m.wob ? Math.sin(m.t / 110) * BF.unit * m.wob : 0; const x = m.x - Math.sin(m.an) * wob; const tl = sks ? (Math.cos(m.an) < -0.3 ? -sks.tilt : sks.tilt) : 0; /* 离手那格画的时候是抬着头的 */ const y = m.y + Math.cos(m.an) * wob;
-        if (!sks) BF.softGlow(x, y, BF.unit * m.sz * 0.75, m.glow || rgb, 0.55); // 皮肤的子弹自己带光
+        const wob = m.wob ? Math.sin(m.t / 110) * BF.unit * m.wob : 0; const mk = m.mo ? Math.max(0, 1 - m.t / 200) ** 2 : 0; const x = m.x - Math.sin(m.an) * wob + (mk && m.mo[0] * mk); const tl = sks ? (Math.cos(m.an) < -0.3 ? -sks.tilt : sks.tilt) : 0; /* 离手那格画的时候是抬着头的 */ const y = m.y + Math.cos(m.an) * wob + (mk && m.mo[1] * mk);
+        if (!sks && !m.up) BF.softGlow(x, y, BF.unit * m.sz * 0.75, m.glow || rgb, 0.55); // 皮肤的子弹自己带光
         if (m.trail) for (let k = 1; k <= 3; k++) drawMvImg(im, x - Math.cos(m.an) * BF.unit * 0.03 * k, y - Math.sin(m.an) * BF.unit * 0.03 * k, BF.unit * m.sz * (1 - k * 0.15), m.rot || sks ? m.an : 0, 0.35 - k * 0.09, !!sks || !!m.up);
         drawMvImg(im, x, y, BF.unit * (sks ? Math.max(0.1, m.sz) : m.sz), sks ? m.an + tl : m.rot || st4(m) ? m.an : m.spin ? m.t * m.spin : 0, 1, !!sks || !!m.up);
       } else if (m.type === 'arc') {
@@ -926,7 +927,7 @@ export function initMoves(BF) {
       fx.burst(tx, hy, '#ffd23f', 8, 0.4); fx.burst(tx, hy, '#ffffff', 4, 0.3);
       return;
     }
-    if (BF.shotImg(s) === 'fx_pea_shot' || (s.p?.key === 'ice_pea' && !s.st)) return; // 豆子、带叶雪球炸开的图里汁水、碎雪都画好了，再溅会盖住
+    if (BF.shotImg(s) === 'fx_pea_shot' || BF.snowShot(s)) return; // 豆子、带叶雪球炸开的图里汁水、碎雪都画好了，再溅会盖住
     const elc = !s.ice && s.el && s.el !== 'none' ? ELEMENTS[s.el] : null;
     const col = s.ice ? '#9fe3ff' : elc ? elc.color : '#8bd448';
     if (BF.own4(s) || (FX4.has(BF.hitImg(s)))) { fx.burst(tx, hy, col, 4, 0.34); return; } // 12-31 重画的自己会炸开、散掉，只再溅几滴
