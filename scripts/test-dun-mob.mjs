@@ -25,5 +25,5 @@ const webp = (n) => { const b = fs.readFileSync(`public/sprites/dun/${n}.webp`);
 for (const r of 'fswiz') foeImgs(r, false).forEach((n, i) => { const a = webp(n); const b = webp(foeImgs(r, true)[i]); if (abs(b[0] - a[0] * Z) > 1.5 || abs(b[1] - a[1] * Z) > 1.5) no(`${n} 的小图是 ${b.join('×')}，按 ${Z} 该是 ${a.map((v) => round(v * Z)).join('×')}`); });
 // 名字对得上：新图、老图都在
 for (const r of 'fswiz') for (const q of [false, true]) for (const n of foeImgs(r, q)) { const o = oldOf(`/sprites/dun/${n}.webp`); if (!o || !fs.existsSync(`public${o}`)) no(`${n} 没有老图顶着（${o}）`); }
-for (const n of fs.readdirSync('public/sprites/dun').filter((f) => f.startsWith('fxn_'))) { const k = `fx_${n.slice(4, -5)}`; if (`${fxNew(k)}.webp` !== n) no(`${n} 没接上`); if (!fs.existsSync(`public${oldOf(`/sprites/dun/${n}`)}`)) no(`${n} 没有老图`); }
+for (const n of fs.readdirSync('public/sprites/dun').filter((f) => f.startsWith('fxn_'))) { const k = `fx_${n.slice(4, -5)}`; if (k === 'fx_rslash') { /* 双刀的红刀光：主人验收的是老图，别又换成新的（新图在双刀里只剩一条细线） */ if (fxNew(k) !== k) no('双刀的红刀光又换成新图了'); } else if (`${fxNew(k)}.webp` !== n) no(`${n} 没接上`); if (!fs.existsSync(`public${oldOf(`/sprites/dun/${n}`)}`)) no(`${n} 没有老图`); }
 console.log(bad ? `✗ 小怪动作 ${bad} 处不对` : `✓ 小怪动作：${Object.values(CN).join('、')} 二十只，出招够得着、脚不滑、姿势都用上了`); process.exit(bad ? 1 : 0);

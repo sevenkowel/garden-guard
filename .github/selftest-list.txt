@@ -1,0 +1,8 @@
+node scripts/mini-test/bg-dunboss3.mjs i2 看 375x667
+node scripts/mini-test/bg-dunboss3.mjs i2 看 390x844
+node scripts/mini-test/bg-dunboss3.mjs i2 看 430x932
+node scripts/mini-test/bg-dunboss3.mjs i2 看 820x1180
+node scripts/mini-test/bg-dunboss3.mjs i2 会 gun 1
+node scripts/mini-test/bg-dunboss3.mjs i2 字 gun
+for r in 1 2 3 4 5 6; do echo "RUN $r"; RUN=$r node scripts/mini-test/bg-dunboss3.mjs i2 看 375x667 | grep -E "被挡|跑出画面|✗"; done
+for r in 1 2 3 4; do echo "RUN $r"; RUN=$r node scripts/mini-test/bg-dunboss3.mjs i2 看 820x1180 | grep -E "被挡|跑出画面|✗"; done
