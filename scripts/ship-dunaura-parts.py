@@ -65,8 +65,6 @@ def whale():
     e=nd.gaussian_filter((g[...,3]>90).astype(float),2); rim=np.clip(4*e*(1-e),0,1)**1.5*.8; g[...,:3]=g[...,:3]*(1-rim[...,None])+np.array([128,238,255])*rim[...,None]; g[...,3]=np.maximum(g[...,3],rim*235)
     g=ghost(g,(196,246,255),BL,.86,8,.06,.55,13); A=atlas('sa_wh_w_a',[('body',g,(0,H)),F,T],.3); A['joint']=[round(d[-1]*.3,1)]; dd=cs(d); # 鳍的根在拉直以后的哪儿
     k=np.argmin(np.hypot(X-725,Y-332)); A['fin0']=[round(float(k%N)*.3,1),round(float(k//N-H)*.3,1)]; return A
-def crown():
-    p=S.cut('crown_z_a'); p=S.tint(p,hue=279,mix=.6); x0,y0,x1,y1=S.box(p,24); p=ghost(p[y0:y1,x0:x1],(250,228,255),PU,.84,9,.06,.7,17); S.save(S.small(p,400),'sa_cr_z_a'); return None
 # 一条一条能飘的（云做的羽毛、狼的鬃毛和尾巴）：转成横着的，根在右边，游戏里一列一列推着弯，再转回去。零件多记一个数：转回去要转多少（弧度）
 def strand(p,m,root,tip,fade=0):
     q=p.copy(); q[...,3]*=m; an=np.arctan2(root[1]-tip[1],root[0]-tip[0]); H,W=q.shape[:2]; D=int(np.hypot(H,W))+8; cx,cy=W/2,H/2; q[...,:3]*=q[...,3:]/255; Y,X=np.mgrid[0:D,0:D].astype(float); X-=D/2; Y-=D/2; c,s=np.cos(an),np.sin(an); gx,gy=X*c-Y*s+cx,X*s+Y*c+cy
@@ -115,7 +113,7 @@ def wolves():
         q=p.copy(); q[...,3]*=mask(sh,curve(hd,6),7); P.append((s+'h',q,hc))
     return strands(atlas('sa_wf_i_a',P,k),W)
 F=R+'/public/js/dun/aura-art.js'; A=json.loads(re.search(r'= (\{.*\});',open(F).read(),re.S)[1]) if os.path.isfile(F) else {}
-for s,f in {'f_a':wing,'w_a':whale,'z_a':crown,'s_a':cloud,'i_a':wolves}.items():
+for s,f in {'f_a':wing,'w_a':whale,'s_a':cloud,'i_a':wolves}.items():
     if not ONLY or s in ONLY:
         a=f()
         if a: A[s]=a

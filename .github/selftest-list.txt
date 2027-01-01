@@ -1,0 +1,28 @@
+node scripts/mini-test/bg-dunaura.mjs fight sword
+node scripts/mini-test/bg-dunaura.mjs fight fist
+node scripts/mini-test/bg-dunaura.mjs fight gun
+node scripts/mini-test/bg-dunking.mjs res sword fsw
+node scripts/mini-test/bg-dunking.mjs res sword iz
+node scripts/mini-test/bg-dunking.mjs res fist fsw
+node scripts/mini-test/bg-dunking.mjs res fist iz
+node scripts/mini-test/bg-dunking.mjs res gun fsw
+node scripts/mini-test/bg-dunking.mjs res gun iz
+SIZE=375x667 node scripts/mini-test/bg-dunking.mjs res sword iz
+SIZE=375x667 node scripts/mini-test/bg-dunking.mjs res fist iz
+SIZE=375x667 node scripts/mini-test/bg-dunking.mjs res gun w
+SIZE=820x1180 node scripts/mini-test/bg-dunking.mjs res gun w
+node scripts/mini-test/bg-dunking.mjs pos sword z_a,f_a
+node scripts/mini-test/bg-dunking.mjs pos fist z_a,s_a,w_a
+node scripts/mini-test/bg-dunking.mjs pos gun z_a,i_a
+SIZE=375x667 node scripts/mini-test/bg-dunking.mjs pos sword z_a
+node scripts/mini-test/bg-dunking.mjs yield sword z_a,f_a,s_a
+node scripts/mini-test/bg-dunking.mjs yield fist z_a,w_a
+node scripts/mini-test/bg-dunking.mjs yield gun z_a,i_a
+node scripts/mini-test/bg-duntitle.mjs sword
+node scripts/mini-test/bg-duntitle.mjs fist
+node scripts/mini-test/bg-duntitle.mjs gun
+node scripts/mini-test/bg-dunaura.mjs look sword fs
+node scripts/mini-test/bg-dunaura.mjs look fist wi
+node scripts/mini-test/bg-dunaura.mjs look gun z
+node scripts/mini-test/bg-dunaura.mjs town sword
+node scripts/mini-test/bg-dunaura.mjs town gun
