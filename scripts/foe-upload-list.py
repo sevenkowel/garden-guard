@@ -5,7 +5,7 @@
 import hashlib, re, sys
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent; P = R / 'public'; D = P / 'sprites/dun'; DOC = R / 'docs/功能/雾海小怪上传清单.md'
-KIND = ('grunt', 'stump', 'shaman', 'bee'); CN = dict(f='迷雾森林', s='天空之城', w='鲸背码头', i='冰火山脉', z='大雾之城'); md = lambda f: hashlib.md5(f.read_bytes()).hexdigest()
+KIND = ('grunt', 'stump', 'shaman', 'bee'); CN = dict(f='迷雾森林', s='云上古城', w='鲸背码头', i='冰火山脉', z='大雾之城'); md = lambda f: hashlib.md5(f.read_bytes()).hexdigest()
 kb = lambda l: sum(f.stat().st_size for f in l) / 1024; mb = lambda v: f'{v / 1024:.1f} MB' if v >= 1000 else f'{v:.0f} KB'
 FX = sorted(D.glob('fxn_*.webp')); BIG = {r: [D / f'mp_{r}_{k}.webp' for k in KIND] for r in CN}; SM = {r: [D / f'mp_{r}_{k}s.webp' for k in KIND] for r in CN}; FACE = [D / 'mp_face.webp']
 OLD = {r: [D / f"{'hue_' if k == 'grunt' and r in 'fsz' else ''}{'' if r == 'f' else r + '_'}{k}.webp" for k in KIND] for r in CN}; OFX = [D / f.name.replace('fxn_', 'fx_') for f in FX]
@@ -47,7 +47,7 @@ DOC.write_text(f"""# 雾海小怪上传清单
 
 ## 上传时怎么核对
 
-1. 图跟着正式发布一起上去，不用单独传。代码也要一起发，只传图看不到变化。
+1. 2027-01-01 已经先传上服务器，逐张对过大小和指纹，正式发布时不用再单独传。代码也要一起发，只有图看不到变化。
 2. 传之前，在电脑上跑 `python3 scripts/foe-upload-list.py --check`。
 3. 传之后，把这个文件放到服务器的 `public` 文件夹里，跑 `md5sum -c --quiet 雾海小怪上传清单.md 2>/dev/null`。没有一行输出，就是 {len(ALL)} 张全对。核对完把它删掉。
 
