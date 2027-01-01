@@ -591,6 +591,7 @@
   · 切图 `python3 -W ignore scripts/ship-foe.py <名字…> [看]`（原图 `art-inbox/2027-01-01-foe/`，例外写在那里的 `cut.json`）；看真对战里的样子 `node scripts/mini-test/foe-look.mjs 名字 地图 怪,怪 植物,植物`（`AWAKE=1` 觉醒、`HIT=1` 怪站着挨打、`FULL=1` 另存整屏、`CHEST=1` 掉两个宝箱、`OLD=1` 换回老样子）。
 - 2027-01-02 剩下的旧图接着换（说明 `docs/design/2027-01-02-旧图还剩哪些.md`）：植物、觉醒、在卖的皮肤都补成一格格动，又有 10 个大王有 12 张姿势。
   · 加一株、一件：原图放 `art-inbox/2027-01-01-rest/out/`（`株_` 六格、`醒_` 四格、`皮_` 六格），先 `python3 -W ignore scripts/plant-look.py 输出.jpg 名字…` 看，最右一格带 10% 格线，照它把出手那张的嘴、拳头、炮口在哪写进 `scripts/plant-mouth.json`（皮肤写 `皮_<皮肤>`），再 `python3 -W ignore scripts/ship-foe.py 株_名字…`。**没写嘴的位置不会登记**，游戏里还是老的两张。
+  · **已经传上服务器的名字不能再盖**（手机按名字存）：又重画过的 8 株存成 `<名字>_v2_p0…`，陶土坚果平时、出手两张存成 `_own2`；名单是 `foe-pose.js` 的 `V2`、`redraw.js` 的 `OWN2`、`ship-foe.py` 的 `V2`，三处一起改。
   · 皮肤走同一套函数（`foe-pose.js` 的 `skinPose`，名字前面加 `@`）；没补的自动退回平时、出手两张。
   · 小游戏里和每日对战同名的大王用同一批图：`play/boss-act.js` 的 `drawBoss` / `downBoss`（走路按走了多远换格；冒险的大王是六格，没有蓄力那张，用压扁代替）。冒险的怪和大王旧名字由 `redraw.js` 的 `MON27` 换到 `hall1/`。看真的打起来：`node scripts/mini-test/king-look.mjs run:15 mush:20 bomb:10 snow:20`，出录像和逐格图到 `out/king/`。
   · 蓄力那格的头（连花瓣、帽子）不许比平时窄一成以上，压扁了就要变宽；像向日葵那样一眼看得出是合拢、缩身的可以留（主人定）。
