@@ -19,27 +19,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 //   新画：主角在正中间，大约 3:4，不在最下面 1/4（会被压暗）。现成海报裁出来不对的，写进 scripts/ship-load.py
 export const LOADS = {
   boot: ['花园开门啦', '', 'login/door_tall', '#6d8244'], // 打开小园丁、回到花园：站在花园门口（door.js），和登录、选孩子是同一个地方
-  page: ['马上就好', '正在摆东西', 'hall1/home_day', '#1f4032'],
+  page: ['马上就好', '正在摆东西', 'hall1/home_day_v2', '#1f4032'],
   battle: ['正在进入战场', '植物们在排队', 'load/battle_n', '#1d3f22'],
   adv: ['冒险出发', '先活动活动手脚', 'lobby/adv_n', '#1f4420'],
   sport: ['准备运动', '站到宽一点的地方', 'load/sport', '#234a1f'],
   dg: ['走进地下城', '带好装备，跟紧队友', 'lobby/dg_n', '#25160f'],
   tower: ['开始爬塔', '一层比一层高', 'dungeon/tower_cover', '#24452f'],
   make: ['我的创作', '把纸和笔摆好', 'load/workshop_v2', '#2f3216'],
-  dig: ['青青世界', '带上小锤子出发', 'lobby/dig', '#2c1c33'],
+  dig: ['青青世界', '带上小锤子出发', 'lobby/dig_v2', '#2c1c33'],
   evo: ['万象进化', '打得越多，变得越厉害', 'evo/poster2', '#1b1430'],
   dun: ['雾海传说', '握紧武器，准备出发', 'dun/load', '#0d1422'],
   tale: ['木剑传说', '拿上木剑，进雾里打怪', 'load/tale_v2', '#33291f'],
   raid: ['花园行动', '干员正在集合', 'lobby/raid', '#10202b'],
-  chess: ['棋局', '正在摆棋盘', 'lobby/chess', '#33200f'],
+  chess: ['棋局', '正在摆棋盘', 'lobby/chess_v2', '#33200f'],
   lab: ['实验室', '坩埚正在加热', 'load/lab', '#171a33'],
   study: ['课堂', '猫头鹰老师在翻书', 'hall1/hall_review', '#3a2213'],
   workshop: ['花园工坊', '正在搬工具', 'load/workshop_v2', '#2f3216'],
   play: ['小游戏屋', '正在开机', 'load/play', '#3b1f0d'],
   exp: ['派遣打工', '看看谁回来了', 'growth/expedition_river', '#1f4240'],
   bank: ['阳光银行', '小猪在数阳光', 'load/bank_v2', '#1b3f1a'],
-  road: ['等级之路', '小路铺好了', 'hall1/home_day', '#1f4032'],
-  parent: ['家长中心', '正在打开', 'hall1/home_day', '#1f4032'],
+  road: ['等级之路', '小路铺好了', 'hall1/home_day_v2', '#1f4032'],
+  parent: ['家长中心', '正在打开', 'hall1/home_day_v2', '#1f4032'],
 };
 // 小字换着说：等得久的才写
 const TIPS = { dun: ['按住拔刀斩，蓄满再松手，圈更大', '怪身上闪红光，快点闪避', '闪避能连点两下，闪两次', '砍到一半也能后跳，躲开再打', '大王蓄力的时候狠狠打，能打断它', '在镇上走近一个人，听听他说什么'] };

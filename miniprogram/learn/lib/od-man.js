@@ -26,7 +26,7 @@ const FIN = { cut: [[90, 'cut', 1, 0, -40], [145, 'cut', 5, -95, 0], [400, 'cut'
 const CAST = { cut: [['cut', 1], ['cut', 5]], smash: [['smash', 2], ['smash', 1]], bow: [['shoot', 0], ['shoot', 1]], sling: [['shoot', 0], ['shoot', 1]], cast: [['shoot', 2], ['shoot', 3]], pour: [['shoot', 2], ['shoot', 4]] };
 // 打架的整张画（连人带家伙，<人>_f_<武器>，9 格；2027-01-01）：站直了打、跨半步转腰、表情跟着变。有图的那几套不再叠武器、不往下压；没图的照旧用老画面
 //   on 改成 false 就全部退回老画面。9 格每套一样：0 等着打 1 抬手 2 打出去 3 打到底 4 收回来 5 第二下往后拉 6 第二下 7 大抬手 8 最后重击（最多停 110 毫秒）
-export const NEWF = { on: true }; const fig = (who, gun) => (NEWF.on && ['2', ''].map((v) => `f_${gun}${v}`).find((n) => MAN[`${who}_${n}`])) || ''; // 名字带 2 的是后来重切的（换名字，不盖线上同名的）
+export const NEWF = { on: true }; const fig = (who, gun) => (NEWF.on && MAN[`${who}_f_${gun}`] ? `f_${gun}` : '');
 export const planted = (look, wear) => !!fig(whoOf(look, wear), gunOf(wear)); // 步子画在图里了，外面别再把整个人往前推
 const FSEQ = { // [到第几毫秒, 第几格]
   hit: [[[45, 1], [100, 2], [205, 3], [290, 4], [330, 0]], [[45, 5], [165, 6], [270, 4], [330, 0]]], fin: [[90, 7], [200, 8], [290, 3], [400, 4], [490, 0]], cast: [[260, 7], [370, 8], [450, 3], [540, 4], [620, 0]],
