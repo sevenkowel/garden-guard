@@ -21,10 +21,10 @@ put "$HERE/scripts/selftest.mjs" scripts/selftest.mjs 100644
 NEW="$(git commit-tree "$(git write-tree)" -p "$MAIN" -m "自测用：${NAME}，内容同 ${SHA:0:8}，不合并")"
 unset GIT_INDEX_FILE
 echo "自测提交 ${NEW:0:8} = ${SHA:0:8} 加上："; git -c core.quotepath=off diff --name-status "$SHA" "$NEW"
-node "$HERE/scripts/selftest.mjs" look "$NEW" $SEEN
+node "$HERE/scripts/test-safe.mjs" "$NEW"; node "$HERE/scripts/selftest.mjs" look "$NEW" $SEEN # 钩子里还会再查一遍同样的
 [[ -n "${DRY:-}" ]] && { echo "DRY：没有推"; exit 0; }
-# 钩子会在本机跑整套快检查，所以走排队脚本；钩子改成「selftest 不在本机跑」以后，把 RUN 设成空的就行
-RUN="${RUN-$HOME/.orca/bots/linear/skills/queue-run/run.sh}"; [[ -z "$RUN" || -x "$RUN" ]] || RUN=""
-$RUN git push origin "+$NEW:refs/heads/selftest/$NAME"
+# 新钩子只查要推的那个提交（几秒），不用排队；还是旧钩子的话会在本机跑整套快检查，要走排队脚本
+RUN=""; grep -q gg-selftest "$(git rev-parse --git-path hooks)/pre-push" 2>/dev/null || { RUN="$HOME/.orca/bots/linear/skills/queue-run/run.sh"; [[ -x "$RUN" ]] || RUN=""; }
+GG_SEEN="$SEEN" $RUN git push origin "+$NEW:refs/heads/selftest/$NAME"
 for _ in 1 2 3 4 5 6; do sleep 5; U="$(gh run list --workflow selftest.yml --branch "selftest/$NAME" --commit "$NEW" -L 1 --json url --jq '.[0].url // empty' 2>/dev/null || true)"; [[ -n "$U" ]] && break; done
 echo "✓ 推上去了。网址：${U:-还没出来，过一会儿看 gh run list --branch selftest/$NAME}"

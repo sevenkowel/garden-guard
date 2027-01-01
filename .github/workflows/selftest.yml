@@ -83,6 +83,9 @@ jobs:
         if: needs.plan.outputs.apt != ''
         env: { APT: '${{ needs.plan.outputs.apt }}' }
         run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT
+      # 不少录像、截图的脚本写死了 Mac 上 Chrome 的位置：在那里放一个指过来的链接，脚本不用改
+      - name: Chrome 放一份到 Mac 的位置
+        run: sudo mkdir -p "/Applications/Google Chrome.app/Contents/MacOS" && sudo ln -s "$(command -v google-chrome)" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
       - run: npm ci --prefix scripts/mini-test
       - run: CHROME="$(command -v google-chrome)" node scripts/selftest.mjs run ${{ matrix.n }}
       - name: 截图和全部输出（留 5 天）

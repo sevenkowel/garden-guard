@@ -1,9 +1,15 @@
 // 不该进仓库的东西（12-26，在 check.sh 里）：密钥、孩子的数据、太大的文件。只看 git 管着的和准备提交的
 // 12-27 为了以后公开仓库补的：方舟 / 豆包密钥的样子、Bearer 后面跟着的长串、服务器的公网 IP、本机的 /Users/名字/ 路径
-// node scripts/test-safe.mjs（报出来的只有「哪个文件第几行、像什么」，不把密钥本身打出来）
+// 27-1-1：后面写一个提交号，就直接查那个提交里的内容，不看工作区（推送前的钩子用：推的可能不是工作区里这一份）
+// node scripts/test-safe.mjs [提交号]（报出来的只有「哪个文件第几行、像什么」，不把密钥本身打出来）
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-const ROOT = fileURLToPath(new URL('../', import.meta.url)); const bad = [];
-const files = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\0').filter(Boolean);
+const AT = process.argv[2] || ''; const ROOT = AT ? execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim() : fileURLToPath(new URL('../', import.meta.url)); const bad = [];
+// 每个文件：多大、是不是链接、写了什么。从提交里拿的时候一次全拿出来，不往硬盘上写
+const info = new Map(); const texts = new Map();
+if (AT) for (const l of execFileSync('git', ['ls-tree', '-rlz', AT], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\0').filter(Boolean)) { const m = /^(\d+) (\w+) (\w+) +(\S+)\t(.*)$/s.exec(l); info.set(m[5], { link: m[1] === '120000', id: m[3], n: +m[4] || 0, blob: m[2] === 'blob' }); }
+const files = AT ? [...info.keys()] : execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\0').filter(Boolean);
+const fetchText = (l) => { const ids = [...new Set(l.map((f) => info.get(f).id))]; const b = execFileSync('git', ['cat-file', '--batch'], { cwd: ROOT, input: `${ids.join('\n')}\n`, maxBuffer: 2e9 }); const by = new Map(); let p = 0; for (const id of ids) { const e = b.indexOf(10, p); const [, type, n] = b.toString('latin1', p, e).split(' '); if (type !== 'blob') throw new Error(`读不出 ${id}`); by.set(id, b.toString('utf8', e + 1, e + 1 + +n)); p = e + 2 + +n; } for (const f of l) texts.set(f, by.get(info.get(f).id)); };
+const sizeOf = (f) => (AT ? info.get(f).n : fs.statSync(path.join(ROOT, f)).size); const read = (f) => (AT ? texts.get(f) : fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
 // 一、名字就不对的文件：密钥文件、孩子的数据、导出的记录、本机设置、服务器地址
 const NAME = /(^|\/)(\.?tts-key|\.?ark-key|ai-keys\.json|\.env|state\.json|dev-qr\.png|开发二维码\.png|id_(rsa|ed25519|ecdsa|dsa)|private\..*\.key|project\.private\.config\.json|[^/]*\.(pem|p12|pfx|csv))$|^(data|cloud-backups|旧数据备份|art-inbox)\/|^deploy\/\.host$/;
@@ -44,12 +50,13 @@ const GENERATED = /^(miniprogram\/web\/|miniprogram\/[^/]+\/lib\/|public\/vendor
 const NOT_IP = /^scripts\/play-tunes\.py$/; // 里面是简谱（一串带点的数字），不是地址
 const lineOf = (s, i) => s.slice(0, i).split('\n').length;
 
+if (AT) fetchText(files.filter((f) => info.get(f).blob && info.get(f).n < 5e6 && (isText(f) || info.get(f).link)));
 for (const f of files) {
-  const p = path.join(ROOT, f); if (!fs.existsSync(p) || fs.lstatSync(p).isSymbolicLink()) continue; const n = fs.statSync(p).size; // 软链接：指着的那份自己会被查到
+  const p = path.join(ROOT, f); if (AT ? !info.get(f).blob || info.get(f).link : !fs.existsSync(p) || fs.lstatSync(p).isSymbolicLink()) continue; const n = sizeOf(f); // 软链接：指着的那份自己会被查到
   if (NAME.test(f)) bad.push(`${f} 不能进仓库`);
   if (n > 20e6) bad.push(`${f} 太大（${Math.round(n / 1e6)}MB）`);
   if (n >= 5e6 || !isText(f)) continue;
-  const s = fs.readFileSync(p, 'utf8');
+  const s = read(f);
   for (const [what, r] of KEY) { const m = r.exec(s); if (m) bad.push(`${f}:${lineOf(s, m.index)} 里像是有密钥（${what}）`); }
   if (GENERATED.test(f)) continue;
   for (const m of NOT_IP.test(f) ? [] : s.matchAll(IP)) {
@@ -58,14 +65,16 @@ for (const f of files) {
   const h = HOME.exec(s); if (h) bad.push(`${f}:${lineOf(s, h.index)} 里有本机路径 /Users/…/（换成相对路径或环境变量）`);
 }
 // 断掉的链接（指着的东西没了）：没有内容可比，跳过，但要说一声
-const broken = files.filter((f) => { const st = fs.lstatSync(path.join(ROOT, f), { throwIfNoEntry: false }); return st?.isSymbolicLink() && !fs.existsSync(path.join(ROOT, f)); });
+const broken = AT ? [] : files.filter((f) => { const st = fs.lstatSync(path.join(ROOT, f), { throwIfNoEntry: false }); return st?.isSymbolicLink() && !fs.existsSync(path.join(ROOT, f)); });
 for (const f of broken) console.log(`· ${f} 是断掉的链接，跳过没查`);
 // 本机存着的密钥，一个字都不能出现在别的文件里（GitHub 上没有这两个文件，跳过）
-for (const k of ['.tts-key', '.ark-key']) {
-  const p = path.join(ROOT, k); if (!fs.existsSync(p)) continue; const v = fs.readFileSync(p, 'utf8').trim(); if (v.length < 12) continue;
+const MAIN = AT ? path.resolve(ROOT, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).trim(), '..') : ROOT; // 密钥只放在主目录，别的工作区里没有
+for (const k of ['.tts-key', '.ark-key'].flatMap((x) => (MAIN === ROOT ? [x] : [x, path.join(MAIN, x)]))) {
+  const p = path.resolve(ROOT, k); if (!fs.existsSync(p)) continue; const v = fs.readFileSync(p, 'utf8').trim(); if (v.length < 12) continue;
   // 文件里可能是整段示例代码：整段比一遍，再把里面每一串 20 个字以上的单独比一遍
   const parts = [...new Set([v, ...(v.match(/[A-Za-z0-9_-]{20,}/g) || [])])];
   // 指向文件夹的链接（.claude/skills/ 里那几个）读不了，跳过：文件夹里的文件自己会被查到。指向文件的链接照样比
+  if (AT) { for (const [f, s] of texts) if (parts.some((x) => s.includes(x))) bad.push(`${f} 里写了 ${path.basename(k)}`); continue; }
   for (const f of files) { const q = path.join(ROOT, f); if (!isText(f) || !fs.existsSync(q)) continue; const st = fs.statSync(q); if (st.isDirectory() || st.size >= 5e6) continue; const s = fs.readFileSync(q, 'utf8'); if (parts.some((x) => s.includes(x))) bad.push(`${f} 里写了 ${k}`); }
 }
 if (bad.length) { console.log(bad.map((x) => `✗ ${x}`).join('\n')); process.exit(1); }
