@@ -3,6 +3,7 @@
 用法：python3 scripts/ship-boss.py [名字…]        原图在 art-inbox/2026-12-31-boss/（别处用 BOSS_SRC=文件夹）；不写名字就把到了的全切一遍
       python3 scripts/ship-boss.py 看 [名字…]     只拼检查图到 scripts/mini-test/out/boss/，不写进游戏
 原图：out/姿势A_<名字>.png（3×2：待机、走路 1～4、挨打）、out/姿势B_<名字>.png（蓄力、砸下、收回、发怒、大吼、倒下），已经是透明底
+      冰箱大王（ice）走路第 4 格 2027-01-01 重画过：原稿用 art-inbox/2027-01-01-skin/bosssrc/（BOSS_SRC 指过去），别拿老的姿势A_ice.png 重切
       每周那 8 个不上场打，只有 out/两张_<名字>.png（左右两格：平时、出招）
 出图：sprites/<zombies|dungeon>/boss_<名字>_own.webp（待机）、_own_b.webp（砸下，给只认两张图的地方用）、_own_<姿势>.webp；然后登记进 redraw.js 和 boss-pose.js
 大小：待机的身高、脚底（85%）、居中都和老图一样；别的姿势和待机同一个比例，伸出去的就把画布放大一圈，脚还在 85%。旧图不盖、不删"""

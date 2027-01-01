@@ -9,15 +9,15 @@ export const have = (n) => HAVE.has(n);
 export const art = (n, old) => (HAVE.has(n) ? `${D}${n}.webp` : old); // 新图标：没到就用 old
 export const opSheet = (op, gun) => (HAVE.has(`walk_${op}_${gun}`) ? `${D}walk_${op}_${gun}.webp` : null);
 const base = (src) => /([^/]+)\.webp$/.exec(src)?.[1];
-// 2027-01-01 重画的三张（叫 _v2）：几格、宽是高的几倍以上才是新图（没下到会退回旧图）、身高和地面线在格子高的几成
-const NEW = { walk_boss_ice_own: [4, 3.4, 0.98, 0.991], walk_mob_ice_sprite: [6, 6, 0.79, 0.894], walk_boss_ice: [4, 3.4, 0.9, 0.952], walk_mob_castle_knight: [4, 3.8, 0.89, 0.967] };
-export const foeSheet = (src) => { const n = [`walk_${base(ownArt(src))}`, `walk_${base(src)}`].find((k, i) => HAVE.has(k) && (!i || k === 'walk_mob_castle_knight')); return n ? `${D}${n}${NEW[n] && !n.endsWith('_own') ? '_v2' : ''}.webp` : null; }; // 换了新样子（redraw.js）还没有新走路图的，用新的站立图晃着走，别走出老样子
+// 2027-01-01 重画的：几格走路、宽是高的几倍以上才是新图（没下到会退回旧图）、身高和地面线在格子高的几成、站着不动用第几格。_own 两张和对战、地下城同一个样子（scripts/ship-odmob.py 拼的，最后多一格站着）
+const NEW = { walk_boss_ice_own: [4, 4.2, 0.98, 0.991, 4], walk_mob_castle_knight_own: [4, 4.2, 0.972, 0.988, 4], walk_mob_ice_sprite: [6, 6, 0.79, 0.894] };
+export const foeSheet = (src) => { const n = `walk_${base(ownArt(src))}`; return HAVE.has(n) ? `${D}${n}${NEW[n] && !n.endsWith('_own') ? '_v2' : ''}.webp` : null; }; // 换了新样子（redraw.js）还没有新走路图的，用新的站立图晃着走，别走出老样子
 export const CYCLE = { op: 1.22, foe: 1.36 }; // 走一整圈（左右脚各一步）是身高的几倍
 export const legs = (ph) => ((Math.floor(ph * 4) % 4) + 4) % 4;
 // 画一格：脚底中间放在 (0, 0)，身高 fh
 export function drawFrame(ctx, i, n, f, fh, fig = FIG, gd = GROUND) { const cw = i.width / n; const k = fh / (i.height * fig); ctx.drawImage(i, Math.round(f * cw), 0, Math.floor(cw), i.height, (-cw * k) / 2, -i.height * k * gd, cw * k, i.height * k); }
-// 怪走路的一格；站着不动时用哪一格：旧图第 2 格两脚并着，新图第 1 格两脚都着地
-export function foeFrame(ctx, src, i, ph, run, fh) { const m = NEW[base(src)?.replace('_v2', '')]; if (!m || i.width / i.height < m[1]) { drawFrame(ctx, i, 4, run ? legs(ph) : 1, fh); return; } const n = m[0]; drawFrame(ctx, i, n, run || n === 6 ? ((Math.floor(ph * n) % n) + n) % n : 0, fh, m[2], m[3]); }
+// 怪走路的一格；站着不动时：旧图用第 2 格（两脚并着），新图用单独那格站着的
+export function foeFrame(ctx, src, i, ph, run, fh) { const m = NEW[base(src)?.replace('_v2', '')]; if (!m || i.width / i.height < m[1]) { drawFrame(ctx, i, 4, run ? legs(ph) : 1, fh); return; } const n = m[0]; const st = m[4]; drawFrame(ctx, i, st ? n + 1 : n, run || !st ? ((Math.floor(ph * n) % n) + n) % n : st, fh, m[2], m[3]); }
 // 上半身绕着腰转 a（正的往前弯），腿不动；腰那儿叠一点，转起来不露缝（12-26）
 const WAIST = 0.665;
 export function drawBent(ctx, i, n, f, fh, a) {
