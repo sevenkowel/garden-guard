@@ -5,11 +5,10 @@ export const SK_ART = {
   sk_sword: ['btn_3', 'btn_8', 'btn_9', 'btn_10', 'btn_11', 'btn_12', 'btn_13', 'btn_14', 'ic_skill_0', 'ic_skill_1', 'ic_skill_2', 'sword_icon2_0'],
   sk_gun: ['gun_icon_0=', 'gun_icon_1', 'gun_icon_2', 'gun_icon_3', 'gun_icon_4', 'gun_icon_5', 'gun_icon_6', 'gun_icon_7', 'gun_icon_8', 'gun_icon_9', 'gun_icon_10', 'gun_icon_11', 'gun_icon2_0', 'gun_icon2_1', 'gun_icon3_0', 'gun_icon3_1'],
   sk_fist: ['fist_icon2_0=', 'fist_icon2_1', 'fist_icon2_2', 'fist_icon2_3', 'fist_icon2_4', 'fist_icon2_5', 'fist_icon2_6', 'fist_icon2_7', 'fist_icon2_8', 'fist_icon2_9', 'fist_icon2_10', 'fist_icon2_11', 'fist_icon2_12', 'flash_icon_0'],
-  sk_pas: ['ic_skill_4', 'ic_skill_5', 'ic_skill_6', 'ic_skill_7', 'ic_skill_8', 'ic_skill_9', 'ic_skill_11', 'ic_skill_12', 'wu_icon_0'],
-  // 三套新被动（pas2.js，还没放出来），一个职业一张
-  sk_pas_s: ['pa_sword_0', 'pa_sword_1', 'pa_sword_2', 'pa_sword_3', 'pa_sword_4', 'pa_sword_5', 'pa_sword_6', 'pa_sword_7'],
-  sk_pas_f: ['pa_fist_0', 'pa_fist_1', 'pa_fist_2', 'pa_fist_3', 'pa_fist_4', 'pa_fist_5', 'pa_fist_6', 'pa_fist_7'],
-  sk_pas_g: ['pa_gun_0', 'pa_gun_1', 'pa_gun_2', 'pa_gun_3', 'pa_gun_4', 'pa_gun_5', 'pa_gun_6', 'pa_gun_7'],
+  // 被动，一个职业一张，一格一个（代号、顺序都照 pas.js 的 PASSIVE）
+  sk_pas2_s: ['pas_whet', 'pas_crit', 'pas_wave', 'pas_leech', 'pas_rage', 'pas_scar', 'pas_shade', 'pas_swords'],
+  sk_pas2_f: ['pas_iron', 'pas_crack', 'pas_combo', 'pas_godstep', 'pas_stand', 'pas_blast', 'pas_chain', 'pas_wargod'],
+  sk_pas2_g: ['pas_quick', 'pas_pierce', 'pas_hop', 'pas_shield', 'pas_bull', 'pas_missile', 'pas_elem', 'pas_arsenal'],
 };
 const AT = {}; for (const n in SK_ART) SK_ART[n].forEach((q, i) => { AT[q.replace('=', '')] = [n, i, 168, q.endsWith('=')]; });
 export const artAt = (n, k) => AT[`${n}_${k}`] || null; // 老图的一格 → 新图的 [哪张, 第几格, 一格多大, 是不是原来的颜色]；没有就是还用老图

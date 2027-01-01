@@ -13,7 +13,7 @@ export const PASSIVE = {
   rage: P('sword', '越战越勇', 22, '血越少，打得越疼', [10, 15, 20, 25, 30], (l) => `血越少打得越疼，最多疼 ${v('rage', l)}%`),
   scar: P('sword', '剑痕', 26, '砍中 5 下，怪身上的剑痕一起炸开', [70, 90, 110, 130, 150], (l) => `砍中 5 下炸开一次，${pu('scar', l)}`),
   shade: P('sword', '剑影', 35, '跳出一个影子，陪你一起砍', [14, 18, 22, 26, 30], (l, k) => `砍中 ${need('shade', k)} 下，影子出来 3 秒，有你 ${v('shade', l)}% 疼`),
-  swords: P('sword', '万剑归宗', 45, '身后攒满 6 把剑，一起飞出去', [30, 35, 40, 45, 50], (l) => `每砍中 3 下多一把剑，满 6 把一起飞，每把${pu('swords', l)}`),
+  swords: P('sword', '万剑归宗', 45, '每砍中 3 下，身后多一把剑；攒满 6 把，一起飞出去', [30, 35, 40, 45, 50], (l) => `6 把一起飞，每把${pu('swords', l)}`),
   iron: P('fist', '铁布衫', 2, '挨打少掉血', [4, 8, 12, 16, 20], (l) => `挨打少掉 ${v('iron', l)}% 的血`),
   crack: P('fist', '碎甲拳', 6, '打中一下，怪就脆一点，越打越疼', [1, 1.5, 2, 2.5, 3], (l) => `打中一下多疼 ${v('crack', l)}%，最多叠 5 次`),
   combo: P('fist', '连打', 11, '连着打中不停手，越打越快、越疼', [3, 6, 9, 12, 15], (l) => `连着打中，最多快 ${v('combo', l) * 2 / 3}%，多疼 ${v('combo', l)}%`),
@@ -41,3 +41,8 @@ export const EL_SAY = { fire: '火：怪会烧起来', ice: '冰：怪会冻住'
 const A2 = { sa: [2, 6, 9, 13, 22, 16, 26, 30], fa: [2, 6, 9, 13, 30, 22, 26, 16], ga: [2, 6, 9, 13, 26, 22, 16, 30] };
 export const NP = 2; export const OLD_PAS = { p1: 2, p2: 6, p3: 9, p4: 13, p5: 16, p6: 22, p7: 26, p8: 30, wu: 30, ...Object.fromEntries(Object.entries(A2).flatMap(([k, l]) => l.map((at, i) => [k + (i + 1), at]))) };
 export const goneAt = (k) => (/^p\d$/.test(k) ? 1 : 2); // 从第几代起，花在它身上的点就还回来了
+// 打完一关算账：挑帮得最多的几个写出来。回血的、挡掉血的和多打的没法直接比大小，所以留一格给前一种（多打的不到三个就多留），其余给多打的，从多到少
+const AID = { leech: 'hp', stand: 'hp', iron: 'cut', shield: 'cut' }; const AID_SAY = { dmg: ['多打', (n) => `帮你多打了 ${n} 伤害`], hp: ['回血', (n) => `帮你回了 ${n} 血`], cut: ['挡掉', (n) => `帮你挡掉了 ${n} 血`] };
+const big = (n) => (n >= 99500 ? `${Math.round(n / 10000)} 万` : n >= 9950 ? `${Math.round(n / 1000) / 10} 万` : `${Math.round(n)}`);
+export const aidList = (help, n = 4) => { const l = Object.entries(help || {}).filter(([k]) => PASSIVE[k]).map(([k, q]) => [k, AID[k] || 'dmg', q[AID[k] || 'dmg']]).filter((q) => q[2] >= 1).sort((a, b) => b[2] - a[2]); const D = l.filter((q) => q[1] === 'dmg'); const B = l.filter((q) => q[1] !== 'dmg'); const b = B.slice(0, Math.max(B.length ? 1 : 0, n - D.length)); return [...D.slice(0, n - b.length), ...b].map(([k, t, v]) => ({ k, t, v: Math.round(v) })); };
+export const aidSay = (q) => [`${AID_SAY[q.t][0]} ${big(q.v)}`, `${PASSIVE[q.k].n}${AID_SAY[q.t][1](big(q.v))}`];
