@@ -1919,8 +1919,8 @@ function couponsHtml(d) {
 // ---------- 皮肤商店 ----------
 
 // ---------- 皮肤大厅（2026-12-26）：一个主题一张海报，点进去一页全是它的；旧皮肤下架，买过的一件换一件 ----------
-// 海报 /sprites/skins/theme_<主题>.webp：前六张 ship-skin3.py posters 出（除了西游，2027-01-01 重画成 theme2_<主题>，ship-skin0101.py），植物专属的 18 张 skin-posters.py 出
-const POSTER2 = new Set(['dino', 'magic', 'mech', 'sea', 'swat']); const themePic = (t) => `skins/theme${POSTER2.has(t) ? 2 : ''}_${t}`;
+// 海报 /sprites/skins/theme_<主题>.webp：前六张 ship-skin3.py posters 出（除了西游，2027-01-01 重画成 theme2_<主题>，ship-skin0101.py），植物专属的 18 张 skin-posters.py 出（弹弓小豆那几株换了新样子的五张是 theme3_<主题>）
+const POSTER2 = new Set(['dino', 'magic', 'mech', 'sea', 'swat']); const POSTER3 = new Set(['starship', 'goldmayor', 'timekeeper', 'cloudhammer', 'glacierbeast']); const themePic = (t) => `skins/theme${POSTER2.has(t) ? 2 : POSTER3.has(t) ? 3 : ''}_${t}`;
 // 12-27 植物专属的（cls/wardrobe.js）也平铺在这里，和前六个主题同一种页面，别再单独做入口和弹框
 const skinThemes = () => { const o = { ...SKIN_THEMES }; for (const s of S.wardrobe.values()) o[s.themeDef.key] ||= s.themeDef; return o; };
 const SKIN_SH = { west: '150, 40, 60', dino: '6, 84, 58', mech: '10, 60, 130', swat: '120, 74, 10', sea: '8, 60, 130', magic: '30, 14, 90' }; // 标题那一角压深用的颜色
