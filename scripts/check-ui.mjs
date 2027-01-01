@@ -152,6 +152,7 @@ const PAGES = {
   expnone: `const Z=await import('/js/store.js');Z.derive().expeditions.length||Z.addEvent({type:'expedition',spot:'river',keys:['pea'],end:Date.now()+72e5,label:'自测',sun:0});(await import('/js/learn/expedition.js')).openExpeditions();await S(500);document.querySelector('[data-spot=forest]').click();await S(500)`,
   exped: `const Z=await import('/js/store.js');for(const k of ['fountain','tower','dock'])Z.addEvent({type:'rdup',key:'work:'+k,use:{},label:'自测',sun:0});for(const [spot,h] of [['mine',2],['river',-1]])Z.derive().expeditions.some(e=>e.spot===spot)||Z.addEvent({type:'expedition',spot,keys:spot==='mine'?['nut','cherry','ice_pea']:['pea','sunflower'],end:Date.now()+h*36e5,label:'自测',sun:0});(await import('/js/learn/expedition.js')).openExpeditions();await S(600)`,
   how: `(await import('/js/app.js')).openHow('battle');await S(300);q('.hw-more')`,
+  ...Object.fromEntries(['battle', 'coop', 'adv', 'dg', 'chess'].map((k) => [`how_${k}`, `(await import('/js/app.js')).openHow('${k}');await S(300)`])), // 五种玩法的四步图，一屏看全
   room: `go('plants')`,
   plants: `go('plants');await S(300);tapT('我的伙伴')`,
   lab: `go('plants');await S(300);tapT('实验室');await S(500)`,
