@@ -1,10 +1,10 @@
 // 三套新被动（TAI-79，方案在 Linear 的附 4）：一个职业八个，都跟着自己的打法走：剑客弹开、格斗家一口气、枪手跳开打大子弹
-//   **一个职业一个开关（PAS2）：现在格斗家、枪手开着，剑客还是老的 p1～p8。** 哪个职业改成 true，就只换那个职业的：
+//   **一个职业一个开关（PAS2）：现在三个职业都开着。** 哪个职业是 true，就只换那个职业的：
 //     名单换成新的（cls.js 的 useCls）、以前花在老被动上的点全部退回（meta.js 的 pas、budgetOf）、回镇上提醒一次（skill-tip.js 的 back），它的新打法（way.js）也一起开（meta.js 的 statOf）：新被动都长在新打法上，少了打法学了也没用
-//     没开的职业照旧用老的八个，说明页上也只有老的八个。剑客的八个规则写好了（pas-sword.js），等主人在试玩屋点头再开
+//     没开的职业照旧用老的八个，说明页上也只有老的八个
 //   退点不写记录：存档每次都从头重放，放到老被动那几条时不收点，只记下花过几点（m.sk.back）。所以两台设备不会退两次，退回旧版程序也照样能用
 //   武神步 wu 不动，几级、花的点都照旧
-export const PAS2 = { sword: false, fist: true, gun: true };
+export const PAS2 = { sword: true, fist: true, gun: true };
 let now = 'sword'; export const pas2Cls = (c) => { now = c; }; export const pas2On = () => PAS2[now]; // 现在是哪个职业（cls.js 换职业时报过来）、它换成新的了没有
 export const SWORD_ATK = { v: 0.9 }; // 剑客的八个也一样
 export const FIST_ATK = { v: 0.9 }; // 格斗家的八个，每学一级，每一下都多疼百分之几（补差用，不是主角；说明里也写）

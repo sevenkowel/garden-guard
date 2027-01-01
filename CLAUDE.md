@@ -486,7 +486,7 @@
     三个主角的零件是照新画的普攻重画的（`python3 -W ignore scripts/ship-dunhero.py [sword|gun|fist] [看]` → `hs_*`，代码里照旧写 `sword`，取文件走 `rig.js` 的 `fileOf`）；每种武器技能起手、收招站成什么样在 `acts.js` 的 `GRIP`、`acts2.js` 的 `STAND2`，**要和普攻站着那张对得上**，不然一放技能人会跳一下。
     整张画的招（霸皇踢这些）里拳套画小一点（`fist-pose.js` 的 `SMALL`），新姿势的手别画在脸前面，臂铠会把脸挡住。
     改了数字跑 `WK=great CLS=gun sim-dun.mjs`；规矩和旧存档 `test-dun-weapon.mjs`（在 `check.sh` 里，57 把旧武器一把把对）；换人页 `bg-duncard.mjs`（大武器缩多少在 `shops.js` 的 `FIT`）。
-  · **三套打法和新被动**（12-31～01-01，主人在手机上试过点头；**一个职业一个开关** `pas2.js` 的 `PAS2`，打法和新被动一起开；剑客的八个写好了 `pas-sword.js`，主人试过点头才开）：规则 `way.js`，画面 `way-view.js`；新被动一个职业八个，名字和话在 `pas2.js`，怎么起作用在 `pas-fist.js`、`pas-gun.js`、`pas-sword.js`（没学时一个数都不许变，自测会查）。
+  · **三套打法和新被动**（12-31～01-01，主人在手机上试过点头；**一个职业一个开关** `pas2.js` 的 `PAS2`，打法和新被动一起开，现在三个都开着）：规则 `way.js`，画面 `way-view.js`；新被动一个职业八个，名字和话在 `pas2.js`，怎么起作用在 `pas-fist.js`、`pas-gun.js`、`pas-sword.js`（没学时一个数都不许变，自测会查）。
     每个被动都要看得见：没点和点满放在一起，一眼看出不一样；枪手的图都是现成的，没有紫色的火。剑客借力、斩弹、断招、长锋的五张是专门画的（`python3 -W ignore scripts/ship-dunpas.py` 切成 `fxw_sw*`）：借力的光只贴着剑身，裂痕画在大王胸口以下。长锋的光刃颜色跟着那一招（崩山红、邪光斩紫、别的蓝，`LONGC`），从剑身中段慢慢亮起来，别露接口。**弹开大王那一下人要看得清**：大王砸地的金圈、灰、碎石由 `view.js` 的 `clearMe` 挪到人身后，弹开的爆光、裂痕、碎光夹在大王和人中间（`way-view.js` 的 `mid`）。自测 `test-dun-fistpas.mjs`、`test-dun-gunpas.mjs`、`test-dun-swordpas.mjs`、`test-dun-pas2.mjs`（都在 `check.sh` 里）。
     主人用手机试：`node feel/guns-serve.mjs 端口 新代码 旧代码`，页面 `feel/phone.html`（剑客的加 `?c=sword`；不读写存档，正式游戏里没有入口），检查 `node feel/phone-check.mjs 端口 输出文件夹 390x664`（剑客的前面加 `C=sword`）。
   · **技能图标：主动金色、被动绿色**（12-31 主人定）：每一格从哪来只写在 `skic.js` 的 `SK_ART`，图 `sk_sword|gun|fist|pas` 由 `python3 scripts/skill-icons.py [看]`（约 5 秒）出，换新图、整套重做也走它（步骤写在脚本开头）；重画的底稿是黑底白图，在 `scripts/skill-art/`。绿的要一直比金的暗一档，脚本会量。
