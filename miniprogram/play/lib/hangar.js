@@ -24,7 +24,7 @@ const PIC = {
   run: { g: (o, c) => one(`raid/${o.img}`, c), w: (o, c) => one(`plants/${o.img}`, c), m: (o, c) => one(o.img, c) },
 };
 const BG = { plane: 'play/sky_day_v2', tank: 'adventure/train_wide', run: 'hall1/adv_day_wide', moto: 'play/track_far1_v2', race: 'play/track_far2_v2', hill: 'play/hill_far1_v2' };
-const PART = '<img src="/sprites/battle/fx_mf_gear.webp" width="24" height="24" alt="" draggable="false">'; const PLAN = '<img src="/sprites/icons/reward_book.webp" width="24" height="24" alt="" draggable="false">';
+const PART = '<img src="/sprites/battle/fx_mf_gear_v2.webp" width="24" height="24" alt="" draggable="false">'; const PLAN = '<img src="/sprites/icons/reward_book.webp" width="24" height="24" alt="" draggable="false">';
 
 export function openGear(game, onClose) {
   const D = GEAR[game]; const pic = (id, c) => PIC[game][id[0]](D.all[id], c); let tab = D.kinds[0].k; let sel = gearState(game).fit[tab];

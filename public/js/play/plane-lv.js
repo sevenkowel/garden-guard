@@ -1,6 +1,6 @@
 // 花园飞行队的 50 关（12-26 重排）：十个地方，一个地方五关，前四关打精英，第五关打那里的 Boss。怎么打在 plane.js，这里只排
 //   一关写成「队形|机关|Boss」。队形、机关的名字见下面 build，Boss：e0～e4 是五种飞机的精英版，fly 是那里的大怪鸟，m 开头是请来的老 Boss，end 是那里的 Boss
-import { rng, soft } from './kit.js';
+import { rng, soft } from './kit.js'; import { posePics } from './boss-act.js';
 const Z = (n) => `/sprites/zombies/boss_${n}.webp`; const D = (n) => `/sprites/dungeon/mob_${n}.webp`;
 // pat：平时轮着用的招；ult：大招；ride：不会飞的站在飞盘上
 const E = [
@@ -67,4 +67,4 @@ export function build(lv) {
   list.sort((p, z) => p.t - z.t); return { lv, L, g, i, list, bossAt: a, boss, name: `${g.n} ${i + 1}`, end };
 }
 // 这一关要先下好的图
-export const picsOf = (lv) => { const x = build(lv); return [...new Set([...x.g.sky.slice(0, x.end ? 2 : 1).map((k) => `/sprites/play/sky_${k}.webp`), x.g.fly[0], ...x.boss.imgs])]; };
+export const picsOf = (lv) => { const x = build(lv); return [...new Set([...x.g.sky.slice(0, x.end ? 2 : 1).map((k) => `/sprites/play/sky_${k}.webp`), x.g.fly[0], ...x.boss.imgs, ...(x.boss.img ? posePics(x.boss) : [])])]; };

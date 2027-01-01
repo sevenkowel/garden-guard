@@ -1,0 +1,5 @@
+node scripts/check-ui.mjs --load
+node scripts/mini-test/bg-load.mjs
+node scripts/mini-test/bg-battle.mjs
+node scripts/mini-test/bg-pose.mjs
+node scripts/mini-test/bg-skinart.mjs own2
