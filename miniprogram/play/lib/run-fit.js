@@ -12,7 +12,7 @@ export const GUNS = [
   { id: 'g7', n: '重机枪', img: 'gun_lmg', say: '子弹像下雨', need: 40, cd: 82, d: 0.85, v: 560, t: 900, shake: 0.09, snd: 'rifle' },
 ];
 export const PALS = [
-  { id: 'w0', n: '豌豆', img: 'pea', say: '跟在后面一起开火', cost: 1, cd: 650, d: 0.7, shot: 'fx_pea_shot' },
+  { id: 'w0', n: '弹弓小豆', img: 'pea', say: '跟在后面一起开火', cost: 1, cd: 650, d: 0.7, shot: 'fx_pea_shot' },
   { id: 'w1', n: '玉米', img: 'corn', say: '打中的都变慢', cost: 2, cd: 1100, d: 0.8, slow: 1500, shot: 'fx_el_ice_shot' },
   { id: 'w2', n: '火爆豌豆', img: 'fire_pea', say: '打中了炸开一小片', cost: 2, cd: 1150, d: 1.1, splash: 60, shot: 'fx_el_fire_shot' },
   { id: 'w3', n: '坚果', img: 'nut', say: '隔一阵帮你挡一下', cost: 3, guard: 14000 },

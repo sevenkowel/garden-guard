@@ -1,0 +1,4 @@
+node scripts/mini-test/boss-face.mjs
+SEED=1 node scripts/mini-test/boss-face.mjs
+SEED=2 node scripts/mini-test/boss-face.mjs
+N=16 LV=10 HARD=6 node scripts/mini-test/fight-look.mjs gp_run # 最多30分

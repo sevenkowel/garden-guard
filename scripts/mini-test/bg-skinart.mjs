@@ -9,7 +9,7 @@ import { SKINS as SIX } from '../../public/js/learn/foe-art.js';
 const OUT = fileURLToPath(new URL('./out/skinart/', import.meta.url)); fs.mkdirSync(OUT, { recursive: true });
 let bad = 0; const ok = (c, t) => { if (!c) bad++; if (!c || !t.startsWith('·')) console.log(`${c ? '✓' : '✗'} ${t}`); };
 const [part = 'day1', ...ONLY] = process.argv.slice(2); process.setMaxListeners(60);
-const drawn = new Set(); { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const di = P.drawImage; P.drawImage = function (im, ...a) { const n = im?.src ? String(im.src).split('/').pop().replace('.webp', '').replace(/^(?:.*?_)??(?:skins|battle|plants|cards)_/, '') /* 下到手机上的那份叫 skins_xxx */ : im?.__n; if (n) { drawn.add(n); if (this.canvas) this.canvas.__n = n; } return di.call(this, im, ...a); }; }
+const drawn = new Set(); { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const di = P.drawImage; P.drawImage = function (im, ...a) { const n = im?.src ? String(im.src).split('/').pop().replace('.webp', '').replace(/^(?:.*?_)??(?:skins|battle|plants|cards)_/, '') /* 下到手机上的那份叫 skins_xxx */ : im?.__n; if (n) { drawn.add(n); const q = /^(\w+?)(?:_own2?)?_p([03])$/.exec(n); /* 有六格的：第 1 格就是平时，第 4 格就是出手 */ if (q) drawn.add(`${q[1]}_${q[2] === '0' ? 'idle' : 'breath'}`); if (this.canvas) this.canvas.__n = n; } return di.call(this, im, ...a); }; }
 
 // 一局：wear = { 植物: 皮肤 }
 async function fight(wear, tag, long = false, full = null) { // long：补打的那局打久一点、每步都等图下好（图第一次用到才下，机器忙时头一发会来不及）；full：要的图都画出来了没有，没有就接着打，最多打到 400 步，到头还没有就由后面的检查点名报错
@@ -21,7 +21,8 @@ async function fight(wear, tag, long = false, full = null) { // long：补打的
   for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(50); await sleep(500); const b = win.__battle; const T = win.__battleTest; b.openAll(); deck.forEach((p, i) => b.plantKey(p, i)); await sleep(400);
   const cv = m.$('canvas.game');
   // 补了六格的：先画一帧让游戏自己去下图，下完再开打（假的时间走得比下图快，不等的话一局打完图还没到）。最多等 20 秒，到了还没下好就点名报错
-  const FP = m.load('learn/lib/foe-pose.js'); const { spriteDone } = m.load('web/battle.js'); const late = () => Object.values(wear).filter((k) => !FP.plantUrls(FP.skinPose(k)).every(spriteDone));
+  const FP = m.load('learn/lib/foe-pose.js'); const { spriteDone } = m.load('web/battle.js'); const { PLANT_ART } = m.load('web/art.js'); const urls = (p, k) => { const q = FP.skinPose(k, p, PLANT_ART[p]?.body || 'pea'); return q ? FP.plantUrls(q) : []; }; const none = Object.entries(wear).filter(([p, k]) => SIX[k] && !urls(p, k).length).map((q) => q[1]); ok(!none.length, `·${tag} 登记过六格的都拿得到图名${none.length ? `，拿不到 ${none}` : ''}`); // 拿不到图名就等于没等图，当场报
+  const late = () => Object.entries(wear).filter(([p, k]) => !urls(p, k).every(spriteDone)).map((q) => q[1]);
   b.draw(); for (const t0 = Date.now(); late().length && Date.now() - t0 < 20000;) await sleep(50); ok(!late().length, `·${tag} 六格图 20 秒内都下好了${late().length ? `，没好的 ${late().join(' ')}` : ''}`);
   for (let i = 0; i < 90; i++) { T.wipe(); b.run(33); } b.draw(); // 先清场 3 秒，画一帧平时站着的样子：一直喷火的（爆米花战舰）有怪时嘴一直张着，打起来看不到平时那格
   for (let i = 0; i < (long ? (full ? 400 : 130) : 54); i++) {
