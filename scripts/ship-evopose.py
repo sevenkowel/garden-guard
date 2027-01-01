@@ -7,7 +7,7 @@ import fcntl, json, os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = f'{ROOT}/art-inbox/2026-12-31-evo'; OUT = f'{ROOT}/public/sprites/evo'; JS = f'{ROOT}/public/js/evo/pose-art.js'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ART = os.environ.get('ART', ROOT); SRC = f'{ART}/art-inbox/2026-12-31-evo'; OUT = f'{ROOT}/public/sprites/evo'; JS = f'{ROOT}/public/js/evo/pose-art.js'
 # 每张大图：几列几行，每格叫什么
 SHEET = {
   'R': (4, 2, [f'r{i}' for i in range(8)]), 'A': (3, 2, ['a0', 'a1', 'a2', 'b0', 'b1', 'b2']), 'T': (3, 2, ['t1', 't2', 't3', 'i0', 'i1', 'h0']),
@@ -264,11 +264,32 @@ def zones(names=('sand', 'burn', 'coil', 'set1', 'set2')):
         X = u * R * k / st; Y = half - (d - R) * k; o = np.stack([nd.map_coordinates(strip[..., c], [Y, X], order=1, cval=0) for c in range(4)], -1)
         done(Image.fromarray(o.clip(0, 255).astype(np.uint8), 'RGBa').resize((S, S), Image.LANCZOS).convert('RGBA'), 'fx_coil')
 
+# 挨打只用一张的样子（2027-01-01）：两张里武器换了手、换了边（火焰是手里的火没了），0.1 秒里跳过去又跳回来。用哪张看平时武器在哪一侧，站和跑不一样的照跑步那一侧（多半是跑着挨打）；换了图要重看，脚本自己认不出来
+ONE = {'h1': 'pea1 pea2 pea3 pea4 pea5 pea6 fire3 fire4 fire6 fire8 mush8 nut6 sun2 sun3 sun4 sun5 sun6 sun7 fam5', 'h0': 'pea8 star1 star3 star4 star5 star6 star7 ice4'}
+# 站着和跑着拿法不一样的三个：两张各归各，[站着用哪张, 跑着用哪张]（跑着那张记成 h2）。别的拿法不一样的，跑着挨打另画了一张 ph_<名字>（hurt 命令切）
+TWO = {'sun1': ('h0', 'h1'), 'mush4': ('h0', 'h1'), 'ice6': ('h1', 'h0')}
+def one(ps):
+    for n, (a, b) in TWO.items():
+        f = ps.get(n, {}).get('f')
+        if f and 'h2' not in f: A, B = f[a], f[b]; f['h0'] = f['h1'] = A; f['h2'] = B
+    for keep, names in ONE.items():
+        for n in names.split():
+            if n in ps: ps[n]['f']['h0' if keep == 'h1' else 'h1'] = ps[n]['f'][keep]
 def write(tab, mobs={}):
     lock = open(f'{SRC}/.写坐标', 'w'); fcntl.flock(lock, fcntl.LOCK_EX)  # 几份一起切时排着队写，不会互相盖掉
     T = open(JS).read() if os.path.exists(JS) else ''; get = lambda n: json.loads(m.group(1)) if (m := re.search(n + r' = (\{.*?\});', T, re.S)) else {}
-    old = get('PS'); old.update(tab); mb = get('MOB'); mb.update(mobs)
+    old = get('PS'); old.update(tab); one(old); mb = get('MOB'); mb.update(mobs)
     open(JS, 'w').write('// 自动生成（scripts/ship-evopose.py），别手改：每个姿势 [在图集里的 x, y, 宽, 高, 身子中线, 脚底线]，H 是站直多高\nexport const PS = ' + json.dumps(old, separators=(',', ':'), ensure_ascii=False).replace('},"', '},\n"') + ';\n// 重画好的小怪：一排几格\nexport const MOB = ' + json.dumps(mb, separators=(',', ':')) + ';\n')
+
+RUNHURT = {'mush1': ('a', .95), 'mush2': ('a', 1), 'mush3': ('a', .84), 'mush5': ('a', 1), 'mush6': ('a', .87), 'mush7': ('a', 1), 'ice1': ('a', .96), 'ice3': ('a', .94), 'ice5': ('a', 1), 'fam2': ('a', .87), 'fam5': ('a', .92), 'fam6': ('a', .83), 'fam7': ('a', .86), 'fam8': ('b', .93)}  # 跑着挨打：用哪一版、再缩多少（头和跑步时一样大）
+def run_hurt(tab):
+    """art-inbox/2027-01-01-hurt/out/<名字>_<版>.png → ph_<名字>.webp：武器和跑步时在同一只手、同一侧。画的时候给的标准图是站着那格放大到 800 高，所以照同一个倍数缩回来"""
+    ps = json.loads(re.search(r'PS = (\{.*?\});', open(JS).read(), re.S).group(1))
+    for n, (v, z0) in RUNHURT.items():
+        a = np.array(Image.open(f'{ART}/art-inbox/2027-01-01-hurt/out/{n}_{v}.png').convert('RGBA')); a[a[..., 3] < 10] = 0; lab, m = nd.label(a[..., 3] > 0, np.ones((3, 3))); z = nd.sum(a[..., 3] > 0, lab, range(1, m + 1)); a[np.isin(lab, [q + 1 for q in range(m) if z[q] < 200])] = 0
+        ys, xs = np.where(a[..., 3] > 40); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1; k = ps[n]['f']['i0'][3] / 800 * z0; cx, *_ = core(a)
+        o = Image.fromarray(a[y0:y1, x0:x1]).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); o.save(f'{OUT}/ph_{n}.webp', quality=82, method=6)
+        tab[f'ph_{n}'] = {'H': ps[n]['H'], 'f': {'h2': [0, 0, o.width, o.height, round((cx - x0) * k, 1), o.height]}}; print(n, o.size, os.path.getsize(f'{OUT}/ph_{n}.webp') // 1024, 'KB')
 
 def soft_pink(n):
     """老鼠的粉耳朵收一点色：一大堆挤在一起时别比主角还抢眼"""
@@ -293,6 +314,7 @@ if __name__ == '__main__':
             if look: continue
             s, pos = pack(items, 2048); s.save(f'{OUT}/ps_king.webp', quality=72, method=6, alpha_quality=80); tab['king'] = {'H': ht, 'f': {k: [*pos[k], items[k][0].width, items[k][0].height, round(items[k][1], 1), round(items[k][2], 1)] for k in items}}; print('king', s.size, os.path.getsize(f'{OUT}/ps_king.webp') // 1024, 'KB')
             if os.path.exists(f'{SRC}/out/K3.png'): c = cells(load('K3'), 3, 2)[0][0]; still(*c[:5], 'st_king')
+        elif n == 'hurt': run_hurt(tab)  # 跑着挨打那 14 张
         elif n.startswith('mob:'):  # mob:cone 小怪一张十格
             k = n[4:]; mob(f'm_{k}', 5, 2, [(k, 0, 10)])
         elif n.startswith('two:'):  # two:potato_pumpkin 两只一张，每只八格
