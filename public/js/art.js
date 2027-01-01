@@ -469,14 +469,14 @@ for (const [k, m] of [['boss1', 'boss1_n'], ['boss_big', 'boss_big_n'], ['upgrad
 // 没单独出图的任务 / 勋章，借用同类的图
 const TASK_ICON_ALIAS = { swim_learn: 'swim', cook_dish: 'cook', rope_trick: 'rope', rope100: 'rope', class_duty: 'sweep', pack_out: 'bag' };
 export const iconImgUrl = (name) => (ICON_IMG.has(name) ? `/sprites/${ICON_IMG.get(name)}.webp` : null);
-// 小园丁示范动作（12-24，codex 画，scripts/ship-sport.py 切）：一张图横着 4 格（站好、一半、到位、收回），样式 .mvd 连着放。
+// 小园丁示范动作（2027-01-01 换成新主角，scripts/ship-pose2.py 切；姿势照动作识别要的画，见 docs/design/2027-01-01-示范动作表.md）：一张图横着 4 格（站好、一半、到位、收回；高抬腿、手碰膝是 站好、左、右、换腿），样式 .mvd 连着放。
 // 大小由外面的 --mh（高）定；加 st-up / st-dn 就停在站好 / 到位（日常运动时跟着孩子做）。b 有男孩图、g 有女孩图；没图的动作先用旧的单张
 const POSE_ART = { jack: 'bg', squat: 'bg', arms: 'bg', knee: 'bg', side: 'bg', cross: 'bg', rise: 'bg' };
 // 小园丁的四种样子（一张图 4 格）：0 加油、1 喝水休息、2 胜利、3 请往后退
-export const moodHtml = (i, gender) => `<span class="mvd"><img class="mvd-i mvd-s" style="transform:translateX(-${i * 25}%)" data-fill="" src="/sprites/adventure/mood_${gender === 'girl' ? 'girl' : 'boy'}.webp" alt="" draggable="false"></span>`;
+export const moodHtml = (i, gender) => `<span class="mvd"><img class="mvd-i mvd-s" style="transform:translateX(-${i * 25}%)" data-fill="" src="/sprites/adventure/mood2_${gender === 'girl' ? 'girl' : 'boy'}.webp" alt="" draggable="false"></span>`;
 export function poseHtml(mv, gender) {
   const has = POSE_ART[mv]; if (!has) return `<img class="mvd-one" data-fill="contain" src="/sprites/adventure/pose_${mv}.webp" alt="" draggable="false">`;
-  return `<span class="mvd mvd-${mv}"><img class="mvd-i" data-fill="" src="/sprites/adventure/pose_${mv}_${gender === 'girl' && has.includes('g') ? 'girl' : 'boy'}.webp" alt="" draggable="false"></span>`;
+  return `<span class="mvd mvd-${mv}"><img class="mvd-i" data-fill="" src="/sprites/adventure/pose2_${mv}_${gender === 'girl' && has.includes('g') ? 'girl' : 'boy'}.webp" alt="" draggable="false"></span>`;
 }
 export function gameIcon(name, emoji, size = 40) {
   const url = iconImgUrl(name);

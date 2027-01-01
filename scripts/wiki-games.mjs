@@ -47,13 +47,13 @@ export async function lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games
     ]); }
 
   // ---------- 冒险 ----------
-  { const lv = (id, md) => { const l0 = D.LEVELS.find((x) => x.id === id); const x = l0 && D.modeLevel(l0, md); return x ? `${x.place || W5[l0.world] || ''} 第 ${x.n} 关` : id; }; const PO = { jack: '开合跳', squat: '深蹲', arms: '举手', knee: '高抬腿', side: '侧弓步', cross: '手碰膝', rise: '蹲起举手' }; const poseN = (b) => { if (/^mood_(boy|girl)$/.test(b)) return `加油、喝水、胜利、请退后 · ${b.endsWith('boy') ? '男孩' : '女孩'}`; const [, k, s] = /^(?:pose|mood)_(\w+?)(?:_(boy|girl))?$/.exec(b) || []; return `${PO[k] || ({ go: '加油', drink: '喝水', win: '胜利', back: '请退后' })[k] || k}${s ? (s === 'boy' ? ' · 男孩' : ' · 女孩') : ''}`; };
+  { const lv = (id, md) => { const l0 = D.LEVELS.find((x) => x.id === id); const x = l0 && D.modeLevel(l0, md); return x ? `${x.place || W5[l0.world] || ''} 第 ${x.n} 关` : id; }; const PO = { jack: '开合跳', squat: '深蹲', arms: '举手', knee: '高抬腿', side: '侧弓步', cross: '手碰膝', rise: '蹲起举手' }; const poseN = (b) => { if (/^mood_(boy|girl)$/.test(b)) return `加油、喝水、胜利、请退后 · ${b.endsWith('boy') ? '男孩' : '女孩'}`; const [, k, s] = /^(?:pose|mood)2?_(\w+?)(?:_(boy|girl))?$/.exec(b) || []; return `${PO[k] || ({ go: '加油', drink: '喝水', win: '胜利', back: '请退后' })[k] || k}${s ? (s === 'boy' ? ' · 男孩' : ' · 女孩') : ''}`; };
     add('adv', '冒险', '真的动起来，植物才会开火', 'lobby/adv_n', 'adventure', [
       ['play', '真实画面', [g('打一会儿', byClip(/^gx_adv_(\w+-\d+)_(normal|hard|nm)(_boss)?$/, (id, md, b) => lv(id, md) + (b ? ' · Boss' : ''), (id, md) => MD[md]), { c: 220 })]],
-      ['hero', '动作示范', [g('动作', art(/^adventure\/pose_/, poseN), { c: 200, fr: 4 }), g('表情', art(/^adventure\/mood_/, poseN), { c: 200, fr: 4 })]],
+      ['hero', '动作示范', [g('动作', art(/^adventure\/pose2_/, poseN), { c: 200, fr: 4 }), g('表情', art(/^adventure\/mood2_/, poseN), { c: 200, fr: 4 })]],
       ['foe', '怪和 Boss', ['冒险 Boss（普通）', '冒险 · 困难', '冒险 · 噩梦'].map((t) => g(t, foeBy([t])))],
       ['fx', '招式特效', [g('孩子每做一个动作，发射一下', art(/^adventure\/fx_/), { c: 200 })]],
-      ['scene', '场景', [g('地图', art(/^adventure\/\w+_(tall|wide)/, (b) => { const q = /^(?:(hard|nm)_)?(\w+)_(tall|wide)$/.exec(b); return q && `${q[1] ? D.ADV2[`${q[1]}_${q[2]}`]?.name || `${MD[q[1]]} ${W5[q[2]]}` : W5[q[2]] || q[2]} · ${q[3] === 'tall' ? '竖屏' : '横屏'}`; }), { c: 200, r: '1' }), g('小件', rest(/^adventure\//), { c: 130 })]],
+      ['scene', '场景', [g('地图', art(/^adventure\/\w+_(tall|wide)/, (b) => { const q = /^(?:(hard|nm)_)?(\w+)_(tall|wide)$/.exec(b); return q && `${q[1] ? D.ADV2[`${q[1]}_${q[2]}`]?.name || `${MD[q[1]]} ${W5[q[2]]}` : W5[q[2]] || q[2]} · ${q[3] === 'tall' ? '竖屏' : '横屏'}`; }), { c: 200, r: '1' }), g('小件', rest(/^adventure\/(?!pose_|mood_)/), { c: 130 })]],
       ['ui', '界面', [g('页面', ui([['adv', '冒险地图'], ['advhard', '困难'], ['world', '一个世界'], ['worldnm', '噩梦的世界'], ['lv', '关卡弹框'], ['sportlog', '运动记录']]), { c: 220 }), g('怎么玩四步', art(/^howto\/adv/, (b) => `第 ${b.slice(-1)} 步`), { c: 240, r: '3/2' })]],
       ['sound', '声音', [g('音乐', snd(/^bgm\/(meadow|night|beach|spooky|volcano|boss)/))]],
     ]); }

@@ -126,6 +126,7 @@
   大招、技能、掉落的光、旋转的人（12-24 接入，codex 画的 52 张）：`python3 scripts/ship-dgfx.py [名字…]` 从 `art-inbox/2026-12-23-dungeon/` 切成一行 4 格（起手、爆发、散开、收尾），画面里用 `show(图名, x, y, 宽, 毫秒, {…})` 放；要落地才掉血的（重击、彗星、破甲）规则先发 `fall` 再延时打。新武器要配 `hero/spin_<男女>_<武器>.webp`。自动开一趟（?nosync）：`window.__openRun({ mode: 'dungeon', theme: 'ice' })`。
 - 2026-12-24 运动和冒险界面（方案 `docs/design/2026-12-24-运动和冒险界面改版方案.md`，21 张图是任务单 6）：`python3 scripts/ship-sport.py [名字…]` 从 `art-inbox/2026-12-24-sport/` 切。围起来的白底（辫子、手指缝）要在脚本的 `HOLES` 里点名才挖，毛巾、袜子不会被挖掉。
   示范动作一张图横着 4 格（站好、一半、到位、收回），用 `art.js` 的 `poseHtml(动作, 性别)`；表情 `moodHtml(0 加油 / 1 喝水 / 2 胜利 / 3 请退后, 性别)`；大小由外面的 `--mh` 定。画布上用 `adventure.js` 的 `drawMove`。日常运动时操作台上的小人跟着孩子做（`camplay.js` 的 `follow`）。
+  2027-01-01 示范动作换成新主角：`adventure/pose2_*`、`mood2_*`（`scripts/ship-pose2.py`）。**姿势按动作识别要的关节位置画**，动作表 `docs/design/2027-01-01-示范动作表.md`；换了图跑 `node scripts/mini-test/pose-read.mjs`，拿真的识别模型认，照着做 5 遍要数得到。蹲起举手、高抬腿、手碰膝的换格时间单独写在 `styles.css`（`mvdrise`、`mvdlr`）。
   日常运动竖屏从上往下走（`exercise.js` 的 `P()`，和冒险一样），横屏还是从左到右，道的位置对准图上的白线；家门口 `house_<世界>.webp` 用 `scene.js` 的 `drawHouse`。操作台的木板、相框、开始前的小人是 `camplay.js` 的 `camParts()`，计分牌在 `padTile`。
   做错动作不弹字，该做的小人闪两下加语音（`adv-run.js` 的 `poke`）。「怎么站」三格图：两种动作加起来不到 45 次时自动摆出来，以后点按钮看。
 - 2026-12-24 游戏大厅（方案 `docs/design/2026-12-24-游戏大厅改版方案.md`）：「游戏」点进来是一屏海报（`app.js` 的 `lobbyHtml`），没有页签了；`sportSec` 空的是大厅，`adv` / `dg` / `chess` 各是一页，用 `go('sport', 'dg')` 直接进，返回都走 `leaveWorld`（世界地图 → 冒险 → 大厅）。加新游戏就加一张海报，别往别的游戏页里塞。
