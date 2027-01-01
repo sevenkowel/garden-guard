@@ -597,6 +597,8 @@
   · 蓄力那格的头（连花瓣、帽子）不许比平时窄一成以上，压扁了就要变宽；像向日葵那样一眼看得出是合拢、缩身的可以留（主人定）。
   · 喷火：火从嘴前面开始，挨着自己身子的火苗画在植物后面（`arena.js` 的 `drawJets`），出手的火和光盖住脸不超过两格。
   · 接进去以后自动查：`node scripts/mini-test/face-look.mjs [名字,…|all]`（`AWAKE=1` 觉醒、`SKIN=1` 皮肤，各约 3 分钟）：真对战里都用上新图、任何一刻一株只画一格、脚不动、火不盖脸；盖脸的那几格存在 `out/face/`。
+    没有免查的：一直喷火、吐冰的，检查会把怪撤走再放一只走进来，要看得到吸气和收身子（`arena.js` 的 `soonAt` / `stopAt`）。大王出手的光盖不盖自己的脸：`node scripts/mini-test/boss-face.mjs [地图…]`（一张约 20 秒；大王走路是切成几条画的）。
+  · 改了一株的打法，量它打一群、打一只、打大王每分钟多少伤害：`node scripts/mini-test/dps-look.mjs 植物,植物`（一株两三秒，不带抽到的强化），和同品质的比，别只看一群。
   · 存 webp 别用 `method=6`：这种图一张要 20 多秒，`method=4` 只要 0.02 秒，大小差不多。
 - 2027-01-01 豌豆一家重新设计（主人选的「弹弓小豆」，说明 `docs/design/2027-01-01-豌豆重新设计.md`）：弹弓小豆、三胞豆、冰霜豆（连觉醒）全换成自己的样子，编号不变、数字没动。
   · 切图 `python3 -W ignore scripts/ship-pea.py [pea|triple|ice|snow|shot]`，拼图的脚本在 `scripts/pea-art/`；图叫 `plants/<名>_own_p0…p7` 和五个表情，什么时候用哪张、子弹从哪儿飞出去写在 `learn/foe-pose.js`（`PEAS`、`plantPose`、`plantMood`）。
