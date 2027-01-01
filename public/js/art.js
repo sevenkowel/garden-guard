@@ -2,7 +2,7 @@
 // 「零件式」画法：身体形状 + 配色 + 配件自由组合，60 种植物风格统一又各有特点
 // 立体感来自：径向渐变 + 粗描边 + 高光 + 地面阴影
 
-import { ownArt } from './redraw.js';
+import { ownArt, OWN_SKIN } from './redraw.js';
 import { TINTS, tintCss, madeLayout } from './made.js';
 import { query } from './platform.js';
 import { watchImg } from './loading.js';
@@ -598,13 +598,14 @@ export const v3Ready = (skin) => SKIN_V3_READY.has(skinDef(skin)?.key);
 export const v3Kid = (skin) => { const k = skinDef(skin)?.key; return SKIN_V3_READY.has(k) && SKIN_V3_KIDS.has(k) ? `${SKIN_IMG_DIR}kid_${k}` : null; }; // 小兵的图（不带后缀）
 export const v3Fx = (skin) => { const k = skinDef(skin)?.key; return SKIN_V3_READY.has(k) && FXF[`fx_${k}_shot`] ? k : null; };
 // 2027-01-01 对战里植物图都当成朝左的；这些皮肤的出手图是往右打的（冰锥、火球、泡泡画在右边），出手时左右翻一下，才对得上子弹
-export const BREATH_R = new Set('auroraweaver bamboomage bobablaster candytower caramelchef claymolder clown conecannon dreamcount discowboy gearsmith gearshift glacierbeast harmony heartpost hippopicnic huangzhong icewatch lanternspirit lavatwins lunarblades luckypost mintfan mirrorqueen mistbutler mistcourier guanyu cactusmine berrytea cameraring magmachef moonprobe moonrabbit narwhal peacock peakqueen pelicanchef petalfan popcornship prismwing ribbonartist sailpilot sakurablade seedspy skymason sledpost sodabubble sparkherald sparktrident sunballoon stormdoctor stormshade threeskewers twinforge vineharp voidpilot wallchief sunrise yueying zhangliao zhouyu wishkite'.split(' '));
-export const skin2Url = (key, skin, pose = 'idle') => { const sk = skinDef(skin); if (sk && SKIN_V3.has(sk.key) && (!SKIN_V3_READY.has(sk.key) || pose === 'charge')) return null; return sk && !sk.img && !sk.custom && SKIN_OWNER[sk.key] === key ? `${SKIN_IMG_DIR}${sk.key}_${key}_${pose}.webp` : null; };
+export const BREATH_R = new Set('auroraweaver bamboomage bobablaster candytower caramelchef claymolder clown conecannon dreamcount discowboy gearsmith gearshift harmony heartpost hippopicnic huangzhong icewatch lanternspirit lavatwins lunarblades luckypost mintfan mirrorqueen mistbutler mistcourier guanyu cactusmine berrytea cameraring magmachef moonprobe moonrabbit narwhal peacock peakqueen pelicanchef petalfan popcornship prismwing ribbonartist sailpilot sakurablade seedspy skymason sledpost sodabubble sparktrident sunballoon stormdoctor stormshade threeskewers twinforge vineharp voidpilot wallchief sunrise yueying zhangliao zhouyu wishkite'.split(' '));
+export const skinFile = (n, pose) => (OWN_SKIN.has(n) ? (pose === 'charge' ? null : `${SKIN_IMG_DIR}${n}_own_${pose}.webp`) : `${SKIN_IMG_DIR}${n}_${pose}.webp`); // 2027-01-01 去掉圆管嘴的那批：名字多一截 _own
+export const skin2Url = (key, skin, pose = 'idle') => { const sk = skinDef(skin); if (sk && SKIN_V3.has(sk.key) && (!SKIN_V3_READY.has(sk.key) || pose === 'charge')) return null; return sk && !sk.img && !sk.custom && SKIN_OWNER[sk.key] === key ? skinFile(`${sk.key}_${key}`, pose) : null; };
 const morphUrl = (key, sk, pose = 'idle') => {
   if (!sk || sk.img) return null;
-  if (CHAR_SKINS.has(sk.key)) return `${SKIN_IMG_DIR}re_${sk.key}_${SKIN_OWNER[sk.key]}_${pose}.webp`; // 不是主人在穿（只有很老的存档）：画主人穿着的样子
+  if (CHAR_SKINS.has(sk.key)) return skinFile(`re_${sk.key}_${SKIN_OWNER[sk.key]}`, pose); // 不是主人在穿（只有很老的存档）：画主人穿着的样子
   const b = PLANT_ART[key]?.body || 'pea';
-  return MORPH_SKINS[sk.key]?.includes(b) ? `${SKIN_IMG_DIR}re_${sk.key}_${b}_${pose}.webp` : null;
+  return MORPH_SKINS[sk.key]?.includes(b) ? skinFile(`re_${sk.key}_${b}`, pose) : null;
 };
 export const morphB = (key, skin) => (skin2Url(key, skin) ? null : morphUrl(key, skinDef(skin), 'breath')); // 变身皮肤出手那张
 // 整只换成角色图的皮肤（对战里脚下补一个作用小图标，免得认不出是射手还是坚果）
