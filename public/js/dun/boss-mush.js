@@ -13,7 +13,7 @@ export function makeMush({ g, h, R, ev, cl, setF, strike, hurtMe, pickOf, spawnA
   const kit = (f) => ['sweep', 'orbs', 'pools', ...(f.phase > 1 || g.diff > 0 ? ['summon'] : []), ...(f.phase > 2 ? ['rain'] : [])];
   const clear = () => { for (const z of g.zones) if (!z.good) z.dead = 1; g.zones = g.zones.filter((z) => !z.dead); };
   const phase = (f) => { if (f.dead) return; const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) mad(f, 2); else if (f.phase === 2 && r < 0.3) mad(f, 3); else if (f.phase === 1 && r < 0.82 && !f.ult) { f.ult = 1; f.want = 'jump'; } };
-  const mad = (f, n) => { f.phase = n; if (f.st === 'jump') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; f.weakT = Math.min(f.weakT, 0.12); return; } rage(f); }; // 正在半空就落地以后再生气
+  const mad = (f, n) => { f.phase = n; if (f.st === 'jump') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; if (g.diff > 1) f.weakT = Math.min(f.weakT, 0.12); return; /* 露着破绽：先记着，爬起来再生气；只有王者会把破绽收短（看 boss-mist.js） */ } rage(f); }; // 正在半空就落地以后再生气
   const rage = (f) => { setF(f, 'trans', 'mad'); f.want = ''; f.jcd = 5; /* 生完气先打一两招别的，再跳 */ f.madN = 0; f.broke = 0; f.z = 0; f.tough = 0; clear(); slow(0.3, 0.4); };
   const busy = () => !!h.act && !/^(a\d|r\d|w\d|k\d|hurt|dodge|back|jump|land)/.test(h.act);
   const jump = (f) => { pad(1); setF(f, 'jump', 'jump'); f.jp = 'look'; f.z = 0; f.hang = 0; f.jn = 0; f.bz = 0; f.aim = null; ev('kit', { k: 'look', x: f.x, y: f.y, first: !f.told }); f.told = 1; };

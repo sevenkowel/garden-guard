@@ -16,7 +16,7 @@ export function makeJar({ g, h, R, ev, cl, setF, hurtMe, pickOf, slow, stop }) {
   const kit = (f) => ['slam', 'dash', 'orbs', ...(f.phase > 1 || g.diff > 0 ? ['spin'] : []), ...(f.phase > 2 ? ['rain'] : [])];
   const clear = () => { g.zones = g.zones.filter((z) => z.k === 'rock'); for (const z of rocks()) crumble(z); };
   const phase = (f) => { if (f.dead) return; const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) mad(f, 2); else if (f.phase === 2 && r < 0.3) mad(f, 3); else if (f.phase === 1 && r < 0.86 && !f.ult) { f.ult = 1; f.want = 'roll'; } };
-  const mad = (f, n) => { f.phase = n; if (f.st === 'roll') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; f.weakT = min(f.weakT, 0.12); return; } rage(f); }; // 正滚着就停下来以后再生气
+  const mad = (f, n) => { f.phase = n; if (f.st === 'roll') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; if (g.diff > 1) f.weakT = min(f.weakT, 0.12); return; /* 露着破绽：先记着，爬起来再生气；只有王者会把破绽收短（看 boss-mist.js） */ } rage(f); }; // 正滚着就停下来以后再生气
   const rage = (f) => { setF(f, 'trans', 'mad'); f.want = ''; f.jcd = 5; f.madN = 0; f.broke = 0; f.z = 0; f.tough = 0; f.soft = 0; clear(); slow(0.3, 0.4); };
   const busy = () => !!h.act && !/^(a\d|r\d|w\d|k\d|hurt|dodge|back|jump|land|float|down|getup|roll)/.test(h.act);
   // ---------- 滚 ----------
