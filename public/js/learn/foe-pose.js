@@ -39,6 +39,7 @@ const T4 = 'mob_cellar_worm mob_mush_toad mob_lava_slime mob_ice_hedgehog mob_mu
 const TURNS = Object.fromEntries([...T3.split(' ').map((k) => [k, 3]), ...T4.split(' ').map((k) => [k, 4])]);
 /** u 平时那张图的地址 */
 export const turnUrls = (u) => { const m = /^(zombie_[a-z]+)$/.exec(u || '') || /^\/sprites\/(?:dungeon|zombies)\/((?:mob|boss)_[a-z_]+?)(?:_own)?\.webp$/.exec(u || ''); const d = m && (u.startsWith('/') ? u.slice(0, u.lastIndexOf('/') + 1) : '/sprites/battle/'); return Array.from({ length: (m && TURNS[m[1]]) || 0 }, (_, i) => `${d}${m[1]}_t${i + 1}.webp`); }; // 花园怪写名字（zombie_normal），别的写地址
+export const spread = (u) => (/boss_cellar_/.test(u) ? 1.12 : 0); // 转身那几张的身子比走路窄的：走路宽几倍（地窖大王量的是罐子，不算两只手）。起转、转完时撑到一样宽，中间慢慢收
 export const turnMs = (n) => 160 + n * 60; // 转一次多少毫秒
 /** 转身和走路怎么接：转的时候不晃；转完从「站得最高」的那一步接着走（大王是 w4、别的怪是一步走到一半），再慢慢跟回原来的步子。只管画面，走多快不变
  *  返回 { calm 走路的晃动留几成, ph, side 画的时候当成走到哪一步 } */

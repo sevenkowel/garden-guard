@@ -80,7 +80,7 @@ export function pose(z, clock, moving = true, act = null, calm = 1) {
     sy = 1 + br * 0.018; sx = 1 - br * 0.01; bend = Math.sin(clock / 900 + (z.wob || 0)) * 0.025;
   }
   if (calm < 1) { dy *= calm; sx = 1 + (sx - 1) * calm; sy = 1 + (sy - 1) * calm; rot *= calm; bend *= calm; shadow = 1 + (shadow - 1) * calm; }
-  const gsy = sy; // 走路那一份的高矮（不算挨打）：转身第一张要接着它
+  const gsx = sx; const gsy = sy; // 走路那一份的胖瘦、高矮（不算挨打）：转身第一张要接着它
   // 挨打：压扁再弹回来（弹两下），上半身往后一仰，同时往后退一下再走回来
   let back = 0; let hitBend = 0;
   const t = clock - (z.hitT ?? -1e9);
@@ -91,7 +91,7 @@ export function pose(z, clock, moving = true, act = null, calm = 1) {
     hitBend = k * 0.2 * Math.max(0, wob);
     back = (z.kbA || 0) * (t < 50 ? t / 50 : Math.max(0, 1 - (t - 50) / 230));
   }
-  return { dy, sx, sy, gsy, rot, back, shadow, bend, hitBend };
+  return { dy, sx, sy, gsx, gsy, rot, back, shadow, bend, hitBend };
 }
 
 // 倒下：f 从 0 到 1（12-13 改：以前是被打飞成弧线转着飞出去，像弹起来）

@@ -30,7 +30,7 @@ import { initFlower } from './arena-flower.js';
 import { initMoves } from './arena-moves.js';
 import { initKids } from './arena-kids.js';
 import { initFoeDraw } from './arena-foedraw.js';
-import { foePosed, foeUrls, turnUrls, turnAt, turnMs, turnWalk, plantUrls, mouthAt, still, foePose, foeDown, plantPose } from './foe-pose.js';
+import { foePosed, foeUrls, turnUrls, turnAt, turnMs, turnWalk, spread, plantUrls, mouthAt, still, foePose, foeDown, plantPose } from './foe-pose.js';
 import { initUlt } from './arena-ult.js';
 import { sampleArt, sampleLine } from './skin-samples.js';
 import { initSkin } from './arena-skin.js';
@@ -3540,9 +3540,13 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       if (tp) { zspB = zsp = sprite(t5[tp.i]); iz = sz * (zsp.width / zspA.width); z.imgK = iz / sz; }
       const img0 = zsp || zImg(z.type);
       // 起转：刚才要是正迈着大步、落脚往下沉，身子低，第一张先压到一样高，再用小半圈的工夫站起来（转完接着走归 turnWalk 管）
-      let rise = 1;
-      if (tp && !z.fly) { if (!(tn.k >= z.turnK)) z.rise = z.wasI ? Math.min(1.12, Math.max(0.8, ((0.85 - headPad(z.wasI)) * z.wasW * z.wasS) / ((0.85 - headPad(zsp)) * iz))) : 1; const q = Math.min(1, tn.k / 0.45); rise = z.rise + (1 - z.rise) * q * q * (3 - 2 * q); }
-      z.turnK = tp ? tn.k : 2; z.wasI = zsp; z.wasW = iz; z.wasS = tp && !z.fly ? rise : ps.gsy * (fp ? fp.sy : 1);
+      let rise = 1; let wide = 1; const wd = tp && spread(t5[0]); // 地窖大王走路是矮胖样、转身是瘦高的：两头的宽窄也要接上，中间慢慢收
+      if (tp && !z.fly) {
+        const soft = (q) => q * q * (3 - 2 * q); const ease = (v, e) => v + (1 - v) * soft(Math.min(1, tn.k / e));
+        if (!(tn.k >= z.turnK)) { const im = z.wasI; z.rise = im ? Math.min(1.12, Math.max(0.8, ((0.85 - headPad(im)) * z.wasW * z.wasS) / ((0.85 - headPad(zsp)) * iz))) : 1; z.wide = im && wd ? Math.min(1.25, wd * z.wasX) : 1; }
+        rise = ease(z.rise, 0.45); if (wd) wide = tn.k < 0.5 ? ease(z.wide, 0.5) : 1 + (wd - 1) * soft(tn.k * 2 - 1);
+      }
+      z.turnK = tp ? tn.k : 2; z.wasI = zsp; z.wasW = iz; z.wasS = tp && !z.fly ? rise : ps.gsy * (fp ? fp.sy : 1); z.wasX = wd ? wide : ps.gsx;
       const dip = dp || fp || t5 ? 1 : turnDip(tn); const stand = !fp && !z.fly && zspA; const mid = stand && !tp ? -footMid(zspA) * sz : 0; // mid：脚底正中对准站的地方，翻过去脚不挪（逐格图切的时候已经对准了）
       if (z.faceD !== fs) { if (z.faceD && stand && !t5) z.slip = { t: now, x: 2 * z.faceD * (footMid(img0) * iz + mid) }; z.faceD = fs; } // 换边那一格正好迈着腿、脚不在正中：先留在原地，接下来 0.3 秒走着慢慢归位
       const slip = stand && z.slip && now - z.slip.t < 300 ? z.slip.x * (1 - (now - z.slip.t) / 300) : 0;
@@ -3598,7 +3602,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const imgD = imgOk ? crisp(img0, iz * cvDpr) : img0; // 12-19 夜：同植物，分几步缩小再画
       let pin = 0; if (fp?.off) { const [ax, ay1] = posAt(Math.min(lenOf(z), z.dist + unit * 0.02), z.pi); const [bx2, by2] = posAt(z.dist, z.pi); pin = fp.off * (ax - bx2) / (Math.hypot(ax - bx2, ay1 - by2) || 1); } // 踩着地的脚钉住：图往回让一点，上半身再弯回来
       if (fp) { ctx.scale(1, fp.sy); ctx.translate(pin, 0); }
-      if (tp && !z.fly) ctx.scale(1, rise / ps.gsy);
+      if (tp && !z.fly) ctx.scale(wd ? wide / ps.gsx : 1, rise / ps.gsy);
       if (slip) ctx.translate(slip, 0);
       ctx.scale(fs, 1); tilt(); if (mid) ctx.translate(mid, 0);
       curBend = (wBend - pin * 1.6) * fs;
