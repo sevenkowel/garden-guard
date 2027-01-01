@@ -418,7 +418,6 @@ export function sprite(name) {
     spriteCache[name] = img;
     const at = (n) => (n.startsWith('/') ? n : `${SPRITE_DIR}${n}.webp`); const nm = FX4.has(name) || FX4_ONE.has(name) ? `${name}_v2` : ownArt(name);
     img.onerror = () => { if (nm !== name && !img.old) { img.old = true; img.src = at(name); } else if (!oldPic(img)) img.bad = true; }; // 新图没下到：用旧图顶着（old），再没有才算坏
-    img.onload = () => { img.came = true; }; // 到了没有：悄悄下的那一队（pump）只看这个
     img.src = at(nm); // 植物新图传的是完整路径（/sprites/plants/…）
     if (FX4.has(name)) { rest.push(name); if (rest.length === 1) setTimeout(pump, 1500); } // 重画的那批一共两百多张小图：开打前只等最亮的那一格，别的几格开打后再下
     else for (let i = 0; i < fxN(name); i++) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
@@ -426,11 +425,10 @@ export function sprite(name) {
   return img.complete && !img.bad && img.width > 0 ? img : null;
 }
 // 12-31 重画的特效除了最亮那格以外的三格：加载页收掉以后一样一样悄悄下（前一样到了才下一样）；旧手机省内存，用到哪样才下哪样。真的用到了马上下，那一下先画最亮的那格
-//   排队只看「到了没有」（came），不去问 complete：问 complete 是「现在就要画它」的意思，加载检查（check-load.mjs）照这个数缺图。真要画的走 sprite()，没到照样会被数出来
-const rest = []; const more = (name) => { for (const i of [0, 2, 3]) sprite(`${name}_f${i}`); }; let last = ''; const came = (n) => { const i = spriteCache[n]; return !i || i.bad || i.came; };
+const rest = []; const more = (name) => { for (const i of [0, 2, 3]) sprite(`${name}_f${i}`); }; let last = '';
 function pump() {
   if (lowMem) { rest.length = 0; return; }
-  if (!covered() && (!last || [0, 2, 3].every((i) => came(`${last}_f${i}`)))) { last = rest.shift(); more(last); }
+  if (!covered() && (!last || [0, 2, 3].every((i) => spriteDone(`${last}_f${i}`)))) { last = rest.shift(); more(last); }
   if (rest.length) setTimeout(pump, covered() ? 1500 : 60);
 }
 // 特效这一刻该画哪一格：u 是 0～1 的进度；那一格还没下好就用原名那张

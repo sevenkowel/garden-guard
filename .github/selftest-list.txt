@@ -1,0 +1,77 @@
+# 强弱：剑客新被动和线上比，每格 200 局
+node feel/pas-measure.mjs sword katana 0 8 200 live,new 0
+node feel/pas-measure.mjs sword great 0 8 200 live,new 0
+node feel/pas-measure.mjs sword mace 0 8 200 live,new 0
+node feel/pas-measure.mjs sword ext 0 8 200 live,new 0
+node feel/pas-measure.mjs sword katana 0 18 200 live,new 0
+node feel/pas-measure.mjs sword great 0 18 200 live,new 0
+node feel/pas-measure.mjs sword mace 0 18 200 live,new 0
+node feel/pas-measure.mjs sword ext 0 18 200 live,new 0
+node feel/pas-measure.mjs sword katana 0 30 200 live,new 0
+node feel/pas-measure.mjs sword great 0 30 200 live,new 0
+node feel/pas-measure.mjs sword mace 0 30 200 live,new 0
+node feel/pas-measure.mjs sword ext 0 30 200 live,new 0
+node feel/pas-measure.mjs sword katana 0 40 200 live,new 0
+node feel/pas-measure.mjs sword great 0 40 200 live,new 0
+node feel/pas-measure.mjs sword mace 0 40 200 live,new 0
+node feel/pas-measure.mjs sword ext 0 40 200 live,new 0
+node feel/pas-measure.mjs sword katana 0 50 200 live,new 0
+node feel/pas-measure.mjs sword great 0 50 200 live,new 0
+node feel/pas-measure.mjs sword mace 0 50 200 live,new 0
+node feel/pas-measure.mjs sword ext 0 50 200 live,new 0
+node feel/pas-measure.mjs sword katana 1 8 200 live,new 0
+node feel/pas-measure.mjs sword katana 1 8 200 live,new 2
+node feel/pas-measure.mjs sword great 1 8 200 live,new 0
+node feel/pas-measure.mjs sword great 1 8 200 live,new 2
+node feel/pas-measure.mjs sword mace 1 8 200 live,new 0
+node feel/pas-measure.mjs sword mace 1 8 200 live,new 2
+node feel/pas-measure.mjs sword ext 1 8 200 live,new 0
+node feel/pas-measure.mjs sword ext 1 8 200 live,new 2
+node feel/pas-measure.mjs sword katana 1 18 200 live,new 0
+node feel/pas-measure.mjs sword katana 1 18 200 live,new 2
+node feel/pas-measure.mjs sword great 1 18 200 live,new 0
+node feel/pas-measure.mjs sword great 1 18 200 live,new 2
+node feel/pas-measure.mjs sword mace 1 18 200 live,new 0
+node feel/pas-measure.mjs sword mace 1 18 200 live,new 2
+node feel/pas-measure.mjs sword ext 1 18 200 live,new 0
+node feel/pas-measure.mjs sword ext 1 18 200 live,new 2
+node feel/pas-measure.mjs sword katana 1 30 200 live,new 0
+node feel/pas-measure.mjs sword katana 1 30 200 live,new 2
+node feel/pas-measure.mjs sword great 1 30 200 live,new 0
+node feel/pas-measure.mjs sword great 1 30 200 live,new 2
+node feel/pas-measure.mjs sword mace 1 30 200 live,new 0
+node feel/pas-measure.mjs sword mace 1 30 200 live,new 2
+node feel/pas-measure.mjs sword ext 1 30 200 live,new 0
+node feel/pas-measure.mjs sword ext 1 30 200 live,new 2
+node feel/pas-measure.mjs sword katana 1 40 200 live,new 0
+node feel/pas-measure.mjs sword katana 1 40 200 live,new 2
+node feel/pas-measure.mjs sword great 1 40 200 live,new 0
+node feel/pas-measure.mjs sword great 1 40 200 live,new 2
+node feel/pas-measure.mjs sword mace 1 40 200 live,new 0
+node feel/pas-measure.mjs sword mace 1 40 200 live,new 2
+node feel/pas-measure.mjs sword ext 1 40 200 live,new 0
+node feel/pas-measure.mjs sword ext 1 40 200 live,new 2
+node feel/pas-measure.mjs sword katana 1 50 200 live,new 0
+node feel/pas-measure.mjs sword katana 1 50 200 live,new 2
+node feel/pas-measure.mjs sword great 1 50 200 live,new 0
+node feel/pas-measure.mjs sword great 1 50 200 live,new 2
+node feel/pas-measure.mjs sword mace 1 50 200 live,new 0
+node feel/pas-measure.mjs sword mace 1 50 200 live,new 2
+node feel/pas-measure.mjs sword ext 1 50 200 live,new 0
+node feel/pas-measure.mjs sword ext 1 50 200 live,new 2
+EL=fire node feel/pas-measure.mjs sword katana 1 30 200 live,new 0,2
+node feel/pas-measure.mjs sword katana 1 30 60 new 9
+EL=fire node feel/pas-measure.mjs sword great 1 30 200 live,new 0,2
+node feel/pas-measure.mjs sword great 1 30 60 new 9
+EL=fire node feel/pas-measure.mjs sword mace 1 30 200 live,new 0,2
+node feel/pas-measure.mjs sword mace 1 30 60 new 9
+EL=fire node feel/pas-measure.mjs sword ext 1 30 200 live,new 0,2
+node feel/pas-measure.mjs sword ext 1 30 60 new 9
+EL=fire node feel/pas-measure.mjs sword katana 1 50 200 live,new 0,2
+node feel/pas-measure.mjs sword katana 1 50 60 new 9
+EL=fire node feel/pas-measure.mjs sword great 1 50 200 live,new 0,2
+node feel/pas-measure.mjs sword great 1 50 60 new 9
+EL=fire node feel/pas-measure.mjs sword mace 1 50 200 live,new 0,2
+node feel/pas-measure.mjs sword mace 1 50 60 new 9
+EL=fire node feel/pas-measure.mjs sword ext 1 50 200 live,new 0,2
+node feel/pas-measure.mjs sword ext 1 50 60 new 9

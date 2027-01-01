@@ -125,7 +125,7 @@
   调难度：`dgrun.js` 的 `ATK` / `HPK`，跑 `node scripts/sim-dgrun.mjs [趟数] [反应毫秒] [走神比例]` 看通关率。规则发给画面的事件用 `ev` 当名字（`k` 留给内容）。出怪是「影子变大 → 从天上落下」，只有会钻地的怪才有土堆。
   大招、技能、掉落的光、旋转的人（12-24 接入，codex 画的 52 张）：`python3 scripts/ship-dgfx.py [名字…]` 从 `art-inbox/2026-12-23-dungeon/` 切成一行 4 格（起手、爆发、散开、收尾），画面里用 `show(图名, x, y, 宽, 毫秒, {…})` 放；要落地才掉血的（重击、彗星、破甲）规则先发 `fall` 再延时打。新武器要配 `hero/spin_<男女>_<武器>.webp`。自动开一趟（?nosync）：`window.__openRun({ mode: 'dungeon', theme: 'ice' })`。
 - 2027-01-01 旧地下城、爬塔重画（`docs/design/2027-01-01-旧地下城和爬塔重画.md`）：主角、怪、大王、战场、横幅都是整张画好的格子，在 `sprites/od/`。`python3 -W ignore scripts/ship-olddun.py [名字…]` 切图 → `scripts/od-map.py` → 同步。主角画法 `learn/od-man.js`（家伙单独叠，拳头盖回来），怪在 `learn/mob-rig.js` 里 `od: true` 才用整套动作；对战、图鉴、棋局用从里面取的两张（`scripts/ship-odmob.py`，改了怪要重跑），万象进化有自己的一份。看真画面 `node scripts/mini-test/od-scene.mjs 输出名 castle boy sword 怪,怪`。
-  · 主角打架要站直、跨半步转腰、表情跟着变，连人带家伙整张画（主人定，照男木剑）：`od/<人>_f_<武器>.webp`，一套 9 格，34 套都画好了；加新武器先看标准和画图单子 `docs/design/2027-01-01-旧地下城主角打架站姿.md`（没图的自动用老画面）。九格的头要一样大、步子不超标：`scripts/od-head.py` 量大小，`od-stance.py` 量站姿。切回老画面：`od-man.js` 的 `NEWF.on`。刀光、火花不许盖住主角的脸（`dgrun-ui.js` 的 `behind`、`near`）。
+  · 主角打架要站直、跨半步转腰、表情跟着变，连人带家伙整张画（主人定，照男木剑）：`od/<人>_f_<武器>.webp`，一套 9 格，有图的自动换上、没图的用老画面；标准、剩下 33 套的单子和先后在 `docs/design/2027-01-01-旧地下城主角打架站姿.md`。切回老画面：`od-man.js` 的 `NEWF.on`。刀光、火花不许盖住主角的脸（`dgrun-ui.js` 的 `behind`、`near`）。
 - 2026-12-24 运动和冒险界面（方案 `docs/design/2026-12-24-运动和冒险界面改版方案.md`，21 张图是任务单 6）：`python3 scripts/ship-sport.py [名字…]` 从 `art-inbox/2026-12-24-sport/` 切。围起来的白底（辫子、手指缝）要在脚本的 `HOLES` 里点名才挖，毛巾、袜子不会被挖掉。
   示范动作一张图横着 4 格（站好、一半、到位、收回），用 `art.js` 的 `poseHtml(动作, 性别)`；表情 `moodHtml(0 加油 / 1 喝水 / 2 胜利 / 3 请退后, 性别)`；大小由外面的 `--mh` 定。画布上用 `adventure.js` 的 `drawMove`。日常运动时操作台上的小人跟着孩子做（`camplay.js` 的 `follow`）。
   日常运动竖屏从上往下走（`exercise.js` 的 `P()`，和冒险一样），横屏还是从左到右，道的位置对准图上的白线；家门口 `house_<世界>.webp` 用 `scene.js` 的 `drawHouse`。操作台的木板、相框、开始前的小人是 `camplay.js` 的 `camParts()`，计分牌在 `padTile`。
@@ -445,11 +445,29 @@
     **两套都够时孩子自己选**（主人定）：记成 `dn:halo`（`m.halo`），没选过露更厉害的（`shown`）；只有一套够时按钮整条不出现。只下露着的那一套，12 秒没用放掉；旧手机、一直不到 28 帧时自动换简单版。
     图：光环 `python3 -W ignore scripts/ship-dunaura.py [套装…]`，虚影零件 `ship-dunaura-parts.py [套装…]`（切割线写在脚本里，位置写进 `aura-art.js`，别手改）。
     自测 `test-dun-aura.mjs`（在 `check.sh` 里）、`bg-dunaura.mjs [look|town|fight] [sword|fist|gun]`（查的就是上面这些浓淡；本机要带参数一段一段跑，`SIZE` 换屏幕，`SHOT=1` 存图）、王冠坐没坐稳在 `bg-duntitle.mjs`；录像 `dun-aura.mjs`。
-  · **装备图鉴**（12-29，方案 `docs/design/2026-12-29-雾海传说装备图鉴方案.md`）：有名字的 75 件在 `m.book`，不占背包、不能分解；强化、锻造、宝石、怪物卡**跟着位置走**（`m.slot`），件上的那几个数只是抄的一份，别去改。每个职业有一条 `dn:book` 记录，它前面的照老规矩重放、后面的照新的，所以**老规矩的代码（传承也算）不能删**。页面 `book.js`，局里只能看
+  · **装备图鉴**（12-29，方案 `docs/design/2026-12-29-雾海传说装备图鉴方案.md`）：有名字的 80 件在 `m.book`，不占背包、不能分解；强化、锻造、宝石、怪物卡**跟着位置走**（`m.slot`），件上的那几个数只是抄的一份，别去改。每个职业有一条 `dn:book` 记录，它前面的照老规矩重放、后面的照新的，所以**老规矩的代码（传承也算）不能删**。页面 `book.js`，局里只能看
     事件里的 `c` 是哪个职业，别的意思别再用 `c`（宝石颜色、任务号以前也写 `c`，记录就没人认了，现在写 `x`）。打完一间先在手机上存一份（`gate.js` 的 `keep`），半路走了、直接关掉，下次打开补记
     自测 `test-dun-book.mjs [sword|fist|gun]`（全部约 9 秒，24 份编的老存档，`check.sh` 里一个职业一段）、`node scripts/mini-test/bg-dunbook.mjs`（约 25 秒，按画面上看得见的字真的点一遍，`SIZE=375x667` 换屏幕）
-  · **装备图标和手里的武器**（12-30 整套换新，主人看过点头）：图标 `dun/ig_*`（一张 6 列、一格 148，格子顺序在 `items.js` 的 `wpIc` / `plainIc`），手里的一把一张 `dun/wh_<地方>_<种类>`，坐标在 `gear-art.js`（别手改），都由 `python3 scripts/ship-dungear.py` 出；只下手里那把。旧的 `ic_base`、`ic_f|s|w|i|z`、`wp_base`、`wp_katana`… 游戏里不再用（线上旧版本、`gun-new-art.py` 还在用，先别删），别再往回指。
+  · **装备图标和手里的武器**（12-30 整套换新，主人看过点头）：衣服首饰图标 `dun/ig_*`（一张 6 列、一格 148，格子顺序在 `items.js` 的 `plainIc`），由 `python3 scripts/ship-dungear.py` 出；武器 12-31 又换了：图标 `iw_*`、铁匠铺大图 `fw_*`、手里的 `wd_*`，由 `ship-dunweapon.py` 出，只下手里那把。旧的 `ic_base`、`ic_f|s|w|i|z`、`wp_base`、`wp_katana`… 游戏里不再用（线上旧版本、`gun-new-art.py` 还在用，先别删），别再往回指。
     有装备格子的新页面要写进 `pages.js` 的 `GEARP`，图到齐了才露出来，换装备那一下图标和手里的才会一起变。格子里的记号各占一角（`ui.slot`）：左上「穿着 / 更好」、右上「+N / 新」、右下锁，图标自己让开，别往左下放（会盖住握把）
+  · **十二种武器**（12-31，主人看过图和录像点头；方案 `docs/design/2026-12-31-雾海传说武器重做.md`）：每个职业四种，普攻各打各的。规则 `wk.js`（`KIND`，一种一行），画面 `wk-view.js`（时间对着 `wk.js` 的 `at`），图和手的位置 `wk-art.js` 由 `python3 scripts/ship-dunweapon.py` 出，别手改。
+    剑客四种的普攻是人和剑一起整张画的（12-31 主人：原来的不好，照剑魂的路子重画）：图 `ws_<款>_<种>`、刀光圈 `sl_*` 由 `python3 -W ignore scripts/ship-dunslash.py [fx|款_种]` 出，手和剑尖标在 `scripts/weapon/挥剑位.json`（画得长短不一的剑写 `l`、锤头大小不一的写 `h`、光剑画成弯钩的写 `z`、大剑画成镰刀的写 `g`（借一截直剑身接上），切图时自动统一；站着跑着手里那把要和画里一样宽一样长，配在 `ship-dunweapon.py` / `ship-dunlit.py` 的 `FIT`）；哪一毫秒用哪张在 `wk-view.js` 的 `SL`（**上一下停住的样子就是下一下的起势，不回站姿**），刀光在 `slash-view.js` 的 `RING`（01-01 改成厚月牙：剑尖那头宽、实、白芯，尾巴散成丝；`k` 写「第几毫秒刀头在几度」，**打中那一毫秒刀头要正好在剑尖上**，改了 `wk.js` 的打中时间要一起改；厚的一层画在人和怪身后，身前只留细亮边，别盖住脸）。画新的武器一格都不许长短不一，转身的格子要真看得到后背。
+    拳套、臂铠也是连人一起画的：`wn_<款>_<种>`，`scripts/ship-dunworn.py`。戴着这些闪身、挨打、放技能都要试：`bg-dunwk.mjs [sword|fist|gun]`。
+    枪手的左轮不用整张画（01-01 主人：姿势不自然、打枪太软、两腿分太开还半蹲着）：人还是零件小人，姿势和后坐在 `rev-pose.js`（枪 → 肘 → 肩 → 腰 → 头依次被顶），火、弹壳、烟、子弹、打中在 `rev-view.js`。**人基本站直：头不低于九成二；两脚等着打是身高的 28%，点射 34% 上下，快打那一轮和大子弹迈到四成多，打完收回来**，不许每枪换腿、不许半蹲，也不许腿一点不动；没有紫色的火。打飞到半空的怪，枪会抬起来打。改了跑 `node scripts/mini-test/rev-look.mjs stand,fire,big,walk,shoot`（1 秒，每格写着头多高、脚多宽，超了标红）。
+    **每一枪都是「平、跳、压回」**：出火那一格枪是平的，火朝正前方，下一格枪才跳起来；火星朝怪的身后飞，伤害数字让开枪和火（`keep`）。
+    手炮、步枪、弩 01-01 也换成零件小人，同一套做法：姿势 `big-pose.js`，火、炮弹、箭、弩弦 `big-view.js`，四把枪共用的弹壳、烟、火星 `gun-bits.js`，图 `python3 -W ignore scripts/ship-dungun.py`（约 2 秒）。三把要一眼分得开：手炮一炮一顿、人被推退半步，不许坐下；步枪抵肩、枪口往上飘再压回，推护木退壳；弩放完弦颤一颤，拉弦搭箭是动作的一部分，不许像停下来装弹。
+    **枪手的技能也是人站直**（01-01 主人定）：一直站着打的那些，头不低于九成二、两脚不超过身高的 45%；重家伙的分量靠上身后仰、肩膀顶、脚下滑出灰，不靠蹲。翻滚反击起来开枪要站起来，浮空铲铲完马上站直；大招最后一下可以短暂低到八成、宽到 55%。
+    人站直以后枪口变高，规则里的高度（`s.z`）一点不许跟着动，只改画面的 `lift` / `tilt`（`gun3-view.js` 的 `seat`）；喷火、喷冰、机枪的枪头往下压一点，矮个子的怪才不会从火底下漏过去。三连重射的火尾巴最多拖到枪口，不许盖住脸。改了跑 `node scripts/test-dun-gunair.mjs`（在 `check.sh` 里：打不打得到半空的怪要和以前一样），看样子 `node scripts/mini-test/skill-strip.mjs s6,fg 输出.jpg`。
+    看样子 `node scripts/mini-test/gun-look.mjs rfl,can,xbo`（1 秒，`ACT=go,run`、`BIG=1`）；枪手每一招头多高、脚多宽列成表 `gun-skills.mjs`（2 秒）。打中停的那一下，枪和躺着的怪都要补回来（`wk.js` 的 `owe`、`core.js` 的 `lag`），不然手炮正好赶在怪刚爬起来时打空。
+    **子弹要打在怪身上**（01-01）：枪口、火、子弹同一条线，落点就是打中光的位置（胸口）。都走 `gun-bits.js` 的 `mark` / `aim` / `line`：枪最多往下压 12 度，不够的让子弹最后一小段往下落；子弹飞到的那一刻就是规则掉血那一刻。没有怪时照样平着打。
+    主人试枪的屋子 `node feel/guns-serve.mjs 端口 新代码 旧代码`（两个文件夹里各有 public、feel；只给看，不读写存档，正式游戏里没有入口），自测 `feel/guns-check.mjs`。
+    主人定的：**技能多疼不看武器**（`core.js` 的 `SKW`）；换种类只靠打，工坊不加换的功能；新武器一律加在 `items.js` 表的最后面，插在中间老存档会错位。第四种叫 `ext`。职业特色接在 `g.wk.on`：每一下普攻打完叫一次，没打中 `n` 是 0。
+    三个主角的零件是照新画的普攻重画的（`python3 -W ignore scripts/ship-dunhero.py [sword|gun|fist] [看]` → `hs_*`，代码里照旧写 `sword`，取文件走 `rig.js` 的 `fileOf`）；每种武器技能起手、收招站成什么样在 `acts.js` 的 `GRIP`、`acts2.js` 的 `STAND2`，**要和普攻站着那张对得上**，不然一放技能人会跳一下。
+    整张画的招（霸皇踢这些）里拳套画小一点（`fist-pose.js` 的 `SMALL`），新姿势的手别画在脸前面，臂铠会把脸挡住。
+    改了数字跑 `WK=great CLS=gun sim-dun.mjs`；规矩和旧存档 `test-dun-weapon.mjs`（在 `check.sh` 里，57 把旧武器一把把对）；换人页 `bg-duncard.mjs`（大武器缩多少在 `shops.js` 的 `FIT`）。
+  · **三套打法和新被动**（12-31～01-01，主人在手机上试过点头；**一个职业一个开关** `pas2.js` 的 `PAS2`，打法和新被动一起开；剑客的八个写好了 `pas-sword.js`，主人试过点头才开）：规则 `way.js`，画面 `way-view.js`；新被动一个职业八个，名字和话在 `pas2.js`，怎么起作用在 `pas-fist.js`、`pas-gun.js`、`pas-sword.js`（没学时一个数都不许变，自测会查）。
+    每个被动都要看得见：没点和点满放在一起，一眼看出不一样；枪手的图都是现成的，没有紫色的火。自测 `test-dun-fistpas.mjs`、`test-dun-gunpas.mjs`、`test-dun-swordpas.mjs`、`test-dun-pas2.mjs`（都在 `check.sh` 里）。
+    主人用手机试：`node feel/guns-serve.mjs 端口 新代码 旧代码`，页面 `feel/phone.html`（剑客的加 `?c=sword`；不读写存档，正式游戏里没有入口），检查 `node feel/phone-check.mjs 端口 输出文件夹 390x664`（剑客的前面加 `C=sword`）。
   · **技能图标：主动金色、被动绿色**（12-31 主人定）：每一格从哪来只写在 `skic.js` 的 `SK_ART`，图 `sk_sword|gun|fist|pas` 由 `python3 scripts/skill-icons.py [看]`（约 5 秒）出，换新图、整套重做也走它（步骤写在脚本开头）；重画的底稿是黑底白图，在 `scripts/skill-art/`。绿的要一直比金的暗一档，脚本会量。
     页面上画技能一律用 `ui.skill`（还不能用的传 `off: true`，别再调透明），被动底下永远写着「被动」；满级金星、能学的加号是 `ui.mark`。副本里能放是金的，冷却、气不够整个变灰（`hud.js` 的 `icon` / `wait`），按住蓄力外面一圈；普攻、跳、闪、后跳不是技能，还是蓝的，别也换成金的。图案缩到 50 像素要认得出，一个职业里不许有两个轮廓差不多的。技能页左边站的是当前职业的主角（`who: 'me'`），和别的铺子里的人一样高；剑按左边的空位自己往下垂、变短一点（`rig.js` 的 `room`），别碰到右边的板子。平板上换大一倍的零件图 `<职业>_x2`（`scripts/ship-dunbig.py`，重切了人物要跟着重跑），离开就放掉
   · **觉醒**（12-29，方案 TAI-58 第二步）：55 级接任务 → 王者「王的大厅」一次 → 3 个觉醒之证 → 打败自己的影子，才有大招、气槽、头像框和称号。规则 `awaken.js`（掉不掉只看这局的种子，至少一趟一个），影子 `shadow.js`（血、伤害在 `SH`，输一次弱多少在 `helpOf`），页面和动画 `aw-page.js`；开关只有 `stat.aw`（0 就不攒气、没大招）。以前花在大招上的点重放时不收，等于退回，练到过几级记在 `ult0`；跟大招有关的装备觉醒前折成技能伤害（`earlyFx`），新加这类词条要写进去。图 `python3 -W ignore scripts/ship-dunaw.py`
@@ -501,7 +519,7 @@
   · 切图 `python3 -W ignore scripts/ship-fx1231.py [名字…|看]`（切好自动登记，例外写在原图文件夹的 `cut.json`）、`scripts/ship-map1231.py map_…|side_…|bn_…`；原图 `art-inbox/2026-12-31-fx/`。两边的风景左右画的是不同的东西，登记在 `maps.js` 的 `side`；路和坑位没动。
     两边的图每半张靠地图那边多出 60 像素、边是透明的，盖在地图边上（`arena.js` 的 `SIDE_OV` 和脚本的 `OV` 要一样），接缝弯弯地绕开树；别再硬接在边线上，会露细线、树被切成两半。蘑菇林的地图换成 `bg4_mushroom`，只补了右边上半个画坏的蘑菇。
   · 炸开那一格中间是空的（脚本自动量，记在 `FX4_CORE`），对战里补一点余光，不会像闪了一下。`FX4_DG` 四样只有棋局和旧地下城用（`cv-kit.js`）。
-  · 四格一共两百多张小图、4.5 MB：加载页只等最亮的那一格，别的开打以后悄悄下，旧手机用到哪样才下哪样（`battle.js` 的 `pump`）。别再一口气全下。悄悄下的队伍别去问图的 `complete`（加载检查会当成「现在就要画、还没到」），看 `came`。
+  · 四格一共两百多张小图、4.5 MB：加载页只等最亮的那一格，别的开打以后悄悄下，旧手机用到哪样才下哪样（`battle.js` 的 `pump`）。别再一口气全下。
   · 看真实样子：`node scripts/mini-test/fx-look.mjs 名字 地图 植物,植物`（`OLD=1` 同一刻换回旧图拍一遍，`CANNON=皮肤` 开一炮，`BN=横幅` 放大字）；量慢手机的帧率 `node scripts/mini-test/fx-fps.mjs`（先开本机服务，新旧各量一遍）。
 - 2026-12-26 小游戏限定植物（方案 `docs/design/2026-12-26-小游戏限定植物方案.md`，31 株一次做完）：表在 `data.js` 的 `GAME_PLANTS`（一行一株：游戏、名字、品质、身体、元素、颜色、关、局、一句话、绝招），键是 `gp_<游戏>`，第 2 株加 `2`，总局数那株 `gp_all`（1000 局，拿到就觉醒）
   · 规则在 `store.js` 的 derive：`d.mg = { go 各游戏局数, lv 过到第几关, all 总局数, got 真拿到的 }`；试玩账号全解锁，界面上看进度一律用 `d.mg.got`，别用 `unlockedPlants`。拿到第 1 株以后每多过 10 关送 5 个碎片。限定、隐藏、平安果都不算进收集百分比
@@ -609,8 +627,6 @@
   · 发布命令只发 main 上检查过的代码，顺序是服务器 → 小程序上传 → 打版本号；发错了 `./deploy/release.sh --back` 换回上一版。体验版还是用户自己在微信后台选。`upload.sh` 不再单独用。
   · **每次 main 正式发布，都要更新 Wiki 并发到外网**（2026-12-27 用户定，跟着「发布」走，不用另外问）：文章在发布前改好进 PR，发布成功后在 main 主目录重新生成、检查、`./deploy/wiki.sh`，步骤见 `docs/发布流程.md`。
   · 仓库改成私人以后（公开时 GitHub 照旧全跑）：GitHub 只跑快检查，界面、加载、试玩在电脑上跑 `./scripts/check-all.sh`，没过合并不了、发布不了。
-  · 推送前本机只查密钥（连中间每个提交）和动过的样式，整套快检查在 GitHub 上跑，推完要看结果（27-1-1，钩子 `scripts/install-hooks.sh`，自测 `scripts/test-hooks.sh`）。
-    还没合并的代码要跑一大堆自测、量难度、截图，别占本机：单子写好跑 `scripts/selftest-push.sh 名字 单子文件`，在 GitHub 上分几台同时跑，见 `docs/功能/自测搬到GitHub.md`。新图推之前要用眼睛看过，推上去就公开了。
   · 自动检查是 `.github/workflows/check.yml`；加了新的 `bg-xxx.mjs`，要写进 `scripts/test-play.mjs` 的 `GROUPS` 或 `SKIP`，不然会报错。
     自测收尾（关浏览器、关服务、删临时文件夹）一律用 `scripts/tidy.mjs`：等它真的退出再删，删不掉只提醒，不改检查结果。
     自测、模拟、录像要同时开几个进程，一律用 `scripts/pool.mjs` 的 `parts` / `each`，别自己 `spawn`（12-31，电脑内存用光崩过一次）：本机同时最多 2 个（`JOBS=几` 改），内存空闲不到 40% 就等（`MINFREE=几` 改），整台电脑只让一组跑（占一个本机端口当锁，进程没了自动让出）；GitHub 上照旧多开、不用锁。套着跑不会自己等自己。自测 `node scripts/test-pool.mjs`。
