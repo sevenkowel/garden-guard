@@ -14,6 +14,7 @@
 //   点击跑偏 按钮用 ::after 扩大的点击范围铺到了别处
 //   卡片挤   同一列里上下两张纸卡隔不到 6 像素，看着像粘在一起
 //   没对齐   弹框的叉和标题那一行不在一条线上
+//   字没居中 卡片名字牌里的字、按钮里的字，墨迹的正中和牌子的正中差了 1 像素以上（check-center.mjs；--center 只量这一项，列出每一种差多少）
 //   方按钮   直角的纯色块按钮，或者 .btn 的手绘图被盖掉了
 //   按钮不齐 大按钮不是 36/14、46/17、56/20 三种之一；并排的按钮不一样高；分段条高度不对（规矩见 docs/wiki/rule-ui.md）
 //   输入框不齐 能打字的框、答题的答案框和数字键和规矩不一样
@@ -30,7 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LESSONS, CURIO } from '../public/js/lessons.js';
 import { GUIDES } from '../public/js/learn/guides.js';
-import { freePort, openChrome, up } from './open-chrome.mjs';
+import { freePort, openChrome, up } from './open-chrome.mjs'; import { center, off, said } from './check-center.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -183,7 +184,7 @@ const PAGES = {
   shop: `tabTo('shop')`,
   shopreward: `go('shop','reward')`, bank: `${BANKD}go('shop','bank');await S(900)`, banknew: `go('shop','bank');await S(700)`, bankpig: `${BANKD}go('shop','bank');await S(700);q('[data-pig]');await S(300)`, bankplant: `${BANKD}go('shop','bank');await S(700);q('[data-pot="2"]');await S(300)`, bankpot: `${BANKD}go('shop','bank');await S(700);q('[data-pot="1"]');await S(300)`, bankhar: `${BANKD}go('shop','bank');await S(700);q('[data-pot="0"]');await S(1600)`, bankbook: `${BANKD}go('shop','bank');await S(700);q('[data-book]');await S(300)`,
   money: `${BANKD}go('shop','money');await S(900)`, moneymax: `${BANKD}{const Z=await import('/js/store.js');Z.setScopedSettings('',{moneyWeekCap:20});Z.setScopedSettings(Z.currentKid(),{moneyWeekCap:20})}go('shop','money');await S(900);const b=document.querySelectorAll('.bk-chip');b[b.length-1].click();await S(200)`, moneygoal: `${BANKD}go('shop','money');await S(900);q('[data-goal]');await S(300)`, moneyuse: `${BANKD}go('shop','money');await S(900);q('[data-use]');await S(300)`, coupon: `go('shop','coupon')`,
-  skinshop: `go('shop','skin')`, skintheme: `go('shop','skin');await S(300);q('[data-skintheme=sea]')`, skintheme2: `go('shop','skin');await S(600);q('[data-skintheme=sunwing]')`, skintheme3: `go('shop','skin');await S(600);q('[data-skintheme=jadesword]')`, skinown: `C.openCard('pea',{tab:'skin',tryOn:'starship'})`,
+  skinshop: `go('shop','skin')`, skintheme: `go('shop','skin');await S(300);q('[data-skintheme=sea]')`, skintheme2: `go('shop','skin');await S(600);q('[data-skintheme=sunwing]')`, skintheme3: `go('shop','skin');await S(600);q('[data-skintheme=jadesword]')`, skintheme4: `go('shop','skin');await S(600);q('[data-skintheme=starship]')`, skinown: `C.openCard('pea',{tab:'skin',tryOn:'starship'})`,
   skinold: `${OLDSK}go('shop','skin')`, skinswaps: `${OLDSK}go('shop','skin');await S(300);q('[data-skintheme=west]')`,
   skinswap: `${OLDSK}(await import('/js/app.js')).onBuySkin('dasheng')`,
   wish: `go('shop','wish')`,
@@ -487,7 +488,7 @@ function probe(minTap, MAXFS) {
 
 // 自检用的坏东西：每种一个
 const BROKEN = `const d=document.createElement('div');d.style.cssText='position:fixed;left:10px;top:100px;width:300px;height:300px;z-index:99;background:#fff';
-d.innerHTML='<button class="t-btn btn" style="height:50px;font-size:15px">奇怪的按钮</button><input class="t-box" style="height:30px;border-radius:3px;font-size:13px"><button class="t-square" style="width:90px;height:44px;border:0;border-radius:0;background:#866">x</button><div class="modal" style="position:relative"><button class="m-x" style="top:60px;right:0">x</button><div class="t-head" style="display:flex;height:30px">x</div></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><p class="t-small" style="font-size:9px;color:#000">太小的字</p><p class="t-pale" style="font-size:14px;color:#ccc">太淡的字</p><button class="t-tap" style="width:20px;height:20px;padding:0;min-height:0"></button><div class="t-wood" style="width:90px;height:60px;border:9px solid;border-image:url(/sprites/ui/panel9.webp) 30"><div class="t-wood2" style="width:40px;height:30px;border:5px solid;border-image:url(/sprites/ui/panel9.webp) 30"></div></div><div class="t-wide" style="width:600px;height:9px"></div><style>.t-spill::after{content:"";position:absolute;inset:-5px}</style><div style="position:relative;width:80px;height:60px"><button class="t-spill" style="position:static;width:60px;height:50px">按</button></div><img src="/sprites/没有这张图.webp">';
+d.innerHTML='<button class="btn big" style="position:absolute;left:0;top:320px;padding-bottom:0!important">字掉下去了</button><button class="t-btn btn" style="height:50px;font-size:15px">奇怪的按钮</button><input class="t-box" style="height:30px;border-radius:3px;font-size:13px"><button class="t-square" style="width:90px;height:44px;border:0;border-radius:0;background:#866">x</button><div class="modal" style="position:relative"><button class="m-x" style="top:60px;right:0">x</button><div class="t-head" style="display:flex;height:30px">x</div></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><div class="t-paper" style="height:20px;border:2px solid transparent;border-image:url(/sprites/ui/paper_row.webp) 56/6px stretch"></div><p class="t-small" style="font-size:9px;color:#000">太小的字</p><p class="t-pale" style="font-size:14px;color:#ccc">太淡的字</p><button class="t-tap" style="width:20px;height:20px;padding:0;min-height:0"></button><div class="t-wood" style="width:90px;height:60px;border:9px solid;border-image:url(/sprites/ui/panel9.webp) 30"><div class="t-wood2" style="width:40px;height:30px;border:5px solid;border-image:url(/sprites/ui/panel9.webp) 30"></div></div><div class="t-wide" style="width:600px;height:9px"></div><style>.t-spill::after{content:"";position:absolute;inset:-5px}</style><div style="position:relative;width:80px;height:60px"><button class="t-spill" style="position:static;width:60px;height:50px">按</button></div><img src="/sprites/没有这张图.webp">';
 document.body.querySelector('#view').append(d);setTimeout(()=>{throw new Error('自检报错')},0)`;
 
 // ---------- 起服务、起浏览器 ----------
@@ -543,14 +544,16 @@ window.tapT=(s)=>{const b=[...document.querySelectorAll('#view button')].find(x=
 const size = args.find((a) => a.startsWith('--size='))?.slice(7);
 if (size) VIEWS.splice(0, VIEWS.length, ...size.split(',').flatMap((s) => { const [w, h] = s.split('x').map(Number); const v = { key: s, w, h, split: size.includes(',') ? 1 : 3 }; return [{ ...ALLV, ...v }, ...(only.some((k) => KID_PAGES[k]) ? [{ ...KIDV, ...v }] : [])]; }));
 const MAXFS = Number(process.env.MAXFS) || 12; /* 现在最多的一页 12 档，先卡住不许再多；目标是收到 9 */ const STATS = args.includes('--stats'); const stat = []; const inv = new Map();
-const found = new Map(); const total = { pages: 0, texts: 0, btns: 0 };
+const ONLYC = args.includes('--center'); const mids = []; const PAIR = process.env.PAIR; const KEEP = PAIR && PAIR !== '1' && path.resolve(PAIR); if (KEEP) fs.mkdirSync(KEEP, { recursive: true }); // PAIR=文件夹（只要数字、不存图写 1）：每页先拍现在的，再把 styles.css 末尾「名字放在名字牌的正中」那一段拿掉拍一张、量一遍，给前后对比用
+const OLDC = `(()=>{for(const s of document.styleSheets){let c;try{c=s.cssRules}catch{continue}const i=[...c].findIndex((r)=>r.cssText.includes('--ny'));if(i<0)continue;window.__mid=[];while(c.length>i){window.__mid.push([s,c[i].cssText]);s.deleteRule(i)}const m=document.createElement('style');m.id='__old';m.textContent='.btn{line-height:1.1}';document.head.append(m);return 1}return 0})()`;
+ const found = new Map(); const total = { pages: 0, texts: 0, btns: 0 };
 const note = (view, page, x) => { const k = `${x.kind}|${x.sel}`; if (!found.has(k)) found.set(k, { ...x, n: 0, at: new Set() }); const f = found.get(k); f.n++; f.at.add(`${page}（${view}）`); };
 
 async function run(v, pages) {
   const { browserContextId } = await root.cmd('Target.createBrowserContext');
   const { targetId } = await root.cmd('Target.createTarget', { url: 'about:blank', browserContextId });
   const t = await conn(`ws://127.0.0.1:${cport}/devtools/page/${targetId}`);
-  let page = '打开'; let last = '';
+  let page = '打开'; let last = ''; const ctr = new Set();
   const js = async (e) => { const r = await t.cmd('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); last = r.exceptionDetails?.exception?.description || ''; return r.result?.value; };
   t.on((d) => {
     if (d.method === 'Runtime.exceptionThrown') note(v.key, page, { kind: '报错', sel: (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).split('\n').slice(0, 2).join(' '), val: '', text: '' });
@@ -579,6 +582,11 @@ async function run(v, pages) {
     await js(`Promise.race([Promise.all(document.getAnimations().filter((a)=>Number.isFinite(a.effect?.getComputedTiming().endTime)&&a.playState==='running').map((a)=>a.finished.catch(()=>0))).then(()=>1),new Promise((r)=>setTimeout(r,4000))])`);
     await js(`document.querySelectorAll('.confetti,.toast').forEach((x) => x.remove())`);
     if (SHOTS) { const s = await t.cmd('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); if (s.data) fs.writeFileSync(path.join(SHOTS, `${v.key}-${k}.jpg`), Buffer.from(s.data, 'base64')); }
+    for (let y = 0; y < (ONLYC ? 3 : 1); y++) { // 平时只量第一屏；--center 往下再量两屏
+      if (y && !(await js(`(()=>{const a=scrollY;scrollBy(0,innerHeight*.75);return scrollY-a>40})()`))) break; const was = new Set(ctr); const pic = (n) => (KEEP ? (b) => b && fs.writeFileSync(path.join(KEEP, `${v.key}-${k}-${y}-${n}.png`), Buffer.from(b, 'base64')) : null);
+      const R = await center(t, js, ctr, pic('后')); for (const x of R) { mids.push({ v: v.key, page: k, y, ...x }); if (off(x)) note(v.key, k, { kind: '字没居中', sel: `${x.sel} ${x.fs || ''}`, val: said(x), text: x.t }); }
+      if (PAIR && R.length && await js(OLDC)) { for (const x of await center(t, js, was, pic('前'))) mids.push({ v: v.key, page: k, y, old: 1, ...x }); await js(`document.getElementById('__old').remove();window.__mid.forEach((r)=>{r[0].insertRule(r[1],r[0].cssRules.length)})`); }
+    } if (ONLYC) { if (++total.pages % 15 === 0) console.log(`  · 看了 ${total.pages} 页，${Math.round((Date.now() - t0) / 1000)} 秒`); continue; }
     const r = await js(`(${probe})(${v.tap || 44}, ${MAXFS})`); if (r && STATS) { stat.push([r.sizes, `${v.key}-${k}`]); for (const [t, n, l] of r.inv) { const key = `${t} ${n} ｜ ${l}`; if (!inv.has(key)) inv.set(key, new Set()); inv.get(key).add(k); } }
     if (!r) { note(v.key, k, { kind: '报错', sel: `没量成：${last || '超时'}`, val: '', text: '' }); continue; }
     total.pages++; total.texts += r.texts; total.btns += r.btns;
@@ -644,13 +652,14 @@ await Promise.all(jobs);
 
 // ---------- 结果 ----------
 if (SELF) {
-  const want = [['报错', '自检报错'], ['报错', '没有这张图'], ['字太小', 't-small'], ['字太淡', 't-pale'], ['难点中', 't-tap'], ['木框套', 't-wood2'], ['超出屏幕', 't-wide'], ['点击跑偏', 't-spill'], ['卡片挤', 't-paper'], ['没对齐', 't-head'], ['方按钮', 't-square'], ['按钮不齐', 't-btn'], ['输入框不齐', 't-box']];
-  const miss = want.filter(([k, n]) => ![...found.values()].some((x) => x.kind === k && x.sel.includes(n)));
+  const want = [['报错', '自检报错'], ['报错', '没有这张图'], ['字太小', 't-small'], ['字太淡', 't-pale'], ['难点中', 't-tap'], ['木框套', 't-wood2'], ['超出屏幕', 't-wide'], ['点击跑偏', 't-spill'], ['卡片挤', 't-paper'], ['没对齐', 't-head'], ['字没居中', '字掉下去了'], ['方按钮', 't-square'], ['按钮不齐', 't-btn'], ['输入框不齐', 't-box']];
+  const miss = want.filter(([k, n]) => ![...found.values()].some((x) => x.kind === k && (x.sel.includes(n) || x.text === n)));
   for (const [k, n] of want) console.log(`${miss.some((m) => m[1] === n) ? '✗ 没抓到' : '✓ 抓到了'} ${k}（${n}）`);
   await tidy(tmp, srv, br); process.exit(miss.length ? 1 : 0);
 }
-const KINDS = ['报错', '老图', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '方按钮', '输入框不齐', '按钮不齐', '字号太杂'];
+const KINDS = ['报错', '老图', '字太小', '字太淡', '难点中', '木框套', '超出屏幕', '要滚动', '点击跑偏', '卡片挤', '没对齐', '字没居中', '方按钮', '输入框不齐', '按钮不齐', '字号太杂'];
 if (STATS) { console.log('—— 全站盘点：输入框、按钮、小零件各有几种样子 ——'); for (const [k, at] of [...inv].sort((a, b) => a[0].localeCompare(b[0], 'zh'))) console.log(`  ${k} × ${at.size} 页（${[...at].slice(0, 3).join(' ')}）`); stat.sort((a, b) => b[0] - a[0]); console.log('字号档数最多的 25 页：' + stat.slice(0, 25).map(([n, k]) => `${k} ${n}`).join('、')); const h = {}; for (const [n] of stat) h[n] = (h[n] || 0) + 1; console.log('档数分布：' + Object.entries(h).map(([k, n]) => `${k}档×${n}`).join(' ')); }
+if (ONLYC) { const g = new Map(); for (const x of mids) { const k = `${x.old ? '〔以前〕' : ''}${x.v} ${x.sel}`; if (!g.has(k)) g.set(k, []); g.get(k).push(x); } for (const [k, l] of [...g].sort()) { const y = l.map((x) => x.dy ?? 99); const z = l.map((x) => x.dx ?? 99); console.log(`  ${k}：${l.length} 处，上下 ${Math.min(...y)}～${Math.max(...y)}，左右 ${Math.min(...z)}～${Math.max(...z)}（${[...new Set(l.map((x) => x.page))].slice(0, 4).join(' ')}）`); } if (process.env.JSONOUT) fs.writeFileSync(process.env.JSONOUT, JSON.stringify(mids)); }
 const why = (x) => ALLOW.find(([k, s]) => k === x.kind && x.sel.includes(s));
 let fail = 0; let kept = 0;
 for (const kind of KINDS) {
