@@ -1187,7 +1187,7 @@ export const ADV2 = {
   nm_day: { name: '荆棘噩梦园', z: 'thorn_knight beetle mole', boss: 'thorn_queen', bossName: '荆棘女王', skills: [{ at: 0.65, kind: 'summon', n: 2, type: 'beetle', name: '花园召唤' }, { at: 0.35, kind: 'shield', hits: 4, move: 'cross', name: '荆棘墙' }] },
   nm_night: { name: '鬼火森林', z: 'pillow_ghost mantis jackbox', boss: 'nightmare_horse', bossName: '梦魇马', skills: [{ at: 0.7, kind: 'blink', name: '噩梦穿梭' }, { at: 0.4, kind: 'shield', hits: 4, move: 'rise', name: '黑雾' }] },
   nm_pool: { name: '深海沉船', z: 'diver_old lobster flyfish', boss: 'angler_king', bossName: '深海灯笼鱼王', skills: [{ at: 0.65, kind: 'shield', hits: 5, move: 'cross', name: '深海灯光' }, { at: 0.35, kind: 'summon', n: 2, type: 'lobster', name: '海底召唤' }] },
-  nm_tomb: { name: '地下冥殿', z: 'terracotta stone_guard jar', boss: 'jade_dragon', bossName: '冥殿石龙', huge: true, skills: [{ at: 0.75, kind: 'shield', hits: 5, move: 'rise', name: '石鳞' }, { at: 0.5, kind: 'summon', n: 2, type: 'jar', name: '机关开启' }, { at: 0.25, kind: 'heal', pct: 0.15, name: '地宫灵气' }] },
+  nm_tomb: { name: '地下冥殿', z: 'terracotta stone_guard jar', boss: 'jade_dragon', bossName: '玉石龙', huge: true, skills: [{ at: 0.75, kind: 'shield', hits: 5, move: 'rise', name: '石鳞' }, { at: 0.5, kind: 'summon', n: 2, type: 'jar', name: '机关开启' }, { at: 0.25, kind: 'heal', pct: 0.15, name: '地宫灵气' }] },
   nm_kaiju: { name: '熔岩星球', z: 'meteor drill rocketbug', boss: 'core_mech', bossName: '星核机甲王', huge: true, skills: [{ at: 0.75, kind: 'shield', hits: 5, move: 'cross', name: '能量罩' }, { at: 0.5, kind: 'blink', name: '瞬间移动' }, { at: 0.3, kind: 'summon', n: 2, type: 'drill', name: '机甲出动' }] },
 };
 // 哪些的图到齐了（python3 scripts/ship-adv2.py 会自动改这两行）：没到齐的难度还用普通的地图和怪
