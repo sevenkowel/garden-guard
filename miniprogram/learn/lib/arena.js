@@ -1147,7 +1147,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       z.enraged = true; z.holdUntil = clock + FT.enrage.hold; z.warnUntil = 0; z.rushUntil = 0;
       sfx.roar?.(); banner('bn_boss_rage', 'Boss 暴怒了！', '它要跺地震晕植物，之后跑得更快', '#ff5252', 1400); fx.shake(6, 400);
       setTimeout(() => { if (!z.dead) bossSay(z, 'half'); }, 1200);
-      dangers.push({ x, y, r: unit * FT.enrage.r, t: 0, dur: FT.enrage.hold, col: '255,82,82', fn: () => {
+      dangers.push({ who: z, x, y, r: unit * FT.enrage.r, t: 0, dur: FT.enrage.hold, col: '255,82,82', fn: () => {
         if (z.dead) return;
         z.speed *= FT.enrage.k; bossQuake(z, FT.enrage.r, FT.enrage.ms, 1.4);
         z.slamT = Math.min(z.slamT || 0, clock + 2500);
@@ -1224,7 +1224,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       z.holdUntil = clock + FT.slam.warn;
       const [x, y] = zPos(z);
       setCue('Boss 要跺地了！', 'small'); setTimeout(() => { if (!finished && !cue.classList.contains('warn')) setCue(''); }, 1300);
-      dangers.push({ x, y, r: unit * FT.slam.r, t: 0, dur: FT.slam.warn, col: '255,82,82', fn: () => { if (!z.dead) bossQuake(z, FT.slam.r, FT.slam.ms); } });
+      dangers.push({ who: z, x, y, r: unit * FT.slam.r, t: 0, dur: FT.slam.warn, col: '255,82,82', fn: () => { if (!z.dead) bossQuake(z, FT.slam.r, FT.slam.ms); } });
     } else if (chgOk) {
       z.chgT = clock + FT.charge.cd * cdK * (0.85 + Math.random() * 0.3);
       z.warnUntil = clock + FT.charge.warn; z.chgArm = true;
@@ -3982,7 +3982,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     volleysAct(ms);
     for (let i = booms.length - 1; i >= 0; i--) if (booms[i].t > booms[i].dur) booms.splice(i, 1);
     for (const d of dangers) { d.t += ms; if (d.z && !d.z.dead) [d.x, d.y] = zPos(d.z); if (d.t >= d.dur && !d.done) { d.done = true; d.fn(); } }
-    for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].done) dangers.splice(i, 1);
+    for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].done || dangers[i].who?.dead) dangers.splice(i, 1); // who：跺地的大王，它倒了这一下就不会来，红圈马上收
     for (const f of flames) f.t += ms;
     for (let i = singes.length - 1; i >= 0; i--) { singes[i].t -= ms; if (singes[i].t <= 0) singes.splice(i, 1)[0].fn(); }
     // 12-19 喷火器 / 寒气：开着的每帧从嘴里补火苗（冰晶），朝目标喷，越远越大越淡

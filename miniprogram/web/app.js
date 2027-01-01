@@ -2399,7 +2399,7 @@ function zombieDex(d) {
       const on = all || md.seen.has(m.key); const n = md.kills?.[m.key] || 0;
       const place = m.theme ? ownName(THEMES.find((t) => t.key === m.theme).name) : mapOf(m.map)?.name || '';
       return { id: `mob:${m.key}`, on, mob: true, rar: MOB_TRAIT_OF[m.key] ? (MOB_AFFIX_OF[m.key]?.length ? '史诗' : '稀有') : '普通', name: m.name,
-        art: (sz) => `<img class="zombie-img" src="${m.img}" width="${sz}" height="${sz}" alt="" draggable="false">`,
+        art: (sz) => `<img class="zombie-img" src="${ownArt(m.img)}" width="${sz}" height="${sz}" alt="" draggable="false">`,
         sub: on ? (n ? `打倒 ${n} 只` : `${place} · ${MOB_ARCH[m.arch]}`) : `去「${place}」能遇到` };
     }) })),
     { key: 'boss', name: '冒险 Boss', items: LEVELS.filter((l) => l.boss).map((l) => ({
