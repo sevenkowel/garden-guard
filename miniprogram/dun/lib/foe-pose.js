@@ -10,11 +10,12 @@ export const Z = 0.7; // 小图是大图的几成（和 ship-dunfoe.py 的 Z 对
 const KIND = ['grunt', 'stump', 'shaman', 'bee']; const COL = { o: '#fff6d2', r: '#ff3b30', g: '#ffd23f', v: '#c56bff', w: '#fff', t: '#4aa8ff' }; const FAT = { o: 2, o2: 1.6, r: 5, g: 5, v: 5 };
 const AIR = new Set(['u0', 'u1', 'u2', 'u3', 'd2']); const LIE = new Set(['d0', 'd1']); const HIP = 0.42; // 腿有多高（几成）：这以下跟着脚斜，这以上整个跟着身子走
 const DIM = 0.5; // 平时那圈浅边：只把怪和背景分开，不许像贴纸（主人 2027-01 退回过一次）；红边、金边、冻住的蓝不归它管
-const FXN = new Set('ball bolt burst burst2 crack evil guard laser mhit palm smash thrust whirl slash2 rslash spin spin2 rspin moon quake fquake root sea missile'.split(' ').map((n) => `fx_${n}`)); // 重画过的特效：格子、大小和老的一样，只换文件名
+const FXN = new Set('ball bolt burst burst2 iburst crack evil guard laser mhit palm smash thrust whirl slash2 spin spin2 rspin moon quake fquake root sea missile'.split(' ').map((n) => `fx_${n}`)); // 重画过的特效：格子、大小和老的一样，只换文件名。rslash（双刀的红刀光）不在里面：双刀不放最厚的第 2 格，新图放出来只剩一条细线，主人验收的是老图
+const FX2 = new Set('burst2 palm whirl guard'.split(' ').map((n) => `fx_${n}`)); // 又重画过一遍的（01-01：第一遍画得太淡太细，打起来看不清），文件名后面多 _v2
 export const foeImgs = (r, small) => KIND.map((k) => `mp_${r}_${k}${small ? 's' : ''}`);
-export const fxNew = (n) => (FXN.has(n) ? n.replace('fx_', 'fxn_') : n);
+export const fxNew = (n) => (FXN.has(n) ? `${n.replace('fx_', 'fxn_')}${FX2.has(n) ? '_v2' : ''}` : n);
 // 新图的路径 → 老图的路径（新的一直没到时拿来顶着）；没有老的给空
-export const oldOf = (p) => { const m = /^(.*\/)(?:fxn_(\w+)|mp_([a-z])_([a-z]+?)s?)\.webp$/.exec(p); if (!m) return ''; if (m[2]) return `${m[1]}fx_${m[2]}.webp`; const n = m[3] === 'f' ? m[4] : `${m[3]}_${m[4]}`; return `${m[1]}${/^([sz]_)?grunt$/.test(n) ? 'hue_' : ''}${n}.webp`; };
+export const oldOf = (p) => { const m = /^(.*\/)(?:fxn_(\w+?)(?:_v2)?|mp_([a-z])_([a-z]+?)s?)\.webp$/.exec(p); if (!m) return ''; if (m[2]) return `${m[1]}fx_${m[2] === 'iburst' ? 'burst2' : m[2]}.webp`; const n = m[3] === 'f' ? m[4] : `${m[3]}_${m[4]}`; return `${m[1]}${/^([sz]_)?grunt$/.test(n) ? 'hue_' : ''}${n}.webp`; };
 export const oldId = (n) => { const m = /^mp_([a-z])_([a-z]+?)s?$/.exec(n); return m ? (m[1] === 'f' ? m[2] : `${m[1]}_${m[2]}`) : ''; };
 const at = (l, t) => { let i = 0; while (i + 1 < l.length && t >= l[i + 1][0]) i++; return l[i][1]; };
 const IDLE = [['i0', 620], ['i1', 720], ['i0', 460], ['i2', 700]]; const FLAP = [['h0', 85], ['h1', 70], ['h2', 95], ['h3', 80]]; const loop = (l, t) => { let q = t % l.reduce((a, b) => a + b[1], 0); for (const [n, d] of l) { if (q < d) return n; q -= d; } return l[0][0]; };
