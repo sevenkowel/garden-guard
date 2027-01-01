@@ -29,7 +29,7 @@ export function makeLava({ g, h, R, ev, cl, setF, hurtMe, pickOf, slow, stop }) 
     if (jp === 'fizz') { if (past(540)) ev('kit', { k: 'puff', x: f.x, y: f.y }); if (f.t > VENT.fizz) { f.jp = ''; setF(f, 'weak', 'weak'); f.weakT = LR.weak[g.diff]; f.flop = 1; g.s.breaks++; slow(0.5); ev('kit', { k: 'stone', x: f.x, y: f.y }); ev('bossBreak', { x: f.x, y: f.y }); } } };
   const clear = () => { const l = all(); g.zones = l; shut(); };
   const phase = (f) => { if (f.dead) return; const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) mad(f, 2); else if (f.phase === 2 && r < 0.3) mad(f, 3); else if (f.phase === 1 && r < 0.84 && !f.ult) { f.ult = 1; f.want = VT; } };
-  const mad = (f, n) => { f.phase = n; if (f.st === VT) { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; f.weakT = min(f.weakT, max(0.12, 1.1 - f.t / 1000)); return; } rage(f); }; // 正吸着火：吸完再生气
+  const mad = (f, n) => { f.phase = n; if (f.st === VT) { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; return; /* 露着破绽：先记着，破绽照原来的时长走完、爬起来再生气 */ } rage(f); }; // 正吸着火：吸完再生气
   const rage = (f) => { setF(f, 'trans', 'mad'); f.want = ''; f.jcd = f.lost ? 14 : 5; f.lost = 0; f.madN = 0; f.broke = 0; f.z = 0; f.tough = 0; f.flop = 0; f.jp = ''; f.pow = 0; clear(); slow(0.3, 0.4); };
   // ---------- 平常的五招 ----------
   const boil = (x, y, r, t, at, dmg, fx, n = 0) => { const [la, lb] = g.lock; g.zones.push({ art: 1, k: 'root', x: cl(x, la + 26, lb - 26), y: cl(y, 8, 96), r, t: -t, at, dmg, fx, n }); };

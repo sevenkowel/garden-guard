@@ -11,7 +11,7 @@ export function makeFish({ g, h, R, ev, cl, setF, hurtMe, pickOf, slow, stop }) 
   const live = () => (g.lamps || []).filter((q) => q.bs === 'on' || q.bs === 'in' || q.bs === 'pend'); const busy = () => !!h.act && !/^(a\d|r\d|w\d|k\d|hurt|dodge|back|jump|land|float|down|getup|roll)/.test(h.act);
   const kit = (f) => ['pull', 'orbs', 'pools', ...(f.phase > 1 || g.diff > 0 ? ['rain'] : []), ...(f.phase > 2 ? ['beam'] : [])];
   const phase = (f) => { if (f.dead) return; const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) mad(f, 2); else if (f.phase === 2 && r < 0.3) mad(f, 3); else if (f.phase === 1 && r < 0.86 && !f.ult) { f.ult = 1; f.want = 'hide'; } };
-  const mad = (f, n) => { f.phase = n; if (f.st === 'hide') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; f.weakT = min(f.weakT, max(0.12, 0.6 - f.t / 1000)); return; } rage(f); };
+  const mad = (f, n) => { f.phase = n; if (f.st === 'hide') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; return; /* 露着破绽：先记着，破绽照原来的时长走完、爬起来再生气 */ } rage(f); };
   const rage = (f) => { setF(f, 'trans', 'mad'); f.want = ''; f.jcd = f.lost ? 14 : 5; f.lost = 0; f.madN = 0; f.broke = 0; f.z = 0; f.jp = ''; f.flop = 0; away(); g.fry = []; g.zones.length = 0; slow(0.3, 0.4); };
   // ---------- 灯笼 ----------
   const set = (q, bs) => { q.bs = bs; q.bt = 0; }; const off = (q) => { g.foes = g.foes.filter((p) => p !== q); };

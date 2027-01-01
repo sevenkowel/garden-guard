@@ -35,7 +35,7 @@ export function makeTree({ g, h, R, ev, cl, setF, strike, hurtMe, pickOf, slow, 
   const open = (f) => { gone(); f.hard = 0; f.jp = ''; setF(f, 'weak', 'weak'); f.weakT = TR.weak[g.diff] + 0.8; f.flop = 1; g.s.breaks++; slow(0.5); ev('kit', { k: 'open', x: f.x, y: f.y, face: f.face }); ev('bossBreak', { x: f.x, y: f.y }); };
   const clear = () => { g.zones.length = 0; gone(); };
   const phase = (f) => { if (f.dead) return; const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) mad(f, 2); else if (f.phase === 2 && r < 0.3) mad(f, 3); else if (f.phase === 1 && r < 0.84 && !f.ult) { f.ult = 1; f.want = 'plant'; } };
-  const mad = (f, n) => { f.phase = n; if (f.st === 'plant') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; f.weakT = min(f.weakT, max(0.12, 1.1 - f.t / 1000)); return; } rage(f); }; // 手还插在土里：拔出来以后再生气
+  const mad = (f, n) => { f.phase = n; if (f.st === 'plant') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; return; /* 露着破绽：先记着，破绽照原来的时长走完、爬起来再生气 */ } rage(f); }; // 手还插在土里：拔出来以后再生气
   const rage = (f) => { setF(f, 'trans', 'mad'); f.want = ''; f.jcd = f.lost ? 16 : 5; f.lost = 0; f.madN = 0; f.broke = 0; f.z = 0; f.tough = 0; f.hard = 0; f.flop = 0; f.jp = ''; clear(); slow(0.3, 0.4); };
   // ---------- 平常的五招 ----------
   const fx = (o) => g.zones.push({ art: 1, ...o });
