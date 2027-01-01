@@ -2,9 +2,12 @@
 //   图由 scripts/ship-foe.py 切：怪 <图>_own_w1…w6 走路、_i 站着、_a 出招、_hurt 挨打、_fall 往后倒、_down 躺下、_face 正面（转身用）；植物 <名字>_p0…p5 平时、开始蓄、蓄满、出手、带过去、收回，侧着画的再加 _p6 正面（转身用）
 //   几张一样的比例，脚都在 85% 高，画布大小可以不同，画的时候按宽度的比例放大（和 boss-pose.js 一样）
 //   走路按走了多远换格：FOES 里记着走一圈几张图宽；踩在地上的脚钉住，身子匀着往前，格和格之间不跳
-import { FOES, PLANTS as PL } from './foe-art.js';
+import { FOES, PLANTS as PL, SKINS as SK } from './foe-art.js';
 import { lowMem } from '../platform.js';
 const PLANTS = lowMem ? {} : PL; // 内存小的旧手机：怪照样一格格动，植物还用平时、出手两张，少占 25 MB
+const SKINS = lowMem ? {} : SK; // 在卖的皮肤也有六格（2027-01-01）：名字前面加 @，和植物用同一套函数；图是 skins/<皮肤>_<植物>_p0…p5
+export const skinPose = (sk, k, body) => (SKINS[sk]?.[3] === k ? `@${sk}` : body === 'pea' && SKINS[`re_${sk}`] ? `@re_${sk}` : null); // 日常装扮：豌豆身子的都变成弹弓小豆穿着它的样子（re_<皮肤>）
+const artOf = (k) => (k ? (k[0] === '@' ? SKINS[k.slice(1)] : PLANTS[k]) : null);
 const POSES = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'i', 'a', 'hurt', 'fall', 'down', 'face'];
 const DIR = { clone: 'zombies/zombie_', diver: 'zombies/zombie_', duck: 'zombies/zombie_' };
 const HABIT = new Set(['criticized', 'hw_missed', 'lie', 'sneak_game', 'talk_back', 'violence']);
@@ -12,8 +15,8 @@ const FLAP = { bat: 460, balloon: 1100, lie: 760, violence: 760 }; // 飞的、�
 const base = (k) => `/sprites/${DIR[k] || (HABIT.has(k) ? 'zombies/habit_' : 'battle/zombie_')}${k}_own_`;
 export const foePosed = (k) => !!FOES[k];
 export const foeUrls = (k) => (FOES[k] ? POSES.map((p) => `${base(k)}${p}.webp`) : []);
-export const plantUrls = (k) => (PLANTS[k] ? (PLANTS[k][2] ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5]).map((i) => `/sprites/plants/${k}_p${i}.webp`) : []);
-export const mouthAt = (k) => PLANTS[k] || null;
+export const plantUrls = (k) => { const a = artOf(k); return a ? (a[2] ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5]).map((i) => `/sprites/${k[0] === '@' ? `skins/${k.slice(1)}_${a[3]}` : `plants/${k}`}${a[4] || ''}_p${i}.webp`) : []; };
+export const mouthAt = (k) => artOf(k) || null;
 const STILL = { step: 600, hop: 0, squash: 0, surge: 0, tilt: 0, lean: 0, sway: 0, limp: 0 };
 export const still = (g) => (g.fly ? { ...STILL, step: g.step, hop: g.hop, tilt: g.tilt * 0.6, fly: true } : { ...STILL, step: g.step, lean: g.lean * 0.5, dust: g.dust }); // 步子画在图里了，不再另外压扁、摇摆
 
@@ -53,8 +56,8 @@ export function foeDown(dp, f) {
 }
 // 植物这一刻第几格（6 是正面那张，侧着画的才有）：turn 转身到几成（没在转是 null）、since 出手过了多久、wu 蓄力几成、busy 一直在喷 / 放大招
 export function plantPose(k, turn, since, wu, busy) {
-  if (!PLANTS[k]) return -1;
-  if (turn != null && turn > 0.18 && turn < 0.82 && PLANTS[k][2]) return 6;
+  const a = artOf(k); if (!a) return -1;
+  if (turn != null && turn > 0.18 && turn < 0.82 && a[2]) return 6;
   if (busy || (since >= 0 && since < 120)) return 3;
   if (since >= 0 && since < 250) return 4;
   if (since >= 0 && since < 400) return 5;

@@ -1,0 +1,10 @@
+FROM=0 TO=92 node scripts/mini-test/face-look.mjs all # 最多30分
+FROM=92 TO=200 node scripts/mini-test/face-look.mjs all # 最多30分
+SKIN=1 FROM=0 TO=100 node scripts/mini-test/face-look.mjs all # 最多30分
+SKIN=1 FROM=100 TO=200 node scripts/mini-test/face-look.mjs all # 最多30分
+AWAKE=1 FROM=0 TO=40 node scripts/mini-test/face-look.mjs all # 最多30分
+AWAKE=1 FROM=40 TO=200 node scripts/mini-test/face-look.mjs all # 最多30分
+node scripts/mini-test/boss-face.mjs meadow farm
+node scripts/mini-test/boss-face.mjs beach mushroom
+node scripts/mini-test/boss-face.mjs snow orchard
+node scripts/mini-test/boss-face.mjs volcano night

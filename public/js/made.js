@@ -11,7 +11,7 @@ export const PARTS = {
   star: ['星星', I('ui_star_gold'), 1, [0.72, 0.62, 0.18]], sun: ['太阳', I('res_sun'), 1, [0.72, 0.62, 0.2]],
 };
 // 一圈特效，垫在最后面：名字、图、宽
-export const GLOWS = { fire: ['火圈', B('fx_rage'), 1], shine: ['亮晶晶', B('fx_regen'), 1.02], petal: ['花瓣', B('fx_petal_whirl'), 1], light: ['星光', B('fx_el_light_hit'), 1.08], ice: ['冰花', B('fx_el_ice_hit'), 1], stars: ['小星星', B('fx_star_hit'), 1] };
+export const GLOWS = { fire: ['火圈', B('fx_rage_v2'), 1], shine: ['亮晶晶', B('fx_regen_v2'), 1.02], petal: ['花瓣', B('fx_petal_whirl'), 1], light: ['星光', B('fx_el_light_hit'), 1.08], ice: ['冰花', B('fx_el_ice_hit'), 1], stars: ['小星星', B('fx_star_hit'), 1] };
 // 换颜色：[名字, 色相转几度, 鲜艳几倍, 亮几倍]。白的、黑的（眼睛、描边）怎么转都不变
 export const TINTS = { t0: ['原来的', 0, 1, 1], t1: ['转 45 度', 45, 1, 1], t2: ['转 90 度', 90, 1, 1], t3: ['转 135 度', 135, 1, 1], t4: ['转 180 度', 180, 1, 1], t5: ['转 225 度', 225, 1, 1], t6: ['转 270 度', 270, 1, 1], t7: ['转 315 度', 315, 1, 1], pale: ['雪白', 0, 0.15, 1.18], dark: ['暗夜', 200, 0.8, 0.6] };
 export const PART_MAX = 4; export const PART_LIM = { x: [0, 1], y: [0, 1], s: [0.1, 0.95], r: [-180, 180] };

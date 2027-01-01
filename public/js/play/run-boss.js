@@ -2,7 +2,7 @@
 //   平常的关：小头目，个头小、血少、两样招；每 5 关：超级大 Boss（十个都不一样，31～50 关是 12-26 加的四个），三四样招，打到一半发怒（换样子、出招更快、一次更多）
 //   招：lob 抛一串 · saw 高低飞轮（低的跳、高的蹲）· dash 冲过来 · stomp 跳起来砸地（看地上的圈躲开，再跳过两边的浪）· rain 天上掉石头（看圈）· fan 对着人散开打 · call 叫帮手 · bolt 闪电一道一道劈过来（跟着空隙走）· boom 回旋镖，低着飞过来、高着飞回去
 import { FX, W, soft } from './kit.js';
-import { gdPic, gdSrc } from './gd.js'; const { min, max, abs, round, floor, sin, cos, atan2 } = Math; const Z = (n) => `/sprites/zombies/boss_${n}.webp`; const G = 1500;
+import { gdPic, gdSrc } from './gd.js'; import { drawBoss, posePics, beat, flinch } from './boss-act.js'; const { min, max, abs, round, floor, sin, cos, atan2 } = Math; const Z = (n) => `/sprites/zombies/boss_${n}.webp`; const G = 1500;
 export const EVERY = 5;
 // 割草战车（重画）：平时 0/1 轮着、举锯 2、扑下来 3；发怒那张：0/1 发怒、2 挨打、3 认输。k 按车身宽
 const MOW = 0.57; export const mowImgs = ['rn_mower_a', 'rn_mower_b'].map(gdSrc);
@@ -32,7 +32,7 @@ const SUPER = [
 ];
 export const isSuper = (lv) => lv % EVERY === 0;
 export const defOf = (lv) => (isSuper(lv) ? SUPER[(lv / EVERY - 1) % SUPER.length] : (lv > 30 ? MINI2 : MINI)[(lv - 1 - floor(lv / EVERY)) % (lv > 30 ? MINI2 : MINI).length]);
-export const picsOf = (lv) => { const d = defOf(lv); return [...(d.img || []).map(Z), ...(d.src ? mowImgs : []), ...(isSuper(lv) ? ['bn_boss', 'bn_boss_rage'] : []).map(FX), FX('fx_warn_ring'), FX('fx_boulder'), FX('fx_dust'), ...(d.pat.includes('bolt') ? [FX('fx_sky_bolt')] : [])]; };
+export const picsOf = (lv) => { const d = defOf(lv); return [...(d.img || []).map(Z), ...posePics(d), ...(d.src ? mowImgs : []), ...(isSuper(lv) ? ['bn_boss', 'bn_boss_rage'] : []).map(FX), FX('fx_warn_ring'), FX('fx_boulder'), FX('fx_dust'), ...(d.pat.includes('bolt') ? [FX('fx_sky_bolt')] : [])]; };
 export function born(lv, easy, at) {
   const d = defOf(lv); const big = isSuper(lv); const HD = soft(lv, 10, 0.4); const hp = round((big ? 108 + HD * 7.5 : 34 + HD * 6) * (lv > 30 && big ? 0.84 : 1) * (easy ? 0.7 : 1)); const w = d.w || 132;
   return { d, big, n: d.n, hp, max: hp, x: at + 260, y: 0, vy: 0, w, h: w * (d.src ? 0.56 : 0.86), hx: at + (big ? 50 : 28), min: at - 60, t: 0, hurt: 0, st: 'in', i: -1, k: 0, rage: false, easy, HD, marks: [], safe: 0 };
@@ -65,9 +65,22 @@ export function step(B, dt, E) {
   for (const m of B.marks) if (m.t != null && (m.t -= dt) <= 0) { m.dead = 1; if (m.bolt) { K.fx({ i: FX('fx_sky_bolt'), x: E.sx(m.x), y: E.sy(-110), s: 110, s0: 1, s1: 1, T: 260 }); K.sfx.boom(); if (abs(me.x - m.x) < 21 && me.y > -260) E.hurt(); } else E.bul({ x: m.x, y: -430, vx: 0, vy: 620, r: 15, k: 5 }); } B.marks = B.marks.filter((m) => !m.dead);
   if (B.st !== 'back' && inside(B, me.x, me.y - 14, 2)) { E.hurt(); me.vx = -260; }
 }
+// 请来的大王这一刻什么样子：走路按走了多少路迈步，抛、甩、扇都是先蓄再打，冲到头砸一下，砸完地停一停再走回去
+function look(B, K) {
+  const { st, t } = B; if (st === 'in') return 'walk'; if (st === 'rage') return t < 260 ? 'rage' : t < 900 ? 'roar' : 'rage'; const calm = B.rage ? 'rage' : 'idle'; const gap = { lob: 260, saw: B.big ? 430 : 620 }[st];
+  if (gap) { const u = t % gap; return B.k > 0 && u < min(190, gap * 0.45) ? 'slam' : 'wind'; }
+  if (st === 'fan') { const u = B.k > 0 ? (t - 420) % 820 : 9999; return beat(u, 420 + 820 * B.k - t); } if (st === 'boom') { const n = B.big ? 2 : 1; const u = B.k > 0 ? t - 300 - 1250 * (B.k - 1) : 9999; const p = beat(u, B.k < n ? 300 + 1250 * B.k - t : 9999); return p === 'idle' ? calm : p; }
+  if (st === 'warn') return 'wind'; if (st === 'dash') return B.x - B.min < 64 ? 'slam' : 'walk'; if (st === 'stomp') return B.k < 2 ? 'wind' : B.y < -34 ? 'roar' : B.vy > 0 ? 'slam' : 'wind'; // 在半空张嘴扑下来，快落地才换成砸地那张
+  if (st === 'back') return B.lag ? (t < 190 ? 'slam' : 'rec') : 'walk'; if (st === 'rain') { const u = B.k > 0 ? t - 1250 * (B.k - 1) : 0; return u < 520 ? 'roar' : calm; } if (st === 'call') return t < 500 ? 'wind' : 'roar'; if (st === 'bolt') return t < 700 ? 'roar' : calm;
+  if (st === 'idle' && B.was && t < 200) return 'rec'; return flinch(B, K.T, B.hurt > 0, 1400) ? 'hurt' : calm;
+}
+// 冲完、砸完地，身子先在原地停住（约 0.4 秒）再追上真的位置，脚才不拖着滑：只是画的位置，这时候本来就碰不疼人
+function spot(B) { if (B.st !== B.st0) { if (B.st === 'back') B.hold = B.x; B.was = /lob|saw|fan|boom/.test(B.st0 || ''); B.st0 = B.st; } B.lag = B.st === 'back' && B.t < 420; if (B.st !== 'back' || B.t > 1000) return B.x; const u = max(0, (B.t - 420) / 580); return B.hold + (B.x - B.hold) * u * u * (3 - 2 * u); }
 export function draw(B, E) {
   const { K } = E; const x = E.sx(B.x); for (const m of B.marks) K.pic(FX('fx_warn_ring'), E.sx(m.x), E.sy(-2), m.s, { sy: 0.42, a: 0.65 + 0.35 * sin(K.T / 70) });
-  K.shadow(x, E.sy(0), B.w * (B.y < -20 ? 0.34 : 0.42), 0.25); if (B.d.src && mower(B, K, x, E.sy(B.y + 2))) return; const act = !/idle|in|back/.test(B.st) || B.rage; const shake = B.st === 'warn' || B.st === 'rage' ? sin(K.T / 18) * 3 : B.hurt > 0 ? 2 : 0; const crouch = B.st === 'stomp' && B.k < 2 ? 0.9 : 1; const src = B.d.src ? K.src(B.d.src) : Z(B.d.img[act ? 1 : 0]); const i = K.img(src); const j = B.d.src ? i : K.img(Z(B.d.img[0]));
+  const wx = B.d.img ? spot(B) : B.x; K.shadow(E.sx(wx), E.sy(0), B.w * (B.y < -20 ? 0.34 : 0.42), 0.25); if (B.d.src && mower(B, K, x, E.sy(B.y + 2))) return;
+  if (B.d.img && drawBoss(K, B, B.d, look(B, K), E.sx(wx) + (B.hurt > 0 ? 2 : 0), E.sy(B.y + 2), B.w * (B.rage ? 1.07 : 1), { wx, face: -1, fly: B.d.img[0] === 'batking', r: B.st === 'dash' ? -0.06 : 0 })) return;
+  const act = !/idle|in|back/.test(B.st) || B.rage; const shake = B.st === 'warn' || B.st === 'rage' ? sin(K.T / 18) * 3 : B.hurt > 0 ? 2 : 0; const crouch = B.st === 'stomp' && B.k < 2 ? 0.9 : 1; const src = B.d.src ? K.src(B.d.src) : Z(B.d.img[act ? 1 : 0]); const i = K.img(src); const j = B.d.src ? i : K.img(Z(B.d.img[0]));
   const w = B.w * (act && j.width ? i.width / j.width : 1) * (B.rage ? 1.07 : 1); K.pic(src, x + shake, E.sy(B.y + 2), w, { foot: B.d.src ? 1 : B.d.foot || 0.85, sy: crouch * (1 + sin(K.T / 260) * 0.012) });
 }
 // 血条和名字：大 Boss 的血条中间有一道，打到那儿它会发怒

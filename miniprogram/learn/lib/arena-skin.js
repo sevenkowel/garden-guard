@@ -121,7 +121,7 @@ export function initSkin(BF) {
   function drawSkinFx(now) {
     for (const c of clones) {
       const sk = BF.plantSkin(c.p.key); const busy = BF.clock - c.kick < 320; const base = BF.awImg(c.p, 'a') || sprite(BF.sprOf(c.p.key)); if (!base) continue;
-      const im = (busy && ((BF.awImg(c.p, 'a') && BF.awImg(c.p, 'b')) || (sk.p2 && sprite(sk.p2)))) || base;
+      const im = (!BF.awImg(c.p, 'a') && BF.actPic(c.p, BF.clock - c.kick)?.im) || (busy && ((BF.awImg(c.p, 'a') && BF.awImg(c.p, 'b')) || (sk.p2 && sprite(sk.p2)))) || base;
       const a = Math.min(1, Math.max(0, (c.t - 200) / 220)) * Math.min(1, (SK3.clone - c.t) / 260); if (a <= 0) continue;
       const sz = BF.unit * 0.2 * (im.width / base.width); const hop = Math.abs(Math.sin(now / 210)) * BF.unit * 0.008;
       BF.softGlow(c.x, c.y - BF.unit * 0.05, BF.unit * 0.13, '255,214,110', 0.55 * a);

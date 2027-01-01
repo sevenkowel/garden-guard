@@ -10,8 +10,9 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, s
 const ROOT = fileURLToPath(new URL('../', import.meta.url)); const TMP = process.env.RUNNER_TEMP || path.join(ROOT, 'scripts/mini-test/out'); const OUT = path.join(TMP, 'selftest'); const IN = path.join(TMP, 'selftest-in'); const SHOTS = path.join(ROOT, 'scripts/mini-test/out');
 const LIST = '.github/selftest-list.txt'; const MIN = 15; /* 一条默认最多几分钟 */ const HUSH = 6; /* 连着几分钟一行字都没出就当它卡住了，停掉；一半的时候先在网页上提醒。正常的里面最久的是 dig-cam，5 分钟 */ const TOTAL = 60; /* 一台机器一共最多几分钟，比 yml 里的 timeout-minutes 少 10 */
 // 位子：所有 selftest 分支共用，一个位子同时只有一台机器，所以推得再多也只占这么多台；GitHub 一共给 20 台，正式的合并检查要 13 台
-//   长的（一条估 5 分钟以上）只排 1～5 号，短的排 6～10 号，互相不挡；11、12 号给快检查（selftest.yml 里写死）；正式检查没在跑的时候，短的再借 13～18 号。短的一台最多几分钟，正式检查来了也等不久
-const LONG = [1, 2, 3, 4, 5]; const SHORT = [6, 7, 8, 9, 10]; const LEND = [13, 14, 15, 16, 17, 18]; const SEC = path.join(ROOT, 'scripts/selftest-sec.json');
+//   长的（一条估 5 分钟以上）只排 1～5 号，短的排 6～10 号和 13～18 号，互相不挡；11、12 号给快检查。一共 18 台
+//   推的那一刻正式检查在跑，就只用 6 台，正式检查的 13 台加上正好放得下：长的 1、2 号，短的 6～8 号，快检查 11 号。只是排得久一点，检查一条不少
+const LONG = [1, 2, 3, 4, 5]; const SHORT = [6, 7, 8, 9, 10]; const LEND = [13, 14, 15, 16, 17, 18]; const TIGHT = { long: [1, 2], short: [6, 7, 8], quick: [11] }; const WIDE = { long: LONG, short: [...LEND, ...SHORT], quick: [11, 12] }; const SEC = path.join(ROOT, 'scripts/selftest-sec.json');
 const BIG = 300; /* 估几秒以上算长的 */ const FULL = { short: 200, long: 600 }; /* 一台大约装多少秒的活 */ const SETUP = 45; /* 一台机器开起来、装东西要几秒 */
 const QUICK = { i: 0, cmd: './scripts/check.sh', min: 12 }; const say = (k, v) => { if (process.env[k]) fs.appendFileSync(process.env[k], `${v}\n`); };
 const die = (s) => { console.log(`✗ ${s}`); process.exit(1); };
@@ -46,19 +47,19 @@ export function pack(jobs, sec) {
   return out.map((b, i) => ({ ...b, n: i + 1 }));
 }
 const mine = (jobs, n) => pack(jobs)[n - 1]?.jobs || [];
-/** 现在哪些位子排着多少活、正式检查在不在跑。机器的名字里写着位子和大约几分钟，照着加。问不到就当正式检查在跑，不借 */
+/** 现在哪些位子排着多少活、正式检查在不在跑。机器的名字里写着位子和大约几分钟，照着加。问不到就当正式检查在跑 */
 async function busy() {
-  const load = {}; const R = process.env.GITHUB_REPOSITORY; if (!R) return { load, lend: false, why: '不在 GitHub 上' };
+  const load = {}; const R = process.env.GITHUB_REPOSITORY; if (!R) return { load, on: true, why: '不在 GitHub 上' };
   const api = async (u) => { const r = await fetch(`https://api.github.com/repos/${R}/actions/${u}`, { headers: { accept: 'application/vnd.github+json', ...(process.env.GH_TOKEN ? { authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) }, signal: AbortSignal.timeout(15e3) }); if (!r.ok) throw new Error(`GitHub 回 ${r.status}`); return r.json(); };
   try {
     const live = (await api('runs?per_page=80')).workflow_runs.filter((r) => r.status !== 'completed' && String(r.id) !== process.env.GITHUB_RUN_ID);
     await Promise.all(live.filter((r) => r.path?.endsWith('/selftest.yml')).map(async (r) => { for (const j of (await api(`runs/${r.id}/jobs?per_page=100`)).jobs) { const m = /位子 (\d+)，约 (\d+) 分/.exec(j.name); if (!m || j.status === 'completed') continue; const gone = j.status === 'in_progress' ? (Date.now() - Date.parse(j.started_at)) / 1000 : 0; load[m[1]] = (load[m[1]] || 0) + Math.max(20, m[2] * 60 - gone); } }));
-    const on = live.some((r) => r.path?.endsWith('/check.yml')); return { load, lend: !on, why: on ? '正式检查在跑，不借' : '正式检查没在跑，短的能借 6 个' };
-  } catch (e) { return { load, lend: false, why: `没问到谁在跑（${e.message}），不借` }; }
+    const on = live.some((r) => r.path?.endsWith('/check.yml')); return { load, on, why: on ? '正式检查在跑，只用 6 台' : '正式检查没在跑，能用 18 台' };
+  } catch (e) { return { load, on: true, why: `没问到谁在跑（${e.message}），当正式检查在跑，只用 6 台` }; }
 }
 /** 每台排到哪个位子：活多的先挑，挑眼下最空的 */
-export function seat(bins, { load = {}, lend = false }, from = 0) {
-  const w = { ...load }; return [...bins].sort((a, b) => b.sec - a.sec).map((b) => { const l = b.long ? LONG : lend ? [...LEND, ...SHORT] : SHORT; const o = l.map((_, i) => l[(i + from) % l.length]); const s = o.reduce((m, x) => ((w[x] || 0) < (w[m] || 0) ? x : m)); const t = b.sec + SETUP; w[s] = (w[s] || 0) + t; return { n: b.n, seat: s, about: Math.ceil(t / 60) }; }).sort((a, b) => a.n - b.n);
+export function seat(bins, { load = {}, on = true }, from = 0) {
+  const w = { ...load }; const S = on ? TIGHT : WIDE; return [...bins].sort((a, b) => b.sec - a.sec).map((b) => { const l = b.long ? S.long : S.short; const o = l.map((_, i) => l[(i + from) % l.length]); const s = o.reduce((m, x) => ((w[x] || 0) < (w[m] || 0) ? x : m)); const t = b.sec + SETUP; w[s] = (w[s] || 0) + t; return { n: b.n, seat: s, about: Math.ceil(t / 60) }; }).sort((a, b) => a.n - b.n);
 }
 const strip = (s) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r(?!\n)/g, '\n'); // eslint-disable-line no-control-regex
 export function judge({ code, sig, late, min, mute, out }) {
@@ -142,7 +143,7 @@ function look(sha, seen) {
 
 const [what, arg, more] = process.argv.slice(2);
 if (what === 'plan') {
-  const { jobs, apt } = list(); const bins = pack(jobs); const b = await busy(); const tai = seat(bins, b, +process.env.GITHUB_RUN_NUMBER || 0); console.log(b.why); // 位子错开：同时推的两组不会都去挤同一个
-  for (const t of tai) console.log(`第 ${t.n} 台（位子 ${t.seat}，约 ${t.about} 分）：\n${bins[t.n - 1].jobs.map((j) => `  ${j.i} ${j.cmd}（估 ${Math.round(j.sec)} 秒，最多 ${j.min} 分）`).join('\n')}`); say('GITHUB_OUTPUT', `tai=${JSON.stringify(tai)}\napt=${apt.join(' ')}`);
+  const { jobs, apt } = list(); const bins = pack(jobs); const b = await busy(); const no = +process.env.GITHUB_RUN_NUMBER || 0; const tai = seat(bins, b, no); const q = (b.on ? TIGHT : WIDE).quick; const quick = q[no % q.length]; console.log(`${b.why}；快检查在位子 ${quick}`); // 位子错开：同时推的两组不会都去挤同一个
+  for (const t of tai) console.log(`第 ${t.n} 台（位子 ${t.seat}，约 ${t.about} 分）：\n${bins[t.n - 1].jobs.map((j) => `  ${j.i} ${j.cmd}（估 ${Math.round(j.sec)} 秒，最多 ${j.min} 分）`).join('\n')}`); say('GITHUB_OUTPUT', `tai=${JSON.stringify(tai)}\nquick=${quick}\napt=${apt.join(' ')}`);
 } else if (what === 'quick') await run([QUICK], 'quick');
 else if (what === 'run') { const l = mine(list().jobs, +arg); if (!l.length) die(`第 ${arg} 台没有活`); await run(l, +arg); } else if (what === 'sum') sum(); else if (what === 'learn') learn(process.argv.slice(3)); else if (what === 'look') look(arg || 'HEAD', more === '看过图'); else if (process.argv[1] === fileURLToPath(import.meta.url)) die('要写 plan、quick、run 几、sum、learn 运行号 或 look 提交号');
