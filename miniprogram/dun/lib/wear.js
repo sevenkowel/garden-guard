@@ -9,9 +9,13 @@ const { min, max, abs, sin, cos, exp, PI, ceil } = Math; const cl = (u, a = 0, b
 const makeFollow = () => { let q = null; return (dt, fx, fy, hx, hy) => { if (!q || abs(fx - q.fx) > 220) q = { hx, hy, fx }; const k = 1 - exp(-dt * 9); const d = abs(hy - q.hy); const ky = 1 - exp(-dt * (d > 14 ? 16 : 7)); q.hx += (hx - q.hx) * k; q.hy += (hy - q.hy) * ky; q.hy = min(q.hy, hy + 9); /* 翻滚站起来头一下子抬高：牌子不能落在脸上 */ q.fx = fx; return [fx + q.hx, fy + q.hy]; }; };
 const UP = { sword: 12, gun: 17, fist: 12 }; // 头的正中到头发尖多高（人高 118 时）
 const headOf = (rig, cls) => { const q = ART.FIG[cls]; for (const l of rig.list) if (l[0].startsWith('head')) { const r = q[l[0]]; const m = l[1]; const x = r[2] / 2 - r[4]; const y = r[3] / 2 - r[5]; return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; } return [0, -106]; };
+// 头这会儿离脚底多远（称号牌子用的；face：要脸的正中，不往上让手里的家伙）
+const headAt = (v, face) => { const h = v.h; let hx; let hy; const wh = v.WV?.head(); const P = v.cls === 'fist' && v.FP.on && !wh ? v.FP.pose : null; if (wh) { hx = wh[0]; hy = face ? wh[2] : wh[1]; } else if (P && /^b_\d/.test(P.n)) { /* 抱成团滚：头一直在转，牌子不跟着绕圈，停在球的正上方 */ hx = 0; hy = -(P.dz || 0) - 17; } else if (P && HP.p[P.n]) { const Q = 118 / 452; const f = h.face * (P.F || 1); const [a, b] = P.pv || [0, 0]; const r = ((P.rot || 0) * PI) / 180; const X = (HP.p[P.n][0] - a) * (P.sx || 1); const Y = (HP.p[P.n][1] - b) * (P.sy || 1); hx = f * ((P.dx || 0) + (a + X * cos(r) - Y * sin(r)) * Q); hy = (b + X * sin(r) + Y * cos(r)) * Q - (P.dz || 0); } else [hx, hy] = headOf(v.rig, v.cls); return [hx, hy]; };
 const hit = (a, b, p = 0) => a[2] + p > b[0] && a[0] - p < b[2] && a[3] + p > b[1] && a[1] - p < b[3];
+// 勋章收起来以后什么时候再别上（01-01）：怪在跟前，孩子随时会再出手，光等几分之几秒，总有刚冒头又收掉的。所以等身边没怪、又站稳了再出来；已经别着的不因为怪走近就收
+export const foeNear = (g) => !!g?.foes?.some((f) => !f.dead && abs(f.x - g.h.x) < 640);
 // 胸口在上身那张图的哪儿（宽、高的几成）
-const CHEST = { sword: [0.56, 0.36], gun: [0.56, 0.36], fist: [0.56, 0.36] }; const MZ = 13; // 勋章多大（人高 118 时）
+const CHEST = { sword: [0.6, 0.6] /* 新的一套上身，围巾画在一起，勋章别在围巾下面 */, gun: [0.56, 0.36], fist: [0.56, 0.36] }; const MZ = 13; // 勋章多大（人高 118 时）
 // o：{ c, st, img, ok, meta(), cls(), SP(图名 → 网址) }
 export function makeWear({ c, st, img, ok, meta, cls, SP }) {
   const TT = makeTitles({ c, img, ok }); const br = makeBreath(); const lite = lowMem; const Fo = { fight: makeFollow(), town: makeFollow(), bag: makeFollow(), res: makeFollow() }; const A = {}; const ease = (k, to, dt, v = 9) => { const q = A[k] ?? to; return (A[k] = q + (to - q) * (1 - exp(-dt * v))); };
@@ -32,12 +36,13 @@ export function makeWear({ c, st, img, ok, meta, cls, SP }) {
     over() { const f = late; late = null; f?.(); }, // 人和武器画完马上叫：有光龙时牌子在这时候画
     lit() { br.lit(); }, enter() { fresh = 1; won = null; }, // 进副本：等黑幕拉开、大王亮完相再亮
     imgs: () => { const t = id(); return t ? titleImgs(t, cls(), lite) : []; }, bytes: () => TT.bytes(),
-    drop() { TT.drop(); meds.clear(); st.drop?.(had.map(SP)); had = []; key = ''; }, pin,
+    headAt: (v) => headAt(v, 1), drop() { TT.drop(); meds.clear(); st.drop?.(had.map(SP)); had = []; key = ''; }, pin,
+    medalAt(x, y, k, al, F = 1) { const a = meta()?.medal; if (!a || al < 0.02) return; const pc = medalPic(a, MZ, 2); if (!pc) return; const z = MZ * k; const g0 = c.globalAlpha; c.globalAlpha = al; c.save(); c.translate(x, y); c.scale(F, 1); /* 朝左时整个人是翻过来画的，勋章再翻回去 */ c.drawImage(pc, -z / 2, -z / 2, z, z); c.restore(); c.globalAlpha = g0; if (api.log) note('pin', { whole: 1, a: al }); },
     // ---------- 副本 ----------
     fight(v) {
-      const { h, g } = v; const dt = v.T === lastT ? 0 : v.dt; const twice = v.T === lastT; lastT = v.T; /* 出招那几下是整张画的姿势，勋章别不上：干净地收起来，换回零件小人以后再慢慢出来，不一闪一闪 */ const whole = v.cls === 'fist' && v.FP.on; if (whole) mA = -0.5; else if (dt) mA = min(1, mA + dt * 5); if (!whole) pin(v.rig.list, 118, cl(mA));
+      const { h, g } = v; const dt = v.T === lastT ? 0 : v.dt; const twice = v.T === lastT; lastT = v.T; /* 出招那几下是整张画的姿势，勋章别不上：干净地收起来，换回零件小人以后再慢慢出来，不一闪一闪 */ const whole = v.WV?.on || (v.cls === 'fist' && v.FP.on); /* 平时、普攻也是整张画的人了（wk-view.js）：胸口在哪儿它自己知道，画的时候叫 medalAt */ if (whole) mA = -3; else if (dt) mA = mA > 0 ? min(1, mA + dt * 5) : foeNear(g) ? -3 : mA + dt * 5; /* 零件小人站稳 0.6 秒、怪也不在跟前才别上，见 foeNear */ if (!whole) pin(v.rig.list, 118, cl(mA));
       const t = sync(); if (!t) { box = null; return; } if (fresh && g.st !== 'in' && g.st !== 'boss' && v.card <= 0) { fresh = 0; br.lit(); } if (g.st === 'win' && won !== g) { won = g; br.lit(); } if (dt) br.step(dt); let hx; let hy; const fx = v.sx(h.x); const fy = v.sy(h.y, h.z) - (v.up || 0);
-      const P = whole ? v.FP.pose : null; if (P && /^b_\d/.test(P.n)) { /* 抱成团滚：头一直在转，牌子不跟着绕圈，停在球的正上方 */ hx = 0; hy = -(P.dz || 0) - 17; } else if (P && HP.p[P.n]) { const Q = 118 / 452; const f = h.face * (P.F || 1); const [a, b] = P.pv || [0, 0]; const r = ((P.rot || 0) * PI) / 180; const X = (HP.p[P.n][0] - a) * (P.sx || 1); const Y = (HP.p[P.n][1] - b) * (P.sy || 1); hx = f * ((P.dx || 0) + (a + X * cos(r) - Y * sin(r)) * Q); hy = (b + X * sin(r) + Y * cos(r)) * Q - (P.dz || 0); } else [hx, hy] = headOf(v.rig, v.cls);
+      [hx, hy] = headAt(v);
       const Z = TT.size(t, v.cls); let [x, y] = Fo.fight(dt, fx, fy, hx, hy - UP[v.cls] - 5); x = cl(x, Z.w / 2 + v.L + 4, v.VW - Z.w / 2 - 6); const R = () => [x - Z.w / 2, y - Z.h, x + Z.w / 2, y]; let a = 1; let why = ''; const dim = (q, w) => { if (q < a) { a = q; why = w; } };
       // 怪的血条露出来：牌子往上抬一点，抬不过去就变淡
       let lift = 0; for (const b of v.bars) if (hit(R(), b, 1)) { const u = R()[3] - b[1] + 2; if (u <= 20) lift = max(lift, u); else dim(0.45, '怪的血条'); } y -= ease('lift', lift, dt, 12);
