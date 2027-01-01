@@ -1,0 +1,22 @@
+// 画在画布里的字居不居中（2027-01-01）：任何一个 bg-*.mjs 前面加 CENTER=1，跑完列出「写在牌子、按钮里，却不在正中」的字，全部写进 out/center/画布-<名字>.json
+//   只看居中写的字：写之前、写之后各取一小块，不一样的就是墨迹；从字往外，颜色一直和底色接近的那一块就是牌子。字外面找不到牌子的（直接写在风景上、写在大板子上）不算
+//   上下两行、字旁边有图标的会被算进来，所以这里只列单子给人看，不判过不过
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const OUT = fileURLToPath(new URL('./out/center/', import.meta.url)); const TOL = 1.2;
+export function watch(createCanvas) {
+  const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const fill = P.fillText; const seen = new Map(); let busy = false;
+  const near = (a, i, c) => Math.abs(a[i] - c[0]) + Math.abs(a[i + 1] - c[1]) + Math.abs(a[i + 2] - c[2]);
+  P.fillText = function (t, x, y, ...r) {
+    const key = `${t}|${this.font}|${Math.round(y)}`; const m = this.getTransform(); const s = m.a; if (busy || this.textAlign !== 'center' || seen.has(key) || seen.size > 4000 || m.b || m.c || s <= 0 || this.globalAlpha < 0.9 || !String(t).trim()) return fill.call(this, t, x, y, ...r);
+    const fs0 = parseFloat(/([\d.]+)px/.exec(this.font)?.[1] || 0) * s; const tw = this.measureText(t).width * s; const cv = this.canvas; const X = Math.max(0, Math.round(m.a * x + m.e - tw / 2 - fs0 * 2)); const Y = Math.max(0, Math.round(m.d * y + m.f - fs0 * 2.2)); const W = Math.min(cv.width - X, Math.round(tw + fs0 * 4)); const H = Math.min(cv.height - Y, Math.round(fs0 * 4.4)); if (fs0 < 8 || W < 8 || H < 8) return fill.call(this, t, x, y, ...r);
+    busy = true; const a = this.getImageData(X, Y, W, H).data; fill.call(this, t, x, y, ...r); const b = this.getImageData(X, Y, W, H).data; busy = false;
+    let l = W; let g = -1; let u = H; let d = -1; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4; if (near(b, k, [a[k], a[k + 1], a[k + 2]]) > 90) { if (i < l) l = i; if (i > g) g = i; if (j < u) u = j; if (j > d) d = j; } }
+    if (g < 0) return undefined; const e = Math.round(Math.max(2, this.lineWidth * s * 0.5 + 1)); const ring = new Map(); const at = (i, j) => (j * W + i) * 4; const put = (i, j) => { if (i < 0 || j < 0 || i >= W || j >= H) return; const k = at(i, j); const q = `${a[k] >> 4},${a[k + 1] >> 4},${a[k + 2] >> 4}`; const o = ring.get(q) || [0, k]; o[0]++; ring.set(q, o); };
+    for (let i = l; i <= g; i++) { put(i, u - e); put(i, d + e); } for (let j = u; j <= d; j++) { put(l - e, j); put(g + e, j); } if (!ring.size) return undefined; const k0 = [...ring.values()].sort((p, q) => q[0] - p[0])[0][1]; const c = [a[k0], a[k0 + 1], a[k0 + 2]];
+    const row = (j) => { let n = 0; for (let i = l; i <= g; i++) if (near(a, at(i, j), c) < 105) n++; return n > (g - l + 1) * 0.86; }; let p = u - e; while (p > 0 && row(p - 1)) p--; let q = d + e; while (q < H - 1 && row(q + 1)) q++; const open = p <= 0 || q >= H - 1 || !row(Math.max(0, u - e)) || !row(Math.min(H - 1, d + e));
+    seen.set(key, 1); if (open || q - p > (d - u) * 3.6) return undefined; const dy = ((u + d) / 2 - (p + q) / 2) / s; const col = (i) => { let n = 0; for (let j = u; j <= d; j++) if (near(a, at(i, j), c) < 105) n++; return n > (d - u + 1) * 0.86; }; let f = l - e; while (f > 0 && col(f - 1)) f--; let h = g + e; while (h < W - 1 && col(h + 1)) h++; const dx = f <= 0 || h >= W - 1 ? null : ((l + g) / 2 - (f + h) / 2) / s;
+    const who = (new Error().stack || '').split('\n').slice(2).map((z) => /([\w-]+\.js):(\d+)/.exec(z)).filter(Boolean).map((z) => `${z[1]}:${z[2]}`).filter((z, i, w) => w.indexOf(z) === i).slice(0, 3).join(' < ');
+    seen.set(key, { t: String(t).slice(0, 16), font: this.font.slice(0, 22), dy: +dy.toFixed(2), dx: dx == null ? null : +dx.toFixed(2), face: +((q - p + 1) / s).toFixed(1), ink: +((d - u + 1) / s).toFixed(1), who }); return undefined;
+  };
+  process.on('exit', () => { const L = [...seen.values()].filter((o) => o !== 1); const bad = L.filter((o) => Math.abs(o.dy) > TOL); fs.mkdirSync(OUT, { recursive: true }); const n = `${path.basename(process.argv[1], '.mjs')}-${process.argv.slice(2).join('_') || '全'}`; fs.writeFileSync(`${OUT}画布-${n}.json`, JSON.stringify(L)); console.log(`· 画布里的字：牌子、按钮里的量了 ${L.length} 处，上下差 ${TOL} 以上的 ${bad.length} 处`); const by = new Map(); for (const o of bad) { const k = o.who; if (!by.has(k)) by.set(k, []); by.get(k).push(o); } for (const [k, v] of [...by].sort((x, y) => y[1].length - x[1].length)) console.log(`    ${k}：${v.length} 处，${v.slice(0, 5).map((o) => `「${o.t}」${o.dy > 0 ? '低' : '高'} ${Math.abs(o.dy)}（牌高 ${o.face}，${o.font.trim()}）`).join('、')}`); });
+}

@@ -17,6 +17,7 @@ let told = false;
 const later = new WeakMap(); // 还没解的图 → 怎么解
 const open = (im) => { const f = later.get(im); if (f) { later.delete(im); f(); } };
 { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); for (const k of ['drawImage', 'createPattern']) { const o = P[k]; P[k] = function (im, ...a) { if (im && later.has(im)) open(im); return o.call(this, im, ...a); }; } }
+if (process.env.CENTER) (await import('./canvas-center.mjs')).watch(createCanvas); // CENTER=1：列出画布里没居中的字
 const sizeOf = (b) => { // webp、png 的宽高
   if (b.length > 30 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') { const k = b.toString('latin1', 12, 16); if (k === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1]; if (k === 'VP8L') { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >>> 14) & 0x3fff) + 1]; } if (k === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; }
   if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)]; return null;
