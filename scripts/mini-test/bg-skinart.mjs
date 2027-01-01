@@ -8,7 +8,7 @@ import { boot, sleep, testState } from './bg-lib.mjs';
 const OUT = fileURLToPath(new URL('./out/skinart/', import.meta.url)); fs.mkdirSync(OUT, { recursive: true });
 let bad = 0; const ok = (c, t) => { if (!c) bad++; if (!c || !t.startsWith('·')) console.log(`${c ? '✓' : '✗'} ${t}`); };
 const [part = 'day1', ...ONLY] = process.argv.slice(2); process.setMaxListeners(60);
-const drawn = new Set(); { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const di = P.drawImage; P.drawImage = function (im, ...a) { const n = im?.src ? String(im.src).split('/').pop().replace('.webp', '').replace(/^(?:.*?_)??(?:skins|battle|plants|cards)_/, '') /* 下到手机上的那份叫 skins_xxx */ : im?.__n; if (n) { drawn.add(n); if (this.canvas) this.canvas.__n = n; } return di.call(this, im, ...a); }; }
+const drawn = new Set(); { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const di = P.drawImage; P.drawImage = function (im, ...a) { const n = im?.src ? String(im.src).split('/').pop().replace('.webp', '').replace(/^(?:.*?_)??(?:skins|battle|plants|cards)_/, '') /* 下到手机上的那份叫 skins_xxx */ : im?.__n; if (n) { drawn.add(n); const q = /^(\w+?)(?:_own2?)?_p([03])$/.exec(n); /* 有六格的：第 1 格就是平时，第 4 格就是出手 */ if (q) drawn.add(`${q[1]}_${q[2] === '0' ? 'idle' : 'breath'}`); if (this.canvas) this.canvas.__n = n; } return di.call(this, im, ...a); }; }
 
 // 一局：wear = { 植物: 皮肤 }
 async function fight(wear, tag, long = false) { // long：补打的那局打久一点、每步都等图下好（图第一次用到才下，机器忙时头一发会来不及）

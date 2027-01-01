@@ -19,6 +19,7 @@ const NEED = {
   gp_pac2: ['fx_pitcher_bite', 'fx_boulder'], gp_mush2: ['fx_shockwave'], gp_plane2: ['fx_cherry_shot', 'fx_duo_seed'], gp_bubble2: [PLAY('bubble_set'), 'fx_hero_bubble'], gp_match2: ['fx_firework'], gp_all: ['fx_duo_mint_leaf', 'fx_sun_beam'],
 };
 
+const SAME = 0.7; // 转盘球手（荷叶接球手）的球连着弹同一只，每下只剩几成
 export function initGame(BF, T) {
   const { ctx, zombies, slots, posAt, zPos, lenOf, hurt, stun, chill, booms, zones, scorches, fx, glows, modOf, seen, hiddenFoe } = { ...pick(BF), chill: T.chill };
   const { mv, mvs, mvFly, mvArc, mvRing, mvSky, mvSplash, mvHit, foesNear, EL_ON } = T;
@@ -31,8 +32,8 @@ export function initGame(BF, T) {
   const cell = (n, cols, rows, i) => { const id = `${n}:${i}`; if (cells[id]) return cells[id]; const im = sprite(PLAY(n)); if (!im) return null; const w = Math.floor(im.width / cols); const h = Math.floor(im.height / rows); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, (i % cols) * w, Math.floor(i / cols) * h, w, h, 0, 0, w, h); return (cells[id] = c); };
   // 棋子、数字牌上写一个字
   const word = (im, x, y, s, t, col) => { if (!im) return; pic(im, x, y, s); ctx.save(); ctx.font = `900 ${Math.round(s * 0.52)}px "GG Kuaile", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(t, x, y + s * 0.03); ctx.restore(); };
-  const self = (p) => { const u = BF.sprOf(p.key); return (u && ((poseB(u) && sprite(poseB(u))) || sprite(u))) || BF.plantImg(p.key); };
-  const me = (p, x, y, k = 1, o = {}) => pic(self(p), x, y, U() * 0.17 * k, { foot: true, ...o });
+  const self = (p) => { const q = BF.actPic(p, 0); if (q?.now) return q; const u = BF.sprOf(p.key); return { im: (u && ((poseB(u) && sprite(poseB(u))) || sprite(u))) || BF.plantImg(p.key), r: 1 }; };
+  const me = (p, x, y, k = 1, o = {}) => { const q = self(p); const s = U() * 0.17 * k; pic(q.im, x, y + s * (q.r - 1) * 0.15, s * q.r, { foot: true, ...o }); };
   const shade = (x, y, r) => { ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = '#2b1a0c'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, TAU); ctx.fill(); ctx.restore(); };
   const boom = (kind, x, y, r, dur = 420) => booms.push({ kind, x, y: y - U() * 0.03, r: U() * r, t: 0, dur });
   const juice = (x, y, i) => gp({ x, y, t0: 0, act: (m) => { if (m.t > 420) m.done = true; }, paint: (m) => pic(cell('fruit_juice', 4, 1, i), m.x, m.y - U() * 0.05, U() * 0.09 * (0.6 + 0.6 * Math.min(1, m.t / 120)), { a: 1 - m.t / 420 }) });
@@ -84,7 +85,7 @@ export function initGame(BF, T) {
     },
     gp_bomb: (p, st, R, z) => { // 蒜头爆破手：在怪脚下放一颗，1 秒后炸出十字火
       const k = wide(p); const pi = z.pi || 0; const d = Math.max(1, z.dist + U() * 0.03); const L = U() * 0.2 * k;
-      const m = gp({ p, el: 'fire', pi, dmg: st.dmg, L, onHit: EL_ON.fire,
+      const m = gp({ p, el: 'fire', pi, dmg: st.dmg, L, onHit: EL_ON.fire, under: (q) => q.bang, // 十字火会穿过旁边的植物：画在它们后面
         act: (q) => {
           if (!q.bang && q.t >= 900) { q.bang = true; q.b = q.t; sfx.boom?.(); fx.shake(4, 180); scorches.push({ x: q.x, y: q.y, r: U() * 0.06, t: 0, dur: 1500 }); for (const o of foesNear(q.x, q.y, L * 1.1)) { const [ox, oy] = zPos(o); if (Math.min(Math.abs(ox - q.x), Math.abs(oy - q.y)) < U() * 0.06) mvHit(q, o, q.dmg, { area: true }); } }
           if (q.bang && q.t - q.b > 420) q.done = true;
@@ -134,9 +135,11 @@ export function initGame(BF, T) {
       gp({ p, el: 'ice', tag: 'ball', x: px, y: py - U() * 0.05, z, n: 0, dmg: st.dmg * 0.62, frz, home: false, onHit: EL_ON.ice,
         act: (q, ms) => { const [tx, ty] = q.home ? [px, py - U() * 0.07] : zPos(q.z).map((v, i) => v - i * U() * 0.05); const dx = tx - q.x; const dy = ty - q.y; const L = Math.hypot(dx, dy) || 1; const s = U() * 0.0017 * ms; q.rot = (q.rot || 0) + ms / 80;
           if (L > s) { q.x += (dx / L) * s; q.y += (dy / L) * s; if (!q.home && q.z.dead) { const o = foesNear(q.x, q.y, U() * 0.5)[0]; if (o) q.z = o; else q.home = true; } return; }
-          q.x = tx; q.y = ty; if (q.home) { q.home = false; if (q.n >= n) { q.done = true; return; } p.kick = BF.clock; } else { q.n++; mvHit(q, q.z, q.dmg); q.dmg *= 1.18; sfx.tap?.(); }
-          const o = foesNear(px, py, st.range).filter((v) => v !== q.z); if (q.n >= n || q.n % 3 === 0) q.home = true; else if (o.length) q.z = o[Math.floor(Math.random() * o.length)]; else q.home = true; if (q.t > 6000) q.done = true; },
-        paint: (q) => { const s = U() * (0.05 + 0.005 * q.n); BF.softGlow(q.x, q.y, s * 1.3, '255,120,190', 0.5); pic(cell('plane_ball', 2, 1, 0), q.x, q.y, s * 1.4, { rot: q.rot }); } });
+          q.x = tx; q.y = ty; const all = foesNear(px, py, st.range); const o = all.filter((v) => v !== q.z); const any = (l) => l[Math.floor(Math.random() * l.length)];
+          if (q.home) { /* 回到荷叶：马上再弹出去，先挑别的怪，只剩一只就还打它 */ if (q.n >= n || !all.length) { q.done = true; return; } p.kick = BF.clock; q.home = false; q.z = any(o.length ? o : all); }
+          else { q.n++; q.same = q.z === q.last ? q.same + 1 : 0; q.last = q.z; /* 连着弹同一只越弹越轻，换一只就恢复（主人定：打一只怪、打大王不能比同品质的都强） */ mvHit(q, q.z, q.dmg * SAME ** q.same); q.dmg *= 1.18; sfx.tap?.(); if (q.n >= n || q.n % 3 === 0 || !o.length) q.home = true; else q.z = any(o); }
+          if (q.t > 6000) q.done = true; },
+        paint: (q) => { const s = U() * Math.max(0.038, 0.05 + 0.005 * (q.n - 2 * (q.same || 0))); /* 变轻了球也小一点 */ BF.softGlow(q.x, q.y, s * 1.3, '255,120,190', 0.5); pic(cell('plane_ball', 2, 1, 0), q.x, q.y, s * 1.4, { rot: q.rot }); } });
     },
     gp_slice: (p, st, R, z, px, py) => { // 茄子忍者：飞身一刀，一条线上的全切到
       const [tx, ty] = zPos(z); const an = Math.atan2(ty - py, tx - px); const L = Math.hypot(tx - px, ty - py) + U() * 0.16; const ux = Math.cos(an); const uy = Math.sin(an);
@@ -178,18 +181,18 @@ export function initGame(BF, T) {
     },
     gp_sudoku: (p, st, R, z, px, py, frz) => { // 银杏小博士：一下数一个数，数到 9 打全场
       const n = (p.sdN = ((p.sdN || 0) % 9) + 1); const [tx, ty] = zPos(z); const im = () => cell('link_tile', 2, 1, n === 9 ? 1 : 0);
-      if (n < 9) { gp({ p, el: 'light', x: px, y: py - U() * 0.06, z, dmg: st.dmg * (0.8 + n * 0.05), frz, onHit: EL_ON.light, act: (q) => { const k = cl(q.t / 300, 0, 1); const [gx, gy] = q.z.dead ? [tx, ty] : zPos(q.z); q.x = px + (gx - px) * k; q.y = py - U() * 0.06 + (gy - py) * k - Math.sin(k * Math.PI) * U() * 0.05; if (k >= 1) { q.done = true; mvHit(q, q.z, q.dmg); fx.burst(q.x, q.y, '#ffe082', 5, 0.3); } }, paint: (q) => word(im(), q.x, q.y, U() * 0.075, String(n), '#5b3a16') }); return; }
+      if (n < 9) { gp({ p, el: 'light', x: px, y: py - U() * 0.06, z, dmg: st.dmg * (0.8 + n * 0.05), frz, onHit: EL_ON.light, act: (q) => { const k = cl(q.t / 300, 0, 1); const [gx, gy] = q.z.dead ? [tx, ty] : zPos(q.z); q.x = px + (gx - px) * k; q.y = py - U() * 0.06 + (gy - py) * k - Math.sin(k * Math.PI) * U() * 0.05; if (k >= 1) { q.done = true; mvHit(q, q.z, q.dmg); fx.burst(q.x, q.y, '#ffe082', 5, 0.3); } }, paint: (q) => { const [a, b] = BF.fromMouth(q, p, q.x, q.y, q.t, 300) || [0, 0]; word(im(), q.x + a, q.y + b, U() * 0.075, String(n), '#5b3a16'); } }); return; }
       gp({ p, el: 'light', x: px, y: py - U() * 0.22, dmg: st.dmg * 2.6, act: (q) => { if (!q.on && q.t > 320) { q.on = true; fx.shake(5, 260); sfx.boom?.(); for (const o of zombies.filter(on)) { mvHit({ ...q, onHit: EL_ON.light }, o, q.dmg, { area: true }); const [x, y] = zPos(o); boom('fx_sun_hit', x, y, 0.08); } } if (q.t > 620) q.done = true; }, paint: (q) => { const s = U() * (0.09 + 0.09 * Math.min(1, q.t / 320)); BF.softGlow(q.x, q.y, s * 1.2, '255,215,90', 0.9); word(im(), q.x, q.y, s, '9', '#c62828'); } });
     },
     gp_xq: (p, st, R, z, px, py, frz) => { // 莲蓬炮将：隔一只打后面那只，特别疼（跳过去的那只当炮架）；只有一只就直接打
       const t = R[1] || z; const k = R[1] ? 1.5 : 0.8; const [tx, ty] = zPos(t); if (R[1]) say(z, '炮架', '#ffcc80');
-      gp({ p, el: 'earth', x: px, y: py, z: t, dmg: st.dmg * k, frz, onHit: EL_ON.earth, act: (q) => { const u = cl(q.t / 620, 0, 1); const [gx, gy] = q.z.dead ? [q.gx ?? tx, q.gy ?? ty] : zPos(q.z); q.gx = gx; q.gy = gy; q.x = px + (gx - px) * u; q.y = py - U() * 0.06 + (gy - py) * u - Math.sin(u * Math.PI) * U() * 0.3; if (u >= 1) { q.done = true; mvHit(q, q.z, q.dmg); splash(q, gx, gy, 0.07 * wide(p), q.dmg * 0.35); boom('fx_shockwave', gx, gy, 0.1); if (R[1]) { fx.text(gx, gy - U() * 0.2, '将军!', '#ff7043', 0.8); fx.shake(3, 140); } sfx.pop?.(); } }, paint: (q) => { shade(px + (q.gx - px) * cl(q.t / 620, 0, 1), py + (q.gy - py) * cl(q.t / 620, 0, 1), U() * 0.03); word(sprite(PLAY('xq_red')), q.x, q.y, U() * 0.085, '炮', '#c62828'); } });
+      gp({ p, el: 'earth', x: px, y: py, z: t, dmg: st.dmg * k, frz, onHit: EL_ON.earth, act: (q) => { const u = cl(q.t / 620, 0, 1); const [gx, gy] = q.z.dead ? [q.gx ?? tx, q.gy ?? ty] : zPos(q.z); q.gx = gx; q.gy = gy; q.x = px + (gx - px) * u; q.y = py - U() * 0.06 + (gy - py) * u - Math.sin(u * Math.PI) * U() * 0.3; if (u >= 1) { q.done = true; mvHit(q, q.z, q.dmg); splash(q, gx, gy, 0.07 * wide(p), q.dmg * 0.35); boom('fx_shockwave', gx, gy, 0.1); if (R[1]) { fx.text(gx, gy - U() * 0.2, '将军!', '#ff7043', 0.8); fx.shake(3, 140); } sfx.pop?.(); } }, paint: (q) => { shade(px + (q.gx - px) * cl(q.t / 620, 0, 1), py + (q.gy - py) * cl(q.t / 620, 0, 1), U() * 0.03); const [a, b] = BF.fromMouth(q, p, q.x, q.y, q.t, 620) || [0, 0]; word(sprite(PLAY('xq_red')), q.x + a, q.y + b, U() * 0.085, '炮', '#c62828'); } });
     },
     gp_go: (p, st, R, z, px, py, frz) => { // 黑豆棋手：4 颗黑子上下左右围住一只，走不动，时间到一起收紧
       const free = R.filter((o) => BF.clock > (o.goUntil || 0)); const t = free[0]; const im = () => sprite(PLAY('go_black'));
       if (!t) { const [tx, ty] = zPos(z); mvArc(p, 'earth', px, py - U() * 0.05, tx, ty, { im, sz: 0.055, dur: 420, hgt: 0.14, dmg: st.dmg * 1.1, frz, lz: z, onLand: (m) => splash(m, m.tx, m.ty, 0.05, m.dmg), onHit: EL_ON.earth }); return; }
       t.goUntil = BF.clock + 3400;
-      gp({ p, el: 'earth', z: t, dmg: st.dmg, frz, act: (q) => { if (!q.z.dead) [q.x, q.y] = zPos(q.z); if (!q.on && q.t > 320) { q.on = true; mvHit(q, q.z, q.dmg * 0.7); stun(q.z, q.z.boss ? 500 : 1400); sfx.tap?.(); } if (q.t > 1720 || q.z.dead) { q.done = true; splash(q, q.x, q.y, 0.07, q.dmg * 0.8); fx.burst(q.x, q.y - U() * 0.04, '#37474f', 10, 0.35); } }, paint: (q) => { const k = cl(q.t / 320, 0, 1); const c = q.t > 1560 ? (q.t - 1560) / 160 : 0; for (let i = 0; i < 4; i++) { const an = (i * TAU) / 4; const r = U() * (0.085 - 0.05 * c); const gx = q.x + Math.cos(an) * r; const gy = q.y - U() * 0.05 + Math.sin(an) * r; pic(im(), px + (gx - px) * k, py + (gy - py) * k - Math.sin(k * Math.PI) * U() * 0.1, U() * 0.05); } } });
+      gp({ p, el: 'earth', z: t, dmg: st.dmg, frz, act: (q) => { if (!q.z.dead) [q.x, q.y] = zPos(q.z); if (!q.on && q.t > 320) { q.on = true; mvHit(q, q.z, q.dmg * 0.7); stun(q.z, q.z.boss ? 500 : 1400); sfx.tap?.(); } if (q.t > 1720 || q.z.dead) { q.done = true; splash(q, q.x, q.y, 0.07, q.dmg * 0.8); fx.burst(q.x, q.y - U() * 0.04, '#37474f', 10, 0.35); } }, paint: (q) => { q.from ??= BF.mouthXY(p) || [px, py]; const [fx0, fy0] = q.from; const k = cl(q.t / 320, 0, 1); const c = q.t > 1560 ? (q.t - 1560) / 160 : 0; for (let i = 0; i < 4; i++) { const an = (i * TAU) / 4; const r = U() * (0.085 - 0.05 * c); const gx = q.x + Math.cos(an) * r; const gy = q.y - U() * 0.05 + Math.sin(an) * r; pic(im(), fx0 + (gx - fx0) * k, fy0 + (gy - fy0) * k - Math.sin(k * Math.PI) * U() * 0.1, U() * 0.05); } } });
     },
     gp_five: (p, st, R, z, px, py, frz) => { // 毛豆五兄弟：5 颗豆子沿着路排成一条线落下来，线上的都挨
       const pi = z.pi || 0; const L = lenOf(z);
@@ -275,7 +278,7 @@ export function initGame(BF, T) {
     gp_pac2: (p, st, R, z, px, py, frz) => { // 捕蝇草大胃王：吞下血最多的小怪嚼 1 秒，再吐出去砸怪最多的地方
       if (mineOf(p, 'eat').length) return; const t = R.filter((o) => !o.boss).sort((a, b) => b.hp - a.hp)[0] || z;
       gp({ p, el: 'poison', tag: 'eat', z: t, x: px, y: py, dmg: st.dmg, frz, onHit: EL_ON.poison, act: (q) => { if (!q.z.dead) [q.gx, q.gy] = zPos(q.z); q.gx ??= px; q.gy ??= py; const k = q.t < 220 ? q.t / 220 : q.t < 1100 ? 1 : cl(1 - (q.t - 1100) / 160, 0, 1); q.x = px + (q.gx - px) * k; q.y = py - U() * 0.06 + (q.gy - py) * k; if (q.t > 220 && q.t < 1100) { if (!q.z.dead) stun(q.z, 160); if (q.t - (q.tick || 0) > 210) { q.tick = q.t; if (!q.z.dead) mvHit(q, q.z, q.dmg * 0.5, { noFx: true }); sfx.chomp?.(); } } if (q.t > 1260) { q.done = true; const l = foesNear(px, py, st.range * 1.1); const b = l.sort((a, c) => foesNear(...zPos(c), U() * 0.12).length - foesNear(...zPos(a), U() * 0.12).length)[0]; if (b) { const [tx, ty] = zPos(b); mvArc(p, 'poison', px, py - U() * 0.1, tx, ty, { img: 'fx_boulder', sz: 0.12, dur: 520, hgt: 0.26, spin: 0.016, dmg: st.dmg * 1.8, lz: b, onLand: (m) => { splash(m, m.tx, m.ty, 0.13, m.dmg); boom('fx_psn_cloud', m.tx, m.ty, 0.12, 520); fx.shake(3, 140); sfx.pop?.(); }, onHit: EL_ON.poison }); } } },
-        paint: (q) => { ctx.save(); ctx.strokeStyle = '#558b2f'; ctx.lineWidth = U() * 0.022; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px, py - U() * 0.05); ctx.quadraticCurveTo((px + q.x) / 2, Math.min(py, q.y) - U() * 0.1, q.x, q.y); ctx.stroke(); ctx.restore(); const c = q.t > 220 ? 1 + 0.14 * Math.sin(q.t / 45) : 1; pic(sprite('fx_pitcher_bite'), q.x, q.y - U() * 0.03, U() * 0.18 * c, { fx: q.x < px ? -1 : 1 }); } });
+        paint: (q) => { BF.hold(p); const [ox, oy] = BF.mouthXY(p) || [px, py - U() * 0.05]; const g = q.t < 220 ? cl(q.t / 220, 0, 1) : q.t < 1100 ? 1 : cl(1 - (q.t - 1100) / 160, 0, 1); const hx = q.x + (ox - px) * (1 - g); const hy = q.y + (oy - py + U() * 0.06) * (1 - g); /* 从嘴里伸出来，越伸越大，不一上来就盖住自己的脸 */ ctx.save(); ctx.strokeStyle = '#558b2f'; ctx.lineWidth = U() * 0.022; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo((ox + hx) / 2, Math.min(oy, hy) - U() * 0.05 * g, hx, hy); ctx.stroke(); ctx.restore(); const c = q.t > 220 ? 1 + 0.14 * Math.sin(q.t / 45) : 1; pic(sprite('fx_pitcher_bite'), hx, hy - U() * 0.03 * g, U() * 0.18 * c * (0.2 + 0.8 * g), { fx: q.x < px ? -1 : 1 }); } });
     },
     gp_mush2: (p, st, R, z, px, py) => { // 牛肝菌大力士：跳起来重重一坐，一段路都震
       const [tx, ty] = zPos(z); gp({ p, el: 'earth', z, x: px, y: py, dmg: st.dmg * 1.5, onHit: EL_ON.earth, act: (q) => { if (!q.on && !q.z.dead) [q.gx, q.gy] = zPos(q.z); q.gx ??= tx; q.gy ??= ty; const k = cl(q.t / 480, 0, 1); const b = q.t > 760 ? cl((q.t - 760) / 300, 0, 1) : 0; q.h = q.t < 480 ? Math.sin(k * Math.PI) * 0.34 + (1 - k) * 0 : b ? Math.sin(b * Math.PI) * 0.16 : 0; q.x = px + (q.gx - px) * (k - b); q.y = py + (q.gy - py) * (k - b); if (!q.on && k >= 1) { q.on = true; fx.shake(7, 320); sfx.boom?.(); boom('fx_shockwave', q.gx, q.gy, 0.24, 560); fx.burst(q.gx, q.gy, '#a1887f', 14, 0.5); for (const o of foesNear(q.gx, q.gy, U() * 0.2)) { mvHit(q, o, q.dmg, { area: true }); if (!o.fly) { stun(o, o.boss ? 300 : 700); o.hopAt = BF.clock; } } } if (q.t > 1060) q.done = true; },
@@ -295,7 +298,7 @@ export function initGame(BF, T) {
       mvArc(p, el, px, py - U() * 0.06, tx, ty, { img: `fx_el_${el}_shot`, sz: 0.09, dur: 440, hgt: 0.15, rot: true, dmg: st.dmg * (last ? 1 : 0.85), frz, lz: z, onHit: EL_ON[el], onLand: (m) => { splash(m, m.tx, m.ty, 0.07, m.dmg); if (!last) return; for (const [i, e] of ['fire', 'light', 'poison'].entries()) boom(`fx_el_${e}_hit`, m.tx + (i - 1) * U() * 0.06, m.ty, 0.1, 420); boom('fx_firework', m.tx, m.ty, 0.18, 620); splash(m, m.tx, m.ty, 0.17, st.dmg * 1.5); fx.text(m.tx, m.ty - U() * 0.2, '三色齐!', '#ffd54f', 0.85); fx.shake(5, 240); sfx.boom?.(); } });
     },
     gp_all: (p, st, R, z, px, py, frz) => { // 四叶草掌柜：扔 4 片幸运叶，各追各的
-      const n = 4 + (st.multi || 0); for (let i = 0; i < n; i++) mvFly(p, 'light', px, py - U() * 0.08, R[i % R.length], { an: -Math.PI / 2 + (i - (n - 1) / 2) * 0.5, v: 0.0013, turn: 0.0065, life: 1900, im: () => sprite('/sprites/battle/fx_duo_mint_leaf.webp'), sz: 0.075, spin: 0.012, glow: '255,225,110', trail: true, dmg: (st.dmg * 1.6) / n, frz: frz && !i, onHit: EL_ON.light });
+      const n = 4 + (st.multi || 0); for (let i = 0; i < n; i++) mvFly(p, 'light', px, py - U() * 0.08, R[i % R.length], { an: -Math.PI / 2 + (i - (n - 1) / 2) * 0.5, v: 0.0013, turn: 0.0065, life: 1900, im: () => sprite('/sprites/battle/fx_duo_mint_leaf.webp'), sz: 0.075, spin: 0.012, glow: '255,225,110', trail: true, under: (m) => Math.hypot(m.x - px, m.y - py + U() * 0.07) < U() * 0.14 /* 叶子在自己身边时从背后过，不盖脸 */, dmg: (st.dmg * 1.6) / n, frz: frz && !i, onHit: EL_ON.light });
     },
   };
 
@@ -310,10 +313,10 @@ export function initGame(BF, T) {
     if (rush > 0) { rush -= ms; for (const s of slots) if (s.plant && s.plant.last != null) s.plant.last -= ms * 0.35; }
     const s = slots.find((q) => q.plant?.key === 'gp_all'); if (!s) return;
     if (gWave !== BF.wave) { gWave = BF.wave; gAt = 4500; }
-    if (gAt > 0 && zombies.some(on) && (gAt -= ms) <= 0) { const g = GIFT[Math.floor(Math.random() * 3)]; const [x, y] = BF.slotXY(s); g[2](); GP.gifts++; fx.text(x, y - U() * 0.24, g[0], g[1], 1); glows.push({ x, y: y - U() * 0.08, r: U() * 0.3, t: 0, dur: 600, col: '255,235,130' }); fx.burst(x, y - U() * 0.08, '#a5d6a7', 16, 0.5); sfx.coin?.(); }
+    if (gAt > 0 && zombies.some(on) && (gAt -= ms) <= 0) { const g = GIFT[Math.floor(Math.random() * 3)]; const [x, y] = BF.slotXY(s); g[2](); GP.gifts++; fx.text(x, y - U() * 0.24, g[0], g[1], 1); glows.push({ x, y: y - U() * 0.08, r: U() * 0.3, t: 0, dur: 600, col: '255,235,130', back: true }); fx.burst(x, y - U() * 0.24, '#a5d6a7', 10, 0.3); /* 光在背后，碎片从头顶冒，脸一直看得见 */ sfx.coin?.(); }
   }
   // 和以前按身体算的打法比出来的倍数（scripts/mini-test/bg-gameplants.mjs 会量）
-  const MV_K = { gp_moto: 1.4, gp_race: 0.55, gp_hill: 0.7, gp_duo: 1.4, gp_dig: 3.2, gp_pipe: 0.5, gp_jump: 0.55, gp_run: 2, gp_bomb2: 1.8, gp_snow2: 2, gp_go: 2.2, gp_brick2: 3.6, gp_pac: 3.6, gp_bubble2: 1.8, gp_match: 1.5, gp_slice: 1.6, gp_link: 1.5, gp_run2: 1.3, gp_bubble: 0.95, gp_snake: 0.55, gp_plane2: 0.85, gp_bomb: 1.3, gp_match2: 1.4, gp_tank2: 1.3, gp_all: 3.3, gp_sudoku: 1.5, gp_pac2: 0.6, gp_five: 0.5, gp_jungle: 2, gp_gold: 2, gp_mush: 0.65, gp_tank: 2, gp_snow: 0.5, gp_box: 0.8, gp_mush2: 1.1 };
+  const MV_K = { gp_moto: 1.4, gp_race: 0.55, gp_hill: 0.7, gp_duo: 1.4, gp_dig: 3.2, gp_pipe: 0.5, gp_jump: 0.55, gp_run: 2, gp_bomb2: 1.8, gp_snow2: 2, gp_go: 2.2, gp_brick2: 0.71, gp_pac: 3.6, gp_bubble2: 1.8, gp_match: 1.5, gp_slice: 1.6, gp_link: 1.5, gp_run2: 1.3, gp_bubble: 0.95, gp_snake: 0.55, gp_plane2: 0.85, gp_bomb: 1.3, gp_match2: 1.4, gp_tank2: 1.3, gp_all: 3.3, gp_sudoku: 1.5, gp_pac2: 0.6, gp_five: 0.5, gp_jungle: 2, gp_gold: 2, gp_mush: 0.65, gp_tank: 2, gp_snow: 0.5, gp_box: 0.8, gp_mush2: 1.1 };
   const GP = { MV, MV_K, tick, gifts: 0 };
   return GP;
 }
