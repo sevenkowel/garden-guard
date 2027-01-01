@@ -14,7 +14,7 @@ def cut(im, k):  # 先乘上透明度再缩，边上不会有白边、黑边
     a = np.asarray(im.convert('RGBA')).astype(np.float32); al = a[..., 3:] / 255; al = np.clip((al - .03) / .94, 0, 1); p = np.dstack([a[..., :3] * al, al * 255]); w, h = round(im.width * k), round(im.height * k)
     q = np.dstack([np.asarray(Image.fromarray(p[..., i]).resize((w, h), Image.LANCZOS)) for i in range(4)]); A = np.clip(q[..., 3:], 0, 255); c = np.where(A > 1, q[..., :3] / np.maximum(A / 255, .004), 0); return Image.fromarray(np.dstack([c, A]).clip(0, 255).astype(np.uint8))
 NEW = ROOT + '/art-inbox/2026-12-31-fist/out/'; OLD = json.loads(open(ROOT + '/public/js/dun/pose-art.js').read().split('POSE = ', 1)[1].rsplit(';', 1)[0]); J = {}; look = []
-def path(n, q): return (f"{ROOT}/art-inbox/{q['dir']}/out/" if 'dir' in q else NEW) + q['src'] + '.png' if 'box' in q else SRC + q.get('src', n) + '.png'
+def path(n, q): return NEW + q['src'] + '.png' if 'box' in q else SRC + q.get('src', n) + '.png'
 for sh, names in SHEET.items():
     if not all(os.path.exists(path(n, P[n])) for n in names if n in P): J.update({n: v for n, v in OLD.items() if v['s'] == sh}); print('原图不在，照旧', sh); continue
     cells = []

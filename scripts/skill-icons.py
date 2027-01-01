@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """雾海传说的技能图标统一颜色：主动金色、被动绿色（12-31 主人定）。  python3 scripts/skill-icons.py [看]  约 5 秒
-哪张图放哪几格写在 public/js/dun/skic.js 的 SK_ART（只有这一份表）：sk_pas 开头的是被动（绿），别的都是主动（金）；三套新被动一个职业一张（sk_pas_s 剑客、_f 格斗家、_g 枪手，一张排太长有的手机画不出）。
+哪张图放哪几格写在 public/js/dun/skic.js 的 SK_ART（只有这一份表）：sk_pas 是被动（绿），别的都是主动（金）。
 每一格先找 scripts/skill-art/<表>_<格>.webp（重画的，黑底白图，只看明暗）；没有就拿老图标那一格，去掉原来的颜色再上色。
 以后换新图（被动整套重做也一样）：
   1. 画一张方的、黑底白图、没有框没有字的图，主体占七八成，粗线条，缩到 40 像素还认得出；
@@ -41,7 +41,7 @@ def light(a): a = a[..., :3] / 255.; a = np.where(a <= .04045, a / 12.92, ((a + 
 js = open(ROOT + '/public/js/dun/skic.js', encoding='utf-8').read(); TAB = {k: re.findall(r"'([^']+)'", l) for k, l in re.findall(r'^  (sk_\w+): \[(.*?)\],$', js, re.M)}
 ALL = {}; B = {0: [], 1: []}
 for sh, l in TAB.items():
-    pas = sh.startswith('sk_pas'); o = Image.new('RGBA', (Z * len(l), Z))
+    pas = sh == 'sk_pas'; o = Image.new('RGBA', (Z * len(l), Z))
     for i, q in enumerate(l):
         if q.endswith('='): n, k = re.match(r'(.+)_(\d+)=$', q).groups(); a = cell(n, int(k)).astype(np.uint8)
         else: a = make(q, pas); v = light(a)[R < 62]; B[pas].append((np.percentile(v, 90), v.mean(), q)); ALL[q] = (a, pas)

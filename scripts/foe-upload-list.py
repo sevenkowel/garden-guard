@@ -8,7 +8,7 @@ R = Path(__file__).resolve().parent.parent; P = R / 'public'; D = P / 'sprites/d
 KIND = ('grunt', 'stump', 'shaman', 'bee'); CN = dict(f='迷雾森林', s='云上古城', w='鲸背码头', i='冰火山脉', z='大雾之城'); md = lambda f: hashlib.md5(f.read_bytes()).hexdigest()
 kb = lambda l: sum(f.stat().st_size for f in l) / 1024; mb = lambda v: f'{v / 1024:.1f} MB' if v >= 1000 else f'{v:.0f} KB'
 FX = sorted(D.glob('fxn_*.webp')); BIG = {r: [D / f'mp_{r}_{k}.webp' for k in KIND] for r in CN}; SM = {r: [D / f'mp_{r}_{k}s.webp' for k in KIND] for r in CN}; FACE = [D / 'mp_face.webp']
-OLD = {r: [D / f"{'hue_' if k == 'grunt' and r in 'fsz' else ''}{'' if r == 'f' else r + '_'}{k}.webp" for k in KIND] for r in CN}; OFX = [D / f.name.replace('fxn_', 'fx_').replace('_v2', '') for f in FX if f.stem != 'fxn_iburst']
+OLD = {r: [D / f"{'hue_' if k == 'grunt' and r in 'fsz' else ''}{'' if r == 'f' else r + '_'}{k}.webp" for k in KIND] for r in CN}; OFX = [D / f.name.replace('fxn_', 'fx_') for f in FX]
 if '--check' in sys.argv:
     L = re.findall(r'^([0-9a-f]{32})  (\S+)$', DOC.read_text(), re.M); bad = [f for h, f in L if not (P / f).is_file() or md(P / f) != h]; more = {str(f.relative_to(P)) for f in [*D.glob('mp_*.webp'), *FX]} - {f for _, f in L}
     for f in bad: print('✗ 没有这张，或者和清单不一样：', f)

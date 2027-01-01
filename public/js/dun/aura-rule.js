@@ -25,9 +25,9 @@ export const LOOK = {
   i_a: { ring: 150, spin: 0.7, under: '30,16,44', bit: 'pole', n: 4, z: 17, ph: 'pack', pic: 'sa_wf_i_a' },
   i_b: { ring: 146, spin: 0.24, under: '4,46,54', bit: 'snow', n: 4, br: [1.2, 0.15], z: 15 },
   i_c: { ring: 146, edge: '255,226,128', spin: 0.26, under: '46,8,2', bit: 'spark', n: 4, z: 14, beat: 'heart' },
-  z_a: { ring: 150, spin: 0.32, under: '30,6,62', bit: 'shard', n: 2, z: 15, ph: 'king', lo: 1.1, pic: 'sa_kg_z_a', pics: ['sa_kg_z_a', 'sa_kg2_z_a'], rim: 'sa_ring2_z_a' },
+  z_a: { ring: 150, spin: 0.32, under: '30,6,62', bit: 'shard', n: 2, z: 15, ph: 'crown', lo: 1.1, up: 1, pic: 'sa_cr_z_a' },
   z_b: { ring: 146, edge: '255,226,168', spin: 0.28, under: '52,2,16', bit: 'petal', n: 3, z: 17, beat: 'heart' },
   z_c: { ring: 146, edge: '226,206,255', spin: 0.34, under: '66,8,50', bit: 'bell', n: 3, z: 20, beat: 'echo' },
 };
 // 一套要下哪几张；简单的不要小东西
-export const auraImgs = (s, simple = false, full = true) => { const L = LOOK[s]; return L ? [L.rim || `sa_ring_${s}`, ...(simple ? [] : [`sa_bit_${s}`]), ...(L.ph && full ? L.pics || [L.pic] : [])] : []; };
+export const auraImgs = (s, simple = false) => { const L = LOOK[s]; return L ? [`sa_ring_${s}`, ...(simple ? [] : [`sa_bit_${s}`]), ...(L.ph ? [L.pic] : [])] : []; };

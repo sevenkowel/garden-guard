@@ -1,7 +1,6 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 新地下城的内容表（12-27）：地方、副本、怪、大王、技能。只有数据和很小的算式，Node 里能跑。装备、成就、任务在 items.js；局外怎么长大在 meta.js；打起来的规则在 core.js
 const { round, max, min } = Math;
-import { P2 } from './pas2.js';
 export const LV_MAX = 60;
 // 这一级「正常」该有多少攻击和血（人自己一半、装备一半）。怪的血和伤害都照它长，所以升级、换装备只要跟得上就打得动，超过了就轻松
 export const refAtk = (L) => 30 + 6 * (L - 1) + 0.22 * (L - 1) ** 2; export const refHp = (L) => 120 + 14 * (L - 1) + 0.5 * (L - 1) ** 2;
@@ -51,7 +50,7 @@ const SOFT = [[0.2, 0.32], [0.1, 0.18], [0.04, 0.06]];
 // 后半段的怪更结实（12-30 主人定，63 万局假人量过）：勇士从鲸尾码头（26 级）起，王者从潮汐神殿（37 级）起，血乘 hp、伤害乘 dmg。王者「王的大厅」不加，前半段不加。要改只改这张表，自测在 test-dun.mjs
 export const LATE = { hp: 1.25, dmg: 1.15, at: [[], ['w1', 'w2', 'w3', 'i1', 'i2', 'i3', 'z1', 'z2', 'z3'], ['w3', 'i1', 'i2', 'i3', 'z1', 'z2']] };
 const lateK = (id, diff) => (LATE.at[diff].includes(id) ? LATE : { hp: 1, dmg: 1 });
-export const foeK = (id, diff) => foeAt(dunLv(id, diff), diff, lateK(id, diff)); export const foeAt = (L, diff, E = { hp: 1, dmg: 1 }) => { const r = min(1, (L - 1) / 5); return { hp: (refAtk(L) / 30) * (1 + min(0.7, L * 0.018)) * DIFF[diff].hp * E.hp * (1 - SOFT[diff][0] * r), dmg: (refHp(L) / 120) * (1 + min(0.55, L * 0.014)) * DIFF[diff].dmg * E.dmg * (1 - SOFT[diff][1] * r) }; };
+export const foeK = (id, diff) => { const L = dunLv(id, diff); const E = lateK(id, diff); const r = min(1, (L - 1) / 5); return { hp: (refAtk(L) / 30) * (1 + min(0.7, L * 0.018)) * DIFF[diff].hp * E.hp * (1 - SOFT[diff][0] * r), dmg: (refHp(L) / 120) * (1 + min(0.55, L * 0.014)) * DIFF[diff].dmg * E.dmg * (1 - SOFT[diff][1] * r) }; };
 // ---------- 技能：10 个主动（带 7 个上场）+ 大招，最高 10 级；5 级自己多一样，10 级二选一 ----------
 //   at 几级能学；cd 冷却；ic 图标：btn 是 btn.webp 第几格，sk 是 ic_skill.webp 第几格
 export const SKILLS = {
@@ -70,8 +69,8 @@ export const SKILLS = {
   sn: { n: '尼尔狙击', at: Infinity, cd: 20, sk: 0, say: '瞄准了再开枪', up: '开枪更快', a: ['爆头', '打中要害更疼'], b: ['炸裂', '旁边的怪也会疼'] },
   nk: { n: '量子爆弹', at: Infinity, cd: 30, sk: 0, say: '叫来一颗大炸弹', up: '炸得更大', a: ['燃烧', '炸到的怪一直着火'], b: ['快呼', '冷却短三成'] },
   flash: { n: '闪电连环踢', at: Infinity, cd: 20, sk: 0, say: '在怪之间闪来闪去，一脚接一脚', up: '最后一脚炸开，打到旁边的怪', a: ['麻痹', '踢中的怪短暂动不了'], b: ['追风', '多踢三脚'] }, // 只有格斗家有，40 级学
-  fg: { n: '喷火枪', at: Infinity, cd: 10, sk: 0, say: '按住一直喷火', up: '喷得更久', a: ['烈火', '松手再喷一大口，把怪轰飞'], b: ['快放', '冷却短三成'] },
-  ig: { n: '喷冰枪', at: Infinity, cd: 11, sk: 0, say: '按住一直喷冰', up: '小怪冻得更久', a: ['急冻', '小怪快一倍冻住'], b: ['快放', '冷却短三成'] },
+  fg: { n: '喷火枪', at: Infinity, cd: 10, sk: 0, say: '按住一直喷火', up: '喷得更久', a: ['烈火', '松手再喷一大口，把怪轰飞'], b: ['快装', '冷却短三成'] },
+  ig: { n: '喷冰枪', at: Infinity, cd: 11, sk: 0, say: '按住一直喷冰', up: '小怪冻得更久', a: ['急冻', '小怪快一倍冻住'], b: ['快装', '冷却短三成'] },
   nu: { n: '怒气爆发', at: Infinity, cd: 15, cic: 0, sheet: 'sword_icon2', say: '围着自己炸一圈，把怪掀起来', up: '炸得更大', a: ['再爆一次', '停一下再炸一圈'], b: ['越打越快', '炸到一只怪，冷却少 1 秒'] }, // 只有剑客有；规则 nu.js
   ult: { n: '时空斩', at: 55, cd: 0, btn: 10, say: '连斩三刀，把时空斩开，怪全冻住', up: '用完留两成气', a: ['斩王', '打大王更疼'], b: ['护体', '放完得到一层盾'] },
 }; export const SK_KEYS = Object.keys(SKILLS); export const SK_MAX = 10; export const SLOTS = 7; export const skK = (lv) => 1 + 0.11 * (max(1, lv) - 1); // 一级多打一成一
@@ -85,9 +84,9 @@ export const PASSIVE = {
   p1: { n: '剑意', at: 2, sk: 4, per: 2, say: (v) => `暴击 +${v}%` }, p2: { n: '追空', at: 6, sk: 5, per: 6, say: (v) => `打空中的怪，伤害 +${v}%` }, p3: { n: '铁骨', at: 9, sk: 7, per: 3, say: (v) => `挨打少掉 ${v}% 的血` }, p4: { n: '连斩', at: 13, sk: 6, per: 4, say: (v) => `连击 20 下以上，伤害 +${v}%` },
   p5: { n: '血气', at: 16, sk: 8, per: 0.4, say: (v) => `暴击时回 ${v}% 的血` }, p6: { n: '背水', at: 22, sk: 9, per: 6, say: (v) => `血少于四成时，伤害 +${v}%` }, p7: { n: '破势', at: 26, sk: 11, per: 10, say: (v) => `破招时伤害 +${v}%，大王多晕一会儿` }, p8: { n: '附刃', at: 30, sk: 12, per: 5, say: (v) => `刀带上一种属性，伤害 +${v}%`, el: 1 },
   wu: { n: '武神步', at: Infinity, sheet: 'wu_icon', cic: 0, base: 2.5, per: 1.5, say: (v) => `跑起来快 ${v}%，脚后拖着紫光` }, // 12-30：4、5.5、7、8.5、10%。只加跑步（core.js 的 sp），走路、出招、镇上都不加；脚后的光在 petal.js：一扇一扇紫色的，像拖着尾巴，夹几片小花瓣
-}; Object.assign(PASSIVE, P2); /* 三套新的，开关在 pas2.js，没开以前哪个职业都学不到 */ export const pasV = (k, lv) => (lv > 0 ? Math.round(((PASSIVE[k].base || 0) + PASSIVE[k].per * lv) * 100) / 100 : 0); export const PAS_KEYS = Object.keys(PASSIVE); export const PAS_MAX = 5;
+}; export const pasV = (k, lv) => (lv > 0 ? Math.round(((PASSIVE[k].base || 0) + PASSIVE[k].per * lv) * 10) / 10 : 0); export const PAS_KEYS = Object.keys(PASSIVE); export const PAS_MAX = 5;
 export const EL = { fire: { n: '火', c: '#ff8a3d', sk: 13 }, ice: { n: '冰', c: '#7fd3ff', sk: 12 }, light: { n: '光', c: '#ffe07a', sk: 14 }, dark: { n: '暗', c: '#c08bff', sk: 15 } };
-// 一把武器什么脾气（12-31 起只管普攻，一下一下写在 wk.js 的 KIND；技能不看武器种类）。sword 是出发时送的那把，和 katana 同一种。这里只剩名字，三个职业的叫法在 cls.js；几个数只有术士还在用
-export const WTYPE = { sword: { n: '太刀', aspd: 0, dmg: 1, reach: 1, stun: 0 }, katana: { n: '太刀', aspd: 12, dmg: 0.93, reach: 1.06, stun: 0 }, great: { n: '巨剑', aspd: -10, dmg: 1.16, reach: 1.16, stun: 5 }, mace: { n: '钝器', aspd: -4, dmg: 1.05, reach: 0.95, stun: 16 }, ext: { n: '光剑', aspd: 0, dmg: 1, reach: 1, stun: 0 } };
+// 一把武器什么脾气：短剑中规中矩，太刀快，巨剑慢而重，钝器容易打晕
+export const WTYPE = { sword: { n: '短剑', aspd: 0, dmg: 1, reach: 1, stun: 0 }, katana: { n: '太刀', aspd: 12, dmg: 0.93, reach: 1.06, stun: 0 }, great: { n: '巨剑', aspd: -10, dmg: 1.16, reach: 1.16, stun: 5 }, mace: { n: '钝器', aspd: -4, dmg: 1.05, reach: 0.95, stun: 16 } };
 // 一趟六间：1 普通 2 普通（打完有两扇门）3 岔路那间（chest 宝箱 / elite 精英 / ore 矿石）4 普通 5 精英 6 大王；第 1、2、4 间里有一间藏着暗门（打破发光的罐子）
 export const FORK = { chest: '宝箱', elite: '精英', ore: '矿石' };

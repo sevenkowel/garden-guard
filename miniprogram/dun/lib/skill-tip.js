@@ -11,8 +11,7 @@ const HUE = { sword: { s1: '#b9c8e8', s2: '#8fb4ff', s6: '#a66bff', s5: '#7fd4ff
 // 端着重家伙的几招动作在别处，这里借差不多的一下
 const LIKE = { s6: 's6o', s8: 's8o', fg: 's2', ig: 's5', sn: 'thrust', nk: 's0' };
 const { min, max, sin, PI } = Math; const QUIET = new Set(['result', 'awk', 'test', 'cls']); const sheetOf = (A) => artOf(A)[0];
-export const backOf = (m) => (m?.sk?.backOk ? 0 : Object.values(m?.sk?.back || {}).reduce((a, b) => a + b, 0)); // 老被动退回来几点、还没告诉孩子（pas2.js）
-export const waiting = (m) => (backOf(m) ? 'back' : m?.sk?.got?.length ? 'got' : m?.sk?.ask?.length ? 'ask' : pasOf(m).length ? 'pas' : m?.sk?.hi ? '' : newOf(m).length ? 'hint' : ''); // 现在该弹哪一种
+export const waiting = (m) => (m?.sk?.got?.length ? 'got' : m?.sk?.ask?.length ? 'ask' : pasOf(m).length ? 'pas' : m?.sk?.hi ? '' : newOf(m).length ? 'hint' : ''); // 现在该弹哪一种
 export const pasOf = (m) => (m?.sk?.more || []).filter((p) => !m.sk.pas[p]); // 能学了、还没告诉孩子的被动
 export const newOf = (m) => Object.keys(m?.sk?.fresh || {}).filter((s) => !m.sk.slots.includes(s)).sort((a, b) => SKILLS[a].at - SKILLS[b].at);
 
@@ -22,7 +21,7 @@ export function makeSkillTip(K, ui, pages) {
   const show = (k) => { if (!mode) { ui.drop(); ui.pop(); op = 0; } /* 手指正按着底下的按钮：这一下不算 */ mode = k; t = 0; rig = null; const m = K.meta(); if (k === 'got' || k === 'ask') s = m.sk[k][0]; if (k === 'pas') ps = pasOf(m); if (k === 'hint') fresh = newOf(m); if (k !== 'pick') K.snd?.(k === 'done' ? 'gear' : 'ready'); };
   // 这一招说完、问完了：还有下一招就接着来，没有了就收起来
   const next = () => { const m = K.meta(); if (m.sk.got.length) show('got'); else if (m.sk.ask.length) show('ask'); else if (pasOf(m).length) show('pas'); else close(); };
-  const nextAny = () => { const k = waiting(K.meta()); if (k) show(k); else close(); }; const backed = () => { K.act({ k: 'skback' }); nextAny(); }; const backGo = () => { K.act({ k: 'skback' }); after = null; close(); pages.open('skill', { k: news()[0], to: 1 }); }; const news = () => PAS_KEYS.filter((p) => PASSIVE[p].at <= K.meta().lv && !K.meta().sk.pas[p]); const heard = () => { K.act({ k: 'skpas', ps }); close(); };
+  const heard = () => { K.act({ k: 'skpas', ps }); close(); };
   const learnIt = () => { K.act({ k: 'skpas', ps }); after = null; close(); pages.open('skill', { k: ps[0], to: 1 }); };
   const know = () => { K.act({ k: 'skok', s }); next(); };
   const put = (i) => { const l = [...K.meta().sk.slots]; from = l[i]; at = i; l[i] = s; if (K.act({ k: 'slots', slots: l })?.ok) show('done'); else next(); };
@@ -60,12 +59,10 @@ export function makeSkillTip(K, ui, pages) {
       if (n === 1) { const q = hero(Z, PASSIVE[ps[0]], { hue, top: '新的被动能学了', say: say(ps[0]) }); at0(0.42, () => line(tail, Z.x, q.y + 40, Z.w, 15, DIM)); }
       else { const l = ps.slice(0, 6); const two = l.length < 5; /* 四个以内：名字一行、说明一行；多了就挤在一行 */ const rh = two ? 54 : min(42, 238 / l.length); const nw = max(...l.map((p) => ui.wide(PASSIVE[p].n, 17, 900))) + 14; const all = 46 + rh * l.length + 34; const y = (Z.H - all) / 2 + 12; at0(0.1, (u) => big(`${n} 个被动能学了`, Z.x, y, Z.w, 30, u, hue)); l.forEach((p, i) => at0(0.2 + i * 0.05, () => { const Y = y + 34 + rh * (i + 0.5); const r = two ? 21 : min(19, rh / 2 - 2); face(PASSIVE[p], Z.x + r, Y, r); const nx = Z.x + r * 2 + 12; if (two) { tx(PASSIVE[p].n, nx, Y - 11, 18, CREAM, 'left', 900); fit(say(p), nx, Y + 12, Z.w - r * 2 - 12, 15, LIT, 'left', 700); } else { tx(PASSIVE[p].n, nx, Y, 17, CREAM, 'left', 900); fit(say(p), nx + nw, Y, Z.w - r * 2 - 12 - nw, 15, LIT, 'left', 700); } })); at0(0.42, () => fit(`${n > 6 ? `还有 ${n - 6} 个。` : ''}${tail}`, Z.x, y + 34 + rh * l.length + 20, Z.w, 14, DIM, 'left', 700)); }
       pl.ops(m.sp > 0 ? [['去技能页', learnIt, { main: 1 }], ['知道了', heard]] : [['知道了', heard, { main: 1 }]]); },
-    // 被动换新的了，以前花的点全还了（只说这一次）：上面一句大字，下面排出现在能学的几个新图标
-    back: () => { const m = K.meta(); const hue = PAS_C.c; const Z = scene(hue, ''); const l = news().slice(0, 8); const y = Z.H / 2 - 74; const sw = min(66, Z.w / max(1, l.length)); const r = min(26, sw / 2 - 3); at0(0.1, (u) => big('被动换新的了', Z.x, y, Z.w, 34, u, hue)); at0(0.24, () => line(`以前用掉的 ${backOf(m)} 点，全部还给你`, Z.x, y + 40, Z.w, 18, CREAM)); l.forEach((p, i) => at0(0.32 + i * 0.04, () => face(PASSIVE[p], Z.x + sw * i + r, y + 92, r))); at0(0.5, () => line('花技能点，学新的吧', Z.x, y + 138, Z.w, 15, LIT)); pl.ops([['去看看', backGo, { main: 1 }], ['知道了', backed]]); },
     hint: () => { const m = K.meta(); const Z = scene('#ffb648', fresh[0]); const l = fresh.slice(0, 8); const per = min(4, l.length); const sw = min(88, Z.w / per); const rows = Math.ceil(l.length / 4); const y = Z.H / 2 - rows * 43 - 22; at0(0.1, (u) => big(`${fresh.length} 招还没换上`, Z.x, y, Z.w, 30, u, '#ffce5a')); l.forEach((k, i) => at0(0.2 + i * 0.04, () => { const X = Z.x + sw * ((i % 4) + 0.5); const Y = y + 62 + (i >> 2) * 86; icon(k, X, Y, 27); fit(SKILLS[k].n, X, Y + 40, sw - 4, 14, CREAM, 'center', 800); })); const q = PAS_KEYS.filter((p) => PASSIVE[p].at <= m.lv && !m.sk.pas[p]).length; at0(0.42, () => fit(`换上更容易打赢${q ? `。还有 ${q} 个被动${m.sp > 0 ? '能学' : '等着学'}` : ''}`, Z.x, y + 48 + rows * 86, Z.w, 14, DIM, 'left', 700)); const said = () => K.act({ k: 'skhi' }); pl.ops([['去看看', () => { said(); after = null; close(); pages.open('skill', { k: l[0], to: 1 }); }, { main: 1 }], ['知道了', () => { said(); close(); }]]); },
   };
   // 图标和板子的图先下好再弹，不会先出来一个空框
-  const ready = (dt) => { const m = K.meta(); const l = [...m.sk.got, ...m.sk.ask, ...newOf(m), ...m.sk.slots.filter(Boolean)].map((k) => sheetOf(SKILLS[k])).concat([...pasOf(m), ...(backOf(m) ? news() : [])].map((p) => sheetOf(PASSIVE[p]))); let all = true; for (const n of new Set([...l, F()])) if (!ok(img(n))) all = false; if (!ui.wp()) all = false; /* 人和手里的武器也要到，不然弹出来以后人会忽然变大变小 */ load += dt; return all || load > 4; };
+  const ready = (dt) => { const m = K.meta(); const l = [...m.sk.got, ...m.sk.ask, ...newOf(m), ...m.sk.slots.filter(Boolean)].map((k) => sheetOf(SKILLS[k])).concat(pasOf(m).map((p) => sheetOf(PASSIVE[p]))); let all = true; for (const n of new Set([...l, F()])) if (!ok(img(n))) all = false; if (!ui.wp()) all = false; /* 人和手里的武器也要到，不然弹出来以后人会忽然变大变小 */ load += dt; return all || load > 4; };
   return {
     reset() { mode = ''; after = null; wait = load = 0; }, get on() { return !!mode; }, get mode() { return mode; }, get skill() { return s; },
     // 要离开结算页去打下一趟：有没问过的就先问，问完再走。没有要问的回 false
@@ -73,6 +70,6 @@ export function makeSkillTip(K, ui, pages) {
     draw(dt, hush = false) { T += dt; if (!mode) { const w = hush || QUIET.has(pages.page) || ui.toasting() ? '' : waiting(K.meta()); if (!w) { wait = load = 0; return; } if (!ready(dt) || (wait += dt) < 0.45) return; show(w); }
       t += dt; op += dt; ui.begin(0); hit(0, 0, ui.W, ui.H, () => {}, 'tipbg'); V[mode](); ui.end(); },
     down: (id, x, y) => ui.down(id, x, y), move: (id, x, y) => ui.move(id, x, y), up: (id) => ui.up(id),
-    key(k) { if (k === 'escape') { if (mode === 'done') next(); else if (mode === 'got') know(); else if (mode === 'pas') heard(); else if (mode === 'back') backed(); else if (mode === 'hint') { K.act({ k: 'skhi' }); close(); } else no(); } else if (k === 'enter' || k === 'j') { if (mode === 'got') know(); else if (mode === 'back') backGo(); else if (mode === 'ask') yes(); else if (mode === 'pas') { if (K.meta().sp > 0) learnIt(); else heard(); } else if (mode === 'done') next(); } },
+    key(k) { if (k === 'escape') { if (mode === 'done') next(); else if (mode === 'got') know(); else if (mode === 'pas') heard(); else if (mode === 'hint') { K.act({ k: 'skhi' }); close(); } else no(); } else if (k === 'enter' || k === 'j') { if (mode === 'got') know(); else if (mode === 'ask') yes(); else if (mode === 'pas') { if (K.meta().sp > 0) learnIt(); else heard(); } else if (mode === 'done') next(); } },
   };
 }

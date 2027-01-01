@@ -1,4 +1,0 @@
-# 几张新画的并排看：python3 scripts/kat/sheet2.py 名 g_0_2 g_0_4 … → tmp/挑_名.jpg（两列，每张 960 宽，格里写编号）
-import sys; from PIL import Image, ImageDraw, ImageFont; from pathlib import Path; A = Path('art-inbox/2027-01-01-kat'); L = sys.argv[2:]; W, H = 960, 640; C = 2; o = Image.new('RGB', (W * C, H * -(-len(L) // C)), (200, 210, 222)); d = ImageDraw.Draw(o); f = ImageFont.truetype('/System/Library/Fonts/STHeiti Medium.ttc', 26)
-for i, n in enumerate(L): m = Image.open(next(p for p in (A / f'out/版/{n}.png', A / f'out/{n}.png') if p.exists())).convert('RGBA').resize((W, H), Image.LANCZOS); x, y = i % C * W, i // C * H; o.paste(m, (x, y), m); d.text((x + 6, y + 4), n, font=f, fill=(200, 20, 20)); d.rectangle((x, y, x + W - 1, y + H - 1), outline=(90, 90, 90))
-o.save(A / f'tmp/挑_{sys.argv[1]}.jpg', quality=90)

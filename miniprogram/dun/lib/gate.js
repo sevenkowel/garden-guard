@@ -3,10 +3,10 @@ import { window, localStorage } from '../../dom/globals.js';
 // 新地下城的门口（12-27）：家底从 dn:* 事件里推（meta.js），打完一趟记一条 dn:end，养装备、学技能、领奖各记一条；都是 rdup 事件，不动阳光
 //   现在只在 ?nosync / 开发版看得到，局数不限；正式放出来以后和花园行动、万象进化合用每天的局数（raid-base.js，打过第一间才算一局）
 //   直接打开：?nosync&dun=1 到镇上；dun=f3 直接打那一处，再加 diff=1（勇士）room=6（从第几间开始）
-import { PAS2 } from './pas2.js'; import { fileOf } from './rig.js'; import * as S from '../../web/store.js'; import { confirmBox } from '../../web/app.js'; import { isDev, isTest } from '../../web/platform.js'; import { goLearn } from '../../web/study.js';
+import * as S from '../../web/store.js'; import { confirmBox } from '../../web/app.js'; import { isDev, isTest } from '../../web/platform.js'; import { goLearn } from '../../web/study.js';
 import { openView } from './view.js'; import { metaOf, can, eventOf, itemInfo, rollLoot, rewardOf, cheat, lootTags } from './meta.js'; import { DUN, isOpen } from './data.js'; import { townImgs } from './town.js'; import { CARDS } from './items.js'; import { CLS, CLS_KEYS, useCls } from './cls.js'; import { petOf, petEvent, PETS } from './pet.js';
 // 进镇子之前要到齐的图（整条街），加载页按这张单子数。直接开打的不用
-export const firstImgs = (more = {}) => { if (more.dun) return []; const l = S.derive(S.currentKid()).events.filter((e) => e?.key === 'dn:cls').sort((a, b) => (a.ts || 0) - (b.ts || 0)); const k = more.cls || l.pop()?.c; const pt = petOf(S.derive(S.currentKid()).events).on; return [...townImgs(CLS_KEYS.includes(k) ? k : 'sword'), ...(pt ? [PETS[pt].img] : [])].map((n) => `/sprites/dun/${fileOf(n)}.webp`); };
+export const firstImgs = (more = {}) => { if (more.dun) return []; const l = S.derive(S.currentKid()).events.filter((e) => e?.key === 'dn:cls').sort((a, b) => (a.ts || 0) - (b.ts || 0)); const k = more.cls || l.pop()?.c; const pt = petOf(S.derive(S.currentKid()).events).on; return [...townImgs(CLS_KEYS.includes(k) ? k : 'sword'), ...(pt ? [PETS[pt].img] : [])].map((n) => `/sprites/dun/${n}.webp`); };
 export async function openGate(after, more = {}) {
   const { base } = await require.async('../../learn/lib/raid-base.js'); const kid = S.currentKid(); const low = (S.gradeNum(kid) || 4) <= 2; const b = base(kid); const free = b.test || isDev; let mem = null; let begun = 0; let day = S.derive(kid).day;
   // 三个职业各算各的：事件上写 c（没写的是剑客）；现在玩哪个也是一条事件，换设备也记得
@@ -15,7 +15,7 @@ export async function openGate(after, more = {}) {
   // 换人页要看另外两个人几级、拿什么：推一次记住，有新记录再重推（以前每一帧都推）
   let kins = {}; const kin = (c) => { const m = meta(); /* 过了一天、有新记录会把 kins 清掉 */ return c === cls ? m : (kins[c] ??= metaOf(mine(c), { free, day, pet: petNow() })); };
   // ns：这条是会提醒「学会新招」的新版记的（12-30，skill-tip.js）。升级学会的招有空位就放进去、说一声，满了才问；没写的是以前的记录，不补说。写 2 的（12-30 晚起）被动能学了也说一声
-  const NS = ['dn:end', 'dn:claim', 'dn:claimall', 'dn:slots']; const add = (e, who = cls) => { S.addEvent({ type: 'rdup', kid, sun: 0, ...(who === 'sword' ? {} : { c: who }), ...(NS.includes(e.key) ? { ns: 2 } : {}), ...(PAS2[who] && e.key.startsWith('dn:') ? { np: 1 } : {}), ...e }); mem = pets = null; kins = {}; };
+  const NS = ['dn:end', 'dn:claim', 'dn:claimall', 'dn:slots']; const add = (e, who = cls) => { S.addEvent({ type: 'rdup', kid, sun: 0, ...(who === 'sword' ? {} : { c: who }), ...(NS.includes(e.key) ? { ns: 2 } : {}), ...e }); mem = pets = null; kins = {}; };
   // 装备图鉴（12-29）：每个职业第一次用新版打开时记一条，从这一条起按图鉴的规矩算。只认第一条，两台设备都记了也没事
   const toBook = () => { if (!mine(cls).some((e) => e.key === 'dn:book')) add({ key: 'dn:book', label: '雾海传说：装备图鉴' }); };
   // 打到一半先存一份在这台机器上：点「回大厅」、直接关掉、手机没电，下次打开补记，捡到的不会丢。同一趟（seed）只算一次，补重了也没事

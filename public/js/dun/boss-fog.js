@@ -25,9 +25,7 @@ export function makeFog(ctx) {
   const roll = (f) => { const d = f.face; const q = S.thing(f, { isBall: 1, gx: f.x + d * 84, gy: cl(h.y, 40, 78), w: 40, h: 96, d, v: FR.ball, a: 0 }); q.take = (o) => { if (o.kind === 'burn' || q.back) return false; q.back = 1; stop(0.09); S.say('smack', f, { x: q.gx, y: q.gy }); g.foes = g.foes.filter((p) => p !== q); return { dmg: 0, crit: 0 }; }; g.ball = q; f.balls = (f.balls || 0) + 1; S.say('roll', f); };
   const ballStep = (f, dt) => { const q = g.ball; if (!q) return; const [a, b] = S.lim(); if (q.back) { q.gx -= q.d * FR.back * dt; q.gy += cl(f.y - q.gy, -1, 1) * 80 * dt; q.a -= q.d * 12 * dt; if ((q.gx - f.x) * q.d < 46) { g.ball = null; S.say('bonk', f, { dir: -q.d }); const l = near(); if (l) light(f, l); } return; }
     q.gx += q.d * q.v * dt; q.a += q.d * 5 * dt; if (abs(h.x - q.gx) > 60) q.gy += cl(h.y - q.gy, -1, 1) * 34 * dt; q.gy = cl(q.gy, 24, 86); S.still(q); const bye = (k) => { g.ball = null; g.foes = g.foes.filter((p) => p !== q); S.say(k, f, { x: q.gx, y: q.gy }); };
-    // 枪已经在开了、子弹还没飞出去（手炮要四分之一秒多）：雾球先顶在枪口前面等这一下，不把人撞倒。以前手炮按得不晚也打不回去
-    const tch = abs(h.x - q.gx) < 34 && abs(h.y - q.gy) < 22 && h.z < 60; if (tch && g.cls === 'gun' && h.face === -q.d && g.wk?.has(h.act) && h.t < g.wk.T.acts[h.act[1] - 1][3][0][0] + 120) { q.gx = h.x - q.d * 33; S.still(q); return; }
-    if (tch && h.inv <= 0) { hurtMe(FR.dmg, q.d, 1, 'ball'); bye('popped'); } else if (q.gx < a || q.gx > b) bye('popped'); };
+    if (abs(h.x - q.gx) < 34 && abs(h.y - q.gy) < 22 && h.z < 60 && h.inv <= 0) { hurtMe(FR.dmg, q.d, 1, 'ball'); bye('popped'); } else if (q.gx < a || q.gx > b) bye('popped'); };
   const D = { key: 'fog', B: FB, cd: FR.cd, late: FR.late, rest: FR.rest, weak: FR.weak, v: 78, back: 44, hurt: 1080, fid: [2.4],
     intro: { ms: 3500, beats: [[1000, 'stir'], [1940, 'hello']] }, mad: { ms: 1950, at: 960 }, getup: { ms: 1760, at: 700 },
     kit: (f) => ['sweep', 'slam', 'roots', 'orbs', ...(f.phase > 1 ? ['dash', 'summon', 'beam'] : g.diff > 0 ? ['dash'] : []), ...(f.phase > 2 ? ['rain', 'spin', 'pull'] : [])],
