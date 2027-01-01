@@ -6,7 +6,7 @@
 import { FOES, PLANTS as PL } from './foe-art.js';
 import { lowMem } from '../../web/platform.js';
 // 豌豆一家 2027-01-01 重新设计（python3 scripts/ship-pea.py）：图叫 <名>_own_p0…p6，p7 是松手以后帽子立起来那一下；豆子从弹弓、手里飞出去，位置写在这里
-const PEAS = { pea: [0.1, 0.56, 1], triple_pea: [0.14, 0.42, 1], ice_pea: [0.2, 0.64, 1] };
+const PEAS = { pea: [0.1, 0.56, 1], triple_pea: [0.1, 0.37, 1], ice_pea: [0.2, 0.64, 1] };
 const MID = new Set(['pea']); // 有 p7 的
 const PLANTS = lowMem ? {} : { ...PL, ...PEAS }; // 内存小的旧手机：怪照样一格格动，植物还用平时、出手两张，少占 25 MB
 const POSES = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'i', 'a', 'hurt', 'fall', 'down', 'face'];
@@ -17,6 +17,7 @@ const base = (k) => `/sprites/${DIR[k] || (HABIT.has(k) ? 'zombies/habit_' : 'ba
 export const foePosed = (k) => !!FOES[k];
 export const foeUrls = (k) => (FOES[k] ? POSES.map((p) => `${base(k)}${p}.webp`) : []);
 export const plantUrls = (k) => (PLANTS[k] && PEAS[k] ? [0, 1, 2, 3, 4, 5, 6, ...(MID.has(k) ? [7] : [])].map((i) => `/sprites/plants/${k}_own_p${i}.webp`) : PLANTS[k] ? (PLANTS[k][2] ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5]).map((i) => `/sprites/plants/${k}_p${i}.webp`) : []);
+export const ownSplash = (k) => !!PEAS[k]; // 子弹离手那格自己带亮光和碎叶，不再另外溅一圈（会从脸上飞过去）
 export const mouthAt = (k) => PLANTS[k] || null;
 const STILL = { step: 600, hop: 0, squash: 0, surge: 0, tilt: 0, lean: 0, sway: 0, limp: 0 };
 export const still = (g) => (g.fly ? { ...STILL, step: g.step, hop: g.hop, tilt: g.tilt * 0.6, fly: true } : { ...STILL, step: g.step, lean: g.lean * 0.5, dust: g.dust }); // 步子画在图里了，不再另外压扁、摇摆

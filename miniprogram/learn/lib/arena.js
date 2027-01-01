@@ -30,7 +30,7 @@ import { initFlower } from './arena-flower.js';
 import { initMoves } from './arena-moves.js';
 import { initKids } from './arena-kids.js';
 import { initFoeDraw } from './arena-foedraw.js';
-import { foePosed, foeUrls, plantUrls, mouthAt, still, foePose, foeDown, plantPose, plantMood } from './foe-pose.js';
+import { foePosed, foeUrls, plantUrls, mouthAt, still, foePose, foeDown, plantPose, plantMood, ownSplash } from './foe-pose.js';
 import { initUlt } from './arena-ult.js';
 import { sampleArt, sampleLine } from './skin-samples.js';
 import { initSkin } from './arena-skin.js';
@@ -769,7 +769,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   for (const k of deck) { plantImg(k); plantSkin(k); const sp = spriteOf(k); if (sp) { sprite(sp); if (!plantSkin(k).sk && poseB(sp)) sprite(poseB(sp)); } awPics(k).forEach((n) => sprite(n)); if (isAwake(k)) sprite(`/sprites/cards/aw_burst_${AW_ART[elementsOf(k).find((e) => e !== 'none')] || 'light'}_v2.webp`); }
   for (const n of [bgName, 'ui_heart', 'zombie_normal', 'zombie_cone', 'zombie_bucket', 'zombie_balloon', 'zombie_pole', 'zombie_bat', BOSS_SPRITE, 'slot_empty', 'slot_locked_v2', 'fx_pea_shot', 'fx_beanhit', 'fx_star_bolt', 'fx_explosion', 'fx_fire', 'fx_slow', 'fx_hit', 'fx_impact', 'fx_impact_crit', 'fx_ice_block',
     ...Object.values(CIMG), 'fx_muzzle_flash', 'fx_ground_ring', 'skill_sun_core', 'skill_sun_rays', 'fx_sun_beam', 'fx_sun_hit',
-    ...Object.keys(EL_FX).flatMap((e) => [elShot(e), elHit(e)]), ...FOE_FX]) sprite(n);
+    ...Object.keys(EL_FX).flatMap((e) => [elShot(e), elHit(e)]), ...FOE_FX, ...(deck.includes('ice_pea') ? ['fx_icebean_shot', 'fx_icebean_shot_f0', 'fx_icebean_shot_f1', 'fx_icebean_hit', 'fx_icebean_hit_f0', 'fx_icebean_hit_f1'] : [])]) sprite(n);
   // 12-12 蘑菇招式、花光环的特效图
   for (const n of MF_IMGS) sprite(n);
   for (const n of ['plant', 'power', 'all']) sprite(`/sprites/ui/up_${n}_v2.webp`); // 三选一的卡面写在样式里，先下好，弹出来时不空白
@@ -2621,7 +2621,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     const star = s.kind === 'star';
     const elc = !s.ice && !star && s.el && s.el !== 'none' ? ELEMENTS[s.el] : null;
     const mm = mouthXY(s.p); const X = mm ? mm[0] : s.x; const Y = mm ? mm[1] : s.y;
-    if (skinShotOf(s.p)) return; // 穿着皮肤：离手那格自己带光，不再溅植物原来颜色的水滴
+    if (skinShotOf(s.p) || ownSplash(s.p?.key)) return; // 穿着皮肤、豌豆一家：离手那格自己带光，不再溅植物原来颜色的水滴
     if (!own4(s)) glows.push({ x: X, y: Y, r: unit * (star ? 0.11 : 0.09), t: 0, dur: 200, col: s.ice ? '150,215,255' : star ? '255,215,80' : elc ? elc.glow : '160,255,110' });
     fx.burst(X, Y, s.ice ? '#c9f1ff' : star ? '#fff3b0' : elc ? elc.color : '#c5f58a', star ? 5 : 4, 0.24);
   }
@@ -3758,11 +3758,11 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         ctx.restore(); continue;
       }
       // 元素豌豆（冰豆也算）：有正式图就用图，图朝右飞，转到飞行方向
-      const eshot = s.kind === 'pea' && (ST_SHOT[s.st] || elShot(s.ice ? 'ice' : s.el));
+      const eshot = s.kind === 'pea' && ((s.p?.key === 'ice_pea' && !s.st && 'fx_icebean_shot') || ST_SHOT[s.st] || elShot(s.ice ? 'ice' : s.el)); // 冰霜豆：飞的就是手里那颗带叶子的雪球
       const eimg = eshot && fxAt(eshot, (clock / 160 + (s.x0 || 0)) % 1);
       if (eimg) {
         ctx.rotate(s.ang || -Math.PI / 2);
-        const bs = unit * (s.st === 'heavy' ? 0.12 : 0.09); const bh = bs * eimg.height / eimg.width;
+        const bs = unit * (s.st === 'heavy' ? 0.12 : 0.09); const bh = bs * eimg.height / eimg.width; if (eshot === 'fx_icebean_shot' && Math.cos(s.ang || -Math.PI / 2) < 0) ctx.scale(1, -1);
         ctx.drawImage(eimg, -bs * 0.62, -bh / 2, bs, bh);
         ctx.restore();
         continue;
