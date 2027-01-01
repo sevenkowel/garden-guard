@@ -8,7 +8,7 @@
 // 怎么算过（和 test-play.mjs 一样严）：退出码 0，输出里没有以 ✗ 开头的行，也没超时。最后一行写「跳过」的是没查，不算过。没过不会自动再跑一次
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url)); const TMP = process.env.RUNNER_TEMP || path.join(ROOT, 'scripts/mini-test/out'); const OUT = path.join(TMP, 'selftest'); const IN = path.join(TMP, 'selftest-in'); const SHOTS = path.join(ROOT, 'scripts/mini-test/out');
-const LIST = '.github/selftest-list.txt'; const MIN = 15; /* 一条默认最多几分钟 */ const TOTAL = 60; /* 一台机器一共最多几分钟，比 yml 里的 timeout-minutes 少 10 */
+const LIST = '.github/selftest-list.txt'; const MIN = 15; /* 一条默认最多几分钟 */ const HUSH = 6; /* 连着几分钟一行字都没出就当它卡住了，停掉；一半的时候先在网页上提醒。正常的里面最久的是 dig-cam，5 分钟 */ const TOTAL = 60; /* 一台机器一共最多几分钟，比 yml 里的 timeout-minutes 少 10 */
 // 位子：所有 selftest 分支共用，一个位子同时只有一台机器，所以推得再多也只占这么多台；GitHub 一共给 20 台，正式的合并检查要 13 台
 //   长的（一条估 5 分钟以上）只排 1～5 号，短的排 6～10 号，互相不挡；11、12 号给快检查（selftest.yml 里写死）；正式检查没在跑的时候，短的再借 13～18 号。短的一台最多几分钟，正式检查来了也等不久
 const LONG = [1, 2, 3, 4, 5]; const SHORT = [6, 7, 8, 9, 10]; const LEND = [13, 14, 15, 16, 17, 18]; const SEC = path.join(ROOT, 'scripts/selftest-sec.json');
@@ -16,15 +16,16 @@ const BIG = 300; /* 估几秒以上算长的 */ const FULL = { short: 200, long:
 const QUICK = { i: 0, cmd: './scripts/check.sh', min: 12 }; const say = (k, v) => { if (process.env[k]) fs.appendFileSync(process.env[k], `${v}\n`); };
 const die = (s) => { console.log(`✗ ${s}`); process.exit(1); };
 
-/** 单子：一行一条命令，# 开头是说明；行尾「 # 最多30分」改这一条的限时；「@装 包名」多装 apt 包 */
+/** 单子：一行一条命令，# 开头是说明；行尾「 # 最多30分」改这一条的限时，「 # 最多30分 安静12分」连没出字能等多久也改；「@装 包名」多装 apt 包 */
 export function readList(txt) {
   const jobs = []; const apt = new Set();
   for (const raw of txt.split('\n')) {
     const s = raw.trim(); if (!s || s.startsWith('#')) continue;
     if (s.startsWith('@')) { const [k, ...v] = s.split(/\s+/); if (k !== '@装' || !v.length || v.some((x) => !/^[a-z0-9][a-z0-9.+-]*$/.test(x))) die(`单子里这一行看不懂：${s}`); v.forEach((x) => apt.add(x)); continue; }
-    const m = /^(.*?)\s+#\s*最多\s*(\d+)\s*分\s*$/.exec(s); const cmd = m ? m[1] : s; const min = m ? +m[2] : MIN; if (min < 1 || min > TOTAL) die(`限时要在 1～${TOTAL} 分钟之间：${s}`);
+    const m = /^(.*?)\s+#\s*(?:最多\s*(\d+)\s*分)?\s*(?:安静\s*(\d+)\s*分)?\s*$/.exec(s); const cmd = m ? m[1] : s; const min = +(m?.[2] || MIN); const hush = +(m?.[3] || HUSH); if ([min, hush].some((x) => x < 1 || x > TOTAL)) die(`限时要在 1～${TOTAL} 分钟之间：${s}`);
     if (/check-(ui|login)\.mjs|test-sw\.mjs/.test(cmd)) apt.add('fonts-noto-cjk'); if (/bg-tune|test-film|test-play\.mjs (.* )?play\b/.test(cmd)) apt.add('ffmpeg'); // check.yml 里也是这几样才装
-    jobs.push({ i: jobs.length + 1, cmd, min });
+    for (const [f] of cmd.matchAll(/[\w./-]+\.m?js\b/g)) { const p = path.join(ROOT, f); if (fs.existsSync(p) && /\bffmpeg\b|\bfilm\b[^}]*\} from '[^']*film\.mjs'/.test(fs.readFileSync(p, 'utf8'))) apt.add('ffmpeg'); } // 录像的脚本
+    jobs.push({ i: jobs.length + 1, cmd, min, hush });
   }
   return { jobs, apt: [...apt] };
 }
@@ -60,8 +61,9 @@ export function seat(bins, { load = {}, lend = false }, from = 0) {
   const w = { ...load }; return [...bins].sort((a, b) => b.sec - a.sec).map((b) => { const l = b.long ? LONG : lend ? [...LEND, ...SHORT] : SHORT; const o = l.map((_, i) => l[(i + from) % l.length]); const s = o.reduce((m, x) => ((w[x] || 0) < (w[m] || 0) ? x : m)); const t = b.sec + SETUP; w[s] = (w[s] || 0) + t; return { n: b.n, seat: s, about: Math.ceil(t / 60) }; }).sort((a, b) => a.n - b.n);
 }
 const strip = (s) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r(?!\n)/g, '\n'); // eslint-disable-line no-control-regex
-export function judge({ code, sig, late, min, out }) {
+export function judge({ code, sig, late, min, mute, out }) {
   const lines = strip(out).split('\n').filter((l) => l.trim());
+  if (mute) return ['没过', `可能卡住了：连着 ${mute} 分钟一行字都没出，停掉了。真要安静这么久就在单子行尾写「 # 安静几分」`];
   if (late) return ['没过', `超过 ${min} 分钟还没跑完，停掉了`];
   if (sig) return ['没过', `被关掉了（${sig}），多半是内存不够`];
   if (code !== 0) return ['没过', `退出码 ${code}`];
@@ -70,17 +72,18 @@ export function judge({ code, sig, late, min, out }) {
   return ['过', ''];
 }
 /** 跑一条：自己一个进程组，超时、跑完都把它带出来的浏览器、小服务一起关掉 */
-function one({ i, cmd, min }, n) {
+function one({ i, cmd, min, hush = HUSH }, n) {
   const dir = path.join(OUT, String(i)); fs.mkdirSync(dir, { recursive: true }); const t0 = Date.now();
   const save = (r) => fs.writeFileSync(path.join(dir, 'r.json'), JSON.stringify({ i, cmd, n, ...r }));
   save({ state: '没过', why: '开始跑了，没等到结束：机器被停或者断了', sec: 0 }); // 先占上：机器半路没了，汇总时看得出跑到哪
   return new Promise((ok) => {
-    console.log(`::group::${i} ${cmd}`); let out = ''; let late = false; let ended = false; const p = spawn('bash', ['-c', cmd], { cwd: ROOT, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    console.log(`::group::${i} ${cmd}`); let out = ''; let late = false; let mute = 0; let told = false; let last = Date.now(); let ended = false; const p = spawn('bash', ['-c', cmd], { cwd: ROOT, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     const kill = (s) => { try { process.kill(-p.pid, s); } catch { /* 都退出了 */ } };
-    for (const s of [p.stdout, p.stderr]) { s.setEncoding('utf8'); s.on('data', (d) => { out += d; process.stdout.write(d); }); }
-    const k = setTimeout(() => { late = true; kill('SIGTERM'); setTimeout(() => { kill('SIGKILL'); end(1, null); }, 3000); }, min * 60e3);
-    const end = (code, sig) => { if (ended) return; ended = true; clearTimeout(k); setTimeout(() => {
-      kill('SIGKILL'); const [state, why] = judge({ code, sig, late, min, out }); const sec = Math.round((Date.now() - t0) / 100) / 10;
+    for (const s of [p.stdout, p.stderr]) { s.setEncoding('utf8'); s.on('data', (d) => { out += d; last = Date.now(); told = false; process.stdout.write(d); }); }
+    const stop = () => { kill('SIGTERM'); setTimeout(() => { kill('SIGKILL'); end(1, null); }, 3000); }; const k = setTimeout(() => { late = true; stop(); }, min * 60e3);
+    const q = setInterval(() => { const quiet = Date.now() - last; if (quiet > hush * 60e3) { mute = hush; clearInterval(q); clearTimeout(k); stop(); } else if (!told && quiet > hush * 30e3) { told = true; process.stdout.write(`\n::warning title=可能卡住::第 ${i} 条 ${cmd}：已经 ${Math.round(quiet / 6e3) / 10} 分钟一行字都没出\n`); } }, Math.min(5000, hush * 6e3));
+    const end = (code, sig) => { if (ended) return; ended = true; clearTimeout(k); clearInterval(q); setTimeout(() => {
+      kill('SIGKILL'); const [state, why] = judge({ code, sig, late, min, mute, out }); const sec = Math.round((Date.now() - t0) / 100) / 10;
       fs.writeFileSync(path.join(dir, '全部输出.txt'), strip(out)); const shots = copyShots(t0, path.join(dir, '截图')); save({ state, why, sec, shots });
       console.log(`\n::endgroup::\n${state === '过' ? '✓' : '✗'} ${i} ${cmd}：${state}${why ? `（${why}）` : ''}，${sec} 秒`); ok(state);
     }, 300); }; // 等 0.3 秒：主进程退出了，最后几行可能还在路上

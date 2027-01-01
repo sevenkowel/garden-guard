@@ -86,6 +86,9 @@ jobs:
         if: needs.plan.outputs.apt != ''
         env: { APT: '${{ needs.plan.outputs.apt }}' }
         run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT
+      # 拼截图（film.mjs 的 sheet）要 Python 的图片库，GitHub 的机器上没有
+      - name: Python 图片库
+        run: python3 -m pip install -q --break-system-packages pillow numpy && python3 -c 'import PIL, numpy; print("pillow", PIL.__version__)'
       # 不少录像、截图的脚本写死了 Mac 上 Chrome 的位置：在那里放一个转接，脚本不用改。青青世界（3D）写死的 metal 是 Mac 才有的，换成 Chrome 自带的软件画图
       - name: Chrome 在 Mac 的位置放一个转接
         run: |
