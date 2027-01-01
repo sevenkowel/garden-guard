@@ -26,7 +26,7 @@ const ghost = (s, size = 38) => `<span class="dg-ghost">${artIcon(`eq_${s}_${BAS
 const PLATE = ['n', 'n', 'r', 'e', 'l'];
 const UI = '/sprites/ui/';
 const pic = (src, cls) => `<img class="${cls}" data-fill="" src="${src}" alt="" draggable="false">`;
-const bigPlus = (p) => `<i class="dg-bplus">${pic(`${DGI}badge_plus.webp`, 'dg-bpimg')}<b>+${p}</b></i>`;
+const bigPlus = (p) => `<i class="dg-bplus">${pic(`/sprites/od/ui_badge_plus.webp`, 'dg-bpimg')}<b>+${p}</b></i>`;
 const hammerIcon = (s = 28) => `<img src="${UI}eq_fn_enh.webp" width="${s}" height="${s}" alt="" draggable="false">`;
 
 // ---------- 小方块和详情卡 ----------
@@ -156,7 +156,7 @@ export function openEquip(after) {
     return `<div class="dg-doll"><img class="dg-dbg" data-fill="cover" src="/sprites/dungeon/eq_room_bg.webp" alt="" draggable="false">
         <div class="dg-dcol">${DOLL_L.map(slotBtn).join('')}</div>
         <div class="dg-dmid"><div class="dg-pow"><small>战力</small><b>${heroPower(hero)}</b></div>
-          <img class="dg-dhero" src="${heroImg(g.look, 'idle', heroVar(g.equip))}" alt="" draggable="false"></div>
+          <img class="dg-dhero" src="${heroImg(g.look, heroVar(g.equip))}" alt="" draggable="false"></div>
         <div class="dg-dcol">${DOLL_R.map(slotBtn).join('')}<span class="dg-ds dg-dsp"></span></div>
       </div>
       <div class="dg-info v3">
@@ -168,7 +168,7 @@ export function openEquip(after) {
           : '<div class="dg-none v2">还没有套装和特殊词条：史诗、传说装备带特殊词条，同一套穿 2 件有加成</div>'}
       </div>
       <div class="dg-funcs v2">
-        <button class="dg-plank" data-fn="bag"><img src="/sprites/dungeon/bag_all.webp" alt="" draggable="false"><span><b>背包</b><small>${g.items.size}/${BAG_MAX}</small></span></button>
+        <button class="dg-plank" data-fn="bag"><img src="/sprites/od/ui_bag_all.webp" alt="" draggable="false"><span><b>背包</b><small>${g.items.size}/${BAG_MAX}</small></span></button>
         <button class="dg-plank" data-fn="enh"><img src="/sprites/ui/eq_fn_enh.webp" alt="" draggable="false"><span><b>强化</b><small>强化石 ${g.stones}</small></span></button>
         <button class="dg-plank" data-fn="salv"><img src="/sprites/ui/eq_fn_salv.webp" alt="" draggable="false"><span><b>分解</b><small>换强化石</small></span></button>
         <button class="dg-plank" data-fn="tree"><img src="/sprites/icons/cat_skill.webp" alt="" draggable="false"><span><b>技能树</b><small>${ptsLeft > 0 ? `还有 ${ptsLeft} 点` : `Lv.${g.hero.lv}`}</small></span>${ptsLeft > 0 ? `<i class="num-dot">${ptsLeft}</i>` : ''}</button>
@@ -247,9 +247,9 @@ function openBag(after) {
     const warn = all.length >= BAG_MAX - 5;
     const empties = Math.max(0, Math.min(BAG_MAX - all.length, Math.ceil(list.length / 4) * 4 + 4 - list.length));
     const emptyTile = '<span class="dg-tile empty" aria-hidden="true"><span class="dg-tic"><img class="dg-sbg" data-fill="" src="/sprites/dungeon/slot_empty.webp" alt="" draggable="false"></span><b></b></span>';
-    return `<div class="bag2"><div class="bag2-bg" aria-hidden="true">${`<img src="${DGI}bag_bg.webp" alt="" draggable="false">`.repeat(BAG_BG_N)}</div>
-      <div class="bag2-tabs">${tab('all', `<img class="bag2-allic" src="${DGI}bag_all.webp" alt="" draggable="false">`)}${SLOT_KEYS.map((s2) => tab(s2, artIcon(`eq_${s2}_${BASES[s2][0][0]}`, SLOTS[s2].icon, 26))).join('')}</div>
-      <div class="bag2-cap"><img class="bag2-capic" src="${DGI}bag_all.webp" alt="" draggable="false">
+    return `<div class="bag2"><div class="bag2-bg" aria-hidden="true">${`<img src="/sprites/od/bag_bg.webp" alt="" draggable="false">`.repeat(BAG_BG_N)}</div>
+      <div class="bag2-tabs">${tab('all', `<img class="bag2-allic" src="/sprites/od/ui_bag_all.webp" alt="" draggable="false">`)}${SLOT_KEYS.map((s2) => tab(s2, artIcon(`eq_${s2}_${BASES[s2][0][0]}`, SLOTS[s2].icon, 26))).join('')}</div>
+      <div class="bag2-cap"><img class="bag2-capic" src="/sprites/od/ui_bag_all.webp" alt="" draggable="false">
         <span class="bag2-bar">${slice3('bag_bar_bg')}<span class="bag2-track">${all.length ? `<span class="bag2-fill ${warn ? 'warn' : ''}" style="width:${pct}%">${slice3('bag_bar_fill')}</span>` : ''}</span></span>
         <b class="${warn ? 'warn' : ''}">${all.length}/${BAG_MAX}</b></div>
       ${warn ? '<div class="bag2-warn">快满了，去「分解」清一清</div>' : ''}

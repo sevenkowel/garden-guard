@@ -7713,6 +7713,42 @@ page { background: #377062; }
 @media (max-width: 960px) and (max-height: 640px){
 .hm-scene.lay-landscape .hm-today .hm-go > .n:first-child,.hm-scene.lay-landscape .hm-today .hm-go > .bi > .n:first-child{ display: none; }
  }
+@media (max-width: 699px) and (max-height: 500px) and (orientation: landscape){
+.hm-scene.lay-landscape .hm-art{ --aw: max(calc(var(--hm-h) * var(--ratio)), min(100vw, calc(var(--hm-h) * var(--ratio) * 1.35))); width: var(--aw); left: max(30px, calc(100vw - var(--aw) * 1.33)); transform: translate(0, -50%); }
+.lay-landscape .hm-hot::after{ content: ''; position: absolute; left: 50%; top: 50%; width: 100%; min-width: 48px; height: 100%; min-height: 48px; transform: translate(-50%, -50%); }
+.lay-landscape .hm-lb .bm-sign.big{ min-width: 0; padding: 4px 9px 6px; }
+.lay-landscape.hm-easy .hm-lb .bm-sign.big{ font-size: 16px; }
+.lay-landscape .hm-main .bm-sign.big{ transform: translateX(-50%) scale(1.06); }
+.lay-landscape .lb-plot{ margin-left: -8px; }
+.lay-landscape .lb-workshop{ margin: -3px 0 0 15px; }
+.lay-landscape .lb-house .bm-dot{ left: 4px; top: -52px; }
+.lay-landscape .lb-greenhouse .bm-dot{ left: -30px; }
+.lay-landscape .lb-podium .bm-tag{ left: -14px; }
+.hm-scene.lay-landscape .hm-today{ width: 150px; gap: 4px; }
+.hm-scene.lay-landscape .hm-today .hm-go{ margin: 2px 0; }
+.hm-scene .hm-today .hm-cells{ gap: 2px; }
+.hm-scene.lay-landscape .hm-event{ left: 6px; right: auto; top: 6px; }
+
+}
+@media (max-width: 650px) and (max-height: 500px) and (orientation: landscape){
+.id-topbar.id-topbar.id-topbar.id-topbar.has-st .who .name.ln{ max-height: 30px; line-height: 15px; white-space: normal; }
+.id-topbar.id-topbar.id-topbar.id-topbar.has-st .who .lv{ line-height: 16px; white-space: nowrap; }
+.id-topbar.id-topbar.id-topbar.id-topbar.has-st .lvbar{ display: none; }
+
+}
+@media (max-width: 600px) and (max-height: 500px) and (orientation: landscape){
+.hm-scene.lay-landscape .hm-art{ top: calc(50% + 4px); }
+.lay-landscape .hm-lb .bm-sign.big{ top: -12px; padding: 3px 8px 5px; font-size: 13px; }
+.lay-landscape.hm-easy .hm-lb .bm-sign.big{ padding: 3px 7px 5px; font-size: 14px; }
+.lay-landscape .lb-house .bm-dot{ left: -2px; }
+.id-topbar.id-topbar.id-topbar.id-topbar.has-st .who{ gap: 6px; }
+.id-topbar.id-topbar.id-topbar.id-topbar.has-st .who .lv{ font-size: 12px; }
+.id-topbar.id-topbar.id-topbar.id-topbar.has-st .sunbox .sun-ic{ width: 26px; height: 26px; }
+.hm-top .hm-s{ padding: 0 4px; }
+.hm-top .t-b{ font-size: 14px; }
+.hm-top .ui-ic,.hm-top .sun-ic,.hm-top .star-ic{ width: 16px; height: 16px; }
+
+}
 .lbr{ display: flex; flex-direction: column; --lu: min(48vw, 25vh); }
 .lbr-stage{ position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .lbr-stage > .t-button > .bi{ display: contents; }

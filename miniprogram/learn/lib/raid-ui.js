@@ -14,12 +14,11 @@ export const money = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ',
 
 // turn：竖着拿时把画面转 90°（花园行动横着玩）；地下城竖着玩，传 false
 let canLand = isMini; // 试过一次转不了，以后就不等了
-//   keep：这些图不跟着全站换新图（redraw.js），照旧用老的
-export function makeStage(cv, { turn = true, keep = null } = {}) {
+export function makeStage(cv, { turn = true } = {}) {
   const ctx = cv.getContext('2d'); let cw = 0; let ch = 0; let dpr = 1; let raf = 0; let last = 0; let dead = false; const offs = []; const IMG = new Map(); const keys = new Set();
   const S = { ctx, w: 0, h: 0, L: 14, R: 14, TL: 14, TR: 14, CY: 0, land: false, u: 1, rot: false, hits: [], scene: null, keys };
   let asking = null; let gate = null; let queue = [];
-  S.img = (src) => { let i = IMG.get(src); if (!i) { i = onBad(new Image()); i.src = keep?.has(src) ? src : ownArt(src); IMG.set(src, i); } if (asking && imgBusy(i)) asking.add(i); return i; };
+  S.img = (src) => { let i = IMG.get(src); if (!i) { i = onBad(new Image()); i.src = ownArt(src); IMG.set(src, i); } if (asking && imgBusy(i)) asking.add(i); return i; };
   // 用完的大图放掉：下次要用再要一次（浏览器、手机存着文件，不会重新下载）
   S.drop = (l) => { for (const s of l) { const i = IMG.get(s); if (!i) continue; IMG.delete(s); if (isMini && i._img) { i._img.onload = i._img.onerror = null; i._img.src = ''; } } };
   S.ok = (i) => i.complete !== false && i.width > 0;
