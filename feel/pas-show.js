@@ -1,21 +1,42 @@
-// 格斗家八个新被动，一个一个摆给人看：同一个场面先「没点」再「点满」。录像用：
-//   HAND="import('/feel/pas-show.js').then(m=>m.run('fa1,fa2'))" TITLE=1 node feel/rec.mjs 名字 'cls=fist&way=1&diff=1&lv=50' 秒数
-const N = { fa1: '长气', fa2: '贴身', fa3: '硬气', fa4: '见缝', fa5: '擒手', fa6: '顶墙', fa7: '借身', fa8: '收势' }; const SL = ['s1', 's2', 's3', 's5', 's0', 'flash', 'cradle'];
-const put = (g, d, y = 50, k = 'grunt') => { const f = g.spawn(k, 0, 1); Object.assign(f, { x: g.h.x + d, y, z: 0, st: 'move', act: '', hp: 1e6, max: 1e6, cd: 1e9, face: d > 0 ? -1 : 1 }); return f; };
-const at = (i, l, V) => { const k = l.find(([t]) => t === i); if (k) V.press(k[1]); };
-// 每个场面：n 几帧；x 人站哪；pre 摆怪；each 每一帧做什么
-const SC = {
-  fa1: { n: 400, x: 420, pre: (g) => { put(g, 90); }, each: (i, g, V) => at(i, [[10, 's5'], [60, 's1'], [115, 's2']], V), say: '接三招，然后站着不动，看脚下的点' },
-  fa2: { n: 190, x: 300, pre: (g) => { put(g, 205); }, each: (i, g, V) => { if (i > 20 && i % 12 === 0) V.press('atk'); }, say: '怪站在够不到的地方，一直出拳' },
-  fa3: { n: 230, x: 460, pre: (g) => { put(g, 90); g.bk = put(g, -62); }, each: (i, g, V) => { at(i, [[8, 's5'], [48, 's1']], V); if (i === 82) g.bk.cd = 0; if (i > 82 && i % 10 === 0 && g.h.act !== 'hurt') V.press('atk'); if (g.bk.st === 'atk' && !g.bkn) { g.bkn = 1; g.bk.cd = 1e9; } g.bk.x = g.bk.st === 'atk' ? g.bk.x : g.h.x - 62; }, say: '接上两招，背后的怪打过来' },
-  fa4: { n: 250, x: 380, pre: (g) => { put(g, 90); }, each: (i, g, V) => { const q = ['s5', 's1', 's0', 's5']; g.qi ??= 0; if (i > 10 && g.qi < 4 && i % 4 === 0) { if (g.cd[q[g.qi]] > 0) g.qi++; else V.press(q[g.qi]); if (g.qi > 2) g.qi = 4; } }, say: '三招连着按，看哪边先打完' },
-  fa5: { n: 150, x: 400, pre: (g) => { put(g, 60); put(g, 150); put(g, 120, 62); for (const k of ['s2', 's3', 'flash']) g.cd[k] = 6; }, each: (i, g, V) => at(i, [[20, 's0']], V), say: '过肩摔砸到两只，看右边踢的键' },
-  fa6: { n: 190, x: 800, pre: (g) => { put(g, 78); put(g, 118, 62); }, each: (i, g, V) => at(i, [[20, 's2'], [34, 's2'], [48, 's2']], V), say: '把怪踢到墙上' },
-  fa7: { n: 380, x: 430, boss: 1, pre: (g) => { const b = g.boss; b.x = 560; b.y = 50; b.st = 'move'; b.act = ''; b.hp = b.max = 1e7; g.h.y = 50; }, each: (i, g, V) => { g.boss.cd = 1e9; if (g.boss.st === 'atk') g.boss.st = 'move'; at(i, [[14, 's0'], [110, 'cradle']], V); }, say: '过肩摔、地狱摇篮打大王' },
-  fa8: { n: 260, x: 400, pre: (g) => { put(g, 90); g.cd.cradle = 12; g.cd.flash = 5; }, each: (i, g, V) => { at(i, [[10, 's5'], [55, 's1'], [105, 's2'], [150, 's0'], [195, 's3']], V); }, say: '打满四招震开，看最慢的那个键' },
+// 二十四个被动，一个一个摆给人看（2027-01-02）：同一个场面，先「没学」再「学满」。看画面（pas-film.mjs）、技能页的小动画、手机试玩屋（phone.js）都用这一份
+//   ty 手里拿哪种（kat 太刀这些的代号是 katana / great / mace / ext）；n 几帧；x 人站哪；boss 打大王；pre 摆怪；each 每一帧做什么；cut 排图看哪一段；from 技能页的小动画从第几帧开始（一共 120 帧），vw 拍多宽、dx 人离左边多远；say 一句话告诉人看哪里
+const put = (g, d, y = 50, k = 'grunt', o = {}) => { g.lock ||= [0, 1200]; const f = g.spawn(k, 0, 1); Object.assign(f, { x: g.h.x + d, y, z: 0, st: 'move', act: '', hp: 1e6, max: 1e6, cd: 1e9, face: d > 0 ? -1 : 1, ...o }); return f; };
+const at = (i, l, V) => { const k = l.find(([t]) => t === i); if (k) V.press(k[1]); }; const joy = (V, x, y = 0) => { V.joy.id = x || y ? 'demo' : null; V.joy.dx = x; V.joy.dy = y; };
+const hitOn = (i, V, t = 4, from = 10) => { if (i > from && i % t === 0) V.press('atk'); }; const pin = (g, a, b) => { for (const f of g.foes) { if (b != null && f.x > b) f.x = b; if (f.x < a) f.x = a; } };
+const hurt = (g, d = 60, k = 'grunt') => { const f = put(g, d, 50, k); f.cd = 0; return f; };
+const poor = (g, l) => { for (const f of g.foes) f.hp = f.max * l; };
+const boss = (g, x = 560) => { const b = g.boss; Object.assign(b, { x, y: 50, st: 'move', act: '', hp: 1e7, max: 1e7, cd: 1e9 }); g.h.y = 50; };
+const calm = (g) => { if (g.boss) { g.boss.cd = 1e9; if (g.boss.st === 'atk') g.boss.st = 'move'; } };
+export const SC = {
+  // ---------- 剑客 ----------
+  whet: { n: 150, x: 400, pre: (g) => { put(g, 82); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 500); }, cut: [20, 110], say: '看怪头上的数字变大' },
+  crit: { from: 24, n: 260, x: 400, pre: (g) => { put(g, 82); put(g, 104, 66); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 520); }, cut: [30, 150], say: '等一道金光，数字翻倍' },
+  wave: { vw: 440, dx: 90, from: 30, n: 230, x: 300, pre: (g) => { put(g, 84); put(g, 210, 64); put(g, 270, 36); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 590); }, cut: [20, 130], say: '第 3 剑，剑气飞出去' },
+  leech: { from: 14, n: 260, x: 400, pre: (g) => { for (const d of [80, 104, 128]) put(g, d, 40 + (d % 30), 'grunt', { hp: 1500, max: 3000 }); g.h.hp = g.h.max * 0.45; }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 540); if (i === 120) for (const d of [70, 110]) put(g, d, 46 + d / 10, 'grunt', { hp: 1500, max: 3000 }); }, cut: [20, 140], say: '打倒一只，红光飞回来' },
+  rage: { from: 100, n: 260, x: 400, pre: (g) => { put(g, 84); g.h.hp = g.h.max * 0.9; }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 505); g.h.hp = g.h.max * Math.max(0.12, 0.9 - i * 0.0045); }, cut: [60, 200], say: '血越来越少，剑越来越红' },
+  scar: { from: 20, n: 240, x: 400, pre: (g) => { put(g, 84); put(g, 112, 66); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 520); }, cut: [20, 140], say: '剑痕一道道变多，突然裂开' },
+  shade: { dx: 130, n: 420, x: 400, pre: (g) => { put(g, 84); put(g, 116, 66); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 525); }, cut: [150, 290], say: '砍 10 下，影子出来一起砍' },
+  swords: { vw: 400, dx: 150, from: 395, n: 560, x: 360, pre: (g) => { put(g, 84); put(g, 190, 66); put(g, 230, 38); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 600); }, cut: [300, 440], say: '身后的剑攒满 6 把' },
+  // ---------- 格斗家 ----------
+  iron: { n: 260, x: 420, pre: (g) => { hurt(g, 62); hurt(g, -60); }, each: (i, g) => { for (const f of g.foes) if (f.st !== 'atk' && f.cd > 0.5 && i % 70 === 0) f.cd = 0; g.h.hp = Math.max(g.h.hp, g.h.max * 0.3); }, cut: [10, 130], say: '挨打时闪一下铁光，掉血变少' },
+  crack: { n: 260, x: 400, pre: (g) => { put(g, 64); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 480); }, cut: [20, 150], say: '裂纹变多，最后碎开' },
+  combo: { from: 250, n: 420, x: 400, pre: (g) => { put(g, 64); put(g, 88, 64); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 490); }, cut: [240, 360], say: '数字变黄变红，越打越快' },
+  godstep: { vw: 400, dx: 150, from: 20, n: 240, x: 160, pre: (g) => { put(g, 420); }, each: (i, g, V) => { const f = g.foes[0]; const d = f.x - g.h.x; joy(V, i < 200 && d > 74 ? 44 : 0); if (d < 84 && i % 4 === 0) V.press('atk'); if (i === 238) joy(V, 0); }, cut: [20, 130], say: '跑过去的第一下，砰地撞上' },
+  stand: { vw: 420, dx: 190, from: 14, n: 240, x: 420, pre: (g) => { hurt(g, 58); put(g, -62); put(g, 96, 66); g.h.hp = 1; }, each: (i, g, V) => { if (i > 60) hitOn(i, V); }, cut: [6, 120], say: '血打光了，也不倒下' },
+  blast: { from: 45, n: 260, x: 400, pre: (g) => { put(g, 64); put(g, 104, 68); put(g, 112, 34); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 512); }, cut: [30, 150], say: '第 4 拳，砰砰炸开两下' },
+  chain: { vw: 420, dx: 80, from: 8, n: 230, x: 330, pre: (g) => { for (const d of [62, 120, 170, 220, 268]) put(g, d, 50 + ((d * 7) % 13) - 6); }, each: (i, g, V) => at(i, [[16, 's2'], [110, 's1']], V), cut: [10, 110], say: '踢飞一只，撞倒一排' },
+  wargod: { vw: 420, dx: 170, from: 300, n: 620, x: 400, pre: (g) => { put(g, 64); put(g, 100, 68); put(g, 112, 34); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 512); }, cut: [300, 450], say: '打完 3 套，武神出来' },
+  // ---------- 枪手 ----------
+  quick: { vw: 400, dx: 80, n: 240, x: 240, pre: (g) => { put(g, 210); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 455); }, cut: [30, 130], say: '子弹连成一串' },
+  pierce: { vw: 440, dx: 70, n: 240, x: 200, pre: (g) => { for (const d of [150, 200, 250, 300]) put(g, d, 50 + ((d / 50) % 2) * 8); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 505); }, cut: [20, 120], say: '后面的怪也跳数字' },
+  hop: { vw: 460, dx: 70, n: 260, x: 220, pre: (g) => { put(g, 170); put(g, 250, 84); put(g, 260, 22); put(g, 330, 50); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 555); }, cut: [20, 140], say: '金色子弹弹来弹去' },
+  shield: { n: 520, x: 420, pre: (g) => { g.h.hp = g.h.max * 0.8; }, each: (i, g) => { if (i === 330) hurt(g, 62); if (i > 330) for (const f of g.foes) if (f.st !== 'atk' && i % 60 === 0) f.cd = 0; }, cut: [290, 440], say: '护盾长出来，替你挡一下' },
+  bull: { vw: 400, dx: 90, n: 260, x: 240, pre: (g) => { put(g, 190); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 440); }, cut: [20, 140], say: '怪头上出现靶心' },
+  missile: { vw: 460, dx: 90, n: 300, x: 220, pre: (g) => { put(g, 170); put(g, 270, 80); put(g, 300, 24); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 530); }, cut: [110, 240], say: '导弹拐弯追过去' },
+  elem: { vw: 400, dx: 90, n: 240, x: 240, pre: (g) => { put(g, 170); put(g, 220, 66); g.h.hp = g.h.max * 0.5; }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 460); }, cut: [20, 140], say: '子弹换颜色' },
+  arsenal: { vw: 420, dx: 130, n: 900, x: 240, pre: (g) => { put(g, 180); put(g, 250, 74); put(g, 270, 30); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 515); }, cut: [480, 620], say: '大炮咔咔展开' },
 };
-export const len = (l) => l.split(',').reduce((a, k) => a + 2 * (SC[k].n + 50), 0);
-export const run = async (list) => { const { V, S } = window.__feel; const L = list.split(',').flatMap((k) => [[k, 'none'], [k, `${k}:5`]]); let j = -1; let i = 0; let g0 = null;
-  const next = () => { j++; if (j >= L.length) return; const [k, p] = L[j]; const c = SC[k]; S.pas = p; S.boss = !!c.boss; window.__title = `${N[k]}　${p === 'none' ? '没点' : '点满'}　　${c.say}`; window.__feel.go(); V.o.meta().stat.slots = SL; V.start('i1', S.diff, 0); g0 = null; i = 0; };
-  next(); window.__each = (_, W, g) => { if (j >= L.length) return; const c = SC[L[j][0]]; if (g !== g0) { g0 = g; i = 0; if (!c.boss) { g.foes = []; g.wave = 99; } g.lock = c.boss ? [0, 1040] : [40, 960]; Object.assign(g.h, { x: c.x, y: 50, face: 1, act: '', st: '' }); for (const q in g.cd) g.cd[q] = 0; c.pre(g); } if (c.boss && i === 0 && g.boss.st === 'intro') return; g.input = { mx: 0, my: 0 }; c.each(i, g, V); if (++i >= c.n) next(); }; return len(list); };
-export { N, SC, SL }; // 手机试玩屋（phone.js）也用这几个场面
+export const SL = { sword: ['s1', 's2', 's3', 's5', 's6', 's8', 's4'], fist: ['s1', 's2', 's3', 's5', 's0', 'flash', 'cradle'], gun: ['s2', 's5', 's4', 's3', 's7', 's0', 's1'] };
+/** 把这一关换成这个场面：怪清空、人站好、冷却清零 */
+export const set = (k, g) => { const c = SC[k]; if (!c.boss) { g.foes = []; g.wave = 99; } g.lock = c.boss ? [0, 1040] : [40, 960]; Object.assign(g.h, { x: c.x, y: 50, face: 1, act: '', st: '' }); for (const q in g.cd) g.cd[q] = 0; if (c.boss) boss(g); c.pre(g); };
+export const step = (k, i, g, V) => { calm(g); SC[k].each(i, g, V); }; export { put, boss, poor };

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """雾海传说的技能图标统一颜色：主动金色、被动绿色（12-31 主人定）。  python3 scripts/skill-icons.py [看]  约 5 秒
-哪张图放哪几格写在 public/js/dun/skic.js 的 SK_ART（只有这一份表）：sk_pas 开头的是被动（绿），别的都是主动（金）；三套新被动一个职业一张（sk_pas_s 剑客、_f 格斗家、_g 枪手，一张排太长有的手机画不出）。
+哪张图放哪几格写在 public/js/dun/skic.js 的 SK_ART（只有这一份表）：sk_pas2 开头的是被动（绿，一个职业一张），别的都是主动（金）。只出某几张：后面写表名（sk_pas2_s …），别的图不动。
 每一格先找 scripts/skill-art/<表>_<格>.webp（重画的，黑底白图，只看明暗）；没有就拿老图标那一格，去掉原来的颜色再上色。
 以后换新图（被动整套重做也一样）：
   1. 画一张方的、黑底白图、没有框没有字的图，主体占七八成，粗线条，缩到 40 像素还认得出；
@@ -27,7 +27,7 @@ def fit(f, rad):
     return np.asarray(p.crop([round(v) for v in (cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2)]).resize((Z, Z), L3)).astype(float) / 255
 WIDE = {'ic_skill_4': 73, 'ic_skill_12': 71, 'wu_icon_0': 66, 'gun_icon3_1': 73}  # 细长的：角上空，可以放大一点；喷冰枪的喷嘴伸到圈后面去
 def make(name, pas):
-    n, k = re.match(r'(.+)_(\d+)$', name).groups(); f = NEW + name + '.webp'; new = os.path.exists(f)
+    n, k = (re.match(r'(.+)_(\d+)$', name) or re.match(r'(.+)_(\w+)$', name)).groups(); f = NEW + name + '.webp'; new = os.path.exists(f)
     if new: v = np.clip(fit(f, WIDE.get(name, 64 if pas else 63)) * 1.04, 0, 1)
     else: v = lum(cell(n, int(k))); a, b = np.percentile(v[R < 64], [6, 98.5]); v = np.clip((v - a) / max(b - a, .05), 0, 1)
     if pas:  # 图往上让，底下留给「被动」两个字
@@ -39,13 +39,14 @@ def make(name, pas):
     al = rg[..., 3:] / 255; return np.dstack([np.clip(body * (1 - al) + rg[..., :3] * al, 0, 255), np.where(R < 66, 255, rg[..., 3])]).astype(np.uint8)
 def light(a): a = a[..., :3] / 255.; a = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4); y = a @ [.2126, .7152, .0722]; return np.where(y > .008856, 116 * np.cbrt(y) - 16, 903.3 * y)
 js = open(ROOT + '/public/js/dun/skic.js', encoding='utf-8').read(); TAB = {k: re.findall(r"'([^']+)'", l) for k, l in re.findall(r'^  (sk_\w+): \[(.*?)\],$', js, re.M)}
-ALL = {}; B = {0: [], 1: []}
+ONLY = [a for a in sys.argv[1:] if a.startswith('sk_')]; ALL = {}; B = {0: [], 1: []}
 for sh, l in TAB.items():
-    pas = sh.startswith('sk_pas'); o = Image.new('RGBA', (Z * len(l), Z))
+    pas = sh.startswith('sk_pas2'); o = Image.new('RGBA', (Z * len(l), Z))
     for i, q in enumerate(l):
         if q.endswith('='): n, k = re.match(r'(.+)_(\d+)=$', q).groups(); a = cell(n, int(k)).astype(np.uint8)
         else: a = make(q, pas); v = light(a)[R < 62]; B[pas].append((np.percentile(v, 90), v.mean(), q)); ALL[q] = (a, pas)
         o.paste(Image.fromarray(a), (i * Z, 0))
+    if ONLY and sh not in ONLY: continue
     o.save(D + sh + '.webp', quality=90, method=6); print(sh, len(l), '格', os.path.getsize(D + sh + '.webp') // 1024, 'KB')
 au, gr = [sorted(x[0] for x in B[i]) for i in (0, 1)]; print(f'最亮的一成有多亮（0～100）：金 {au[0]:.0f}～{au[-1]:.0f}，中间 {np.median(au):.0f}；绿 {gr[0]:.0f}～{gr[-1]:.0f}，中间 {np.median(gr):.0f}')
 if '看' in sys.argv:
