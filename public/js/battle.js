@@ -433,6 +433,18 @@ function pump() {
   if (!covered() && (!last || [0, 2, 3].every((i) => came(`${last}_f${i}`)))) { last = rest.shift(); more(last); }
   if (rest.length) setTimeout(pump, covered() ? 1500 : 60);
 }
+// 不急的图，一组一组悄悄下（怪转身中间那几张）：进了对战才开始，不挡着开打；一组全到了才算有（gotAll），不会用半套。旧手机等这种怪出来了才下（need）
+const L0 = (L) => slow.find((q) => q[0] === L[0]); const slow = []; const asked = new Set(); let now1 = null;
+export const gotAll = (L) => L.every((u) => spriteCache[u]?.came && !spriteCache[u].bad);
+export function later(L, need = false) {
+  if (!L.length || (lowMem && !need)) return;
+  if (asked.has(L[0])) { const i = need ? slow.indexOf(L0(L)) : -1; if (i > 0) slow.unshift(...slow.splice(i, 1)); return; } // 已经出来了的排到最前面
+  asked.add(L[0]); slow.push(L); if (slow.length === 1 && !now1) { now1 = []; setTimeout(pumpSlow, need ? 60 : 1200); }
+}
+function pumpSlow() {
+  if (!covered() && now1.every(came)) { now1 = slow.shift() || null; if (!now1) return; now1.forEach((u) => sprite(u)); }
+  setTimeout(pumpSlow, covered() ? 1000 : 60);
+}
 // 特效这一刻该画哪一格：u 是 0～1 的进度；那一格还没下好就用原名那张
 const fxI = (name, i) => { if (FX4.has(name)) { if (!spriteCache[`${name}_f3`]) more(name); if (i === 1) return sprite(name); } return sprite(`${name}_f${i}`) || sprite(name); }; // 12-31 重画的那批：第 1 格就是原名那张，不多下一份
 export const fxAt = (name, u) => (fxN(name) ? fxI(name, fxFrame(fxN(name), u)) : sprite(name));
