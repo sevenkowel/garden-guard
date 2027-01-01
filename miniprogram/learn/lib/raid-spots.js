@@ -9,10 +9,10 @@ import { G, GOLD, clamp } from './raid-ui.js';
 import { sfx } from '../../web/sound.js';
 
 const hyp = Math.hypot; const any = (l) => l[Math.floor(Math.random() * l.length)]; const shuf = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-const D = '/sprites/adventure/deco/'; const BT = '/sprites/battle/'; const FX = { mound: `${BT}fx_dirt_mound.webp`, water: `${BT}cskin_water_boom.webp`, ball: `${BT}cskin_water_shot.webp`, poof: `${BT}fx_poof.webp`, boom: `${BT}fx_explosion.webp`, ring: `${BT}fx_warn_ring.webp`, glow: '/sprites/lab/fx_suck_glow.webp', pond: '/sprites/raid/pond.webp', duck: `${D}deco_duck.webp`, lily: `${D}deco_lilypad.webp`, crack: '/sprites/lab/lab_egg_crack.webp', rock: `${BT}fx_ult_meteor.webp` };
+const D = '/sprites/hall1/'; const BT = '/sprites/battle/'; const FX = { mound: `${BT}fx_dirt_mound.webp`, water: `${BT}cskin_water_boom.webp`, ball: `${BT}cskin_water_shot.webp`, poof: `${BT}fx_poof.webp`, boom: `${BT}fx_explosion.webp`, ring: `${BT}fx_warn_ring.webp`, glow: '/sprites/lab/fx_suck_glow.webp', pond: '/sprites/raid/pond_v2.webp', duck: `${D}deco_duck.webp`, lily: `${D}deco_lilypad.webp`, crack: '/sprites/lab/lab_egg_crack.webp', rock: `${BT}fx_ult_meteor.webp` };
 const PALS = ['pea', 'thunder_bunny', 'moon_rabbit'].map((k) => `/sprites/plants/${k}.webp`);
 const F = Object.fromEntries(FINDS.map((f) => [f.k, f])); export const SITES8 = FINDS.filter((f) => f.site).map((f) => f.k); export const MEETS6 = FINDS.filter((f) => !f.site).map((f) => f.k);
-export const spotImages = (snow) => [...FINDS.map((f) => f.img), ...Object.values(FX), ...PALS, snow ? '/sprites/raid/sn_tomb.webp' : `${D}deco_tomb.webp`, snow ? '/sprites/raid/sn_dead.webp' : `${D}deco_deadtree.webp`, snow ? '/sprites/raid/sn_lantern.webp' : `${D}deco_lantern.webp`];
+export const spotImages = (snow) => [...FINDS.map((f) => f.img), ...Object.values(FX), ...PALS, snow ? '/sprites/raid/sn_tomb_v2.webp' : `${D}deco_tomb.webp`, snow ? '/sprites/raid/sn_dead_v2.webp' : `${D}deco_deadtree.webp`, snow ? '/sprites/raid/sn_lantern_v2.webp' : `${D}deco_lantern.webp`];
 // see 我看多远乘几、eye 怪看多远乘几、ear 怪听多远
 export const WEATHER = {
   sun: { k: 'sun', name: '晴天', tip: '', see: 1, eye: 1, ear: 330 },
@@ -25,7 +25,7 @@ export const pickWeather = () => (Math.random() < 0.5 ? 'sun' : any(['fog', 'rai
 
 // C：对局里的东西（raid-game.js 传进来，会变的都是函数）
 export function makeSpots(C) {
-  const { ctx, img, ok, tx, map, me, foes, boxes, round, exits, stat, bag, need, snow, low, fx, shots, box1, push, clear, mk, hitFoe, wave, say, text, banner, put, seen, shadow, roll } = C; const T = () => C.clock(); const tomb = snow ? '/sprites/raid/sn_tomb.webp' : `${D}deco_tomb.webp`; const dead = snow ? '/sprites/raid/sn_dead.webp' : `${D}deco_deadtree.webp`; const lamp = snow ? '/sprites/raid/sn_lantern.webp' : `${D}deco_lantern.webp`;
+  const { ctx, img, ok, tx, map, me, foes, boxes, round, exits, stat, bag, need, snow, low, fx, shots, box1, push, clear, mk, hitFoe, wave, say, text, banner, put, seen, shadow, roll } = C; const T = () => C.clock(); const tomb = snow ? '/sprites/raid/sn_tomb_v2.webp' : `${D}deco_tomb.webp`; const dead = snow ? '/sprites/raid/sn_dead_v2.webp' : `${D}deco_deadtree.webp`; const lamp = snow ? '/sprites/raid/sn_lantern_v2.webp' : `${D}deco_lantern.webp`;
   const dist = (o, x = 0, y = 0) => hyp(o.x + x - me.x, o.y + y - me.y); const add = (kind, x, y, o = {}) => { const b = box1(kind, x, y, roll(kind), o); push(b, 18); boxes.push(b); return b; };
   const pop = (i, x, y, s, ms = 420) => fx.push({ i, x, y, s, at: T(), ms }); const wall = (x, y, r) => round.push({ x, y, r }); const meet = (k) => { if (!stat.found.includes(k)) stat.found.push(k); };
 

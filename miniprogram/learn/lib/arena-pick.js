@@ -221,7 +221,7 @@ export function initPick(BF) {
       drawGhost(BF.placing.key, x, y + Math.sin(now / 300) * ps * 0.03, ps);
       const b = placeBtns();
       // 12-20：✗ ✓ 用项目里的图（木头圆钮 ui_close、绿色对号 lv_check），和别处弹窗一样；图没加载好才用画的
-      const imNo = sprite('/sprites/icons/ui_close.webp'); const imOk = sprite('/sprites/ui/lv_check.webp');
+      const imNo = sprite('/sprites/icons/ui_close.webp'); const imOk = sprite('/sprites/ui/lv_check_v2.webp');
       if (imNo) ctx.drawImage(imNo, b.no[0] - b.r * 1.1, b.no[1] - b.r * 1.1, b.r * 2.2, b.r * 2.2); else roundBtn(b.no, b.r, '#e2483b', false);
       if (imOk) ctx.drawImage(imOk, b.ok[0] - b.r * 1.1, b.ok[1] - b.r * 1.1, b.r * 2.2, b.r * 2.2); else roundBtn(b.ok, b.r, '#43a047', true);
     }
@@ -284,7 +284,7 @@ export function initPick(BF) {
   }
   // ---------- 伤害排行（2026-12-07 重排）：结算面板、打的时候点左边「数据」按钮都用它 ----------
   // 对战里植物只会打伤害（没有治疗、挨打），所以只排伤害；前三名带奖牌
-  const stIc = (n, s = 22) => `<img class="st-ic" src="/sprites/ui/st_${n}.webp" width="${s}" height="${s}" alt="" draggable="false">`;
+  const stIc = (n, s = 22) => `<img class="st-ic" src="/sprites/ui/st_${n}_v2.webp" width="${s}" height="${s}" alt="" draggable="false">`;
   const dmgList = () => Object.entries(dmgBy).filter(([k, v]) => PLANTS[k] && v > 0).sort((a, b) => b[1] - a[1]);
   const medalOf = (i) => (i < 3 ? `<span class="bt-medal"><img src="/sprites/ui/medal_${['gold', 'silver', 'bronze'][i]}.webp" alt="" draggable="false"><b>${i + 1}</b></span>` : `<span class="bt-medal n"><b>${i + 1}</b></span>`);
   function dmgRows(n = 99) {

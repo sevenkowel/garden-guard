@@ -50,7 +50,7 @@ export const STATIONS = [
   { key: 'range', name: '靶场', img: '/sprites/raid/st_range.webp', ups: ['暴击 +6%，开放闪光弹', '两种投掷物各多带 1 个，开放冰冻弹', '暴击 +8%'], cost: [{ sticker: 2, pencil: 1 }, { ball: 1, compass: 1 }, { map: 1, ball: 2, hat: 1 }] },
   { key: 'med', name: '医疗站', img: '/sprites/raid/st_med.webp', ups: ['生命 +15', '医疗包多带 1 个', '生命 +20'], cost: [{ snack: 2, drink: 2 }, { burger: 3, book: 1 }, { seed: 2, book: 1, ring: 1 }] },
   { key: 'store', name: '仓库', img: '/sprites/raid/st_store.webp', ups: ['背包加一列', '安全箱加一列', '背包再加一行'], cost: [{ bear: 1, pencil: 2 }, { book: 2, bear: 1 }, { lego: 1, key: 2, pig: 1 }] },
-  { key: 'hq', name: '指挥中心', img: art('st_hq', '/sprites/base/b_tasks.webp'), ups: ['开放「机密」难度', '开放「绝密」难度', '契约的行动币多一半'], cost: [{ shard: 2, pencil: 2 }, { map: 1, compass: 2 }, { key: 2, radio: 2, ring: 1 }] },
+  { key: 'hq', name: '指挥中心', img: art('st_hq', '/sprites/hall1/b_tasks.webp'), ups: ['开放「机密」难度', '开放「绝密」难度', '契约的行动币多一半'], cost: [{ shard: 2, pencil: 2 }, { map: 1, compass: 2 }, { key: 2, radio: 2, ring: 1 }] },
 ];
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);

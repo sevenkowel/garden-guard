@@ -69,4 +69,4 @@ export const ULTS = {
 };
 export const ultName = (k) => ULTS[k]?.[0] || '觉醒一击';
 // 觉醒的光、台子、爆光各有 4 种颜色（/sprites/cards/aw_{aura,pedestal,burst}_<颜色>.webp）：每种元素用哪一种
-export const AW_ART = { fire: 'fire', ice: 'ice', earth: 'earth', poison: 'earth', light: 'light', thunder: 'light' };
+export const AW_ART = { fire: 'fire', ice: 'ice', earth: 'earth', poison: 'poison', light: 'light', thunder: 'thunder' };

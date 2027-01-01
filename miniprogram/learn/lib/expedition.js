@@ -20,7 +20,7 @@ const SEEDS = ['icons/seed_pea', 'icons/seed_sunflower', 'icons/seed_nut']; cons
 const WORK = {
   forest: { box: { x: 50, y: 97, w: 18, img: 'icons/chest_wood_open' }, out: SEEDS, at: [{ x: 19, y: 90, w: 30, t: SH, fx: DUST, wx: 35, wy: 91 }, { x: 75, y: 87, w: 29, fx: PICK, wx: 90, wy: 60 }, { x: 46, y: 64, w: 22, fx: PICK, wx: 58, wy: 55 }] },
   river: { box: { x: 40, y: 72 }, out: ['icons/res_shard'], at: [{ x: 67, y: 76, w: 30, l: 1, fx: WATER, wx: 51, wy: 60 }, { x: 11, y: 92, w: 26, fx: WATER, wx: 27, wy: 72 }, { x: 84, y: 48, w: 20, l: 1, fx: WATER, wx: 69, wy: 46 }] },
-  mine: { box: { x: 58, y: 62 }, out: ['icons/res_sun'], at: [{ x: 27, y: 97, w: 30, l: 1, t: HM, fx: ROCK, wx: 9, wy: 84 }, { x: 78, y: 97, w: 29, t: HM, fx: ROCK, wx: 95, wy: 84 }, { x: 42, y: 62, w: 20, l: 1, t: HM, fx: ROCK, wx: 29, wy: 54 }] },
+  mine: { box: { x: 70, y: 53 }, out: ['icons/res_sun'], at: [{ x: 27, y: 96, w: 28, l: 1, t: HM, fx: ROCK, wx: 11, wy: 78 }, { x: 57, y: 98, w: 28, t: HM, fx: ROCK, wx: 74, wy: 88 }, { x: 45, y: 63, w: 19, l: 1, t: HM, fx: ROCK, wx: 32, wy: 55 }] },
   ruins: { box: { x: 65, y: 66 }, out: MIX, at: [{ x: 32, y: 96, w: 30, l: 1, t: SH, fx: DUST, wx: 15, wy: 97 }, { x: 82, y: 93, w: 28, t: HM, fx: ROCK, wx: 97, wy: 80 }, { x: 50, y: 62, w: 20, l: 1, t: HM, fx: ROCK, wx: 38, wy: 53 }] },
   sky: { box: { x: 58, y: 46 }, out: MIX, at: [{ x: 43, y: 72, w: 25, l: 1, t: SH, fx: DUST, wx: 30, wy: 73 }, { x: 83, y: 76, w: 25, fx: PICK, wx: 95, wy: 52 }, { x: 25, y: 51, w: 20, fx: PICK, wx: 36, wy: 40 }] },
 };
@@ -55,7 +55,7 @@ function pickScene(spot, sel, last, empty) {
   const sp = EXP_SPOTS[spot]; const w = WORK[spot];
   const spots = empty ? `${pic('ui/empty_sprout', 'xw-box', 'left:50%;top:94%;width:17%')}<span class="xw-say low">等伙伴回来……</span>` : w.at.slice(0, EXPEDITION.maxCards).map((a, i) => (sel[i]
     ? workerHtml(sel[i], a, i, true, 'data-ek', sel[i] === last ? 'hop' : '')
-    : `<span class="xw-free" style="left:${a.x}%;top:${a.y}%;width:${Math.round(a.w * 0.46)}%">${pic('lab/lab_ing_plus', '')}</span>`)).join('');
+    : `<span class="xw-free" style="left:${a.x}%;top:${a.y}%;width:${Math.round(a.w * 0.46)}%">${pic('lab/lab_ing_plus_v2', '')}</span>`)).join('');
   return `<div class="xw"><div class="xw-scene">${expImg(spot, 'xw-bg')}${spots}<b class="xw-name">${empty ? esc(sp.name) : `派谁去${esc(sp.name)}？`}</b></div>
     <div class="xw-foot">${uiIcon('timer', 20)}<span class="xw-left">${sp.hours} 小时后回来</span><span class="xw-gets">${GETS[spot].map((n) => pic(n, '')).join('')}${sp.gets === '都有' ? '三样都有' : `带回${esc(sp.gets)}`}</span></div></div>`;
 }
@@ -93,7 +93,9 @@ function expCands(d) {
     .sort((a, b) => Number(busy.has(a)) - Number(busy.has(b)) || EXP_RANK[PLANTS[b].rarity] - EXP_RANK[PLANTS[a].rarity] || (d.plantLevels[b] || 1) - (d.plantLevels[a] || 1));
   return { list, busy };
 }
-const expImg = (k, cls) => `<img class="${cls}" data-fill="cover" src="/sprites/growth/expedition_${k}.webp" alt="" draggable="false">`;
+const EXP_NEW = { forest: 'exp_forest', mine: 'exp_mine' }; // 重画过的两张
+const expPic = (k) => `/sprites/${EXP_NEW[k] ? `hall1/${EXP_NEW[k]}` : `growth/expedition_${k}`}.webp`;
+const expImg = (k, cls) => `<img class="${cls}" data-fill="cover" src="${expPic(k)}" alt="" draggable="false">`;
 const leftText = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} 小时${m % 60 ? ` ${m % 60} 分` : ''}` : `${m} 分钟`; };
 
 // 派遣回来领东西（第 23 轮改版）：木框弹框，关着的宝箱会抖 → 点「打开宝箱」→ 宝箱弹开、身后转光、
@@ -109,7 +111,7 @@ function openExpChest(ref, done) {
   const m = modal(`${woodFrame()}<div class="exr">
     ${ribbonTitle(`从${esc(sp.name)}回来啦`)}
     <div class="exr-team">${e.keys.map((k) => qCard(k, 40, 'exr-ck')).join('')}</div>
-    <div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst.webp" alt="" draggable="false"><img class="exr-chest shake" src="/sprites/icons/chest_${box}_closed.webp" alt="" draggable="false"></div>
+    <div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst_light_v2.webp" alt="" draggable="false"><img class="exr-chest shake" src="/sprites/icons/chest_${box}_closed.webp" alt="" draggable="false"></div>
     <div class="exr-hint">带回一个宝箱，打开看看</div>
     ${artBtn('yellow', '打开宝箱', 'data-a="open"')}
   </div>`, { dismissible: false, className: 'art-panel exr-modal' });
@@ -131,12 +133,12 @@ function openExpChest(ref, done) {
     if (tone) { sfx.levelup(); setTimeout(() => sfx.win(), 500); confetti(lucky ? 60 : 40); } else sfx.win();
     let t = 0.35;
     const slotHtml = (it) => `<span class="exr-slot ${it.cls || ''}" style="--d:${(t += 0.16).toFixed(2)}s" title="${esc(it.name)}">
-      <img class="exr-slot-bg" src="/sprites/ui/bag_slot.webp" alt="" draggable="false">
+      <img class="exr-slot-bg" src="/sprites/ui/bag_slot_v2.webp" alt="" draggable="false">
       <span class="exr-slot-art">${it.art}</span><b class="exr-n">+${it.n}</b>${it.cls === 'big' ? '<i class="exr-x2">×2</i>' : ''}
       <small>${esc(it.name)}</small></span>`;
     m.el.innerHTML = `${woodFrame()}<div class="exr opened ${tone}">
       ${ribbonTitle(lucky ? '运气真好！' : harvest.length ? '大丰收！' : '带回来啦')}
-      <div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst.webp" alt="" draggable="false"><img class="exr-chest pop" src="/sprites/icons/chest_${lucky ? 'gold' : box}_open.webp" alt="" draggable="false"></div>
+      <div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst${tone === 'big' ? '' : '_light'}_v2.webp" alt="" draggable="false"><img class="exr-chest pop" src="/sprites/icons/chest_${lucky ? 'gold' : box}_open${!lucky && box === 'wood' ? '' : '_v2'}.webp" alt="" draggable="false"></div>
       ${lucky ? `<div class="exr-cap gold">捡到了 ${RQ[PLANTS[lucky].rarity] || ''} ${esc(PLANTS[lucky].name)}的碎片</div>` : ''}
       ${harvest.length ? `<div class="exr-hv">${harvest.map((k) => `<span>${qCard(k, 36, 'exr-ck')}<i class="exr-x2">×2</i></span>`).join('')}</div>
         <div class="exr-cap">${harvest.length > 1 ? `这 ${harvest.length} 张` : esc(PLANTS[harvest[0]].name)}带回的东西翻倍</div>` : ''}

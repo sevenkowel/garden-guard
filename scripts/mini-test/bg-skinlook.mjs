@@ -11,7 +11,7 @@ try {
   for (const s of list) {
     const t = T[s.key]; if (!t) { no.push(`${s.name} 没台词`); continue; }
     for (const k of ['in', 'sk', 'win']) t[k].forEach((x, i) => { if (!has(`voice/line/s_${s.key}_${k}${i}.mp3`)) no.push(`${s.name} ${k}${i} 没配音`); if (x.length > 16) no.push(`「${x}」太长`); });
-    const f = K.frameSrc(K.rqOf(OW[s.key]), s.theme); for (const x of [`${f}.webp`, `${f}_s.webp`, `stage_th_${s.theme}.webp`]) if (!has(`cards/${x}`)) no.push(`${s.name} 没有 ${x}`);
+    const f = K.frameSrc(K.rqOf(OW[s.key]), s.theme); for (const x of [`${f}.webp`, `${f}_s.webp`, `stage_${K.thSrc(s.theme)}.webp`]) if (!has(`cards/${x}`)) no.push(`${s.name} 没有 ${x}`);
   }
   ok(!no.length && list.length === 36, `36 件：台词、配音、卡面、舞台都齐 ${no.join('；')}`);
   // 每件穿一遍：说的是自己的话，卡片换名字换风景
@@ -19,9 +19,9 @@ try {
   for (const s of list) {
     const o = OW[s.key]; if (!S.derive().skinsOwned.has(s.key)) S.addEvent({ type: 'skin', key: s.key, label: '自测', sun: 0 }); S.equipSkin(o, s.key);
     for (const k of ['in', 'ult', 'sk', 'win', 'tap']) if (!L.plantLine(o, k)?.url.includes(`/s_${s.key}_`)) w.push(`${s.name} ${k}`);
-    const h = K.cardTile(o, S.derive(), {}); if (!h.includes(`th_${s.theme}_`) || !h.includes(K.cardName(s.name)) || !K.qCard(o).includes(`th_${s.theme}_`)) w.push(`${s.name} 小卡`);
-    if (K.cardTile(o, S.derive(), { plain: true }).includes('/th_')) w.push(`${s.name} 实验室里也变了`);
-    S.equipSkin(o, null); if (L.plantLine(o, 'in')?.url.includes('/s_') || K.cardTile(o, S.derive(), {}).includes('/th_')) w.push(`${s.name} 脱了没变回来`);
+    const h = K.cardTile(o, S.derive(), {}); if (!h.includes(`${K.thSrc(s.theme)}_`) || !h.includes(K.cardName(s.name)) || !K.qCard(o).includes(`${K.thSrc(s.theme)}_`)) w.push(`${s.name} 小卡`);
+    if (K.cardTile(o, S.derive(), { plain: true }).match(/\/th2?_/)) w.push(`${s.name} 实验室里也变了`);
+    S.equipSkin(o, null); if (L.plantLine(o, 'in')?.url.includes('/s_') || K.cardTile(o, S.derive(), {}).match(/\/th2?_/)) w.push(`${s.name} 脱了没变回来`);
   }
   ok(!w.length, `每件穿一遍、脱一遍 ${w.join('；')}`); await sleep(500); await pops();
   // 在皮肤页真的点

@@ -3054,7 +3054,7 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .pk-isle { position: relative; display: block; width: var(--k); height: calc(var(--k) * 1.24); transition: transform .15s; }
 .pk-stage { position: absolute; left: 0; bottom: 0; z-index: 1; width: var(--k); height: calc(var(--k) * .752); }
 .pk-glow { position: absolute; left: 7.5%; bottom: calc(var(--k) * .29); z-index: 2; width: calc(var(--k) * .85); height: calc(var(--k) * .983); opacity: 0; transform: scale(.5); transform-origin: 50% 80%; pointer-events: none; }
-.pk-plant { position: absolute; left: 0; bottom: calc(var(--k) * .4); z-index: 3; width: var(--k); line-height: 0; transform-origin: 50% 85%; animation: pkBob 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
+.pk-plant { position: absolute; left: 0; bottom: calc(var(--k) * .33); z-index: 3; width: var(--k); line-height: 0; transform-origin: 50% 85%; animation: pkBob 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
 .pk-plant .plant-img, .pk-plant > svg, .pk-plant .skinned { width: var(--k); height: auto; }
 .pk-sign { position: relative; z-index: 4; display: block; width: var(--k); height: calc(var(--k) * .339); margin-top: calc(var(--k) * -.07); }
 .pk-sign::before, .pk-go::before, .pk-parent::before { content: ''; position: absolute; left: 13%; right: 13%; top: 10%; bottom: 20%; border-radius: 10px; background: #fff3cf; } /* 画没下到时也有底，字看得清；下到了整个盖住 */
@@ -3447,9 +3447,9 @@ button.empty-line:active { transform: translateY(2px) scale(.99); }
 .exr-ck.mini { flex: none; width: 40px; }
 .exr-stage { position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; width: 180px; height: 136px; margin: -4px 0; }
 /* 光：觉醒用的 aw_burst（紫）。关着时不放；普通、金箱转成金色，大丰收保留紫色 */
-.exr-rays { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; object-fit: contain; opacity: 0; pointer-events: none; filter: hue-rotate(130deg) saturate(1.4) brightness(1.1); }
+.exr-rays { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; object-fit: contain; opacity: 0; pointer-events: none; }
 .exr-rays.spin { opacity: .6; animation: exrSpin 9s linear infinite; }
-.exr.big .exr-rays { opacity: .9; filter: none; }
+.exr.big .exr-rays { opacity: .9; }
 .exr.gold .exr-rays { opacity: 1; }
 .exr-chest { position: relative; width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 6px 4px rgba(90, 50, 10, .3)); }
 .exr-chest.shake { animation: dgChShake 1.4s ease-in-out infinite; }
@@ -8138,7 +8138,6 @@ button.gv:active { transform: translateY(2px) scale(.97); }
 .dgt-u.turn .dgt-sh { left: 8%; bottom: -5px; width: 84%; height: 18px; background: radial-gradient(ellipse at center, rgba(255, 240, 160, .85) 0%, rgba(255, 200, 60, .55) 50%, rgba(255, 170, 0, .15) 75%); box-shadow: 0 0 0 2px rgba(255, 213, 79, .95), 0 0 12px 3px rgba(255, 193, 7, .7); animation: dgtTurnRing 1.2s ease-in-out infinite; }
 @keyframes dgtTurnRing { 50% { box-shadow: 0 0 0 3px #ffe082, 0 0 20px 6px rgba(255, 193, 7, .9); } }
 .dgt-u.turn .dgt-nm { padding: 1px 8px; border-radius: 99px; background: linear-gradient(#ffe082, #ffb300); color: #4e2e00; text-shadow: none; box-shadow: 0 2px 0 #8d5a00; }
-@keyframes dgtArrow { 50% { transform: translateY(5px); } }
 /* 点怪：脚下的选中圈（选了「重击」等要点怪的技能时一闪一闪） */
 .dgt-mark { position: absolute; z-index: 0; left: -10%; bottom: -14px; width: 120%; opacity: 0; pointer-events: none; }
 .dgf-stage.picking .dgt-mark { opacity: .95; animation: dgtMark .8s ease-in-out infinite; }
@@ -8170,14 +8169,7 @@ button.gv:active { transform: translateY(2px) scale(.97); }
 .dgt-u.charging .dgt-sp { animation: dgtCharge .5s ease-in-out infinite; }
 @keyframes dgtCharge { 0%, 100% { transform: translateX(0); filter: drop-shadow(0 0 2px #ffeb3b) drop-shadow(0 0 6px #ff5722); } 25% { transform: translateX(-1.5px); } 50% { filter: drop-shadow(0 0 4px #ffeb3b) drop-shadow(0 0 16px #ff3d00) brightness(1.12); } 75% { transform: translateX(1.5px); } }
 .dgt-u.winding .dgt-sp { animation: none; transform: scale(1.18) translateY(-10px); filter: brightness(1.5) sepia(.6) hue-rotate(-30deg); transition: transform .3s, filter .3s; }
-.dgt-intent { position: absolute; z-index: 4; left: 50%; top: -26px; width: 0; height: 0; }
-.dgt-int { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 3px; padding: 2px 8px 2px 3px; border-radius: 99px; background: rgba(120, 20, 0, .92); border: 2px solid #ffd54f; color: #fff; font-family: var(--game-font); font-size: 13px; white-space: nowrap; animation: dgtWarn .7s ease-in-out infinite; }
-.dgt-int b { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #ffd54f; color: #b71c1c; font-size: 14px; }
-.dgt-int.calm { padding: 2px 8px; background: rgba(55, 71, 79, .9); border-color: #b0bec5; animation: none; }
-@keyframes dgtWarn { 50% { transform: translateX(-50%) scale(1.1); box-shadow: 0 0 12px #ff5722; } }
 /* 状态：知识护盾、词缀护盾、晕、冻住、睡着、狂暴、举盾 */
-.dgt-ks { position: absolute; z-index: 3; right: -6px; top: 18%; display: none; animation: dgtArrow 1.2s ease-in-out infinite; }
-.dgt-u.shielded .dgt-ks { display: flex; }
 .dgt-u.shielded .dgt-sp { filter: drop-shadow(0 0 6px #64b5f6) drop-shadow(0 0 2px #fff); }
 .dgt-ab { position: absolute; z-index: 2; left: -12%; top: -12%; width: 124%; height: 124%; opacity: 0; pointer-events: none; transition: opacity .2s; }
 .dgt-u.abshield .dgt-ab { opacity: .7; }
@@ -8216,16 +8208,8 @@ button.gv:active { transform: translateY(2px) scale(.97); }
 .dgt-tb.on .dgt-tbi { animation: spin 2.4s linear infinite; }
 .dgt-tb.on b { background: #ffca28; color: #5a3200; border-color: #6d3b1a; }
 /* 右下：竖排指令（法术 / 道具 / 防御），木框圆按钮 */
-.dgt-cmds { position: absolute; z-index: 25; right: 10px; bottom: 12%; display: flex; flex-direction: column; gap: 18px; transition: opacity .2s, transform .2s; }
-.dgt-cmds.off { opacity: .3; pointer-events: none; transform: translateX(10px); }
-.dgt-cmd { position: relative; width: 52px; height: 52px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; display: flex; align-items: center; justify-content: center; }
 .dgt-cb { position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(30, 12, 0, .55)); }
 .dgt-ci { position: relative; width: 56%; height: 56%; object-fit: contain; margin-top: -4px; }
-.dgt-cmd b { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); white-space: nowrap; padding: 0 5px; border-radius: 99px; background: #4e2a12; border: 1.5px solid #c48a3a; color: #fff3d6; font-family: var(--game-font); font-weight: 400; font-size: 12px; line-height: 1.3; }
-.dgt-cmd.hot { animation: dgtHot .8s ease-in-out infinite; }
-@keyframes dgtHot { 50% { box-shadow: 0 0 0 3px #ffeb3b, 0 0 16px 4px #ff9800; } }
-.dgt-cmds.dialing .dgt-cmd { opacity: .25; }
-.dgt-cmds.dialing .dgt-cmd.act { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 3px #ffe082, 0 0 16px 4px #ffb300; }
 /* 法术 / 道具圆盘：按钮在圆心，技能沿左半圈 */
 .dgt-menu { position: absolute; z-index: 24; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
 .dgt-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(20, 8, 0, .35); pointer-events: auto; animation: dgtFade .15s; }
@@ -9222,7 +9206,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 }
 .bt-pair .bt-pair-main { gap: 10px; }
 .bt-pair .bt-duo > i { margin: 0 -6px; z-index: 2; filter: drop-shadow(0 1px 0 #fff); }
-.bt-pair .bt-av { width: 54px; height: 54px; border-radius: 0; box-shadow: none; background: url("/sprites/ui/bt_q_btn.webp?v=1") center / 100% 100% no-repeat; }
+.bt-pair .bt-av { width: 54px; height: 54px; border-radius: 0; box-shadow: none; background: url("/sprites/ui/bt_q_btn_v2.webp") center / 100% 100% no-repeat; }
 .bt-pair .bt-av > .plant-svg, .bt-pair .bt-av > img { width: 38px; height: 38px; }
 .bt-pair .bt-pair-txt { gap: 1px; }
 .bt-pair .bt-pair-txt > b { font-family: var(--game-font); font-weight: 400; font-size: 19px; color: #5c3514; }
@@ -9412,10 +9396,15 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 /* 一行一条（小程序里两列网格会错位），标签固定宽度左对齐 */
 
 /* ---- 12-13 首页第三版：一整张花园画铺在顶栏和底栏之间，建筑画在图里；状态条、「今天要做」浮在画上 ---- */
-.hm-scene { --hm-top: var(--topbar-h, 64px); --hm-h: calc(100vh - var(--hm-top) - var(--tabbar-h, 84px)); position: fixed; left: 0; right: 0; top: var(--hm-top); bottom: var(--tabbar-h, 84px); z-index: 1; overflow: hidden; }
+.hm-scene { --hm-top: var(--topbar-h, 64px); --hm-h: calc(100vh - var(--hm-top) - var(--tabbar-h, 84px)); position: fixed; left: 0; right: 0; top: var(--hm-top); bottom: var(--tabbar-h, 84px); z-index: 1; overflow: hidden; overflow: clip; } /* 画比屏幕宽：hidden 还会被「滚到看得见」带着滑走，clip 滑不动（老浏览器退回 hidden） */
 /* 铺满：先保证填满高度；屏幕比画宽时也填满宽度，但最多放大到 1.35 倍，再宽就两边露出垫在底下的同一张画 */
 .hm-art { position: absolute; left: 50%; top: 50%; width: max(calc(var(--hm-h) * var(--ratio)), min(100vw, calc(var(--hm-h) * var(--ratio) * 1.35))); aspect-ratio: var(--ratio); transform: translate(-50%, -50%); }
 .hm-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+/* 手机横着、很宽的窗口：横版的画再放大就要切掉房子，两边接上画好的草地（ship-hall.py 的 ext），里面那条边是淡出的，盖住主画 6% */
+.hm-ext { display: none; position: absolute; top: 0; bottom: 0; right: 94%; width: 40%; background: url("/sprites/hall1/home_day_ext.webp") 0 0 / 200% 100%; pointer-events: none; }
+.hm-ext.rt { right: auto; left: 94%; background-position: 100% 0; }
+.tod-night .hm-ext { background-image: url("/sprites/hall1/home_eve_ext.webp"); }
+@media (min-aspect-ratio: 8/5) { .hm-ext { display: block; } }
 .hm-art .bm-tint { z-index: 2; }
 .hm-scene.tod-dusk .bm-tint { background: rgba(255, 120, 60, .16); }
 .hm-hot { position: absolute; z-index: 3; padding: 0; border: 0; border-radius: 30%; background: transparent; cursor: pointer; }
@@ -9966,6 +9955,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 /* 12-19 配方书的家族筛选：也排成两行，不用右滑 */
 .lab-fams { display: grid; gap: 4px; overflow: visible; } /* 几列由 lab.js 按个数写在 style 上 */
 .lab-fams button { min-width: 0; min-height: 44px; padding: 4px 2px; justify-content: center; }
+@media (max-width: 380px) { .lab-fams { margin: 0 -8px; } } /* 窄屏往两边多占一点，七个按钮每个都够 44 宽 */
 /* 12-19 卡册筛选第三版：一行（全部 + 豌豆 + 坚果 + 花 + 更多），其余分类在「更多」弹框里；不再有状态筛选和新卡提示 */
 .pl-fam.v3 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
 .pl-fam.v3 button { height: 40px; padding: 0 4px; gap: 2px; }
@@ -10240,11 +10230,11 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .ms-pact .modal-foot { position: static; margin: 10px 0 0; padding: 0; }
 /* 12-23 「怎么玩」四步图解（learn/howto.js）：先看图再读字，对战 / 一起守 / 冒险 / 地下城 / 棋局共用 */
 .hw-modal h3 { margin: 0 44px 10px; text-align: center; white-space: nowrap; }
-.hw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.hw-grid > .hw-step { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 5px 5px 8px; text-align: center; }
+.hw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 6px; margin: 0 -6px; }
+.hw-grid > .hw-step { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 2px 8px; text-align: center; }
 .hw-pic { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 14px; }
-.hw-n { position: absolute; left: 4px; top: 4px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #6b3a1c; box-shadow: 0 0 0 2px #f0cf94; color: #fff; font-family: var(--game-font); font-size: 15px; font-style: normal; line-height: 1; }
-.hw-step > b { margin-top: 5px; font-family: var(--game-font); font-weight: 400; font-size: 17px; line-height: 1.2; color: #5c3514; }
+.hw-n { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #6b3a1c; color: #fff; font-family: var(--game-font); font-size: 14px; font-style: normal; line-height: 1; }
+.hw-step > b { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 5px; font-family: var(--game-font); font-weight: 400; font-size: 17px; line-height: 1.2; color: #5c3514; }
 .hw-step > small { font-size: 13px; line-height: 1.35; color: #74553a; }
 .hw-more { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 6px; padding: 0; border: 0; background: none; color: #74553a; font: inherit; font-size: 14px; font-weight: 700; text-align: center; }
 .hw-ol { margin: 10px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: var(--ink); }
@@ -10260,12 +10250,23 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 /* 屏幕比竖版画宽、又不够放横版画（竖着的平板、窄一点的电脑窗口）：两边接上画好的风景 home_side（scripts/home-sides.py 出），别再垫同一张画，会多出半个房子 */
 @media (min-width: 600px) {
   .hm-scene.lay-portrait .hm-art { width: max(calc(var(--hm-h) * var(--ratio)), min(100vw, calc(var(--hm-h) * var(--ratio) * 1.14))); } /* 两边有风景了，不用放那么大，房顶不会被状态条盖住 */
-  .lay-portrait .hm-art::before, .lay-portrait .hm-art::after { content: ''; position: absolute; top: 0; bottom: 0; left: -66.6%; width: 66.7%; background: url("/sprites/base/home_side.webp") 0 0 / 200% 100%; pointer-events: none; }
+  .lay-portrait .hm-art::before, .lay-portrait .hm-art::after { content: ''; position: absolute; top: 0; bottom: 0; left: -66.6%; width: 66.7%; background: url("/sprites/hall1/home_day_side.webp") 0 0 / 200% 100%; pointer-events: none; }
   .lay-portrait .hm-art::after { left: 99.9%; background-position: 100% 0; }
-  .tod-night.lay-portrait .hm-art::before, .tod-night.lay-portrait .hm-art::after { background-image: url("/sprites/base/home_night_side.webp"); }
+  .tod-night.lay-portrait .hm-art::before, .tod-night.lay-portrait .hm-art::after { background-image: url("/sprites/hall1/home_eve_side.webp"); }
 }
 /* 首页分主次（12-23 第 4 批，12-25 改）：作业没写完时菜地上一圈暖光、牌子大一号；写完对战牌子晃一晃。
    别给画面盖半透明的深色（会灰蒙蒙的）：夜晚用专门的夜景图 home_night*.webp，scripts/night-home.py 出 */
+/* 画上会动的烟、旗、火把、水光、萤火虫：外面一格大小，里面一整行小图一格一格挪 */
+.hm-fx { position: absolute; overflow: hidden; pointer-events: none; }
+.hm-fx > img { position: absolute; left: 0; top: 0; height: auto; max-width: none; }
+.hm-fx6 { animation: hmFx6 .9s steps(6) infinite; }
+.hm-fx8 { animation: hmFx8 2.8s steps(8) infinite; }
+@keyframes hmFx6 { to { transform: translateX(-100%); } }
+@keyframes hmFx8 { to { transform: translateX(-100%); } }
+.hm-fly { animation: hmFly 9s ease-in-out infinite alternate; }
+.hm-fly.f1 { animation-duration: 12s; } .hm-fly.f2 { animation-duration: 15s; }
+@keyframes hmFly { 0% { transform: translate(0, 0); } 30% { transform: translate(130%, -120%); } 60% { transform: translate(-60%, -190%); } 100% { transform: translate(-190%, 40%); } }
+@media (prefers-reduced-motion: reduce) { .hm-fx > img, .hm-fly { animation: none; } }
 .hm-veil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; background: radial-gradient(ellipse 27% 15% at 73% 29%, rgba(255, 236, 150, 0) 0%, rgba(255, 236, 150, 0) 48%, rgba(255, 236, 150, .36) 66%, rgba(255, 236, 150, 0) 100%); }
 .lay-landscape .hm-veil { background: radial-gradient(ellipse 15% 27% at 44.5% 28%, rgba(255, 236, 150, 0) 0%, rgba(255, 236, 150, 0) 48%, rgba(255, 236, 150, .36) 66%, rgba(255, 236, 150, 0) 100%); }
 .hm-dim .bm-sign-bg { filter: brightness(.84) saturate(.8); }
@@ -10692,9 +10693,9 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .ss-card.v3 .ss-card-foot { position: absolute; left: 5%; bottom: 2.5%; max-width: 66%; height: 17%; font-size: 13px; display: flex; align-items: center; gap: 4px; }
 .ss-card.v3 .ss-go { position: absolute; right: 5%; bottom: 2.5%; height: 17%; display: flex; align-items: center; }
 /* 每日对战三选一：新植物、强化、全局各一张底图，标签写在图里的小牌子上 */
-.bt-opt, .bt-opt.kind-new, .bt-opt.rq-N, .bt-opt.rq-R, .bt-opt.rq-SR, .bt-opt.rq-SSR, .bt-opt.rq-UR { border: 0; border-radius: 14px; background: url("/sprites/ui/up_plant.webp") center / 100% 100% no-repeat; box-shadow: none; }
-.bt-opt.kind-up, .bt-opt.kind-up.rq-N, .bt-opt.kind-up.rq-R, .bt-opt.kind-up.rq-SR, .bt-opt.kind-up.rq-SSR, .bt-opt.kind-up.rq-UR { background-image: url("/sprites/ui/up_power.webp"); }
-.bt-opt.kind-all { background-image: url("/sprites/ui/up_all.webp"); }
+.bt-opt, .bt-opt.kind-new, .bt-opt.rq-N, .bt-opt.rq-R, .bt-opt.rq-SR, .bt-opt.rq-SSR, .bt-opt.rq-UR { border: 0; border-radius: 14px; background: url("/sprites/ui/up_plant_v2.webp") center / 100% 100% no-repeat; box-shadow: none; }
+.bt-opt.kind-up, .bt-opt.kind-up.rq-N, .bt-opt.kind-up.rq-R, .bt-opt.kind-up.rq-SR, .bt-opt.kind-up.rq-SSR, .bt-opt.kind-up.rq-UR { background-image: url("/sprites/ui/up_power_v2.webp"); }
+.bt-opt.kind-all { background-image: url("/sprites/ui/up_all_v2.webp"); }
 .bt-opt, .bt-drawer .bt-opt { padding: 24px 8px 14px; }
 .bt-opt .bt-tag, .bt-opt.kind-up .bt-tag, .bt-opt.kind-all .bt-tag, .bt-opt.tr-max .bt-tag { top: 1.4%; height: 8%; min-height: 14px; display: flex; align-items: center; padding: 0; background: none; color: #fff; line-height: 1; text-shadow: 0 1px 1px rgba(0, 0, 0, .55); }
 .bt-opt .bt-desc { color: #4a3222; }
@@ -10850,6 +10851,21 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .tp-hole { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
 #topbar .icon-btn .pb-label { display: none; } #topbar .icon-btn .ui-ic { width: 28px; height: 28px; }
 #topbar .icon-btn::after { content: ''; position: absolute; left: -6px; right: -8px; top: -4px; bottom: -4px; }
+/* 手机横着：首页的状态条在木头栏里（app.js 的 topStatus），和阳光一样刻在凹槽里；名字太长先收名字，几样东西不叠 */
+.hm-top { position: relative; z-index: 0; flex: none; display: flex; align-items: center; height: 44px; margin: 0 auto; padding: 0 6px; color: #fff3cf; text-shadow: 0 1px 2px rgba(30, 12, 2, .8); }
+.hm-top > .sb-slot { top: 2px; bottom: 2px; height: 40px; }
+.hm-top .hm-s { flex: none; height: 44px; min-height: 0; padding: 0 9px; gap: 4px; text-shadow: inherit; }
+.hm-top .hm-s + .hm-s { border-left: 0; } .hm-top .hm-s + .hm-s::before { content: ''; align-self: center; width: 2px; height: 20px; margin: 0 9px 0 -10px; border-radius: 2px; background: rgba(255, 243, 207, .28); }
+.hm-top b { font-family: var(--game-font); font-weight: 400; font-size: 18px; } .hm-top small { font-size: 12px; font-weight: 800; color: #ffe9bd; }
+#topbar.has-st .who { flex: 0 1 auto; } #topbar.has-st .who .name { line-height: 22.5px; } #topbar.has-st .lvbar { max-width: 100%; } /* 名字字号变小也不变矮，下面的画才不会跟着动 */
+@media (max-width: 800px) {
+  #topbar.has-st { gap: 8px; } #topbar.has-st .who { gap: 8px; } #topbar.has-st .who .name { font-size: 16px; } #topbar.has-st .sunbox { padding-right: 12px; font-size: 18px; }
+  .hm-top { padding: 0 3px; } .hm-top .hm-s { padding: 0 6px; gap: 3px; } .hm-top .hm-s + .hm-s::before { margin: 0 6px 0 -7px; } .hm-top b { font-size: 16px; }
+}
+@media (max-width: 700px) {
+  #topbar.has-st { gap: 6px; } #topbar.has-st .who .name { font-size: 13px; } #topbar.has-st .sunbox { gap: 3px; padding-right: 10px; }
+  .hm-top { padding: 0; } .hm-top .hm-s { padding: 0 5px; gap: 2px; } .hm-top .hm-s + .hm-s::before { margin: 0 4px 0 -6px; } .hm-top b { font-size: 15px; } .hm-top .ui-ic, .hm-top .sun-ic, .hm-top .star-ic { width: 18px; height: 18px; }
+}
 /* 二级页的返回栏：木板铺满屏幕宽，贴着顶 */
 #view.sub-mode { padding-top: env(safe-area-inset-top); }
 #view.sub-mode .sub-top { top: env(safe-area-inset-top); }
@@ -11099,7 +11115,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 @media (max-width: 1211px) {
   .hm-scene.lay-landscape .hm-today { bottom: 2px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: 550px; max-width: calc(100% - 16px); padding: 0 2px; --fw: 24px; --g: 5px; }
   .hm-scene.lay-landscape .hm-today .hm-plan { flex: 1; width: auto; padding: 0; --hy: 8px; }
-  .hm-scene.lay-landscape .hm-today .hm-go { flex: none; width: auto; min-width: 200px; padding: 5px 14px 7px; font-size: 18px; }
+  .hm-scene.lay-landscape .hm-today .hm-go { flex: none; width: auto; min-width: 200px; padding: 5px 14px 7px; }
 }
 /* 矮一点的横屏：画少裁下面、多裁上面，领奖台的牌子才不会碰到底下这一条 */
 @media (max-width: 1211px) and (min-height: 720px) { .hm-scene.lay-landscape .hm-art { top: 65%; transform: translate(-50%, -65%); } }
@@ -11108,9 +11124,30 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 @media (max-width: 1211px) and (max-height: 640px), (min-width: 1100px) and (max-width: 1211px) and (max-height: 719px) {
   .hm-scene.lay-landscape .hm-today { left: auto; right: 6px; transform: none; flex-direction: column; align-items: stretch; gap: 8px; width: 24.5%; box-sizing: border-box; }
   .hm-scene.lay-landscape .hm-today .hm-plan { justify-content: center; } .hm-scene.lay-landscape .hm-today .hm-plan small, .hm-scene.lay-landscape .hm-today .hm-plan b { display: none; }
-  .hm-scene.lay-landscape .hm-today .hm-go { min-width: 0; padding: 7px 4px 9px; font-size: 17px; }
+  .hm-scene.lay-landscape .hm-today .hm-go { --bh: 46px; min-width: 0; margin: 5px 0; padding: 3px 2px 5px; font-size: 17px; line-height: 1.1; white-space: normal; } /* 中号按钮；上下留 5 像素，整块和原来一样高、按钮中心不动 */
 }
-@media (max-width: 960px) and (max-height: 640px) { .hm-scene.lay-landscape .hm-today .hm-go { font-size: 15px; } .hm-scene.lay-landscape .hm-today .hm-go > :first-child { display: none; } }
+@media (max-width: 960px) and (max-height: 640px) { .hm-scene.lay-landscape .hm-today .hm-go > :first-child { display: none; } }
+/* 很窄的横屏手机（不到 700 宽、高不到 500）：和宽一点的同一种排法。画往左靠，右边让给「今天要做」；牌子收紧、菜地和工坊的错开，免得碰在一起 */
+@media (max-width: 699px) and (max-height: 500px) and (orientation: landscape) {
+  .hm-scene.lay-landscape .hm-art { --aw: max(calc(var(--hm-h) * var(--ratio)), min(100vw, calc(var(--hm-h) * var(--ratio) * 1.35))); width: var(--aw); left: max(30px, calc(100vw - var(--aw) * 1.33)); transform: translate(0, -50%); }
+  .lay-landscape .hm-hot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 100%; min-width: 48px; height: 100%; min-height: 48px; transform: translate(-50%, -50%); }
+  .lay-landscape .hm-lb .bm-sign.big { min-width: 0; padding: 4px 9px 6px; } .lay-landscape.hm-easy .hm-lb .bm-sign.big { font-size: 16px; }
+  .lay-landscape .hm-main .bm-sign.big { transform: translateX(-50%) scale(1.06); }
+  .lay-landscape .lb-plot { margin-left: -8px; } .lay-landscape .lb-workshop { margin: -3px 0 0 15px; }
+  .lay-landscape .lb-house .bm-dot { left: 4px; top: -52px; } .lay-landscape .lb-greenhouse .bm-dot { left: -30px; } .lay-landscape .lb-podium .bm-tag { left: -14px; }
+  .hm-scene.lay-landscape .hm-today { width: 150px; gap: 4px; } .hm-scene.lay-landscape .hm-today .hm-go { margin: 2px 0; } .hm-scene .hm-today .hm-cells { gap: 2px; }
+  .hm-scene.lay-landscape .hm-event { left: 6px; right: auto; top: 6px; }
+}
+@media (max-width: 650px) and (max-height: 500px) and (orientation: landscape) { /* 名字长就分两行 */
+  #topbar.has-st .who .name.ln { max-height: 30px; line-height: 15px; white-space: normal; } #topbar.has-st .who .lv { line-height: 16px; white-space: nowrap; } #topbar.has-st .lvbar { display: none; }
+}
+@media (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .hm-scene.lay-landscape .hm-art { top: calc(50% + 4px); }
+  .lay-landscape .hm-lb .bm-sign.big { top: -12px; padding: 3px 8px 5px; font-size: 13px; } .lay-landscape.hm-easy .hm-lb .bm-sign.big { padding: 3px 7px 5px; font-size: 14px; }
+  .lay-landscape .lb-house .bm-dot { left: -2px; }
+  #topbar.has-st .who { gap: 6px; } #topbar.has-st .who .lv { font-size: 12px; } #topbar.has-st .sunbox .sun-ic { width: 26px; height: 26px; }
+  .hm-top .hm-s { padding: 0 4px; } .hm-top b { font-size: 14px; } .hm-top .ui-ic, .hm-top .sun-ic, .hm-top .star-ic { width: 16px; height: 16px; }
+}
 
 /* ===== 2026-12-26 实验室「坩埚房」（learn/lab.js、lab-brew.js；方案 docs/design/2026-12-26-实验室重做方案.md）=====
    整屏一间屋子（套在 .rm 里，不能滑）：上面大锅、底座、墙边四样东西；下面植物盘自己滑。横屏：左屋子、右植物盘
@@ -11233,7 +11270,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 i.pd-aura { display: none; }
 img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width: 128%; height: calc(var(--w) * 1.12); }
 .pd-stage.aw .pd-plat { left: 2%; width: 96%; height: calc(var(--w) * .675); bottom: calc(var(--w) * -.12); }
-.pd-stage.aw .pd-pl { left: 6%; width: 88%; bottom: calc(var(--w) * .25); }
+.pd-stage.aw .pd-pl { left: 6%; width: 88%; bottom: calc(var(--w) * .195); }
 .pd-stage.arc .pd-pl { left: 17%; width: 66%; bottom: calc(var(--w) * .14); }
 .pd-stage.room .pd-plat { display: none; }
 .pd-stage.room .pd-pl { left: 6%; width: 88%; bottom: calc(var(--w) * -.04); }
@@ -11723,6 +11760,7 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 /* 商店大厅里的长海报 */
 .lb > .hl-wide.hl-bank { height: 19vh; } @media (max-height: 700px) and (orientation: portrait) { .lb > .hl-wide.hl-bank { height: 116px; min-height: 116px; } } 
 /* 商店大厅五张，哪一排都不许空一块：竖屏第一张占满一排；横屏上面两张、下面三张 */
+.hl-stage .lb-bg { object-position: 72% 50%; } /* 台子在右边，宽屏上是方格子 */
 .lb.sp5 > .hl-reward { grid-column: 1 / 3; } .lb.sp5 > .hl-reward .lb-bg { object-position: 50% 62%; }
 .lb-c.hl-bank .lb-sh { background: radial-gradient(circle at 0 0, rgba(12, 70, 140, .6), rgba(12, 70, 140, .28) 34%, rgba(12, 70, 140, 0) 58%); }
 @media (max-height: 700px) and (orientation: portrait) { .lb.sp5 > .lb-c { height: 110px; min-height: 110px; } .lb.sp5 > .hl-skin { height: 96px; min-height: 96px; } }
@@ -11765,6 +11803,18 @@ img.pd-aura { position: absolute; left: -14%; bottom: calc(var(--w) * .2); width
 .cw-hall .sh-half .lb-t b { font-size: 22px; }
 .cw-hall .sh-half .lb-tag { bottom: 6px; }
 .cw-hall .sh-today .lb-t b { font-size: 26px; }
+/* 「今天这一节」（2027-01-01）：整张卡一幅画。td-bl 是翻过去放大、模糊的底，td-tn 染色，lb-bg 是右边清楚的那张、左边慢慢融进来；几个数由 study-pages.js 的 heroFit 给 */
+.sh-hall > .sh-today { background: rgb(var(--c)); }
+.sh-today .lb-bg, .td-bl { position: absolute; left: auto; right: var(--r); top: 35%; width: var(--w); height: auto; min-height: 100%; aspect-ratio: 16 / 9; object-fit: cover; transform: translateY(-35%); pointer-events: none; }
+.sh-today .lb-bg { --mk: linear-gradient(90deg, rgba(0, 0, 0, 0) var(--e), rgba(0, 0, 0, .16) calc(var(--e) * .75 + var(--a) * .25), rgba(0, 0, 0, .5) var(--m), rgba(0, 0, 0, .84) calc(var(--e) * .25 + var(--a) * .75), rgba(0, 0, 0, 1) var(--a)); -webkit-mask-image: var(--mk); mask-image: var(--mk); }
+.td-bl { transform-origin: var(--m) 50%; transform: translateY(-35%) scale(calc(var(--k) * -1), var(--k)); filter: blur(14px) saturate(1.35); }
+.td-tn { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(90deg, rgba(var(--c), .74), rgba(var(--c), .6) calc(var(--j) * .72), rgba(var(--c), 0) calc(var(--j) + 7%)); }
+.cw-hall .sh-today .lb-t b.ln { font-size: 20px; }
+@media (min-width: 600px) and (orientation: portrait) {
+  .sh-today .lb-bg, .td-bl { width: calc(var(--w) * .72); right: 0; }
+  .td-bl { transform: translateY(-35%) scale(calc(var(--k2) * -1), var(--k2)); }
+  .td-tn { background: linear-gradient(90deg, rgba(var(--c), .74), rgba(var(--c), .6) calc(var(--j2) * .72), rgba(var(--c), 0) calc(var(--j2) + 7%)); }
+}
 .ms-unit .ms-umain small { font-size: 13px; line-height: 1.4; color: #644525; }
 .cl-restart, .cw-replay { border: 2px solid #dfc595; border-radius: 14px; background: #fff7de; color: #674223; font-size: 15px; font-weight: 800; min-height: 44px; padding: 4px 12px; }
 .cl-restart { flex: none; position: relative; z-index: 1; }
@@ -12015,7 +12065,7 @@ label.pa-row { position: relative; cursor: pointer; } .pa-ck { position: absolut
 .ak-fig { flex: none; display: flex; justify-content: center; margin-top: 14px; } .ak-end { margin-top: 14px; } .ak-line { margin: 0; font-size: 16px; line-height: 1.6; color: #5a3412; text-align: center; }
 .ak .cl-foot .nq-op { min-height: 58px; }
 @media (max-height: 700px) { .ak-fig .tl-svg { max-width: 128px; } }
-.sh-hall > .sh-ask .lb-bg { height: 118%; }
+.sh-hall > .sh-ask .lb-bg { height: 118%; } .sh-net .lb-bg { object-position: 50% 12%; } /* 扁格子里也看得见网住的虫 */
 /* ===== 2026-12-29 我的创作（cls/make.js、make-lesson.js）：外壳借小节课的（.cl-*），这里只有它自己的 ===== */
 .cp-page.mk > .mk-pt { display: flex; gap: 10px; } .mk-pt .cp-back img { display: block; width: 40px; height: 40px; }
 .mk .cl-foot:empty { padding-bottom: env(safe-area-inset-bottom); } .lb-make .lb-sh { background: radial-gradient(circle at 0 0, rgba(70, 36, 8, .72), rgba(70, 36, 8, .34) 36%, rgba(70, 36, 8, 0) 62%); }

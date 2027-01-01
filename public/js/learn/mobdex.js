@@ -1,6 +1,7 @@
 // 怪物图鉴的大卡（2026-12-13 怪物精修，方案 docs/design/2026-12-13-怪物精修方案.md）
 // 地下城小怪、每日对战地头怪点开看：故事、三项能力、技能 / 特性 / 天生强化、打倒几只（研究度）、打法提示、在哪儿能遇到
 // 放在分包里，点开才加载（主包快满了）
+import { ownArt } from '../redraw.js';
 import { MOBS, MAP_MOBS, MOB_SKILL_OF, MOB_TRAIT_OF, MOB_AFFIX_OF } from '../monsters.js';
 import { foeBadge, BADGE_RIM } from './foetext.js';
 import { THEMES } from '../dgcore.js';
@@ -110,6 +111,7 @@ const TIP = {
   ignite: '它让同伴不怕冰，冰系植物先打它。', swarm: '倒下会飞出小蜂，准备好能打飞行的植物。',
 };
 const STARS = [1, 10, 50]; // 打倒几只升到 ★ / ★★ / ★★★
+const dgBg = (k) => (k === 'castle' ? '/sprites/od/arena_castle2.webp' : `/sprites/dungeon/dg_${k}_fight.webp`); // 王城的底图 2027-01-01 重画过
 export const mobRar = (key) => (MOB_TRAIT_OF[key] ? (MOB_AFFIX_OF[key]?.length ? '史诗' : '稀有') : '普通');
 
 // 这只怪在哪儿能遇到
@@ -127,7 +129,7 @@ function wheres(m) {
   return out;
 }
 // 12-13：属性小图标、稀有度蜡封、档案纸都换成豆包出的图（sprites/ui/zd_* / zseal_*）
-const statIc = (k) => `<img class="md-sic" src="/sprites/ui/zd_stat_${k}.webp" alt="" draggable="false">`;
+const statIc = (k) => `<img class="md-sic" src="/sprites/ui/zd_stat_${k}_v2.webp" alt="" draggable="false">`;
 const SEAL = { 普通: ['n', 'N'], 稀有: ['r', 'R'], 史诗: ['sr', 'SR'], 传说: ['ssr', 'SSR'], 限定: ['ssr', 'UR'] };
 const seal = (rar) => { const [c, t] = SEAL[rar] || SEAL.普通; return `<span class="md-seal"><img src="/sprites/ui/zseal_${c}.webp" alt="" draggable="false"><b>${t}</b></span>`; };
 const pips = (n) => `<i class="md-pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</i>`;
@@ -147,12 +149,12 @@ export function openMob(key, d, on) {
   const sk = MOB_SKILL_OF[key]; const tr = MOB_TRAIT_OF[key]; const inn = MOB_AFFIX_OF[key] || [];
   const tips = [sk, tr].filter((k) => k && TIP[k]).map((k) => TIP[k]);
   const theme = m.theme || ({ meadow: 'cellar', farm: 'cellar', river: 'lava', orchard: 'lava', beach: 'ice', snow: 'ice', mushroom: 'mushroom' }[m.map]);
-  const bg = m.map ? `/sprites/battle/${BATTLE_MAPS[m.map]?.bg || 'bg2_meadow'}.webp` : `/sprites/dungeon/dg_${theme}_fight.webp`;
+  const bg = m.map ? `/sprites/battle/${BATTLE_MAPS[m.map]?.bg || 'bg2_meadow'}.webp` : dgBg(theme);
   const where = wheres(m);
   const rar = mobRar(key);
   const html = on ? `
     <div class="md">
-      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${m.img}" alt="" draggable="false">
+      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${ownArt(m.img)}" alt="" draggable="false">
         ${seal(rar)}${m.map ? '<span class="md-local">地头怪</span>' : ''}</div>
       <div class="md-name"><b>${esc(m.name)}</b><span class="md-arch">${a.name}</span></div>
       <div class="md-paper">
@@ -175,7 +177,7 @@ export function openMob(key, d, on) {
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" data-a="x">关闭</button></div>
     </div>` : `
     <div class="md unknown">
-      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${m.img}" alt="" draggable="false"></div>
+      <div class="md-art"><img class="md-bg" src="${bg}" alt="" draggable="false"><img class="md-mob" src="${ownArt(m.img)}" alt="" draggable="false"></div>
       <div class="md-name"><b>？？？</b></div>
       <div class="md-tip locked"><b>还没遇到过</b><span>去这些地方找找它：</span></div>
       <div class="md-where">${where.map(([k, v]) => `<span><b>${esc(k)}</b>${esc(v)}</span>`).join('')}</div>
@@ -189,22 +191,22 @@ export function openMob(key, d, on) {
 // ---------- 12-13：图鉴别的几组也用同一张大卡（以前是几行字，Boss 尤其单薄）----------
 // 花园怪物 / 冒险 Boss / 地下城 Boss / 每周 Boss / 坏习惯捣蛋虫。详情页从 app.js 挪到这里（主包快满了）
 const ADV_LORE = {
-  giant: '草坪上最高的怪物，一步能跨过三排花盆。', batking: '夜里领着一大群蝙蝠出门，飞得高高的。',
-  kraken: '从泳池底冒出来的海怪，触手一甩水花四溅。', houqing: '古墓里第一个醒来的怪物王，打疼了就喊手下来帮忙。',
-  hanba: '走到哪儿哪儿就干得冒烟，生气了会罩上火焰护盾。', yinggou: '古墓里跑得最快的怪物，一挨打就闪到远处。',
-  jiangchen: '古墓最深处的老怪物：叫手下、套金甲、还会回血。', stonefist: '拳头像石头一样硬，急了会披上岩石铠甲。',
+  giant: '从草坪里站起来的一大块泥巴，一步能跨过三排花盆。', batking: '拿破雨伞当翅膀，夜里领着一大群蝙蝠出门，飞得高高的。',
+  kraken: '把泳池当成自己家的大浴缸，水管胳膊一甩，水花四溅。', houqing: '古墓里的大印章，到处乱贴黄纸条，打疼了就喊手下来帮忙。',
+  hanba: '砖砌的大烤炉，走到哪儿哪儿就干得冒烟，生气了会罩上火焰护盾。', yinggou: '输不起的金奖杯，古墓里数它跑得最快，一挨打就闪到远处。',
+  jiangchen: '古墓最深处的老火锅：叫手下、套金甲、还会回血。', stonefist: '拳头像石头一样硬，急了会披上岩石铠甲。',
   clipper: '两只大钳子咔嚓咔嚓响，身边总跟着一群小钳怪，溜得还特别快。', curlhorn: '头上长着大犄角，会钻进地下再冒出来。',
   bluemail: '怪兽岛最后一关的大王，一身蓝甲又硬又亮，还会给自己补力气。',
 };
 const DG_LORE = {
-  cellar: '在地窖里腌了一百年的泡菜坛，一开盖酸味能把人熏倒。', mushroom: '蘑菇洞的老巫师，法杖一挥孢子满天飞。',
-  ice: '冰窟最里面的大雪怪，一巴掌能拍碎冰墙。', lava: '熔岩温室里长疯了的大花盆，越烤越凶。', castle: '坐在王城宝座上的皇帝，所有怪物都听它的。',
+  cellar: '在地窖里腌了一百年的泡菜坛，一开盖酸味能把人熏倒。', mushroom: '蘑菇洞的老巫师，自己就是一朵大蘑菇，法杖一挥孢子满天飞。',
+  ice: '冰窟最里面的大雪怪，肚子是个大冰箱，一巴掌能拍碎冰墙。', lava: '熔岩温室里长疯了的大花盆，越烤越凶。', castle: '从棋盘上走下来的皇帝，坐在王城宝座上，所有怪物都听它的。',
 };
 const WEEK_LORE = {
-  nightcap: '戴着睡帽到处打哈欠，被它碰到就想再睡五分钟。', snail: '背着蜗牛壳慢吞吞，什么事都想“等一下再做”。',
-  pillow: '抱着枕头不撒手，最怕你早早把作业写完。', phone: '眼睛黏在屏幕上，一刷就停不下来。',
-  tv: '脑袋是台电视机，一直在放“再看一集”。', chips: '从薯片袋里钻出来，吃完一包又一包。',
-  king: '所有坏习惯的老大，手下越多它越难打。', bat: '夜里不睡觉的怪物王，熬夜越久它越强。', mech: '穿着钢铁机甲，只有坚持一整周才打得动它。',
+  nightcap: '一张到处打哈欠的大床，被它碰到就想再睡五分钟。', snail: '背着一大卷没写完的作业慢吞吞，什么事都想“等一下再做”。',
+  pillow: '一串枕头连成的毛毛虫，最怕你早早把作业写完。', phone: '屏幕都刷裂了的大手机，一刷就停不下来。',
+  tv: '和沙发长在一起的老电视，一直在放“再看一集”。', chips: '张着大嘴的薯片袋，吃完一包又一包。',
+  king: '所有坏习惯的老大，手下越多它越难打。', bat: '夜里不睡觉的星星窗帘，打着手电筒，熬夜越久它越强。', mech: '两个熨斗当拳头的大洗衣机，只有坚持一整周才打得动它。',
 };
 // 12-24 困难 / 噩梦第 10 关的新 Boss
 const ADV2_LORE = {
@@ -270,18 +272,18 @@ export function openDex(id, it, d) {
   } else if (group === 'dgboss') {
     const b = MOB_BOSSES[key]; const th = THEMES.find((t) => t.key === key); const i = THEMES.indexOf(th);
     const ex = EXCLUSIVES[th.ex]; const set = SETS[th.set];
-    o = { bg: `/sprites/dungeon/dg_${key}_fight.webp`, rar: '传说', tag: '地下城 Boss', sub: b.themeName, name: b.name, lore: DG_LORE[key] || '',
+    o = { bg: dgBg(key), rar: '传说', tag: '地下城 Boss', sub: b.themeName, name: b.name, lore: DG_LORE[key] || '',
       stats: [['hp', '血量', 5], ['speed', '速度', 2], ['power', '力气', 4]],
       secs: [['本事', skRow('bskill_slam', '大招式', '轮着来', '冲过来、跳下来、撒一圈子弹，先亮红圈再打')
           + skRow('affix_rage', '发火', '半血以后', '出招更快，还会多一招')
-          + skRow('affix_big', '大块头', '', '血量是同一层小怪的 5 倍多')],
+          + skRow('affix_big_v2', '大块头', '', '血量是同一层小怪的 5 倍多')],
         ['怎么打', '<div class="md-tip"><span>看见红圈、红线就走开；它停下来的时候多打几下，大招留到它发火以后</span></div>'],
         ['打倒拿什么', kv([['专属武器', `${esc(ex.name)}（第一次通关）`], ['套装', `「${esc(set.name)}」散件`]])],
         ['在哪儿遇到', kv([['地下城', `${esc(b.themeName)} 第 3 层`], ['爬塔', `第 ${i * 20 + 10}、${i * 20 + 20} 层`]])]],
       unknown: it.on ? '' : `${esc(it.sub)}就能见到它` };
   } else if (group === 'week') {
     const b = BOSSES.find((x) => x.key === key); const n = +(it.sub.match(/打倒 (\d+)/)?.[1] || 0);
-    o = { bg: `/sprites/battle/${{ small: 'bg_day', mid: 'bg_farm', big: 'bg_night' }[key]}.webp`, rar: it.rar, tag: '每周 Boss', sub: `${b.name}档`, name: it.name, lore: WEEK_LORE[look] || '',
+    o = { bg: `/sprites/battle/${{ small: 'bg3_meadow', mid: 'bg3_farm', big: 'bg3_mushroom' }[key]}.webp`, rar: it.rar, tag: '每周 Boss', sub: `${b.name}档`, name: it.name, lore: WEEK_LORE[look] || '',
       stats: [['hp', '血量', { small: 2, mid: 3, big: 5 }[key]], ['power', '难度', { small: 2, mid: 3, big: 5 }[key]]],
       secs: [['怎么打倒', `<div class="md-tip">${b.desc.split(/[，,+]/).map((t) => `<span>${esc(t.trim())}</span>`).join('')}</div>`],
         ['奖励', kv([['阳光', `${b.sun}`], ['植物', esc(PLANTS[b.plant].name)]])],
@@ -289,7 +291,7 @@ export function openDex(id, it, d) {
       unknown: it.on ? '' : '每周一挑 Boss 时，可能遇到这个造型；打倒一次就点亮' };
   } else {
     const z = ZOMBIES.find((x) => x.key === key);
-    o = { bg: '/sprites/battle/bg_day.webp', name: z.zombie, sub: '坏习惯', lore: '它们是坏习惯，不是你。',
+    o = { bg: '/sprites/battle/bg3_meadow.webp', name: z.zombie, sub: '坏习惯', lore: '它们是坏习惯，不是你。',
       secs: [['代表', kv([['坏习惯', esc(z.label)]])],
         ['它来了会怎样', `<div class="md-tip"><span>偷走 ${z.sun} 阳光，在花园里待 ${ZOMBIE_DAYS} 天</span></div>`],
         ['怎么赶走', `<div class="md-tip"><span>${esc(z.redeem)}</span><span>${ZOMBIE_DAYS} 天内赶走，拿回 ${Math.floor(z.sun / 2)} 阳光</span></div>`],

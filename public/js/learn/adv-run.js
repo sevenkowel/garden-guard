@@ -2,7 +2,7 @@
 import { watchImg } from '../loading.js';
 import { LEVELS, WORLDS, ZTYPES, MOVES, plantDamage, advChallenge, ADV_STAR_TEXT, modeLevel, advArt, worldLook } from '../data.js';
 import * as S from '../store.js';
-import { plantImage, plantImageB, ztypeImage, ztypeImgUrl, seedSvg, uiIcon, gameIcon, starImg, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, isV3, v3Ready, v3Fx, fxFrame } from '../art.js';
+import { plantImage, plantImageB, ztypeImage, ztypeImgUrl, mob6Url, seedSvg, uiIcon, gameIcon, starImg, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, shotFrame, GO_FX, GO_TILT, isV3, v3Ready, v3Fx, fxFrame } from '../art.js';
 import { enter } from '../playtime.js';
 import { sfx, startBgm, bgmFor, stopMusic } from '../sound.js';
 import { askPin, esc } from '../app.js';
@@ -12,11 +12,13 @@ import { poseHtml, moodHtml } from '../art.js';
 import { camSay, camWarm, camHold, camBusy } from './camsay.js';
 import { yardLayer, fieldLayer, makeParticles } from '../scene.js';
 import { drawHpBar } from './hpbar.js';
+import { advBossPose, bossPoseUrls, downPose } from '../boss-pose.js';
+import { foePosed, foeUrls, foePose, foeDown, still as poseStill } from './foe-pose.js';
 import { bossLine, mobLine, plantLine, talk, drawTalk } from './lines.js';
 import { resultPanel } from '../kit.js';
 import { canCamera, canManual } from '../platform.js';
 import { ZARCH } from '../monsters.js';
-import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad, DIE_MS } from '../feel.js';
+import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad, DIE_MS, drawBent } from '../feel.js';
 import { HEARTS, reducedMotion, BOSS_PHASES, levelScale, bookOf, mainPlant, plantSkill, openLevel, bossSkillsOf, drawMove, shuffleWaves, moveOf } from '../adventure.js';
 const SHOT_PACE = 0.6; // 子弹飞行速度倍率（越小飞得越慢）
 const LANE_ORDER = ['arms', 'jack', 'side', 'cross', 'knee', 'squat', 'rise']; // 路的顺序：横屏从上到下、竖屏从左到右
@@ -70,7 +72,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   let raf = 0;
   let bossSpawned = false;
   let tipUntil = 0; let camHint = '';
-  let combo = 0; let lastFire = -1e9; let comboAt = -1e9; // 连击
+  let combo = 0; let lastFire = -1e9; let comboAt = -1e9; let comboR = 0; // 连击；comboR：牌子往右上角挪了多少
 
   document.body.dataset.exercising = '1';
   const root = document.createElement('div');
@@ -149,18 +151,19 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   // 家门口的图（12-24 起，画好一个世界加一个；没有的还是代码画的篱笆）
   const houseImg = ['day', 'night', 'pool', 'tomb', 'kaiju'].includes(world.key) ? watchImg(Object.assign(new Image(), { src: `/sprites/adventure/house_${world.key}.webp` })) : null;
   const tallBg = watchImg(Object.assign(new Image(), { src: advArt(pic, 'tall') }));
-  const wideBg = pic !== world.key ? watchImg(Object.assign(new Image(), { src: advArt(pic, 'wide') })) : null; // 平板横着玩：困难 / 噩梦有自己的横版地图
+  let wideImg = null; const wideBg = () => (vert() ? null : (wideImg ||= watchImg(Object.assign(new Image(), { src: advArt(pic, 'wide') })))); // 平板横着玩用横版战场；手机竖着不下它
   // 皮肤：装饰皮肤的各层（头顶 / 身后 / 周围）；系列皮肤的子弹和命中特效（冰冻植物还是冰的样子）
   const plantSkinL = skinCanvas(mp, S.skinOf(mp));
   const shotFx = skinFxOf(S.skinOf(mp));
-  const fxImgs = shotFx ? { shot: watchImg(Object.assign(new Image(), { src: skinFxUrl(shotFx, 'shot') })), hit: watchImg(Object.assign(new Image(), { src: skinFxUrl(shotFx, 'hit') })) } : null;
-  const fxReady = (k) => (fxImgs && fxImgs[k].complete && fxImgs[k].width ? fxImgs[k] : null);
-  // 江湖开局剑气：一道大剑气（fx_quest_wave，宽:高 4:1，浪头在右边）从家门口扫过整条路，扫到第一只怪物时它闪一下再消失
+  const fx4 = (n) => { const f = (t) => [0, 1].map((i) => watchImg(Object.assign(new Image(), { src: `/sprites/battle/fx_${n}_${t}_f${i}.webp` }))); return { shot: f('shot'), hit: f('hit') }; }; // 一套子弹：离手、飞 + 炸开、散掉
+  const fxImgs = shotFx ? fx4(shotFx) : null;
+  const fxReady = (k, i = k === 'shot' ? 1 : 0) => { const im = fxImgs?.[k][i]; return im?.complete && im.width ? im : null; };
+  // 江湖开局剑气：一道大剑气（fx_re_quest_wave 四格：涌起、卷高、最高、碎成浪花；浪头在右边）从家门口扫过整条路，扫到第一只怪物时它闪一下再消失
   let sweep = null;
-  const waveImg = perk.skill === 'quest' ? watchImg(Object.assign(new Image(), { src: '/sprites/skins/fx_quest_wave.webp' })) : null;
-  // 特战队「呼叫空投」：挂降落伞的炸弹（fx_delta_drop，宽:高 0.58）从天上掉到目标头上再炸开
+  const skill4 = (n) => [0, 1, 2, 3].map((i) => watchImg(Object.assign(new Image(), { src: `/sprites/skins/fx_re_${n}_f${i}.webp` }))); const waveImg = perk.skill === 'quest' ? skill4('quest_wave') : null;
+  // 特战队「呼叫空投」：挂降落伞的炸弹（fx_re_delta_drop 四格：伞刚开、左晃、右晃、落地）从天上掉到目标头上再炸开
   let drop = null;
-  const dropImg = perk.skill === 'delta' ? watchImg(Object.assign(new Image(), { src: '/sprites/skins/fx_delta_drop.webp' })) : null;
+  const dropImg = perk.skill === 'delta' ? skill4('delta_drop') : null;
   // 12-26 新皮肤的主题本事（和每日对战一样三种）：一关最多放 2 次，出现了提示就看得见，不挡着孩子做动作
   // 怪清得快的孩子：做满 8 下还没放过，怪走到半路（或只有一只）也放，保证一关看得到一次
   // 西游：分身站到旁边，接下来 5 下都多打半下；恐龙：怪快到家时吼一声，全部退两格；魔法：同时有 2 只怪时下星星雨，一起变慢 4 秒
@@ -169,9 +172,8 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const themeImg = (n) => watchImg(Object.assign(new Image(), { src: `/sprites/battle/${n}.webp` }));
   const TH_FALL = { west: 'fx_poof', dino: 'fx_shockwave', magic: 'fx_el_light_hit', mech: 'fx_shield_hit', swat: 'fx_explosion', sea: 'fx_explosion' };
   const thReady = theme && v3Ready(v3sk);
-  const ownFx = S.wardrobe.has(v3sk) && themeImg('fx_sample_' + v3sk);
-  const themeF = !theme ? [] : ownFx ? [ownFx] : thReady ? [0, 1, 2, 3].map((i) => themeImg(`fx_theme_${theme}_f${i}`)) : [themeImg(TH_FALL[theme])];
-  const v3n = v3sk && v3Fx(v3sk); const v3Img = ownFx ? { shot: [ownFx, ownFx], hit: [ownFx, ownFx] } : v3n ? { shot: [0, 1].map((i) => themeImg(`fx_${v3n}_shot_f${i}`)), hit: [0, 1].map((i) => themeImg(`fx_${v3n}_hit_f${i}`)) } : null;
+  const v3n = v3sk && v3Fx(v3sk); const v3Img = v3n ? fx4(v3n) : null; const ownFx = S.wardrobe.has(v3sk) && v3Img; // 植物专属的皮肤：放本事也用它自己的四格
+  const themeF = !theme ? [] : ownFx ? [ownFx.shot[1], ownFx.hit[0], ownFx.hit[0], ownFx.hit[1]] : thReady ? [0, 1, 2, 3].map((i) => themeImg(`fx_theme_${theme}_f${i}`)) : [themeImg(TH_FALL[theme])];
   const v3At = (k, i) => { const im = v3Img?.[k][i]; return im?.complete && im.width ? im : null; };
   const thFx = []; // { x, y, r, t0, dur, rot }
   const thDrop = []; // 空投、炮弹：{ list 砸谁（空投一箱砸好几下）, x, y, t0, fall, r, dx, h }
@@ -199,9 +201,33 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   const twoPose = (t) => !!ztypeImgUrl(t);
   const zImg = (t, b = false) => (zImgs[`${t}${b ? '|b' : ''}`] ||= ztypeImage(t, 200, b));
   for (const t of [...lv.waves.map(([x]) => x), ...(lv.boss ? [lv.boss.look] : [])]) { zImg(t); if (twoPose(t)) zImg(t, true); } // 先下好，别出招时闪一下
+  const poseImgs = {}; const bossU = lv.boss ? ztypeImgUrl(lv.boss.look) : null; const poseImg = (u) => u && (poseImgs[u] ||= watchImg(Object.assign(new Image(), { src: u }))); const bossPs = bossPoseUrls(bossU); bossPs.forEach(poseImg); // 12-31 老 Boss 的姿势图
+  // 2027-01-01 花园怪一格格动作（和每日对战同一套图）：这一种的图全到了才用，不然还是老的两张
+  for (const [t] of lv.waves) foeUrls(t).forEach(poseImg); const posed = (z) => !z.boss && foePosed(z.type) && foeUrls(z.type).every((u) => { const i = poseImgs[u]; return i?.complete && i.width > 0; });
   // 现在该画哪张：钻地弹起的一上一下换；挨打、咬门、放技能时换成出招的
   const act = (z, ms) => { z.actUntil = Math.max(z.actUntil || 0, performance.now() + ms); };
   const showB = (z, now) => twoPose(z.type) && !z.dead && (performance.now() < (z.actUntil || 0) || (z.mv === 'rise' && !reducedMotion.matches && !paused && (now / 700 + z.wob) % 2 > 1.1));
+  // 六格的怪（art.js 的 MOB6）：走路两步换着迈，挨打、倒下各有一张。第一次用到时把一整条切成六张小画布，后面画、闪白、量脚底都和普通图一样用
+  const sixImg = {}; const sixCut = {};
+  for (const t of [...new Set([...lv.waves.map(([x]) => x), lv.boss?.look])]) { const u = t && mob6Url(t); if (u) sixImg[t] = watchImg(Object.assign(new Image(), { src: u })); }
+  const six = (t) => {
+    const im = sixImg[t]; if (!im || sixCut[t]) return sixCut[t] || null; if (!im.complete || !(im.width > 0)) return null;
+    const h = im.height; try { sixCut[t] = Array.from({ length: 6 }, (_, i) => { const k = document.createElement('canvas'); k.width = k.height = h; k.getContext('2d').drawImage(im, i * h, 0, h, h, 0, 0, h, h); return k; }); } catch { delete sixImg[t]; }
+    return sixCut[t] || null;
+  };
+  const SIX_W = 1.34; // 六格图一格比平时那张宽多少（ship-hall.py 的 WIDE）
+  // 六格的怪腿是真的在迈，一步走的路要和图上腿跨开的宽度差不多，不然看着原地倒腿：跑得快的、大王按老步子快了一倍（走的速度没变）
+  const SIX_STEP = { fast: 1.7, boss: 1.9 };
+  const DOWN = 0.36; // 倒下演到这儿换成躺着的那格，前面是挨打的那格往后仰
+  const sixAt = (z, now) => {
+    if (z.dead) return z.fall < DOWN ? 4 : 5;
+    if (now - (z.hitT ?? -1e9) < 230) return 4;
+    if (showB(z, now)) return 3;
+    if (reducedMotion.matches || paused || now < (z.stopUntil || 0)) return 0;
+    if (z.g?.fly) return 1 + Math.floor((z.ph || 0) * 4) % 2;
+    const rest = z.boss ? 0.3 : 0.2; // 脚着地那一下是平时的样子，迈到一半是跨开的；大王一步一歇
+    return z.ph > rest && z.ph < 1 - rest ? (z.side > 0 ? 1 : 2) : 0;
+  };
   // 怪说话：每种怪一局只在第一次出场、第一次咬门时说；教练正在教动作就只冒气泡
   function mobTalk(z, kind) {
     const k = `${z.type}:${kind}`; if (z.boss || !ZTYPES[z.type]?.mode || said.has(k)) return; said.add(k);
@@ -210,7 +236,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   }
   const zombies = [];
   // 测试模式（?nosync）：把怪物列表挂出来，方便脚本按真实节奏试玩、调难度
-  if (/[?&]nosync/.test(location.search)) window.__advTest = { zombies, get hearts() { return hearts; }, get played() { return played; }, get theme() { return themeN; } };
+  if (/[?&]nosync/.test(location.search)) window.__advTest = { zombies, at: (z) => [...(z.huge && !vert() ? [z.x, laneY(lanes - 1)] : sp(z.x, z)), cell()], get hearts() { return hearts; }, get played() { return played; }, get theme() { return themeN; } };
   const shots = [];
   const pops = [];
   let lastSpawn = 0;
@@ -232,6 +258,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       huge: isBoss && !!lv.boss.huge, skills: isBoss ? bossDef.skills.map((k) => ({ ...k })) : null, shield: 0,
     };
     initFeel(z, isBoss ? (def.fly ? 'fly' : 'boss') : ZTYPES[type].arch || ZARCH[type] || 'walk');
+    if (mob6Url(z.type)) z.stepMs *= SIX_STEP[z.arch] || 1;
     zombies.push(z);
     lastSpawn = performance.now();
     if (isBoss) {
@@ -558,7 +585,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         if (s.mv === 'cross') act(z, 420); // 挡在前面的手被打开
         if (z.hp < 0.01) z.hp = 0;
         if (icy) z.slowUntil = now + ICE_SLOW.ms;
-        { const [hx, hy] = sp(s.x, z, -c * 0.15); if (shotAt(s.mv, 'hit', 0) && !(!icy && fxReady('hit') && !MOVES[s.mv].pic)) pops.push({ x: hx, y: hy, t: 0, hit: s.mv, k: (s.crit ? 1.25 : 1) * Math.min(1.5, s.big || 1) }); }
+        { const [hx, hy] = sp(s.x, z, -c * 0.15); if (shotAt(s.mv, 'hit', 0) || (!icy && !MOVES[s.mv].pic && fxReady('hit'))) pops.push({ x: hx, y: hy, t: 0, hit: s.mv, k: (s.crit ? 1.25 : 1) * Math.min(1.5, s.big || 1) }); }
         fx.burst(...sp(s.x, z, -c * 0.15), icy ? '#9fe3ff' : SHOT_COLOR[s.mv] || '#fff', s.crit ? 12 : 7, s.crit ? 0.35 : 0.25);
         const shown = Math.round(s.power * dmg);
         fx.text(...zp(z, -c * (z.huge ? 1.6 : z.boss ? 1.4 : 0.85)), s.crit ? `暴击 -${shown}` : `-${shown}`, s.crit ? '#ffd23f' : '#ffffff', s.crit ? 1.35 : 1);
@@ -592,9 +619,9 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
     const key = `${w}x${h}b${barGap}`;
     const tallReady = vert() && tallBg.complete && tallBg.width > 0;
     const house = houseImg?.complete && houseImg.width > 0 ? houseImg : null;
-    const wideReady = !vert() && wideBg?.complete && wideBg.width > 0;
+    const wide = wideBg(); const wideReady = wide?.complete && wide.width > 0;
     const key2 = `${key}${vert() ? `v${tallReady ? 1 : 0}${house ? 1 : 0}` : wideReady ? 'w' : ''}`;
-    if (!bg || bgKey !== key2) { bg = vert() ? fieldLayer({ w, h, top: top(), fieldH: fieldH(), lanes, cell: c, world: pic === world.key ? world : { ...world, water: false }, img: tallReady ? tallBg : null, house, houseH: plantX() - c * 0.3 }) : yardLayer({ w, h, top: top(), lanes, laneH: laneH(), cell: c, houseW: c * 0.38, world, img: wideReady ? wideBg : null }); bgKey = key2; }
+    if (!bg || bgKey !== key2) { bg = vert() ? fieldLayer({ w, h, top: top(), fieldH: fieldH(), lanes, cell: c, world: pic === world.key ? world : { ...world, water: false }, img: tallReady ? tallBg : null, house, houseH: plantX() - c * 0.3 }) : yardLayer({ w, h, top: top(), lanes, laneH: laneH(), cell: c, houseW: c * 0.38, world, img: wideReady ? wide : null }); bgKey = key2; }
     const still = reducedMotion.matches;
     ctx.save();
     if (!still && now < shakeUntil) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
@@ -621,7 +648,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         if (!drawMove(ctx, laneMoves[r], cx, cy, rr * 1.75)) { ctx.font = `${Math.round(rr * 1.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(MOVES[laneMoves[r]].icon, cx, cy); }
       }
-      if (k > 0.3) { const [mx, my] = P(plantX() + c * 0.42, r, -c * 0.12 + bob); ctx.globalAlpha = k; ctx.fillStyle = '#fff59d'; ctx.beginPath(); ctx.arc(mx, my, c * 0.1 * k, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+      if (k > 0.3 && !(v3n && v3At('shot', 0)) && !(shotFx && fxReady('shot', 0))) { const [mx, my] = P(plantX() + c * 0.42, r, -c * 0.12 + bob); ctx.globalAlpha = k; ctx.fillStyle = '#fff59d'; ctx.beginPath(); ctx.arc(mx, my, c * 0.1 * k, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
     }
     const twA = twinLeft > 0 ? 1 : Math.max(0, 1 - (now - twinAt - 300) / 400); // 分身：打完 5 下就淡掉
     if (theme === 'west' && twA > 0 && twinAt && plantImg.complete) {
@@ -637,9 +664,9 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       const lane = s.target.huge && vert() ? midLane : s.lane;
       const [bx, by] = P(s.x, lane, dy);
       const big = s.big || 1; // 连击越多子弹越大
-      const own = !icy && fxReady('shot') && !MOVES[s.mv].pic; // 穿系列皮肤：基本动作打它自己的子弹
-      const v3S = !MOVES[s.mv].pic && v3At('shot', Math.floor(now / 90) % 2); // 新皮肤自己的子弹
-      if (v3S) { const bw = c * 0.66 * big; const bh = bw * v3S.height / v3S.width; ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2); ctx.drawImage(v3S, -bw * 0.62, -bh / 2, bw, bh); ctx.restore(); continue; }
+      const own = !icy && fxReady('shot') && !MOVES[s.mv].pic; const goF = (n) => shotFrame(n, now, now - (s.sk0 ??= now)); const tilt = (n, f) => { if (!f && GO_FX.has(n)) ctx.rotate(GO_TILT); }; // 穿系列皮肤：基本动作打它自己的子弹
+      const v3F = v3n ? goF(v3n) : 0; const v3S = !MOVES[s.mv].pic && v3At('shot', v3F); // 新皮肤自己的子弹
+      if (v3S) { const bw = c * 0.66 * big; const bh = bw * v3S.height / v3S.width; ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2); tilt(v3n, v3F); ctx.drawImage(v3S, -bw * 0.62, -bh / 2, bw, bh); ctx.restore(); continue; }
       const si = !own && shotAt(s.mv, 'shot', Math.floor(now / 90) % 2);
       if (si) { // 图头朝右：竖屏转成朝上；震地波、旋风立着走，不转
         const bw = c * (s.mv === 'knee' ? 0.8 : 0.68) * big; const bh = bw * si.height / si.width; const turn = vert() && !FLAT.has(s.mv);
@@ -647,10 +674,10 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         ctx.drawImage(si, turn || !vert() ? -bw * 0.65 : -bw / 2, -bh / 2, bw, bh); ctx.restore(); continue;
       }
       // 系列皮肤的子弹：图朝右飞，自带拖尾（竖屏转成朝上）
-      const fxShot = !icy && fxReady('shot');
+      const fxF = shotFx ? goF(shotFx) : 0; const fxShot = !icy && fxReady('shot', fxF);
       if (fxShot) {
-        const bw = c * 0.62 * big; const bh = bw * SKIN_FX[shotFx];
-        ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2);
+        const bw = c * 0.62 * big; const bh = bw * fxShot.height / fxShot.width;
+        ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2); tilt(shotFx, fxF);
         ctx.drawImage(fxShot, -bw * 0.62, -bh / 2, bw, bh); ctx.restore();
         continue;
       }
@@ -671,42 +698,43 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       ctx.restore();
     }
     // 开局剑气：每一路画一道大剑气，从家门口扫到最远处，快到头时淡出
-    if (sweep && waveImg?.complete && waveImg.width) {
-      const p = (now - sweep.t0) / sweep.dur;
-      if (p >= 0 && p <= 1) {
+    if (sweep && waveImg) {
+      const p = (now - sweep.t0) / sweep.dur; const wi = waveImg[p < 0.14 ? 0 : p < 0.8 ? 1 + (Math.floor(now / 130) % 2) : 3];
+      if (p >= 0 && p <= 1 && wi.complete && wi.width) {
         const a = plantX() + p * (L() + c);
-        const bw = c * 2.8; const bh = bw * 0.25;
-        ctx.globalAlpha = p > 0.8 ? (1 - p) / 0.2 : 1;
+        const bw = c * 2.8; const bh = bw * wi.height / wi.width;
+        ctx.globalAlpha = p > 0.9 ? (1 - p) / 0.1 : 1;
         for (let r = 0; r < lanes; r++) {
           const [bx, by] = P(a, r, -c * 0.15);
           ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2);
-          ctx.drawImage(waveImg, -bw * 0.8, -bh / 2, bw, bh); ctx.restore();
+          ctx.drawImage(wi, -bw * 0.8, -bh / 2, bw, bh); ctx.restore();
         }
         ctx.globalAlpha = 1;
       }
     }
     for (const z of zombies) {
       if (z.dead && z.fall >= 1) continue;
-      const imgA = zImg(z.type); const imgB = showB(z, now) ? zImg(z.type, true) : null; const img = imgB?.complete && imgB.width > 0 ? imgB : imgA;
+      const imgA = zImg(z.type); const bpU = z.boss ? advBossPose(bossU, z, now, { acting: showB(z, now), half: z.hp <= z.maxHp / 2, moving: !paused && !z.dead && !still }) : null; const fp = posed(z) ? foePose(z.type, z, now, { moving: !paused && !z.dead && !still && now >= (z.stopUntil || 0), d: 1e5 - z.x, iw: c * (BIG[z.type] || 1), act: showB(z, now) }) : null; if (fp && !z.gs0) { z.gs0 = z.g; z.g = poseStill(z.g); } const bpI = poseImg(fp?.u || bpU); const imgB = bpI?.complete && bpI.width > 0 ? bpI : showB(z, now) ? zImg(z.type, true) : null; const s6 = six(z.type); const at6 = s6 ? sixAt(z, now) : 0; const img = s6 ? s6[at6] : imgB?.complete && imgB.width > 0 ? imgB : imgA;
       const size = z.huge ? c * 2.8 : z.boss ? c * 2 : c * (BIG[z.type] || 1);
       // 打击感（feel.js）：步子、挨打往后退（沿路往回）、倒下被打飞；巨型 Boss 横屏站在最下面一路、竖屏站在中间一列
       const ps = still ? { dy: 0, sx: 1, sy: 1, rot: 0, back: 0, shadow: 1 } : pose(z, now, !paused && !z.dead);
-      const dp = z.dead ? deathPose(z.fall) : null;
+      const dp = z.dead ? (fp ? foeDown(deathPose(z.fall), z.fall) : imgB && imgB === bpI ? downPose(deathPose(z.fall), z.fall) : deathPose(z.fall)) : null;
       const ax = z.x + ps.back + (dp ? dp.back * size * 0.7 : 0);
       const [zx, y] = z.huge ? (vert() ? P(ax, midLane) : [ax, laneY(lanes - 1)]) : sp(ax, z);
       shadowAt(ctx, zx, y + c * 0.45 - size * (0.05 + footPad(imgA)) + size * 0.02 + (z.fly ? c * 0.35 : 0), size * 0.3, (dp ? dp.alpha : 1) * ps.shadow, z.fly ? 0.16 : 0.22);
       ctx.save();
       ctx.translate(zx, y + c * 0.45);
-      if (dp) { ctx.translate(0, -dp.up * size); ctx.rotate((vert() ? -1 : 1) * dp.rot); ctx.scale(dp.sx, dp.sy); ctx.globalAlpha = dp.alpha; }
+      if (dp) { ctx.translate(0, -dp.up * size); if (!(s6 && at6 === 5)) ctx.rotate((vert() && !s6 ? -1 : 1) * dp.rot); ctx.scale(dp.sx, dp.sy); ctx.globalAlpha = dp.alpha; }
       else { ctx.translate(0, ps.dy * size); ctx.rotate(ps.rot); ctx.scale(ps.sx, ps.sy); }
-      const iq = img === imgA || !(imgA.width > 0) ? 1 : img.width / imgA.width; const iw = size * iq; const iy = -size * 0.2 - iw * 0.85; // 出招图画布大一圈：同样的比例，脚对齐
-      if (img.complete) ctx.drawImage(img, -iw / 2, iy, iw, iw);
+      let bend = 0; if (fp && !dp) { const pin = vert() ? 0 : -fp.off; ctx.scale(1, fp.sy); ctx.translate(pin, 0); bend = -pin * 1.6; } // 踩着地的脚钉住（竖屏是往下走的，不用）
+      const iq = s6 ? SIX_W : img === imgA || !(imgA.width > 0) ? 1 : img.width / imgA.width; const iw = size * iq; const iy = -size * 0.2 - iw * 0.85; // 出招图画布大一圈：同样的比例，脚对齐
+      if (s6 || img.complete) { if (bend) drawBent(ctx, img, -iw / 2, iy, iw, iw, bend, 0, 0.85); else ctx.drawImage(img, -iw / 2, iy, iw, iw); }
       if (z.boss) {
-        z.talkAt = [zx, y + c * 0.45 - size * 1.0];
+        z.talkAt = [zx, y + c * 0.45 - size * (bossPs.length ? 1.14 : 1)]; // 有姿势图的跳起来更高：气泡、血条一起抬高，不横在脸上
         if (!z.halfSaid && !z.dead && z.hp <= z.maxHp / 2) { z.halfSaid = true; const l = bossLine(lv.boss.look, 'half'); if (l && lv.mode && !camBusy()) { talk(l, true); camHold(400 + l.text.length * 220); } if (l) z.talk = { text: l.text, t0: performance.now(), dur: 2800 }; }
       }
       // 闪白：沿着怪的轮廓（小程序画布没有 filter，用白色剪影盖一层）
-      if (z.flash > 0 && !z.dead) { const wt = whiteOf(img); if (wt) { ctx.globalAlpha = Math.min(1, z.flash / 120) * 0.8; ctx.drawImage(wt, -iw / 2, iy, iw, iw); ctx.globalAlpha = 1; } }
+      if (z.flash > 0 && !z.dead) { const wt = whiteOf(img); if (wt) { ctx.globalAlpha = Math.min(1, z.flash / 120) * 0.8; if (bend) drawBent(ctx, wt, -iw / 2, iy, iw, iw, bend, 0, 0.85); else ctx.drawImage(wt, -iw / 2, iy, iw, iw); ctx.globalAlpha = 1; } }
       ctx.restore();
       if (!z.dead && now < (z.slowUntil || 0)) {
         const cy = y + c * 0.45 - size * 0.55;
@@ -731,7 +759,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       if (!z.dead) {
         const bw = z.huge ? c * 1.8 : z.boss ? c * 1.3 : c * 0.72;
         const bh = z.huge ? 20 : 16;
-        const by = z.huge ? Math.max(top() + 4, y + c * 0.45 - size * 0.98) : y - (z.boss ? c * 1.36 : c * 0.8) - bh / 2;
+        const by = z.huge ? Math.max(top() + 4, y + c * 0.45 - size * (bossPs.length ? 1.12 : 0.98)) : y - (z.boss ? c * (bossPs.length ? 1.72 : 1.36) : c * 0.8) - bh / 2;
         drawHpBar(ctx, zx, by, bw, bh, z.hp / z.maxHp, z.boss);
         if (z.shield > 0) { ctx.fillStyle = '#ffb74d'; ctx.fillRect(zx - bw / 2 + bh * 0.4, by + bh, (bw - bh * 0.8) * (z.shield / z.shieldMax), 5); }
         const wk = z.boss ? weakOf(z) : null; // 小怪物不用头顶图标了：走哪条路就做哪个动作
@@ -753,43 +781,45 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       if (age > z.talk.dur || z.dead) z.talk = null; else drawTalk(ctx, z.talkAt[0], z.talkAt[1], z.talk.text, age, z.talk.dur, c * 6, true);
     }
     ctx.restore();
-    // 连击条：画面上方正中，连到 3 下以上才出现，每多一下弹一下
+    // 连击条：画面上方正中，连到 3 下以上才出现，每多一下弹一下。竖屏时大王就从正中走下来，牌子滑到右上角，不盖它的脸和血条
+    comboR += ((vert() && zombies.some((z) => z.boss) ? 1 : 0) - comboR) * 0.18;
     if (combo >= 3 && now - lastFire < 2500) {
       const pop = Math.max(0, 1 - (now - comboAt) / 200);
       const fs = Math.round(Math.max(16, c * 0.28) * (1 + pop * 0.25));
       const txt = `连击 ×${combo}`;
       ctx.font = `900 ${fs}px "GG Kuaile", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(txt).width + fs * 1.4; const th = fs * 1.7; const x0 = w / 2 - tw / 2; const y0 = top() + 10;
+      const tw = ctx.measureText(txt).width + fs * 1.4; const th = fs * 1.7; const cx = w / 2 + (w / 2 - tw / 2 - 8) * comboR; const x0 = cx - tw / 2; const y0 = top() + 10;
       ctx.globalAlpha = Math.min(1, (2500 - (now - lastFire)) / 400);
       ctx.fillStyle = 'rgba(62,31,0,.78)'; ctx.beginPath(); ctx.arc(x0 + th / 2, y0 + th / 2, th / 2, Math.PI / 2, Math.PI * 1.5); ctx.arc(x0 + tw - th / 2, y0 + th / 2, th / 2, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill();
       // 下面一条进度：离断掉还有多久
       ctx.fillStyle = '#ffd23f'; ctx.fillRect(x0 + th * 0.4, y0 + th - 4, (tw - th * 0.8) * Math.max(0, 1 - (now - lastFire) / 2500), 3);
-      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, fs / 6); ctx.strokeStyle = '#3e1f00'; ctx.strokeText(txt, w / 2, y0 + th / 2); ctx.fillStyle = combo >= 10 ? '#ffd23f' : '#fff'; ctx.fillText(txt, w / 2, y0 + th / 2);
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, fs / 6); ctx.strokeStyle = '#3e1f00'; ctx.strokeText(txt, cx, y0 + th / 2); ctx.fillStyle = combo >= 10 ? '#ffd23f' : '#fff'; ctx.fillText(txt, cx, y0 + th / 2);
       ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
     }
     // 空投炸弹：从目标头顶上方 3 格处往下掉，越落越快
-    if (drop && dropImg?.complete && dropImg.width) {
+    const di = drop && dropImg ? dropImg[(now - drop.t0) / drop.dur < 0.2 ? 0 : (now - drop.t0) / drop.dur > 0.94 ? 3 : 1 + (Math.floor(now / 190) % 2)] : null;
+    if (di?.complete && di.width) {
       const p = Math.min(1, (now - drop.t0) / drop.dur);
-      const bh = c * 1.1; const bw = bh * dropImg.width / dropImg.height;
+      const bh = c * 1.3; const bw = bh * di.width / di.height;
       for (const z of drop.targets) {
         if (z.dead) continue;
         const [bx, by] = zp(z, -c * 0.4);
-        ctx.drawImage(dropImg, bx - bw / 2, by - bh - c * 3 * (1 - p * p), bw, bh);
+        ctx.drawImage(di, bx - bw / 2, by - bh - c * 3 * (1 - p * p), bw, bh);
       }
     }
     for (const d of thDrop) { // 正在掉下来的箱子、炮弹
       const k = (now - d.t0) / d.fall; const im = themeF[0]; if (k < 0 || !im?.complete || !im.width) continue;
-      const q = Math.max(0, 1 - k); const s = d.r * 2; const hh = s * im.height / im.width; ctx.globalAlpha = Math.min(1, k * 5); ctx.drawImage(im, d.x + d.dx * q - s / 2, d.y - d.h * q - hh / 2, s, hh); ctx.globalAlpha = 1;
+      const q = Math.max(0, 1 - k); const s = d.r * 2; const hh = s * im.height / im.width; ctx.save(); ctx.globalAlpha = Math.min(1, k * 5); ctx.translate(d.x + d.dx * q, d.y - d.h * q); if (ownFx) { ctx.rotate(Math.atan2(d.h, -d.dx)); if (d.dx > 0) ctx.scale(1, -1); } ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore();
     }
     for (let i = thFx.length - 1; i >= 0; i--) {
       const f = thFx[i]; const t = (now - f.t0) / f.dur; if (t >= 1) { thFx.splice(i, 1); continue; }
-      const im = themeF[themeF.length > 1 ? fxFrame(4, t) : 0]; if (!im?.complete || !im.width) continue;
+      const im = ownFx ? (theme === 'dino' ? ownFx.shot[1] : ownFx.hit[t < 0.45 ? 0 : 1]) : themeF[themeF.length > 1 ? fxFrame(4, t) : 0]; if (!im?.complete || !im.width) continue;
       const s = f.r * 2 * (themeF.length > 1 ? 1 : 0.6 + 0.5 * t); const hh = s * im.height / im.width;
       ctx.save(); ctx.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3; ctx.translate(f.x, f.y); if (f.rot) ctx.rotate(f.rot); ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore();
     }
     for (const p of pops) {
       if (p.hit) { // 打中：先炸开、再散掉（0.36 秒）
-        const t = p.t / 360; const im = t < 1 && ((!MOVES[p.hit].pic && v3At('hit', t < 0.4 ? 0 : 1)) || shotAt(p.hit, 'hit', t < 0.4 ? 0 : 1)); if (!im) continue;
+        const t = p.t / 360; const im = t < 1 && ((!MOVES[p.hit].pic && (v3At('hit', t < 0.4 ? 0 : 1) || (!icy && fxReady('hit', t < 0.4 ? 0 : 1)))) || shotAt(p.hit, 'hit', t < 0.4 ? 0 : 1)); if (!im) continue;
         const bs = c * 0.95 * p.k * (0.85 + t * 0.25); ctx.globalAlpha = t < 0.6 ? 1 : (1 - t) / 0.4; ctx.drawImage(im, p.x - bs / 2, p.y - bs / 2, bs, bs); ctx.globalAlpha = 1;
       } else if (p.text) {
         ctx.font = `bold ${Math.round(c * 0.3)}px sans-serif`; ctx.textAlign = 'center';
@@ -797,8 +827,8 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
         ctx.strokeText(p.text, p.x, p.y - p.t / 20); ctx.fillText(p.text, p.x, p.y - p.t / 20);
       } else if (!icy && fxReady('hit')) {
         // 系列皮肤的命中闪光：边变大边淡掉
-        const t = Math.min(1, p.t / 500); const bs = c * (0.5 + t * 0.35);
-        ctx.globalAlpha = Math.max(0, 1 - t * t); ctx.drawImage(fxReady('hit'), p.x - bs / 2, p.y - bs / 2, bs, bs); ctx.globalAlpha = 1;
+        const t = Math.min(1, p.t / 500); const bs = c * (0.62 + t * 0.35);
+        ctx.globalAlpha = Math.max(0, 1 - t * t); ctx.drawImage(fxReady('hit', t < 0.45 ? 0 : 1) || fxReady('hit'), p.x - bs / 2, p.y - bs / 2, bs, bs); ctx.globalAlpha = 1;
       } else {
         ctx.beginPath(); ctx.fillStyle = `rgba(255,255,255,${1 - p.t / 500})`; ctx.arc(p.x, p.y, c * 0.08 + p.t / 16, 0, Math.PI * 2); ctx.fill();
       }

@@ -7,27 +7,29 @@ import { playQuiz } from '../../web/study.js';
 import { passSet, markOpen } from './rules.js';
 import { GEAR, kindOf, upCost, gearState, wear, unlock, upgrade } from './gear.js';
 import { PLANES, BOT_LV, cellOf } from './plane-fit.js';
-import { artOf } from './art.js';
+import { artOf } from './art.js'; import { GD, gdSrc } from './gd.js';
 
 // 一条图里的第 k 格（rows 行）
 const cell = (n, k, cols, c = '', rows = 1) => `<i class="hg-s ${c}"><img data-fill src="/sprites/play/${n}.webp" style="width:${cols * 100}%;height:${rows * 100}%;left:${-(k % cols) * 100}%;top:${-Math.floor(k / cols) * 100}%" alt="" draggable="false"></i>`;
+// 重画的图（gd.js）：一排几格，格子不是方的，按高放正中
+const gd = (n, k, c = '', z = 1) => { const [N, w, h] = GD[n]; const p = (w / h) * 100 * z; return `<i class="hg-s ${c}"><i style="position:absolute;display:block;overflow:hidden;left:50%;top:${50 - 50 * z}%;height:${100 * z}%;width:${p}%;margin-left:${-p / 2}%"><img data-fill src="${gdSrc(n)}" style="width:${N * 100}%;height:100%;left:${-k * 100}%" alt="" draggable="false"></i></i>`; };
 const one = (src, c = '') => `<i class="hg-s ${c}"><img data-fill="contain" src="/sprites/${src}.webp" alt="" draggable="false"></i>`;
 const MPIC = { m0: 'raid/eq_armor_purple', m1: 'battle/fx_mf_sweep', m2: 'play/p_bomb', m3: 'play/p_shield', m4: 'raid/mod_sight', m5: 'raid/mod_bolt' };
 const PIC = {
   plane: { p: (o, c) => cell(o.art, 2, 3, c), g: (o, c) => cell('plane_shot', cellOf(o), 12, c), w: (o, c) => cell('plane_wing', +o.id[1], 6, c), m: (o, c) => one(MPIC[o.id], c) },
-  tank: { p: (o, c) => cell('tank_me', +o.id[1], 4, c), g: (o, c) => cell('plane_shot', o.cell, 12, c), w: (o, c) => one(`plants/${o.img}`, c), m: (o, c) => one(o.img, c) },
+  tank: { p: (o, c) => gd('tk_me', +o.id[1], c), g: (o, c) => cell('plane_shot', o.cell, 12, c), w: (o, c) => one(`plants/${o.img}`, c), m: (o, c) => one(o.img, c) },
   moto: { p: (o, c = '') => `<i class="hg-s ${c}"><img data-fill src="/sprites/play/mbike${+o.id[1] + 1}.webp" style="width:405%;height:135%;left:-17.5%;top:-35%" alt="" draggable="false"></i>`, g: (o, c) => cell('moto_weapon', o.img, 6, c), m: (o, c) => cell('road_part', +o.id[1], 6, c, 2) },
   race: { p: (o, c) => cell(`rcar${+o.id[1] + 1}`, 0, 4, c), m: (o, c) => cell('road_part', 6 + +o.id[1], 6, c, 2) },
   hill: { p: (o, c) => cell('hill_full', +o.id[1], 5, c), m: (o, c) => cell('hill_part', +o.id[1], 4, c) },
   run: { g: (o, c) => one(`raid/${o.img}`, c), w: (o, c) => one(`plants/${o.img}`, c), m: (o, c) => one(o.img, c) },
 };
-const BG = { plane: 'play/sky_day', tank: 'adventure/train_wide', run: 'adventure/day_wide', moto: 'play/track_far1', race: 'play/track_far2', hill: 'play/hill_far1' };
+const BG = { plane: 'play/sky_day_v2', tank: 'adventure/train_wide', run: 'hall1/adv_day_wide', moto: 'play/track_far1_v2', race: 'play/track_far2_v2', hill: 'play/hill_far1_v2' };
 const PART = '<img src="/sprites/battle/fx_mf_gear.webp" width="24" height="24" alt="" draggable="false">'; const PLAN = '<img src="/sprites/icons/reward_book.webp" width="24" height="24" alt="" draggable="false">';
 
 export function openGear(game, onClose) {
   const D = GEAR[game]; const pic = (id, c) => PIC[game][id[0]](D.all[id], c); let tab = D.kinds[0].k; let sel = gearState(game).fit[tab];
   // 舞台：飞机两边是僚机、头上是主炮；坦克旁边站着守卫；突击队员旁边是枪和伙伴
-  const stage = (f) => (['moto', 'race', 'hill'].includes(game) ? `${f.g ? pic(f.g, 'gn sd') : ''}${pic(f.p, 'me')}` : game === 'plane' ? `${f.w ? pic(f.w, 'wg') : ''}<span>${pic(f.g, 'gn')}${pic(f.p, 'me')}</span>${f.w ? pic(f.w, 'wg') : ''}` : game === 'tank' ? `${pic(f.g, 'gn sd')}${pic(f.p, 'me')}${f.w ? pic(f.w, 'wg pl') : ''}` : `${f.w ? pic(f.w, 'wg pl') : ''}${cell('run_hero', 0, 5, 'me', 2)}${pic(f.g, 'gun')}`);
+  const stage = (f) => (['moto', 'race', 'hill'].includes(game) ? `${f.g ? pic(f.g, 'gn sd') : ''}${pic(f.p, 'me')}` : game === 'plane' ? `${f.w ? pic(f.w, 'wg') : ''}<span>${pic(f.g, 'gn')}${pic(f.p, 'me')}</span>${f.w ? pic(f.w, 'wg') : ''}` : game === 'tank' ? `${pic(f.g, 'gn sd')}${pic(f.p, 'me')}${f.w ? pic(f.w, 'wg pl') : ''}` : `${f.w ? pic(f.w, 'wg pl') : ''}${gd('troop_shoot', 0, 'me')}${pic(f.g, 'gun')}`);
   const draw = () => {
     const f = gearState(game); const o = D.all[sel]; const Q = kindOf(game, sel); const k = Q.k; const own = f.own.has(sel); const l = f.lv(sel); const on = f.fit[k] === sel; const full = l >= (Q.max || 1); const cost = upCost(game, sel, l);
     const btns = !own ? (o.need != null ? `<p class="hg-need">打过第 ${o.need} 关就送</p>` : `<button class="btn sun" data-hg="get" ${f.plans < o.cost ? 'disabled' : ''}>用 ${o.cost} 张图纸${k === 'w' ? D.get : '造'}</button>`) : `${Q.keep ? '' : Q.once ? '<p class="hg-need">已经装上了</p>' : on ? (Q.none ? '<button class="btn ghost" data-hg="off">先不带</button>' : '<p class="hg-need">正在用</p>') : `<button class="btn" data-hg="wear">${k === 'w' ? '带上' : '换上'}</button>`}${Q.once ? '' : full ? '<p class="hg-need">升满了</p>' : `<button class="btn sun" data-hg="up" ${f.parts < cost ? 'disabled' : ''}>升级　${cost} 零件</button>`}`;

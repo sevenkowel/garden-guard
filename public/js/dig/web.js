@@ -5,7 +5,8 @@ import { turn } from './view.js'; import { down, move, lift, knob as stick } fro
 import { wakeSound, closeSound, volume, setVolume } from './sound.js';
 import { startLoad, loadBg } from '../loading.js';
 
-const IMG = (n) => `/sprites/dig/${n}.png`;
+const NEW = new Set(['back', 'far', 'jump', 'lock', 'map', 'near', 'paw', 'say', 'unlock']); // 像素画的新按钮（小程序在 miniprogram/dig/img/，一起换）
+const IMG = (n) => `/sprites/dig/${n}${NEW.has(n) ? '_v2' : ''}.png`;
 const CSS = `
 .dgw{position:fixed;inset:0;z-index:120;overflow:hidden;background:#8fd0f5;color:#4d331c;font-size:15px;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .dgw button{outline:none;-webkit-tap-highlight-color:transparent}.dgw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -45,7 +46,7 @@ export function openWeb(o) {
   const pill = (n, t) => `<span class="dgw-p"><img src="${IMG(n)}" alt="">${t}</span>`;
   const draw = () => {
     H = hud(); if (H.bye) over('night'); const s = JSON.stringify(H); if (s === hs) return; hs = s;
-    mats.innerHTML = H.mats.map((m) => pill(`b_${m.m}`, m.n)).join(''); nums.innerHTML = pill('gem', H.gem) + pill('paw', H.pet); const g = q('.dgw-g'); g.style.display = ''; g.innerHTML = `<img src="/sprites/dig/${H.gi}.png" alt=""><span><b>${H.goal}</b><small>${H.gs}</small>${H.gp >= 0 ? `<i><u style="width:${H.gp}%"></u></i>` : ''}</span>`; if (H.goal !== gl0) { gl0 = H.goal; g.classList.remove('new'); g.getBoundingClientRect(); g.classList.add('new'); } const tp = H.tip, tb = q('.dgw-t'); tb.style.display = tp?.t ? '' : 'none'; tb.textContent = tp?.t || ''; tb.classList.toggle('l', !!tp?.l); q('.dgw-u').classList.toggle('hit', !!tp?.hit); q('.dgw-j').classList.toggle('hit', !!tp?.l); q('.dgw-h').style.display = H.look && !(tp && !tp.l) ? '' : 'none';
+    mats.innerHTML = H.mats.map((m) => pill(`b_${m.m}`, m.n)).join(''); nums.innerHTML = pill('gem', H.gem) + pill('paw', H.pet); const g = q('.dgw-g'); g.style.display = ''; g.innerHTML = `<img src="${IMG(H.gi)}" alt=""><span><b>${H.goal}</b><small>${H.gs}</small>${H.gp >= 0 ? `<i><u style="width:${H.gp}%"></u></i>` : ''}</span>`; if (H.goal !== gl0) { gl0 = H.goal; g.classList.remove('new'); g.getBoundingClientRect(); g.classList.add('new'); } const tp = H.tip, tb = q('.dgw-t'); tb.style.display = tp?.t ? '' : 'none'; tb.textContent = tp?.t || ''; tb.classList.toggle('l', !!tp?.l); q('.dgw-u').classList.toggle('hit', !!tp?.hit); q('.dgw-j').classList.toggle('hit', !!tp?.l); q('.dgw-h').style.display = H.look && !(tp && !tp.l) ? '' : 'none';
     row.innerHTML = (H.act ? `<button class="go" data-a="1">${H.act}</button>` : '') + (H.plot ? [...PICKS, 'dig'].map((p) => `<button data-p="${p}" class="${H.pick === p ? 'on' : ''}"><img src="${IMG(p === 'dig' ? p : `b_${p}`)}" alt=""></button>`).join('') : '');
     row.classList.toggle('many', H.plot); row.classList.toggle('by', !H.plot); row.style.marginRight = H.go === 'home' ? '44px' : ''; q('.dgw-u').style.display = H.jump ? '' : 'none'; q('.dgw-mb').style.display = H.map ? '' : 'none'; q('.dgw-j').classList.toggle('up', H.plot); const zb = el.querySelectorAll('.dgw-z button'); zb[0].classList.toggle('no', !H.zi); zb[1].classList.toggle('no', !H.zo); zb[2].classList.toggle('on', H.lk); if (H.lk !== lk0) { lk0 = H.lk; zb[2].firstChild.src = IMG(H.lk ? 'lock' : 'unlock'); } q('.dgw-j').style.opacity = H.plot ? 0.55 : 1;
   };

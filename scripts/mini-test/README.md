@@ -43,6 +43,7 @@ node scripts/mini-test/stats-chess.js # 棋局：长按卡、打的时候「数�
 - `node scripts/mini-test/bg-ults.mjs [植物…]`：觉醒大招各放一遍，看伤害和报错，截图 `out/ults/`（全部约 45 秒）
 - `node scripts/mini-test/bg-cam.mjs [adv|ex|side|manual|fold]`：假摄像头 + 假人体识别，真的玩一关冒险、一次日常运动（五段可以同时跑，最长约 45 秒）
 - `node scripts/mini-test/bg-skins.mjs`：旧系列皮肤 14 件穿到主人身上打几下，截图 `out/skins/`（约 5 秒）
+- `node scripts/mini-test/bg-skinart.mjs [day1|day2|own1…own4|adv]`：2027-01-01 重画的皮肤图、四格子弹真的画出来没有，截图 `out/skinart/`（每段约 1 分钟内）
 - `node scripts/mini-test/bg-skingone.mjs`：存档里买过、还穿着已经下架的 68 件，打开各页、打一局都正常（约 15 秒）
 - `node scripts/mini-test/bg-dunboss.mjs [看 375x667|死|会|网|字 sword]`：雾海传说里有自己打法的大王（现在是蘑菇爷爷）：要踩的东西挡没挡住、头顶碰不碰血条、各种死法、图没到时打不打得了、提示字对不对（十段一起约 45 秒）。看真画面用 `boss-rec.mjs`（录整场），量内存用 `boss-mem.mjs`，量难度用 `boss-stat.mjs`
 - `node scripts/mini-test/bg-dunboss2.mjs [f2|f3] [看 375x667|死 sword|会 sword|网]`：罐子精、树心守卫的同一套检查：石头、花苞挡没挡住、长在走不走得到的地方，每一步被打倒收不收得了尾，三个职业各种等级破不破得了，图没到时打不打得了（一段 10～60 秒，不写就全跑）

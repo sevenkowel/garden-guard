@@ -85,6 +85,7 @@ const MODE_DESC = {
 const BADGE_IMG = {
   ...Object.fromEntries(Object.keys(AFFIXES).map((k) => [k, `/sprites/icons/affix_${k}.webp`])),
   ...Object.fromEntries(Object.keys(MOB_SKILLS).map((k) => [k, `/sprites/icons/mskill_${k}.webp`])),
+  big: '/sprites/icons/affix_big_v2.webp', stone: '/sprites/icons/mskill_stone_v2.webp', // 2027-01-01 重画
   enrage: '/sprites/icons/bskill_enrage.webp', summon: '/sprites/icons/bskill_summon.webp',
   slam: '/sprites/icons/bskill_slam.webp', charge: '/sprites/icons/mskill_dash.webp',
   // 特性图名和 key 不完全一样（出图文档里叫 trait_heal / frost / guard）

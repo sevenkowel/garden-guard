@@ -23,10 +23,10 @@ export function brew({ ks, rar = null }) {
     const el = document.createElement('div');
     el.className = `brw c-${RAR[rar] || 'x'}`;
     el.innerHTML = `<img class="brw-bg" data-fill="cover" src="${potBg()}" alt="" draggable="false">
-      <div class="brw-mid">${pic(at('ui/ui_mvp_glow'), 'brw-rays')}${pic(LI('room_rays'), 'brw-star')}${pic(LI('lab_rune_ring'), 'brw-rune')}
+      <div class="brw-mid">${pic(at('ui/ui_mvp_glow_v2'), 'brw-rays')}${pic(LI('room_rays'), 'brw-star')}${pic(LI('lab_rune_ring_v2'), 'brw-rune')}
         <div class="brw-pot">${pic(LI('room_pot_idle'), 'brw-p1')}${pic(LI('room_pot_lid'), 'brw-p2')}${pic(LI(rar ? 'room_pot_hot' : 'room_pot_idle'), 'brw-p3')}${pic(LI('room_fire_s'), 'brw-w w1')}${pic(LI('room_fire_m'), 'brw-w w2')}${pic(LI('room_fire_l'), 'brw-w w3')}</div>
         ${ks.map((k, i) => `<div class="brw-in ${['a', 'b', 'c'][i]}">${plantSvg(k, 92)}</div>`).join('')}
-        ${[1, 2, 3].map((i) => pic(LI('fx_suck_glow'), `brw-suck s${i}`)).join('')}${pic(LI('lab_puff'), 'brw-puff')}</div>
+        ${[1, 2, 3].map((i) => pic(LI('fx_suck_glow'), `brw-suck s${i}`)).join('')}${pic(LI('lab_puff_v2'), 'brw-puff')}</div>
       <div class="brw-tip"><b>点锅，加把火！</b><span class="brw-fire">${[1, 2, 3].map((i) => `<i class="brw-f f${i}">${elIcon('fire', 38)}</i>`).join('')}</span></div>`;
     document.body.append(el);
     let fire = 0; let early = 0; let ready = false; let tm = 0;
@@ -52,7 +52,7 @@ const wire = (m, btns) => m.el.addEventListener('click', (e) => {
 });
 // 没成功 / 种子不够 / 已经有了。art 台子上放什么、left / right 两个格子（[标题, 内容]）、mid 中间一排、say 一句话、sub 小字、btns [[字, 点了做什么, 主按钮]]
 export function showResult({ kind, stage = 'n', art, title, left, right, mid = '', say = '', sub = '', btns }) {
-  const m = modal(`<div class="lr k-${kind}"><div class="lr-stage"><img class="lr-bg" data-fill="cover" src="${LI(`lab_stage_${stage}`)}" alt="" draggable="false"><div class="lr-art">${art}</div></div>
+  const m = modal(`<div class="lr k-${kind}"><div class="lr-stage"><img class="lr-bg" data-fill="cover" src="${LI(`lab_stage_${stage}_v2`)}" alt="" draggable="false"><div class="lr-art">${art}</div></div>
     <h3>${title}</h3>${box2(left, right)}${mid}${say ? `<p class="lr-say">${say}</p>` : ''}${sub ? `<small class="lr-sub">${sub}</small>` : ''}${btnRow(btns)}</div>`, { className: 'lr-modal' });
   wire(m, btns);
   return m;
@@ -61,16 +61,16 @@ export function showResult({ kind, stage = 'n', art, title, left, right, mid = '
 // ---------- 成功：白色剪影 → 揭晓 ----------
 // kind：fuse 普通融合；secret 秘境（先掉下一颗蛋，摇一摇裂开）；duo 双生（两种元素从左右撞上）；shiny 闪光（金光 + 星星圈 + 盖章）
 // 剪影只盖植物自己（白图叠在上面再淡掉），别给外面一层加 brightness(0)，光圈会一起变黑
-const BOOM = { fire: 'aw_burst_fire', ice: 'aw_burst_ice', earth: 'aw_burst_earth', thunder: 'aw_burst_light', light: 'aw_burst_light', poison: 'aw_burst' };
+const BOOM = Object.fromEntries(['fire', 'ice', 'earth', 'thunder', 'light', 'poison'].map((e) => [e, `aw_burst_${e}_v2`]));
 export function showWin({ key, kind = 'fuse', name, rarity, desc, title = '新植物！', left, right, say = '', btns }) {
   const els = elementsOf(key);
-  const booms = kind === 'shiny' ? ['aw_burst_light'] : kind === 'duo' ? [BOOM[els[0]], BOOM[els[1]]] : [kind === 'secret' ? 'aw_burst' : BOOM[els[0]] || 'aw_burst_light'];
+  const booms = kind === 'shiny' ? ['aw_burst_light_v2'] : kind === 'duo' ? [BOOM[els[0]], BOOM[els[1]]] : [kind === 'secret' ? 'aw_burst_v2' : BOOM[els[0]] || 'aw_burst_light_v2'];
   const m = modal(`<div class="fx2 k-${kind}">
-      <img class="fx2-bg" data-fill="cover" src="${LI(`lab_stage_${RAR[rarity] || 'n'}`)}" alt="" draggable="false">
-      ${pic(at('ui/ui_mvp_glow'), 'fx2-rays')}
+      <img class="fx2-bg" data-fill="cover" src="${LI(`lab_stage_${RAR[rarity] || 'n'}_v2`)}" alt="" draggable="false">
+      ${pic(at('ui/ui_mvp_glow_v2'), 'fx2-rays')}
       ${kind === 'duo' ? booms.map((n, i) => pic(at(`cards/${n}`), `fx2-half ${i ? 'r' : 'l'}`)).join('') : ''}
       ${booms.map((n, i) => pic(at(`cards/${n}`), `fx2-boom${booms.length > 1 ? (i ? ' r' : ' l') : ''}`)).join('')}
-      ${kind === 'secret' ? `<div class="fx2-egg">${pic(LI('lab_egg'), 'fx2-egg1')}${pic(LI('lab_egg_crack'), 'fx2-egg2')}</div>` : ''}
+      ${kind === 'secret' ? `<div class="fx2-egg">${pic(LI('lab_egg_v2'), 'fx2-egg1')}${pic(LI('lab_egg_crack_v2'), 'fx2-egg2')}</div>` : ''}
       ${kind === 'shiny' ? `${pic(LI('fx_shiny_aura'), 'fx2-aura')}${pic(LI('fx_shiny_sparkles'), 'fx2-stars')}` : ''}
       <div class="fx2-out">${plantSvg(key, 150)}<span class="fx2-white">${plantSvg(key, 150)}</span></div>
       ${kind === 'shiny' ? pic(LI('lab_stamp_shiny'), 'fx2-stamp') : ''}

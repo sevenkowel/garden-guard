@@ -7,11 +7,11 @@ import { Image } from '../dom/globals.js';
 // 小程序注意：点画布拿不到坐标，所以不在画布上点——选了新植物以后，面板里出一张小地图选坑；
 // 面板打开时（.arena-overlay 里有 .panel）小程序会先不画画布，不会被原生画布盖住
 
-import { ownArt } from './redraw.js';
+import { ownArt, FX4, FX4_ONE, FX4_LOOP } from './redraw.js';
 import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad } from './feel.js';
 import { PLANTS, ZTYPES, BATTLE, MAX_PLANT_LEVEL, UPGRADE_COST, SHARD_COST, STAR_POWER, AWAKEN, TALENT_LVS } from './data.js';
 import * as S from './store.js';
-import { plantSvg, plantVector, plantImgUrl, ztypeVector, PLANT_ART, seedSvg, sunSvg, cardSkill, gameIcon, isIcy, ICE_SLOW, uiIcon, starRow, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, setAwakeOf, bondIcon, isCharSkin, pill3, AWAKEN_IMG, AWAKEN2, FXF, fxFrame } from './art.js';
+import { plantSvg, plantVector, plantImgUrl, ztypeVector, PLANT_ART, seedSvg, sunSvg, cardSkill, gameIcon, isIcy, ICE_SLOW, uiIcon, starRow, skinCanvas, drawSkinned, setAwakeOf, bondIcon, isCharSkin, pill3, AWAKEN_IMG, AWAKEN2, FXF, fxFrame } from './art.js';
 import { enter } from './playtime.js';
 import { sfx, startMusic, stopMusic } from './sound.js';
 import { modal, toast, esc, confirmBox, openCard, openHow, howOnce, go as goTab } from './app.js';
@@ -19,8 +19,8 @@ import { playState } from './today.js';
 import { makeParticles } from './scene.js';
 import { cardTile, emptyCard, resultPanel, rqOf, qCard, patchHtml, patchOne } from './kit.js';
 import { deEmoji } from './emoji.js';
-import { startLoad, withLoad, coverTill } from './loading.js';
-import { isMini } from './platform.js';
+import { startLoad, withLoad, coverTill, covered, oldPic } from './loading.js';
+import { isMini, lowMem } from './platform.js';
 const coopRun = (fn) => require.async('../cls/lib/coop.js').then(fn).catch((e) => toast(`⚠️ ${e?.message || '没连上，再点一次'}`)); // 合作对战在分包里（12-26 主包减肥）
 import { BATTLE_MAPS, MAP_ORDER, DUAL, mapOf } from './maps.js';
 import { elementsOf, elementPower, specialOf, deckBonds } from './traits.js';
@@ -31,7 +31,7 @@ import { famRow, famPass, famClick, famEmpty } from './famfilter.js';
 export const CANNON_SKINS = [['classic', '经典大炮', 0], ['water', '水炮', 200], ['fire', '火炮', 300], ['frost', '冰雾炮', 400], ['laser', '激光炮', 500], ['bomber', '轰炸机群', 800]];
 export const cannonSkin = () => { const k = S.profile()?.cannon; const c = CANNON_SKINS.find((x) => x[0] === k); const d = S.derive(); return c && (d.testAll || !c[2] || d.cskins.has(c[0])) ? c : CANNON_SKINS[0]; }; // 测试模式领了体验包：全部能用
 // 整炮小图标（12-15）：经典大炮用原来的 btn_cannon，别的皮肤是炮座 + 炮管合成的 btn_cannon_*；对战底栏的口算炮按钮、出战页的炮台木牌都用它
-export const cskinIcon = (k) => `/sprites/ui/${k === 'classic' ? 'btn_cannon' : `btn_cannon_${k}`}.webp`;
+export const cskinIcon = (k) => `/sprites/ui/${k === 'classic' ? 'btn_cannon' : `btn_cannon_${k}`}_v2.webp`;
 
 export const BASE_HEARTS = 5;
 
@@ -412,19 +412,35 @@ export const WARN_RING = { '255,82,82': 'fx_warn_ring', '129,212,250': 'fx_warn_
 export const FOE_FX = ['fx_dust', 'fx_poof', 'fx_shockwave', 'fx_speed_lines', 'fx_warn_ring', 'fx_warn_ring_ice', 'tip_monster_head', 'fx_warn_arrow', 'fx_spore_cloud', 'fx_ice_block', 'fx_shield_bubble', 'fx_regen', 'fx_ground_ring', 'fx_teleport', 'fx_elite_aura', 'elite_tag'];
 const ZOMBIE_SPRITES = new Set(['normal', 'cone', 'bucket', 'balloon', 'pole', 'bat']);
 const spriteCache = {};
+export const fxN = (name) => (FX4.has(name) ? 4 : FXF[name] || 0); // 这个特效分几格
 export function sprite(name) {
   let img = spriteCache[name];
   if (!img) {
     img = new Image();
     spriteCache[name] = img;
-    img.onerror = () => { img.bad = true; };
-    const nm = ownArt(name); img.src = nm.startsWith('/') ? nm : `${SPRITE_DIR}${nm}.webp`; // 植物新图传的是完整路径（/sprites/plants/…）
-    for (let i = 0; i < (FXF[name] || 0); i++) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
+    const at = (n) => (n.startsWith('/') ? n : `${SPRITE_DIR}${n}.webp`); const nm = FX4.has(name) || FX4_ONE.has(name) ? `${name}_v2` : ownArt(name);
+    img.onerror = () => { if (nm !== name && !img.old) { img.old = true; img.src = at(name); } else if (!oldPic(img)) img.bad = true; }; // 新图没下到：用旧图顶着（old），再没有才算坏
+    img.src = at(nm); // 植物新图传的是完整路径（/sprites/plants/…）
+    if (FX4.has(name)) { rest.push(name); if (rest.length === 1) setTimeout(pump, 1500); } // 重画的那批一共两百多张小图：开打前只等最亮的那一格，别的几格开打后再下
+    else for (let i = 0; i < fxN(name); i++) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
   }
   return img.complete && !img.bad && img.width > 0 ? img : null;
 }
+// 12-31 重画的特效除了最亮那格以外的三格：加载页收掉以后一样一样悄悄下（前一样到了才下一样）；旧手机省内存，用到哪样才下哪样。真的用到了马上下，那一下先画最亮的那格
+const rest = []; const more = (name) => { for (const i of [0, 2, 3]) sprite(`${name}_f${i}`); }; let last = '';
+function pump() {
+  if (lowMem) { rest.length = 0; return; }
+  if (!covered() && (!last || [0, 2, 3].every((i) => spriteDone(`${last}_f${i}`)))) { last = rest.shift(); more(last); }
+  if (rest.length) setTimeout(pump, covered() ? 1500 : 60);
+}
 // 特效这一刻该画哪一格：u 是 0～1 的进度；那一格还没下好就用原名那张
-export const fxAt = (name, u) => (FXF[name] && sprite(`${name}_f${fxFrame(FXF[name], u)}`)) || sprite(name);
+const fxI = (name, i) => { if (FX4.has(name)) { if (!spriteCache[`${name}_f3`]) more(name); if (i === 1) return sprite(name); } return sprite(`${name}_f${i}`) || sprite(name); }; // 12-31 重画的那批：第 1 格就是原名那张，不多下一份
+export const fxAt = (name, u) => (fxN(name) ? fxI(name, fxFrame(fxN(name), u)) : sprite(name));
+// 12-31 飞着的子弹、一直在场上的东西：t 出现多久（毫秒）、dur 一共多久（不知道就不写）。刚出手第 0 格 → 飞着、待着第 1 格（云、光柱这些 1、2 格来回换）→ 快没了第 3 格；没重画的还是那一张
+export function fxLive(name, t = 1e6, dur = 1e9) {
+  if (!FX4.has(name)) return sprite(name);
+  return fxI(name, t < 90 ? 0 : dur - t < 140 ? 3 : FX4_LOOP.has(name) && Math.floor(t / 170) % 2 ? 2 : 1);
+}
 export const spriteDone = (n) => { const i = spriteCache[n]; return !i || i.bad || (i.complete && i.width > 0); }; // 加载好了或失败了（不用再等）
 // 12-13：对战底图解码后一张好几 MB，打完就放掉（下一局从手机缓存 / 浏览器缓存再读，很快）
 export function dropSprite(name) { const img = spriteCache[name]; if (img) { img.onload = img.onerror = null; delete spriteCache[name]; } }
@@ -658,7 +674,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
     const status = join || coop ? ''
       : lk ? `<div class="bt-left lock">${uiIcon('lock', 18)}<span>${esc(lk.chip)}</span></div>`
         // 12-15：「99 局可打」改成圆木盘里只写个数字（图是对战底栏圆按钮那张）
-        : `<div class="bt-left ring" title="今天还能打 ${st.left} 局" aria-label="今天还能打 ${st.left} 局"><img src="/sprites/ui/bt_q_btn.webp" data-fill alt="" draggable="false"><b>${st.left}</b></div>`;
+        : `<div class="bt-left ring" title="今天还能打 ${st.left} 局" aria-label="今天还能打 ${st.left} 局"><img src="/sprites/ui/bt_q_btn_v2.webp" data-fill alt="" draggable="false"><b>${st.left}</b></div>`;
     // 这一局的加成：小标签一行；最好成绩放最右边
     const homeHearts = coop ? BATTLE.coopHearts + hearts : hearts;
     // 第 19 轮：加成在战场图底部只放短标签；整句说明、最好成绩、这周的地图、怎么玩都收进标题旁的「?」
@@ -679,15 +695,15 @@ export function openBattle({ join = null, onDone = null } = {}) {
     const brief = `<div class="bt-brief">${pair}${fieldCard(status, tags)}</div>`;
     // 12-16 出战页简化（从 8 块减到 4 块）：答题、兄弟一起打变成「开始对战」两边的小圆钮；
     // 口算炮台皮肤变成左上角的小圆钮（和右上角 ✕ 对称，入口弱一点）；羁绊放进卡组标题行；地图特色一句话收进「?」
-    const disc = (inner) => `<span class="bt-side-d"><img data-fill src="/sprites/ui/bt_q_btn.webp" alt="" draggable="false">${inner}</span>`;
+    const disc = (inner) => `<span class="bt-side-d"><img data-fill src="/sprites/ui/bt_q_btn_v2.webp" alt="" draggable="false">${inner}</span>`;
     const quizBtn = !join && S.mathOn()
       ? `<button class="bt-side ${st.quizDone ? 'done' : ''}" data-a="quiz" ${st.quizDone ? 'disabled' : ''} aria-label="${st.quizDone ? '今天的题答过了' : '答 3 道题，全对开局多选 1 次'}">${disc(`${uiIcon('book', 22)}${st.quizDone ? '<em class="ok"><img src="/sprites/dungeon/mark_sel.webp" alt="" draggable="false"></em>' : '<em>+1</em>'}`)}<small>${st.quizDone ? '答过了' : '答题'}</small></button>` : '';
     const mateBtn = !join && mates.length
       ? `<button class="bt-side" data-a="mode" aria-label="${coop ? '换成自己打' : '和兄弟一起打'}">${disc(uiIcon(coop ? 'sword' : 'friends', 22))}<small>${coop ? '自己打' : '兄弟'}</small></button>` : '';
     // 12-16：口算炮台皮肤放在卡组上面那一行的左边（「出战卡组 5/5」删了：下面五个格子一看就知道），羁绊在右边
-    const cskBtn = join ? '' : `<button class="bt-cskin2" data-a="cskin" aria-label="换口算炮台的样子：${esc(cannonSkin()[1])}"><span class="bt-cskin2-d"><img class="bt-cskin2-bg" data-fill src="/sprites/ui/bt_q_btn.webp" alt="" draggable="false"><img class="bt-cskin2-ic" src="${cskinIcon(cannonSkin()[0])}" alt="" draggable="false"></span><small>口算炮</small></button>`;
+    const cskBtn = join ? '' : `<button class="bt-cskin2" data-a="cskin" aria-label="换口算炮台的样子：${esc(cannonSkin()[1])}"><span class="bt-cskin2-d"><img class="bt-cskin2-bg" data-fill src="/sprites/ui/bt_q_btn_v2.webp" alt="" draggable="false"><img class="bt-cskin2-ic" src="${cskinIcon(cannonSkin()[0])}" alt="" draggable="false"></span><small>口算炮</small></button>`;
     return `
-    <h3 class="bt-title">${join ? `和${esc(host.name || '兄弟')}一起守园` : st.night ? '夜袭局' : '每日对战'}<button class="bt-q v2" data-a="help" aria-label="怎么玩"><img data-fill src="/sprites/ui/bt_q_btn.webp" alt="" draggable="false"><b>?</b></button></h3>
+    <h3 class="bt-title">${join ? `和${esc(host.name || '兄弟')}一起守园` : st.night ? '夜袭局' : '每日对战'}<button class="bt-q v2" data-a="help" aria-label="怎么玩"><img data-fill src="/sprites/ui/bt_q_btn_v2.webp" alt="" draggable="false"><b>?</b></button></h3>
     ${brief}
     <div class="bt-sec-head v2">${cskBtn}${bondsHtml()}</div>
     ${slotsHtml('data-a="pick"')}

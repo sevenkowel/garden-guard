@@ -7,7 +7,7 @@ import { document } from '../../dom/globals.js';
 import { stopMusic, calmFx, shakeK } from '../../web/sound.js';
 import { soundsOf, playLevel } from './tune.js';
 import { capsule } from '../../web/platform.js';
-import { HAVE, artOf } from './art.js';
+import { HAVE, artOf, posterOf } from './art.js';
 import { FXF, fxFrame } from '../../web/art.js';
 
 export const W = 400; const { min, max, abs, hypot, PI, sin, cos } = Math;
@@ -55,6 +55,9 @@ export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }
   K.cover = (src, x, y, w, h) => { const i = st.img(src); if (!st.ok(i)) return false; const q = max(w / i.width, h / i.height); const sw = w / q; const sh = h / q; ctx.drawImage(i, (i.width - sw) / 2, (i.height - sh) / 2, sw, sh, x, y, w, h); return true; };
   K.fx = (o) => { if (fx.length < 80) fx.push({ t: 0, T: 320, s: 50, s0: 0.6, s1: 1.2, rot: 0, ...o }); }; K.num = (t, x, y, c = '#fff', s = 20) => K.fx({ num: t, x: max(8 + (String(t).length * s) / 2, min(W - 8 - (String(t).length * s) / 2, x)), y, c, s, T: 800 });
   K.boom = (x, y, s = 70) => { K.fx({ i: FX('fx_explosion'), x, y, s, T: 340 }); sfx.boom(); K.shake(5); }; K.shake = (n) => { shake = max(shake, n * shakeK()); }; K.stop = (ms) => { stop = max(stop, ms); }; K.say = (t, ms = 1600) => { note = { t, ms }; };
+  // 高兴光（捡到东西、拿到装备、过关）：一圈柔光 + 金色小星星往外散，不用火爆炸。游戏在画主角之前叫一声 K.glads()，光就在主角背后，脸一直看得见；没叫的画在最上面
+  let glads = []; let gladOn = false; const STAR = '/sprites/icons/ui_star_gold.webp'; K.glad = (x, y, s = 60, T0 = 600) => { if (glads.length < 24) glads.push({ x, y, s, T: T0, t: 0 }); };
+  K.glads = () => { if (gladOn) return; gladOn = true; for (const f of glads) { const u = f.t / f.T; const a = min(1, u * 9, (1 - u) / 0.4); const e = 1 - (1 - u) ** 3; const R = f.s * (0.5 + 0.16 * e); ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha *= a; const c = ctx.createRadialGradient(0, 0, 0, 0, 0, R); c.addColorStop(0, 'rgba(255,244,186,.95)'); c.addColorStop(0.5, 'rgba(255,221,110,.6)'); c.addColorStop(1, 'rgba(255,206,80,0)'); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.29); ctx.fill(); const n = f.s > 80 ? 9 : 6; for (let i = 0; i < n; i++) { const w = (i / n) * 6.283 - 1.57; const big = i % 2 ? 0.72 : 1; const d = f.s * (0.2 + (big > 0.9 ? 0.5 : 0.36) * e); K.pic(STAR, Math.cos(w) * d, Math.sin(w) * d + f.s * 0.12 * u * u, f.s * 0.2 * big * (0.5 + 0.5 * min(1, u * 5)), { rot: (i % 2 ? 1 : -1) * u * 1.4 }); } ctx.restore(); } };
   // 摇杆：左半边按哪儿哪儿就是；K.joy = [x, y]（没推就是 0），K.d4 推的是哪个方向（-1 没推），K.d4b 斜着推时偏的另一个方向
   //   手指推远了，摇杆中心跟着走（12-26 用户说拐弯不灵）：换方向只要从手指现在的位置再挪 20 左右，不用一路拖回中间
   let stick = null; K.joy = [0, 0]; const drag = (o, x, y, r) => { const dx = x - o[0]; const dy = y - o[1]; const d = hypot(dx, dy); if (d > r) { o[0] = x - (dx / d) * r; o[1] = y - (dy / d) * r; } return [x - o[0], y - o[1]]; }; const side = (x, on) => (on ? (x > 0 ? 1 : 3) : x > 0 ? 2 : 0); K.d4b = () => { const [x, y] = stick ? stick.v : K.joy; const l = min(abs(x), abs(y)); return l < 0.3 * max(abs(x), abs(y)) || !l ? -1 : abs(x) > abs(y) ? side(y, false) : side(x, true); }; K.d4 = () => { if (stick) return stick.d; const [x, y] = K.joy; return hypot(x, y) < 0.3 ? -1 : abs(x) > abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0; };
@@ -69,7 +72,7 @@ export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }
   };
   for (const c of ['green', 'yellow', 'cream']) for (const p of 'lmr') st.img(UI(`btn_${c}_${p}`)); (game.IMGS || []).forEach((s) => st.img(s)); artOf(def.key).forEach((s) => st.img(s));
   const close = () => { if (shut) return; shut = true; st.stop(); stopMusic(); root.remove(); delete document.body.dataset.exercising; document.body.style.overflow = ''; onClose?.(); };
-  const begin = () => { fx = []; K.wait = false; K.away(false); hold.clear(); stick = null; K.joy = [0, 0]; pads = []; K.stickAt = null; K.noteY = 0; note = null; over = null; T = 0; used = 0; race = opt.raceOf?.(lv) || null; passed = false; for (const u of game.need?.(lv, opt) || []) K.img(u); g = game.make(K, lv, opt); playLevel(def.tune || def.key, lv); };
+  const begin = () => { fx = []; glads = []; K.wait = false; K.away(false); hold.clear(); stick = null; K.joy = [0, 0]; pads = []; K.stickAt = null; K.noteY = 0; note = null; over = null; T = 0; used = 0; race = opt.raceOf?.(lv) || null; passed = false; for (const u of game.need?.(lv, opt) || []) K.img(u); g = game.make(K, lv, opt); playLevel(def.tune || def.key, lv); };
   // win：过关没有；text：面板上那句话；next：不许接着下一关
   K.end = (o) => { if (over) return; const r = onLevel?.({ lv, ...o, t: used / 1000 }) || {}; over = { ...o, sun: r.sun || 0, own: r.own, t: 0 }; hold.clear(); stick = null; K.joy = [0, 0]; stopMusic(); if (o.win) { sfx.win(); st.confetti(60); } else sfx.lose(); };
   const panel = (y, h, title) => { ctx.fillStyle = 'rgba(30,16,6,.5)'; ctx.fillRect(0, 0, W, K.H); K.nine(UI('panel9'), W / 2 - 164, y, 328, h, 110, 28); K.tx(title, W / 2, y + 46, 27, '#7a4416'); };
@@ -79,7 +82,7 @@ export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }
     const y = K.H / 2 - 150 - ex / 2; const h = (over.own ? 330 : 288) + ex; ctx.globalAlpha = min(1, over.t / 220); panel(y, h, over.title || (over.win ? '过关！' : '差一点点'));
     if (over.art) over.art(W / 2, y + 116); else K.pic(over.win ? '/sprites/ui/ui_trophy.webp' : UI('empty_sprout'), W / 2, y + 116, over.win ? 84 : 58); K.para(say, W / 2, y + 178, 270, 15, SUB, 'center');
     if (over.sun) { K.pic('/sprites/icons/res_sun.webp', W / 2 - 24, y + 200 + ex, 24); K.tx(`+${over.sun}`, W / 2 + 12, y + 201 + ex, 20, '#b26a00'); } const by = y + h - 74; if (over.own) { const ow = over.own; K.pill(W / 2 - 144, y + 218 + ex, 288, 32, ow.mine ? '#ffe08a' : '#ecdcb8'); K.pic('/sprites/ui/lv_flag.webp', W / 2 - 124, y + 233 + ex, 26); K.tx(ow.text, W / 2 + 10, y + 235 + ex, ow.text.length > 17 ? 13 : 15, '#6b3a12'); } if (over.t < 350) { ctx.globalAlpha = 1; return; }
-    if (more) { K.btn(W / 2 - 140, by, 130, 48, '不玩了', close, 'cream'); K.btn(W / 2 + 8, by, 132, 48, '下一关', () => { round++; lv++; begin(); st.fresh('play', { title: `第 ${lv} 关`, sub: def.sub, art: `play/${def.key}`, need: game.need?.(lv, opt) || [] }); }, 'yellow'); } else K.btn(W / 2 - 90, by, 180, 48, '好的', close, 'yellow'); ctx.globalAlpha = 1;
+    if (more) { K.btn(W / 2 - 140, by, 130, 48, '不玩了', close, 'cream'); K.btn(W / 2 + 8, by, 132, 48, '下一关', () => { round++; lv++; begin(); st.fresh('play', { title: `第 ${lv} 关`, sub: def.sub, art: posterOf(def.key), need: game.need?.(lv, opt) || [] }); }, 'yellow'); } else K.btn(W / 2 - 90, by, 180, 48, '好的', close, 'yellow'); ctx.globalAlpha = 1;
   };
   // 追赶条（12-26 用户要的）：这一关被别的孩子占着时，顶上木板加高一截，横着一条。自己的头像往右跑，他在终点
   //   游戏交 now()：数字 = 现在几分；{ time } = 分数人人一样，比谁快；{ less, of } = 越少越好（推箱子）
@@ -100,8 +103,8 @@ export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }
     draw(dt) {
       span(); T += dt; const q = k(); if (st.w && !g) begin(); if (!pause && !over && note) { note.ms -= dt; if (note.ms <= 0) note = null; }
       if (stop > 0) stop -= dt; else if (!pause && !over && !K.wait) { used += dt; g.step?.(dt); } /* K.wait：盖着答题页，先停住、不算时间 */ if (over) over.t += dt; if (shut) return;
-      const sx = shake > 0.3 ? (Math.random() - 0.5) * shake : 0; const sy = shake > 0.3 ? (Math.random() - 0.5) * shake : 0; shake *= 0.86 ** (dt / 16); st.at(q, sx * q, sy * q); st.back('#e9d9b0', -10, -10, W + 20, K.H + 20); g.draw(dt);
-      fx = fx.filter((f) => (f.t += dt) < f.T); for (const f of fx) { const u = f.t / f.T; if (f.num) { ctx.globalAlpha = min(1, (1 - u) * 2.5); K.tx(f.num, f.x, f.y - 26 * u, f.s, f.c, 'center', { line: 'rgba(50,24,6,.85)' }); ctx.globalAlpha = 1; } else K.pic(frame(f.i, u), f.x, f.y, f.s * (f.s0 + (f.s1 - f.s0) * u), { rot: f.rot, a: u > 0.6 ? (1 - u) / 0.4 : 1 }); }
+      const sx = shake > 0.3 ? (Math.random() - 0.5) * shake : 0; const sy = shake > 0.3 ? (Math.random() - 0.5) * shake : 0; shake *= 0.86 ** (dt / 16); st.at(q, sx * q, sy * q); st.back('#e9d9b0', -10, -10, W + 20, K.H + 20); glads = glads.filter((f) => (f.t += dt) < f.T); gladOn = false; g.draw(dt); K.glads();
+      fx = fx.filter((f) => (f.t += dt) < f.T); for (const f of fx) { const u = f.t / f.T; if (f.draw) f.draw(u); else if (f.num) { ctx.globalAlpha = min(1, (1 - u) * 2.5); K.tx(f.num, f.x, f.y - 26 * u, f.s, f.c, 'center', { line: 'rgba(50,24,6,.85)' }); ctx.globalAlpha = 1; } else K.pic(frame(f.i, u), f.x, f.y, f.s * (f.s0 + (f.s1 - f.s0) * u), { rot: f.rot, a: u > 0.6 ? (1 - u) / 0.4 : 1 }); }
       drawPads(); if (note) { const w = min(W - 30, K.wide(note.t, 17) + 34); ctx.globalAlpha = min(1, note.ms / 250); K.pill((W - w) / 2, K.y0 + (K.noteY || 12), w, 34, 'rgba(255,250,236,.96)'); K.tx(note.t, W / 2, K.y0 + (K.noteY || 12) + 18, 17, '#7a4416'); ctx.globalAlpha = 1; }
       st.at(q); drawTop(); if (over) { st.hits.length = 0; drawOver(); } else if (pause) { st.hits.length = 0; const y = K.H / 2 - 110; panel(y, 220, '先歇一下'); K.btn(W / 2 - 100, y + 74, 200, 50, '接着玩', () => { pause = false; }, 'yellow'); K.btn(W / 2 - 100, y + 136, 200, 50, '不玩了', () => { onLevel?.({ lv, win: false, quit: true }); close(); }, 'cream'); }
     },

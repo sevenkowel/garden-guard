@@ -8,9 +8,9 @@ import { itemIcon } from './dungeon.js';
 export const rarStyle = (it) => `--rc:${RARITY[it.rar].color}`;
 export const DGI = '/sprites/dungeon/';
 export const slotBg = (rar) => `${rar >= 4 ? `<img class="dg-glow" data-fill="" src="${DGI}slot_glow.webp" alt="" draggable="false">` : ''}<img class="dg-sbg" data-fill="" src="${DGI}slot_r${rar}.webp" alt="" draggable="false">`;
-export const plusBadge = (p) => (p ? `<i class="dg-plus"><img data-fill="" src="${DGI}badge_plus.webp" alt="" draggable="false"><b>+${p}</b></i>` : '');
-export const wearTag = `<em class="dg-wtag"><img data-fill="" src="${DGI}tag_wear.webp" alt="" draggable="false"><b>穿着</b></em>`;
-export const selMark = `<u class="dg-selm"><img data-fill="" src="${DGI}mark_sel.webp" alt="" draggable="false"></u>`;
+export const plusBadge = (p) => (p ? `<i class="dg-plus"><img data-fill="" src="/sprites/od/ui_badge_plus.webp" alt="" draggable="false"><b>+${p}</b></i>` : '');
+export const wearTag = `<em class="dg-wtag"><img data-fill="" src="/sprites/od/ui_tag_wear.webp" alt="" draggable="false"><b>穿着</b></em>`;
+export const selMark = `<u class="dg-selm"><img data-fill="" src="/sprites/od/ui_mark_sel.webp" alt="" draggable="false"></u>`;
 
 // 装备页那些：eq('openEquip', after) —— 先加载 learn/dgequip.js 再调
 let EQ = null;

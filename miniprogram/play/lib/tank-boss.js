@@ -3,7 +3,7 @@
 //   共同的规矩：头上冒星星（open > 0）的时候打它伤害翻倍，每种 Boss 露出破绽的时机不一样；掉到一半血发怒，出招更快
 //   招：tri 三管齐射 · burst 连射 · charge 直线冲，撞墙会晕 · mortar 往圈里砸火箭 · call 叫帮手，帮手在时它挨打减半 · freeze 冰弹，打中你变慢 · cross 四面开炮 · vanish 隐身换地方
 import { FX, DIR, W, soft } from './kit.js';
-import { bossAt } from './bosses.js';
+import { bossAt } from './bosses.js'; import { tank, tankImgs, GDW } from './gd.js';
 const { min, max, abs, floor, sin, PI, random, round } = Math;
 const NAME = { charge: '要冲过来了，快让开！', mortar: '离开圈！', vanish: '它藏起来了', call: '先打它的帮手' };
 export function bornBoss(lv, easy) { const D = bossAt('tank', lv); const L = soft(lv, 20); const hp = round((11 + L * 1.1) * (lv < 11 ? 0.72 : 1) * (easy ? 0.7 : 1)); return { k: 'boss', D, lv, easy, x: 180, y: 27, d: 2, s: 50, hp, max: hp, cd: 900, turn: 700, boss: true, in: 500, st: 'idle', t: 0, i: -1, n: 0, open: 0, rage: false, marks: [], fast: D.round ? 0.88 : lv < 11 ? 1.25 : 1 }; }
@@ -24,9 +24,12 @@ export function stepBoss(B, dt, E) {
   if (B.D.do.includes('call')) { const on = E.foes.some((f) => f.extra); if (B.help && !on) B.open = 2600; B.help = on; }
   for (const o of B.marks) if ((o.t -= dt) <= 0) { o.dead = 1; boom(o.x, o.y, 76); if (me && abs(me.x - o.x) < 29 && abs(me.y - o.y) < 29) hurtMe(); for (let y = floor((o.y - 26) / C); y <= floor((o.y + 26) / C); y++) for (let x = floor((o.x - 26) / C); x <= floor((o.x + 26) / C); x++) if (m[y]?.[x] === 1 && !(y > 20 && x > 9 && x < 14)) m[y][x] = 0; } B.marks = B.marks.filter((o) => !o.dead);
 }
+// 六辆都是家里的东西变的：灶台、工具车、文具盒、收音机、冰淇淋机、盖床单的推车；车身一样宽
+const SKIN = ['tk_stove', 'tk_horn', 'tk_rocket', 'tk_chief', 'tk_frost', 'tk_ghost']; export const bossTank = (lv) => { const b = bossAt('tank', lv); return b ? tankImgs(SKIN[b.i]) : []; }; const KW = (B) => 57 / GDW(SKIN[B.D.i]);
+export const downBoss = (B, E, u) => tank(E.K, SKIN[B.D.i], E.X0 + B.x, E.Y0() + B.y, KW(B), { d: 0, st: 'dizzy', t: E.K.T, a: u > 0.7 ? (1 - u) / 0.3 : 1 });
 export function drawBoss(B, E) {
   const { K, X0 } = E; const y0 = E.Y0(); const hid = B.st === 'vanish' && B.t < 2600 && B.t > 200; const x = X0 + B.x + (B.st === 'charge' && B.t < 800 ? sin(K.T / 16) * 2.5 : 0); const y = y0 + B.y; for (const o of B.marks) K.pic(FX('fx_warn_ring'), X0 + o.x, y0 + o.y, 62, { a: 0.6 + 0.4 * sin(K.T / 70) });
-  if (!hid) K.shadow(x, y + 18, 27, 0.25); K.cell('tank_boss', B.D.i, 6, 1, x, y, 64 * (B.rage ? 1.08 : 1), { rot: (B.d * PI) / 2, a: hid ? 0.12 : B.in > 0 ? 0.5 : B.hurt > 0 ? 0.6 : 1 }); if (hid && floor(K.T / 170) % 3 === 0) K.pic(FX('fx_dust'), x, y + 14, 34, { a: 0.35 });
+  if (!hid) K.shadow(x, y + 18, 27, 0.25); if (B.dd !== B.d) { B.dd = B.d; B.dt = K.T; } const wind = (B.st === 'charge' && B.t < 800) || (/tri|cross|freeze|burst/.test(B.st) && !B.n) || (B.st === 'mortar' && B.t < 250) || (B.st === 'call' && !B.n); const A = hid ? 0.12 : B.in > 0 ? 0.5 : B.hurt > 0 ? 0.6 : 1; if (!tank(K, SKIN[B.D.i], x, y, KW(B) * (B.rage ? 1.08 : 1), { d: B.d, w: B.w, ago: K.T - (B.sf ?? -9999), turned: K.T - B.dt, t: K.T, a: A, big: 1.6, st: B.open > 1000 && B.st === 'idle' ? 'dizzy' : wind ? 'charge' : B.rage ? 'rage' : '' })) K.cell('tank_boss', B.D.i, 6, 1, x, y, 64 * (B.rage ? 1.08 : 1), { rot: (B.d * PI) / 2, a: hid ? 0.12 : B.in > 0 ? 0.5 : B.hurt > 0 ? 0.6 : 1 }); if (hid && floor(K.T / 170) % 3 === 0) K.pic(FX('fx_dust'), x, y + 14, 34, { a: 0.35 });
   if (E.foes.some((f) => f.extra)) K.pic(FX('fx_shield_bubble'), x, y, 76, { a: 0.7 }); if (B.open > 0) K.pic(FX('emo_dizzy'), x, y - 34, 40, { rot: sin(K.T / 120) * 0.2 });
 }
 // 上面一条大血条，露破绽时变黄

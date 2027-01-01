@@ -78,7 +78,7 @@ export const STEPS = [
   (K) => { // 7 小老师
     let fixing = false; const W = ["Let's", 'open', 'the', 'blackboard.'];
     const draw = (hi = -1, w = W) => K.ex(`<p class="cl-zh">「我们来擦黑板吧」，我写的是：</p><div class="cl-toks mid">${w.map((x, n) => `<button class="cl-tok ${n === hi ? 'hi' : ''}" data-l="w${n}">${x}</button>`).join('')}</div>`);
-    K.head('你的伙伴在做题，帮 TA 看看', '哪个词写错了？点它'); K.canvas(190, { max: 330, draw: (g) => { g.cover('ui/ob_bg', 0, 0, 390, g.H, 0.7); g.pic(`plants/${K.me}`, 105, g.H - 190, 180, 176); } });
+    K.head('你的伙伴在做题，帮 TA 看看', '哪个词写错了？点它'); K.canvas(190, { max: 330, draw: (g) => { g.cover('ui/ob_bg_v2', 0, 0, 390, g.H, 0.7); g.pic(`plants/${K.me}`, 105, g.H - 190, 180, 176); } });
     K.onClick((k) => { if (fixing) return; const n = Number(k.slice(1)); if (n !== 1) { K.note([`Let's 是「我们一起……吧」，没写错`, '', 'the 后面跟着东西，没写错', 'blackboard 是黑板，没写错'][n]); return; } fix(); }); draw();
     const fix = () => { fixing = true; K.tip(''); K.sfx.tap(); draw(1); K.head('open 是「打开」，黑板可打不开', '换成哪个词才是「擦」？'); K.pick([['clean', true], ['close', false, 'close 是「关上」'], ['clear', false, '长得很像，可 clear 是「清楚的」']], () => { draw(1, ["Let's", 'clean', 'the', 'blackboard.']); K.say('你把 TA 教会了', "Let's clean the blackboard. 能教会别人，才是真的会。", { b: '看看今天学会了什么' }); }); };
     return { demo: fix, solve: () => K.say('你把 TA 教会了', '', {}) };

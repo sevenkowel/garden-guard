@@ -24,7 +24,7 @@ export const STEPS = [
     K.canvas(430, { draw: (g) => {
       g.line(0, cy, 390, cy, '#8a5a2b', 5); wedge(g, cx, cy, 0, a, 118, SUN); ray(g, cx, cy, a, 330, 'rgba(120,70,20,.35)', 3);
       if (hit && ball >= 1) g.pic('battle/fx_cannon_boom', mx - 75, my - 75, 150, 150); else g.pic('zombies/mon_rocketbug_a', mx - 60, my - 60, 120, 120);
-      g.c.save(); g.c.translate(cx, cy); g.c.rotate(-rad(a)); g.pic('battle/skill_cannon_barrel', -44, -38, 152, 76); g.c.restore(); g.pic('battle/skill_cannon_base', cx - 62, cy - 28, 124, 93);
+      g.c.save(); g.c.translate(cx, cy); g.c.rotate(-rad(a)); g.pic('battle/skill_cannon_barrel_v2', -44, -38, 152, 76); g.c.restore(); g.pic('battle/skill_cannon_base_v2', cx - 62, cy - 28, 124, 93);
       if (ball > 0 && ball < 1) { const [bx, by] = pt(cx, cy, a, 90 + ball * 170); g.pic('battle/skill_cannon_ball', bx - 22, by - 22, 44, 44); }
       g.tag(a < 3 ? '炮口现在贴着地面' : a < T - 4 ? '再抬高一点' : a > T + 4 ? '抬过头了' : '对准了，松手', 265, 392);
     }, hand: (p, x, y) => { if (hit) return; if (p === 'down') grab = true; if (grab) a = clamp(angOf(x, y, cx, cy), 0, 170); if (p === 'up') { grab = false; if (Math.abs(a - T) <= 5) fire(); } } }, true);

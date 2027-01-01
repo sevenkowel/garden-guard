@@ -7,8 +7,8 @@ import * as R from './mk-rule.js';
 import * as L from './mk-level.js';
 import { stage, clamp } from './shell.js';
 
-const M = (n) => `make/t_${n}`; const img = (n, s = 44) => `<img src="/sprites/${M(n)}.webp" width="${s}" height="${s}" alt="" draggable="false">`;
-const HI = { box: 420, pac: 440, tank: 388, mush: 300 }; const KN = { pac: 'bp', mush: 'bm', tank: 'bt' }; const VIEW = 10; // 蘑菇跑跑一屏看 10 格
+const M = (n) => `make/t2_${n}`; const img = (n, s = 44) => `<img src="/sprites/${M(n)}.webp" width="${s}" height="${s}" alt="" draggable="false">`;
+const HI = { box: 420, pac: 440, tank: 388, mush: 300 }; const KN = { pac: 'bp', mush: 'bk', tank: 'bt' }; const VIEW = 10; // 蘑菇跑跑一屏看 10 格
 
 // 画一张地图，返回怎么把手指换成格子。o：{ off 蘑菇跑跑往右翻了几格 }
 export function drawMap(g, w, o = {}) {
@@ -39,7 +39,7 @@ export function levelPages(U) {
   const line = (w) => { const G = L.LG[w.game]; return [G.name, w.king ? `大王是${G.kings[w.king - 1]}` : '', w.game === 'pac' ? `${w.n} 只小虫` : w.game === 'tank' ? `${w.n} 辆怪物坦克` : ''].filter(Boolean).join('，'); };
   // 看作品：一张不能画的地图
   const show = (w) => { const cv = q('.mk-cv canvas'); if (!cv) return; let o = 0; let hold = null; const st = stage(cv, HI[w.game], { draw(g) { dbg.map = drawMap(g, w, { off: o }); }, hand(ph, x) { if (w.game !== 'mush') return; if (ph === 'down') hold = [x, o]; else if (ph === 'move' && hold) o = clamp(hold[1] - (x - hold[0]) / 39, 0, w.rows[0].length - VIEW); else hold = null; } }); U.stopper(() => st.stop()); dbg.st = st; };
-  const info = (w) => ({ bg: '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg.webp" alt="" draggable="false">', art: `<div class="mk-cv see ${w.game}"><canvas class="cl-cv" data-touch="1"></canvas></div>`, rows: [[`<img src="${ownArt(`/sprites/play/${w.game}.webp`)}" width="40" height="40" data-fill="cover" class="mk-gi" alt="" draggable="false">`, esc(line(w).split('，')[0]), esc(line(w).split('，').slice(1).join('，'))]] });
+  const info = (w) => ({ bg: '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg_v2.webp" alt="" draggable="false">', art: `<div class="mk-cv see ${w.game}"><canvas class="cl-cv" data-touch="1"></canvas></div>`, rows: [[`<img src="${ownArt(`/sprites/play/${w.game}.webp`)}" width="40" height="40" data-fill="cover" class="mk-gi" alt="" draggable="false">`, esc(line(w).split('，')[0]), esc(line(w).split('，').slice(1).join('，'))]] });
 
   function games() { page({ title: '做关卡', back: U.home, body: `${hd('地图你来画，画完先自己闯一遍', '做哪个游戏的？')}<div class="mk-ps mk-gs">${Object.entries(L.LG).map(([k, G]) => `<div class="mk-p">${posterHtml('', ownArt(`play/${k}`), `data-k="g" data-v="${k}"`, G.name, G.sub)}</div>`).join('')}</div>`, on: { g: (k) => { sfx.tap(); starts(k); } } }); }
   function starts(k, i = 1) {

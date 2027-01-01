@@ -30,7 +30,7 @@ export const cardHtml = (w, cls = '', attrs = '', extra = '') => faceCard('R', f
 export function faceCard(rq, art, name, cls = '', attrs = '', extra = '', el = '') {
   const inner = `<span class="ck rq-${rq} mk-ck"><span class="ck-card">${cardFrame(rq, false)}<span class="ck-art">${art}</span>${el}<b class="ck-name${name.length >= 6 ? ' nl6' : name.length === 5 ? ' nl5' : ''}">${esc(name)}</b></span></span>${extra}`; return attrs ? `<button class="mk-c ${cls}" ${attrs}>${inner}</button>` : `<div class="mk-c ${cls}">${inner}</div>`;
 }
-export const gardenBg = () => '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg.webp" alt="" draggable="false">';
+export const gardenBg = () => '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg_v2.webp" alt="" draggable="false">';
 
 // kit、games：主包传进来的小游戏外壳和四个游戏（分包之间不能直接引）；lesson：拍题讲解做好的一节课，直接打开来改；after：关掉以后
 export const now = { game: null }; // 正在打的那一局，自测要用
@@ -74,7 +74,7 @@ export function openMake({ kit, games, lesson = null, after } = {}) {
     if (x.k === 'card' || x.k === 'skin') return (x.k === 'card' ? cardHtml(w, '', `data-k="see" data-v="${x.id}"`, tag + like) : faceCard('N', skinPic(w, 84), w.name, '', `data-k="see" data-v="${x.id}"`, tag + like)); if (x.k === 'level') return `<button class="mk-l" data-k="see" data-v="${x.id}"><img src="${ownArt(`/sprites/play/${w.game}.webp`)}" alt="" draggable="false"><span><b>${esc(w.name)}</b><small>${VP.line(w)}</small></span>${tag}${like}</button>`; return `<button class="mk-l" data-k="see" data-v="${x.id}"><img src="/sprites/study/${{ math: 'hall_math', eng: 'hall_eng', chn: 'hall_chn', curio: 'hall_review' }[w.subj]}.webp" alt="" draggable="false"><span><b>${esc(w.title)}</b><small>${R.SUBJ[w.subj]}，${w.qs.length} 道题</small></span>${tag}${like}</button>`; };
   const shelf = (t, l, pick) => { const c = l.filter((x) => x.k === 'card' || x.k === 'skin'); const s = l.filter((x) => x.k === 'lesson' || x.k === 'level'); return l.length ? `<h3 class="mk-h">${t}</h3>${c.length ? `<div class="mk-cs">${c.map((x) => face(x, pick(x))).join('')}</div>` : ''}${s.length ? `<div class="mk-ls">${s.map((x) => face(x, pick(x))).join('')}</div>` : ''}` : ''; };
   function home() {
-    const A = all(); const mine = A.mine(me); const old = some(draft) ? draft : load(); if (!some(draft)) draft = null; const P = (cls, k, name, sub) => `<div class="mk-p ${cls}">${posterHtml('', `make/${k}`, `data-k="new-${k}"`, name, sub)}</div>`; team = null;
+    const A = all(); const mine = A.mine(me); const old = some(draft) ? draft : load(); if (!some(draft)) draft = null; const P = (cls, k, name, sub) => `<div class="mk-p ${cls}">${posterHtml('', `hall1/make_${k}`, `data-k="new-${k}"`, name, sub)}</div>`; team = null;
     page({ title: '我的创作', back: null, body: `<div class="mk-ps" data-long>${P('', 'card', '做一张卡牌', '样子、绝招、台词')}${P('', 'lesson', '出一节课', '你来当老师')}${P('', 'skin', '做一件皮肤', '换颜色、戴帽子')}${P('', 'level', '做一关游戏', '画地图，自己先闯')}${P('big', 'duel', '卡牌对战', '三张对三张')}</div>
       ${old ? `<button class="mk-go" data-k="go"><span><b>上次做到一半</b><small>${esc(old.w.name || old.w.title || ONE[old.k])}</small></span><em>接着做</em></button>` : ''}
       ${shelf('我做的', mine, (x) => x.w)}${shelf('家里人做的', A.others(me), (x) => x.pub)}${mine.length ? '' : '<p class="mk-none">做好的作品会摆在这里</p>'}`,

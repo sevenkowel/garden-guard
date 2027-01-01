@@ -65,14 +65,18 @@ def night(src, job):
     env *= .62 + .55 * smooth(k, .1, .95)
     # 天空：上深下浅的蓝
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    sky = (smooth(b - r, -12, 30) * smooth(lum[..., 0], 120, 170) * smooth(-yy, -job['sky'], -job['sky'] * .8))[..., None]
+    sb, sl = ndimage.gaussian_filter(b - r, 1.6), ndimage.gaussian_filter(lum[..., 0], 1.2)  # 抹掉压缩留下的小方块，不然云边上一格一格的
+    sky = (smooth(sb, -12, 30) * smooth(sl, 120, 170) * smooth(-yy, -job['sky'], -job['sky'] * .8))[..., None]
     t = (yy / job['sky']).clip(0, 1)[..., None]
     deep = (np.array([18, 34, 92]) * (1 - t) + np.array([58, 98, 172]) * t) * (.72 + .42 * lum / 230)
     env = env * (1 - sky) + deep * sky
     # 建筑：只比白天暗一点点，颜色留着
     mask = np.zeros((h, w), 'float32')
     for k, box in job['box'].items():
-        mask = np.maximum(mask, cut(a, box, 60 if k == 'boss' else 14))
+        m = cut(a, box, 60 if k == 'boss' else 14)
+        if k in ('bench', 'cart'): m = m * ~((g > r * .97) & (g > b * 1.18))  # 椅背、轮子缝里露出来的草
+        mask = np.maximum(mask, m)
+    if 'keep' in job: mask = np.maximum(mask, job['keep'](a) * .8)  # 果子、红花这种小块的暖色：别压成黑的
     mask = np.asarray(Image.fromarray((mask * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.2)), 'float32')[..., None] / 255
     bld = a * np.array([.74, .72, .84], 'float32')
     out = env * (1 - mask) + bld * mask

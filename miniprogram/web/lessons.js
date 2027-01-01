@@ -3,14 +3,16 @@ import { window } from '../dom/globals.js';
 // 小节课总表（2026-12-26 课堂重做的样板）：一个单元拆成几小节，一节约 4 分钟；课本身在 cls/ 里（小程序是单独的分包），点开才加载
 //   加一节：这里加一行，写 cls/<文件>.js（导出 STEPS），shell.js 的 LOAD 登记，sw.js 的 CORE 加文件
 //   unit 是挂在哪个单元下面；好奇屋的没有单元（unit: 'curio'）。got 是「今天会了什么」，ask 是带回家考爸爸妈妈的
+// 封面：2027-01-01 重画的在 hall1/，好奇屋的 q_ 还是原来那批（两张「先猜一猜」重画了）
+const coverPic = (k) => (/^q_(?!(egg|spoon)_ask)/.test(k) ? `study/cover/${k}` : `hall1/${k}`);
 export const LESSONS = [
-  { id: 'field', unit: '4a4', subj: 'math', grade: 4, name: '切菜地', sub: '145 × 23 怎么算', mins: 4, art: 'study/cover/m_mul',
+  { id: 'field', unit: '4a4', subj: 'math', grade: 4, name: '切菜地', sub: '145 × 23 怎么算', mins: 4, art: 'hall1/m_mul',
     got: [['大数切成整十和零头', '23 = 20 + 3'], ['20 行 = 2 行 × 10', '后面添一个 0']], ask: '学校有 32 排座位，每排 105 个。切一刀怎么算？' },
   { id: 'window', unit: 'e4a1', subj: 'eng', grade: 4, name: '一起擦窗户', sub: "Let's clean the window.", mins: 4, art: 'cls/room',
     got: [["Let's …", '我们一起……吧'], ['clean', '擦干净']], ask: '「我们来擦课桌吧」用英语怎么说？' },
   { id: 'river', unit: 'c4a1', subj: 'chn', grade: 4, name: '暮江吟', sub: '江水为什么一半绿一半红', mins: 4, art: 'cls/poem_1',
     got: [['瑟瑟', '这里是碧绿的颜色'], ['可怜', '在这首诗里是「可爱」']], ask: '「露似真珠月似弓」这一句，诗人看到了哪两样东西？像什么？' },
-  { id: 'angle', unit: '4a3', subj: 'math', grade: 4, name: '量一个角', sub: '量角器其实不神秘', mins: 4, art: 'study/cover/m_angle',
+  { id: 'angle', unit: '4a3', subj: 'math', grade: 4, name: '量一个角', sub: '量角器其实不神秘', mins: 4, art: 'hall1/m_angle',
     got: [['比角看张开多大', '不看边有多长'], ['红点对尖，0 对边', '从 0 那头数过去']], ask: '家里的剪刀张开，大概是多少度？' },
 ];
 // 每课只聚焦一个难点。详细教案、练习和课后变式按需从 cls 分包读取。
@@ -59,7 +61,7 @@ const fourth = [
 ];
 for (const [unit, name, sub, cover] of fourth) {
   const subj = unit.startsWith('e') ? 'eng' : unit.startsWith('c') ? 'chn' : 'math';
-  const art = cover ? `study/cover/${unit[0]}_${cover}` : `study/unit_${unit.slice(0, 2)}_${unit.slice(2)}`;
+  const art = cover ? `hall1/${unit[0]}_${cover}` : `study/unit_${unit.slice(0, 2)}_${unit.slice(2)}`;
   LESSONS.push({ id: unit, unit, subj, grade: 4, name, sub, mins: 4, art });
 }
 // 一、二、三、五年级（2026-12-28）：[单元, 名字, 这节弄明白什么, 封面]。一个单元一节，教案在 cls/g1.js、g2.js、g3.js、g5.js；
@@ -111,7 +113,7 @@ const MORE = {
   ],
 };
 for (const [g, list] of Object.entries(MORE)) for (const [unit, name, sub, cover, id = unit, got, ask] of list) {
-  LESSONS.push({ id, unit, subj: unit[0] === 'e' ? 'eng' : unit[0] === 'c' ? 'chn' : 'math', grade: Number(g), name, sub, mins: Number(g) < 3 ? 3 : 4, art: `study/cover/${cover}`, ...(got ? { got, ask } : {}) });
+  LESSONS.push({ id, unit, subj: unit[0] === 'e' ? 'eng' : unit[0] === 'c' ? 'chn' : 'math', grade: Number(g), name, sub, mins: Number(g) < 3 ? 3 : 4, art: coverPic(cover), ...(got ? { got, ask } : {}) });
 }
 export const CURIO = [
   { id: 'melon', unit: 'curio', subj: 'curio', name: '西瓜会沉吗', sub: '这么重，放进水里会怎样', mins: 3, art: 'cls/curio',
@@ -130,11 +132,11 @@ for (const [id, name, sub, art] of [
   ['moonlight', '月亮会发光吗', '光是借来的', 'q_moon'], ['quiet', '太空里听得见吗', '声音要有路', 'q_moon'], ['foot', '月亮上的脚印还在吗', '那里没有风', 'q_moon'],
   ['oilfire', '油锅着火能泼水吗', '记住一件大事', 'q_fire'], ['treerain', '打雷能躲树下吗', '快进屋', 'e_weather'], ['quake', '地震了先做什么', '三个动作', 'q_quake'],
   ['wall', '月亮上看得见长城吗', '很长，可是不宽', 'q_wall'], ['polar', '北极熊吃企鹅吗', '它们住得好远', 'e_animal'], ['clock2', '纽约现在几点', '地球在转', 'm_time'],
-]) CURIO.push({ id, name, sub, art: 'study/cover/' + art, unit: 'curio', subj: 'curio', mins: 3 });
+]) CURIO.push({ id, name, sub, art: coverPic(art), unit: 'curio', subj: 'curio', mins: 3 });
 export const lessonById = (id) => [...LESSONS, ...CURIO].find((x) => x.id === id);
 export const lessonsOf = (unit) => LESSONS.filter((x) => x.unit === unit);
 // 课堂列表里的小方图：专门画的封面（q_ 开头）另有一张取好景的，主角不会被裁掉（scripts/cls-words.py）
 export const thumb = (l) => `/sprites/${l.art}${l.art.includes('/q_') ? '_s' : ''}.webp`;
 // 第 1 步「先猜一猜」的画面：封面上看得到答案的，换一张看不到的（列表、大厅还是用封面）。地震是安全课，照旧。加新封面要对着题目看一眼
 const ASK = { spoon: 'q_spoon_ask', egg: 'q_egg_ask', foot: 'q_moon_ask', oilfire: 'q_fire_ask', e3b1: 'e_abc', e3b3: 'e_abc', e3b5: 'e_abc', e5b2: 'e_abc' };
-export const askArt = (l) => (ASK[l.id] ? 'study/cover/' + ASK[l.id] : l.art);
+export const askArt = (l) => (ASK[l.id] ? coverPic(ASK[l.id]) : l.art);

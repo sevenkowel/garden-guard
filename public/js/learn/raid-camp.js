@@ -6,7 +6,7 @@ import { makeBuilds, openOf, maxOf, wallOf, MATS, BK, BENCH, buildImages } from 
 import { G, GOLD, RED, clamp } from './raid-ui.js';
 import { sfx } from '../sound.js';
 
-const hyp = Math.hypot; const any = (l) => l[Math.floor(Math.random() * l.length)]; const BAL = '/sprites/base/b_balloon.webp';
+const hyp = Math.hypot; const any = (l) => l[Math.floor(Math.random() * l.length)]; const BAL = '/sprites/hall1/b_balloon.webp';
 export const SPOT = { town: [700, 1420], snow: [1400, 1440] }; // 营地在哪：四面都来得了怪、周围空
 export const DAY = 180000; export const NIGHT = 90000; export const START = [16, 10, 3]; export const ROUNDS = 2; const LASTDAY = 60000;
 const DIRS = [['北', 0, -1], ['东', 1, 0], ['南', 0, 1], ['西', -1, 0]];

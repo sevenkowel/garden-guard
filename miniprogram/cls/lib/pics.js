@@ -1,6 +1,6 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 小节课教案里用的小图（2026-12-28）：返回一段网页代码，放在题目、线索、选项和动手板里都行。读题时会自动跳过
-const SRC = (n) => `/sprites/${/^(pea|sunflower|star|nut)$/.test(n) ? `icons/seed_${n}` : /\//.test(n) ? n : `cls/w_${n}`}.webp`;
+const SRC = (n) => `/sprites/${/^(pea|sunflower|star|nut)$/.test(n) ? `icons/seed_${n}` : /\//.test(n) ? n : /^(cat|dog|elephant|lion|tiger|wolf)$/.test(n) ? `hall1/w_${n}` : `cls/w_${n}`}.webp`;
 export const im = (n, cls = '') => `<img class="cw-i ${cls}" src="${SRC(n)}" alt="" draggable="false">`;
 // 一排一样的东西；gap 大一点就排得稀
 export const row = (n, k = 'pea', cls = '') => `<span class="cw-pics ${cls}">${im(k).repeat(n)}</span>`;

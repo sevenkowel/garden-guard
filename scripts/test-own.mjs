@@ -35,6 +35,9 @@ OWN_ART.add('plants/zz').add('battle/zombie_zz').add('play/zz');
 const same = (a, b) => { if (ownArt(a) !== b) bad.push(`换图地址不对：${a} → ${ownArt(a)}`); };
 same('/sprites/plants/zz.webp', '/sprites/plants/zz_own.webp'); same('/sprites/plants/zz_b.webp', '/sprites/plants/zz_own_b.webp'); same('zombie_zz_b', 'zombie_zz_own_b'); same('plants/zz', 'plants/zz_own');
 same('/sprites/play/zz.webp', '/sprites/play/zz_own.webp'); same('/sprites/play/zz_hero.webp', '/sprites/play/zz_hero.webp'); same('/sprites/plants/zz_own.webp', '/sprites/plants/zz_own.webp'); same('/sprites/plants/zzz.webp', '/sprites/plants/zzz.webp'); same('<b>x</b>', '<b>x</b>'); same(null, null);
+// 万象进化的大王：名字和新样子对不上的，不许跟着全站换图（以前的钻头大王会变成洗衣机；现在它有自己的图）
+{ const { BIG } = await import('../public/js/evo/data.js'); const SAME = { '泡菜坛大王': 'cellar', '大蘑菇巫师': 'mush', '雪怪王': 'ice', '花盆巨人': 'lava', '怪物皇帝': 'castle' };
+  for (const b of Object.values(BIG)) for (const s of [b.img, b.b].filter(Boolean)) { const u = `/sprites/${s}.webp`; const k = /boss_([a-z]+?)(_b)?\.webp$/.exec(u)?.[1]; if (ownArt(u) !== u && b.boss && SAME[b.n] !== k) bad.push(`万象进化的「${b.n}」会跟着换成别的大王（${ownArt(u)}）：给它配自己的图（evo/data.js）`); } }
 // 六、改了字的台词，旧录音不许放出来
 const { VOICE_OLD } = await import('../public/js/learn/voice-old.js'); const old = await oldVoices(); const now = new Set(old.map(([n]) => n));
 if ([...now].some((n) => !VOICE_OLD.has(n)) || [...VOICE_OLD].some((n) => n && !now.has(n))) bad.push('没重录的名单不对了：跑一次 node scripts/voice-old.mjs');
