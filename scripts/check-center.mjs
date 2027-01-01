@@ -57,7 +57,7 @@ async function measure(t, js, seen, pic) {
     await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))'); const A = L && await shot(); if (A) await js(hide); const B = A && await shot();
     const R = B ? await js(`(${gauge})(${JSON.stringify(A)},${JSON.stringify(B)},${JSON.stringify(L)},${JSON.stringify(FACE)})`) : null;
     await js(`document.querySelectorAll('#__ctr').forEach((e)=>e.remove());document.querySelectorAll('[data-ctr]').forEach((e)=>e.removeAttribute('data-ctr'))`);
-    if (R) { R.forEach((o) => seen.add(o.key)); return R; }
+    if (R && (i === 2 || !R.some((o) => o.bad))) { R.forEach((o) => seen.add(o.key)); return R; } // 有没量到的（正好在冒出来）再量一遍
   }
   return [{ kind: '名字', sel: '没量成', t: '', bad: '没量成' }];
 }

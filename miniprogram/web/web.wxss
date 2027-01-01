@@ -5554,7 +5554,7 @@ page { background: #377062; }
   background: url("https://mylearing.site/sprites/ui/btn_green_l.webp?v=2") left top / var(--bcap) 100% no-repeat,
     url("https://mylearing.site/sprites/ui/btn_green_r.webp?v=2") right top / var(--bcap) 100% no-repeat,
     url("https://mylearing.site/sprites/ui/btn_green_m.webp?v=2") center top / calc(100% - var(--bcap) * 2 + 2px) 100% no-repeat;
-  color: #fff; font-family: var(--game-font); font-weight: 400; font-size: 17px; line-height: 1.1; letter-spacing: .5px;
+  color: #fff; font-family: var(--game-font); font-weight: 400; font-size: 17px; line-height: 1; letter-spacing: .5px;
   text-shadow: 0 2px 0 rgba(0, 0, 0, .25); white-space: nowrap;
 }
 .btn::before{ display: none; }
@@ -9558,7 +9558,12 @@ page { background: #377062; }
 .lh-card.lh-p1{ --ny: 87.3%; }
 .lh-card.lh-p2{ --ny: 85.7%; }
 .ck .ck-card .ck-name{ top: calc(var(--ny) - 5.5% + .03em); height: 11%; line-height: 1; }
-.gv .gv-name,.gv.g-SSR .gv-name{ top: calc(var(--ny) - 5% - .02em); height: 10%; }
+.gv .gv-name,.gv.g-SSR .gv-name{ top: calc(var(--ny) - 5% - .02em + var(--nd)); height: 10%; }
+.gv{ --nd: .4px; }
+@media (max-width: 640px){
+.gv{ --nd: -.5px; }
+ }
+.gv.big{ --nd: 0px; }
 .gv.awk .gv-name{ top: 80.5%; height: 12.4%; }
 .lh-card > .t-b{ top: calc(var(--ny) - 5.3% - .02em); }
 .btn.btn.btn:not(.red):not(.link),.art-btn.art-btn.art-btn{ padding-top: 0; padding-bottom: calc(var(--bh) * .08 + .04em); }

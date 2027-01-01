@@ -33,12 +33,12 @@ for (const [w, h] of (process.env.SIZE || '360x780,392x850').split(',').map((s) 
     const no = R.filter(off); n += R.length; const miss = await js(`[...document.images].filter((x)=>!x.naturalWidth).length`);
     ok(!no.length, `${w} 宽 ${name}：量了 ${R.length} 处${R.length ? `，上下最多差 ${Math.max(...R.map((x) => Math.abs(x.dy ?? 99))).toFixed(1)}、左右最多差 ${Math.max(...R.map((x) => Math.abs(x.dx ?? 99))).toFixed(1)}` : ''}${miss ? `（有 ${miss} 张图没显示）` : ''}`); for (const x of no.slice(0, 12)) console.log(`    ${x.kind} ${x.sel} ${x.fs}「${x.t}」${said(x)}`);
   };
-  const tap = async (q, ms = 400) => { const e = typeof q === 'string' ? m.$(q) : q; if (!e) throw Error(`找不到 ${q}`); await m.tap(e); await sleep(ms); }; const word = (s) => m.$$('#view button').find((b) => b.textContent.trim().startsWith(s));
+  const tap = async (q, ms = 400) => { const e = typeof q === 'string' ? m.$(q) : q; if (!e) throw Error(`找不到 ${q}`); await m.tap(e); await sleep(ms); };
   const pops = async () => { for (let i = 0; i < 12; i++) { const b = m.$$('.modal-bg').pop(); if (!b) return; await m.tap(b.querySelector('[data-a="ok"], .m-x, button')); await sleep(420); } };
   try {
     await sleep(600); await pops(); await tap('#tabbar [data-tab="shop"]', 500); await pops(); await look('商店'); await tap('[data-shopsec="skin"]');
     for (const k of ['west', 'sea', 'sunwing', 'jadesword', 'moonprobe', 'starship']) { const b = m.$(`[data-skintheme="${k}"]`); if (!b) continue; await tap(b); await look(`皮肤-${k}`); await tap('[data-subback]'); }
-    await tap('[data-subback]'); await tap('[data-shopsec="reward"]'); await look('换奖励'); await tap('#tabbar [data-tab="base"]', 500).catch(() => null); await tap('[data-bm="cards"]', 600).catch(() => null); const c = word('我的伙伴'); if (c) { await tap(c, 700); await look('我的伙伴'); }
+    await tap('[data-subback]'); await tap('[data-shopsec="reward"]'); await look('换奖励'); const go = async (k) => { const b = m.doc.createElement('button'); b.dataset.go = k; m.$('#view').append(b); await tap(b, 500); }; await go('plants'); await tap('[data-pmode="cards"]', 900); await look('我的伙伴'); await go('tasks:today'); await look('今天要做');
     ok(n > 20, `${w} 宽一共量到 ${n} 处`); ok(!m.errors.length, `没报错 ${[...new Set(m.errors)].slice(0, 2).join('\n')}`);
   } catch (e) { ok(false, `走不下去：${e.stack.split('\n').slice(0, 2).join(' ')}`); } m.end();
 }
