@@ -1,0 +1,2 @@
+node scripts/mini-test/tank-look.mjs
+node scripts/mini-test/pose-read.mjs pose
