@@ -1,0 +1,1 @@
+bash -c 'rm public/sprites/skins/sunblade_*_p3.webp; ! node scripts/mini-test/bg-skinart.mjs own sunblade'

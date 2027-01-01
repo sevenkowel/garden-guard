@@ -14,7 +14,7 @@ import { GUNS, SGUNS, gunOf, baseOf, sheetOf, opImg, progress, redOne } from './
 import { G, LINE, GOLD, RED, DIM, clamp, money } from './raid-ui.js';
 import { AR0, GK, SPARE, SPARE_MAX, THROWS } from './raid-eco.js';
 import { makeAsk } from './raid-ask.js';
-import { FXF, fxFrame } from '../../web/art.js';
+import { FXF, fxFrame } from '../../web/art.js'; import { fx4At } from '../../web/redraw.js';
 import { imgBusy } from '../../web/loading.js';
 import { makeSpots, spotImages, pickWeather, WEATHER } from './raid-spots.js';
 import { typeOf, learnFast, QUICK } from './raid-calc.js';
@@ -44,7 +44,7 @@ export function runRaid(st, { grade = 3, asker, op = { key: 'assault' }, easy = 
   let w = st.w; let h = st.h; let Z = 1; let zoom = 1; let ended = false; let clock = 0; let ui = 0; /* 界面的钟：答题时世界停住，它还在走 */ let intro = 2600;
   const pic = (src, x, y, pw, ph) => { const i = img(src); if (ok(i)) ctx.drawImage(i, x, y, pw, ph); };
   const PEA = '/sprites/battle/fx_pea_shot.webp'; const SHOT = '/sprites/battle/fx_re_delta_shot.webp'; const HIT = '/sprites/battle/fx_impact.webp'; const FLASH = '/sprites/battle/fx_muzzle_flash.webp'; const POOF = '/sprites/battle/fx_poof.webp'; const ACORN = '/sprites/battle/fx_acorn.webp'; const RING = '/sprites/battle/fx_warn_ring.webp'; const GRASS = map.floor || '/sprites/ui/page_grass.webp'; const NADE = '/sprites/raid/nade.webp';
-  const frm = (u, p) => { const n = FXF[u.slice(u.lastIndexOf('/') + 1, -5)]; if (!n) return img(u); const all = Array.from({ length: n }, (_, i) => img(u.replace('.webp', `_f${i}.webp`))); const m = all[fxFrame(n, p)]; return ok(m) ? m : img(u); }; // 分几格的特效（art.js 的 FXF）按进度换格
+  const frm = (u, p) => { const f4 = fx4At(u, p, (q) => ok(img(q))); if (f4) return img(f4); const n = FXF[u.slice(u.lastIndexOf('/') + 1, -5)]; if (!n) return img(u); const all = Array.from({ length: n }, (_, i) => img(u.replace('.webp', `_f${i}.webp`))); const m = all[fxFrame(n, p)]; return ok(m) ? m : img(u); }; // 分几格的特效（art.js 的 FXF）按进度换格
   raidImages(op.key, map, gun.key).forEach(img); mode?.images?.forEach(img); const BOOM = '/sprites/battle/fx_explosion.webp'; const SMOKE = '/sprites/battle/fx_smoke.webp'; const SNOWB = '/sprites/battle/fx_snowball_shot.webp'; const ICE = '/sprites/battle/fx_ice_patch.webp'; const LAKE = '/sprites/raid/sn_lake_v2.webp';
 
   // ---------- 局面 ----------
