@@ -184,7 +184,7 @@ def lake(n):
 J['行动_冰面'] = lake
 J['行动_池塘'] = lambda n: save(ic.seat(parts(n, 1, 1)[0], 'raid/pond', 640, True), 'raid/pond')
 for n, o, z in [('物_背包', 'ui/bag_head', 690), ('物_家长', 'ui/ob_parent', 774), ('物_队伍', 'ui/tg_team', 766), ('物_没大王', 'ui/boss_none', 630)]: J[n] = lambda n, o=o, z=z: save(ic.seat(parts(n, 1, 1)[0], o, z, True), o, 90)
-J['走_骑士'] = lambda n: save(frames(n, 4, 1, 320, 300, 270, 292), 'raid/walk_mob_castle_knight', 90)
+# 走_骑士、走_冰王 两张没用上：花园行动改用和对战一样的样子（scripts/ship-odmob.py），原图留在 art-inbox
 def fly(n, c, r, fw, fh, tall):
     """飞着的：六格按大图里原来的格子切（身子不动，只有翅膀动），一起缩放。tall = 最高的那格缩到多高"""
     im = Image.open(f'{IN}{n}.png').convert('RGBA'); a = np.asarray(im).copy(); a[..., 3] = np.clip((a[..., 3].astype(int) - 40) * 255 // 190, 0, 255); im = ic.bleed(Image.fromarray(a)); w, h = im.width // c, im.height // r
@@ -192,7 +192,6 @@ def fly(n, c, r, fw, fh, tall):
     k = min(tall / max(np.ptp(b[0]) for b in B), (fw - 4) / (x1 - x0), (fh - 4) / (y1 - y0)); o = Image.new('RGBA', (fw * len(q), fh))
     for i, p in enumerate(q): p = p.crop((x0, y0, x1, y1)).convert('RGBa').resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS).convert('RGBA'); o.paste(p, (fw * i + (fw - p.width) // 2, (fh - p.height) // 2))
     return o
-J['走_冰王'] = lambda n: save(frames(n, 4, 1, 300, 330, 300, 316), 'raid/walk_boss_ice', 90)
 J['走_冰精灵'] = lambda n: save(fly(n, 3, 2, 400, 330, 260), 'raid/walk_mob_ice_sprite', 90)
 def panes(n):
     for q, o in zip(parts(n, 3, 1), ['ui/up_all', 'ui/up_plant', 'ui/up_power']): save(q.convert('RGBa').resize((400, 600), Image.LANCZOS).convert('RGBA'), o)

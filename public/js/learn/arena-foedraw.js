@@ -125,8 +125,8 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
   }
 
   // 12-13 动作第二轮 ----------
-  // 转身（12-13 第二版：用户嫌第一版像纸片翻过来）：want 1 = 照原图朝左，-1 = 翻过来朝右
-  // 不再把图压成一条线翻过去，而是 TURN_MS 里旧朝向淡出、新朝向淡入，同时轻轻一跳、身子收一下（turnLook）
+  // 转身（2027-01-01 第三版：主人嫌两个朝向叠着淡入淡出像纸片人）：want 1 = 照原图朝左，-1 = 翻过来朝右
+  // 任何一格只画一张、一直不透明：身子往下压一点，压到最低那一格换边（turnDip），脚底不动。有正面那张的，中间换成正面
   // 返回 s 现在朝哪、from 转身前朝哪、u 转了几成（0～1，缓动过）
   function turnTo(o, want, t, ms = TURN_MS) {
     if (o.faceS == null) { o.faceS = want; o.faceFrom = want; o.turnAt = -1e9; }
@@ -134,8 +134,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
     const u = Math.min(1, Math.max(0, (t - o.turnAt) / ms));
     return { s: o.faceS, from: o.faceFrom, u: u * u * (3 - 2 * u) };
   }
-  // 转身时的样子：narrow 横向收多少、hop 往上跳多少（按图大小）、a 新朝向的不透明度、b 旧朝向的不透明度
-  const turnLook = (tn) => (tn.u >= 1 ? null : { narrow: 1 - 0.14 * Math.sin(tn.u * Math.PI), hop: Math.sin(tn.u * Math.PI) * 0.05, a: tn.u, b: 1 - tn.u * tn.u * tn.u });
+  const turnDip = (tn) => (tn.u >= 1 ? 1 : 1 - 0.1 * Math.sin(tn.u * Math.PI));
   // 跑得快的（撑杆、老鼠、企鹅、辣椒这类快跑的，带「疾行」词缀的，狂暴了的）：残影、速度线、脚下踢土
   function fastFoe(z) { return !z.boss && !z.fly && !z.dead && (z.arch === 'fast' || !!z.affix?.includes('fast') || !!z.raged); }
   // 钻地冲刺（会「冲刺」的老鼠）：冲的一开始 120 毫秒钻下去，冲完 200 毫秒钻出来
@@ -366,7 +365,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
   }
 
   return {
-    drawFoeGround, drawFoeStatus, turnTo, turnLook, fastFoe, burrowOf, drawFoeBody, drawElPips, drawFoeBadges, drawDangers, drawPlantSweat,
+    drawFoeGround, drawFoeStatus, turnTo, turnDip, fastFoe, burrowOf, drawFoeBody, drawElPips, drawFoeBadges, drawDangers, drawPlantSweat,
     drawSleepers, sprOf, glowCache, HALO_S, haloCache, haloOf, glowImg, AW_IN, AW_POP, EL_GLOW, AW_PART, drawAwIntro,
   };
 }

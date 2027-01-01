@@ -170,6 +170,25 @@ export function footPad(img) {
   return pad;
 }
 
+// 脚底正中离图正中多远（按图宽的比例，右边是正）：换边翻图时按它对准，脚才不挪地方。量不出来就当 0
+const mids = new Map();
+export function footMid(img) {
+  if (!img || !(img.width > 0) || !(img.height > 0)) return 0;
+  const key = img.src || img;
+  if (mids.has(key)) return mids.get(key);
+  let mid = 0; const n = 96;
+  try {
+    const c = document.createElement('canvas'); c.width = n; c.height = n;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0, n, n);
+    const d = x.getImageData(0, 0, n, n).data; const on = (r, i) => d[(r * n + i) * 4 + 3] > 110;
+    let row = n - 1; for (; row > n / 2; row--) { let q = 0; for (let i = 0; i < n; i++) if (on(row, i)) q++; if (q >= 3) break; }
+    let a = n; let b = -1; for (let r = row; r > row - 4; r--) for (let i = 0; i < n; i++) if (on(r, i)) { a = Math.min(a, i); b = Math.max(b, i); }
+    if (b >= 0) mid = (a + b + 1) / 2 / n - 0.5;
+  } catch { mid = 0; }
+  mids.set(key, mid);
+  return mid;
+}
+
 // 地上的椭圆影子
 export function shadowAt(ctx, x, y, rx, k = 1, a = 0.22) {
   if (k <= 0) return;
