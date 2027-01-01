@@ -264,10 +264,16 @@ def zones(names=('sand', 'burn', 'coil', 'set1', 'set2')):
         X = u * R * k / st; Y = half - (d - R) * k; o = np.stack([nd.map_coordinates(strip[..., c], [Y, X], order=1, cval=0) for c in range(4)], -1)
         done(Image.fromarray(o.clip(0, 255).astype(np.uint8), 'RGBa').resize((S, S), Image.LANCZOS).convert('RGBA'), 'fx_coil')
 
+# 挨打只用一张的样子（2027-01-01）：两张里武器换了手、换了边（火焰是手里的火没了），0.1 秒里跳过去又跳回来。用哪张看平时站、跑、打时武器在哪一侧；换了图要重看，脚本自己认不出来
+ONE = {'h1': 'pea1 pea2 pea3 pea4 pea6 fire3 fire4 fire6 fire8 mush8 nut6 sun1 sun2 sun3 sun4 sun5 sun6 sun7 fam5', 'h0': 'pea8 star1 star3 star4 star5 star6 star7 ice4 ice6 mush4'}
+def one(ps):
+    for keep, names in ONE.items():
+        for n in names.split():
+            if n in ps: ps[n]['f']['h0' if keep == 'h1' else 'h1'] = ps[n]['f'][keep]
 def write(tab, mobs={}):
     lock = open(f'{SRC}/.写坐标', 'w'); fcntl.flock(lock, fcntl.LOCK_EX)  # 几份一起切时排着队写，不会互相盖掉
     T = open(JS).read() if os.path.exists(JS) else ''; get = lambda n: json.loads(m.group(1)) if (m := re.search(n + r' = (\{.*?\});', T, re.S)) else {}
-    old = get('PS'); old.update(tab); mb = get('MOB'); mb.update(mobs)
+    old = get('PS'); old.update(tab); one(old); mb = get('MOB'); mb.update(mobs)
     open(JS, 'w').write('// 自动生成（scripts/ship-evopose.py），别手改：每个姿势 [在图集里的 x, y, 宽, 高, 身子中线, 脚底线]，H 是站直多高\nexport const PS = ' + json.dumps(old, separators=(',', ':'), ensure_ascii=False).replace('},"', '},\n"') + ';\n// 重画好的小怪：一排几格\nexport const MOB = ' + json.dumps(mb, separators=(',', ':')) + ';\n')
 
 def soft_pink(n):
