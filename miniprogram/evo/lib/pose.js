@@ -49,7 +49,7 @@ export function makePose() {
     if (k === 'ult' && ULT[line]) k = ULT[line];
     if (k === 'shoot') { if (way === 'dance') { if (fire > DANCE[0] + DANCE[1] && run < 0.5) fire = 0; near2 = T; return; } if ((act && act.k !== 'hurt') || next || spinT >= 0 || fire < beat[0] + beat[1]) return; fire = 0; if (way === 'gun') { pv -= 0.9; kick(0.5); return; } swing = true; side ^= 1; pv += 2.2; kick(1.5); return; }
     if (k === 'stomp') { if (act) return; if (fire < beat[0]) { next = k; return; } act = { k, t: 0 }; kick(-1.5); return; } /* 正在打：打完接着跺 */
-    if (k === 'round') { if (!act && T - roundT > 1.3) { act = { k, t: 0 }; roundT = T; } return; } /* 转圈斩也歇一会儿再转 */
+    if (k === 'round') { if (!act && T - roundT > 3) { act = { k, t: 0 }; roundT = T; fire = 0; } return; } /* 转圈斩：最多 3 秒转一次，顶替这一刀（硬插在两刀中间，人一秒要换八九次样子） */
     if (k === 'hurt' && ((act && act.k !== 'hurt') || spinT >= 0)) return; act = { k, t: 0 }; if (k === 'hurt') { pv -= 3.4; kick(-2); } if (k === 'evolve') kick(-2.4); if (k === 'dash') kick(2);
   };
   const step = (dt, { mx = 0, my = 0, face = 1, aim = null, id = '', size = 80, near = false, spin = false } = {}) => {
