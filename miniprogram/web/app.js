@@ -726,7 +726,7 @@ function renderTopbar() {
     <div class="who ${S.kids().length > 1 ? 'can-switch' : ''}" ${S.kids().length > 1 ? 'id="who-btn" role="button" tabindex="0" aria-label="换人"' : ''}>
       <div class="avatar frame-${d.frames.includes(p.frame) ? p.frame : 'wood'}">${plantSvg(p.avatar || 'pea', 46, false, S.skinOf(p.avatar || 'pea'))}</div>
       <div style="min-width:0">
-        <div class="name">${esc(p.nickname)}</div>
+        <div class="name${[...p.nickname].length > 6 ? ' ln' : ''}">${esc(p.nickname)}</div>
         <div class="lv">Lv.${d.level.level} ${esc(titleName(p, d))}</div>
         <div class="lvbar"><i style="width:${Math.round(d.level.progress * 100)}%"></i></div>
       </div>
@@ -1320,7 +1320,7 @@ function baseMapHtml(d, lay) {
     const b = BASE_BLD[k];
     return `<button class="hm-hot" style="${pctBox(box)}" ${b.go ? `data-go="${b.go}"` : ''} ${b.act ? `data-bm="${b.act}"` : ''} aria-label="${b.name}"></button>`;
   }).join('');
-  const labels = Object.entries(L.items).map(([k, [x0, y0, x1, y1]]) => `<div class="hm-lb ${lbCls(k)}" style="left:${(x0 + x1) / 2}%;top:${y1}%">
+  const labels = Object.entries(L.items).map(([k, [x0, y0, x1, y1]]) => `<div class="hm-lb lb-${k} ${lbCls(k)}" style="left:${(x0 + x1) / 2}%;top:${y1}%">
       <span class="bm-sign big"><img class="bm-sign-bg" src="${BASE_DIR}ui_sign_big.webp" alt="" data-fill><span class="bm-sign-t">${BASE_BLD[k].name}</span></span>
       ${dot[k] ? `<i class="bm-dot">${dot[k]}</i>` : ''}${tag[k] ? `<span class="bm-tag">${tag[k]}</span>` : ''}</div>`).join('');
   // 动态内容：菜地里今天种的植物（+ 没赶走的捣蛋虫）、石门前的本周 Boss、领奖台上本周冠军
@@ -1377,15 +1377,16 @@ function homeTodayHtml(d) {
   const p = primaryAction(d); const wait = waitToday(d).length;
   return `<div class="hm-today">
     <button class="hm-plan" data-act="${d.todayPlan ? 'today' : 'plan'}"><b>今天要做</b><span class="hm-cells">${cells}</span><small>${wait ? `等确认 ${wait} 件` : left ? `还有 ${left} 件` : '都做完啦'} ›</small></button>
-    <button class="btn sun big block hm-go" ${p.go ? `data-go="${p.go}"` : ''} ${p.act ? `data-act="${p.act}"` : ''} ${p.ex ? `data-ex="${p.ex}"` : ''}>${uiIcon(p.ic || 'tasks', 26)}${esc(p.label)}</button>
+    <button class="btn sun big block hm-go" ${p.go ? `data-go="${p.go}"` : ''} ${p.act ? `data-act="${p.act}"` : ''} ${p.ex ? `data-ex="${p.ex}"` : ''}>${uiIcon(p.ic || 'tasks', 26)}${esc(homeTiny() ? p.label.replace(/^今天都做完啦，/, '').replace(/^去做：(?=.{8})/, '') : p.label)}</button>
   </div>`;
 }
 
-// 横版画最多裁到这个宽高比，再窄房子和 Boss 洞就被切掉了，换竖版画、两边接风景（顶栏加底栏约 167）
-const homeWide = () => window.innerWidth >= 700 && window.innerWidth / Math.max(1, window.innerHeight - 167) >= 1.28;
+// 横版画最多裁到这个宽高比，再窄房子和 Boss 洞就被切掉了，换竖版画、两边接风景（顶栏加底栏约 167）；横着的手机不管多窄都用横版
+const homeWide = () => homeLow() || window.innerWidth >= 700 && window.innerWidth / Math.max(1, window.innerHeight - 167) >= 1.28;
 // 手机横着（很矮）：状态条放进顶上的木头栏。平板、电脑、竖着的手机不算
 const homeLow = () => window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
-const homeLay = () => `${homeWide()} ${homeLow()}`; let homeWas = homeLay();
+const homeTiny = () => homeLow() && window.innerWidth < 700; // 「今天要做」那块很小，按钮上只留要紧的字
+const homeLay = () => `${homeWide()} ${homeLow()} ${homeTiny()}`; let homeWas = homeLay();
 window.addEventListener('resize', () => { if (homeLay() !== homeWas) { homeWas = homeLay(); if (S.profile() && !picking() && tab === 'home') render(); } });
 function homeView() {
   const d = S.derive();
