@@ -91,7 +91,8 @@ export function initMoves(BF) {
     }
     const foc = md.focus && s.p?.focN ? s.p.focN : 0;
     const lc = LASER_COL[s.p?.key] || '255,214,64';
-    lasers.push({ x1: s.x, y1: s.y, x2, y2, w, t: 0, dur: beads ? 560 : s.big || solar ? 480 : burn ? 520 : 320, rainbow: s.p?.key === 'rainbow_pea', burn, foc, col: lc, th, big: s.big || solar, beads });
+    const mm = BF.mouthXY(s.p); // 有六格图的：光从剑尖、炮口出来，不从头顶冒、不盖住脸（打谁、打多远还是照原来算）
+    lasers.push({ x1: mm ? mm[0] : s.x, y1: mm ? mm[1] : s.y, x2, y2, w, t: 0, dur: beads ? 560 : s.big || solar ? 480 : burn ? 520 : 320, rainbow: s.p?.key === 'rainbow_pea', burn, foc, col: lc, th, big: s.big || solar, beads });
     if (solar) { booms.push({ kind: 'fx_shockwave', x: s.x, y: s.y + BF.unit * 0.02, r: w * 1.6, t: 0, dur: 380 }); fx.shake(2, 120); }
     if (prism && s.target) { // 棱镜：光打中第一只，从它身上分出红、绿、蓝三道光打旁边 3 只
       booms.push({ kind: 'fx_sun_hit', x: tx, y: ty, r: BF.unit * 0.08, t: 0, dur: 360 });

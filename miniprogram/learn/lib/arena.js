@@ -2018,7 +2018,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     get sprouts() { return sprouts; }, get feathers() { return feathers; }, get dangers() { return dangers; }, get statOf() { return statOf; },
     get laserHit() { return laserHit; }, get seen() { return seen; }, get awPop() { return awPop; }, get TRAMP_MS() { return TRAMP_MS; }, get MAP() { return MAP; },
     get wave() { return wave; }, set wave(v) { wave = v; }, get BOND() { return BOND; }, get kids() { return kids; }, get rolls() { return rolls; },
-    get runit() { return runit; }, set runit(v) { runit = v; }, get paths() { return paths; }, set paths(v) { paths = v; }, get plantSkin() { return plantSkin; }, get themeOfPlant() { return themeOfPlant; }, get awImg() { return awImg; }, get actPic() { return actPic; }, get drawMini() { return drawMini; }, isAwake, TRIAL, get skinShotOf() { return skinShotOf; }, drawSkinShot,
+    get runit() { return runit; }, set runit(v) { runit = v; }, get paths() { return paths; }, set paths(v) { paths = v; }, get plantSkin() { return plantSkin; }, get themeOfPlant() { return themeOfPlant; }, get awImg() { return awImg; }, get actPic() { return actPic; }, get drawMini() { return drawMini; }, get mouthXY() { return mouthXY; }, isAwake, TRIAL, get skinShotOf() { return skinShotOf; }, drawSkinShot,
     get spikes() { return spikes; }, get plantSay() { return plantSay; }, get ATK_PACE() { return ATK_PACE; }, get SHOT_KEY() { return SHOT_KEY; },
     get faUp() { return faUp; }, get foeCue() { return foeCue; }, get zText() { return zText; }, get KB_OF() { return KB_OF; }, get KB_RES() { return KB_RES; },
     get muzzle() { return muzzle; }, get styleZone() { return styleZone; }, get styleHit() { return styleHit; }, get splitLob() { return splitLob; },
@@ -2756,7 +2756,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     // 特斯拉电流：植物头上到目标一直连着，每 70 毫秒变一次形
     for (const sl of slots) {
       const te = sl.plant?.tesla; if (!te || te.z.dead) continue; const [zx, zy0] = zPos(te.z); const [px, py] = slotXY(sl); const sd = Math.floor(clock / 70) * 1.7 + sl.i;
-      const x1 = px; const y1 = py - unit * 0.1; const y2 = zy0 - unit * 0.05; const L = Math.hypot(zx - x1, y2 - y1); const gk = GIANT_FX[te.gl || 0];
+      const mm = plantSkin(sl.plant.key).sk && mouthXY(sl.plant); const x1 = mm ? mm[0] : px; const y1 = mm ? mm[1] : py - unit * 0.1; const y2 = zy0 - unit * 0.05; const L = Math.hypot(zx - x1, y2 - y1); const gk = GIANT_FX[te.gl || 0];
       // 12-20：电调粗调亮（以前细细一根、半透明，孩子说看不出连着电），两头各一团亮光，被电的那只身上一闪一闪
       strokeBolt(boltPts(x1, y1, zx, y2, sd, Math.min(unit * 0.035, L * 0.1), 10), 1.9 * gk, '160,220,255', 1);
       strokeBolt(boltPts(x1, y1, zx, y2, sd + 5, Math.min(unit * 0.05, L * 0.14), 7), 1.1 * gk, '255,230,120', 1);

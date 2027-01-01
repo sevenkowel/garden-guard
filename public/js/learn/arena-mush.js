@@ -606,7 +606,7 @@ export function initMush(BF) {
         if (zap) { const k = 1 - (BF.clock - m.arc.t) / 160; const zig = (x0, y0, x1, y1) => { const pts = []; for (let v = 0; v <= 5; v++) { const u = v / 5; pts.push([x0 + (x1 - x0) * u + (v && v < 5 ? (Math.random() - 0.5) * BF.unit * 0.03 : 0), y0 + (y1 - y0) * u]); } return pts; };
           strokeBolt(zig(jx, jy, zx, zy - BF.unit * 0.06), 0.6, '120,225,240', k);
           if (m.arc.z && !m.arc.z.dead) { const [nx, ny] = zPos(m.arc.z); strokeBolt(zig(zx, zy - BF.unit * 0.06, nx, ny - BF.unit * 0.06), 0.45, '120,225,240', k); } }
-        const im = sprite(BF.sprOf('jelly_shroom')); if (im) { const S = BF.unit * 0.13 * (1 + (zap ? 0.12 : 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; BF.softGlow(jx, jy - S * 0.3, S * 0.75, '120,225,240', (zap ? 0.8 : 0.45) * al); ctx.restore(); ctx.globalAlpha = al; ctx.drawImage(im, jx - S / 2, jy - S * 0.75, S, S); }
+        const q = BF.actPic(m.p); const im = q?.im; if (im) { const S = BF.unit * 0.13 * (1 + (zap ? 0.12 : 0)) * q.r; ctx.save(); ctx.globalCompositeOperation = 'lighter'; BF.softGlow(jx, jy - S * 0.3, S * 0.75, '120,225,240', (zap ? 0.8 : 0.45) * al); ctx.restore(); ctx.globalAlpha = al; ctx.drawImage(im, jx - S / 2, jy - S * 0.75, S, S); }
         ctx.globalAlpha = 1; continue;
       }
     }
