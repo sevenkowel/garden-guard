@@ -2,6 +2,7 @@
 // 从车后往前看的路（12-26）：花园摩托和极速赛车共用。只管路怎么弯、怎么起伏、怎么画、东西在路上哪儿；怎么打、怎么比在 moto.js / race.js
 //   路是一节一节的（一节 200），首尾相连成一圈；x：0 路中间，-1 / 1 左右路边。每一节：y 多高、c 弯多急（正数往右）、d 路边的摆件、k 这一节特别的地面（ice / sand / bridge）、cut 旁边有近道（-1 左 / 1 右）
 //   风景 PLACES：五个地方，白天夜里各一套颜色；图 track_far<n>[n]（远景 1500×500）、track_side<n>（4×2 个摆件）
+import { gdPic } from './gd.js';
 const { min, max, abs, floor, cos, sin, PI } = Math; export const SEG = 200; export const HALF = 820; const FAR = 150;
 const P = (n, o) => ({ n, hor: 438, side: [[0, 800], [1, 430], [2, 420], [3, 560], [4, 270], [5, 520], [6, 340], [7, 330]], ...o });
 const DAY = [
@@ -60,7 +61,7 @@ export function makeRoad(K, o) {
       // 从远到近放东西；被前面的坡挡住的部分裁掉；夜里远处的先看不清，照到了才亮
       const bin = new Map(); for (const t of things) { const n = floor((t.z + v.pz + part) / SEG); if (n < 0 || n >= FAR) continue; (bin.get(n) || bin.set(n, []).get(n)).push(t); }
       const spr = (t, u, a, b, z) => { const sc = a.s + (b.s - a.s) * u; const w = t.w * sc; if (w < 1.5) return; const X = a.x + (b.x - a.x) * u + t.x * HALF * sc; const y0 = a.y + (b.y - a.y) * u; const Y = y0 - (t.up || 0) * sc; if (X < -w || X > W + w || Y - w * 1.6 > H) return; if (t.t) { t.t.sx = X; t.t.sy = Y; t.t.sw = w; } const cut = y0 > a.top + 1; if (cut) { ctx.save(); ctx.beginPath(); ctx.rect(-20, -20, W + 40, a.top + 20); ctx.clip(); }
-        if (!t.d && !t.flat) { ctx.fillStyle = 'rgba(40,22,6,.22)'; ctx.beginPath(); ctx.ellipse(X, y0, w * 0.4, w * 0.09, 0, 0, 6.29); ctx.fill(); } const o2 = { foot: 1, rot: t.rot, a: (t.a ?? 1) * (o.dark && z > 2600 ? max(0.3, 1 - (z - 2600) / 5000) : 1), flip: t.flip, sx: t.sqx, sy: t.sqy }; t.under?.(X, Y, w); if (t.cell) K.cell(t.cell[0], t.cell[1], t.cell[2], t.cell[3], X, Y, w, o2); else if (t.n) K.pic(t.n, X, Y, w, o2); t.after?.(X, Y, w); if (cut) ctx.restore(); };
+        if (!t.d && !t.flat) { ctx.fillStyle = 'rgba(40,22,6,.22)'; ctx.beginPath(); ctx.ellipse(X, y0, w * 0.4, w * 0.09, 0, 0, 6.29); ctx.fill(); } const o2 = { foot: 1, rot: t.rot, a: (t.a ?? 1) * (o.dark && z > 2600 ? max(0.3, 1 - (z - 2600) / 5000) : 1), flip: t.flip, sx: t.sqx, sy: t.sqy }; t.under?.(X, Y, w); if (t.gd && gdPic(K, t.gd[0], t.gd[1], X, Y, w * t.gd[2], { face: t.gd[3] || 1, r: ((t.rot || 0) * 180 * (t.gd[3] || 1)) / 3.1416, a: o2.a, sx: t.sqx || 1, sy: t.sqy || 1 })) void 0; else if (t.cell) K.cell(t.cell[0], t.cell[1], t.cell[2], t.cell[3], X, Y, w, o2); else if (t.n) K.pic(t.n, X, Y, w, o2); t.after?.(X, Y, w); if (cut) ctx.restore(); };
       const side = `track_side${o.n}`; for (let n = FAR - 1; n >= 0; n--) { const a = Q[n]; const b = Q[n + 1]; if (b.z < 200) break; for (const d of a.g.d) spr({ cell: [side, d.n, 4, 2], w: d.w, x: d.x, d: 1 }, 0, a, b, a.z - v.pz); const l = bin.get(n); if (l) { l.sort((p, r) => (r.flat ? 1 : 0) - (p.flat ? 1 : 0) || r.z - p.z); for (const t of l) spr(t, ((t.z + part + SEG * 2 + v.pz) % SEG) / SEG, a, b, t.z); } }
     },
   };

@@ -277,6 +277,7 @@
   · 音乐和音效（12-26 用户定：每个游戏有自己的，每一关还要有区别）：21 个游戏各三首曲子 + 一套打击音效，有大 Boss 的七个另有一首 Boss 曲。全部是 `python3 scripts/play-tunes.py [游戏…]`（全部约 8 秒，`--check` 只查谱子）自己作曲现算的，**别用原版游戏的旋律和录音**（有版权）。谱子、乐器、鼓点、音效配方都在脚本开头。
     第几关放哪首在 `play/tune.js` 的 `tuneOf`：三首轮着来，每 10 关换个调、越往后越快；进下一关、出结果时音乐会停，放这个游戏自己的过关声。游戏里照旧写 `K.sfx.名字()`，`SE` 里有同名的就用自己的，没有的用公用的。**换了声音要换文件名**（线上同名的不会重传）。
     新游戏：脚本的 `G` 写四句旋律、`SE` 写音效再跑。自测 `node scripts/mini-test/bg-tune.mjs`（约 15 秒），试听页 `python3 scripts/play-listen.py` → `public/_mock/小游戏试听.html`。
+  · 好事（捡到东西、拿到装备、过关）用 `K.glad(x, y, 大小, 毫秒)`：一圈柔光加金色星星，**别用火爆炸**；画主角之前叫一声 `K.glads()`（要在画完背景以后），光就在主角背后，脸一直看得见（2027-01-01）。
   · 领奖台的类名是 `fp1`～`fp3`，别写回 `p3`（和按钮底图撞名，第三名会消失）。
   · 花园突击队的连跳（12-26）：跳一次 3 格，空中再按一次翻身，一共 5 格多，连点快慢一样高（`run.js` 的 `HIGH`）。自测 `bg-play.mjs run`。
   · 蘑菇跑跑的跳（12-26）：轻点矮跳、按住 4.2 格、空中再按一次连跳；最高的砖顶离地 4 格，新加的东西别放到连跳也够不着的地方。自测在 `bg-play.mjs mush`（量三种跳多高、砖顶的火花拿不拿得到）。
@@ -305,6 +306,8 @@
   · 动作：`play/man.js` 的 `ACT`，一个动作一个「毫秒 → 关节角度」的函数；`makeMan().draw(K, { look, wear, x, y, h, face, act, t, key, now })`，`act` 或 `key` 换了自动过渡。跑、爬按**走了多少路**算步子（`p`），脚才不打滑；脚踩地由程序算。小程序画布没有 `ctx.filter`，远的那条胳膊腿是切图时就压暗的。
   · 小角色（坚果、小鸡、雪球兄弟、辣椒、冰豌豆、走地图的男孩女孩）用另一套简单的：`python3 -W ignore scripts/pup-parts.py [名字] [看]`（约 3 秒）从原图上剪 → `sprites/hero/pup_*.webp` + `play/pup-parts.js`（别手改），动作在 `play/pup.js`；`makePup().draw(K, { who, v: 's 侧 | f 正 | b 背', act, t, p, … })`。
   · 两套都是零件没下好就返回 false，由游戏自己画老图。`learn/`、`tale/` 分包不能直接引 `play/`：由主包（`dungeon.js`、`study.js`）一起 import 再传进去。
+  · **2027-01-01 起先用整张画的姿势**（`play/gd.js`，图 `sprites/gd/`，方案 `docs/design/2027-01-01-主角和小游戏怪重画.md`）：主角、小角色、突击队员、小游戏里的怪都在这里画，上面两套零件只在新图没下到时顶一下。走跑按路程换格（`runOf`），拿武器跑用 `runh` 那张，武器跟着 `GRIP` 里记的拳头。
+    图：`python3 -W ignore scripts/ship-gd.py [名字…]` 切、`gd-hand.py` 量拳头、`gd-map.py` 转成 `gd-map.js`（别手改）。看动作 `gd-look.mjs`、`gd-film.mjs`；别的小游戏 `FILM=名字 DRAW=1 node scripts/mini-test/bg-play.mjs 游戏` 录一段加逐格图。
   · 花园行动的干员没拆零件：`raid-walk.js` 的 `drawBent` 只把上半身绕腰转，弯多少在 `bend`（换弹、扔雷、打药、搜箱子、挨打、开枪）。再加动作写在这里。
   · 看动作：`node scripts/mini-test/pup-look.mjs nut,chick s run,push`、`raid-look.mjs [干员] [枪]`（各 1 秒）、`tale-look.mjs [boy|girl]`（10 秒）、`bg-dgman.mjs`（地下城，六种武器，约 40 秒）。
   · 闯塔里做什么动作写在 `tower.js` 的 `step`（`v.do`）；砍中后停一小下（`hold`），一刀的总时间没变。
