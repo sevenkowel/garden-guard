@@ -1,0 +1,12 @@
+SUM=1 node scripts/mini-test/bg-evocalm.mjs pea,nut,fire
+SUM=1 node scripts/mini-test/bg-evocalm.mjs mush,star,sun
+SUM=1 node scripts/mini-test/bg-evocalm.mjs ice,blade,fam
+SHOT=1 node scripts/mini-test/bg-evotop.mjs
+node scripts/mini-test/bg-evo.mjs
+SHOT=1 node scripts/mini-test/bg-evoui.mjs dun
+SHOT=1 node scripts/mini-test/bg-evoui.mjs ask
+SHOT=1 SIZE=360x640 node scripts/mini-test/bg-evoui.mjs ask
+SHOT=1 node scripts/mini-test/bg-evoui.mjs line
+SHOT=1 node scripts/mini-test/bg-evoui.mjs page
+node scripts/mini-test/bg-evogate.mjs
+node scripts/test-evo.mjs 1
