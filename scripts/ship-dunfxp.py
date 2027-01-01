@@ -10,7 +10,7 @@ import scipy.ndimage as nd
 from PIL import Image
 R = Path(__file__).resolve().parent.parent; IN = R / 'art-inbox/2027-01-01-kat/补/out'; OUT = R / 'public/sprites/dun'
 q = importlib.util.spec_from_file_location('fx13', R / 'scripts/ship-dunfx13.py'); X = importlib.util.module_from_spec(q); q.loader.exec_module(X)
-PICK = {'palm': 1, 'burst2': 2, 'iburst': 1, 'whirl': 2, 'guard': 2}; LIKE = {'iburst': 'burst2'}
+PICK = {'palm': 1, 'burst2': 2, 'iburst': 1, 'whirl': 3, 'guard': 2}; LIKE = {'iburst': 'burst2'}
 def box(l):  # 几格合起来占的地方：左、右、上、下
     m = nd.binary_opening(np.max([v[..., 3] for v in l], 0) > 50); y = np.where(m.sum(1) > 2)[0]; x = np.where(m.sum(0) > 2)[0]; return x[0], x[-1] + 1, y[0], y[-1] + 1
 def place(cs, old, n):  # 画得和老图一样大（看最亮的两格），放不下就缩到放得下，不许切边；最亮那格的正中对准老图的正中
