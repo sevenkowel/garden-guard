@@ -1,7 +1,7 @@
 // 雾海传说：三套新被动换上以后，老被动花的点退得对不对（TAI-79）。node scripts/test-dun-pas2.mjs，约 3 秒
 //   同一份编的旧存档，开关关着放一遍、开着放一遍，两边比：别的一样不许变，点正好多出花在老被动上的那些
 import * as D from '../public/js/dun/data.js'; import * as M from '../public/js/dun/meta.js'; import { useCls } from '../public/js/dun/cls.js'; import { PAS2, P2_OF, OLD_PAS } from '../public/js/dun/pas2.js'; import { waiting, backOf } from '../public/js/dun/skill-tip.js';
-let bad = 0; let n = 0; const ok = (v, t) => { n++; if (!v) { bad++; if (bad < 20) console.log('✗', t); } }; const CS = ['sword', 'fist', 'gun']; const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0); let id = 0; const J = JSON.stringify;
+let bad = 0; let n = 0; const ok = (v, t) => { n++; if (!v) { bad++; if (bad < 20) console.log('✗', t); } }; const CS = ['sword', 'fist', 'gun']; const SHIP = JSON.stringify({ ...PAS2 }); const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0); let id = 0; const J = JSON.stringify;
 const ev = (e) => ({ id: `e${++id}`, ts: 1000 + id, type: 'rdup', day: '2026-12-20', ...e }); const at = (cls, on, l) => { PAS2[cls] = on; useCls(cls); return M.metaOf(l, { day: '2026-12-20', free: true }); };
 const run = (sd, ns = 2) => ev({ key: 'dn:end', dun: 'z3', diff: 0, win: true, seed: sd, rooms: 6, grade: 'A', loot: [], ...(ns ? { ns } : {}) });
 const keep = (m) => { const { back, backOk, pas, more, el, ...sk } = m.sk; return J({ sk, lv: m.lv, exp: m.exp, gold: m.gold, mats: m.mats, by: m.by, on: m.on, slot: m.slot, clear: m.clear, qGot: m.qGot, ach: [...m.achSet], aw: m.aw, wu: pas.wu || 0 }); };
@@ -30,4 +30,6 @@ for (const cls of CS) for (const [how, to, ns, seed] of [['none', 24, 2, 3], ['h
 }
 // 说明的字、名单
 for (const c of CS) { at(c, true, []); const l = Object.keys(P2_OF[c]); ok(l.length === 8 && l.every((k) => D.PASSIVE[k].at === P2_OF[c][k]) && Object.keys(OLD_PAS).every((k) => D.PASSIVE[k].at > 99), `${c} 的八个`); for (const k of l) for (let v = 1; v <= 5; v++) { const s = D.PASSIVE[k].say(D.pasV(k, v)); ok(s.length <= 28 && !/NaN|undefined|\.\d{2}|装弹|弹匣/.test(s.replace(/0\.0\d/, '')), `${k} ${s}`); } ok((D.PASSIVE.wu.at < 99) === (c === 'fist'), '武神步只有格斗家有'); at(c, false, []); ok(l.every((k) => D.PASSIVE[k].at > 99) && D.PASSIVE.p1.at === 2, `${c} 关着时看不到新的`); }
-useCls('sword'); ok(CS.every((c) => !PAS2[c]), '关着'); console.log(bad ? `✗ ${bad} 处不对（查了 ${n} 条）` : `✓ 老被动退点：${saves} 份编的旧存档，最多的一份退 ${most} 点，都对（查了 ${n} 条）`); process.exit(bad ? 1 : 0);
+// 一个职业一个开关：没开的职业还是老的八个，打法也不开；开了的才有新打法
+for (const a of CS) { for (const c of CS) PAS2[c] = c === a; for (const c of CS) { useCls(c); const m = M.metaOf([], { day: '2026-12-20' }); const l = D.PAS_KEYS.filter((k) => D.PASSIVE[k].at <= 60 && k !== 'wu'); ok(!!m.stat.way === (c === a) && J([...l].sort()) === J(Object.keys(c === a ? P2_OF[c] : OLD_PAS).sort()), `只开 ${a}：${c} 看到 ${l}，打法 ${m.stat.way}`); } }
+ok(SHIP === J({ sword: false, fist: true, gun: true }), `游戏里现在开着哪几个：${SHIP}`); /* 剑客的规则写好、主人点头以前不许开：学了没用 */ console.log(bad ? `✗ ${bad} 处不对（查了 ${n} 条）` : `✓ 老被动退点：${saves} 份编的旧存档，最多的一份退 ${most} 点，都对（查了 ${n} 条）`); process.exit(bad ? 1 : 0);

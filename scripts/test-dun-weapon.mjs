@@ -4,6 +4,7 @@
 import fs from 'node:fs'; import { createHash } from 'node:crypto'; import { pathToFileURL } from 'node:url'; import path from 'node:path';
 const make = process.argv[2] === '--make'; const base = make ? pathToFileURL(path.resolve(process.argv[3]) + '/').href : new URL('../', import.meta.url).href; const F = new URL('./test-dun-weapon.json', import.meta.url);
 const I = await import(`${base}public/js/dun/items.js`); const M = await import(`${base}public/js/dun/meta.js`); const { useCls } = await import(`${base}public/js/dun/cls.js`);
+const P2 = await import(`${base}public/js/dun/pas2.js`).catch(() => null); if (P2 && typeof P2.PAS2.fist === 'boolean') for (const c in P2.PAS2) P2.PAS2[c] = false; // 这里只查武器：被动按老的那套算，才能和旧代码比（换新被动另外查，test-dun-pas2.mjs）
 let bad = 0; let n = 0; const ok = (v, t) => { n++; if (!v) { bad++; if (bad < 30) console.log('✗', t); } }; const CS = ['sword', 'fist', 'gun']; const OLD = ['b_sword', ...['b', 'f', 's', 'w', 'i', 'z'].flatMap((r) => ['katana', 'great', 'mace'].map((k) => `${r}_${k}`))];
 // 一份编的存档：捡到一把（有名字的、普通的都有），穿上，强化 6 下、锻造 2 下、镶 3 颗、贴一张卡，再转成图鉴
 const why = {}; const save = (cls, id, k) => {
