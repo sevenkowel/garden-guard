@@ -3130,7 +3130,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     boost = pressureStats(pressure);
     farthest = 0;
     wTheme = nextTheme; nextTheme = null; waveHearts = hearts;
-    for (const k of new Set(waveList(wave + 1, 1))) foeUrls(k).forEach((u) => sprite(u)); // 下一波的怪先下好
+    if (wave < BATTLE.waves) for (const k of new Set(waveList(wave + 1, 1))) foeUrls(k).forEach((u) => sprite(u)); // 下一波的怪先下好（最后一波没有下一波：以前在这儿报错，最后一波的怪和大王都不出来，直接算赢）
     queue = waveList(wave, (MAP.count || (NP > 1 ? DUAL.count : 1)) * (RULE?.count || 1) * (wTheme?.count || 1));
     { // 今日规则 / 这一波的样子：换一部分成会飞的、大块头
       const sky = Math.max(RULE?.sky || 0, wTheme?.sky || 0); let fl = 0; let ti = 0;
