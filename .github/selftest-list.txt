@@ -1,0 +1,173 @@
+node scripts/mini-test/bg-dunboss2.mjs f2 字 sword
+node scripts/mini-test/bg-dunboss2.mjs f2 会 sword 1
+node scripts/mini-test/bg-dunboss2.mjs f2 会 sword 2
+node scripts/mini-test/bg-dunboss2.mjs f2 死 sword
+node scripts/mini-test/bg-dunboss2.mjs f2 字 fist
+node scripts/mini-test/bg-dunboss2.mjs f2 会 fist 1
+node scripts/mini-test/bg-dunboss2.mjs f2 会 fist 2
+node scripts/mini-test/bg-dunboss2.mjs f2 死 fist
+node scripts/mini-test/bg-dunboss2.mjs f2 字 gun
+node scripts/mini-test/bg-dunboss2.mjs f2 会 gun 1
+node scripts/mini-test/bg-dunboss2.mjs f2 会 gun 2
+node scripts/mini-test/bg-dunboss2.mjs f2 死 gun
+node scripts/mini-test/bg-dunboss2.mjs f3 字 sword
+node scripts/mini-test/bg-dunboss2.mjs f3 会 sword 1
+node scripts/mini-test/bg-dunboss2.mjs f3 会 sword 2
+node scripts/mini-test/bg-dunboss2.mjs f3 死 sword
+node scripts/mini-test/bg-dunboss2.mjs f3 字 fist
+node scripts/mini-test/bg-dunboss2.mjs f3 会 fist 1
+node scripts/mini-test/bg-dunboss2.mjs f3 会 fist 2
+node scripts/mini-test/bg-dunboss2.mjs f3 死 fist
+node scripts/mini-test/bg-dunboss2.mjs f3 字 gun
+node scripts/mini-test/bg-dunboss2.mjs f3 会 gun 1
+node scripts/mini-test/bg-dunboss2.mjs f3 会 gun 2
+node scripts/mini-test/bg-dunboss2.mjs f3 死 gun
+node scripts/mini-test/bg-dunpier.mjs w1 字 sword
+node scripts/mini-test/bg-dunpier.mjs w1 会 sword 1
+node scripts/mini-test/bg-dunpier.mjs w1 会 sword 2
+node scripts/mini-test/bg-dunpier.mjs w1 死 sword
+node scripts/mini-test/bg-dunpier.mjs w1 字 fist
+node scripts/mini-test/bg-dunpier.mjs w1 会 fist 1
+node scripts/mini-test/bg-dunpier.mjs w1 会 fist 2
+node scripts/mini-test/bg-dunpier.mjs w1 死 fist
+node scripts/mini-test/bg-dunpier.mjs w1 字 gun
+node scripts/mini-test/bg-dunpier.mjs w1 会 gun 1
+node scripts/mini-test/bg-dunpier.mjs w1 会 gun 2
+node scripts/mini-test/bg-dunpier.mjs w1 死 gun
+node scripts/mini-test/bg-dunpier.mjs w2 字 sword
+node scripts/mini-test/bg-dunpier.mjs w2 会 sword 1
+node scripts/mini-test/bg-dunpier.mjs w2 会 sword 2
+node scripts/mini-test/bg-dunpier.mjs w2 死 sword
+node scripts/mini-test/bg-dunpier.mjs w2 字 fist
+node scripts/mini-test/bg-dunpier.mjs w2 会 fist 1
+node scripts/mini-test/bg-dunpier.mjs w2 会 fist 2
+node scripts/mini-test/bg-dunpier.mjs w2 死 fist
+node scripts/mini-test/bg-dunpier.mjs w2 字 gun
+node scripts/mini-test/bg-dunpier.mjs w2 会 gun 1
+node scripts/mini-test/bg-dunpier.mjs w2 会 gun 2
+node scripts/mini-test/bg-dunpier.mjs w2 死 gun
+node scripts/mini-test/bg-dunpier.mjs w3 字 sword
+node scripts/mini-test/bg-dunpier.mjs w3 会 sword 1
+node scripts/mini-test/bg-dunpier.mjs w3 会 sword 2
+node scripts/mini-test/bg-dunpier.mjs w3 死 sword
+node scripts/mini-test/bg-dunpier.mjs w3 字 fist
+node scripts/mini-test/bg-dunpier.mjs w3 会 fist 1
+node scripts/mini-test/bg-dunpier.mjs w3 会 fist 2
+node scripts/mini-test/bg-dunpier.mjs w3 死 fist
+node scripts/mini-test/bg-dunpier.mjs w3 字 gun
+node scripts/mini-test/bg-dunpier.mjs w3 会 gun 1
+node scripts/mini-test/bg-dunpier.mjs w3 会 gun 2
+node scripts/mini-test/bg-dunpier.mjs w3 死 gun
+node scripts/mini-test/bg-dunboss3.mjs i1 字 sword
+node scripts/mini-test/bg-dunboss3.mjs i1 会 sword 1
+node scripts/mini-test/bg-dunboss3.mjs i1 会 sword 2
+node scripts/mini-test/bg-dunboss3.mjs i1 死 sword
+node scripts/mini-test/bg-dunboss3.mjs i1 字 fist
+node scripts/mini-test/bg-dunboss3.mjs i1 会 fist 1
+node scripts/mini-test/bg-dunboss3.mjs i1 会 fist 2
+node scripts/mini-test/bg-dunboss3.mjs i1 死 fist
+node scripts/mini-test/bg-dunboss3.mjs i1 字 gun
+node scripts/mini-test/bg-dunboss3.mjs i1 会 gun 1
+node scripts/mini-test/bg-dunboss3.mjs i1 会 gun 2
+node scripts/mini-test/bg-dunboss3.mjs i1 死 gun
+node scripts/mini-test/bg-dunboss3.mjs i2 字 sword
+node scripts/mini-test/bg-dunboss3.mjs i2 会 sword 1
+node scripts/mini-test/bg-dunboss3.mjs i2 会 sword 2
+node scripts/mini-test/bg-dunboss3.mjs i2 死 sword
+node scripts/mini-test/bg-dunboss3.mjs i2 字 fist
+node scripts/mini-test/bg-dunboss3.mjs i2 会 fist 1
+node scripts/mini-test/bg-dunboss3.mjs i2 会 fist 2
+node scripts/mini-test/bg-dunboss3.mjs i2 死 fist
+node scripts/mini-test/bg-dunboss3.mjs i2 字 gun
+node scripts/mini-test/bg-dunboss3.mjs i2 会 gun 1
+node scripts/mini-test/bg-dunboss3.mjs i2 会 gun 2
+node scripts/mini-test/bg-dunboss3.mjs i2 死 gun
+node scripts/mini-test/bg-dunboss3.mjs i3 字 sword
+node scripts/mini-test/bg-dunboss3.mjs i3 会 sword 1
+node scripts/mini-test/bg-dunboss3.mjs i3 会 sword 2
+node scripts/mini-test/bg-dunboss3.mjs i3 死 sword
+node scripts/mini-test/bg-dunboss3.mjs i3 字 fist
+node scripts/mini-test/bg-dunboss3.mjs i3 会 fist 1
+node scripts/mini-test/bg-dunboss3.mjs i3 会 fist 2
+node scripts/mini-test/bg-dunboss3.mjs i3 死 fist
+node scripts/mini-test/bg-dunboss3.mjs i3 字 gun
+node scripts/mini-test/bg-dunboss3.mjs i3 会 gun 1
+node scripts/mini-test/bg-dunboss3.mjs i3 会 gun 2
+node scripts/mini-test/bg-dunboss3.mjs i3 死 gun
+node scripts/mini-test/bg-dunsky.mjs s1 字 sword
+node scripts/mini-test/bg-dunsky.mjs s1 会 sword 1
+node scripts/mini-test/bg-dunsky.mjs s1 会 sword 2
+node scripts/mini-test/bg-dunsky.mjs s1 死 sword
+node scripts/mini-test/bg-dunsky.mjs s1 字 fist
+node scripts/mini-test/bg-dunsky.mjs s1 会 fist 1
+node scripts/mini-test/bg-dunsky.mjs s1 会 fist 2
+node scripts/mini-test/bg-dunsky.mjs s1 死 fist
+node scripts/mini-test/bg-dunsky.mjs s1 字 gun
+node scripts/mini-test/bg-dunsky.mjs s1 会 gun 1
+node scripts/mini-test/bg-dunsky.mjs s1 会 gun 2
+node scripts/mini-test/bg-dunsky.mjs s1 死 gun
+node scripts/mini-test/bg-dunsky.mjs s2 字 sword
+node scripts/mini-test/bg-dunsky.mjs s2 会 sword 1
+node scripts/mini-test/bg-dunsky.mjs s2 会 sword 2
+node scripts/mini-test/bg-dunsky.mjs s2 死 sword
+node scripts/mini-test/bg-dunsky.mjs s2 字 fist
+node scripts/mini-test/bg-dunsky.mjs s2 会 fist 1
+node scripts/mini-test/bg-dunsky.mjs s2 会 fist 2
+node scripts/mini-test/bg-dunsky.mjs s2 死 fist
+node scripts/mini-test/bg-dunsky.mjs s2 字 gun
+node scripts/mini-test/bg-dunsky.mjs s2 会 gun 1
+node scripts/mini-test/bg-dunsky.mjs s2 会 gun 2
+node scripts/mini-test/bg-dunsky.mjs s2 死 gun
+node scripts/mini-test/bg-dunsky.mjs s3 字 sword
+node scripts/mini-test/bg-dunsky.mjs s3 会 sword 1
+node scripts/mini-test/bg-dunsky.mjs s3 会 sword 2
+node scripts/mini-test/bg-dunsky.mjs s3 死 sword
+node scripts/mini-test/bg-dunsky.mjs s3 字 fist
+node scripts/mini-test/bg-dunsky.mjs s3 会 fist 1
+node scripts/mini-test/bg-dunsky.mjs s3 会 fist 2
+node scripts/mini-test/bg-dunsky.mjs s3 死 fist
+node scripts/mini-test/bg-dunsky.mjs s3 字 gun
+node scripts/mini-test/bg-dunsky.mjs s3 会 gun 1
+node scripts/mini-test/bg-dunsky.mjs s3 会 gun 2
+node scripts/mini-test/bg-dunsky.mjs s3 死 gun
+node scripts/mini-test/bg-duncity.mjs z1 字 sword
+node scripts/mini-test/bg-duncity.mjs z1 会 sword 1
+node scripts/mini-test/bg-duncity.mjs z1 会 sword 2
+node scripts/mini-test/bg-duncity.mjs z1 死 sword
+node scripts/mini-test/bg-duncity.mjs z1 字 fist
+node scripts/mini-test/bg-duncity.mjs z1 会 fist 1
+node scripts/mini-test/bg-duncity.mjs z1 会 fist 2
+node scripts/mini-test/bg-duncity.mjs z1 死 fist
+node scripts/mini-test/bg-duncity.mjs z1 字 gun
+node scripts/mini-test/bg-duncity.mjs z1 会 gun 1
+node scripts/mini-test/bg-duncity.mjs z1 会 gun 2
+node scripts/mini-test/bg-duncity.mjs z1 死 gun
+node scripts/mini-test/bg-duncity.mjs z2 字 sword
+node scripts/mini-test/bg-duncity.mjs z2 会 sword 1
+node scripts/mini-test/bg-duncity.mjs z2 会 sword 2
+node scripts/mini-test/bg-duncity.mjs z2 死 sword
+node scripts/mini-test/bg-duncity.mjs z2 字 fist
+node scripts/mini-test/bg-duncity.mjs z2 会 fist 1
+node scripts/mini-test/bg-duncity.mjs z2 会 fist 2
+node scripts/mini-test/bg-duncity.mjs z2 死 fist
+node scripts/mini-test/bg-duncity.mjs z2 字 gun
+node scripts/mini-test/bg-duncity.mjs z2 会 gun 1
+node scripts/mini-test/bg-duncity.mjs z2 会 gun 2
+node scripts/mini-test/bg-duncity.mjs z2 死 gun
+node scripts/mini-test/bg-duncity.mjs z3 字 sword
+node scripts/mini-test/bg-duncity.mjs z3 会 sword 1
+node scripts/mini-test/bg-duncity.mjs z3 会 sword 2
+node scripts/mini-test/bg-duncity.mjs z3 死 sword
+node scripts/mini-test/bg-duncity.mjs z3 字 fist
+node scripts/mini-test/bg-duncity.mjs z3 会 fist 1
+node scripts/mini-test/bg-duncity.mjs z3 会 fist 2
+node scripts/mini-test/bg-duncity.mjs z3 死 fist
+node scripts/mini-test/bg-duncity.mjs z3 字 gun
+node scripts/mini-test/bg-duncity.mjs z3 会 gun 1
+node scripts/mini-test/bg-duncity.mjs z3 会 gun 2
+node scripts/mini-test/bg-duncity.mjs z3 死 gun
+node scripts/mini-test/bg-dunboss.mjs 死
+node scripts/mini-test/bg-dunboss.mjs 会
+node scripts/mini-test/bg-dunboss.mjs 字 sword
+node scripts/mini-test/bg-dunboss.mjs 字 fist
+node scripts/mini-test/bg-dunboss.mjs 字 gun

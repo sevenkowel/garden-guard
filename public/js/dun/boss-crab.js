@@ -11,7 +11,7 @@ export function makeCrab({ g, h, R, ev, cl, setF, strike, hurtMe, pickOf, spawnA
   const busy = () => (!!h.act && !/^(a\d|r\d|w\d|k\d|hurt|dodge|back|jump|land|roll)/.test(h.act)) || h.st === 'fly' || h.st === 'ko'; // 放着走不开的招、刚被打飞躺着：第三声等一等
   const kit = (f) => ['dash', 'sweep', 'waves', ...(f.phase > 1 || g.diff > 0 ? ['summon'] : []), ...(f.phase > 2 ? ['spin'] : [])];
   const phase = (f) => { if (f.dead) return; const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) mad(f, 2); else if (f.phase === 2 && r < 0.3) mad(f, 3); else if (f.phase === 1 && r < 0.86 && !f.ult) { f.ult = 1; f.want = 'snap'; } };
-  const mad = (f, n) => { f.phase = n; if (f.st === 'snap') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; f.weakT = min(f.weakT, 0.12); return; } rage(f); }; // 正夹着就夹完再生气
+  const mad = (f, n) => { f.phase = n; if (f.st === 'snap') { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; return; /* 露着破绽：先记着，破绽照原来的时长走完、爬起来再生气 */ } rage(f); }; // 正夹着就夹完再生气
   const clear = (f) => { if (f.ring) { f.ring.dead = 1; f.ring = null; } f.lit = 0; f.pips = null; };
   const rage = (f) => { setF(f, 'trans', 'mad'); f.want = ''; f.jcd = 5; f.madN = 0; f.broke = 0; f.z = 0; f.jp = ''; f.flop = 0; clear(f); g.zones.length = 0; slow(0.3, 0.4); };
   // ---------- 夹三下 ----------
