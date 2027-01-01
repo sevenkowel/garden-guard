@@ -93,7 +93,7 @@ const makeBody = ({ c, img, ok }) => {
     g.setTransform(Z, 0, 0, Z, X * Z, Y * Z); g.rotate(p[8] + rot); g.scale(sx, 1); g.drawImage(cv, 0, 0, w + 4, hh + pd * 2, -(ax + 2) / Z, -p[5] * U - pd / Z, (w + 4) / Z, (hh + pd * 2) / Z); g.setTransform(1, 0, 0, 1, 0, 0);
   };
   // 国王的虚影：位置只看脚在哪儿，不看头、不看称号（aura-king.js）
-  let KG = null; const kg = () => (KG ||= makeKing({ c, pic, buf })); const kA = () => min(0.9, 1.02 * aP) * io(open * 1.4); const kv = () => ({ face: o.face, act: o.act || '' });
+  let KG = null; const kg = () => (KG ||= makeKing({ c, pic, bin: off, cvs })); const kA = () => min(0.9, 1.02 * aP) * io(open * 1.4); const kv = () => ({ face: o.face, act: o.act || '' });
   const PH = {
     king(k, Z) { kg().king(o.dt || 0, kv(), o, k, Z, kA()); },
     // 一片一片叶子的翅膀（侧着看）：都长在背后，往身后伸。肩膀先动，叶子从上到下一片跟着一片；远处那只立着一点、淡一点
