@@ -1,0 +1,6 @@
+node scripts/mini-test/bg-skinart.mjs own2
+node scripts/mini-test/bg-skinart.mjs own2
+node scripts/mini-test/bg-skinart.mjs own2
+node scripts/mini-test/bg-skinart.mjs own1
+node scripts/mini-test/bg-skinart.mjs own3
+node scripts/mini-test/bg-skinart.mjs own4

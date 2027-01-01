@@ -6,7 +6,7 @@ import { stopMusic, calmFx, shakeK } from '../sound.js';
 import { soundsOf, playLevel } from './tune.js';
 import { capsule } from '../platform.js';
 import { HAVE, artOf, posterOf } from './art.js';
-import { FXF, fxFrame } from '../art.js';
+import { FXF, fxFrame } from '../art.js'; import { fx4At } from '../redraw.js';
 
 export const W = 400; const { min, max, abs, hypot, PI, sin, cos } = Math;
 const BASE = { '#5fae3c': 1, '#3f9df5': 2, '#e2553a': 3 }; // 按键底座（任务单 38 的 pad_base）：别的颜色都用橙的；没炸弹的灰键还是画的
@@ -31,7 +31,7 @@ export async function openGame(def, game, { lv = 1, opt = {}, onLevel, onClose }
   K.away = (on) => { root.style.transform = on ? 'translateX(-300vw)' : ''; };
   Object.defineProperties(K, { W: { get: () => W }, land: { get: () => W > 400 }, H: { get: () => st.h / k() || 860 }, y0: { get: () => { const c = capsule(); return (c ? c.bottom / k() + 8 : 54) + (race ? RACE : 0); } }, y1: { get: () => K.H - 14 }, T: { get: () => T }, lv: { get: () => lv }, busy: { get: () => !!over || pause } });
   // 分几格的特效（art.js 的 FXF）按进度换格；还没下好先用同名那张
-  const frame = (src, u) => { const n = FXF[/battle\/(fx_\w+)\.webp$/.exec(src)?.[1]]; if (!n) return src; const all = Array.from({ length: n }, (_, i) => src.replace('.webp', `_f${i}.webp`)); for (const x of all) st.img(x); const f = all[fxFrame(n, u)]; return st.ok(st.img(f)) ? f : src; };
+  const frame = (src, u) => { const f4 = fx4At(src, u, (q) => st.ok(st.img(q))); if (f4) return f4; const n = FXF[/battle\/(fx_\w+)\.webp$/.exec(src)?.[1]]; if (!n) return src; const all = Array.from({ length: n }, (_, i) => src.replace('.webp', `_f${i}.webp`)); for (const x of all) st.img(x); const f = all[fxFrame(n, u)]; return st.ok(st.img(f)) ? f : src; };
   K.img = (src) => st.img(src); K.ok = (src) => st.ok(st.img(src)); K.has = (n) => HAVE.has(n); K.src = (n, old) => (HAVE.has(n) ? `/sprites/play/${n}.webp` : old);
   // 中心在 (x, y)、宽 w 的图；o：h 高、rot、flip、a 透明度、foot 1 表示 y 是脚底
   K.pic = (src, x, y, w, o = {}) => { const i = st.img(src); if (!st.ok(i)) return false; const h = o.h ?? (w * i.height) / i.width; ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1); if (o.sx || o.sy) ctx.scale(o.sx || 1, o.sy || 1); ctx.globalAlpha *= o.a ?? 1; ctx.drawImage(i, -w / 2, o.foot ? -h * (o.foot === true ? 1 : o.foot) : -h / 2, w, h); ctx.restore(); return true; };

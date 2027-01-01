@@ -29,5 +29,5 @@ for (const [k, a] of Object.entries(ADV2)) {
   if (!ADV_READY.has(k)) continue;
   for (const f of [advArt(k, 'tall'), advArt(k, 'head'), advArt(k, 'wide'), `sprites/zombies/boss_${a.boss}_a.webp`, `sprites/zombies/boss_${a.boss}_b.webp`, ...zs.flatMap((z) => ['a', 'b'].map((x) => `sprites/zombies/mon_${z}_${x}.webp`))]) if (!has(f)) no(`${k} 缺图 ${f}`);
 }
-for (const mv in MOVES) { for (const g of ['boy', 'girl']) if (!has(`sprites/adventure/pose_${mv}_${g}.webp`)) no(`缺动作图 ${mv} ${g}`); if (MOVES[mv].pic && !has(`sprites/battle/fx_${MOVES[mv].pic}.webp`)) no(`${mv} 缺子弹图`); if (!has(`sprites/voice/cam/${mv}.mp3`)) no(`${mv} 缺「换动作」的语音`); }
+for (const mv in MOVES) { for (const g of ['boy', 'girl']) if (!has(`sprites/adventure/pose2_${mv}_${g}.webp`)) no(`缺动作图 ${mv} ${g}`); if (MOVES[mv].pic && !has(`sprites/battle/fx_${MOVES[mv].pic}.webp`)) no(`${mv} 缺子弹图`); if (!has(`sprites/voice/cam/${mv}.mp3`)) no(`${mv} 缺「换动作」的语音`); }
 const wait = Object.keys(ADV2).filter((k) => !ADV_READY.has(k)); console.log(bad ? `${bad} 处不对` : `✓ 冒险新关卡：${n} 关都对${wait.length ? `（还没换新的：${wait.map((k) => ADV2[k].name).join('、')}，等图）` : ''}`); process.exit(bad ? 1 : 0);
