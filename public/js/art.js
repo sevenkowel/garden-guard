@@ -429,7 +429,7 @@ export function poseB(u) {
 }
 export const AWAKEN_IMG = AWAKEN2; // 12-23 起 54 株全有新图
 // 2027-01-01 重新设计的觉醒（python3 scripts/ship-foe.py 醒_<名字>）：四张 _own_a 平时、_c 蓄力、_b 出招、_r 收回；旧的两张线上还在用
-export const AWAKEN4 = new Set('butter_sun candy_castle cherry dragon dragon_fire duo_lychee fruit_cannon grape_gatling happy_home ice_dragon moon_flower phoenix popcorn pumpkin_knight shroom_castle star_dragon thunder_phoenix volcano_nut'.split(' ').filter(Boolean));
+export const AWAKEN4 = new Set('archmage bomb_nut butter_sun candy_castle cherry corn crown dragon dragon_fire duo_lychee fruit_cannon grape_gatling happy_home ice_dragon lava_coconut midas moon_flower moon_rabbit peace_apple phoenix pineapple_bomb popcorn popcorn_dragon pumpkin_knight shroom_castle star_dragon sun_god thunder_phoenix unicorn_grass volcano_nut'.split(' ').filter(Boolean));
 export const awakenUrl = (key, pose = 'a') => AWAKEN4.has(key) ? `/sprites/awaken/${key}_own_${pose}.webp` : `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
 let awakeOf = () => false; // battle.js 接上 store：这张卡现在的孩子觉醒了没有
 export const setAwakeOf = (fn) => { awakeOf = fn; };
