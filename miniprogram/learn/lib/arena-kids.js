@@ -85,11 +85,12 @@ export function initKids(BF) {
   const kidHp = (p) => NUT_KID.hp * p.power * modOf(p.key).wallHp * (BOND.earth ? 1.4 : 1) * (1 + 0.2 * Math.max(0, BF.wave - 1));
   function nutAct(p, st2) {
     p.spots = spotsOf(p);
-    if (!p.spots.length || BF.clock < (p.kidT || 0)) return;
+    const left = (p.kidT || 0) - BF.clock; if (!p.spots.length || left > 450) return;
     // 场上有怪物（在路上、看得见）才派；同时最多 kidMax 个
     const st = p.pst; const X = NUTX[st] || {};
     if (!zombies.some((z) => !z.dead && z.dist > 0 && (!z.fly || X.air) && seen(z))) return;
     if (kids.filter((k) => k.p === p && !k.gone).length >= kidMax(p)) return;
+    if (left > 0) { p.wuN = Math.min(1, (450 - left) / 300); p.wuAt = BF.clock; return; } // 快派兵了：先蓄力（只是样子，派兵的时间不变）
     const md = modOf(p.key);
     p.kidT = BF.clock + NUT_KID.every * (X.every || 1) * (st2.rate / (ROLES.nut.rate * ATK_PACE)) / md.regen;
     // 路有好几条：派到前面怪物最多的那条

@@ -723,7 +723,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const mouthOf = (p, st) => { const mm = mouthXY(p); if (mm) { const [x0, y0] = slotXY(slots.find((q) => q.plant === p)); return [mm[0] - x0, mm[1] - y0]; } if (p.mouth && plantSkin(p.key).mth && !(p.awake && AWAKEN_IMG.has(p.key) && !plantSkin(p.key).sk)) return p.mouth; const g = GIANT_GROW[st.gl || 0]; return [(p.aimDir || 1) * unit * (st.hot ? 0.095 : 0.04) * g, unit * (0.077 - (st.hot ? 0.137 : 0.147) * g)]; };
   // 怪什么时候画出招图：扑咬往前扑的那半下（和 feel.js 的 pose 同一个 640 毫秒节奏）、放技能、Boss 蓄力 / 冲锋、撞到家门口
   const foeActing = (z) => { if (z.dead || clock < (z.stunUntil || 0) || clock < (z.frozeUntil || 0)) return false; if (z.chewing) return ((clock + (z.wob || 0) * 97) % 640) / 640 > 0.42; return clock - (z.castAt ?? -1e9) < 650 || clock < (z.rushUntil || 0) || clock < (z.holdUntil || 0) || (!!z.warnUntil && clock < z.warnUntil) || lenOf(z) - z.dist < unit * 0.09; };
-  const windUp = (p) => (clock - (p.seen ?? -1e9) < 600 && clock - (p.kick ?? -1e9) > 300 ? Math.min(1, Math.max(0, ((clock - p.last) / statOf(p).rate - 0.55) / 0.35)) : 0);
+  const windUp = (p) => (p.role === ROLES.nut ? (clock - (p.wuAt ?? -1e9) < 100 ? p.wuN : 0) : clock - (p.seen ?? -1e9) < 600 && clock - (p.kick ?? -1e9) > 300 ? Math.min(1, Math.max(0, ((clock - p.last) / statOf(p).rate - 0.55) / 0.35)) : 0);
   // 12-26 主题本事跟着穿着的皮肤走（觉醒后选了露觉醒的样子也照放）
   const themeInfo = {}; const themeOfPlant = (k) => (themeInfo[k] ??= (() => { const style = fitting && k === DEMO ? fitting : S.wardrobe.get(S.wornSkin(k));
     if (style) return { t: style.theme, sample: style, ready: true };
@@ -751,6 +751,17 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 蓄力慢慢进、慢慢退（约 0.14 秒）：怪刚走开、又走进来时，不会蹲下站起一下一下地跳
   const windE = (p) => { const v = windUp(p); const d = paused ? 0 : Math.min(60, clock - (p.wuT ?? clock)); p.wuT = clock; p.wuE = d ? (p.wuE || 0) + Math.max(-d / 140, Math.min(d / 140, v - (p.wuE || 0))) : p.wuE || 0; return p.wuE; };
   const TALL = { growth_flower: 1.12, tall_nut: 1.12 }; // 名字里有「高」的，比旁边高出一点点（只是画大一点，挡路、射程都不变）
+  // 这株在别处露面时（派出去的小兵、分身、冲出去的那个）用哪张：since 出手过了多久，没出手就是平时那张；返回图和比平时那张宽多少
+  const actPic = (p, since = -1) => {
+    const b = sprOf(p.key); const base = b && sprite(b); const us = plantUrls(poseK(p.key, false)); let i = since < 0 || since >= 400 ? 0 : since < 120 ? 3 : since < 250 ? 4 : 5; if (i > 3 && p.awake && !plantSkin(p.key).sk) i = 0;
+    const im = us.length && sprite(us[i]); return im ? { im, r: base ? im.width / base.width : 1, now: true } : base ? { im: base, r: 1 } : null;
+  };
+  // 小坚果兵：脚踩在 (0, 0)，sz 是身子多高；新图整张画（脚也露出来），老图只画身子
+  const drawMini = (p, since, sz) => {
+    const q = actPic(p, since); if (!q) return false; const W = sz / 0.8 * (q.now ? 0.94 : 1) * q.r; const im = crisp(q.im, W * (cvDpr || 1)); const iw = im.width; const ih = im.height || iw; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    if (q.now) ctx.drawImage(im, -W / 2, sz * 0.03 - W * 0.85, W, W); else ctx.drawImage(im, iw * 0.1, ih * 0.06, iw * 0.8, ih * 0.7, -sz / 2, -sz * 0.875, sz, sz * 0.875); // 512 方图：身子大约在 8%～76% 高，底下是土堆，不画
+    return true;
+  };
   const poseK = (k, awake) => { const sk = plantSkin(k).sk; return sk ? skinPose(sk) : awake ? null : k; }; // 用哪一套六格：穿着皮肤的用皮肤的，没有的退回平时、出手两张
   const plantIn = (p) => { const k = poseK(p.key, p.awake); return !!k && allIn(`p_${k}`, () => plantUrls(k)); };
   // 出手那一格的嘴（炮口、手）在画面上哪儿：子弹、火、闪光都从这里出来（只管画，打不打得到还按原来的算）
@@ -2007,7 +2018,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     get sprouts() { return sprouts; }, get feathers() { return feathers; }, get dangers() { return dangers; }, get statOf() { return statOf; },
     get laserHit() { return laserHit; }, get seen() { return seen; }, get awPop() { return awPop; }, get TRAMP_MS() { return TRAMP_MS; }, get MAP() { return MAP; },
     get wave() { return wave; }, set wave(v) { wave = v; }, get BOND() { return BOND; }, get kids() { return kids; }, get rolls() { return rolls; },
-    get runit() { return runit; }, set runit(v) { runit = v; }, get paths() { return paths; }, set paths(v) { paths = v; }, get plantSkin() { return plantSkin; }, get themeOfPlant() { return themeOfPlant; }, get awImg() { return awImg; }, isAwake, TRIAL, get skinShotOf() { return skinShotOf; }, drawSkinShot,
+    get runit() { return runit; }, set runit(v) { runit = v; }, get paths() { return paths; }, set paths(v) { paths = v; }, get plantSkin() { return plantSkin; }, get themeOfPlant() { return themeOfPlant; }, get awImg() { return awImg; }, get actPic() { return actPic; }, get drawMini() { return drawMini; }, isAwake, TRIAL, get skinShotOf() { return skinShotOf; }, drawSkinShot,
     get spikes() { return spikes; }, get plantSay() { return plantSay; }, get ATK_PACE() { return ATK_PACE; }, get SHOT_KEY() { return SHOT_KEY; },
     get faUp() { return faUp; }, get foeCue() { return foeCue; }, get zText() { return zText; }, get KB_OF() { return KB_OF; }, get KB_RES() { return KB_RES; },
     get muzzle() { return muzzle; }, get styleZone() { return styleZone; }, get styleHit() { return styleHit; }, get splitLob() { return splitLob; },
@@ -2681,9 +2692,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     // 雷球：电球图朝飞的方向
     const oim = fxAt('fx_el_electric_shot', (clock / 160) % 1);
     for (const o of orbs) {
-      const bim = o.bird && sprite(o.bird);
+      const bq = o.bird && actPic(o.p, 0); const bim = bq?.im;
       if (bim) { // 雷鸟：身后一道电，鸟身发光往前冲
-        const S = unit * 0.2 * (o.gk || 1); const sd = Math.floor(clock / 60);
+        const S = unit * 0.2 * (o.gk || 1) * bq.r; const sd = Math.floor(clock / 60);
         strokeBolt(boltPts(o.sx, o.sy, o.x, o.y, sd, unit * 0.015, 10), 1.1, '255,214,64', 0.85);
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(o.x, o.y, S * 0.7, '255,220,80', 0.7); ctx.restore();
         ctx.save(); ctx.translate(o.x, o.y); const r = Math.cos(o.an) > 0; ctx.scale(r ? -1 : 1, 1); ctx.rotate(r ? -o.an : o.an - Math.PI); ctx.globalAlpha = 1; ctx.drawImage(bim, -S / 2, -S / 2, S, S); ctx.restore();

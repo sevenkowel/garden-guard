@@ -29,8 +29,8 @@ export function initGame(BF, T) {
   const cell = (n, cols, rows, i) => { const id = `${n}:${i}`; if (cells[id]) return cells[id]; const im = sprite(PLAY(n)); if (!im) return null; const w = Math.floor(im.width / cols); const h = Math.floor(im.height / rows); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, (i % cols) * w, Math.floor(i / cols) * h, w, h, 0, 0, w, h); return (cells[id] = c); };
   // 棋子、数字牌上写一个字
   const word = (im, x, y, s, t, col) => { if (!im) return; pic(im, x, y, s); ctx.save(); ctx.font = `900 ${Math.round(s * 0.52)}px "GG Kuaile", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(t, x, y + s * 0.03); ctx.restore(); };
-  const self = (p) => { const u = BF.sprOf(p.key); return (u && ((poseB(u) && sprite(poseB(u))) || sprite(u))) || BF.plantImg(p.key); };
-  const me = (p, x, y, k = 1, o = {}) => pic(self(p), x, y, U() * 0.17 * k, { foot: true, ...o });
+  const self = (p) => { const q = BF.actPic(p, 0); if (q?.now) return q; const u = BF.sprOf(p.key); return { im: (u && ((poseB(u) && sprite(poseB(u))) || sprite(u))) || BF.plantImg(p.key), r: 1 }; };
+  const me = (p, x, y, k = 1, o = {}) => { const q = self(p); const s = U() * 0.17 * k; pic(q.im, x, y + s * (q.r - 1) * 0.15, s * q.r, { foot: true, ...o }); };
   const shade = (x, y, r) => { ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = '#2b1a0c'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, TAU); ctx.fill(); ctx.restore(); };
   const boom = (kind, x, y, r, dur = 420) => booms.push({ kind, x, y: y - U() * 0.03, r: U() * r, t: 0, dur });
   const juice = (x, y, i) => gp({ x, y, t0: 0, act: (m) => { if (m.t > 420) m.done = true; }, paint: (m) => pic(cell('fruit_juice', 4, 1, i), m.x, m.y - U() * 0.05, U() * 0.09 * (0.6 + 0.6 * Math.min(1, m.t / 120)), { a: 1 - m.t / 420 }) });

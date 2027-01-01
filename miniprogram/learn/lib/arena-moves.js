@@ -714,11 +714,9 @@ export function initMoves(BF) {
       }
       if (cr) { const w = BF.unit * 0.11 * gk; ctx.globalAlpha = Math.min(1, (o.t + 300) / 120) * (o.t > 450 ? Math.max(0, 1 - (o.t - 450) / 200) : 1); ctx.drawImage(cr, o.x - w / 2, o.y - w / 2, w, w); }
       if (o.t < 0) continue;
-      const big = BF.sprOf(o.p.key) && sprite(BF.sprOf(o.p.key)); if (!big) continue;
       const up = o.t < 150 ? o.t / 150 : o.t < 400 ? 1 : Math.max(0, 1 - (o.t - 400) / 250); const sz = BF.unit * 0.12 * gk;
       ctx.save(); ctx.beginPath(); ctx.rect(o.x - sz, o.y - sz * 2, sz * 2, sz * 2 + BF.unit * 0.01); ctx.clip();
-      ctx.globalAlpha = 1; const iw = big.width; const ih = big.height || iw;
-      ctx.drawImage(big, iw * 0.1, ih * 0.06, iw * 0.8, ih * 0.7, o.x - sz / 2, o.y - sz * 0.875 * up + sz * 0.1 * (1 - up), sz, sz * 0.875); ctx.restore();
+      ctx.globalAlpha = 1; ctx.translate(o.x, o.y + sz * 0.975 * (1 - up)); BF.drawMini(o.p, o.t, sz); ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
