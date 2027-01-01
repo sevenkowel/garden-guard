@@ -12,6 +12,18 @@ const { min, max, abs, sin, cos, hypot, PI, floor, sign } = Math; const cl = (u,
 export const TURN = 0.15; // 转一次身几秒；转身时照样能跑、能砍，不等它
 const STEP = 0.92; // 跑一整圈（两步）走多少个身高：照画里两只脚跨多开定的，踩着的脚才不滑
 const HIT = 0.075; // 砍中那一张停多久
+// 节奏（2027-01-01，主人：「一直抖啊抖啊抖」）：[打人动作几秒放完, 放完至少歇几秒]。放着的时候、歇着的时候再叫「打」都不理，规则照样一下一下地打，人不用跟着每一下都挥手
+//   刀剑一刀接一刀，歇得短；坚果、太阳、家人是身边的东西自己在打，歇得长。端炮的一直在射，只隔一会儿往后坐一下
+const BEAT = { blade: [0.3, 0.16], nut: [0.36, 1.1], fam: [0.36, 1], pea: [0.09, 0.4], seed: [0.09, 0.4] }; const BEAT0 = [0.34, 0.45]; const DANCE = [1.3, 1.5]; /* 太阳：一圈舞步跳几秒、站着歇几秒 */
+// 朝哪边：走路就朝走的方向；站着时稳住，怪在另一边待够 0.5 秒、离上次转身也有 1.4 秒才转。端炮的要看着打的方向（不然豆子从背后飞出去），也一样稳住才转。返回 1 右、-1 左
+export function makeFacing() {
+  let ft = 1; let wt = 0; let tt = 9;
+  return { get face() { return ft; }, step(dt, { mx = 0, my = 0, face = 1, aim = null, size = 80, gun = false, dash = false, busy = false, now = false }) {
+    tt += dt; const walk = abs(mx) > abs(my) * 0.35 && abs(mx) / size / dt > 0.14; const side = aim != null && abs(cos(aim)) > 0.3 ? (cos(aim) > 0 ? 1 : -1) : 0; let want = ft; let hold = 0.5; let gap = 1.4;
+    if (dash) { want = face > 0 ? 1 : -1; hold = 0; gap = 0; } else if (gun && side) { want = side; hold = 0.3; gap = 0.9; } else if (walk) { want = mx > 0 ? 1 : -1; hold = 0.04; gap = 0.2; } else if (side) { want = side; if (now) hold = 0; }
+    if (want === ft) { wt = 0; return ft; } if (busy && !dash && !walk) return ft; wt += dt; if (wt >= hold && tt >= gap) { ft = want; wt = 0; tt = 0; } return ft;
+  } };
+}
 // 一段一段的动作：[到第几毫秒, 哪张]；y 离地多高（身高的几成）、sq 压扁还是拉长
 const ACT = {
   hurt: { T: 250, l: [[80, 'h0'], [185, 'h1'], [250, 'h0']] },
@@ -30,22 +42,22 @@ const ACT = {
 };
 const WAY = { pea: 'gun', seed: 'gun', nut: 'shield', sun: 'dance' }; const ULT = { pea: 'beans', fire: 'bird', mush: 'thunder', sun: 'rise', ice: 'frost', fam: 'rally' }; const lineOf = (id) => String(id || '').replace(/\d+$/, '');
 export function makePose() {
-  let way = ''; let line = ''; let lvl = 'r'; /* 端炮的：炮口朝上 x、朝下 y、平 r */
-  let T = 0; let ft = 1; let th = 0; /* 转到哪了：0 朝右、1 朝左 */ let to = 0; let ph = 0; let v = 0; let run = 0; let act = null; let close = false; /* 快砍到谁了 */ let fire = 9; let gap = 0.4; let side = 1; let ready = 0; let lean = 0; let lv = 0; let sq = 0; let sv = 0; let px = 0; let pv = 0; let spinT = -1; let spinA = 0; let still = 0; let vx0 = 0; let rear = 0; let last = 'i0';
+  const turn = makeFacing(); let swing = false; /* 这一下刚要打：先转过去 */ let next = ''; let beat = BEAT0; let lt = 0; let way = ''; let line = ''; let lvl = 'r'; /* 端炮的：炮口朝上 x、朝下 y、平 r */
+  let T = 0; let ft = 1; let th = 0; /* 转到哪了：0 朝右、1 朝左 */ let to = 0; let ph = 0; let v = 0; let run = 0; let act = null; let close = false; /* 快砍到谁了 */ let fire = 9; let side = 1; let lean = 0; let lv = 0; let sq = 0; let sv = 0; let px = 0; let pv = 0; let spinT = -1; let spinA = 0; let still = 0; let vx0 = 0; let rear = 0; let last = 'i0'; let near2 = -9; let roundT = -9;
   const kick = (a) => { sv += a; };
   const go = (k) => {
-    if (k === 'shoot' && way === 'gun') { gap = cl(fire, 0.08, 0.6); fire = 0; pv -= 0.9; kick(0.5); return; } if (k === 'shoot' && way === 'dance') { fire = 0; return; } if (k === 'ult' && ULT[line]) k = ULT[line];
-    if (k === 'stomp') { if (!act) { act = { k, t: 0 }; kick(-1.5); } return; } if (k === 'shoot') { if (fire > 0.06) { gap = fire > 0.8 ? 0.4 : cl(fire, 0.12, 0.5); fire = 0; side ^= 1; pv += 2.2; kick(1.5); } return; }
-    if (k === 'round') { if (!act) act = { k, t: 0 }; return; }
+    if (k === 'ult' && ULT[line]) k = ULT[line];
+    if (k === 'shoot') { if (way === 'dance') { if (fire > DANCE[0] + DANCE[1] && run < 0.5) fire = 0; near2 = T; return; } if ((act && act.k !== 'hurt') || next || spinT >= 0 || fire < beat[0] + beat[1]) return; fire = 0; if (way === 'gun') { pv -= 0.9; kick(0.5); return; } swing = true; side ^= 1; pv += 2.2; kick(1.5); return; }
+    if (k === 'stomp') { if (act) return; if (fire < beat[0]) { next = k; return; } act = { k, t: 0 }; kick(-1.5); return; } /* 正在打：打完接着跺 */
+    if (k === 'round') { if (!act && T - roundT > 1.3) { act = { k, t: 0 }; roundT = T; } return; } /* 转圈斩也歇一会儿再转 */
     if (k === 'hurt' && ((act && act.k !== 'hurt') || spinT >= 0)) return; act = { k, t: 0 }; if (k === 'hurt') { pv -= 3.4; kick(-2); } if (k === 'evolve') kick(-2.4); if (k === 'dash') kick(2);
   };
   const step = (dt, { mx = 0, my = 0, face = 1, aim = null, id = '', size = 80, near = false, spin = false } = {}) => {
-    dt = min(dt, 0.1); if (dt <= 0) return; T += dt; if (id) { line = lineOf(id); way = WAY[line] || ''; } const d = hypot(mx, my) / size; if (way === 'gun') { const e = aim == null ? 0 : sin(aim); const q = lvl === 'r' ? 0.45 : 0.36; lvl = e < -q ? 'x' : e > q ? 'y' : 'r'; } const sp = act?.k === 'dash' ? 0 : d / dt;
-    // 朝哪边：有目标就看着目标，差不多在正上正下时不来回换
-    if (aim != null) { if (abs(cos(aim)) > 0.16) ft = cos(aim) > 0 ? 1 : -1; } else ft = face > 0 ? 1 : -1; to = ft > 0 ? 0 : 1; const fast = fire < 0.1 || act ? 2.1 : 1; th += cl(to - th, (-dt / TURN) * fast, (dt / TURN) * fast); if (abs(to - th) < 0.001) th = to;
+    dt = min(dt, 0.1); if (dt <= 0) return; T += dt; if (id) { line = lineOf(id); way = WAY[line] || ''; beat = BEAT[line] || BEAT0; } const d = hypot(mx, my) / size; if (way === 'gun') { const e = aim == null ? 0 : sin(aim); const q = lvl === 'r' ? 0.45 : 0.36; const n = e < -q ? 'x' : e > q ? 'y' : 'r'; lt = n === lvl ? 0 : lt + dt; if (lt > 0.25) { lvl = n; lt = 0; } } /* 炮口抬高压低也等稳住再换 */ const sp = act?.k === 'dash' ? 0 : d / dt;
+    ft = turn.step(dt, { mx, my, face, aim, size, gun: way === 'gun', dash: act?.k === 'dash', busy: (way !== 'gun' && way !== 'dance' && fire < beat[0] && !swing) || !!(act && act.k !== 'hurt') || spinT >= 0, now: swing }); swing = false; to = ft > 0 ? 0 : 1; const fast = fire < 0.1 || act ? 2.1 : 1; th += cl(to - th, (-dt / TURN) * fast, (dt / TURN) * fast); if (abs(to - th) < 0.001) th = to;
     v += (sp - v) * min(1, dt * 16); run += ((v > 0.14 ? 1 : 0) - run) * min(1, dt * 14); rear = abs(mx) > abs(my) * 0.35 && sign(mx) !== ft ? 1 : 0; ph += ((rear ? -1 : 1) * d) / STEP; still = v > 0.14 ? 0 : still + dt;
     // 砍：身子还没转到正面以前先等一下（最多 0.05 秒），转过来那一下正好劈出去
-    const turning = abs(to - th) > 0.35; if (!(turning && fire < 0.01)) fire += dt; close = near; ready += ((near && fire > gap * 0.5 ? 1 : 0) - ready) * min(1, dt * 20);
+    const turning = abs(to - th) > 0.35; if (!(turning && fire < 0.01)) fire += dt; close = near; if (next && !act && fire >= beat[0]) { act = { k: next, t: 0 }; next = ''; kick(-1.5); }
     if (act) { act.t += dt * 1000; if (act.t >= ACT[act.k].T) act = null; }
     // 大招：攒一下 → 一直转 → 收
     if (spin && spinT < 0) { spinT = 0; act = null; spinA = ft > 0 ? 0 : 2; } if (spinT >= 0) { spinT += dt; const w = 3 + 15 * io((spinT - 0.1) / 0.25); if (spinT > 0.14) spinA += w * dt; if (!spin) { spinT = -1; act = { k: 'ult', t: 690 }; kick(-3); } } else if (act?.k === 'ult' && act.t > 170 && act.t < 690) spinA += 17 * dt; else if (act?.k === 'round') spinA += 19 * dt; else spinA = ft > 0 ? 0 : 2;
@@ -59,11 +71,11 @@ export function makePose() {
     if (act) { const A = ACT[act.k]; const k = A.l.find((q) => act.t < q[0])?.[1] || 'i0'; return k === 'spin' ? [`s${floor(spinA) & 3}`, false, 0] : [k, f, A.y ? A.y(act.t) : 0]; }
     // 转身：头先转过去（t1）→ 正面、两只手一起握着剑（t2）→ 身子到位、剑到了另一边（t3）
     if (th !== to) { const u = to ? th : 1 - th; return [u < 0.3 ? 't1' : u < 0.68 ? 't2' : 't3', !to, 0]; }
-    if (way === 'gun') { const g = { r: 0, x: 2, y: 4 }[lvl]; if (run > 0.4) return [lvl + R[1], f, 0]; if (close || fire < 0.5) return [`g${g + (fire < min(0.07, gap * 0.55) ? 1 : 0)}`, f, 0]; return [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0]; }
-    if (way === 'dance') return run > 0.4 ? [R, f, 0] : fire < 0.35 || close ? [['a0', 'a1', 'a2', 'b0', 'b1', 'b2'][floor(T * 7.5) % 6], f, 0] : [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0];
+    if (way === 'gun') { const g = { r: 0, x: 2, y: 4 }[lvl]; if (run > 0.4) return [lvl + R[1], f, 0]; if (close || fire < 0.5) return [`g${g + (fire < beat[0] ? 1 : 0)}`, f, 0]; return [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0]; }
+    if (way === 'dance') return run > 0.4 ? [R, f, 0] : fire < DANCE[0] && T - near2 < 1.5 ? [['a0', 'a1', 'a2', 'b0', 'b1', 'b2'][min(5, floor((fire / DANCE[0]) * 6))], f, 0] : [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0];
     if (way === 'shield') side = 0; /* 只有盾撞这一手，跺地单独放 */
-    const l = side ? ['b0', 'b1', 'b2', 'a0'] : ['a0', 'a1', 'a2', 'b0']; const hop = rear && run > 0.5 ? sin(cl(fire / max(0.2, gap)) * PI) * 0.07 : 0; const h1 = min(HIT, gap * 0.3); const h2 = min(0.2, gap * 0.62);
-    if (fire < h1) return [l[1], f, hop]; if (fire < h2) return [l[2], f, hop]; const mv = run > 0.5; /* 边跑边打：平时腿照样跑，快出刀的那一下才举剑，不然像站在冰上滑 */ if (close && (mv ? fire > gap - 0.16 && fire < gap + 0.12 : fire < gap * 1.6 || ready > 0.5)) return [l[3], f, hop]; if (!mv && fire < 0.27) return [l[2], f, hop];
+    const l = side ? ['b0', 'b1', 'b2', 'a0'] : ['a0', 'a1', 'a2', 'b0']; const mv = run > 0.5; if (fire < HIT) return [l[1], f, 0]; if (fire < (mv ? 0.2 : beat[0])) return [l[2], f, 0]; /* 边跑边打：腿早点接着跑，不然像站在冰上滑 */
+    if (line === 'blade' && close && !mv && fire < 1.6) return [l[3], f, 0]; /* 刀剑：怪还在跟前就举着剑等下一刀 */
     return run > 0.4 ? [R, f, 0] : [still % 5.2 > 4.3 ? 'i1' : 'i0', f, 0];
   };
   const draw = (c, im, id, x, y, h) => {

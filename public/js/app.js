@@ -1633,7 +1633,7 @@ const LOBBY = [
   ['dg', 'lobby/dg_n', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
   ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
   ['tale', 'tale/poster_v2', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
-  ['evo', 'evo/poster_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
+  ['evo', 'evo/poster3_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
   ['dun', 'dun/poster', 'data-dun="1"', '雾海传说', '剑客、格斗家、枪手，闯五个地方'],
 ];
 // 雾海传说（代码里叫新地下城，12-29 用户改的名）还在打磨（12-27 用户定）：孩子的版本看得到海报，点了只说「即将上新」；开发版、测试模式照常玩。要放给孩子玩时把这里改成 true
