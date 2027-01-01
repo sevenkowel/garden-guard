@@ -1,27 +1,13 @@
-// 真的打到最后（2027-01-01）：node scripts/mini-test/bg-finish.mjs <battle|dg|tower>。别的自测多半只看开头几波、几间，第 10 波大王出不来、直接算赢就漏过去了
-//   battle 每日对战打满 10 波：大王真的走出来、真的被打倒、出结算；dg 地下城从第 1 间打到 Boss，走到开箱页；tower 爬塔打完第 10 层的大王，自己停下，走到开箱页
-//   假人：对战的植物加力气；地下城主角不会倒、力气大一点，祝福、走门、石碑、商人、按钮都真的走一遍。怪不搬、不秒杀，血要一下一下掉完。难不难在 sim-*.mjs 里量
+// 真的打到最后（2027-01-01）：node scripts/mini-test/bg-finish.mjs <dg|tower>。每日对战打满 10 波在 bg-lastwave.mjs
+//   dg 地下城从第 1 间打到 Boss，走到开箱页；tower 爬塔打完第 10 层的大王，自己停下，走到开箱页
+//   假人：地下城主角不会倒、力气大一点，祝福、走门、石碑、商人、按钮都真的走一遍。怪不搬、不秒杀，血要一下一下掉完。难不难在 sim-*.mjs 里量
 import { boot, sleep, testState } from './bg-lib.mjs'; import { fileURLToPath } from 'node:url';
-const OUT = fileURLToPath(new URL('./out/', import.meta.url)); const PART = process.argv[2]; if (!['battle', 'dg', 'tower'].includes(PART)) { console.log('✗ 要写打哪一个：battle dg tower'); process.exit(1); }
+const OUT = fileURLToPath(new URL('./out/', import.meta.url)); const PART = process.argv[2]; if (!['dg', 'tower'].includes(PART)) { console.log('✗ 要写打哪一个：dg tower'); process.exit(1); }
 let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; }; let Y = null;
 const m = await boot({ storage: testState(), spy: { 'learn/lib/dgrun-ui.js': (o) => ({ openDgRun: (a) => { Y = o.openDgRun(a); return Y; } }) } });
 try {
   m.$$('.modal-bg').forEach((x) => x.remove()); m.load('dom/globals.js').location.search = '?nosync'; const win = m.load('dom/globals.js').window; const S = m.load('web/store.js');
-  if (PART === 'battle') {
-    const B = m.load('web/battle.js'); S.addEvent({ type: 'task', key: 'water', label: '自测', sun: 5, kid: S.currentKid() });
-    B.runBattle({ deck: B.deckPool(S.derive()).slice(0, 5), st: { ...S.battleStatus(S.derive()), bonusPicks: 5 } }); for (let i = 0; i < 80 && !win.__battleTest; i++) await sleep(100);
-    const b = win.__battle; const T = win.__battleTest; ok(!!b && !!T, '对战开起来了'); const waves = new Set(); let boss = null; let low = 1; const T0 = Date.now(); let n = 0; let pow = 0; let shot = false; m.mute(m.$('canvas.game'), true);
-    while (Date.now() - T0 < 240e3) {
-      const q = b.state; if (q.finished) break; if (q.wave) waves.add(q.wave);
-      for (const f of q.foes) if (f.boss) { boss ||= { wave: q.wave, max: f.max }; if (q.wave === 10) low = Math.min(low, f.hp / f.max); if (q.wave === 10) boss.last = true; }
-      if (q.foes.some((f) => f.boss) && q.wave === 10 && !shot && m.$('canvas.game')?._off) { shot = true; m.mute(m.$('canvas.game'), false); b.run(400); m.shot(m.$('canvas.game'), `${OUT}bg-finish-battle.jpg`); m.mute(m.$('canvas.game'), true); }
-      if (q.placing) { b.slot(0); continue; } if (q.pendingPicks && m.$('#bt-overlay .bt-opt')) { b.pick(0); continue; }
-      if (q.paused) { const x = m.$('[data-a="introok"]') || m.$('.modal-bg .m-x') || m.$('#bt-overlay [data-a="foeok"]'); if (x) x.click(); else await sleep(20); }
-      if (q.plants.length > pow) { pow = q.plants.length; T.pow(4); } T.hearts(5); b.run(250); if (++n % 4 === 0) await sleep(0);
-    }
-    const end = b.state; ok([...Array(10)].every((_, i) => waves.has(i + 1)), `十波都打到了：${[...waves].join(' ')}`); ok(!!boss?.last, `第 10 波大王走出来了（${boss ? `血 ${boss.max}` : '一直没见到'}）`); ok(low < 0.5, `大王是真的被打掉血的（最低见到 ${Math.round(low * 100)}%）`); ok(end.finished && end.hearts > 0, `守住了，还剩 ${end.hearts} 颗心`);
-    m.mute(m.$('canvas.game'), false); for (let i = 0; i < 150 && !m.$('.br-card'); i++) { m.$('#bt-overlay [data-a="next"]')?.click(); await sleep(100); } ok(!!m.$('.br-card.won'), `走到了赢的结算${m.$('.br-card') ? '' : '（没出来）'}`);
-  } else {
+  {
     const D = m.load('web/dungeon.js'); const app = m.load('web/app.js'); const tw = PART === 'tower'; for (let i = 0; i < 3; i++) S.addEvent({ type: 'task', cat: 'study', key: 'read', label: `自测 ${i}`, sun: 1, kid: S.currentKid() });
     const btn = { dataset: tw ? { dgtower: '1' } : { dgtheme: 'cellar' } }; D.onDungeonClick(btn, () => app.render?.()); for (let i = 0; i < 100 && !Y; i++) await sleep(100); ok(!!Y, `${tw ? '爬塔' : '地下城'}开起来了`); const { g, st } = Y; const cv = m.$('canvas.da-cv'); st.hold = true;
     const q = () => st.w / 400; const tap = (x, y) => { m.touch(cv, 'start', [[5, x * q(), y * q()]]); m.touch(cv, 'end', [[5, x * q(), y * q()]]); }; const kinds = new Set(); let boss = null; let low = 1; let shot = 0; const T0 = Date.now(); let n = 0; let doorT = 0; g.H.atk *= 4; m.mute(cv, true); const floors = new Set();

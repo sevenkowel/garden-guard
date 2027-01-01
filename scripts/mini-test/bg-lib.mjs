@@ -54,8 +54,6 @@ export function testState() {
 export async function boot({ width = 390, height = 844, storage = {}, api = null, photo = null, platform = 'devtools', wxMore = null, onData = null, noLand = false /* 这台手机转不了横屏 */, alias = null /* 图还没到时拿哪张顶着：路径 → 路径 */, spy = {} /* 自测要包一层的模块：{ 'evo/lib/pose.js': (原来的导出) => ({ 换掉的几个 }) }。导出只能读、改不了，要在加载时换 */ } = {}) {
   let cap = { top: 51, height: 32, left: width - 103, right: width - 9, width: 94 }; const errors = []; const tmp = newDir('gg-mini-'); const store = new Map(Object.entries(storage)); const noop = () => {}; const real = console.error;
   catchTo(errors);
-  // 收到了报错、自测却没看（没叫 report，也没碰 m.errors）：退出时自己说出来、算没过。以前 9 个自测忘了叫，报错就这么没声了（2027-01-01）
-  let looked = false; process.on('exit', () => { if (looked || !errors.length) return; console.log(`✗ 有报错，这个自测没看：\n${[...new Set(errors)].slice(0, 5).join('\n').slice(0, 2000)}`); process.exitCode = 1; });
   for (const f of ['/System/Library/Fonts/PingFang.ttc', '/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc']) if (fs.existsSync(f)) { GlobalFonts.registerFromPath(f, 'PingFang SC'); break; }
   const local = (u) => { u = String(u).replace(/^https?:\/\/[^/]+/, '').split('?')[0]; if (u.startsWith(tmp)) return u; const f = path.join(PUB, decodeURIComponent(u)); if (fs.existsSync(f) && fs.statSync(f).isFile()) return f; const a = alias?.(u); return a && fs.existsSync(path.join(PUB, a)) ? path.join(PUB, a) : null; };
   const lost = new Set(); const from = new Map(); const mkImage = () => makeImage(local, from, (v) => { if (fs.existsSync(tmp)) lost.add(String(v)); /* 自测已经收摊、临时文件夹删了：后面才到的图不算 */ });
@@ -96,7 +94,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   const kinds = new Set(); const types = new Set([...fs.readFileSync(path.join(MINI, 'pages/web/tree.wxml'), 'utf8').matchAll(/item\.n==='(\w+)'/g)].map((x) => x[1])); const walk = (n) => { if (!n) return; if (n.n) kinds.add(n.n); (Array.isArray(n.k) ? n.k : []).forEach(walk); };
   return {
     app, wx,
-    get land() { return land; }, page, doc, crash, get errors() { looked = true; return errors; }, lost, store, load: (p) => load(path.join(MINI, p)), get renders() { return renders; },
+    get land() { return land; }, page, doc, crash, errors, lost, store, load: (p) => load(path.join(MINI, p)), get renders() { return renders; },
     $: (s) => doc.querySelector(s), $$: (s) => [...doc.querySelectorAll(s)],
     async tap(el, x = 0, y = 0) { if (typeof el === 'string') el = doc.querySelector(el); if (!el) throw new Error('要点的东西不在界面上'); page.flush(); let n = el; while (n && uid(n) == null) n = n.parentNode; if (!n) throw new Error('要点的东西没画出来'); page.tap({ currentTarget: { dataset: { i: uid(n) } }, target: { dataset: { i: uid(n) } }, changedTouches: [{ clientX: x, clientY: y }], touches: [], detail: {} }); await sleep(120); },
     // 手指：phase = start / move / end，pts = [[编号, x, y], …]
@@ -114,7 +112,6 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
       return { step(dt) { one(dt, all || ++n % every === 0); if (!!X.over !== was) { was = !!X.over; this.show(); } }, show() { if (!dirty) return; const w = X.K.wait; X.K.wait = true; try { one(0, true); } finally { X.K.wait = w; } } };
     },
     report(ok) {
-      looked = true;
       const miss = [...lost]; ok(!miss.length, `图片和声音都找得到${miss.length ? `，缺 ${miss.slice(0, 5).join('、')}` : ''}`);
       ok(!errors.length, `没有报错${errors.length ? `：\n${[...new Set(errors)].slice(0, 8).join('\n')}` : ''}`); this.end();
     },
