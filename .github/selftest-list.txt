@@ -1,0 +1,4 @@
+node scripts/mini-test/face-look.mjs ice_dragon,dragon,dragon_fire,popcorn_dragon,gp_all
+FROM=92 TO=200 node scripts/mini-test/face-look.mjs all # 最多30分
+SKIN=1 FROM=0 TO=100 node scripts/mini-test/face-look.mjs all # 最多30分
+AWAKE=1 FROM=0 TO=40 node scripts/mini-test/face-look.mjs all # 最多30分

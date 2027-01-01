@@ -6,7 +6,7 @@ import { capsule } from '../../web/platform.js';
 import { sfx } from '../../web/sound.js';
 
 const { min, max, round, floor, sin } = Math; export const SP = (n) => `/sprites/${n}.webp`; export const INK = '#4a2c10'; export const SUB = '#74553a'; export const HEAD = '#7a4416'; export const GOLD = '#9a5f00';
-export const UI_IMGS = ['icons/ui_back', 'evo/ui_board2', 'evo/ui_lock2', 'icons/ui_star_gold', ...['l', 'm', 'r'].flatMap((p) => [`ui/btn_yellow_${p}`, `ui/btn_cream_${p}`])];
+export const UI_IMGS = ['icons/ui_back', 'evo/ui_board', 'evo/ui_lock', 'icons/ui_star_gold', ...['l', 'm', 'r'].flatMap((p) => [`ui/btn_yellow_${p}`, `ui/btn_cream_${p}`])];
 
 export function makeUi(st) {
   const { ctx: c, rr } = st; const k = () => min(st.w / 400, st.h / 620); const VW = () => st.w / k(); const VH = () => st.h / k();
@@ -25,12 +25,12 @@ export function makeUi(st) {
   const btn = (x, y, w, h, t, fn, kind = 'yellow', s = h > 50 ? 20 : 17) => { const e = h * 0.6; const p = ['l', 'm', 'r'].map((n) => img(`ui/btn_${kind}_${n}`)); if (p.every(ok)) { c.drawImage(p[1], x + e - 1, y, w - e * 2 + 2, h); c.drawImage(p[0], x, y, e, h); c.drawImage(p[2], x + w - e, y, e, h); } else { rr(x, y, w, h, h / 2); c.fillStyle = kind === 'yellow' ? '#ffc83a' : '#fff3d6'; c.fill(); } fit(t, x + w / 2, y + h * 0.47, w - h * 0.6, s, kind === 'yellow' ? '#5a3d00' : '#6d4320'); hit(x, y, w, h, () => { sfx.tap(); fn(); }); };
   const pill = (x, y, w, h, col = 'rgba(40,24,10,.78)') => { rr(x, y, w, h, h / 2); c.fillStyle = col; c.fill(); }; // 九宫格：四个角不变形，边拉长。C 原图上角有多大，B 画出来多大
   const nine = (s, C, B, x, y, w, h) => { const i = img(s); if (!ok(i)) return false; const X = [0, C, i.width - C, i.width]; const Y = [0, C, i.height - C, i.height]; const x2 = [x, x + B, x + w - B, x + w]; const y2 = [y, y + B, y + h - B, y + h]; for (let a = 0; a < 3; a++) for (let e = 0; e < 3; e++) c.drawImage(i, X[a], Y[e], X[a + 1] - X[a], Y[e + 1] - Y[e], x2[a] - 0.3, y2[e] - 0.3, x2[a + 1] - x2[a] + 0.6, y2[e + 1] - y2[e] + 0.6); return true; };
-  const board9 = (x, y, w, h) => { if (!nine('evo/ui_board2', 140, 56, x, y, w, h)) { rr(x, y, w, h, 12); c.fillStyle = '#f3dfb4'; c.fill(); } }; // 羊皮纸板：局外几页放字的地方
+  const board9 = (x, y, w, h) => { if (!nine('evo/ui_board', 140, 56, x, y, w, h)) { rr(x, y, w, h, 12); c.fillStyle = '#f3dfb4'; c.fill(); } }; // 羊皮纸板：局外几页放字的地方
   const paper = (x, y, w, h, r = 16, col = '#fffaf0', line = '#d9b77a', lw = 1.5) => { rr(x, y, w, h, r); c.fillStyle = col; c.fill(); if (lw) { c.lineWidth = lw; c.strokeStyle = line; c.stroke(); } };
   const bar = (x, y, w, h, u, col, back = '#e6d3ae') => { pill(x, y, w, h, back); if (u > 0) pill(x, y, max(h, w * min(1, u)), h, col); };
   const panel = (x, y, w, h) => board9(x - 4, y - 4, w + 8, h + 8);
   const shadow = (x, y, w) => { c.fillStyle = 'rgba(30,40,10,.26)'; c.beginPath(); c.ellipse(x, y, w, w * 0.36, 0, 0, 6.29); c.fill(); };
-  const lock = (x, y, s = 26) => pic('evo/ui_lock2', x, y, s * 0.92);
+  const lock = (x, y, s = 26) => pic('evo/ui_lock', x, y, s * 0.92);
 
   // ---------- 弹框：title 标题；rows 从上往下 [高, 画(x, y, 宽)]；btns [字, 点了做什么, 颜色]，一排排开。块和块之间都隔 12，左右 30、上下 34（木框自己占 16） ----------
   const PAD = 30; const PY = 34; const GAP = 12;

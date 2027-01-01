@@ -342,7 +342,7 @@ export function initKids(BF) {
             shots.push({ kind: 'lob', gs: s.gs, gl: s.gl, lz: pz, ldx: 0, ldy: 0, x: s.tx, y: s.ty, sx: s.tx, sy: s.ty, tx: px2, ty: py2, t: -120 - k * 90, dur: 340, arc: 0.08, p: s.p, dmg: s.dmg * 0.3, splash: s.splash * 0.5, color: '#fff3c4', small: true, img: 'fx_popcorn', imgW: 0.034, pop: true });
           }
           if (!s.small) rings.push({ x: s.tx, y: s.ty, r: s.splash, t: 0, color: s.color });
-          if (!s.sauce && !s.honey) booms.push({ kind: BF.skinShotOf(s.p)?.hit || (s.chainpop || s.pop ? 'fx_popcorn_burst' : 'fx_explosion'), x: s.tx, y: s.ty, r: s.splash * GIANT_BOOM[s.gl || 0], t: 0, dur: (s.small ? 300 : 380) * (1 + 0.1 * (s.gl || 0)) });
+          if (!s.sauce && !s.honey) booms.push({ kind: BF.skinShotOf(s.p)?.hit || (s.chainpop || s.pop ? 'fx_popcorn_burst' : 'fx_explosion'), x: s.tx, y: s.ty, r: s.splash * GIANT_BOOM[s.gl || 0], own: s.p, t: 0, dur: (s.small ? 300 : 380) * (1 + 0.1 * (s.gl || 0)) });
           fx.burst(s.tx, s.ty, s.color, (s.small ? 4 : 12) + 4 * Math.min(4, s.gl || 0), 0.32 * GIANT_BOOM[s.gl || 0]);
           if (s.gl >= 3 && !s.small) fx.shake(2, 100); // 练满的炮弹落地震一下
           sfx.hit();

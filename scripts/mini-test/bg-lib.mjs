@@ -51,7 +51,7 @@ export function testState() {
   return { 'garden-guard-state-v1': JSON.stringify(state), 'garden-guard-guide-k1': '["tour20","tasks","shop"]', 'gg-bt-intro-k1': `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}` /* 和 arena.js 的 todayStr 一样：本机日期、不补 0，不然开战说明会弹出来挡住对战 */ };
 }
 
-export async function boot({ width = 390, height = 844, storage = {}, api = null, photo = null, platform = 'devtools', wxMore = null, onData = null, noLand = false /* 这台手机转不了横屏 */, alias = null /* 图还没到时拿哪张顶着：路径 → 路径 */, spy = {} /* 自测要包一层的模块：{ 'evo/lib/pose.js': (原来的导出) => ({ 换掉的几个 }) }。导出只能读、改不了，要在加载时换 */ } = {}) {
+export async function boot({ width = 390, height = 844, storage = {}, api = null, photo = null, platform = 'devtools', wxMore = null, onData = null, noLand = false /* 这台手机转不了横屏 */, alias = null /* 图还没到时拿哪张顶着：路径 → 路径 */ } = {}) {
   let cap = { top: 51, height: 32, left: width - 103, right: width - 9, width: 94 }; const errors = []; const tmp = newDir('gg-mini-'); const store = new Map(Object.entries(storage)); const noop = () => {}; const real = console.error;
   catchTo(errors);
   for (const f of ['/System/Library/Fonts/PingFang.ttc', '/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc']) if (fs.existsSync(f)) { GlobalFonts.registerFromPath(f, 'PingFang SC'); break; }
@@ -86,7 +86,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   const load = (file) => {
     if (!path.extname(file)) file += '.js'; if (cache.has(file)) { const c = cache.get(file); return c.done ? c.exports : c.first; } /* 和微信一样：还没跑完就被别人引用，给的是最早那个 exports */ if (!fs.existsSync(file)) throw new Error(`没有这个文件：${path.relative(ROOT, file)}`);
     const m = { exports: {} }; m.first = m.exports; cache.set(file, m); const js = fs.readFileSync(file, 'utf8'); let { code } = esbuild.transformSync(js, { format: 'cjs', target: 'es2022', sourcefile: file }); if (isEsm(js) && code.includes('module.exports =')) code = keepExports(code, file); const req = (p) => load(path.resolve(path.dirname(file), p)); req.async = async (p) => req(p);
-    vm.compileFunction(code, ['module', 'exports', 'require'], { filename: path.relative(ROOT, file), parsingContext: ctx })(m, m.exports, req); m.done = true; if ((REC || FILM) && file.endsWith('raid-ui.js')) m.exports = { ...m.exports, makeStage: (FILM ? filmStage : wrapStage)(m.exports.makeStage) }; const sp = spy[path.relative(MINI, file)]; if (sp) m.exports = { ...m.exports, ...sp(m.exports) }; return m.exports;
+    vm.compileFunction(code, ['module', 'exports', 'require'], { filename: path.relative(ROOT, file), parsingContext: ctx })(m, m.exports, req); m.done = true; if ((REC || FILM) && file.endsWith('raid-ui.js')) m.exports = { ...m.exports, makeStage: (FILM ? filmStage : wrapStage)(m.exports.makeStage) }; return m.exports;
   };
   load(path.join(MINI, 'app.js')); load(path.join(MINI, 'pages/web/web.js')); page.data = page.data || {}; let renders = 0; const set = page.setData; void set;
   page.setData = function (p, cb) { Object.assign(this.data, p); if (p.ori) setTimeout(() => rotate(p.ori === 'landscape'), 60); renders++; onData?.(p, this); if (cb) setTimeout(cb, 0); }; page.onLoad({}); page.onShow?.(); await sleep(400);

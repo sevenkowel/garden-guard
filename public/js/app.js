@@ -1633,7 +1633,7 @@ const LOBBY = [
   ['dg', 'lobby/dg_n', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
   ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
   ['tale', 'tale/poster_v2', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
-  ['evo', 'evo/poster3_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
+  ['evo', 'evo/poster_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
   ['dun', 'dun/poster', 'data-dun="1"', '雾海传说', '剑客、格斗家、枪手，闯五个地方'],
 ];
 // 雾海传说（代码里叫新地下城，12-29 用户改的名）还在打磨（12-27 用户定）：孩子的版本看得到海报，点了只说「即将上新」；开发版、测试模式照常玩。要放给孩子玩时把这里改成 true
@@ -1919,8 +1919,8 @@ function couponsHtml(d) {
 // ---------- 皮肤商店 ----------
 
 // ---------- 皮肤大厅（2026-12-26）：一个主题一张海报，点进去一页全是它的；旧皮肤下架，买过的一件换一件 ----------
-// 海报 /sprites/skins/theme_<主题>.webp：前六张 ship-skin3.py posters 出（除了西游，2027-01-01 重画成 theme2_<主题>，ship-skin0101.py），植物专属的 18 张 skin-posters.py 出
-const POSTER2 = new Set(['dino', 'magic', 'mech', 'sea', 'swat']); const themePic = (t) => `skins/theme${POSTER2.has(t) ? 2 : ''}_${t}`;
+// 海报 /sprites/skins/theme_<主题>.webp：前六张 ship-skin3.py posters 出（除了西游，2027-01-01 重画成 theme2_<主题>，ship-skin0101.py），植物专属的 18 张 skin-posters.py 出（弹弓小豆那几株换了新样子的五张是 theme3_<主题>）
+const POSTER2 = new Set(['dino', 'magic', 'mech', 'sea', 'swat']); const POSTER3 = new Set(['starship', 'goldmayor', 'timekeeper', 'cloudhammer', 'glacierbeast']); const themePic = (t) => `skins/theme${POSTER2.has(t) ? 2 : POSTER3.has(t) ? 3 : ''}_${t}`;
 // 12-27 植物专属的（cls/wardrobe.js）也平铺在这里，和前六个主题同一种页面，别再单独做入口和弹框
 const skinThemes = () => { const o = { ...SKIN_THEMES }; for (const s of S.wardrobe.values()) o[s.themeDef.key] ||= s.themeDef; return o; };
 const SKIN_SH = { west: '150, 40, 60', dino: '6, 84, 58', mech: '10, 60, 130', swat: '120, 74, 10', sea: '8, 60, 130', magic: '30, 14, 90' }; // 标题那一角压深用的颜色

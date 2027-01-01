@@ -418,7 +418,6 @@ export function sprite(name) {
     spriteCache[name] = img;
     const at = (n) => (n.startsWith('/') ? n : `${SPRITE_DIR}${n}.webp`); const nm = FX4.has(name) || FX4_ONE.has(name) ? `${name}_v2` : ownArt(name);
     img.onerror = () => { if (nm !== name && !img.old) { img.old = true; img.src = at(name); } else if (!oldPic(img)) img.bad = true; }; // 新图没下到：用旧图顶着（old），再没有才算坏
-    img.onload = () => { img.came = true; }; // 到了没有：悄悄下的那一队（pump）只看这个
     img.src = at(nm); // 植物新图传的是完整路径（/sprites/plants/…）
     if (FX4.has(name)) { rest.push(name); if (rest.length === 1) setTimeout(pump, 1500); } // 重画的那批一共两百多张小图：开打前只等最亮的那一格，别的几格开打后再下
     else for (let i = 0; i < fxN(name); i++) sprite(`${name}_f${i}`); // 分几格的特效：一起下好
@@ -426,15 +425,14 @@ export function sprite(name) {
   return img.complete && !img.bad && img.width > 0 ? img : null;
 }
 // 12-31 重画的特效除了最亮那格以外的三格：加载页收掉以后一样一样悄悄下（前一样到了才下一样）；旧手机省内存，用到哪样才下哪样。真的用到了马上下，那一下先画最亮的那格
-//   排队只看「到了没有」（came），不去问 complete：问 complete 是「现在就要画它」的意思，加载检查（check-load.mjs）照这个数缺图。真要画的走 sprite()，没到照样会被数出来
-const rest = []; const more = (name) => { if (!name) return; if (name[0] === '/') sprite(name); else for (const i of [0, 2, 3]) sprite(`${name}_f${i}`); }; let last = ''; const came = (n) => { const i = spriteCache[n]; return !i || i.bad || i.came; };
+const rest = []; const more = (name) => { if (!name) return; if (name[0] === '/') sprite(name); else for (const i of [0, 2, 3]) sprite(`${name}_f${i}`); }; let last = '';
 export const soon = (urls) => { if (!urls.length || lowMem) return; const idle = !rest.length; rest.unshift(...urls); if (idle) setTimeout(pump, 300); }; // 过一会儿才用得到的整张图（大王的姿势）：加载页不等它，收掉以后先下这些
 let clear = 0; // 加载页收掉是什么时候：收掉 2 秒以后才开始悄悄下，别和刚露出来的第一屏抢
 function pump() {
   if (lowMem) { rest.length = 0; return; }
   if (covered()) clear = 0; else clear ||= Date.now();
   if (!clear || Date.now() - clear < 2000) { setTimeout(pump, 500); return; }
-  if ((!last || (last[0] === '/' ? came(last) : [0, 2, 3].every((i) => came(`${last}_f${i}`))))) { last = rest.shift(); more(last); }
+  if ((!last || (last[0] === '/' ? spriteDone(last) : [0, 2, 3].every((i) => spriteDone(`${last}_f${i}`))))) { last = rest.shift(); more(last); }
   if (rest.length) setTimeout(pump, 60); else clear = 0;
 }
 // 特效这一刻该画哪一格：u 是 0～1 的进度；那一格还没下好就用原名那张

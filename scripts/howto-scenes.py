@@ -68,8 +68,8 @@ P = 'plants/'
 Z = 'battle/zombie_'  # 12-31 起后面都接 _own：游戏里现在的怪，不再是老绿脸
 GOLD = (255, 214, 90)
 WHITE = (255, 250, 232)
-# 换过的存成新名字（线上旧版还在用老名字），howto.js 里的两个名单要一样：_v2、_v3 都是 2027-01-01 前后用新主角、新怪重拼的
-V3 = {'battle2', 'coop1', 'chess4'}
+# 换过的存成新名字（线上旧版还在用老名字），howto.js 里的两个名单要一样：_n 是 12-31 换了怪的，_v2 是 2027-01-02 重拼的
+NEW = {'battle2', 'coop1', 'chess4'}
 V2 = {'battle1', 'battle3', 'battle4', 'coop2', 'coop3', 'coop4', 'adv1', 'adv2', 'adv3', 'adv4', 'dgr1', 'dgr2', 'dgr3', 'dgr4', 'chess1', 'chess2', 'chess3'}
 INK = (74, 38, 16, 255)
 
@@ -124,8 +124,8 @@ def broken():
     return o.crop(o.getbbox())
 
 
-def battle2():  # 点一下路边的空地，豌豆就种在那儿；怪正从路上走来
-    s = Scene('battle/bg2_meadow', .215, .2, .5); s.put(Z + 'normal_own_w2', 62, 214, 138, shadow='foot'); s.put('battle/focus_ring', 262, 332, 92, shadow=False); s.put(P + 'pea_p0', 262, 312, 222, shadow='foot', glow=GOLD); s.put(hand(), 388, 318, 128); return s
+def battle2():
+    s = Scene('battle/bg2_meadow', .12, .2, .62); s.put('battle/focus_ring', 262, 206, 62, shadow=False); s.put(P + 'pea', 262, 196, 118, shadow='foot'); s.put('cards/arrow_up', 262, 74, 58, rot=180); s.put(Z + 'normal_own', 150, 244, 112, shadow='foot'); return s
 
 
 def battle4():
@@ -133,11 +133,8 @@ def battle4():
 
 
 
-def coop1():  # 中间一道篱笆分开：左边一条路豌豆守，右边一条路向日葵守
-    s = Scene('battle/bg2_meadow', .225, .2, .5);
-    road = Image.open(f'{S}battle/bg2_meadow.webp').convert('RGB').crop((225, 400, 225 + 300, 400 + 400)).resize((W * K // 2, H * K), Image.LANCZOS).convert('RGBA'); s.c.paste(road, (0, 0)); s.c.paste(road.transpose(Image.FLIP_LEFT_RIGHT), (W * K // 2, 0))
-    d = ImageDraw.Draw(s.c); d.rectangle((234 * K, 0, 246 * K, H * K), fill=INK); d.rectangle((236 * K, 0, 244 * K, H * K), fill=WHITE + (255,))
-    s.put(Z + 'normal_own_w2', 64, 128, 116, shadow='foot'); s.put(Z + 'cone_own_w2', 416, 128, 120, flip=True, shadow='foot'); s.put(P + 'pea_p0', 142, 306, 214, shadow='foot'); s.put(P + 'sunflower_p3', 340, 306, 214, shadow='foot'); return s
+def coop1():
+    s = Scene('battle/bg3_snow', 0, .16, 1); s.put(P + 'pea', 232, 150, 104, shadow='foot'); s.put(P + 'sunflower', 236, 292, 104, shadow='foot'); s.put(Z + 'normal_own', 118, 164, 96, shadow='foot'); s.put(Z + 'cone_own', 366, 288, 104, shadow='foot'); return s
 
 
 def adv3():
@@ -145,14 +142,8 @@ def adv3():
 
 
 
-def face(plant, box, d=300):
-    """头像：植物的脸放进金边圆框"""
-    o = Image.new('RGBA', (d, d)); m = ImageDraw.Draw(o); m.ellipse((0, 0, d - 1, d - 1), fill=INK); m.ellipse((8, 8, d - 9, d - 9), fill=GOLD + (255,)); m.ellipse((26, 26, d - 27, d - 27), fill=INK); c = Image.new('L', (d, d)); ImageDraw.Draw(c).ellipse((32, 32, d - 33, d - 33), fill=255)
-    p = load(plant); w, h = p.size; p = p.crop((int(w * box[0]), int(h * box[1]), int(w * box[2]), int(h * box[3]))); k = (d - 76) / max(p.size); p = p.resize((int(p.width * k), int(p.height * k)), Image.LANCZOS); i = Image.new('RGBA', (d, d), (206, 236, 170, 255)); i.alpha_composite(p, ((d - p.width) // 2, (d - p.height) // 2)); o.paste(i, (0, 0), c); return o
-
-
-def chess4():  # 豌豆的头像发光了，点它，放一发大的
-    s = Scene('chess/board6_v2', 0, .5, 1, -.12); s.put(P + 'pea_p3', 100, 232, 214, flip=True, shadow='foot'); s.put(Z + 'bucket_own_hurt', 398, 300, 224, shadow='foot'); s.put('battle/fx_pea_shot_v2', 262, 138, 84, glow=GOLD); s.put(face(P + 'pea_p0', (0, 0, 1, .62)), 196, 312, 128, shadow=False, glow=GOLD); s.put(hand(), 268, 318, 112); return s
+def chess4():
+    s = Scene('chess/board', .05, .3, .9); s.put(P + 'nut', 120, 286, 132, shadow='foot').put(P + 'pea', 64, 168, 104, flip=True, shadow='foot'); s.put('battle/fx_impact', 240, 226, 110, shadow=False); s.put(Z + 'bucket_own', 352, 290, 156, shadow='foot').put(Z + 'normal_own', 420, 168, 118, shadow='foot'); return s
 
 
 # ---------- 2027-01-02 重拼的 ----------
@@ -232,5 +223,5 @@ def chess3():  # 三个一样的，合成一个更大的两颗星
 
 if __name__ == '__main__':
     A = {k: v for k, v in list(globals().items()) if k[-1:].isdigit() and callable(v)}
-    for k in (sys.argv[1:] or A): A[k]().save(k + ('_v2' if k in V2 else '_v3' if k in V3 else ''))
+    for k in (sys.argv[1:] or A): A[k]().save(k + ('_v2' if k in V2 else '_n' if k in NEW else ''))
     print(f'✓ {len(sys.argv[1:] or A)} 张，共 {sum(os.path.getsize(OUT + f) for f in os.listdir(OUT)) // 1024}KB')

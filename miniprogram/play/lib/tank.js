@@ -28,8 +28,8 @@ export function makeMap(lv) {
     if (['0,0', '22,0', '8,22', '14,22', '11,19'].every((c) => seen.has(c)) || seed > 60) return m;
   }
 }
-// 小坦克都是新画的：水果车、跑鞋车、保险柜车（要三炮）、扫把车（爱冲花盆）；自己的四辆在一张里
-const NEW = { e1: ['tk_crate', 0.215], e2: ['tk_skate', 0.235], e3: ['tk_safe', 0.215], e4: ['tk_broom', 0.215] };
+// 新画的小坦克：木箱车、溜冰鞋车；自己的四辆在一张里。另外两种（e3、e4）还是老图
+const NEW = { e1: ['tk_crate', 0.215], e2: ['tk_skate', 0.235] };
 export const IMGS = [...tankImgs('tk_me'), ...Object.values(NEW).flatMap((q) => tankImgs(q[0])), ...Object.values(OLDITEM), ...['fx_explosion', 'fx_impact', 'fx_dust', 'fx_shield_bubble', 'fx_star_bolt', 'fx_el_ice_shot', 'fx_el_electric_hit', 'fx_mf_gear_v2', 'emo_dizzy'].map(FX)];
 export const need = (lv, opt) => { const F = outfit('tank', lv, opt); const w = GEAR.tank.all[F.fit.w]; return [...bossPics('tank', lv), ...bossTank(lv), ...(w ? [PL(w.img)] : [])]; };
 export function make(K, lv, opt = {}) {

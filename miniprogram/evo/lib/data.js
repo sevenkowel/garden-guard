@@ -95,10 +95,10 @@ export const PLAN = [[60, 'e0'], [120, 'e1'], [180, 'k0'], [240, 'e2'], [300, 'e
 
 // ---------- 光环 ----------
 export const AURAS = {
-  atk: { n: '攻击光环', say: '它在给大家加攻击', col: '#ff4a3c' }, haste: { n: '攻速光环', say: '它让大家出手更快', col: '#ff9d2e' }, run: { n: '疾跑光环', say: '它让大家跑得更快', col: '#ffd23f' }, armor: { n: '铁甲光环', say: '它让大家更耐打', col: '#9fb4c8' },
-  regen: { n: '回血光环', say: '它在给大家回血', col: '#5fd068' }, thorn: { n: '荆棘光环', say: '贴身打会扎手', col: '#b86bd6' }, chill: { n: '寒气光环', say: '走进圈里会变慢', col: '#6fd0ff' }, undead: { n: '不倒光环', say: '圈里的怪会站起来一次', col: '#f28ad0' },
+  atk: { n: '攻击光环', say: '它在给大家加攻击', col: '#ff4a3c', img: 'icons/bskill_enrage' }, haste: { n: '攻速光环', say: '它让大家出手更快', col: '#ff9d2e', img: 'icons/perk_double' }, run: { n: '疾跑光环', say: '它让大家跑得更快', col: '#ffd23f', img: 'icons/affix_fast' }, armor: { n: '铁甲光环', say: '它让大家更耐打', col: '#9fb4c8', img: 'icons/affix_armor' },
+  regen: { n: '回血光环', say: '它在给大家回血', col: '#5fd068', img: 'icons/affix_regen' }, thorn: { n: '荆棘光环', say: '贴身打会扎手', col: '#b86bd6', img: 'icons/mskill_thorns' }, chill: { n: '寒气光环', say: '走进圈里会变慢', col: '#6fd0ff', img: 'icons/mskill_freeze' }, undead: { n: '不倒光环', say: '圈里的怪会站起来一次', col: '#f28ad0', img: 'icons/affix_shield' },
 };
-for (const k in AURAS) AURAS[k].img = `evo/ia_${k}`; export const AK = Object.keys(AURAS); export const AR = 112; // 光环多大
+export const AK = Object.keys(AURAS); export const AR = 112; // 光环多大
 
 // ---------- 难度：血几倍、攻击几倍、几种光环 ----------
 export const DIFF = [null, [1, 1.3, 0], [1.2, 1.42, 1], [1.45, 1.55, 1], [1.75, 1.75, 2], [2.1, 1.95, 2], [2.55, 2.2, 2], [3.1, 2.5, 3], [3.8, 2.85, 3], [4.7, 3.3, 3], [6, 3.8, 4]];

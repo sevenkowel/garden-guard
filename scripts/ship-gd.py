@@ -83,7 +83,6 @@ TANK={'大坦克':'stove','铁角车':'horn','火箭车':'rocket','指挥车':'c
 MOB={}
 for i,(k,v) in enumerate(TANK.items()): MOB[f'坦克_{i+1}{k}']=(3,2,'top',.6,FX,{f'tk_{v}_u':range(6)});MOB[f'坦克向_{i+1}{k}']=(3,2,'top',.6,FX,{f'tk_{v}_d':range(3),f'tk_{v}_l':range(3,6)})
 MOB['坦克_小怪']=(4,2,'top',.5,FX,{'tk_crate_u':range(4),'tk_skate_u':range(4,8)});MOB['坦克向_小怪']=(4,2,'top',.5,FX,{'tk_crate_d':(0,1),'tk_crate_l':(2,3),'tk_skate_d':(4,5),'tk_skate_l':(6,7)})
-MOB['坦克_小怪2']=(4,2,'top',.5,FX,{'tk_safe_u':range(4),'tk_broom_u':range(4,8)});MOB['坦克向_小怪2']=(4,2,'top',.5,FX,{'tk_safe_d':(0,1),'tk_safe_l':(2,3),'tk_broom_d':(4,5),'tk_broom_l':(6,7)}) # 保险柜车、扫把车
 for i,v in enumerate(['wood','kite','kettle','balloon','teapot']): MOB[f'飞机_{i+1}']=(3,2,'mid',.62,0,{f'pl_{v}':range(3),f'pl_{v}_king':range(3,6)})
 MOB['大飞艇']=(2,2,'mid',.7,0,{'pl_picnic':range(4)})
 MOB['摩托怪_12']=(4,2,'foot',.8,700,{'mt_boot':range(4),'mt_bucket':range(4,8)});MOB['摩托怪_34']=(4,2,'foot',.8,700,{'mt_cone':range(4),'mt_salt':range(4,8)});MOB['摩托怪_5']=(2,2,'foot',.75,700,{'mt_paint':range(4)})

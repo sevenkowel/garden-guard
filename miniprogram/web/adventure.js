@@ -377,7 +377,7 @@ export function bossSkillsOf(lv, mode) {
 const moveImgs = {};
 export function drawMove(ctx, mv, x, y, h) {
   const k = `${mv}_${S.genderOf() === 'girl' ? 'girl' : 'boy'}`;
-  const img = moveImgs[k] || (moveImgs[k] = watchImg(Object.assign(new Image(), { src: `/sprites/adventure/pose2_${k}.webp` })));
+  const img = moveImgs[k] || (moveImgs[k] = watchImg(Object.assign(new Image(), { src: `/sprites/adventure/pose_${k}.webp` })));
   if (!img.complete || !(img.width > 0)) return false;
   const sw = img.width / 4; const w = (h * sw) / img.height; ctx.drawImage(img, sw * 2, 0, sw, img.height, x - w / 2, y - h / 2, w, h); return true;
 }
