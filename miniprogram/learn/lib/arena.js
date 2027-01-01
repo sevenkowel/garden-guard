@@ -1703,7 +1703,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const [lx, ly] = zPos(z); booms.push({ kind: sprite('fx_gl_nova') ? 'fx_gl_nova' : 'fx_sun_hit', x: lx, y: ly - unit * 0.07, r: unit * 0.075 * (z.boss ? 1.4 : 1), t: 0, dur: 360, add: true });
       fx.burst(lx, ly - unit * 0.07, '#ffe082', 7, 0.3);
     }
-    if (heavy && clock - (z.impAt ?? -1e9) > 180) { z.impAt = clock; const [ix, iy] = zPos(z); booms.push({ kind: crit ? 'fx_impact_crit' : 'fx_impact', x: ix, y: iy - unit * 0.06, r: unit * (crit ? 0.1 : 0.07) * (z.boss ? 1.4 : 1), t: 0, dur: crit ? 300 : 220 }); }
+    if (heavy && (crit || !ownSplash(p?.key) || skinShotOf(p)) && clock - (z.impAt ?? -1e9) > 180) { /* 豌豆一家有自己画的爆开，只有暴击才再叠一朵 */ z.impAt = clock; const [ix, iy] = zPos(z); booms.push({ kind: crit ? 'fx_impact_crit' : 'fx_impact', x: ix, y: iy - unit * 0.06, r: unit * (crit ? 0.1 : 0.07) * (z.boss ? 1.4 : 1), t: 0, dur: crit ? 300 : 220 }); }
     if (!tick && p && z.hp > 0) {
       if (p.ep > 0) elementHit(z, real, p, opts);
       if (opts.freeze && !z.cold) { stun(z, 1200); z.frozeUntil = z.stunUntil; chill(z, 0.5, 2000, clock); const [fx1, fy1] = zPos(z); booms.push({ kind: 'fx_slow', x: fx1, y: fy1 - unit * 0.05, r: unit * 0.08, t: 0, dur: 420 }); }
@@ -3711,7 +3711,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       let s = s0; // 刚出手的 0.16 秒：从嘴边、手里飞出来，再并到原来的路线上（只管画，打中的时间、地方不变）
       if (s0.p && !((s0.delay || 0) > 0 || (s0.kind === 'lob' && s0.t < 0) || s0.ghost)) {
         if (s0.mt == null) { s0.mt = clock; const m = mouthXY(s0.p); if (m && Math.hypot(m[0] - s0.x, m[1] - s0.y) < unit * 0.16) s0.mz = [m[0] - s0.x, m[1] - s0.y, s0.p.key === 'pea' && s0.kind === 'pea' ? 0.6 : 0, s0.x, s0.y]; }
-        const u = (clock - s0.mt) / 160; if (s0.mz && u < 1) { const k = (1 - u) * (1 - u); s = Object.create(s0); const lag = s0.mz[2] * (1 - u); /* 弹弓小豆：先在皮兜那里看得见，再越飞越快追上去 */ s.x = s0.x + s0.mz[0] * k - (s0.x - s0.mz[3]) * lag; s.y = s0.y + s0.mz[1] * k - (s0.y - s0.mz[4]) * lag; }
+        const cold = snowShot(s0); const u = (clock - s0.mt) / (cold ? 180 : 160); if (s0.mz && u < 1) { const k = cold ? 1 - u : (1 - u) * (1 - u); /* 雪球：直直地从手里飞向怪，不擦着冰晶 */ s = Object.create(s0); const lag = s0.mz[2] * (1 - u); /* 弹弓小豆：先在皮兜那里看得见，再越飞越快追上去 */ s.x = s0.x + s0.mz[0] * k - (s0.x - s0.mz[3]) * lag; s.y = s0.y + s0.mz[1] * k - (s0.y - s0.mz[4]) * lag; }
       }
       if ((s.delay || 0) > 0 || (s.kind === 'lob' && s.t < 0) || s.ghost || (s.breath && !s.big && !s.hit.size)) continue; // breath：火喷过去就是它，打穿了接着飞才画出来
       // 豌豆、星星镖：身后一串越来越淡的拖尾 + 一圈光
