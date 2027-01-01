@@ -5,7 +5,7 @@ import { makeBlood, BOSS5 } from '../blood.js';
 import { SECS } from './core.js'; import { BLESS, BQ } from './bless.js';
 import { faceBox } from './hud-face.js';
 
-const { min, max, abs, floor, ceil, round, sin, PI } = Math; const DARK = '#3a2a20'; const HP = ['#4fae35', '#9be07c', '#26691a', '#dcffcb']; const LOW = ['#d8392f', '#ff8f82', '#861812', '#ffd0c9'];
+const { min, max, abs, floor, ceil, round, sin, PI } = Math; const DARK = '#3a2a20'; const HP = ['#4fae35', '#9be07c', '#26691a', '#dcffcb']; const LOW = ['#d8392f', '#ff8f82', '#861812', '#ffd0c9']; const HOT = ['#ff5a48', '#ffb0a4', '#b52a1e', '#ffe2dc']; /* 快没血时一亮一亮 */
 const RIM = { line: DARK, hi: '#fff4d6', mid: '#f3e3bd', lo: '#d9c391', bg: DARK }; /* 管子外面的奶白细边 */ const R = 25; /* 环的半径 */ const IC = 25; const GAP = 5; /* 本领图标多大、隔多开 */ const TW = 64; /* 时间牌多宽 */ const SHOW = 5; /* 最多露几个 */
 export const TUBES = (g) => (g.dun ? 20 : 10); // 大王的血分几管画：副本的 20 管，路上的 10 管。总血量不变
 
@@ -36,7 +36,7 @@ export function makeHud(U, { lite = () => false } = {}) {
   const draw = (g, dt, live) => {
     dt = min(0.1, dt); q.T += dt; const z = s(); const t = top(); const W = VW() / z; const m = t.mid / z; const Rx = t.R / z; ringStep(g, dt); bossStep(g, dt); q.y = m; c.save(); c.scale(z, z); if (!q.warm && q.T > 1) q.warm = bossWarm(W);
     // 血条：接在头像右边，到胶囊左边为止
-    const v = g.hp / g.hpm; const u = max(0, min(1, (0.36 - v) / 0.1)); q.low += max(-dt * 3, min(dt * 3, u - q.low)); const cx = 80; const cy = m + 12; const hw = round(min(230, Rx - 3 - 92)); const hid = 19 / hw; /* 管子最左边这一截压在头像底下，看不见：血从头像边上算起，剩一点点也看得到 */ B.flow(q.hp, v <= 0 ? 0 : hid + (1 - hid) * min(1, v), dt, 1, g.hp <= 0); B.draw(92, m - 10, hw, 19, q.hp, { col: HP, rim: RIM, glow: { col: LOW, a: q.low * (v < 0.25 ? 0.86 + 0.14 * sin(q.T * 7) : 1) } });
+    const v = g.hp / g.hpm; const u = max(0, min(1, (0.36 - v) / 0.1)); q.low += max(-dt * 3, min(dt * 3, u - q.low)); const cx = 80; const cy = m + 12; const hw = round(min(230, Rx - 3 - 92)); const hid = 19 / hw; /* 管子最左边这一截压在头像底下，看不见：血从头像边上算起，剩一点点也看得到 */ B.flow(q.hp, v <= 0 ? 0 : hid + (1 - hid) * min(1, v), dt, 1, g.hp <= 0); B.draw(92, m - 10, hw, 19, q.hp, { col: q.low < 1 ? HP : LOW, rim: RIM, glow: q.low < 1 ? { col: LOW, a: q.low } : { col: HOT, a: v < 0.25 ? 0.3 - 0.3 * Math.cos(q.T * 6) : 0 } });
     // 头像和环
     put(bake('环', 66, 66, (d) => { d.beginPath(); d.arc(33, 33, R, 0, 6.2832); d.fillStyle = '#8fae6a'; d.fill(); d.lineWidth = 10; d.strokeStyle = DARK; d.stroke(); d.lineWidth = 6; d.strokeStyle = '#a79d8c'; d.stroke(); }), cx, cy); const src = g.hero.img; if (src !== q.src || !q.f) { const f = face(src, 22, '#8fae6a'); if (f) { if (q.src) q.pop = 1; q.src = src; q.f = src; } } const f = q.f && face(q.f, 22, '#8fae6a'); if (q.pop > 0) q.pop = max(0, q.pop - dt / 0.35); if (f) put(f, cx, cy, 1 + 0.12 * sin(q.pop * PI));
     const fight = !g.dun && g.mode !== 'gate'; if (fight && q.v > 0.004) { c.beginPath(); c.arc(cx, cy, R, -PI / 2, -PI / 2 + q.v * 6.2832); c.lineWidth = 6; c.lineCap = q.v < 0.995 ? 'round' : 'butt'; c.strokeStyle = '#ffc62e'; c.stroke(); } if (q.flash > 0) { const e = 1 - q.flash; c.globalAlpha = q.flash; c.beginPath(); c.arc(cx, cy, R, 0, 6.2832); c.lineWidth = 6; c.strokeStyle = '#fffbe0'; c.stroke(); c.beginPath(); c.arc(cx, cy, R + 3 + e * 9, 0, 6.2832); c.lineWidth = 4 * q.flash + 0.5; c.strokeStyle = '#ffdf6a'; c.stroke(); c.globalAlpha = 1; }
