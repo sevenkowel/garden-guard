@@ -9,7 +9,7 @@ import { SKINS as SIX } from '../../public/js/learn/foe-art.js';
 const OUT = fileURLToPath(new URL('./out/skinart/', import.meta.url)); fs.mkdirSync(OUT, { recursive: true });
 let bad = 0; const ok = (c, t) => { if (!c) bad++; if (!c || !t.startsWith('·')) console.log(`${c ? '✓' : '✗'} ${t}`); };
 const [part = 'day1', ...ONLY] = process.argv.slice(2); process.setMaxListeners(60);
-const drawn = new Set(); { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const di = P.drawImage; P.drawImage = function (im, ...a) { const n = im?.src ? String(im.src).split('/').pop().replace('.webp', '').replace(/^(?:.*?_)??(?:skins|battle|plants|cards)_/, '') /* 下到手机上的那份叫 skins_xxx */ : im?.__n; if (n) { drawn.add(n); if (this.canvas) this.canvas.__n = n; } return di.call(this, im, ...a); }; }
+const drawn = new Set(); { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); const di = P.drawImage; P.drawImage = function (im, ...a) { const n = im?.src ? String(im.src).split('/').pop().replace('.webp', '').replace(/^(?:.*?_)??(?:skins|battle|plants|cards)_/, '') /* 下到手机上的那份叫 skins_xxx */ : im?.__n; if (n) { drawn.add(n); const q = /^(\w+?)(?:_own2?)?_p([03])$/.exec(n); /* 有六格的：第 1 格就是平时，第 4 格就是出手 */ if (q) drawn.add(`${q[1]}_${q[2] === '0' ? 'idle' : 'breath'}`); if (this.canvas) this.canvas.__n = n; } return di.call(this, im, ...a); }; }
 
 // 一局：wear = { 植物: 皮肤 }
 async function fight(wear, tag, long = false, full = null) { // long：补打的那局打久一点、每步都等图下好（图第一次用到才下，机器忙时头一发会来不及）；full：要的图都画出来了没有，没有就接着打，最多打到 400 步，到头还没有就由后面的检查点名报错
@@ -21,7 +21,8 @@ async function fight(wear, tag, long = false, full = null) { // long：补打的
   for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(50); await sleep(500); const b = win.__battle; const T = win.__battleTest; b.openAll(); deck.forEach((p, i) => b.plantKey(p, i)); await sleep(400);
   const cv = m.$('canvas.game');
   // 补了六格的：先画一帧让游戏自己去下图，下完再开打（假的时间走得比下图快，不等的话一局打完图还没到）。最多等 20 秒，到了还没下好就点名报错
-  const FP = m.load('learn/lib/foe-pose.js'); const { spriteDone } = m.load('web/battle.js'); const late = () => Object.values(wear).filter((k) => !FP.plantUrls(FP.skinPose(k)).every(spriteDone));
+  const FP = m.load('learn/lib/foe-pose.js'); const { spriteDone } = m.load('web/battle.js'); const { PLANT_ART } = m.load('web/art.js'); const urls = (p, k) => { const q = FP.skinPose(k, p, PLANT_ART[p]?.body || 'pea'); return q ? FP.plantUrls(q) : []; }; const none = Object.entries(wear).filter(([p, k]) => SIX[k] && !urls(p, k).length).map((q) => q[1]); ok(!none.length, `·${tag} 登记过六格的都拿得到图名${none.length ? `，拿不到 ${none}` : ''}`); // 拿不到图名就等于没等图，当场报
+  const late = () => Object.entries(wear).filter(([p, k]) => !urls(p, k).every(spriteDone)).map((q) => q[1]);
   b.draw(); for (const t0 = Date.now(); late().length && Date.now() - t0 < 20000;) await sleep(50); ok(!late().length, `·${tag} 六格图 20 秒内都下好了${late().length ? `，没好的 ${late().join(' ')}` : ''}`);
   for (let i = 0; i < 90; i++) { T.wipe(); b.run(33); } b.draw(); // 先清场 3 秒，画一帧平时站着的样子：一直喷火的（爆米花战舰）有怪时嘴一直张着，打起来看不到平时那格
   for (let i = 0; i < (long ? (full ? 400 : 130) : 54); i++) {
@@ -39,7 +40,7 @@ if (part.startsWith('day')) {
   const D = 'shades bowtie headphones flower_crown santa pirate cape astronaut mini_crown ice shadow gold rainbow'.split(' ').filter((k) => !ONLY.length || ONLY.includes(k)); const P = { pea: 'pea', nut: 'nut', sunflower: 'flower', giant_shroom: 'mushroom' }; const ps = Object.keys(P);
   const lo = part === 'day2' ? 7 : 0; const hi = part === 'day1' ? 7 : D.length; const worn = new Set();
   for (let i = lo; i < Math.min(hi, D.length); i++) { ps.forEach((p, j) => worn.add(`re_${D[(i + j) % D.length]}_${P[p]}`)); await fight(Object.fromEntries(ps.map((p, j) => [p, D[(i + j) % D.length]])), `day${i}`); } // 错开穿：一局四件都不一样
-  const all = [...worn].flatMap((k) => ['idle', 'breath'].map((x) => `${k}_${x}`)); const again = [...worn].filter((k) => !drawn.has(`${k}_idle`) || !drawn.has(`${k}_breath`)); if (again.length <= 4) for (const k of again) { const [, d, b] = /^re_(\w+)_(\w+?)$/.exec(k); await fight({ [ps.find((x) => P[x] === b)]: d }, `day_${k}`, true); }
+  const { OWN_SKIN } = await import('../../public/js/redraw.js'); const pic = (k, x) => `${k}${OWN_SKIN.has(k) ? '_own' : ''}_${x}`; /* 又重画过的必须是 _own 那张 */ const all = [...worn].flatMap((k) => ['idle', 'breath'].map((x) => pic(k, x))); const again = [...worn].filter((k) => !drawn.has(pic(k, 'idle')) || !drawn.has(pic(k, 'breath'))); if (again.length <= 4) for (const k of again) { const [, d, b] = /^re_(\w+)_(\w+?)$/.exec(k); await fight({ [ps.find((x) => P[x] === b)]: d }, `day_${k}`, true); }
   const no = all.filter((n) => !drawn.has(n)); ok(!no.length, `日常装扮 ${worn.size} 套，平时和出手 ${all.length} 张都画出来了${no.length ? `，没画的 ${no.length} 张：${no.slice(0, 12).join(' ')}` : ''}`);
   ok(!has(/^skin_\w+_(pea|nut|flower|mushroom)$/), '旧的变身图不再用'); ok(has(/^fx_re_basic_shot_f0$/) && has(/^fx_re_basic_shot_f1$/) && has(/^fx_re_basic_hit_f0$/) && has(/^fx_re_basic_hit_f1$/), '日常装扮的子弹四格都放了');
 }

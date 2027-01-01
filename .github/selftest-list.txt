@@ -1,0 +1,12 @@
+CLS=fist SLOW=1 WHY=1 node scripts/sim-dun.mjs z3 1 200
+CLS=fist SLOW=0 WHY=1 node scripts/sim-dun.mjs z3 1 200
+for s in $(seq 1 10); do echo 种子 $s; CLS=fist SLOW=1 node scripts/sim-dun-life.mjs 1 $s | grep -E 'z[123] |✗|一共'; done; true
+for s in $(seq 11 20); do echo 种子 $s; CLS=fist SLOW=1 node scripts/sim-dun-life.mjs 1 $s | grep -E 'z[123] |✗|一共'; done; true
+CLS=sword SLOW=1 WHY=1 node scripts/sim-dun.mjs z3 1 200
+CLS=sword SLOW=0 WHY=1 node scripts/sim-dun.mjs z3 1 200
+for s in $(seq 1 10); do echo 种子 $s; CLS=sword SLOW=1 node scripts/sim-dun-life.mjs 1 $s | grep -E 'z[123] |✗|一共'; done; true
+for s in $(seq 11 20); do echo 种子 $s; CLS=sword SLOW=1 node scripts/sim-dun-life.mjs 1 $s | grep -E 'z[123] |✗|一共'; done; true
+CLS=gun SLOW=1 WHY=1 node scripts/sim-dun.mjs z3 1 200
+CLS=gun SLOW=0 WHY=1 node scripts/sim-dun.mjs z3 1 200
+for s in $(seq 1 10); do echo 种子 $s; CLS=gun SLOW=1 node scripts/sim-dun-life.mjs 1 $s | grep -E 'z[123] |✗|一共'; done; true
+for s in $(seq 11 20); do echo 种子 $s; CLS=gun SLOW=1 node scripts/sim-dun-life.mjs 1 $s | grep -E 'z[123] |✗|一共'; done; true
