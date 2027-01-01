@@ -578,6 +578,11 @@
   · 觉醒重画的在 `art.js` 的 `AWAKEN4`：平时 `_own_a`、蓄力 `_c`、出手 `_b`、收回 `_r`；画布可以比平时那张大，按宽度比例放。
   · 光、电的图现在是透明底、描了边的：照平常画，**别再叠亮**（`arena.js` 的 `blend(名字)` 会自己分）。宝箱的光也一样：金黄色闪 0.15 秒就收（`chestFlash`），同一处只闪一份，之后只留宝箱和几颗星；别再加光柱、转圈的光，会盖住怪。新图没下到时 `sprite()` 自动用旧图顶着。
   · 切图 `python3 -W ignore scripts/ship-foe.py <名字…> [看]`（原图 `art-inbox/2027-01-01-foe/`，例外写在那里的 `cut.json`）；看真对战里的样子 `node scripts/mini-test/foe-look.mjs 名字 地图 怪,怪 植物,植物`（`AWAKE=1` 觉醒、`HIT=1` 怪站着挨打、`FULL=1` 另存整屏、`CHEST=1` 掉两个宝箱、`OLD=1` 换回老样子）。
+- 2027-01-02 剩下的旧图接着换（说明 `docs/design/2027-01-02-旧图还剩哪些.md`）：植物、觉醒、在卖的皮肤都补成一格格动，又有 10 个大王有 12 张姿势。
+  · 加一株、一件：原图放 `art-inbox/2027-01-01-rest/out/`（`株_` 六格、`醒_` 四格、`皮_` 六格），先 `python3 -W ignore scripts/plant-look.py 输出.jpg 名字…` 看，最右一格带 10% 格线，照它把出手那张的嘴、拳头、炮口在哪写进 `scripts/plant-mouth.json`（皮肤写 `皮_<皮肤>`），再 `python3 -W ignore scripts/ship-foe.py 株_名字…`。**没写嘴的位置不会登记**，游戏里还是老的两张。
+  · 皮肤走同一套函数（`foe-pose.js` 的 `skinPose`，名字前面加 `@`）；没补的自动退回平时、出手两张。
+  · 小游戏里和每日对战同名的大王用同一批图：`play/boss-act.js` 的 `drawBoss` / `downBoss`（走路按走了多远换格；冒险的大王是六格，没有蓄力那张，用压扁代替）。冒险的怪和大王旧名字由 `redraw.js` 的 `MON27` 换到 `hall1/`。看真的打起来：`node scripts/mini-test/king-look.mjs run:15 mush:20 bomb:10 snow:20`，出录像和逐格图到 `out/king/`。
+  · 存 webp 别用 `method=6`：这种图一张要 20 多秒，`method=4` 只要 0.02 秒，大小差不多。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 - 2027-01-01 首页、课堂、商店、我的创作、冒险重画的一批图都在 `public/sprites/hall1/`（新名字，旧图别删，线上版本在用）：`python3 -W ignore scripts/ship-hall.py [home|ext|builds|anim|adv|bits|mobs|maps|sets|pics]` 从 `art-inbox/2027-01-01-hall/out/` 切（要装 cv2）。

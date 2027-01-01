@@ -22,7 +22,7 @@ import { runQuiz, learnQuiz, gameSprintQ } from '../study.js';
 import { plantLine, skinSays, bossLine, mobLine, talk, drawTalk, talkBox } from './lines.js';
 import { FX4, FX4_ONE, FX4_CORE } from '../redraw.js';
 import { arenaBossPose, bossPoseUrls, downPose } from '../boss-pose.js';
-import { BASE_HEARTS, ROLES, roleOf, roleText, peaStyle, iceBreath, flowerFa, emptyMod, addMod, milestones, milestoneMod, extraHearts, BG_ASPECT, EL_FX, elShot, elHit, waveList, XP_OF, BAL, levelNeed, SPRITE_DIR, FOE_FX, sprite, fxAt, fxLive, fxN, plantSpriteName, BOSS_SPRITE, zombieSpriteName, plantArt, spriteDone, svgImage, openBattle, cannonSkin, cskinIcon, awTrial } from '../battle.js';
+import { soon, BASE_HEARTS, ROLES, roleOf, roleText, peaStyle, iceBreath, flowerFa, emptyMod, addMod, milestones, milestoneMod, extraHearts, BG_ASPECT, EL_FX, elShot, elHit, waveList, XP_OF, BAL, levelNeed, SPRITE_DIR, FOE_FX, sprite, fxAt, fxLive, fxN, plantSpriteName, BOSS_SPRITE, zombieSpriteName, plantArt, spriteDone, svgImage, openBattle, cannonSkin, cskinIcon, awTrial } from '../battle.js';
 import { initMush } from './arena-mush.js';
 import { initFlower } from './arena-flower.js';
 import { initMoves } from './arena-moves.js';
@@ -784,9 +784,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   for (const k of MAP_MOBS[night && !co ? 'night' : mapKey] || []) { sprite(MOBS[k].img); sprite(poseB(MOBS[k].img)); }
   if (bossInfo) { sprite(bossInfo.img); if (poseB(bossInfo.img)) sprite(poseB(bossInfo.img)); }
   for (const n of ['zombie_normal', 'zombie_cone', 'zombie_bucket', 'zombie_balloon', 'zombie_pole', 'zombie_bat', BOSS_SPRITE]) sprite(poseB(n));
-  for (const k of deck) plantUrls(poseK(k, isAwake(k))).forEach((u) => sprite(u));
   for (const k of new Set([...waveList(1, 1), ...waveList(2, 1)])) foeUrls(k).forEach((u) => sprite(u));
-  for (const u of bossPoseUrls(bossInfo?.img || BOSS_SPRITE)) sprite(u); // 12-31 老 Boss 的姿势图
+  soon(bossPoseUrls(bossInfo?.img || BOSS_SPRITE)); // 12-31 老 Boss 的姿势图：第 5 波才来，开打以后再下；没到先用平时那张
   const booms = []; // 爆炸、打中的一闪（素材图，淡出）
   // 口算炮、阳光冲击的大动画（2026-12-11）：{ kind: 'cannon' | 'sun', t, ... }；伤害在炮弹落地 / 光柱打到时才算
   const volleys = [];
@@ -2035,7 +2034,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     get plantImg() { return plantImg; }, get CHEST() { return CHEST; }, get chestN() { return chestN; }, get nutSpots() { return nutSpots; },
     get drawNutSpots() { return drawNutSpots; }, get kidMax() { return kidMax; }, get kidHp() { return kidHp; }, get banner() { return banner; },
     get rangeShow() { return rangeShow; }, set rangeShow(v) { rangeShow = v; }, get current() { return current; }, set current(v) { current = v; },
-    get placing() { return placing; }, set placing(v) { placing = v; }, get moved() { return moved; }, set moved(v) { moved = v; },
+    get placing() { return placing; }, set placing(v) { placing = v; if (v) plantUrls(poseK(v.key, isAwake(v.key))).forEach((u) => sprite(u)); /* 一格格动作的图：选中了这张卡才下，没种的不下；没到之前先用平时、出手两张 */ }, get moved() { return moved; }, set moved(v) { moved = v; },
     get lpDone() { return lpDone; }, set lpDone(v) { lpDone = v; }, get pickBack() { return pickBack; }, set pickBack(v) { pickBack = v; },
     get allN() { return allN; }, set allN(v) { allN = v; }, get introDue() { return introDue; }, get showIntro() { return showIntro; },
     get maybeGift() { return maybeGift; }, get afterGift() { return afterGift; }, get closeOverlay() { return closeOverlay; }, get snapField() { return snapField; },
