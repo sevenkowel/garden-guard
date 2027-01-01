@@ -9,7 +9,7 @@ const { min, max, abs, sign, floor, ceil, sin, round, random } = Math; const PLA
 import { gdSrc, popOf, slide } from './gd.js';
 // 别的车手拐弯时换成歪着身子的那格（每张 8 格：前四个往左，后四个往右）
 const LEAN = ['rc_foe_a', 'rc_foe_b']; const lean = (q, c, t) => { const s = slide(q, q.x, t) * 1.6 + c * 0.16; q.tn = abs(s) > (q.tn ? 0.3 : 0.55) ? (s < 0 ? -1 : 1) : 0; return q.tn; };
-export const IMGS = [PLAY('pad_icon2'), PLAY('race_foe'), PLAY('race_king'), ...LEAN.map(gdSrc), HEART, FIRE, ...['fx_poof', 'fx_dust', 'fx_glove_hit_f0', 'fx_mf_gear', 'cskin_water_boom'].map(FX)];
+export const IMGS = [PLAY('pad_icon2'), PLAY('race_foe'), PLAY('race_king'), ...LEAN.map(gdSrc), HEART, FIRE, ...['fx_poof', 'fx_dust', 'fx_glove_hit_f0', 'fx_mf_gear_v2', 'cskin_water_boom'].map(FX)];
 export const need = (lv, opt) => { const F = outfit('race', lv, opt); return [...placePics(build(lv, opt.easy).place), PLAY(`rcar${+F.fit.p[1] + 1}`)]; };
 export function make(K, lv, opt = {}) {
   const { easy = false } = opt; const F = outfit('race', lv, opt); const C = GEAR.race.all[F.fit.p]; const has = (id) => F.own.has(id); const cl = F.lv(C.id); const L = build(lv, easy); const road = makeRoad(K, paved(placeOf(L.place))); const R = rng(L.p * 31 + 5);

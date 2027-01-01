@@ -25,7 +25,7 @@ export function openCannonSkins(after) {
       <div class="cs-grid">${CANNON_SKINS.map(([k, name, sun]) => {
         const ok = d.testAll || !sun || d.cskins.has(k);
         return `<button class="cs-tile ${k === cur ? 'on' : ''} ${ok ? '' : 'locked'}" data-cskin="${k}"><span class="cs-art">${art(k)}</span><b>${name}</b>
-          ${ok ? `<small>${CSKIN_DESC[k]}</small>` : `<small class="cs-price">${sunSvg(16)}${sun} 解锁</small>`}${k === cur ? `<i class="cs-on"><img data-fill="" src="/sprites/dungeon/mark_sel.webp" alt="用着" draggable="false"></i>` : ''}</button>`;
+          ${ok ? `<small>${CSKIN_DESC[k]}</small>` : `<small class="cs-price">${sunSvg(16)}${sun} 解锁</small>`}${k === cur ? `<i class="cs-on"><img data-fill="" src="/sprites/dungeon/mark_sel_v2.webp" alt="用着" draggable="false"></i>` : ''}</button>`;
       }).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" data-a="x">好了</button></div></div>`;
   };
