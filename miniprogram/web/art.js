@@ -431,7 +431,7 @@ export function poseB(u) {
 }
 export const AWAKEN_IMG = AWAKEN2; // 12-23 起 54 株全有新图
 // 2027-01-01 重新设计的觉醒（python3 scripts/ship-foe.py 醒_<名字>）：四张 _own_a 平时、_c 蓄力、_b 出招、_r 收回；旧的两张线上还在用
-export const AWAKEN4 = new Set('candy_castle cherry duo_lychee grape_gatling happy_home moon_flower shroom_castle star_dragon thunder_phoenix'.split(' ').filter(Boolean));
+export const AWAKEN4 = new Set('archmage bomb_nut butter_sun candy_castle cherry corn cosmic_gatling crown dragon dragon_fire duo_haw_stick duo_konjac duo_kumquat duo_lotus_root duo_lychee duo_mint duo_passion duo_pepper duo_roast_yam duo_snow_apple duo_snow_pear duo_wheat fortress fruit_cannon gp_all gp_bomb2 gp_bubble2 gp_match2 gp_mush2 gp_pac2 gp_plane2 gp_run2 gp_snow2 gp_tank2 grape_gatling guardian happy_home ice_dragon lava_coconut masterpiece midas moon_flower moon_rabbit peace_apple phoenix pineapple_bomb popcorn popcorn_dragon pumpkin_knight sakura shroom_castle star_dragon steam_pea sun_god thunder_phoenix unicorn_grass volcano_nut wisdom_star'.split(' ').filter(Boolean));
 export const awakenUrl = (key, pose = 'a') => AWAKEN4.has(key) ? `/sprites/awaken/${key}_own_${pose}.webp` : `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
 let awakeOf = () => false; // battle.js 接上 store：这张卡现在的孩子觉醒了没有
 export const setAwakeOf = (fn) => { awakeOf = fn; };
@@ -1157,7 +1157,7 @@ const UI_IMG = {
   target: 'icons/pop_plan_v2', coins: 'icons/ui_coin_game', sync: 'icons/ui_refresh', switch: 'ui/ui_swap_v2', gamepad: 'ui/nav_game',
   mail: 'ui/wh_envelope', home: 'ui/nav_home', shop: 'ui/nav_shop', flask: 'icons/task_experiment', lock: 'ui/ui_lock_s_v2',
   gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'hall1/bug_mark', medal: 'ui/week_rosette_v2',
-  pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary', ticket: 'icons/ui_money_ticket',
+  pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary_v2', ticket: 'icons/ui_money_ticket',
   shield: 'icons/ui_block', up: 'cards/arrow_up', palette: 'icons/cat_hobby', sport: 'icons/cat_sport', scroll: 'ui/ob_step_scroll', bag: 'icons/task_bag',
   // 2026-12-09 补图
   gear: 'icons/ui_gear', sound: 'icons/ui_speaker', mute: 'icons/ui_mute', map: 'icons/ui_map', compass: 'icons/ui_compass',

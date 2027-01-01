@@ -289,7 +289,7 @@ export function worldPageHtml(key, landscape = false) {
             ${nz && !l.boss ? `<span class="wn-newz">${ztypeSvg(nz, 26)}<em>新</em></span>` : ''}
             ${st ? `<span class="wn-plaque"><img src="${PAD}lvpad_stars.webp" alt="" draggable="false">${[0, 1, 2].map((k) => (k < st ? `<i class="wn-st s${k}">${starImg(13)}</i>` : '')).join('')}</span>` : ''}
             ${open ? '' : `<span class="wn-lock">${uiIcon('lock', 16)}</span>`}
-            ${isNext ? `<span class="wn-ribbon"><img src="${PAD}lvpad_flag.webp" alt="" draggable="false"><em>下一关</em></span>` : ''}
+            ${isNext ? `<span class="wn-ribbon"><img src="${PAD}lvpad_flag_v2.webp" alt="" draggable="false"><em>下一关</em></span>` : ''}
           </button>`;
         }).join('')}
       </div>

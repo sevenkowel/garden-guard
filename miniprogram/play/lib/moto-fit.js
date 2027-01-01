@@ -17,12 +17,12 @@ export const THROWS = [
   { id: 'g5', n: '大喇叭', say: '一嗓子，全都吓得让开', need: 32, ammo: 4, d: 22, img: 5, all: 1 },
 ];
 export const PARTS = [
-  { id: 'm0', n: '防滑胎', say: '沙坑和水坑不怎么减速', cost: 1, img: 'battle/cskin_bomber_bomb' },
+  { id: 'm0', n: '防滑胎', say: '沙坑和水坑不怎么减速', cost: 1, img: 'battle/cskin_bomber_bomb_v2' },
   { id: 'm1', n: '护膝', say: '多一颗心', cost: 2, img: 'raid/eq_armor_purple' },
   { id: 'm2', n: '长弹簧', say: '拳套打得更远', cost: 2, img: 'battle/fx_spring_glove' },
   { id: 'm3', n: '大水箱', say: '开局多带三个道具', cost: 2, img: 'battle/fx_hero_bubble' },
   { id: 'm4', n: '磁铁', say: '零件和叶子币自己飞过来', cost: 2, img: 'raid/mod_sight' },
-  { id: 'm5', n: '备胎', say: '心掉光了还能再起来一次', cost: 3, img: 'battle/fx_mf_gear' },
+  { id: 'm5', n: '备胎', say: '心掉光了还能再起来一次', cost: 3, img: 'battle/fx_mf_gear_v2' },
 ];
 export const MOTO = {
   code: 'mt', name: '花园摩托', room: '车库', start: { p: 'p0', g: 'g0' }, get: '造', part: '零件在骑车的时候得',
