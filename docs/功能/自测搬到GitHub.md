@@ -19,6 +19,7 @@
 - 算过：退出码 0，而且没有一行以 ✗ 开头。超时、机器半路没了、没轮到，都算没过；最后一行写「跳过」的算「没查」，也是红的。没过不会自动再跑一次。
 - 推上去就公开了，收不回来。推之前会查密钥、服务器地址、邮箱、孩子的名字和不能推的文件夹；图只能靠眼睛看。截图附件也是公开的，所以只许用自测里编的存档。
 - 随机数种子和本机一样是固定的（`bg-lib.mjs` 的 SEED），同一个提交两边应该跑出同样的结果；不一样就要查。
+- 纯算数、不开浏览器、十几秒能完的，直接在本机跑，不用进重活的队，也不用搬（2027-01-01 定）。
 
 ## 哪些能搬（照 2027-01-01 的 main 分的）
 
@@ -27,9 +28,10 @@
 | **能直接搬** | 全部 `bg*.mjs`（带上参数一段一行；`bg-evo` 的 `MS=1` 除外） | 合并检查里天天在 GitHub 上跑 |
 | | `check.sh` 里的每一条 `test-*.mjs`，`check-ui`、`check-login`、`test-sw` | 同上 |
 | | 假人量难度：`sim-*.mjs`、`boss-stat.mjs` | 只算数，不看机器快慢；时间长，单子里写好「最多几分」 |
-| | 只用画布的录像、拼图：`boss-look`、`foe-look`、`fx-look`、`gd-look`、`gd-film`、`od-look`、`od-scene`、`pup-look`、`raid-look`、`tale-look`、`dun-gait` | 不开浏览器；录像的单子里加一行 `@装 ffmpeg` |
-| **改一点才能搬** | 写死了 Mac 上 Chrome 位置的：`dun-frames`、`dun-pages`、`dun-play`、`dun-result`、`dun-forge`、`dun-aura`、`dun-awaken`、`dun-pet`、`dun-mob`、`dig-view`、`dig-cam`、`evo-film`、`pal-game`、`gun-new-rec`、`gun3/rec*`、`fist3/shot`、`flashkick/shot`、`tale-fx`、`tale-shot`、`boss-rec` | 改成先看环境变量 `CHROME`（`check-ui` 已经这样写）。还要先开服务的，单子里写成一行：`PORT=8788 node server.js & sleep 2; node …`。字体和 Mac 不一样，只能看动作和布局，不能和 Mac 上的图逐像素比 |
-| | `test-login-up`（要以前的版本） | 流程里只拿了最新一个提交，要改成把以前的版本也拿下来 |
+| | 只用画布的录像、拼图：`boss-look`、`foe-look`、`fx-look`、`gd-look`、`gd-film`、`od-look`、`od-scene`、`pup-look`、`raid-look`、`tale-look`、`dun-gait` | 不开浏览器；录像的单子里加一行 `@装 ffmpeg`。`foe-look` 试过 |
+| | 开浏览器截图、录像的：`dun-frames`、`dun-pages`、`dun-play`、`dun-result`、`dun-forge`、`dun-aura`、`dun-awaken`、`dun-pet`、`dun-mob`、`dig-view`、`evo-film`、`pal-game`、`gun-new-rec`、`gun3/rec*`、`fist3/shot`、`flashkick/shot`、`tale-fx`、`tale-shot`、`boss-rec`、`adv-rec` | 写死了 Mac 上 Chrome 的位置也不用改，流程里有一个转接（`dun-frames`、`dun-pages`、`dun-awaken`、`dig-view` 试过）。要先开服务的写成一行：`PORT=8788 node server.js & sleep 2; node …`。字体和 Mac 不一样，不能和 Mac 上的图逐像素比 |
+| | `dig-cam`（青青世界镜头转一圈） | 试过，全过。GitHub 没有显卡，要 11 分钟，行尾写 ` # 最多30分` |
+| **改一点才能搬** | `test-login-up`（要以前的版本） | 流程里只拿了最新一个提交，要改成把以前的版本也拿下来 |
 | | 和旧代码比的：`OLD=…`、`JS=…`、`RIM=提交号` | 同上；旧代码得是公开过的提交 |
 | | 各组写在 `art-inbox/` 里的脚本（`自测全.sh` 这种） | 文件夹不进仓库。把里面的命令一行行抄进单子就行；自己写的检查脚本要先放进 `scripts/` 提交 |
 | **必须留本机** | 量快慢的：`fx-fps`、`evo-fps`、`boss-fps`、`dun-mob` 的 `FPS=1`、各种 `MS=1` | GitHub 的机器慢好几倍、快慢不定、没有显卡，量出来没有意义 |
@@ -38,6 +40,24 @@
 | | 手机试玩屋、切图和出图（`ship-*.py`）、新旧图对比 | 要手机，或者要 `art-inbox/` 的原图 |
 
 不许为了搬过去放宽标准、删检查、把没过改成跳过；两边结果不一样，先查是机器不同、随机，还是代码真有问题。
+
+## 第一趟试跑（2027-01-01，class-passive 的 12 条）
+
+提交 3d548b16，<https://github.com/sevenkowel/garden-guard/actions/runs/53107464082>。12 条两边全部对得上；整趟约 11 分钟，本机约 29 分钟（不算排队）。
+
+| 条 | 本机 | GitHub | 对不对得上 |
+|---|---|---|---|
+| `test-dun-gunpas` | 没过，2 处 | 没过，2 处，1.2 秒 | 一字不差，和机器无关。查清是自测没把怪的前后位置钉住，游戏没错；那一组已改好（c0c3309d），本机全过，自己又推了一趟 |
+| `test-dun-fistpas`、`test-dun-pas2`、`test-offline`、`test-dun-gunair`、`test-dun-weapon`、`test-dun-gun5` | 都过 | 都过，1.4、2.1、0.3、2.6、1.5、0.5 秒 | 一字不差 |
+| `test-dun 规矩` | 过 | 过，5.9 秒 | 一字不差 |
+| `bg-dunwk gun` | 过，用时没单独记（不超过 16 分钟） | 过，409 秒 | 结论一样；画了几格差几格，它按真实时间数 |
+| `bg-dunwk fist` | 过，468 秒 | 过，594 秒 | 同上 |
+| `bg-dunwk sword` | 过，312 秒 | 过，238 秒 | 同上 |
+| `gun-skills` | 过，不到 5 秒 | 过，0.9 秒 | 一字不差 |
+
+本机的结果：第 1 条是 3d548b16，其余 11 条是 244288f3（两个提交只差第 1 条那个自测文件）。短的几条本机当时没单独记用时。
+
+第二趟专门试开浏览器的（截图、3D、录像），6 条加快检查全过：<https://github.com/sevenkowel/garden-guard/actions/runs/53107879148>
 
 ## 推送前的钩子（2027-01-01 装上了）
 
