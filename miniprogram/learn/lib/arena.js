@@ -6,7 +6,7 @@ import { MOBS, MOB_BOSSES, MAP_BOSS, MAP_MOBS, ZARCH, lookFor, MOB_SKILL_OF, MOB
 import { foeBadge, FOE_TUNE2 } from './foetext.js';
 import { arrangeRush, pressureStats, wavePressure } from './arena-pressure.js';
 const FT = { ...FT0, ...FOE_TUNE2 };
-import { initFeel, advance, hitFeel, pose, deathPose, tintOf, shadowAt, footPad, footMid, drawBent, DIE_MS } from '../../web/feel.js';
+import { initFeel, advance, hitFeel, pose, deathPose, tintOf, shadowAt, footPad, footMid, headPad, drawBent, DIE_MS } from '../../web/feel.js';
 import { PLANTS, ZTYPES, BATTLE, LAB } from '../../web/data.js';
 import * as S from '../../web/store.js';
 import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, shotFrame, GO_FX, GO_TILT, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, BREATH_R, morphB, AWAKEN_IMG, AWAKEN2, AWAKEN4, awakenUrl, poseB, FXF } from '../../web/art.js';
@@ -24,13 +24,13 @@ import { runQuiz, learnQuiz, gameSprintQ } from '../../web/study.js';
 import { plantLine, skinSays, bossLine, mobLine, talk, drawTalk, talkBox } from './lines.js';
 import { FX4, FX4_ONE, FX4_CORE } from '../../web/redraw.js';
 import { arenaBossPose, bossPoseUrls, downPose } from '../../web/boss-pose.js';
-import { BASE_HEARTS, ROLES, roleOf, roleText, peaStyle, iceBreath, flowerFa, emptyMod, addMod, milestones, milestoneMod, extraHearts, BG_ASPECT, EL_FX, elShot, elHit, waveList, XP_OF, BAL, levelNeed, SPRITE_DIR, FOE_FX, sprite, fxAt, fxLive, fxN, plantSpriteName, BOSS_SPRITE, zombieSpriteName, plantArt, spriteDone, svgImage, openBattle, cannonSkin, cskinIcon, awTrial } from '../../web/battle.js';
+import { later, gotAll, BASE_HEARTS, ROLES, roleOf, roleText, peaStyle, iceBreath, flowerFa, emptyMod, addMod, milestones, milestoneMod, extraHearts, BG_ASPECT, EL_FX, elShot, elHit, waveList, XP_OF, BAL, levelNeed, SPRITE_DIR, FOE_FX, sprite, fxAt, fxLive, fxN, plantSpriteName, BOSS_SPRITE, zombieSpriteName, plantArt, spriteDone, svgImage, openBattle, cannonSkin, cskinIcon, awTrial } from '../../web/battle.js';
 import { initMush } from './arena-mush.js';
 import { initFlower } from './arena-flower.js';
 import { initMoves } from './arena-moves.js';
 import { initKids } from './arena-kids.js';
 import { initFoeDraw } from './arena-foedraw.js';
-import { foePosed, foeUrls, plantUrls, mouthAt, still, foePose, foeDown, plantPose } from './foe-pose.js';
+import { foePosed, foeUrls, turnUrls, turnAt, turnMs, turnWalk, plantUrls, mouthAt, still, foePose, foeDown, plantPose } from './foe-pose.js';
 import { initUlt } from './arena-ult.js';
 import { sampleArt, sampleLine } from './skin-samples.js';
 import { initSkin } from './arena-skin.js';
@@ -731,6 +731,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 2027-01-01 一格格动作（foe-pose.js）：几张都下好了才用，没下好照旧用两张图的老样子
   const posed = new Map(); const allIn = (id, urls) => { if (posed.get(id) === true) return true; const L = urls(); if (!L.length) return false; let ok = true; for (const u of L) if (!sprite(u)) ok = false; posed.set(id, ok); return ok; };
   const foeIn = (z) => !z.boss && !z.look && !z.wisp && foePosed(z.type) && allIn(z.type, () => foeUrls(z.type));
+  const turnSets = new Map(); // 转身那几张：全到齐了才用新转法，没到齐还是老转法
+  const turnIn = (u) => { let s = turnSets.get(u); if (!s) { s = { L: turnUrls(u), ok: false }; turnSets.set(u, s); later(s.L, true); } return s.L.length && (s.ok ||= gotAll(s.L)) ? s.L : null; };
   // 转身（2027-01-01 主人定：不叠影、不像纸片翻面）：快出手前 0.24 秒才转，打完至少停 0.4 秒再转回来，怪在头顶脚下来回晃时不跟着扭；
   // 怪从头顶脚下走过（左右差不到 0.08）不转，刚转过的放宽到 0.12；怪快进射程时先转好（soon，两边都有怪要进来就不猜）；实在来不及的，出手那一格直接朝对（faceSnap），出手时间不变
   const TURN_P = 150;
@@ -788,6 +790,10 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   for (const k of deck) if (!isAwake(k) && !plantSkin(k).sk) plantUrls(k).forEach((u) => sprite(u));
   for (const k of new Set([...waveList(1, 1), ...waveList(2, 1)])) foeUrls(k).forEach((u) => sprite(u));
   for (const u of bossPoseUrls(bossInfo?.img || BOSS_SPRITE)) sprite(u); // 12-31 老 Boss 的姿势图
+  // 转身图不挡着开打：进去以后悄悄下，按第几波出来排：走路的第一波就有，硬的第二波、跑得快的第三波、会飞的第四波，大王第五波
+  for (const k of ['normal', 'cone', 'pole', 'bucket', 'balloon', 'bat']) later(turnUrls(`zombie_${k}`));
+  for (const a of ['walk', 'tough', 'fast', 'fly']) for (const k of MAP_MOBS[night && !co ? 'night' : mapKey] || []) if (MOBS[k].arch === a) later(turnUrls(MOBS[k].img));
+  later(turnUrls(bossInfo?.img || BOSS_SPRITE));
   const booms = []; // 爆炸、打中的一闪（素材图，淡出）
   // 口算炮、阳光冲击的大动画（2026-12-11）：{ kind: 'cannon' | 'sun', t, ... }；伤害在炮弹落地 / 光柱打到时才算
   const volleys = [];
@@ -3503,6 +3509,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     for (const z of zs) {
       let [x, y] = zPos(z); const trp = z.dead ? null : !z.vault ? (z.kb?.st ? kbPose(z) : null) : z.vault.tramp ? trampAt(z) : z.vault.ride ? rideAt(z) : null; if (trp) { x = trp.x; y = trp.y; }
       const zn = z.wisp && fxImg('fx_wisp') ? 'fx_wisp' : z.look ? MOBS[z.look].img : z.boss && bossInfo ? bossInfo.img : zombieSpriteName(z.type);
+      // 怪转身（大王、样子借地下城那边的怪）：转到一半被冻住就停在那个样子，化了接着转；转的时候走路的晃动收掉，转完从站得高的那一步接着走
+      const t5c = !z.dead && !z.wisp && zn && turnIn(zn) || null; const t5 = z.tOld && now - (z.turnAt ?? -1e9) < 420 ? null : t5c; z.tOld = !t5; /* 老转法转到一半图才到：这一次还照老的转完 */ if (t5 && clock < (z.frozeUntil || 0)) z.turnAt += now - (z.turnSeen ?? now); z.turnSeen = now;
+      const tw = t5 && turnWalk(z, now, t5.length); const ph0 = z.ph; const side0 = z.side; if (tw) { z.ph = tw.ph; z.side = tw.side; }
       const zspA = zn && (zn === 'fx_wisp' ? fxLive(zn, now % 1e5 + 200) : sprite(zn)); const zbp = zspA && z.boss && arenaBossPose(zn, z, clock, { rage: FT.enrage.hold, moving: !paused && clock >= (z.stunUntil || 0) && !z.chewing }); const fin = zspA && !z.wisp && foeIn(z); const zbn = (zbp && sprite(zbp) ? zbp : null) || (!fin && zspA && foeActing(z) && poseB(zn)); let zspB = zbn && sprite(zbn); let zsp = zspB || zspA; // 12-25：扑咬、放技能、冲锋、快到家时换成出招图
       const sz = unit * (z.boss ? (wave === 10 ? 0.3 : 0.24) : 0.14) * (zsp ? 1.35 : 1) * (z.sz || 1); let iz = zspB ? sz * (zspB.width / zspA.width) : sz; z.imgK = iz / sz; // iz：图画多大（出招图的画布大一圈）；血条、状态还按 sz 算
       // 被拦路坚果减速：脚下一圈冰
@@ -3510,7 +3519,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       // 打击感（feel.js）：走路的步子、挨打压扁 / 后退、倒下被打飞
       const moving = !paused && clock >= (z.stunUntil || 0) && !z.chewing;
       if (fin && !z.gs0) { z.gs0 = z.g; z.g = still(z.g); }
-      const ps = pose(z, clock, moving, z.chewing && !z.dead ? { dir: z.chewDir || -1 } : null);
+      const ps = pose(z, clock, moving, z.chewing && !z.dead ? { dir: z.chewDir || -1 } : null, tw ? tw.calm : 1); if (tw) { z.ph = ph0; z.side = side0; }
       // 往后退的方向：和走路方向相反
       let bx = 0; let by = 0;
       if (ps.back || ps.hitBend || z.dead) { const [px0, py0] = posAt(Math.max(0, z.dist - unit * 0.05), z.pi); const bl = Math.hypot(px0 - x, py0 - (y + (z.fly ? unit * FLY_H : 0))) || 1; bx = (px0 - x) / bl; by = (py0 - (y + (z.fly ? unit * FLY_H : 0))) / bl; }
@@ -3525,12 +3534,17 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         else { const [ax] = posAt(Math.min(lenOf(z), z.dist + unit * 0.03), z.pi); const [bx1] = posAt(z.dist, z.pi); if (Math.abs(ax - bx1) > unit * 0.004) want = ax > bx1 ? -1 : 1; }
         z.faceW = want ?? z.faceW ?? 1;
       }
-      const tn = turnTo(z, z.faceW ?? 1, now, fin ? TURN_MS : TURN_1); const fs = tn.u < 0.5 ? tn.from : tn.s; // 任何一格只画一张：转一半换边（有正面那张的，中间那会儿画正面）
-      const fp = fin ? foePose(z.type, z, clock, { moving, d: z.dist, iw: sz, act: foeActing(z) && (z.chewing || clock >= (z.rushUntil || 0)), kb: z.kb && !z.dead, turn: tn.u < 1 ? tn.u : null }) : null;
+      const tn = turnTo(z, z.faceW ?? 1, now, t5 ? turnMs(t5.length) : fin ? TURN_MS : TURN_1); const tp = t5 && tn.k < 1 ? turnAt(tn.k, t5.length) : null; const fs = (tp ? tp.to : tn.u >= 0.5) ? tn.s : tn.from; // 任何一格只画一张：转一半换边（有正面那张的，中间那会儿画正面）
+      const fp = fin ? foePose(z.type, z, clock, { moving, d: z.dist, iw: sz, act: foeActing(z) && (z.chewing || clock >= (z.rushUntil || 0)), kb: z.kb && !z.dead, turn: !t5 && tn.u < 1 ? tn.u : null, pic: tp && t5[tp.i] }) : null;
       if (fp) { const im = sprite(fp.u); if (im) { zspB = im; zsp = im; iz = sz * (im.width / zspA.width); z.imgK = iz / sz; } }
+      if (tp) { zspB = zsp = sprite(t5[tp.i]); iz = sz * (zsp.width / zspA.width); z.imgK = iz / sz; }
       const img0 = zsp || zImg(z.type);
-      const dip = dp || fp ? 1 : turnDip(tn); const stand = !fp && !z.fly && zspA; const mid = stand ? -footMid(zspA) * sz : 0; // mid：脚底正中对准站的地方，翻过去脚不挪（逐格图切的时候已经对准了）
-      if (z.faceD !== fs) { if (z.faceD && stand) z.slip = { t: now, x: 2 * z.faceD * (footMid(img0) * iz + mid) }; z.faceD = fs; } // 换边那一格正好迈着腿、脚不在正中：先留在原地，接下来 0.3 秒走着慢慢归位
+      // 起转：刚才要是正迈着大步、落脚往下沉，身子低，第一张先压到一样高，再用小半圈的工夫站起来（转完接着走归 turnWalk 管）
+      let rise = 1;
+      if (tp && !z.fly) { if (!(tn.k >= z.turnK)) z.rise = z.wasI ? Math.min(1.12, Math.max(0.8, ((0.85 - headPad(z.wasI)) * z.wasW * z.wasS) / ((0.85 - headPad(zsp)) * iz))) : 1; const q = Math.min(1, tn.k / 0.45); rise = z.rise + (1 - z.rise) * q * q * (3 - 2 * q); }
+      z.turnK = tp ? tn.k : 2; z.wasI = zsp; z.wasW = iz; z.wasS = tp && !z.fly ? rise : ps.gsy * (fp ? fp.sy : 1);
+      const dip = dp || fp || t5 ? 1 : turnDip(tn); const stand = !fp && !z.fly && zspA; const mid = stand && !tp ? -footMid(zspA) * sz : 0; // mid：脚底正中对准站的地方，翻过去脚不挪（逐格图切的时候已经对准了）
+      if (z.faceD !== fs) { if (z.faceD && stand && !t5) z.slip = { t: now, x: 2 * z.faceD * (footMid(img0) * iz + mid) }; z.faceD = fs; } // 换边那一格正好迈着腿、脚不在正中：先留在原地，接下来 0.3 秒走着慢慢归位
       const slip = stand && z.slip && now - z.slip.t < 300 ? z.slip.x * (1 - (now - z.slip.t) / 300) : 0;
       const vp = trp || (!dp && z.vault ? vaultPose(Math.min(1, (clock - z.vault.t0) / VAULT_MS)) : null);
       const bur = dp ? 0 : burrowOf(z); // 钻地冲刺：0 在地上，1 整个钻进土里只露头
@@ -3584,6 +3598,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const imgD = imgOk ? crisp(img0, iz * cvDpr) : img0; // 12-19 夜：同植物，分几步缩小再画
       let pin = 0; if (fp?.off) { const [ax, ay1] = posAt(Math.min(lenOf(z), z.dist + unit * 0.02), z.pi); const [bx2, by2] = posAt(z.dist, z.pi); pin = fp.off * (ax - bx2) / (Math.hypot(ax - bx2, ay1 - by2) || 1); } // 踩着地的脚钉住：图往回让一点，上半身再弯回来
       if (fp) { ctx.scale(1, fp.sy); ctx.translate(pin, 0); }
+      if (tp && !z.fly) ctx.scale(1, rise / ps.gsy);
       if (slip) ctx.translate(slip, 0);
       ctx.scale(fs, 1); tilt(); if (mid) ctx.translate(mid, 0);
       curBend = (wBend - pin * 1.6) * fs;
