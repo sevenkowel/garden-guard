@@ -10,7 +10,7 @@ import scipy.ndimage as nd
 from PIL import Image
 R = Path(__file__).resolve().parent.parent; IN = R / 'art-inbox/2027-01-01-kat/补/out'; OUT = R / 'public/sprites/dun'
 q = importlib.util.spec_from_file_location('fx13', R / 'scripts/ship-dunfx13.py'); X = importlib.util.module_from_spec(q); q.loader.exec_module(X)
-PICK = {'palm': 1, 'burst2': 2, 'iburst': 1, 'whirl': 3, 'guard': 2}; LIKE = {'iburst': 'burst2'}
+PICK = {'palm': 1, 'burst2': 3, 'iburst': 1, 'whirl': 3, 'guard': 2}; LIKE = {'iburst': 'burst2'}
 def box(l):  # 几格合起来占的地方：左、右、上、下
     m = nd.binary_opening(np.max([v[..., 3] for v in l], 0) > 50); y = np.where(m.sum(1) > 2)[0]; x = np.where(m.sum(0) > 2)[0]; return x[0], x[-1] + 1, y[0], y[-1] + 1
 def place(cs, old, n):  # 画得和老图一样大（看最亮的两格），放不下就缩到放得下，不许切边；最亮那格的正中对准老图的正中
@@ -23,7 +23,6 @@ def place(cs, old, n):  # 画得和老图一样大（看最亮的两格），放
 def one(n):
     a = np.array(Image.open(IN / f'{n}_{PICK[n]}.png').convert('RGBA').resize((1536, 1024), Image.LANCZOS)).astype(float); a[..., 3][a[..., 3] < 14] = 0
     cs = X.grid(a, n); edge = [i + 1 for i, c in enumerate(cs) if max(c[0, :, 3].max(), c[-1, :, 3].max(), c[:, 0, 3].max(), c[:, -1, 3].max()) > 60]
-    if n == 'burst2': w = cs[1][..., :3].min(-1) > 225; d = nd.distance_transform_edt(w); k = (np.exp(-d / 26) * w * 0.85)[..., None]; cs[1] = cs[1].copy(); cs[1][..., :3] = cs[1][..., :3] * (1 - k) + np.array([255, 226, 120.]) * k  # 中间那团白太平，往外慢慢变成暖黄
     o = place([c.astype(np.uint8) for c in cs], LIKE.get(n, n), n); S = np.concatenate(o, 1); f = OUT / f"fxn_{n}{'' if n in LIKE else '_v2'}.webp"; Image.fromarray(S).save(f, quality=88, alpha_quality=92, method=6)
     print(f'✓ {f.name} {S.shape[1]}×{S.shape[0]} {f.stat().st_size // 1024}KB 每格实心 ' + ' '.join(f'{(c[..., 3] > 200).mean() * 100:.0f}%' for c in o) + (f'  ? 原稿第 {edge} 格碰到边' if edge else ''))
 if __name__ == '__main__': [one(n) for n in sys.argv[1:] or PICK]
