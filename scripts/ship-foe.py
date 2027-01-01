@@ -39,6 +39,7 @@ def dig(a, L):
         m = nd.binary_dilation(lab == k, iterations=3); print('  挖掉', int(m.sum()), '像素'); a[m] = 0
     return a
 
+# cut.json 里 "dy": {"4": 20}：这一格武器垂得比脚低，脚比最低处高几个像素（原稿上的），按脚踩地
 def cells(f, c=3, r=2):
     """一块一块归格：碎块跟着离它最近的那只走，伸出格子的手脚不会切断"""
     a = np.asarray(Image.open(f).convert('RGBA')).copy(); a[a[..., 3] < 12] = 0; a = dig(a, FIX.get(DG.get(f, ''), {}).get('dig', [])); H, W = a.shape[:2]; lab, n = nd.label(a[..., 3] > 0, np.ones((3, 3))); ix = np.arange(1, n + 1)
@@ -107,7 +108,7 @@ def plant(n, write):
     A = f'plants/{n}'; old = Image.open(f'{S}{A}.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
     X = FIX.get('株_' + n, {}); P = cells(src('株_' + n)); s = oh / (P[0]['box'][3] - P[0]['box'][1]) * X.get('k', 1); dx = X.get('dx', {}); b0 = body(P[0]) - feet(P[0])[2]
     if n in NEW: s = min(s, Z * .9 / (P[0]['box'][2] - P[0]['box'][0]) * X.get('k', 1))  # 新样子可能比旧的宽，别超出原来的格子
-    def xy(i, o): return feet(o)[2] + b0 * 0 + dx.get(str(i), 0), (o['box'][3] if i not in X.get('air', []) else o['line'])
+    def xy(i, o): return feet(o)[2] + b0 * 0 + dx.get(str(i), 0), (o['box'][3] - X.get('dy', {}).get(str(i), 0) if i not in X.get('air', []) else o['line'])
     R = put(P, s, Z, ofoot, xy); res = {f'p{i}': im for i, im in enumerate(R)}
     print(f'{n} 缩 {s:.3f} 画布 {R[0].width} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]} 高 ' + ' '.join(f'{k}:{np.ptp(np.nonzero(np.asarray(v)[..., 3] > 24)[0]) + 1}' for k, v in res.items()))
     if write:
@@ -122,7 +123,7 @@ def skin(n, write):
     """在卖的皮肤补成六格：皮_<皮肤>.png → skins/<皮肤>_<植物>_p0…p5.webp，和平时那张一样高"""
     A = f'skins/{n}_{SKINQ[n]}'; old = Image.open(f'{S}{A}_idle.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
     X = FIX.get('皮_' + n, {}); P = cells(src('皮_' + n)); s = min(oh / (P[0]['box'][3] - P[0]['box'][1]), Z * .98 / (P[0]['box'][2] - P[0]['box'][0])) * X.get('k', 1); dx = X.get('dx', {})
-    R = put(P, s, Z, ofoot, lambda i, o: (feet(o)[2] + dx.get(str(i), 0), o['box'][3] if i not in X.get('air', []) else o['line'])); res = {f'p{i}': im for i, im in enumerate(R)}
+    R = put(P, s, Z, ofoot, lambda i, o: (feet(o)[2] + dx.get(str(i), 0), o['box'][3] - X.get('dy', {}).get(str(i), 0) if i not in X.get('air', []) else o['line'])); res = {f'p{i}': im for i, im in enumerate(R)}
     print(f'{n} 缩 {s:.3f} 画布 {R[0].width} 旧 {Z} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]}')
     if write:
         for k, im in res.items(): im.save(f'{S}{A}_{k}.webp', quality=86, method=4)
