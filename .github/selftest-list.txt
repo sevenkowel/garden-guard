@@ -1,0 +1,8 @@
+N=36 LV=10 HARD=3 node scripts/mini-test/fight-look.mjs gp_run # 最多30分
+N=36 LV=10 HARD=6 node scripts/mini-test/fight-look.mjs gp_run # 最多30分
+N=36 LV=10 HARD=3 node scripts/mini-test/fight-look.mjs blaze_pea # 最多30分
+N=36 LV=10 HARD=6 node scripts/mini-test/fight-look.mjs blaze_pea # 最多30分
+N=36 LV=10 HARD=3 node scripts/mini-test/fight-look.mjs genius_star # 最多30分
+N=36 LV=10 HARD=6 node scripts/mini-test/fight-look.mjs genius_star # 最多30分
+N=36 LV=10 HARD=3 node scripts/mini-test/fight-look.mjs muse_star # 最多30分
+N=36 LV=10 HARD=6 node scripts/mini-test/fight-look.mjs muse_star # 最多30分
