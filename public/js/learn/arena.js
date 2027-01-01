@@ -2727,7 +2727,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const nb = fxAt('fx_sky_bolt', t < 60 ? 0 : t < 230 ? 0.3 : u < 0.72 ? 0.6 : 0.9);
       if (nb) { // 12-25 重画的天雷：聚起来 → 劈下来 → 地上开花 → 余电；描了边，草地上也看得清
         const nh = H * 1.12 * Math.min(1.25, Math.max(0.9, kk)); const nw = nh * nb.width / nb.height; const ox = t < 230 ? Math.sin(t / 7) * unit * 0.003 : 0;
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(b.x, b.y - unit * 0.02, b.w * (t < 230 ? 2.4 : 1.4), '190,170,255', 0.8 * end); ctx.restore();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(b.x, b.y - unit * 0.02, Math.min(unit * 0.17, b.w * (t < 230 ? 2.4 : 1.4)), '190,170,255', 0.6 * end); /* 光只罩着落点，不许把旁边的植物照白 */ ctx.restore();
         ctx.globalAlpha = u < 0.75 ? 1 : Math.max(0, (1 - u) / 0.25); ctx.drawImage(nb, b.x - nw / 2 + ox, b.y + unit * 0.035 - nh, nw, nh); ctx.globalAlpha = 1;
         continue;
       }
