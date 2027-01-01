@@ -8,7 +8,7 @@ export const Z = 0.7; // 小图是大图的几成（和 ship-dunfoe.py 的 Z 对
 const KIND = ['grunt', 'stump', 'shaman', 'bee']; const COL = { o: '#fff6d2', r: '#ff3b30', g: '#ffd23f', v: '#c56bff', w: '#fff', t: '#4aa8ff' }; const FAT = { o: 2, o2: 1.6, r: 5, g: 5, v: 5 };
 const AIR = new Set(['u0', 'u1', 'u2', 'u3', 'd2']); const LIE = new Set(['d0', 'd1']); const HIP = 0.42; // 腿有多高（几成）：这以下跟着脚斜，这以上整个跟着身子走
 const DIM = 0.5; // 平时那圈浅边：只把怪和背景分开，不许像贴纸（主人 2027-01 退回过一次）；红边、金边、冻住的蓝不归它管
-const FXN = new Set('ball bolt burst burst2 crack evil guard laser mhit palm smash thrust whirl slash2 rslash spin spin2 rspin moon quake fquake root sea missile'.split(' ').map((n) => `fx_${n}`)); // 重画过的特效：格子、大小和老的一样，只换文件名
+const FXN = new Set('ball bolt burst burst2 crack evil guard laser mhit palm smash thrust whirl slash2 spin spin2 rspin moon quake fquake root sea missile'.split(' ').map((n) => `fx_${n}`)); // 重画过的特效：格子、大小和老的一样，只换文件名。rslash（双刀的红刀光）不在里面：双刀不放最厚的第 2 格，新图放出来只剩一条细线，主人验收的是老图
 export const foeImgs = (r, small) => KIND.map((k) => `mp_${r}_${k}${small ? 's' : ''}`);
 export const fxNew = (n) => (FXN.has(n) ? n.replace('fx_', 'fxn_') : n);
 // 新图的路径 → 老图的路径（新的一直没到时拿来顶着）；没有老的给空
