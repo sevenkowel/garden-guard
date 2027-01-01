@@ -40,7 +40,7 @@ export function makeTwin({ g, h, R, ev, cl, setF, hurtMe, pickOf, slow, stop }) 
     if (jp === 'skid') { if (f.t > RAM.skid) { f.jp = ''; f.jcd = WR.late; f.lost = 1; fade(); if (f.madN) { rage(f); return; } setF(f, 'move', ''); f.cd = 0.5; } } };
   const clear = () => { const z = land(); g.zones = z ? [z] : []; fade(z); };
   const phase = (f) => { if (f.dead) return; const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) mad(f, 2); else if (f.phase === 2 && r < 0.3) mad(f, 3); else if (f.phase === 1 && r < 0.84 && !f.ult) { f.ult = 1; f.want = RM; } };
-  const mad = (f, n) => { f.phase = n; if (f.st === RM) { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; return; /* 露着破绽：先记着，破绽照原来的时长走完、爬起来再生气 */ } rage(f); }; // 正亮着角、冲着：冲完再生气
+  const mad = (f, n) => { f.phase = n; if (f.st === RM) { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; if (g.diff > 1) f.weakT = min(f.weakT, max(0.12, 1.1 - f.t / 1000)); return; /* 露着破绽：先记着，爬起来再生气；只有王者会把破绽收短（看 boss-mist.js） */ } rage(f); }; // 正亮着角、冲着：冲完再生气
   const rage = (f) => { setF(f, 'trans', 'mad'); f.want = ''; f.jcd = f.lost ? 14 : 5; f.lost = 0; f.madN = 0; f.broke = 0; f.z = 0; f.tough = 0; f.flop = 0; f.jp = ''; f.horn = ''; f.x0 = null; clear(); slow(0.3, 0.4); };
   // ---------- 平常的七招 ----------
   const fall = (x, y, r, t, at, dmg, fx, n = 0) => { const [la, lb] = g.lock; g.zones.push({ art: 1, k: 'root', x: cl(x, la + 26, lb - 26), y: cl(y, 8, 96), r, t: -t, at, dmg, fx, n }); };

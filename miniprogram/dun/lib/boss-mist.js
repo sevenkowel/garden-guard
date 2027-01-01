@@ -13,7 +13,7 @@ export function makeMist({ g, h, R, ev, cl, setF, pickOf, slow }, D) {
   const busy = () => !!h.act && !/^(a\d|r\d|w\d|k\d|hurt|dodge|back|jump|prej|brake|land|float|down|getup|roll|win)/.test(h.act); const wait = (f, dt) => busy() && (f.hang = (f.hang || 0) + dt) < (h.act === 'sn' ? 9 : 4);
   const calm = (f) => { f.soft = 0; f.hard = 0; f.z = 0; f.jp = ''; };
   const rage = (f) => { setF(f, 'trans', 'mad'); calm(f); f.want = ''; f.jcd = f.lost ? 14 : 5; f.lost = 0; f.madN = 0; f.broke = 0; f.tough = 0; f.flop = 0; f.go = null; g.zones.length = 0; D.clean?.(f); slow(0.3, 0.4); };
-  const mad = (f, n) => { f.phase = n; if (f.st === D.key) { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; return; } rage(f); }; // 玩法做到一半：做完再生气；正露着破绽：先记着，破绽照原来的时长走完、爬起来再生气（2027-01-02，以前会把破绽收短，打得越猛破绽越短）
+  const mad = (f, n) => { f.phase = n; if (f.st === D.key) { f.madN = n; return; } if (f.st === 'weak') { f.madN = n; if (g.diff > 1) f.weakT = min(f.weakT, max(0.12, 1.1 - f.t / 1000)); return; } rage(f); }; // 玩法做到一半：做完再生气；正露着破绽：先记着，普通、勇士的破绽照原来的时长走完、爬起来再生气（2027-01-02）；王者还是老规矩，一过线就收短，难度不动，别顺手改掉
   const phase = (f) => { if (f.dead) return; D.struck?.(f); const r = f.hp / f.max; if (f.phase === 1 && r < 0.6) mad(f, 2); else if (f.phase === 2 && r < 0.3) mad(f, 3); else if (f.phase === 1 && r < 0.84 && !f.ult) { f.ult = 1; f.want = D.key; } };
   const nx = (f, jp) => { f.jp = jp; f.t = 0; };
   // 玩法开始：D.spot 说要站到哪儿才施展得开（背后要留得下人），先走过去，最多走 3 秒
