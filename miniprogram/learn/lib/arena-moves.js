@@ -129,12 +129,12 @@ export function initMoves(BF) {
   // 银河豆：一道细紫光点到目标身上，那里转起一个星河漩涡，把同一条路上附近的怪物吸过去，转完炸开（炸到的都挨）
   function vortexShot(s) {
     const [tx, ty0] = zPos(s.target); const ty = ty0 - BF.unit * 0.04; const gk = s.big ? 1.5 : 1;
-    lasers.push({ x1: s.x, y1: s.y, x2: tx, y2: ty, w: BF.unit * 0.016, t: 0, dur: 220, col: LASER_COL.galaxy_pea, fork: true });
+    const mm = BF.mouthXY(s.p); lasers.push({ x1: mm ? mm[0] : s.x, y1: mm ? mm[1] : s.y, x2: tx, y2: ty, w: BF.unit * 0.016, t: 0, dur: 220, col: LASER_COL.galaxy_pea, fork: true });
     vortexes.push({ z: s.target, x: tx, y: ty0, t: 0, dur: 700, r: BF.unit * 0.13 * gk, dmg: s.dmg * 1.1, p: s.p, frz: s.frz, gk });
   }
   // 连锁电：打中一只，电弧再跳到旁边 2 只（练了弹射跳得更多），跳过去的打六成
   function chainShot(s) {
-    let z = s.target; let [x0, y0] = [s.x, s.y]; let dmg = s.dmg; const hit = new Set();
+    let z = s.target; let [x0, y0] = BF.mouthXY(s.p) || [s.x, s.y]; let dmg = s.dmg; const hit = new Set();
     const hops = 3 + (s.bounce || 0);
     const cm = s.p ? modOf(s.p.key) : {}; const fall = Math.min(1, 0.6 + 0.15 * (cm.cfall || 0)); // 导电：跳过去的电不那么弱
     // 落雷：每几发从天上劈一道雷，砸在这一发的目标身上，旁边的也挨（练 1 / 2 / 3 级：每 4 / 3 / 2 发）
@@ -443,9 +443,10 @@ export function initMoves(BF) {
   const v3Shot = (p, age) => (p && BF.plantSkin(p.key).vfx && BF.skinShotOf(p, age)) || null;
   function drawMvs(now) {
     const gc = ctx.globalCompositeOperation;
-    for (const m of mvs) {
-      if (m.delay > 0) continue;
-      if (m.type === 'gp') { m.paint?.(m, now); continue; }
+    for (const m0 of mvs) {
+      if (m0.delay > 0) continue;
+      if (m0.type === 'gp') { m0.paint?.(m0, now); continue; }
+      const mq = (m0.type === 'fly' || m0.type === 'arc') && m0.p && BF.fromMouth(m0, m0.p, m0.x, m0.y, m0.t, m0.type === 'arc' ? m0.dur : 0); const m = mq ? Object.create(m0) : m0; if (mq) { m.x += mq[0]; m.y += mq[1]; }
       const rgb = EL_RGB[m.el] || '255,255,255'; const sks = (m.type === 'fly' || m.type === 'arc') && BF.skinShotOf(m.p, m.t); const im = sks ? sks.im : mvImg(m); // 12-22 飞出去的都换成皮肤的子弹（朝飞的方向转）
       if (m.aw) BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,210,90', 0.6);
       if (m.type === 'fly') {

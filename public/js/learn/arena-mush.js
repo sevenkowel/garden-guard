@@ -674,7 +674,8 @@ export function initMush(BF) {
       BF.heartPath(x, y, BF.unit * 0.018 * (0.8 + 0.4 * Math.min(1, t * 4)));
       ctx.fillStyle = '#f06292'; ctx.strokeStyle = '#7a2848'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke();
     }
-    for (const g of gears) {
+    for (const g0 of gears) {
+      const gq = BF.fromMouth(g0, g0.p, g0.x, g0.y, g0.t); const g = gq ? Object.create(g0) : g0; if (gq) { g.x += gq[0]; g.y += gq[1]; }
       if (BF.drawSkinShot(g.p, g.x, g.y, BF.unit * 0.13 * (g.gk || 1), now / 60, g.t, 1, true)) continue; // 穿着皮肤的回旋镖、齿轮、电盘都用自己的子弹
       const gim = fxLive(g.img || 'fx_mf_gear', g.t);
       if (gim) {
