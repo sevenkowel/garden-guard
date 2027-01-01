@@ -9,7 +9,7 @@ from PIL import Image,ImageDraw
 from scipy.signal import fftconvolve as F
 R=Path(__file__).resolve().parent.parent;H0=R/'art-inbox/2027-01-01-olddun'
 def mod(n,p): s=importlib.util.spec_from_file_location(n,p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
-MAN={'主角_女烈焰_打火把':{7:.95},'主角_女坚果_打坚果棒':{7:.94},'主角_男坚果_打坚果棒':{7:.96}} # 看图改的：{图名: {第几格(从 0): 头是第 1 格的几倍}}
+MAN={'主角_男_打弹弓':{3:1.02},'主角_女烈焰_打火把':{7:.95},'主角_女坚果_打坚果棒':{7:.94},'主角_男坚果_打坚果棒':{7:.96}} # 看图改的：{图名: {第几格(从 0): 头是第 1 格的几倍}}
 TALL={'主角_男_打法杖':1.02,'主角_男坚果_打坚果棒':1.045,'主角_男稻草_打叉子':1.03} # 帽子的样子对不太准、切出来比站着矮的，整套再放大一点
 def gray(a): a=np.asarray(a).astype(float);A=a[...,3:]/255;g=(a[...,:3]*A+255*(1-A)).mean(-1);return g,a[...,3]
 def fit(im,T,S,Rt):

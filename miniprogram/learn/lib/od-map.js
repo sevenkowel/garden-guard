@@ -118,7 +118,7 @@ export const MAN = {
   boy_f_hammer: [9, 291, 242, 126, 238, 9, "od"],
   boy_f_knight: [9, 314, 245, 134, 241, 9, "od"],
   boy_f_shovel: [9, 287, 247, 124, 243, 9, "od"],
-  boy_f_slingshot: [9, 312, 248, 125, 244, 9, "od"],
+  boy_f_slingshot: [9, 304, 241, 117, 237, 9, "od"],
   boy_f_staff: [9, 290, 262, 125, 258, 9, "od"],
   boy_f_sun_staff: [9, 283, 251, 123, 247, 9, "od"],
   boy_f_sword: [9, 331, 241, 134, 237, 9, "od"],
