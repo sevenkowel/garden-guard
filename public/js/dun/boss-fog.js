@@ -69,7 +69,7 @@ export function makeFog(ctx) {
   // 给假人用：雾变红就走开，长针扫到跟前就跳，睁眼就停，雾球滚到面前就打，别的时候去最近那盏没亮的灯
   g.lure = () => { const f = g.boss; if (f?.st !== 'fog' || /^(lift|over|out)$/.test(f.jp)) return null; const l = near(); if (!l) return null; const z = g.zones.find((q) => q.fx === 'hand' && q.t < q.at && hypot(h.x - q.x, (h.y - q.y) * 1.8) < q.r + 26); if (z) return { x: h.x + ((h.x >= z.x && h.x < g.lock[1] - 160) || h.x < g.lock[0] + 160 ? 160 : -160), y: h.y };
     if (f.jp === 'open') return { x: h.x, y: h.y, go: 'still' }; if (f.jp === 'point') { const a = angOf(f); let w = 0; while (w < 900 && needle(f.t + w) < a) w += 20; return { x: h.x, y: h.y, go: a > needle(f.t) && w < 200 && f.t + w > FR.sweep[0] ? 'jump' : 'still' }; }
-    if (exam() === 3) { const q = g.ball; const s = f.face; if (q && !q.back) return abs(q.gx - h.x) < 100 ? { x: h.x, y: q.gy, hit: -s } : { x: max(g.lock[0] + 70, min(g.lock[1] - 70, f.x + s * 250)), y: q.gy }; const x = f.x + (h.x > f.x ? 1 : -1) * 250; return { x: abs(h.x - f.x) > 200 && abs(h.x - f.x) < 330 ? h.x : x, y: 62 }; }
+    if (exam() === 3) { const q = g.ball; const s = f.face; if (q && !q.back) return abs(q.gx - h.x) < (g.cls === 'gun' ? 170 /* 手炮举枪、炮弹飞过去要半秒：130 到 380 远开炮都打得回去，等球到跟前才开就晚了 */ : 100) ? { x: h.x, y: q.gy, hit: -s } : { x: max(g.lock[0] + 70, min(g.lock[1] - 70, f.x + s * 250)), y: q.gy }; const x = f.x + (h.x > f.x ? 1 : -1) * 250; return { x: abs(h.x - f.x) > 200 && abs(h.x - f.x) < 330 ? h.x : x, y: 62 }; }
     const s = h.x < l.gx ? -1 : 1; const x = l.gx + s * 60; const ok = abs(h.x - x) < 26 && abs(h.y - l.gy) < 22; return { x, y: l.gy + 6, hit: ok ? -s : 0 }; };
   return { step: S.step, phase: S.phase };
 }
