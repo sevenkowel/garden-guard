@@ -491,7 +491,7 @@ export function initMoves(BF) {
         if (m.zig) { ctx.beginPath(); for (let k = 0; k <= 40; k++) { const an = (k / 40) * Math.PI * 2; const r2 = rr + (k % 2 ? 1 : -1) * BF.unit * 0.012; k ? ctx.lineTo(Math.cos(an) * r2, Math.sin(an) * r2) : ctx.moveTo(Math.cos(an) * r2, Math.sin(an) * r2); } ctx.stroke(); }
         else { ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke(); }
         ctx.restore();
-        if (im && (m.stink || m.img === 'fx_frost')) for (let k = 0; k < 6; k++) { const an = k * 1.05 + 0.3; drawMvImg(im, m.x + Math.cos(an) * rr * 0.75, m.y + BF.unit * 0.02 + Math.sin(an) * rr * 0.375 - BF.unit * 0.03, BF.unit * 0.08, 0, 0.8 * a); }
+        if (im && (m.stink || m.img === 'fx_frost')) for (let k = 0; k < 6; k++) { const an = k * 1.05 + 0.3; const ix = Math.cos(an) * rr * 0.75; const iy = Math.sin(an) * rr * 0.375 - BF.unit * 0.01; if (!m.stink && Math.abs(ix) < BF.unit * 0.1 && iy > -BF.unit * 0.13 && iy < BF.unit * 0.08) continue; /* 冰花还贴着自己身子时不画，出了身子才露，不糊在脸上 */ drawMvImg(im, m.x + ix, m.y + iy, BF.unit * 0.08, 0, 0.8 * a); }
         if (m.quake) for (let k = 0; k < 8; k++) { const an = k * 0.785; if (Math.random() < 0.4) fx.burst(m.x + Math.cos(an) * rr, m.y + Math.sin(an) * rr * 0.5, '#a1887f', 1, 0.15); }
       } else if (m.type === 'sky') {
         const k = Math.min(1, m.t / m.dur);
@@ -521,10 +521,10 @@ export function initMoves(BF) {
         ctx.restore(); BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,240,140', a);
       } else if (m.type === 'bite') {
         if (m.z.dead && m.t > 200) continue;
-        const [zx, zy] = zPos(m.z); const out = m.t < 160 ? m.t / 160 : m.t > m.dur - 160 ? (m.dur - m.t) / 160 : 1; const hx = m.x + (zx - m.x) * out; const hy = m.y + (zy - BF.unit * 0.06 - m.y) * out;
-        ctx.save(); ctx.strokeStyle = '#558b2f'; ctx.lineWidth = BF.unit * 0.018; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.quadraticCurveTo((m.x + hx) / 2, Math.min(m.y, hy) - BF.unit * 0.06, hx, hy); ctx.stroke(); ctx.restore();
+        const [zx, zy] = zPos(m.z); const out = m.t < 160 ? m.t / 160 : m.t > m.dur - 160 ? (m.dur - m.t) / 160 : 1; const [ox, oy] = (m.from ??= BF.mouthXY(m.p) || [m.x, m.y]); const hx = ox + (zx - ox) * out; const hy = oy + (zy - BF.unit * 0.06 - oy) * out; // 从嘴里伸出来，越伸越大，不盖住自己的脸
+        ctx.save(); ctx.strokeStyle = '#558b2f'; ctx.lineWidth = BF.unit * 0.018; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo((ox + hx) / 2, Math.min(oy, hy) - BF.unit * 0.05 * out, hx, hy); ctx.stroke(); ctx.restore();
         const bi = spr2('fx_pitcher_bite', BF.sprOf('pitcher_plant')); const chomp = m.t > 160 ? 1 + 0.12 * Math.sin(m.t / 45) : 1;
-        ctx.save(); ctx.translate(hx, hy); if (hx < m.x) ctx.scale(-1, 1); drawMvImg(bi, 0, 0, BF.unit * 0.12 * chomp, 0, 1); ctx.restore();
+        ctx.save(); ctx.translate(hx, hy); if (hx < m.x) ctx.scale(-1, 1); drawMvImg(bi, 0, 0, BF.unit * 0.12 * chomp * (0.2 + 0.8 * out), 0, 1); ctx.restore();
       } else if (m.type === 'rod') {
         const ri = fxLive('fx_lightning_rod', m.t, m.dur); const a = Math.min(1, m.t / 150, (m.dur - m.t) / 300); const rh = BF.unit * 0.2;
         if (ri) { const rw = rh * (ri.width / ri.height); ctx.globalAlpha = a; ctx.drawImage(ri, m.x - rw / 2, m.y - rh, rw, rh); } else { ctx.globalAlpha = a; ctx.fillStyle = '#90a4ae'; ctx.fillRect(m.x - 2, m.y - rh, 4, rh); }
