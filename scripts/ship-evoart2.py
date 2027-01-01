@@ -50,7 +50,7 @@ J = {
     'board': lambda: save(small(sheet('board', 1, 1)[0], 720, 480), 'ui_board2'),  # 羊皮纸板，游戏里九宫格拉大（ui.js 的 board9，角 140）
     'stage2': lambda: save(small(sheet('stage2', 1, 1)[0], 520, 420), 'ui_stage2'),  # 主角站的石台
     'stats': lambda: stats(), 'plates': lambda: plates(), 'medals': lambda: medals(), 'ground': lambda: ground(), 'drops': lambda: drops(), 'home': lambda: home(),
-    'hall': lambda: (save(cover(pic('hallV'), 800, 1200), 'bg_hall2', 80), save(cover(pic('hallH'), 1400, 788, .5, .7), 'bg_hall2_wide', 80)),
+    'hall': lambda: (save(cover(pic('hallV2'), 800, 1200), 'bg_hall2', 80), save(cover(pic('hallH2'), 1400, 788, .5, .6), 'bg_hall2_wide', 80)),
     'stage': lambda: [save(pic(f'{p}_{k}').resize((760, 760), Image.LANCZOS), f'sc_{p}_{k}', 80) for p, l in (('st', SETS), ('ln', LINE)) for k in l if os.path.exists(f'{SRC}/out/{p}_{k}_{PICK.get(f"{p}_{k}", "a")}.png')],
 }
 for g, (a, b) in dict(gearA=(0, 1), gearB=(2, 3), gearC=(4, 5)).items():
@@ -75,12 +75,9 @@ def gates():
         tab[k] = [round((x0 - W / 2) / W, 3), round((y0 - H) / W, 3), round((xs.max() - xs.min()) / W, 3), round((ys.max() - ys.min()) / W, 3), out]; print(k, tab[k][:4])
     open(f'{R}/public/js/evo/gate-art.js', 'w').write('// 自动生成：python3 -W ignore scripts/ship-evoart2.py gates，别手改。六扇传送门的门洞：[中间 x, 中间 y, 宽, 高, 一圈 32 个点]，都按门的宽算，原点是门底边正中\nexport const GATE = ' + json.dumps(tab, separators=(',', ':')).replace('"', '') + ';\n')
 def cards():
-    for im, k in zip(sheet('cards', 4, 1), ['cd2_0', 'cd2_1', 'cd2_2', 'cd2_back']):  # 牌身正好 300×400；传说那张头上的叶子往上多出一截，画的时候底边对齐
-        a = np.array(im)[..., 3] > 128; top = int(np.argmax(a.sum(1) > im.width * .8)); q = 400 / (im.height - top); save(im.convert('RGBa').resize((300, round(im.height * q)), Image.LANCZOS).convert('RGBA') if k != 'cd2_1' else dye(im.convert('RGBa').resize((300, round(im.height * q)), Image.LANCZOS).convert('RGBA'), 185, 250, 274, .66), k)  # 史诗在这个游戏里一直是紫的
-def dye(im, lo, hi, to, sat=1, val=1):
-    """把色相在 lo～hi 度之间的那一片换成 to 度，明暗笔触不动"""
-    im = im.convert('RGBA'); h, s, v = [np.array(c).astype(float) for c in im.convert('RGB').convert('HSV').split()]; q = h * 360 / 255; m = (q >= lo) & (q <= hi) & (s > 24)
-    h[m] = to * 255 / 360; s[m] *= sat; v[m] *= val; o = Image.merge('HSV', [Image.fromarray(c.clip(0, 255).astype(np.uint8)) for c in (h, s, v)]).convert('RGB').convert('RGBA'); o.putalpha(im.getchannel('A')); return o
+    """三档卡框（cards3：普通绿、史诗紫、传说金，一档比一档高级）和卡背（cards 的第 4 格）。牌身正好 300×400；史诗、传说头上的装饰往上多出一截，画的时候底边对齐"""
+    for im, k in list(zip(sheet('cards3', 3, 1), ['cd2_0', 'cd2_1', 'cd2_2'])) + [(sheet('cards', 4, 1)[3], 'cd2_back')]:
+        a = np.array(im)[..., 3] > 128; top = int(np.argmax(a.sum(1) > im.width * .8)); q = 400 / (im.height - top); save(im.convert('RGBa').resize((300, round(im.height * q)), Image.LANCZOS).convert('RGBA'), k, 90)
 def plates():
     """普通奶白、史诗紫、传说金边奶油、觉醒金边橙红，和卡框、字一个规矩"""
     l = [small(im, 560, 200) for im in sheet('plates', 2, 2)]; a = np.array(l[3]); H, W = a.shape[:2]; t = a.copy(); p = a[..., :3].astype(float); g = p @ np.array([.3, .59, .11])
@@ -94,14 +91,22 @@ def drops():
 def home():
     l = sheet('home', 4, 2); [save(box(im, 128), f'hi2_{k}') for im, k in zip(l, ['book', 'ach', 'stat', 'gear'])]; save(box(l[4], 220, fit=1), 'ui_slot2'); save(box(l[5], 220, fit=1), 'ui_slot2_on'); save(small(l[6], 180, 180), 'ui_ped'); save(small(l[7], 180, 180), 'ui_ped_on')
 def medals():
-    rim = [box(im, 220, fit=.98) for im in sheet('rims', 3, 1)]
-    for im, k in zip(sheet('motifA', 4, 3) + sheet('motifB', 4, 3), MED): o = rim[RIM[k]].copy(); t = small(im, 142, 138); o.alpha_composite(t, ((220 - t.width) // 2, (216 - t.height) // 2)); save(o, f'md2_{k}')
-def seam(a):  # 四条边抹到接得上，和主战场那张同一个办法
-    for ax in (0, 1): b = np.moveaxis(a, ax, 0); d = (b[0] - b[-1]) / 2; w = np.linspace(1, 0, 60)[:, None, None]; b[:60] -= d * w; b[-60:] += d * w[::-1]
+    """三档外圈（rims2：铜、银、金，一档比一档大）：圆盘一样大、圆心放在同一个位置，月桂和花冠往外多出来"""
+    from scipy import ndimage as nd
+    rim = []
+    for im in sheet('rims2', 3, 1):
+        a = np.array(im); d = nd.binary_opening((a[..., 3] > 200) & (a[..., :3].max(2) < 140), iterations=4); lab, n = nd.label(d); k = 1 + int(np.argmax(nd.sum(d, lab, range(1, n + 1)))); ys, xs = np.where(nd.binary_fill_holes(lab == k))
+        q = 134 / ((xs.max() - xs.min() + ys.max() - ys.min()) / 2); t = im.convert('RGBa').resize((round(im.width * q), round(im.height * q)), Image.LANCZOS).convert('RGBA')
+        o = Image.new('RGBA', (220, 220)); o.paste(t, (round(110 - (xs.min() + xs.max()) / 2 * q), round(122 - (ys.min() + ys.max()) / 2 * q))); rim.append(o)
+    for im, k in zip(sheet('motifA', 4, 3) + sheet('motifB', 4, 3), MED): o = rim[RIM[k]].copy(); t = small(im, 128, 122); o.alpha_composite(t, ((220 - t.width) // 2, 122 - t.height // 2)); save(o, f'md2_{k}')
+def seam(a):
+    """四条边的深浅抹到接得上。只抹大片的深浅（沿着边先揉开），花纹不动，不然边上会拖出一道道细线"""
+    from scipy import ndimage as nd
+    for ax in (0, 1): b = np.moveaxis(a, ax, 0); d = nd.gaussian_filter1d((b[0] - b[-1]) / 2, 14, axis=0, mode='wrap'); w = np.linspace(1, 0, 60)[:, None, None]; b[:60] -= d * w; b[-60:] += d * w[::-1]
     return a
 # 副本地面：明暗差收小，颜色留着（2027-01-01 协调人：沉船湾要有海的青蓝，马场要紫，月光森林要夜里的蓝绿，深海是水里的蓝，玉龙山有青苔和玉色）
 # 每张：原图、收多少鲜艳度、明暗差、提亮多少。沙漠那张是把老图调淡
-GROUND = {'tomb': ('', .55, .55, .34), 'wreck': ('gWreck', .62, .6, .2), 'stable': ('gStable', .72, .6, .17), 'jade': ('gJade', .62, .62, .16), 'moon': ('gMoon', 1, .68, .14, (-6, 0, 20)), 'deep': ('gDeep', .95, .66, .12)}  # 原图、颜色留多少、明暗差留多少、提亮多少、（红绿蓝各加几）
+GROUND = {'tomb': ('', .92, .62, .2, (-2, 3, -10)), 'wreck': ('hWreck', .92, .82, .08), 'stable': ('hStable', .92, .7, .16), 'jade': ('gJade', .62, .62, .16), 'moon': ('hMoon', 1.1, .85, .13, (-4, -2, 8)), 'deep': ('gDeep', .95, .66, .12)}  # 原图、颜色留多少、明暗差留多少、提亮多少、（红绿蓝各加几）
 def ground():
     for k, (s, *q) in GROUND.items():
         add = q.pop() if isinstance(q[-1], tuple) else (0, 0, 0)
