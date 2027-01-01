@@ -115,7 +115,9 @@ def foe(n, write):
 V2 = set('brush chef cherry clay_nut corn fire_pea heart nut'.split())  # 又重画过一遍的 8 株：老名字已经传上服务器，新的存成 <名字>_v2_p0…、clay_nut_own2（foe-pose.js 的 V2、redraw.js 的 OWN2）；再重画就换成 v3
 PN = lambda n: f'plants/{n}' + ('_v2' if n in V2 else '')
 NEW = {'clay_nut', 'comet', 'company', 'crown', 'duo_lotus_root', 'growth_flower', 'tall_nut', 'dandelion', 'duo_pepper', 'trampoline'}  # 重新设计的：平时那张、出手那张也换（<名字>_own.webp、_own_b.webp，登记进 redraw.js 的 OWN_ART，全站跟着换）
+PEA = dict.fromkeys('iron_pea solar_pea polite_pea candy_pea scholar_pea double_pea fire_pea bamboo_pea timer_pea'.split(), '_own') | {'comet': '_own2'}  # 圆管嘴去掉了的十株（2027-01-01）：图叫 <名>_own_p0…p5，和豌豆一家同一种叫法；彗星射手的 _own 已经用过，叫 _own2
 def plant(n, write):
+    if n in PEA: return pea_own(f'plants/{n}', '株_' + n, PEA[n], write)
     A = f'plants/{n}'; old = Image.open(f'{S}{A}.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
     X = FIX.get('株_' + n, {}); P = cells(src('株_' + n)); s = oh / (P[0]['box'][3] - P[0]['box'][1]) * X.get('k', 1); dx = X.get('dx', {}); b0 = body(P[0]) - feet(P[0])[2]
     if n in NEW: s = min(s, Z * .9 / (P[0]['box'][2] - P[0]['box'][0]) * X.get('k', 1))  # 新样子可能比旧的宽，别超出原来的格子
@@ -130,7 +132,11 @@ def plant(n, write):
     sheet('株_' + n, res, old)
 
 SKINQ = {s['k']: s['p'] for s in json.load(open(f'{ROOT}/scripts/plant-skins.json'))}  # 在卖的皮肤是哪株穿的（190 件）
+OUT = 'bowtie cape shades headphones flower_crown mini_crown pirate santa astronaut gold ice rainbow shadow ninja dino bamboo_hat swordsman'.split()
+SKINQ |= {f're_{k}': 'pea' for k in OUT} | {'starship': 'pea', 'ninja': 'timer_pea', 'bamboo_hat': 'polite_pea'}  # 弹弓小豆穿的（skins/re_<皮肤>_pea），加两件江湖的
+PEASK = {f're_{k}' for k in OUT} | set('starship ninja bamboo_hat twincowboy candymagic sparkherald timekeeper dasheng windshot glacierbeast'.split())  # 圆管嘴去掉了的 27 件：存成 _own_…
 def skin(n, write):
+    if n in PEASK: return pea_own(f'skins/{n}_{SKINQ[n]}', '皮_' + n, '_own', write)
     """在卖的皮肤补成六格：皮_<皮肤>.png → skins/<皮肤>_<植物>_p0…p5.webp，和平时那张一样高"""
     A = f'skins/{n}_{SKINQ[n]}'; old = Image.open(f'{S}{A}_idle.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
     X = FIX.get('皮_' + n, {}); P = cells(src('皮_' + n)); s = min(oh / (P[0]['box'][3] - P[0]['box'][1]), Z * .98 / (P[0]['box'][2] - P[0]['box'][0])) * X.get('k', 1); dx = X.get('dx', {})
@@ -140,10 +146,23 @@ def skin(n, write):
         for k, im in res.items(): im.save(f'{S}{A}_{k}.webp', quality=86, method=4)
     sheet('皮_' + n, res, old)
 
+def pea_own(A, name, q, write, old=None):
+    """豌豆一家的亲戚和皮肤：六格 → <A><q>_p0…p5.webp，平时 / 出手两张 <A><q>(_idle|_breath|_b).webp；和老图一样高，老图不动"""
+    sk = A.startswith('skins/'); old = Image.open(f'{S}{A}{"_idle" if sk else ""}.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
+    X = FIX.get(name, {}); P = cells(src(name)); w0 = P[0]['box'][2] - P[0]['box'][0]; s = min(oh / (P[0]['box'][3] - P[0]['box'][1]), Z * .96 / w0) * X.get('k', 1); dx = X.get('dx', {})
+    R = put(P, s, Z, ofoot, lambda i, o: (feet(o)[2] + dx.get(str(i), 0), o['box'][3] - X.get('dy', {}).get(str(i), 0) if i not in X.get('air', []) else o['line'])); res = {f'p{i}': im for i, im in enumerate(R)}
+    print(f'{name} 缩 {s:.3f} 画布 {R[0].width} 旧 {Z} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]} 高 {[round((o["box"][3] - o["box"][1]) * s) for o in P]} 旧高 {oh}')
+    if write:
+        for k, im in res.items(): im.save(f'{S}{A}{q}_{k}.webp', quality=86, method=4)
+        w = max(Z, int(np.ceil((w0 * s + 8) / 8) * 8)); b = R[0].getchannel('A').getbbox(); Y = R[0].width; w = max(w, 2 * (max(b[2] - Y // 2, Y // 2 - b[0]) + 2)); w = min(Y, w + w % 2); j = (Y - w) // 2; t = round(Y * .85 - w * .85)  # 平时那张别的页面直接当图放：画布尽量小，脚还在 85% 高
+        R[0].crop((j, t, j + w, t + w)).save(f'{S}{A}{q}{"_idle" if sk else ""}.webp', quality=88, method=4); res['p3'].save(f'{S}{A}{q}{"_breath" if sk else "_b"}.webp', quality=88, method=4)
+        p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); V = 'OWN_SKIN' if sk else 'OWN_ART' if q == '_own' else 'OWN2'; m = re.search(V + r" = new Set\(\[([^\]]*)\]\)", t); L = sorted(set(re.findall(r"'([^']+)'", m[1])) | {A[6:] if sk else A}); open(p, 'w').write(t[:m.start()] + V + ' = new Set([' + ', '.join(f"'{x}'" for x in L) + '])' + t[m.end():])
+    sheet(name, res, old)
+
 def awake(n, write):
     """觉醒的重新设计：醒_<名字>.png 四格（平时、蓄力、出招、收回）→ awaken/<名字>_own_a _c _b _r.webp，登记进 art.js 的 AWAKEN4；和旧觉醒图一样高"""
     A = f'awaken/{n}'; old = Image.open(f'{S}{A}_a.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
-    X = FIX.get('醒_' + n, {}); P = cells(src('醒_' + n), 2, 2); s = min(oh / (P[0]['box'][3] - P[0]['box'][1]), Z * .94 / (P[0]['box'][2] - P[0]['box'][0])) * X.get('k', 1); dx = X.get('dx', {}); fly = n == 'thunder_phoenix'
+    X = FIX.get('醒_' + n, {}); P = cells(src('醒_' + n), 2, 2); s = min(oh / (P[0]['box'][3] - P[0]['box'][1]), Z * .94 / (P[0]['box'][2] - P[0]['box'][0])) * X.get('k', 1); dx = X.get('dx', {}); fly = n in ('thunder_phoenix', 'space_rocket')
     def xy(i, o): return (body(o) if fly else feet(o)[2]) + dx.get(str(i), 0), (o['cy'] + (P[0]['box'][3] - P[0]['cy']) if fly else o['line'] if i in X.get('air', []) else o['box'][3])
     res = dict(zip('acbr', put(P, s, Z, ofoot, xy))); res['a'] = put(P[:1], s, Z, ofoot, xy)[0];  # 平时那张别的页面也直接当图放，画布越小越好
     print(f'{n} 缩 {s:.3f} 画布 {res["a"].width} 旧 {Z} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]}')
@@ -208,9 +227,9 @@ def faces(n, write):
 def table():
     """foe-art.js：现在有图的都写进去；怪 [一圈走几张图宽, 六格各多高]，植物 [嘴在图上横着、竖着百分之几]"""
     p = f'{ROOT}/public/js/learn/foe-art.js'; F = NUM
-    f = ', '.join(f'{k}: {json.dumps(F[k])}' for k in B if k in F and os.path.exists(f'{S}{B[k]}_w1.webp')); g = ', '.join(f'{k}: {json.dumps(v + [1] * os.path.exists(f"{S}{PN(k)}_p6.webp"))}' for k, v in MOUTH.items() if os.path.exists(f'{S}{PN(k)}_p0.webp'))
-    h = ', '.join(f'{k[2:]}: {json.dumps(v + [0, SKINQ[k[2:]]])}' for k, v in MOUTH.items() if k.startswith('皮_') and os.path.exists(f'{S}skins/{k[2:]}_{SKINQ[k[2:]]}_p0.webp'))
-    open(p, 'w').write('// 自动生成（scripts/ship-foe.py），别手改：有一格格动作的怪和植物\n// 怪：[走一圈（两步）走几张图宽，六格各有多高（都按平时那张图的宽度算）]；0 是飞的、蹦的，按时间换\nexport const FOES = { ' + f + ' };\n// 植物：出手那一格嘴（炮口、手）在哪：[横着百分之几, 竖着百分之几, 有正面那张的写 1]，子弹从这里出来\nexport const PLANTS = { ' + g + ' };\n// 在卖的皮肤：[嘴横着, 嘴竖着, 0, 哪株植物穿]\nexport const SKINS = { ' + h + ' };\n')
+    f = ', '.join(f'{k}: {json.dumps(F[k])}' for k in B if k in F and os.path.exists(f'{S}{B[k]}_w1.webp')); own = lambda k: PEA.get(k) if k in PEA and os.path.exists(f'{S}plants/{k}{PEA[k]}_p0.webp') else None; g = ', '.join(f'{k}: {json.dumps(v[:2] + [0, 0, own(k)] if own(k) else v[:2] + [1] * os.path.exists(f"{S}{PN(k)}_p6.webp"))}' for k, v in MOUTH.items() if own(k) or os.path.exists(f'{S}{PN(k)}_p0.webp'))
+    ow = lambda k: k in PEASK and os.path.exists(f'{S}skins/{k}_{SKINQ[k]}_own_p0.webp'); h = ', '.join(f'{k[2:]}: {json.dumps(v + [0, SKINQ[k[2:]]] + ["_own"] * ow(k[2:]))}' for k, v in MOUTH.items() if k.startswith('皮_') and (ow(k[2:]) or os.path.exists(f'{S}skins/{k[2:]}_{SKINQ[k[2:]]}_p0.webp')))
+    open(p, 'w').write('// 自动生成（scripts/ship-foe.py），别手改：有一格格动作的怪和植物\n// 怪：[走一圈（两步）走几张图宽，六格各有多高（都按平时那张图的宽度算）]；0 是飞的、蹦的，按时间换\nexport const FOES = { ' + f + ' };\n// 植物：出手那一格嘴（炮口、手）在哪：[横着百分之几, 竖着百分之几, 有正面那张的写 1, 0, 图名多出来的一截（_own 是 2027-01-01 去掉圆管嘴的那批）]，子弹从这里出来\nexport const PLANTS = { ' + g + ' };\n// 在卖的皮肤：[嘴横着, 嘴竖着, 0, 哪株植物穿, 图名多出来的一截]\nexport const SKINS = { ' + h + ' };\n')
 
 if __name__ == '__main__':
     A = sys.argv[1:]; look = '看' in A; A = [x for x in A if x != '看']
