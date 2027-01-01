@@ -9558,6 +9558,7 @@ page { background: #377062; }
 .lh-card.lh-p1{ --ny: 87.3%; }
 .lh-card.lh-p2{ --ny: 85.7%; }
 .ck .ck-card .ck-name{ top: calc(var(--ny) - 5.5% + .03em); height: 11%; line-height: 1; }
+.mk .mk-c.big .ck .ck-card .ck-name{ margin-top: .4px; }
 .gv .gv-name,.gv.g-SSR .gv-name{ top: calc(var(--ny) - 5% - .02em + var(--nd)); height: 10%; }
 .gv{ --nd: .4px; }
 @media (max-width: 640px){

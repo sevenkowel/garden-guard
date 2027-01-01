@@ -12135,6 +12135,8 @@ label.pa-row { position: relative; cursor: pointer; } .pa-ck { position: absolut
 .ck.rq-N .ck-card.ck-s { --ny: 84.4%; } .ck.rq-R .ck-card.ck-s { --ny: 83.5%; } .ck.rq-SR .ck-card.ck-s { --ny: 84.5%; } .ck.rq-SSR .ck-card.ck-s { --ny: 84.1%; } .ck.rq-UR .ck-card.ck-s { --ny: 82.9%; }
 .lh-card.lh-p1 { --ny: 87.3%; } .lh-card.lh-p2 { --ny: 85.7%; }
 .ck .ck-card .ck-name { top: calc(var(--ny) - 5.5% + .03em); height: 11%; line-height: 1; }
+/* 「我的创作」大卡 14 号字：2、3 倍屏上会往上进一整个像素（GitHub 上量的，Mac 上看不出来），补 0.4；补 0.7 又会偏低 */
+.mk .mk-c.big .ck .ck-card .ck-name { margin-top: .4px; }
 .gv .gv-name, .gv.g-SSR .gv-name { top: calc(var(--ny) - 5% - .02em + var(--nd)); height: 10%; }
 /* 字只能落在整像素上：12 号字总是往下进一点，13 号总是往上，各补半个像素 */
 .gv { --nd: .4px; } @media (max-width: 640px) { .gv { --nd: -.5px; } } .gv.big { --nd: 0px; }
