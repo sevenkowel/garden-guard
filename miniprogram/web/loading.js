@@ -22,7 +22,7 @@ export const LOADS = {
   page: ['马上就好', '正在摆东西', 'hall1/home_day_v2', '#1f4032'],
   battle: ['正在进入战场', '植物们在排队', 'load/battle_n', '#1d3f22'],
   adv: ['冒险出发', '先活动活动手脚', 'lobby/adv_n', '#1f4420'],
-  sport: ['准备运动', '站到宽一点的地方', 'load/sport', '#234a1f'],
+  sport: ['准备运动', '站到宽一点的地方', 'load/sport2', '#234a1f'],
   dg: ['走进地下城', '带好装备，跟紧队友', 'lobby/dg_n', '#25160f'],
   tower: ['开始爬塔', '一层比一层高', 'dungeon/tower_cover', '#24452f'],
   make: ['我的创作', '把纸和笔摆好', 'load/workshop_v2', '#2f3216'],
