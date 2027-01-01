@@ -412,11 +412,11 @@ export const PLANT_IMG_DIR = '/sprites/plants/';
 // 12-22 重做的觉醒图：整个换了样子，平时 _a、出招 _b 两张（scripts/ship-awaken.py 切的），对战里画大一圈、身上不再套光
 export const AWAKEN2 = new Set('ice_pea dragon_fire corn archmage sun_god thunder_phoenix rocket cherry dragon fruit_cannon popcorn_dragon phoenix cherry_pea bomb_nut popcorn pumpkin_knight lava_coconut pineapple_bomb volcano_nut ice_dragon fortress butter_sun guardian shroom_castle mecha_pea peace_apple crown space_rocket cosmic_gatling happy_home wisdom_star masterpiece midas moon_flower rainbow_pea star_dragon unicorn_grass candy_castle moon_rabbit steam_pea duo_lychee sakura grape_gatling duo_lotus_root duo_haw_stick duo_roast_yam duo_mint duo_pepper duo_snow_apple duo_kumquat duo_konjac duo_snow_pear duo_passion duo_wheat'.split(' ').concat(GP_AWK));
 // 分几格的特效（12-25 重画，scripts/ship-1225.py）：原名是最亮的那格，<名字>_f0… 是按先后的每一格；没列在这里的只有一张图
-export const FXF = Object.fromEntries([...'explosion hit impact impact_crit ko shockwave petal_whirl earth_crack sky_bolt wash sk_whirl poof slash slash_crit ground_ring mf_crack mf_sweep mf_bolt mf_wave'.split(' ').map((k) => [`fx_${k}`, 4]),
+export const FXF = Object.fromEntries([['fx_beanhit', 6], ...'explosion hit impact impact_crit ko shockwave petal_whirl earth_crack sky_bolt wash sk_whirl poof slash slash_crit ground_ring mf_crack mf_sweep mf_bolt mf_wave'.split(' ').map((k) => [`fx_${k}`, 4]),
   ...['star_shot', 'star_hit', 'spring_glove', 'glove_hit', 'shield_bubble', 'shield_hit', 'sound_shot', 'sound_hit', ...['fire', 'ice', 'poison', 'electric', 'earth', 'light'].flatMap((e) => [`el_${e}_shot`, `el_${e}_hit`])].map((k) => [`fx_${k}`, 2]),
   ...Object.keys(SKIN_THEMES).map((k) => [`fx_theme_${k}`, 4]), ...[...SKIN_V3].filter((k) => !SKIN_V3_KIDS.has(k)).flatMap((k) => [[`fx_${k}_shot`, 2], [`fx_${k}_hit`, 2]])]); // 12-26 新皮肤的主题本事、子弹
 // 放到第几格：u 是 0～1 的进度；四格的起手短、散开长，两格的对半（飞行中的来回换，像在烧）
-export const fxFrame = (n, u) => (n === 4 ? (u < 0.14 ? 0 : u < 0.46 ? 1 : u < 0.76 ? 2 : 3) : u < 0.45 ? 0 : 1);
+export const fxFrame = (n, u) => (n === 6 ? Math.min(5, [0.1, 0.24, 0.46, 0.68, 0.88].filter((v) => u >= v).length) : n === 4 ? (u < 0.14 ? 0 : u < 0.46 ? 1 : u < 0.76 ? 2 : 3) : u < 0.45 ? 0 : 1);
 // 出招图（12-25 codex 重画，scripts/ship-1225.py 切的）：平时那张同名，出手那张在后面加 _b；画布可能大一点，按宽度的比例放大着画，脚都在 85% 高。
 // 只有平时、没有出招图的植物写在这里（现在一株都没有）
 const NO_POSE_B = new Set([]);
@@ -429,7 +429,7 @@ export function poseB(u) {
 }
 export const AWAKEN_IMG = AWAKEN2; // 12-23 起 54 株全有新图
 // 2027-01-01 重新设计的觉醒（python3 scripts/ship-foe.py 醒_<名字>）：四张 _own_a 平时、_c 蓄力、_b 出招、_r 收回；旧的两张线上还在用
-export const AWAKEN4 = new Set('candy_castle cherry duo_lychee grape_gatling happy_home moon_flower shroom_castle star_dragon thunder_phoenix'.split(' ').filter(Boolean));
+export const AWAKEN4 = new Set('candy_castle cherry duo_lychee grape_gatling happy_home ice_pea moon_flower shroom_castle star_dragon thunder_phoenix'.split(' ').filter(Boolean));
 export const awakenUrl = (key, pose = 'a') => AWAKEN4.has(key) ? `/sprites/awaken/${key}_own_${pose}.webp` : `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
 let awakeOf = () => false; // battle.js 接上 store：这张卡现在的孩子觉醒了没有
 export const setAwakeOf = (fn) => { awakeOf = fn; };
