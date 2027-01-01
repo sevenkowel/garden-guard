@@ -6,7 +6,7 @@ import { forgeInfo, finisher } from './dgforge.js';
 import * as S from '../../web/store.js';
 import { PLANTS, MAX_STAR } from '../../web/data.js';
 import { modal, toast, esc, openPage, confirmBox, openCard } from '../../web/app.js';
-import { uiIcon, sunSvg, artIcon, starImg, starRow } from '../../web/art.js';
+import { uiIcon, sunSvg, artIcon, iconImgUrl, starImg, starRow } from '../../web/art.js';
 import { sfx } from '../../web/sound.js';
 import { plantArt } from '../../web/battle.js';
 import { SLOTS, SLOT_KEYS, RARITY, SETS, EXCLUSIVES, ENHANCE, TOKEN, BAG_MAX, BASES, PERKS, SALVAGE, heroPower, itemName, itemScore, mainValue, statText, tokenOk } from '../../web/gear.js';
@@ -27,7 +27,7 @@ const ghost = (s, size = 38) => `<span class="dg-ghost">${artIcon(`eq_${s}_${BAS
 const PLATE = ['n', 'n', 'r', 'e', 'l'];
 const UI = '/sprites/ui/';
 const pic = (src, cls) => `<img class="${cls}" data-fill="" src="${src}" alt="" draggable="false">`;
-const bigPlus = (p) => `<i class="dg-bplus">${pic(`${DGI}badge_plus.webp`, 'dg-bpimg')}<b>+${p}</b></i>`;
+const bigPlus = (p) => `<i class="dg-bplus">${pic(`/sprites/od/ui_badge_plus.webp`, 'dg-bpimg')}<b>+${p}</b></i>`;
 const hammerIcon = (s = 28) => `<img src="${UI}eq_fn_enh.webp" width="${s}" height="${s}" alt="" draggable="false">`;
 
 // ---------- 小方块和详情卡 ----------
@@ -102,7 +102,7 @@ export function showLoot(title, ev, after) {
   const m = modal(`<h3>${esc(title)}</h3>
     <div class="dg-results-body">
       <div class="dg-summary">
-        <div class="dg-res">${items.length ? `<img class="dg-chimg" src="/sprites/icons/chest_${chestOf(items)}_open.webp" alt="">` : ''}
+        <div class="dg-res">${items.length ? `<img class="dg-chimg" src="${iconImgUrl(`chest_${chestOf(items)}_open`)}" alt="">` : ''}
           <span>${artIcon('ui_enhance_stone', 'spark', 20)} +${ev?.stones || 0}</span><span>经验 +${ev?.xp || 0}</span>${ev?.sun ? `<span>${sunSvg(16)} +${ev.sun}</span>` : ''}</div>
         ${items.length ? lootGrid(items) : '<div class="pc-done">这趟没拿到装备</div>'}
       </div>
@@ -157,19 +157,19 @@ export function openEquip(after) {
     return `<div class="dg-doll"><img class="dg-dbg" data-fill="cover" src="/sprites/dungeon/eq_room_bg.webp" alt="" draggable="false">
         <div class="dg-dcol">${DOLL_L.map(slotBtn).join('')}</div>
         <div class="dg-dmid"><div class="dg-pow"><small>战力</small><b>${heroPower(hero)}</b></div>
-          <img class="dg-dhero" src="${heroImg(g.look, 'idle', heroVar(g.equip))}" alt="" draggable="false"></div>
+          <img class="dg-dhero" src="${heroImg(g.look, heroVar(g.equip))}" alt="" draggable="false"></div>
         <div class="dg-dcol">${DOLL_R.map(slotBtn).join('')}<span class="dg-ds dg-dsp"></span></div>
       </div>
       <div class="dg-info v3">
         <div class="dg-ihd v3"><b>小园丁 Lv.${g.hero.lv}</b><button class="btn small" data-best="1">一键穿最好</button></div>
         <div class="dg-xp v2"><img class="mp-trough" src="/sprites/ui/tg_track.webp" data-fill alt="" draggable="false"><span class="mp-in"><i style="width:${xpPct}%"></i></span><small>经验 ${g.hero.xp} / ${g.hero.need}</small></div>
-        <div class="dg-stats v3">${stats.map(([k, ic, name, v, show]) => `<div class="dg-st3"><img src="/sprites/ui/st_${ic}.webp" alt="" draggable="false"><span><small>${name}</small><b>${show}${ups.has(k) ? '<em class="dg-up">+</em>' : ''}</b></span></div>`).join('')}</div>
+        <div class="dg-stats v3">${stats.map(([k, ic, name, v, show]) => `<div class="dg-st3"><img src="/sprites/ui/st_${ic}_v2.webp" alt="" draggable="false"><span><small>${name}</small><b>${show}${ups.has(k) ? '<em class="dg-up">+</em>' : ''}</b></span></div>`).join('')}</div>
         <div class="dg-ihd v3"><b>地下城 · ${finisher(hero.weapon)}</b><button class="btn small" data-forgeinfo="1">部位能力</button></div>
         ${perks.length || hero.sets.length ? `<div class="dg-caps v2">${perks.length ? `<div class="dg-cap-row"><em>特殊词条</em>${perks.map(([k, v]) => `<button class="dg-cap" data-perk="${k}">${artIcon(`perk_${k}`, PERKS[k].ui, 18)}${esc(PERKS[k].name)}</button>`).join('')}</div>` : ''}${hero.sets.length ? `<div class="dg-cap-row"><em>套装</em>${hero.sets.map((x) => `<span class="dg-cap set">${esc(x)}</span>`).join('')}</div>` : ''}</div>`
           : '<div class="dg-none v2">还没有套装和特殊词条：史诗、传说装备带特殊词条，同一套穿 2 件有加成</div>'}
       </div>
       <div class="dg-funcs v2">
-        <button class="dg-plank" data-fn="bag"><img src="/sprites/dungeon/bag_all.webp" alt="" draggable="false"><span><b>背包</b><small>${g.items.size}/${BAG_MAX}</small></span></button>
+        <button class="dg-plank" data-fn="bag"><img src="/sprites/od/ui_bag_all.webp" alt="" draggable="false"><span><b>背包</b><small>${g.items.size}/${BAG_MAX}</small></span></button>
         <button class="dg-plank" data-fn="enh"><img src="/sprites/ui/eq_fn_enh.webp" alt="" draggable="false"><span><b>强化</b><small>强化石 ${g.stones}</small></span></button>
         <button class="dg-plank" data-fn="salv"><img src="/sprites/ui/eq_fn_salv.webp" alt="" draggable="false"><span><b>分解</b><small>换强化石</small></span></button>
         <button class="dg-plank" data-fn="tree"><img src="/sprites/icons/cat_skill.webp" alt="" draggable="false"><span><b>技能树</b><small>${ptsLeft > 0 ? `还有 ${ptsLeft} 点` : `Lv.${g.hero.lv}`}</small></span>${ptsLeft > 0 ? `<i class="num-dot">${ptsLeft}</i>` : ''}</button>
@@ -248,9 +248,9 @@ function openBag(after) {
     const warn = all.length >= BAG_MAX - 5;
     const empties = Math.max(0, Math.min(BAG_MAX - all.length, Math.ceil(list.length / 4) * 4 + 4 - list.length));
     const emptyTile = '<span class="dg-tile empty" aria-hidden="true"><span class="dg-tic"><img class="dg-sbg" data-fill="" src="/sprites/dungeon/slot_empty.webp" alt="" draggable="false"></span><b></b></span>';
-    return `<div class="bag2"><div class="bag2-bg" aria-hidden="true">${`<img src="${DGI}bag_bg.webp" alt="" draggable="false">`.repeat(BAG_BG_N)}</div>
-      <div class="bag2-tabs">${tab('all', `<img class="bag2-allic" src="${DGI}bag_all.webp" alt="" draggable="false">`)}${SLOT_KEYS.map((s2) => tab(s2, artIcon(`eq_${s2}_${BASES[s2][0][0]}`, SLOTS[s2].icon, 26))).join('')}</div>
-      <div class="bag2-cap"><img class="bag2-capic" src="${DGI}bag_all.webp" alt="" draggable="false">
+    return `<div class="bag2"><div class="bag2-bg" aria-hidden="true">${`<img src="/sprites/od/bag_bg.webp" alt="" draggable="false">`.repeat(BAG_BG_N)}</div>
+      <div class="bag2-tabs">${tab('all', `<img class="bag2-allic" src="/sprites/od/ui_bag_all.webp" alt="" draggable="false">`)}${SLOT_KEYS.map((s2) => tab(s2, artIcon(`eq_${s2}_${BASES[s2][0][0]}`, SLOTS[s2].icon, 26))).join('')}</div>
+      <div class="bag2-cap"><img class="bag2-capic" src="/sprites/od/ui_bag_all.webp" alt="" draggable="false">
         <span class="bag2-bar">${slice3('bag_bar_bg')}<span class="bag2-track">${all.length ? `<span class="bag2-fill ${warn ? 'warn' : ''}" style="width:${pct}%">${slice3('bag_bar_fill')}</span>` : ''}</span></span>
         <b class="${warn ? 'warn' : ''}">${all.length}/${BAG_MAX}</b></div>
       ${warn ? '<div class="bag2-warn">快满了，去「分解」清一清</div>' : ''}
@@ -371,7 +371,7 @@ export function openTokens(after) {
     const canPay = (d.dg.stones || 0) >= TOKEN.stones && d.balance >= TOKEN.sun;
     return `<div class="tk-hero v2"><img class="tk-hero-bg" data-fill="cover" src="/sprites/dungeon/token_forge.webp" alt="" draggable="false">
         <i class="tk-hero-glow"></i>${artIcon('ex_token_base', 'medal', 84, 'tk-hero-ic')}
-        <button class="qh tk-q" data-tokhelp="1" aria-label="信物是什么"><img src="/sprites/ui/bt_q_btn.webp" alt="" draggable="false"><b>?</b></button>
+        <button class="qh tk-q" data-tokhelp="1" aria-label="信物是什么"><img src="/sprites/ui/bt_q_btn_v2.webp" alt="" draggable="false"><b>?</b></button>
       </div>
       ${cand.length ? `<div class="dg-sec">可以打造</div><div class="tk-list">${cand.map((k) => `<div class="tk-row ok"><span class="tk-art">${plantArt(k, 48)}</span><div class="tk-tx"><b>${esc(PLANTS[k].name)}信物</b><span>${starRow(d.stars[k] || 0, MAX_STAR, 14)}</span></div><button class="btn small ${canPay ? 'sun' : ''}" data-tokcraft="${k}" ${canPay ? '' : 'disabled'}>${canPay ? '打造' : '材料不够'}</button></div>`).join('')}</div>` : ''}
       ${made.length ? `<div class="dg-sec">已经有的</div><div class="dg-grid">${made.map((it) => itemTile(it, g.plus[it.id] || 0)).join('')}</div>` : ''}
@@ -415,7 +415,7 @@ export function openSkillTree(after) {
     const open = spentOf(lv, n.br) >= TIER_NEED(n.tier);
     const st = l >= n.max ? 'max' : l ? 'on' : canLearn(lv, heroLv, k) ? 'can' : open ? 'wait' : 'lock';
     return `<button class="st-node ${st} ${KIND_CLS[n.kind]}" data-node="${k}">
-        <span class="st-ring"><img class="st-rbg" src="/sprites/ui/bt_q_btn.webp" alt="" draggable="false"><img class="st-ic" src="/sprites/${n.img}.webp" alt="" draggable="false">${slots.includes(k) ? '<i class="st-on">带</i>' : ''}</span>
+        <span class="st-ring"><img class="st-rbg" src="/sprites/ui/bt_q_btn_v2.webp" alt="" draggable="false"><img class="st-ic" src="/sprites/${n.img}.webp" alt="" draggable="false">${slots.includes(k) ? '<i class="st-on">带</i>' : ''}</span>
         <b>${esc(n.name)}</b><small>${st === 'lock' ? `还差 ${TIER_NEED(n.tier) - spentOf(lv, n.br)} 点` : `${KIND_TAG[n.kind]} ${l}/${n.max}`}</small></button>`;
   };
   const { redraw } = openPage('技能树', () => {
@@ -455,7 +455,7 @@ export function openSkillTree(after) {
       const open = spentOf(lv, n.br) >= TIER_NEED(n.tier);
       const why = l >= n.max ? '已经学满了' : !open ? `这条路先花够 ${TIER_NEED(n.tier)} 点才能学（现在 ${spentOf(lv, n.br)} 点）` : left <= 0 ? '技能点不够：主角再升 2 级多 1 点' : '';
       const on = slots.includes(k);
-      return `<div class="st-sheet"><span class="st-ring big"><img class="st-rbg" src="/sprites/ui/bt_q_btn.webp" alt="" draggable="false"><img class="st-ic" src="/sprites/${n.img}.webp" alt="" draggable="false"></span>
+      return `<div class="st-sheet"><span class="st-ring big"><img class="st-rbg" src="/sprites/ui/bt_q_btn_v2.webp" alt="" draggable="false"><img class="st-ic" src="/sprites/${n.img}.webp" alt="" draggable="false"></span>
         <h3>${esc(n.name)}</h3><span class="st-tag ${KIND_CLS[n.kind]}">${KIND_TAG[n.kind]} · ${l}/${n.max} 级</span>
         ${l ? `<div class="st-line"><small>现在</small><p>${esc(n.desc(l))}</p></div>` : ''}
         ${l < n.max ? `<div class="st-line next"><small>${l ? '下一级' : '学会以后'}</small><p>${esc(n.desc(l + 1))}</p></div>` : ''}

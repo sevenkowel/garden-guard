@@ -2,7 +2,7 @@
 // 每株的本事都是它那个小游戏里的东西：坦克的砖墙、滚滚雪球的雪球、钩钩挖宝的钩子……图也直接用小游戏里的（/sprites/play/）
 // 写法和 arena-moves.js 的 MV 一样：(p, st, 射程里的怪, 目标, 植物位置, 冻结)。要自己走路、自己画的用 gp({ act(m, ms), paint(m) })，act 里做完了写 m.done = true
 import { sfx } from '../sound.js';
-import { sprite } from '../battle.js';
+import { sprite, fxLive } from '../battle.js';
 import { poseB } from '../art.js';
 
 const TAU = Math.PI * 2;
@@ -261,7 +261,7 @@ export function initGame(BF, T) {
       if (p.atkN % 4) { R.slice(0, 2).forEach((o, i) => { const [tx, ty] = zPos(o); mvArc(p, 'ice', px, py - U() * 0.08, tx, ty, { img: 'fx_snowball_shot', sz: 0.09, dur: 480 + i * 80, hgt: 0.18, dmg: st.dmg * 0.8, frz: frz && !i, lz: o, onLand: (m) => { splash(m, m.tx, m.ty, 0.07, m.dmg); fx.burst(m.tx, m.ty, '#ffffff', 7, 0.35); }, onHit: EL_ON.ice }); }); return; }
       const pi = z.pi || 0; const L = lenOf(z); sfx.freeze?.(); fx.shake(4, 700);
       const m = gp({ p, el: 'ice', pi, d: 0, dmg: st.dmg * 1.5, onHit: EL_ON.ice, act: (q, ms) => { q.d += (L / 1300) * ms; spawnXY(q, Math.min(L, q.d)); for (const o of road(pi, q.d, U() * 0.07, q.hit)) { q.hit.add(o); mvHit(q, o, q.dmg, { area: true }); if (!o.dead && !o.cold) { stun(o, o.boss ? 400 : 1100); o.frozeUntil = o.stunUntil; } } if (q.d >= L) q.done = true; },
-        paint: (q) => { for (let i = 4; i >= 0; i--) { const [x, y] = posAt(cl(q.d - i * U() * 0.07, 0, L), pi); pic(cell('snow_ball', 4, 1, 2), x + rnd(U() * 0.012), y - U() * 0.03, U() * (0.17 - i * 0.022), { rot: q.t / 120 + i, a: 1 - i * 0.16 }); } pic(sprite('fx_blizzard'), q.x, q.y - U() * 0.07, U() * 0.28, { a: 0.8 }); } }); spawnXY(m, 0);
+        paint: (q) => { for (let i = 4; i >= 0; i--) { const [x, y] = posAt(cl(q.d - i * U() * 0.07, 0, L), pi); pic(cell('snow_ball', 4, 1, 2), x + rnd(U() * 0.012), y - U() * 0.03, U() * (0.17 - i * 0.022), { rot: q.t / 120 + i, a: 1 - i * 0.16 }); } pic(fxLive('fx_blizzard', q.t), q.x, q.y - U() * 0.07, U() * 0.28, { a: 0.8 }); } }); spawnXY(m, 0);
     },
     gp_bomb2: (p, st, R, z) => { // 荸荠地雷兵：在怪前面的路上埋一串，踩到一个，旁边的跟着全炸
       const old = mineOf(p, 'mine').filter((m) => m.bangAt == null); if (old.length > 5) { old.slice(0, 2).forEach((m) => { m.bangAt = m.t + 60; }); }

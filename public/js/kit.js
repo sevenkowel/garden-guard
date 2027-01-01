@@ -63,7 +63,9 @@ export function cardFace(rq, art, name, extra = '', lv = null, small = false, th
 const FRAME = { N: 'card_n', R: 'cq_r', SR: 'cq_sr', SSR: 'cq_ssr', UR: 'cq_ur' };
 // 六个老主题有整张卡面。植物专属的传皮肤代号：按主人的品质选窗口镂空的框（fo_*，scripts/skin-frames-open.py 出），这件的场景垫在后面，看着和老主题一样满窗
 // 场景是正方形，必须写 data-fill="cover"：不写的话小程序按原图比例定高度，盖不满窗口，框的下半截是透的
-export const frameSrc = (rq, th = '') => (th && !S.wardrobe.has(th) ? `th_${th}_${rq.toLowerCase()}` : th ? `fo_${rq.toLowerCase()}` : FRAME[rq] || 'card_n');
+// 机甲、海盗、特战这三个主题的卡面和舞台 2027-01-01 重画过，新图叫 th2_* / stage_th2_*（scripts/ship-skin0101.py）
+const TH2 = new Set(['mech', 'sea', 'swat']); export const thSrc = (th) => `th${TH2.has(th) ? 2 : ''}_${th}`;
+export const frameSrc = (rq, th = '') => (th && !S.wardrobe.has(th) ? `${thSrc(th)}_${rq.toLowerCase()}` : th ? `fo_${rq.toLowerCase()}` : FRAME[rq] || 'card_n');
 export const cardFrame = (rq, small, th = '', cls = 'ck-frame') => (S.wardrobe.has(th) ? `<img class="skin-scene ${rq === 'SSR' ? 'scene-tall' : ''}" data-fill="cover" src="/sprites/cards/stage_sample_${th}.webp" alt="" draggable="false">` : '')
   + `<img class="${cls}" src="/sprites/cards/${frameSrc(rq, th)}${small ? '_s' : ''}.webp" width="360" height="480" alt="" draggable="false">`;
 export const emptyCard = (attrs = '', cls = '') => `<button class="ck ck-empty ${cls}" ${attrs} aria-label="选一张卡"><span class="ck-card"><img class="ck-frame" src="/sprites/cards/card_empty.webp" width="360" height="480" alt="" draggable="false"></span></button>`;
@@ -75,10 +77,10 @@ const elIcons = (k) => { const es = elementsOf(k).filter((e) => e !== 'none'); r
 // 元素小图标（火冰毒电光土）、带队力叶子、作用图标（round12 出图）
 const EL_IMG = new Set(['fire', 'ice', 'poison', 'thunder', 'light', 'earth']);
 export const elIcon = (e, size = 18, cls = '') => (EL_IMG.has(e)
-  ? `<img class="el-ic ${cls}" data-fill="contain" src="/sprites/cards/el_${e}.webp" style="width:${size}px;height:${size}px" alt="${ELEMENTS[e].name}" draggable="false">`
+  ? `<img class="el-ic ${cls}" data-fill="contain" src="/sprites/cards/el_${e}_v2.webp" style="width:${size}px;height:${size}px" alt="${ELEMENTS[e].name}" draggable="false">`
   : `<i class="el-ic el-dot ${cls}" style="--elc:${ELEMENTS[e]?.color};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.62)}px">${ELEMENTS[e]?.name || ''}</i>`);
 export const leafIcon = (size = 16, cls = '') => `<img class="leaf-ic ${cls}" data-fill="contain" src="/sprites/cards/lead_leaf.webp" style="width:${size}px;height:${size}px" alt="" draggable="false">`;
-const ROLE_IMG = { heal: 'heal', shield: 'shield', shot: 'shot', bounce: 'shot', splash: 'bomb', area: 'area', stun: 'stun' };
+const ROLE_IMG = { heal: 'heal_v2', shield: 'shield_v2', shot: 'shot_v2', bounce: 'shot_v2', splash: 'bomb_v2', area: 'area', stun: 'stun_v2' };
 export const roleImg = (kind, size = 18, cls = '') => (ROLE_IMG[kind] ? `<img class="role-ic ${cls}" data-fill="contain" src="/sprites/cards/role_${ROLE_IMG[kind]}.webp" style="width:${size}px;height:${size}px" alt="" draggable="false">` : uiIcon('star', size));
 // 传说用写得下 SSR 的宽盾牌（12-25）
 export const rqGem = (rq, cls = '') => `<span class="ck-gem g-${rq} ${cls}"><img data-fill="" src="/sprites/cards/${rq === 'SSR' ? 'card_rq_ssr' : 'rq_gem'}.webp" alt="" draggable="false"><b>${rq}</b></span>`;

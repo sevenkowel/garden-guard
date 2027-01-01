@@ -10,7 +10,8 @@ import { plantSvg, plantImage, plantImageB, zombieSvg, zombieImage, sunSvg, meda
 import { resultPanel } from '../../web/kit.js';
 import { drawHouse } from '../../web/scene.js';
 import { drawHpBar } from './hpbar.js';
-import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad, DIE_MS } from '../../web/feel.js';
+import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad, drawBent, DIE_MS } from '../../web/feel.js';
+import { foePosed, foePose, foeDown, foeUrls, plantPose, plantUrls, still as poseStill } from './foe-pose.js';
 import { sfx, startMusic, stopMusic } from '../../web/sound.js';
 import { toast, askPin } from '../../web/app.js';
 import { canCamera, canManual, isMini } from '../../web/platform.js';
@@ -52,6 +53,10 @@ function makeGame(canvas, tier, kinds, { onAllDown, onHalf, tapBar = () => false
   const houseImg = watchImg(Object.assign(new Image(), { src: '/sprites/adventure/house_day.webp' }));
   const lawnImg = { tall: watchImg(Object.assign(new Image(), { src: '/sprites/adventure/train_tall.webp' })), wide: watchImg(Object.assign(new Image(), { src: '/sprites/adventure/train_wide.webp' })) };
   const zImgs = Object.fromEntries(kinds.map((k) => [k, zombieImage(k, 200)])); const zImgsB = Object.fromEntries(kinds.map((k) => [k, zombieImage(k, 200, true)]));
+  // 一格格的动作图（foe-pose.js）：这一局的几种怪、豌豆的六格；哪张没下好就画原来那张
+  const pics = {}; for (const u of [...kinds.flatMap(foeUrls), ...plantUrls('pea').slice(0, 6)]) pics[u] = watchImg(Object.assign(new Image(), { src: u }));
+  const pic = (u) => { const i = u && pics[u]; return i && i.complete && i.width > 0 ? i : null; };
+  const allIn = {}; const posed = (k) => foePosed(k) && (allIn[k] ||= foeUrls(k).every(pic));
   const zombies = [];
   const peas = [];
   const pops = [];
@@ -103,7 +108,8 @@ function makeGame(canvas, tier, kinds, { onAllDown, onHalf, tapBar = () => false
       speed: 0.012 + Math.random() * 0.008,
       flash: 0, dead: false, fall: 0,
     });
-    initFeel(zombies[zombies.length - 1], 'walk');
+    const z = zombies[zombies.length - 1]; initFeel(z, 'walk'); if (posed(z.kind)) z.g = poseStill(z.g); // 步子画在图里了，不再另外压扁、摇摆
+    z.x0 = z.x;
   }
 
   function fire() {
@@ -174,7 +180,7 @@ function makeGame(canvas, tier, kinds, { onAllDown, onHalf, tapBar = () => false
     const still = reducedMotion.matches;
     for (let r = 0; r < lanes; r++) {
       const bob = still ? 0 : Math.sin(now / 300 + r) * 3;
-      if (plantImg.complete) { const [px, py] = P(plantX(), r); const pb = r === shotLane && performance.now() - shotAt < 300 && plantImgB?.complete && plantImgB.width > 0 ? plantImgB : null; const im = pb || plantImg; const pw = c * 0.9 * (pb ? pb.width / plantImg.width : 1); ctx.drawImage(im, px - pw / 2, py + c * 0.265 + bob - pw * 0.85, pw, pw); }
+      if (plantImg.complete) { const [px, py] = P(plantX(), r); const pq = r === shotLane ? performance.now() - shotAt : 1e9; const pb = pq < 400 ? pic(plantUrls('pea')[plantPose('pea', null, pq, 0, false)]) || (pq < 300 && plantImgB?.complete && plantImgB.width > 0 ? plantImgB : null) : pic(plantUrls('pea')[0]); const im = pb || plantImg; const pw = c * 0.9 * (pb ? pb.width / plantImg.width : 1); ctx.drawImage(im, px - pw / 2, py + c * 0.265 + bob - pw * 0.85, pw, pw); }
     }
     for (const p of peas) {
       ctx.beginPath();
@@ -185,17 +191,19 @@ function makeGame(canvas, tier, kinds, { onAllDown, onHalf, tapBar = () => false
     for (const z of portrait() ? [...zombies].sort((a, b) => b.x - a.x) : zombies) {
       if (z.dead && z.fall >= 1) continue;
       const imA = zImgs[z.kind]; const imB = zImgsB[z.kind]; const nearHome = !z.dead && z.x - plantX() < c * 0.9; // 快到家门口：扑过来的样子
-      const img = nearHome && imB?.complete && imB.width > 0 ? imB : imA; const iw = img === imA || !(imA.width > 0) ? c : (c * img.width) / imA.width;
+      const fp = posed(z.kind) ? foePose(z.kind, z, now, { moving: !paused && !z.dead && z.x > houseLine(), d: z.x0 - z.x, iw: c, act: z.x <= houseLine() && now - (z.lastChomp || 0) < 420 }) : null;
+      const img = fp ? pics[fp.u] : nearHome && imB?.complete && imB.width > 0 ? imB : imA; const iw = img === imA || !(imA.width > 0) ? c : (c * img.width) / imA.width;
       // 步子、挨打往后退、倒下：和冒险同一套（feel.js）
-      const ps = still ? { dy: 0, sx: 1, sy: 1, rot: 0, back: 0, shadow: 1 } : pose(z, now, !paused && !z.dead); const dp = z.dead ? deathPose(z.fall) : null;
+      const ps = still ? { dy: 0, sx: 1, sy: 1, rot: 0, back: 0, shadow: 1 } : pose(z, now, !paused && !z.dead); const dp = z.dead ? deathPose(z.fall) : null; if (fp && dp) foeDown(dp, z.fall);
       const [zx, y] = P(z.x + ps.back + (dp ? dp.back * c * 0.7 : 0), z.lane);
       shadowAt(ctx, zx, y + c * (0.43 - footPad(imA)), c * 0.3, (dp ? dp.alpha : 1) * ps.shadow);
       ctx.save();
       ctx.translate(zx, y + c * 0.45);
       if (dp) { ctx.translate(0, -dp.up * c); ctx.rotate((portrait() ? -1 : 1) * dp.rot); ctx.scale(dp.sx, dp.sy); ctx.globalAlpha = dp.alpha; }
       else { ctx.translate(0, ps.dy * c); ctx.rotate(ps.rot); ctx.scale(ps.sx, ps.sy); }
-      if (img.complete) ctx.drawImage(img, -iw / 2, -c * 0.15 - iw * 0.85, iw, iw);
-      if (z.flash > 0 && !z.dead) { const wt = whiteOf(img); if (wt) { ctx.globalAlpha = Math.min(1, z.flash / 120) * 0.8; ctx.drawImage(wt, -iw / 2, -c * 0.15 - iw * 0.85, iw, iw); } }
+      let bend = 0; if (fp && !dp) { const pin = portrait() ? 0 : -fp.off; ctx.scale(1, fp.sy); ctx.translate(pin, 0); bend = -pin * 1.6 + (ps.hitBend || 0) * c; } // 踩着地的脚钉住（竖屏是往下走的，不用）
+      if (img.complete) drawBent(ctx, img, -iw / 2, -c * 0.15 - iw * 0.85, iw, iw, bend, 0, 0.85);
+      if (z.flash > 0 && !z.dead) { const wt = whiteOf(img); if (wt) { ctx.globalAlpha = Math.min(1, z.flash / 120) * 0.8; drawBent(ctx, wt, -iw / 2, -c * 0.15 - iw * 0.85, iw, iw, bend, 0, 0.85); } }
       ctx.restore();
       if (!z.dead) {
         if (y > 0) drawHpBar(ctx, zx, Math.max(4, y - c * 0.72), c * 0.66, 15, z.hp / z.maxHp, false);
@@ -470,7 +478,7 @@ export function startExercise(mode) {
       <div class="exi-top"><span class="exi-chip">${zombieSvg(kinds[0], 34)}<b>${tier.zombies}</b> 只怪物，${counterMode === 'jack' ? '跳' : '蹲'} <b>${target}</b> 下打光</span>${canCamera ? '<button class="exi-q" data-a="how">怎么站</button>' : ''}</div>
       <div class="exi-stage"><span class="exi-man">${poseHtml(counterMode === 'squat' ? 'squat' : 'jack', S.genderOf())}</span>
         <div class="exi-words ${counterMode === 'squat' ? 'sq' : ''}"><b class="exi-w1">${words[0]}</b><b class="exi-w2">${words[1]}</b></div></div>
-      ${canCamera ? `<div class="exi-guide"><img src="/sprites/adventure/guide_stand.webp" alt="" draggable="false"><div class="exi-gt"><span>${isMini ? '手机竖着立好' : '平板立好'}</span><span>退后两大步</span><span>全身进画面</span></div></div>` : canManual ? '' : '<div class="exi-no">要用摄像头数动作，请用手机打开小程序</div>'}
+      ${canCamera ? `<div class="exi-guide"><img src="/sprites/hall1/guide_stand.webp" alt="" draggable="false"><div class="exi-gt"><span>${isMini ? '手机竖着立好' : '平板立好'}</span><span>退后两大步</span><span>全身进画面</span></div></div>` : canManual ? '' : '<div class="exi-no">要用摄像头数动作，请用手机打开小程序</div>'}
       <div class="exi-foot">
         ${canCamera ? `${canManual ? '<button class="btn ghost" data-a="manual">手动计数</button>' : ''}<button class="btn big exi-go" data-a="cam">开始！</button>` : canManual ? '<button class="btn big exi-go" data-a="manual">开始！</button>' : '<button class="btn" data-a="quit">知道了</button>'}
         <span class="exi-sun">${rewardable ? `${sunSvg(26)}<b>+${tier.sun}</b>` : '<small>阳光拿满了<br>这波是练习</small>'}</span>

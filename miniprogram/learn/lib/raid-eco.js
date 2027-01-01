@@ -52,5 +52,5 @@ export const THROWS = [
   { key: 'nade', name: '手雷', tip: '炸一片', img: '/sprites/raid/nade.webp', need: 0 },
   { key: 'smoke', name: '烟雾弹', tip: '怪看不见你，躲在里面能安心换弹', img: art('nade_smoke', '/sprites/battle/fx_smoke.webp'), need: 0 },
   { key: 'flash', name: '闪光弹', tip: '一片怪晕 3 秒', img: art('nade_flash', '/sprites/battle/fx_muzzle_flash.webp'), need: 1 },
-  { key: 'ice', name: '冰冻弹', tip: '冻住，再打会碎，伤害翻倍', img: art('nade_ice', '/sprites/raid/sn_ice2.webp'), need: 2 },
+  { key: 'ice', name: '冰冻弹', tip: '冻住，再打会碎，伤害翻倍', img: art('nade_ice', '/sprites/raid/sn_ice2_v2.webp'), need: 2 },
 ];

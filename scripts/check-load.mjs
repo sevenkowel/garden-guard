@@ -37,8 +37,8 @@ export const ENTRIES = {
 // 量具自己有没有睡着：故意做两个「加载页收了图才开始下」的假入口（一个是页面上的图，一个画在画布里），量不出来就是量具坏了
 const GONE = `(await import('/js/loading.js')).withLoad('page',()=>S(300),{delay:0});for(;;){if(!document.querySelector('.ld:not(.ld-out)'))break;await new Promise(r=>requestAnimationFrame(r))}`;
 const TRAPS = {
-  _trap1: [`${GONE};document.body.insertAdjacentHTML('beforeend','<img src="/sprites/skins/theme_sea.webp?x" style="position:fixed;left:0;top:0;width:200px;height:200px;z-index:999">')`],
-  _trap2: [`${GONE};const c=document.createElement('canvas').getContext('2d');const i=new Image();i.src='/sprites/skins/theme_dino.webp?x';(function f(){if(i.complete)return;c.drawImage(i,0,0);requestAnimationFrame(f)})()`],
+  _trap1: [`${GONE};document.body.insertAdjacentHTML('beforeend','<img src="/sprites/skins/theme2_sea.webp?x" style="position:fixed;left:0;top:0;width:200px;height:200px;z-index:999">')`],
+  _trap2: [`${GONE};const c=document.createElement('canvas').getContext('2d');const i=new Image();i.src='/sprites/skins/theme2_dino.webp?x';(function f(){if(i.complete)return;c.drawImage(i,0,0);requestAnimationFrame(f)})()`],
 };
 export async function allEntries(ROOT) {
   const { GAMES } = await import(path.join(ROOT, 'public/js/play/rules.js')).catch(() => ({ GAMES: [] })); const E = { ...ENTRIES };

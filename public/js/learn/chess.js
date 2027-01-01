@@ -1,6 +1,7 @@
 // 花园棋局（自走棋，2.0 H 组）的界面
 // 主页（冒险 → 棋局）：段位、这周成绩和周奖励、开始一局、兄弟排行、最近几局
 // 一局：布阵、商店是普通页面元素；打起来是一张画布（chess-view.js，12-23 重做）。规则和战斗在 chesscore.js
+import { ownArt } from '../redraw.js';
 import { runQuiz, learnQuiz } from '../study.js';
 import * as S from '../store.js';
 import { PLANTS } from '../data.js';
@@ -13,7 +14,7 @@ import { sfx, startBgm, stopMusic } from '../sound.js';
 import { plantArt } from '../battle.js';
 import { elementsOf, elementPower, ELEMENTS, BONDS, deckInfo } from '../traits.js';
 import { foeBadges, foeKeys, freshFoes, sawFoes } from './foetip.js';
-import { openWarView } from './chess-view.js';
+import { boardPic, openWarView } from './chess-view.js';
 import { plantLine, mobLine, mobSkillLine, MOB_LINES, talk } from './lines.js';
 import { mobKeyOf } from '../foes.js';
 import { foeBadge } from './foetext.js';
@@ -28,10 +29,10 @@ const starIcons = (n, s = 13) => { n = Math.max(1, Math.min(3, n || 1)); return 
 // 棋子脚下的底座（2026-12-01 出图）：我方绿叶土垫、对面裂石板
 // 2、3 星的植物（第 31 轮出图）：银蓝 / 金色底座
 const padImg = (side, u = null) => (u && !u.zombie && (u.star || 1) >= 2
-  ? `<img class="chs-pad star" src="/sprites/chess/star_pad_${u.star >= 3 ? 3 : 2}.webp" alt="" draggable="false">`
+  ? `<img class="chs-pad star" src="/sprites/chess/star_pad_${u.star >= 3 ? 3 : 2}_v2.webp" alt="" draggable="false">`
   : `<img class="chs-pad" src="/sprites/chess/pad_${side ? 'foe' : 'me'}.webp" alt="" draggable="false">`);
 // 棋子底下的星级：1 星铜星图标，2、3 星换成带星星的缎带（第 31 轮出图）
-const starMark = (u) => ((u.star || 1) >= 2 && !u.zombie ? `<img class="chs-stag" src="/sprites/chess/star_tag_${u.star >= 3 ? 3 : 2}.webp" alt="" draggable="false">` : starIcons(u.star || 1));
+const starMark = (u) => ((u.star || 1) >= 2 && !u.zombie ? `<img class="chs-stag" src="/sprites/chess/star_tag_${u.star >= 3 ? 3 : 2}_v2.webp" alt="" draggable="false">` : starIcons(u.star || 1));
 
 // 一张卡在棋盘上的数据；lvPct 给了就用它（兄弟留下的阵容），不然按自己的卡片等级（每级 +2%，最多 +30%）
 function specOf(d, k, lvPct = null) {
@@ -213,9 +214,9 @@ function openChessBody(after) {
   const foeCls = (u) => (u.zombie ? `${u.elite ? 'elite' : ''} ${u.aff?.includes('big') ? 'big' : ''} ${u.mini ? 'mini' : ''}` : '');
   // 升星外形（2026-12-07，类名 st1 / st2 / st3）：2 星大一圈、银蓝底座和缎带；3 星再大一圈、金底座、身后一道金光、金缎带（第 31 轮出图）
   const starCls = (u) => ` st${u.star || 1}`;
-  const starFx = (u) => (!u.zombie && (u.star || 1) >= 3 ? '<img class="chs-aura" src="/sprites/chess/star_glow_3b.webp" alt="" draggable="false">' : '');
+  const starFx = (u) => (!u.zombie && (u.star || 1) >= 3 ? '<img class="chs-aura" src="/sprites/chess/star_glow_3b_v2.webp" alt="" draggable="false">' : '');
   const unitHtml = (u, side, extra = '') => {
-    const art = u.zombie ? `<img class="chs-zimg" src="${u.img}" alt="">` : plantArt(u.key, 50);
+    const art = u.zombie ? `<img class="chs-zimg" src="${ownArt(u.img)}" alt="">` : plantArt(u.key, 50);
     const fx2 = u.uid && u.uid === merged ? ' merged' : u.uid && u.uid === fresh ? ' fresh' : '';
     return `<div class="chs-u s${side} t${u.tier || 1}${starCls(u)} ${u.boss ? 'boss' : ''} ${foeCls(u)} ${extra}${fx2}">${padImg(side, u)}${starFx(u)}${fx2 === ' merged' ? '<i class="chs-pillar"></i>' : ''}${art}<i class="chs-st">${starMark(u)}</i>${u.zombie ? foeBadges(foeKeys(u), 'chess') : ''}</div>`;
   };
@@ -277,15 +278,15 @@ function openChessBody(after) {
     const ft = !pb && showFeatured && game.featured.length;
     if (ft) showFeatured = false;
     return `<div class="chs-stage"><div class="chs-board" style="--cu:${cu}px">
-      <div class="chs-bbgw"><img class="chs-bbg" data-fill="" src="/sprites/chess/board6.webp" alt="" draggable="false"></div>
+      <div class="chs-bbgw"><img class="chs-bbg" data-fill="" src="/sprites/chess/${boardPic()}.webp" alt="" draggable="false"></div>
       ${foeCells.join('')}${meCells.join('')}
       <span class="chs-tag foe">${artIcon('ui_vs', foe.kind === 'ghost' ? 'friends' : 'zombie', 18)}${esc(foe.name)}</span>
       <span class="chs-tag up">上场 <b>${game.onBoard.length}/${game.lv}</b></span>
       ${bondWidget()}
       ${bondsOpen ? bondPanel() : ''}
-      ${ft ? `<div class="chs-bbanner ft art"><img class="chs-ftbg" data-fill="" src="/sprites/chess/ft_banner.webp" alt="" draggable="false"><b>这局主打</b><span class="chs-bb-ft">${game.featured.map((k) => `<span><i class="chs-ftslot"><img data-fill="" src="/sprites/chess/ft_slot.webp" alt="" draggable="false">${bIc(k, 30)}</i><small>${esc(bName(k))}</small></span>`).join('')}</span></div>` : ''}
+      ${ft ? `<div class="chs-bbanner ft art"><img class="chs-ftbg" data-fill="" src="/sprites/chess/ft_banner.webp" alt="" draggable="false"><b>这局主打</b><span class="chs-bb-ft">${game.featured.map((k) => `<span><i class="chs-ftslot"><img data-fill="" src="/sprites/chess/ft_slot_v2.webp" alt="" draggable="false">${bIc(k, 30)}</i><small>${esc(bName(k))}</small></span>`).join('')}</span></div>` : ''}
       ${pb ? `<div class="chs-bbanner bond art"><img class="chs-ftbg" data-fill="" src="/sprites/chess/ft_banner.webp" alt="" draggable="false"><em class="chs-bb-hd">羁绊生效</em>
-        <span class="chs-bb-row"><i class="chs-ftslot"><img data-fill="" src="/sprites/chess/ft_slot.webp" alt="" draggable="false">${bIc(pb.key, 30)}</i>
+        <span class="chs-bb-row"><i class="chs-ftslot"><img data-fill="" src="/sprites/chess/ft_slot_v2.webp" alt="" draggable="false">${bIc(pb.key, 30)}</i>
         <span class="chs-bb-t"><b>${esc(pb.name)}${pb.t.length > 1 ? `<i>第 ${pb.lv} 档</i>` : ''}</b><small>${esc(bondDesc(pb))}</small></span></span></div>` : ''}
     </div></div>`;
   };
@@ -516,7 +517,7 @@ function openChessBody(after) {
   };
   // 打的时候看：直接读场上的棋子
   const liveStats = () => (board ? board.units.filter((u) => u.side === 0 && !u.zombie).map(unitRow) : []);
-  const stIc = (n, s = 22, cls = '') => `<img class="st-ic ${cls}" src="/sprites/ui/st_${n}.webp" width="${s}" height="${s}" alt="" draggable="false">`;
+  const stIc = (n, s = 22, cls = '') => `<img class="st-ic ${cls}" src="/sprites/ui/st_${n}_v2.webp" width="${s}" height="${s}" alt="" draggable="false">`;
   const CATS = [
     { k: 'dmg', name: '伤害', ic: 'atk', top: '伤害最高', none: '还没打出伤害' },
     { k: 'heal', name: '治疗', ic: 'heal', top: '治疗最多', none: '这回合没有卡回血\n上场「治疗」类的卡才会有' },
@@ -627,7 +628,7 @@ function openChessBody(after) {
   const foeInfoHtml = (u) => {
     const st = u.maxHp ? u : unitStats(u);
     const keys = foeKeys(u);
-    return `<div class="chs-ihd"><span class="chs-izimg"><img src="${u.img}" alt="" draggable="false"></span><div class="chs-ihm">
+    return `<div class="chs-ihd"><span class="chs-izimg"><img src="${ownArt(u.img)}" alt="" draggable="false"></span><div class="chs-ihm">
         <b>${esc(u.name || '怪物')}</b>
         <span class="chs-ichips">${u.boss ? chip('Boss', 'e') : u.elite ? chip('精英', 'e') : ''}${chip(u.range > 1 ? '远程' : '近身', 'k')}${chip('对面的')}</span></div></div>
       ${statCells({ maxHp: st.maxHp || u.hp, atk: st.atk, cd: st.cd || 1200, range: st.range || 1 }, u.dead != null || u.id ? u : null)}

@@ -430,43 +430,47 @@ export function poseB(u) {
   return /^zombie_[a-z]+$|^boss_king$/.test(u) ? `${u}_b` : /\/battle\/(zombie_[a-z]+|boss_king)\.webp$/.test(u) ? u.replace('.webp', '_b.webp') : null; // 对战里有的只写名字
 }
 export const AWAKEN_IMG = AWAKEN2; // 12-23 起 54 株全有新图
-export const awakenUrl = (key, pose = 'a') => `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
+// 2027-01-01 重新设计的觉醒（python3 scripts/ship-foe.py 醒_<名字>）：四张 _own_a 平时、_c 蓄力、_b 出招、_r 收回；旧的两张线上还在用
+export const AWAKEN4 = new Set('candy_castle cherry duo_lychee grape_gatling happy_home moon_flower shroom_castle star_dragon thunder_phoenix'.split(' ').filter(Boolean));
+export const awakenUrl = (key, pose = 'a') => AWAKEN4.has(key) ? `/sprites/awaken/${key}_own_${pose}.webp` : `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
 let awakeOf = () => false; // battle.js 接上 store：这张卡现在的孩子觉醒了没有
 export const setAwakeOf = (fn) => { awakeOf = fn; };
 
 // ---------- 正式图标（出图工具画的，代替放大当主图的 emoji）：/sprites/icons/{名字}.webp ----------
 // 每接入一批，把名字加进这里；没有图的还是显示原来的 emoji（家长自己加的任务和奖励也是）
 const ICON_SETS = {
-  sport: 'run walk_fast hike bike swim rope badminton basketball football pingpong tennis skate dance martial',
-  move: 'jack squat arms mini',
-  world: 'day night pool tomb kaiju',
+  sport: 'run walk_fast+ hike bike swim rope badminton+ basketball football pingpong tennis+ skate dance martial',
+  move: 'jack squat arms+ mini',
+  world: 'day night pool tomb+ kaiju',
   rcat: 'game food toy outing family',
-  reward: 'weekend_30 weekend_60 new_level snack icecream drink pick_dinner burger bake sticker stationery book lego toy big_toy friend movie trip zoo park camping music skip_chore late_15 pick_weekend captain pajama',
-  pop: 'retry praise levelup freeze plan wish_no wish_price zombie_gone week gift',
-  cat: 'study family sport life chore character hobby skill screen star',
-  skill: 'pea nut mushroom flower star dragon rocket corn cherry spring',
-  sskill: 'light quest delta',
-  task: 'admit ask_q award badminton bag ball bath bathroom boardgame book_done breakfast call_elders calm chess clock clothes_ready contest cook cook_together correction craft create desk diary dictation dishes egg english_read exam_up experiment eye_ex family_photo family_trip find_reason focus25 fold fruit game_stop greet grocery grow_plant help_elder help_friend hike hug hw_all hw_chinese hw_english hw_math hw_no_phone hw_start jog keep_promise kind_words laundry lego make_bed map_read massage math_extra mental_math mistake_book money nails neat_writing new_song no_complain no_picky no_screen_bed outdoor outdoor_swap patience pc_skill pet phone_free_day phone_no plan_hw plan_weekend play_sibling poem practice praise preview pushup read_together reading recite ride_bike roll room rope rubik safety school_talk science_talk self_check share_joy share_toy shoes sing situps sleep socks stairs stick_hard stretch sweep swim table teach_back teeth thanks think_first tie_shoe timer_set trash video_limit wake walk water water_plants windows writing',
+  reward: 'weekend_30 weekend_60+ new_level snack icecream drink pick_dinner burger bake sticker stationery book lego toy big_toy friend movie trip zoo park camping music skip_chore late_15 pick_weekend captain pajama',
+  pop: 'retry+ praise levelup freeze plan+ wish_no wish_price zombie_gone week gift',
+  cat: 'study family sport life+ chore character hobby skill screen star+',
+  skill: 'pea nut mushroom flower star+ dragon rocket corn cherry spring+',
+  sskill: 'light quest+ delta',
+  task: 'admit+ ask_q award badminton bag ball bath bathroom boardgame+ book_done breakfast call_elders+ calm+ chess+ clock clothes_ready+ contest cook cook_together+ correction craft+ create desk diary dictation dishes+ egg+ english_read exam_up experiment eye_ex+ family_photo family_trip find_reason focus25 fold fruit game_stop greet grocery grow_plant help_elder help_friend hike hug hw_all+ hw_chinese hw_english hw_math hw_no_phone hw_start jog keep_promise kind_words laundry+ lego make_bed+ map_read massage math_extra mental_math+ mistake_book money+ nails neat_writing new_song no_complain no_picky no_screen_bed outdoor outdoor_swap patience pc_skill pet phone_free_day phone_no plan_hw plan_weekend play_sibling+ poem practice praise preview pushup read_together reading recite ride_bike roll room rope rubik+ safety school_talk science_talk self_check share_joy share_toy shoes sing situps sleep socks stairs stick_hard stretch sweep swim+ table teach_back+ teeth thanks think_first tie_shoe timer_set trash video_limit wake walk water water_plants windows writing',
   // 2.0 新图（出图提示词：docs/design/2026-11-29-2.0出图提示词.md）
-  ui: 'star_up key_study knowledge_shield shield_break mistake_book math_star coin_cny money_ticket coin_game refresh level_up vs enhance_stone dungeon_key star_gold block',
+  ui: 'star_up key_study+ knowledge_shield shield_break mistake_book math_star coin_cny money_ticket coin_game refresh level_up vs+ enhance_stone dungeon_key+ star_gold block',
   // 2.0 第二轮（docs/design/2026-11-30-2.0第二轮出图提示词.md）：装备特殊词条
   perk: 'lifesteal double thorns execute boss shield killheal cdr',
-  bond: 'wall icefire storm poison sunlight family grassroots rocket bounce earth',
-  piggy: 'empty half full',
-  node: 'fight elite chest camp shop boss',
-  chest: 'wood_closed wood_open silver_closed silver_open gold_closed gold_open',
+  bond: 'wall+ icefire storm poison sunlight family grassroots+ rocket bounce+ earth',
+  piggy: 'empty+ half+ full+',
+  node: 'fight elite+ chest camp+ shop+ boss+',
+  chest: 'wood_closed wood_open silver_closed silver_open+ gold_closed gold_open+',
   // 第 23 轮（docs/design/2026-12-07-第23轮派遣宝箱结算和种子出图提示词.md）：阳光、碎片、五种种子
   res: 'sun shard',
   seed: 'pea nut sunflower broom star',
-  eq: 'weapon_shovel weapon_can weapon_slingshot weapon_sword weapon_knight weapon_staff weapon_bow weapon_hammer hat_straw hat_helmet hat_flower cloth_overall cloth_vest cloth_cloak pants_work pants_shorts pants_armor shoe_boots shoe_sneaker shoe_sandal ring_flower ring_seed ring_leaf neck_seed neck_clover neck_acorn',
-  set: 'scarecrow_hat scarecrow_cloth scarecrow_pants scarecrow_shoe frost_hat frost_cloth frost_pants frost_shoe flame_hat flame_cloth flame_pants flame_shoe nut_hat nut_cloth nut_pants nut_shoe seedheart_ring seedheart_neck clover_ring clover_neck',
-  ex: 'weapon_comet_can weapon_sun_staff weapon_vine_whip weapon_frost_hoe weapon_thunder_rake token_base',
-  badge: 'streak3 first_plant boss1 boss_big upgrade5 gift_brothers', // 勋章自己的图在 /sprites/medal/（medalUrl）；这几张是别处当小图标用的
+  eq: 'weapon_shovel weapon_can weapon_slingshot weapon_sword weapon_knight weapon_staff+ weapon_bow weapon_hammer hat_straw+ hat_helmet hat_flower cloth_overall cloth_vest+ cloth_cloak pants_work pants_shorts pants_armor shoe_boots shoe_sneaker shoe_sandal ring_flower ring_seed ring_leaf neck_seed neck_clover+ neck_acorn',
+  set: 'scarecrow_hat+ scarecrow_cloth scarecrow_pants scarecrow_shoe frost_hat+ frost_cloth frost_pants frost_shoe+ flame_hat flame_cloth flame_pants flame_shoe nut_hat nut_cloth+ nut_pants nut_shoe seedheart_ring+ seedheart_neck+ clover_ring clover_neck',
+  ex: 'weapon_comet_can+ weapon_sun_staff+ weapon_vine_whip+ weapon_frost_hoe+ weapon_thunder_rake+ token_base+',
+  badge: 'streak3 first_plant', // 勋章自己的图在 /sprites/medal/（medalUrl）；这两张是别处当小图标用的
 };
-const ICON_IMG = new Set(Object.entries(ICON_SETS).flatMap(([pre, names]) => names.split(' ').map((n) => `${pre}_${n}`)));
+// 名字后面带 + 的 2027-01-01 重画过，图叫 <名字>_v2（scripts/ship-icons27.py）
+const ICON_IMG = new Map(Object.entries(ICON_SETS).flatMap(([pre, names]) => names.split(' ').map((n) => { const k = `${pre}_${n.replace('+', '')}`; return [k, `icons/${k}${n.endsWith('+') ? '_v2' : ''}`]; })));
+for (const [k, m] of [['boss1', 'boss1_n'], ['boss_big', 'boss_big_n'], ['upgrade5', 'upgrade5'], ['gift_brothers', 'gift1']]) ICON_IMG.set(`badge_${k}`, `medal/${m}`); // 这几样直接用新勋章的图
 // 没单独出图的任务 / 勋章，借用同类的图
 const TASK_ICON_ALIAS = { swim_learn: 'swim', cook_dish: 'cook', rope_trick: 'rope', rope100: 'rope', class_duty: 'sweep', pack_out: 'bag' };
-export const iconImgUrl = (name) => (ICON_IMG.has(name) ? `/sprites/icons/${name}.webp` : null);
+export const iconImgUrl = (name) => (ICON_IMG.has(name) ? `/sprites/${ICON_IMG.get(name)}.webp` : null);
 // 小园丁示范动作（12-24，codex 画，scripts/ship-sport.py 切）：一张图横着 4 格（站好、一半、到位、收回），样式 .mvd 连着放。
 // 大小由外面的 --mh（高）定；加 st-up / st-dn 就停在站好 / 到位（日常运动时跟着孩子做）。b 有男孩图、g 有女孩图；没图的动作先用旧的单张
 const POSE_ART = { jack: 'bg', squat: 'bg', arms: 'bg', knee: 'bg', side: 'bg', cross: 'bg', rise: 'bg' };
@@ -542,13 +546,13 @@ const PAINT_FILTER = {
 // 量不准的几株手动定的：ice_pea solar_pea tank_pea cherry_pea cosmic_gatling
 // 2026-12-13 第二到四批新图（花、蘑菇、坚果 51 株）是对着网格手量的：头宽取看得见的头宽 × 0.62（和以前量的口径一样）；豌豆戴的都是变身图，用不到这里
 // 2026-12-12 第五批新图（星星 8 株 + 弹簧草、技能芽、蹦床草）和晚上补的 7 株（心愿星、天使星、灵感星、松果城墙、要塞坚果、火箭椰、太空火箭）也是对着网格手量的
-const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162,51 duo_passion:185,120,72 duo_snow_pear:194,140,89 duo_konjac:192,84,152 duo_kumquat:178,42,182 duo_snow_apple:196,134,118 duo_pepper:193,153,57 duo_mint:179,175,53 duo_roast_yam:186,191,81 duo_haw_stick:202,100,128 duo_lotus_root:196,106,50 duo_lychee:192,117,70 volcano_nut:188,157,83 angel_star:192,100,50 archmage:192,133,40 aurora:185,93,45 big_sun:208,105,70 blaze_pea:197,150,105 bomb_nut:190,118,95 '
+const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162,51 duo_passion:185,120,72 duo_snow_pear:194,140,89 duo_konjac:192,84,152 duo_kumquat:178,42,182 duo_snow_apple:196,134,118 duo_pepper:199,130,60 duo_mint:179,175,53 duo_roast_yam:186,191,81 duo_haw_stick:202,100,128 duo_lotus_root:192,170,84 duo_lychee:192,117,70 volcano_nut:188,157,83 angel_star:192,100,50 archmage:192,133,40 aurora:185,93,45 big_sun:208,105,70 blaze_pea:197,150,105 bomb_nut:190,118,95 '
   + 'bounce_nut:184,128,73 broom:190,143,51 brush:192,142,51 butter_sun:207,138,50 calm_nut:200,105,37 cannon_shroom:192,133,45 '
-  + 'chef:190,130,40 cherry:193,134,110 cherry_pea:188,160,92 clay_nut:175,124,100 clockflower:190,130,55 coach_nut:191,147,51 '
-  + 'comet:196,146,116 company:190,183,77 corn:197,139,94 cosmic_gatling:204,120,94 cozy_nut:198,126,62 crown:185,99,30 '
+  + 'chef:190,130,40 cherry:193,134,110 cherry_pea:188,160,92 clay_nut:202,180,77 clockflower:190,130,55 coach_nut:191,147,51 '
+  + 'comet:179,154,60 company:192,200,125 corn:197,139,94 cosmic_gatling:204,120,94 cozy_nut:198,126,62 crown:185,99,30 '
   + 'dawn_flower:192,155,45 double_pea:197,155,91 dragon:196,117,95 dragon_fire:198,162,38 family_chef:212,120,55 family_sun:189,125,78 '
   + 'fire_pea:192,115,117 focus_star:128,52,92 fortress:193,140,64 frost_nut:195,124,40 fruit_cannon:192,159,45 galaxy_pea:193,118,116 '
-  + 'genius_star:190,160,80 giant_shroom:170,118,55 glow_shroom:205,81,30 gold:190,93,35 golden_nut:190,130,70 growth_flower:194,102,44 '
+  + 'genius_star:190,160,80 giant_shroom:170,118,55 glow_shroom:205,81,30 gold:190,93,35 golden_nut:190,130,70 growth_flower:213,135,27 '
   + 'guard_nut:192,128,40 guardian:190,93,65 happy_home:192,141,60 harmony_bell:190,124,100 heart:190,99,80 hug_pea:195,149,112 '
   + 'ice_pea:167,140,86 inventor_shroom:195,127,50 iron_pea:189,133,116 kindbell:191,164,51 lantern:200,112,55 love_flower:190,124,45 '
   + 'magic_shroom:194,197,51 masterpiece:190,130,40 melody_shroom:190,124,65 meteor_nut:176,211,60 midas:195,93,40 muse_star:190,70,35 '
@@ -557,30 +561,33 @@ const PLANT_HEAD = Object.fromEntries(('peace_apple:209,143,30 duo_wheat:195,162
   + 'rocket:178,80,92 scholar_pea:191,116,116 shield:190,87,35 smile_flower:192,115,50 solar_pea:190,150,94 space_rocket:218,70,62 '
   + 'spore_pea:200,120,85 spring:193,75,58 sprout:190,95,35 star:162,108,38 star_nut:200,124,60 star_pea:192,127,118 '
   + 'steam_pea:195,173,121 sun_god:190,74,65 sun_king:206,166,33 sun_nut:185,93,90 sun_pea:192,121,116 sunflower:186,146,63 '
-  + 'super_star:186,90,85 tall_nut:185,114,35 tank_pea:201,135,58 timer_pea:198,140,44 toxic_pea:191,118,116 trampoline:196,120,100 '
+  + 'super_star:186,90,85 tall_nut:205,115,25 tank_pea:201,135,58 timer_pea:198,140,44 toxic_pea:191,118,116 trampoline:196,120,100 '
   + 'triple_pea:197,196,88 twin_sun:202,166,59 wall_nut:185,78,58 wisdom_star:178,95,62 wish_star:188,216,40 wizard:218,135,98 '
   // 隐藏植物（2026-12-02 量的）
-  + 'bamboo_pea:195,179,59 bamboo_rocket:193,124,73 bubble_flower:196,243,59 bunny_grass:152,118,110 cactus_nut:191,257,82 candy_pea:152,166,51 crystal_shroom:190,208,65 dandelion:188,167,46 grape_gatling:195,240,64 hourglass_flower:193,100,42 lava_coconut:205,156,38 lemon_battery:202,151,46 lotus:199,192,68 moon_flower:191,271,56 pineapple_bomb:186,197,67 pitcher_plant:190,163,38 pumpkin_knight:176,177,40 rainbow_pea:175,174,123 sakura:192,279,87 shroom_castle:190,200,88 star_dragon:188,199,49 thunder_shroom:193,216,77 unicorn_grass:182,207,70 windmill_flower:183,223,94')
+  + 'bamboo_pea:195,179,59 bamboo_rocket:193,124,73 bubble_flower:196,243,59 bunny_grass:152,118,110 cactus_nut:191,257,82 candy_pea:152,166,51 crystal_shroom:190,208,65 dandelion:198,124,30 grape_gatling:195,240,64 hourglass_flower:193,100,42 lava_coconut:205,156,38 lemon_battery:202,151,46 lotus:199,192,68 moon_flower:191,271,56 pineapple_bomb:186,197,67 pitcher_plant:190,163,38 pumpkin_knight:176,177,40 rainbow_pea:175,174,123 sakura:192,279,87 shroom_castle:190,200,88 star_dragon:188,199,49 thunder_shroom:193,216,77 unicorn_grass:182,207,70 windmill_flower:183,223,94')
   .split(' ').map((s) => { const [k, v] = s.split(':'); return [k, v.split(',').map(Number)]; }));
-// 攻击特效：穿了这个系列（或这件皮肤）的，冒险和每日对战里的子弹、命中闪光换成这一套。数字 = 子弹图的高 / 宽（子弹朝右飞）
+// 攻击特效：穿了这个系列（或这件皮肤）的，冒险和每日对战里的子弹、命中闪光换成这一套（图是 battle/fx_re_<名字>_shot|hit，2027-01-01 重画，四格：离手、飞、炸开、散掉）
 // key 是系列名或者皮肤名（皮肤自己的一套优先，见 skinFxOf）
-export const SKIN_FX = { basic: 0.54, quest: 0.83, delta: 0.33, ninja: 0.6, bamboo_hat: 0.49, dino: 0.62 };
-export const skinFxUrl = (series, kind) => (series in SKIN_FX ? `${SKIN_IMG_DIR}fx_${series}_${kind}.webp` : null);
+const SKIN_FX = new Set(['basic', 'quest', 'delta', 'ninja', 'bamboo_hat', 'dino']);
+// 四格的子弹（植物专属的在 cls/wardrobe.js 里登记）：刚离手的 0.11 秒放第 1 格，后面一直是第 2 格；36 件主题皮肤的还是两格来回换
+export const GO_FX = new Set(); export const addGoFx = (k) => { GO_FX.add(k); FXF[`fx_${k}_shot`] = FXF[`fx_${k}_hit`] = 2; };
+for (const k of SKIN_FX) addGoFx(`re_${k}`);
+export const GO_TILT = 0.55; // 第 1 格是抬着头画的，画的时候往下转这么多，才和飞的方向一样
+export const shotFrame = (k, now, age = 1e9) => (GO_FX.has(k) ? (age < 110 ? 0 : 1) : fxFrame(2, (now / 160) % 1));
 
 export const plantSkins = new Map();
 // 孩子自己做的（made.js）：编号 mk 开头，store.js 告诉这里是哪一件；做的时候直接传 { made: 样子 }
 let madeOf = () => null; export const setMadeOf = (fn) => { madeOf = fn; }; export const isMade = (skin) => typeof skin === 'string' && /^mk/.test(skin);
 const skinDef = (skin) => (!skin ? null : typeof skin === 'object' ? skin : isMade(skin) ? madeOf(skin) : plantSkins.get(skin) || SKIN_DEFS[skin] || null);
 // 这件皮肤带哪一套攻击特效（没有就 null）：先看这件皮肤自己有没有单独的一套（SKIN_FX 里用皮肤 key，
-// 图是 fx_<皮肤>_shot / _hit），没有再用它所在系列的那套
+// 名字是 re_<皮肤>），没有再用它所在系列的那套
 export function skinFxOf(skin) {
   const sk = skinDef(skin);
   if (!sk || isV3(sk)) return null; // 新皮肤的子弹走 v3Fx
-  if (sk.key && sk.key in SKIN_FX) return sk.key;
-  return sk.series in SKIN_FX ? sk.series : null;
+  const k = SKIN_FX.has(sk.key) ? sk.key : sk.series; return SKIN_FX.has(k) ? `re_${k}` : null;
 }
 
-// 变身皮肤（2026-12-03 round10）：整株植物换成一张变身图（skin_<皮肤>_<身体>.webp），按身体分开画；
+// 变身皮肤（2026-12-03 round10）：整株植物换成变身图，按身体分开画；2027-01-01 整批重画，平时、出手两张 re_<皮肤>_<身体>_idle|breath（scripts/ship-skin0101.py）
 // 还没画的身体退回原来的「叠一顶帽子」。画好了别的身体就往对应数组里加
 const MORPH_SKINS = { ninja: ['pea'], dino: ['pea'], bamboo_hat: ['pea'], swordsman: ['pea'] };
 // 第 18 轮：日常装扮 13 件整套变身，豌豆、坚果、花、蘑菇四种身子都画了（以前的叠配饰 / 染色不再用到）
@@ -592,12 +599,16 @@ export const isV3 = (skin) => SKIN_V3.has(skinDef(skin)?.key);
 export const v3Ready = (skin) => SKIN_V3_READY.has(skinDef(skin)?.key);
 export const v3Kid = (skin) => { const k = skinDef(skin)?.key; return SKIN_V3_READY.has(k) && SKIN_V3_KIDS.has(k) ? `${SKIN_IMG_DIR}kid_${k}` : null; }; // 小兵的图（不带后缀）
 export const v3Fx = (skin) => { const k = skinDef(skin)?.key; return SKIN_V3_READY.has(k) && FXF[`fx_${k}_shot`] ? k : null; };
+// 2027-01-01 对战里植物图都当成朝左的；这些皮肤的出手图是往右打的（冰锥、火球、泡泡画在右边），出手时左右翻一下，才对得上子弹
+export const BREATH_R = new Set('auroraweaver bamboomage bobablaster candytower caramelchef claymolder clown conecannon dreamcount discowboy gearsmith gearshift glacierbeast harmony heartpost hippopicnic huangzhong icewatch lanternspirit lavatwins lunarblades luckypost mintfan mirrorqueen mistbutler mistcourier guanyu cactusmine berrytea cameraring magmachef moonprobe moonrabbit narwhal peacock peakqueen pelicanchef petalfan popcornship prismwing ribbonartist sailpilot sakurablade seedspy skymason sledpost sodabubble sparkherald sparktrident sunballoon stormdoctor stormshade threeskewers twinforge vineharp voidpilot wallchief sunrise yueying zhangliao zhouyu wishkite'.split(' '));
 export const skin2Url = (key, skin, pose = 'idle') => { const sk = skinDef(skin); if (sk && SKIN_V3.has(sk.key) && (!SKIN_V3_READY.has(sk.key) || pose === 'charge')) return null; return sk && !sk.img && !sk.custom && SKIN_OWNER[sk.key] === key ? `${SKIN_IMG_DIR}${sk.key}_${key}_${pose}.webp` : null; };
-const morphUrl = (key, sk) => {
-  if (!sk || sk.img || !MORPH_SKINS[sk.key]) return null;
+const morphUrl = (key, sk, pose = 'idle') => {
+  if (!sk || sk.img) return null;
+  if (CHAR_SKINS.has(sk.key)) return `${SKIN_IMG_DIR}re_${sk.key}_${SKIN_OWNER[sk.key]}_${pose}.webp`; // 不是主人在穿（只有很老的存档）：画主人穿着的样子
   const b = PLANT_ART[key]?.body || 'pea';
-  return MORPH_SKINS[sk.key].includes(b) ? `${SKIN_IMG_DIR}skin_${sk.key}_${b}.webp` : null;
+  return MORPH_SKINS[sk.key]?.includes(b) ? `${SKIN_IMG_DIR}re_${sk.key}_${b}_${pose}.webp` : null;
 };
+export const morphB = (key, skin) => (skin2Url(key, skin) ? null : morphUrl(key, skinDef(skin), 'breath')); // 变身皮肤出手那张
 // 整只换成角色图的皮肤（对战里脚下补一个作用小图标，免得认不出是射手还是坚果）
 // 颜色偏深的角色（量过亮度）：对战里描一圈淡淡的亮边，不然在夜里、深色地图上看不清
 const DARK_SKINS = new Set('delta_ace delta_shield delta_assault delta_captain delta_engineer delta_rookie delta_scout delta_radio delta_smoke delta_medic shadow'.split(' '));
@@ -609,7 +620,6 @@ export function plantImgUrl(key, skin = null) {
   const s2 = skin2Url(key, skin); if (s2) return s2;
   if (isV3(skin)) return PLANT_IMG.has(key) ? ownArt(`${PLANT_IMG_DIR}${key}.webp`) : null;
   const mu = morphUrl(key, sk); if (mu) return mu;
-  if (sk && !sk.img && CHAR_SKINS.has(sk.key)) return `${SKIN_IMG_DIR}${sk.key}.webp`;
   if (sk && (sk.img || !ACC_SKINS[sk.key])) return null; // 上传图片的 / 没出新图的皮肤：走矢量图
   if (!sk && AWAKEN_IMG.has(key) && awakeOf(key)) return awakenUrl(key);
   return PLANT_IMG.has(key) ? ownArt(`${PLANT_IMG_DIR}${key}.webp`) : null;
@@ -697,10 +707,10 @@ export function drawSkinned(ctx, img, sc, x, y, w, h) {
   layers(sc.front);
 }
 
-// 植物的出招图（冒险、运动、棋局、地下城共用）：穿着皮肤就没有；觉醒的用觉醒出招图。没有就返回 null
+// 植物的出招图（冒险、运动、棋局、地下城共用）：主题皮肤、变身皮肤有自己的，江湖和特战那 14 件没有；觉醒的用觉醒出招图。没有就返回 null
 export function plantImageB(key, skin = null) {
   const v3 = isV3(skin); if (v3 && v3Ready(skin)) return watchImg(Object.assign(new Image(), { src: skin2Url(key, skin, 'breath') }));
-  const u = skinDef(skin) && !v3 ? null : poseB(plantImgUrl(key, null)); if (!u) return null;
+  const u = skinDef(skin) && !v3 ? morphB(key, skin) : poseB(plantImgUrl(key, null)); if (!u) return null;
   const img = watchImg(new Image()); img.src = u; return img;
 }
 // 画布上用的植物图（对战、冒险、运动）：有新图用新图，加载失败退回矢量图
@@ -807,38 +817,19 @@ export function cardSkill(key) {
 }
 
 // ---------- 勋章（12-24）：每枚一张完整的图（172 张，scripts/ship-medal.py 切的），文件名就是成就的 key；还没拿到：整张变灰 + 一把锁 ----------
-export const medalUrl = (b) => `/sprites/medal/${b.key}.webp`;
+// MEDAL_N：12-31 换掉绿脸怪的几枚，新图叫 <key>_n（旧图线上的旧版还在用）
+const MEDAL_N = new Set(['boss_big', 'boss1', 'boss12', 'zdex_adv', 'zdex_boss']);
+export const medalUrl = (b) => `/sprites/medal/${b.key}${b.key === 'dg_nohit' ? '_v2' : MEDAL_N.has(b.key) ? '_n' : ''}.webp`;
 export function medalSvg(b, got = true, size = 80) {
   const w = Math.round(size * 1.12);
   return `<span class="medal-svg medal-wrap ${got ? '' : 'locked'}" style="width:${w}px;height:${w}px"><img class="medal-base" data-fill="" src="${medalUrl(b)}" alt="" draggable="false">${got ? '' : `<i class="medal-lock">${uiIcon('lock', 18)}</i>`}</span>`;
 }
 const TIER_COIN = { 铜: 'bronze', 银: 'silver', 金: 'gold' };
 
-// 等级徽章：金边盾牌 + 绿色珐琅 + 等级数字，顶上一颗星，两侧月桂
-export function levelSvg(level, size = 84) {
-  const id = uid();
-  const leaf = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="3.6" ry="8" fill="url(#${id}l)" stroke="${OUT}" stroke-width="1.3" transform="rotate(${r} ${x} ${y})"/>`;
-  const leaves = [[22, 92, -40], [13, 80, -22], [8, 66, -8], [7, 52, 6]].map(([x, y, r]) => leaf(x, y, r) + leaf(100 - x, y, -r)).join('');
-  return `<svg viewBox="-4 -6 108 116" width="${size}" height="${Math.round(size * 1.07)}" class="lv-svg" aria-hidden="true">
-    <defs>
-      <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6b8"/><stop offset=".45" stop-color="#ffc61a"/><stop offset="1" stop-color="#a8740a"/></linearGradient>
-      <linearGradient id="${id}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cd35a"/><stop offset="1" stop-color="#2e7d32"/></linearGradient>
-      <linearGradient id="${id}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc65"/><stop offset="1" stop-color="#4f8a2b"/></linearGradient>
-    </defs>
-    ${leaves}
-    <path d="M50 8 L84 19 L82 56 Q78 84 50 100 Q22 84 18 56 L16 19 Z" fill="url(#${id}g)" stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M50 16.5 L75.5 25 L74 55 Q71 76 50 89.5 Q29 76 26 55 L24.5 25 Z" fill="url(#${id}e)" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M27 28 L50 20.5 L50 50 Q38 50 27.5 56 Z" fill="#fff" opacity=".16"/>
-    <text x="50" y="44" text-anchor="middle" font-size="13" font-weight="900" fill="#fff59d" font-family="GG Kuaile, sans-serif" letter-spacing="1">LV</text>
-    <text x="50" y="${level >= 10 ? 76 : 79}" text-anchor="middle" font-size="${level >= 10 ? 30 : 38}" font-weight="900" fill="#fff" stroke="#1b4d1f" stroke-width="4" paint-order="stroke" font-family="GG Kuaile, sans-serif">${level}</text>
-    <path d="M50 -4 L54.3 5.5 L64.5 6.5 L56.8 13.3 L59.2 23.5 L50 18.2 L40.8 23.5 L43.2 13.3 L35.5 6.5 L45.7 5.5 Z" fill="#fff59d" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-  </svg>`;
-}
-
 // 勋章等级的小金币（铜 / 银 / 金），用在分区标题和统计条里
 export function tierCoinSvg(tier, size = 32) {
   const t = TIER_COIN[tier] || TIER_COIN.铜;
-  return `<img class="tier-coin" src="/sprites/ui/tier_${t}.webp" width="${size}" height="${size}" alt="" draggable="false">`;
+  return `<img class="tier-coin" src="/sprites/ui/tier_${t}_v2.webp" width="${size}" height="${size}" alt="" draggable="false">`;
 }
 
 // ---------- 怪物 ----------
@@ -1071,7 +1062,10 @@ const WEEK_BOSS_IMG = new Set(['nightcap', 'snail', 'pillow', 'phone', 'tv', 'ch
 const HABIT_IMG = new Set(['criticized', 'hw_missed', 'lie', 'sneak_game', 'violence', 'talk_back']);
 // 困难、噩梦的新怪和新 Boss（12-24）：一只两张，a 平时、b 出招
 export const ztypeImgUrl = (t, b = false) => { const u = ztypeUrlA(t); return ownArt(b && u ? poseB(u) || u : u); };
-const ztypeUrlA = (t) => (ZTYPES[t]?.mode ? `/sprites/zombies/mon_${t}_a.webp` : ADV_BOSS2[t] ? `/sprites/zombies/boss_${t}_a.webp` : BATTLE_Z.has(t) ? `/sprites/battle/zombie_${t}.webp` : Z_IMG_TYPES.has(t) ? `/sprites/zombies/zombie_${t}.webp` : Z_IMG_BOSSES.has(t) ? `/sprites/zombies/boss_${t}.webp` : null);
+// 2027-01-01 冒险的怪一只六格（scripts/ship-hall.py mobs 切）：平时、走 A、走 B、出招、挨打、倒下。图到了把名字写进来；平时、出招另存 _a / _b 给图鉴、关卡页用
+export const MOB6 = new Set('angler_king armadillo beetle centipede core_mech crab croc diver_old drill eel flyfish jackbox jade_dragon jar lantern lava_zombie lifeguard lobster mantis meteor mole mower mudsnail mummy nightmare_horse pillow_ghost pumpkin rain rocketbug sand_pharaoh scarab scarecrow_king scorpion shark_captain stone_guard terracotta thorn_knight thorn_queen twin_dragon wolf_king'.split(' '));
+export const mob6Url = (t) => (MOB6.has(t) ? `/sprites/hall1/${ADV_BOSS2[t] ? 'boss' : 'mon'}_${t}_6.webp` : null);
+const ztypeUrlA = (t) => (MOB6.has(t) ? `/sprites/hall1/${ADV_BOSS2[t] ? 'boss' : 'mon'}_${t}_a.webp` : ZTYPES[t]?.mode ? `/sprites/zombies/mon_${t}_a.webp` : ADV_BOSS2[t] ? `/sprites/zombies/boss_${t}_a.webp` : BATTLE_Z.has(t) ? `/sprites/battle/zombie_${t}.webp` : Z_IMG_TYPES.has(t) ? `/sprites/zombies/zombie_${t}.webp` : Z_IMG_BOSSES.has(t) ? `/sprites/zombies/boss_${t}.webp` : null);
 const bossLook = (tier, look) => look || { small: 'nightcap', mid: 'phone', big: 'king' }[tier] || 'nightcap';
 const bossImgUrl = (tier, look) => { const k = bossLook(tier, look); return WEEK_BOSS_IMG.has(k) ? ownArt(`/sprites/zombies/boss_${k}.webp`) : null; };
 const habitImgUrl = (key) => (key === 'talk' ? '/sprites/ui/wh_envelope.webp' : HABIT_IMG.has(key) ? ownArt(`/sprites/zombies/habit_${key}.webp`) : null);
@@ -1144,41 +1138,6 @@ export function yardSkySvg(tod) {
   </svg>`;
 }
 
-// 房子：画成侧面的一面墙（门、窗、台阶），夜里窗户和门灯会亮
-export function yardHouseSvg(tod) {
-  const night = tod === 'night';
-  const dusk = tod === 'dusk';
-  const wall = night ? '#8a7c6e' : '#f3e1c0';
-  const siding = night ? '#776a5d' : '#e2c99e';
-  const glass = night ? '#ffd54f' : dusk ? '#ffcc80' : '#9fd8ff';
-  return `<svg viewBox="0 0 100 400" preserveAspectRatio="xMaxYMid slice" class="yard-house-svg" aria-hidden="true">
-    <rect width="100" height="400" fill="${wall}"/>
-    ${Array.from({ length: 24 }, (_, i) => `<path d="M0 ${40 + i * 16} H100" stroke="${siding}" stroke-width="2"/>`).join('')}
-    <path d="M0 0 H100 V30 L0 44 Z" fill="${night ? '#5d2c22' : '#a0412d'}"/>
-    ${Array.from({ length: 6 }, (_, i) => `<path d="M${i * 18 - 4} ${38 - i * 2.3} q9 8 18 0" stroke="${night ? '#43201a' : '#7a2e1f'}" stroke-width="2" fill="none"/>`).join('')}
-    ${night ? '<ellipse cx="50" cy="110" rx="70" ry="60" fill="#ffd54f" opacity=".18"/>' : ''}
-    <rect x="18" y="70" width="64" height="78" rx="4" fill="#fff8ec" stroke="${OUT}" stroke-width="3"/>
-    <rect x="25" y="77" width="50" height="64" fill="${glass}"/>
-    <path d="M50 77 V141 M25 109 H75" stroke="#fff8ec" stroke-width="4"/>
-    ${night ? '' : '<path d="M30 82 l14 14 M55 82 l14 14" stroke="#fff" stroke-width="3" opacity=".6"/>'}
-    <path d="M25 77 Q32 100 27 141 L25 141 Z M75 77 Q68 100 73 141 L75 141 Z" fill="#e57373" opacity=".9"/>
-    <rect x="14" y="146" width="72" height="8" rx="2" fill="#fff8ec" stroke="${OUT}" stroke-width="2"/>
-    <rect x="12" y="200" width="76" height="140" rx="6" fill="#fff8ec" stroke="${OUT}" stroke-width="3"/>
-    <rect x="20" y="208" width="60" height="132" rx="4" fill="${night ? '#5d3a22' : '#8d5a33'}" stroke="${OUT}" stroke-width="2.5"/>
-    <rect x="28" y="218" width="44" height="44" rx="3" fill="none" stroke="${night ? '#4a2d1a' : '#6d4325'}" stroke-width="3"/>
-    <rect x="28" y="272" width="44" height="56" rx="3" fill="none" stroke="${night ? '#4a2d1a' : '#6d4325'}" stroke-width="3"/>
-    <circle cx="70" cy="278" r="4.5" fill="#ffd23f" stroke="${OUT}" stroke-width="1.5"/>
-    ${night ? '<circle cx="92" cy="226" r="26" fill="#ffd54f" opacity=".3"/>' : ''}
-    <rect x="86" y="214" width="12" height="18" rx="3" fill="${night ? '#ffe082' : '#fff8ec'}" stroke="${OUT}" stroke-width="2"/>
-    <rect x="0" y="340" width="100" height="16" fill="#a1887f" stroke="${OUT}" stroke-width="2"/>
-    <rect x="0" y="356" width="100" height="16" fill="#8d6e63" stroke="${OUT}" stroke-width="2"/>
-    <rect x="0" y="372" width="100" height="28" fill="#795548" stroke="${OUT}" stroke-width="2"/>
-    <path d="M10 348 H90 M10 364 H90" stroke="#6d4c41" stroke-width="1.5" opacity=".6"/>
-    <rect x="92" y="0" width="8" height="400" fill="#000" opacity=".12"/>
-    ${night ? '<rect width="100" height="400" fill="#0a1238" opacity=".25"/>' : ''}
-  </svg>`;
-}
-
 export function cloudSvg(w = 140) {
   return `<svg viewBox="0 0 140 60" width="${w}" aria-hidden="true"><path d="M20 50 Q4 50 6 38 Q8 26 24 28 Q26 10 48 12 Q62 0 80 12 Q100 6 106 24 Q128 22 132 38 Q134 52 116 52 Z" fill="#fff" opacity=".92"/><path d="M24 44 Q50 48 116 46" stroke="#dbeefa" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
 }
@@ -1194,10 +1153,10 @@ const ICO = {
 };
 // 2026-12-09：有现成图的图标直接用图（统一画风，小程序里也不用把 SVG 写成文件）；没有图的才用上面代码画的
 const UI_IMG = {
-  puzzle: 'icons/res_shard', trophy: 'ui/ui_trophy', sword: 'ui/st_atk', heart: 'battle/ui_heart', timer: 'ui/goal_timer',
-  target: 'icons/pop_plan', coins: 'icons/ui_coin_game', sync: 'icons/ui_refresh', switch: 'ui/ui_swap', gamepad: 'ui/nav_game',
-  mail: 'ui/wh_envelope', home: 'ui/nav_home', shop: 'ui/nav_shop', flask: 'icons/task_experiment', lock: 'ui/ui_lock_s',
-  gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'garden/cal_habit', medal: 'ui/week_rosette',
+  puzzle: 'icons/res_shard', trophy: 'ui/ui_trophy', sword: 'ui/st_atk_v2', heart: 'battle/ui_heart', timer: 'ui/goal_timer',
+  target: 'icons/pop_plan_v2', coins: 'icons/ui_coin_game', sync: 'icons/ui_refresh', switch: 'ui/ui_swap_v2', gamepad: 'ui/nav_game',
+  mail: 'ui/wh_envelope', home: 'ui/nav_home', shop: 'ui/nav_shop', flask: 'icons/task_experiment', lock: 'ui/ui_lock_s_v2',
+  gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'hall1/bug_mark', medal: 'ui/week_rosette_v2',
   pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary', ticket: 'icons/ui_money_ticket',
   shield: 'icons/ui_block', up: 'cards/arrow_up', palette: 'icons/cat_hobby', sport: 'icons/cat_sport', scroll: 'ui/ob_step_scroll', bag: 'icons/task_bag',
   // 2026-12-09 补图
@@ -1206,7 +1165,7 @@ const UI_IMG = {
   back: 'icons/ui_back', // 12-12 左上角返回 / 退出
   // 12-13 美术盘点：这些以前是代码画的，找到了现成的图
   tasks: 'ui/nav_tasks', trash: 'icons/task_trash', friends: 'icons/cat_family', chart: 'battle/stat_btn', plants: 'icons/badge_first_plant',
-  shirt: 'skins/hanger', music: 'icons/reward_music', badges: 'ui/week_rosette', cold: 'cards/el_ice',
+  shirt: 'skins/hanger', music: 'icons/reward_music', badges: 'ui/week_rosette_v2', cold: 'cards/el_ice_v2',
   // 12-26 换奖励的图标早就有画好的图（reward_*），以前代码画的那几个删掉
   candy: 'icons/reward_snack', icecream: 'icons/reward_icecream', boba: 'icons/reward_drink', noodle: 'icons/reward_pick_dinner', burger: 'icons/reward_burger',
   cupcake: 'icons/reward_bake', sticker: 'icons/reward_sticker', brick: 'icons/reward_lego', heli: 'icons/reward_big_toy', film: 'icons/reward_movie', lion: 'icons/reward_zoo',

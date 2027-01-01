@@ -117,12 +117,15 @@
   红点排队「等级奖励 → 新卡 → 全家宝箱」，一次只亮一个，首页再加红点要排进 `homeDot`，别另外画。一、二年级（`homeEasy`）牌子字大一档，状态条只留「还能玩几分钟」。
 - 2026-12-23 「怎么玩」四步图解（`learn/howto.js`）：对战、一起守、冒险、地下城、棋局共用，一步一张图 + 一个词 + 最多 12 个字，细规则收在「更多规则」。
   打开用 `app.js` 的 `openHow(玩法)`，按钮写 `data-how="玩法"`；没玩过的孩子第一次进去自动弹一次（`howOnce`，看过记 `how_<玩法>`）。
-  图在 `public/sprites/howto/<玩法><1-4>.webp`（480×320），由 `python3 scripts/howto-scenes.py` 用现成素材拼；想换哪张，放同名图就行（别再重跑那一张）。
+  图在 `public/sprites/howto/<玩法><1-4>_v2.webp`（480×320，三张是 `_n`），由 `python3 scripts/howto-scenes.py [名字…]` 用现成的新图拼；一张只讲一个动作，主角至少 214 高（360 宽的手机上 60 点），手指、箭头、主角用脚本里的 `hand` / `arrow` / `hero`。换图要存新名字，`howto.js` 里的名单一起改。
+  创作格子图 `make/t2_*` 同一天也换了（`scripts/make-tiles.py`）；还差哪些图写在 `docs/design/2027-01-02-步骤图和创作格子图.md`。
 - 2026-12-23 界面自动检查 `scripts/check-ui.mjs`（约 20 秒，`./scripts/check.sh --ui` 会一起跑）：自己起空数据的本机服务，点开 29 个页面、三种看法（全解锁 / 360 窄屏 / 刚建档的一年级），量字号、对比、点击范围、木框套木框、超出屏幕、报错。
   加了新页面，在 `PAGES` 里加一行怎么走过去；确认要留着的例外写进 `ALLOW` 并写原因；`--shots` 存每页截图到 `mini-test/out/ui/`；改了这个脚本跑一遍 `--selftest`。画布里的（对战战场、花园行动）和底是图片的字量不到，还是要看截图。
 - 2026-12-23 地下城、爬塔重做成动作玩法（旧的回合制 `dg-fight.js`、`dgturn.js` 已删）：规则 `learn/dgrun.js`（纯计算）、画面 `learn/dgrun-ui.js`（整趟一张竖画布，三选一、商人、石碑、暂停都画在里面，**不弹网页弹框**）、祝福 `learn/dgbless.js`。
   调难度：`dgrun.js` 的 `ATK` / `HPK`，跑 `node scripts/sim-dgrun.mjs [趟数] [反应毫秒] [走神比例]` 看通关率。规则发给画面的事件用 `ev` 当名字（`k` 留给内容）。出怪是「影子变大 → 从天上落下」，只有会钻地的怪才有土堆。
   大招、技能、掉落的光、旋转的人（12-24 接入，codex 画的 52 张）：`python3 scripts/ship-dgfx.py [名字…]` 从 `art-inbox/2026-12-23-dungeon/` 切成一行 4 格（起手、爆发、散开、收尾），画面里用 `show(图名, x, y, 宽, 毫秒, {…})` 放；要落地才掉血的（重击、彗星、破甲）规则先发 `fall` 再延时打。新武器要配 `hero/spin_<男女>_<武器>.webp`。自动开一趟（?nosync）：`window.__openRun({ mode: 'dungeon', theme: 'ice' })`。
+- 2027-01-01 旧地下城、爬塔重画（`docs/design/2027-01-01-旧地下城和爬塔重画.md`）：主角、怪、大王、战场、横幅都是整张画好的格子，在 `sprites/od/`。`python3 -W ignore scripts/ship-olddun.py [名字…]` 切图 → `scripts/od-map.py` → 同步。主角画法 `learn/od-man.js`（家伙单独叠，拳头盖回来），怪在 `learn/mob-rig.js` 里 `od: true` 才用整套动作；对战、图鉴、棋局用从里面取的两张（`scripts/ship-odmob.py`，改了怪要重跑），万象进化有自己的一份。看真画面 `node scripts/mini-test/od-scene.mjs 输出名 castle boy sword 怪,怪`。
+  · 主角打架要站直、跨半步转腰、表情跟着变，连人带家伙整张画（主人定，照男木剑）：`od/<人>_f_<武器>.webp`，一套 9 格，有图的自动换上、没图的用老画面；标准、剩下 33 套的单子和先后在 `docs/design/2027-01-01-旧地下城主角打架站姿.md`。切回老画面：`od-man.js` 的 `NEWF.on`。刀光、火花不许盖住主角的脸（`dgrun-ui.js` 的 `behind`、`near`）。
 - 2026-12-24 运动和冒险界面（方案 `docs/design/2026-12-24-运动和冒险界面改版方案.md`，21 张图是任务单 6）：`python3 scripts/ship-sport.py [名字…]` 从 `art-inbox/2026-12-24-sport/` 切。围起来的白底（辫子、手指缝）要在脚本的 `HOLES` 里点名才挖，毛巾、袜子不会被挖掉。
   示范动作一张图横着 4 格（站好、一半、到位、收回），用 `art.js` 的 `poseHtml(动作, 性别)`；表情 `moodHtml(0 加油 / 1 喝水 / 2 胜利 / 3 请退后, 性别)`；大小由外面的 `--mh` 定。画布上用 `adventure.js` 的 `drawMove`。日常运动时操作台上的小人跟着孩子做（`camplay.js` 的 `follow`）。
   日常运动竖屏从上往下走（`exercise.js` 的 `P()`，和冒险一样），横屏还是从左到右，道的位置对准图上的白线；家门口 `house_<世界>.webp` 用 `scene.js` 的 `drawHouse`。操作台的木板、相框、开始前的小人是 `camplay.js` 的 `camParts()`，计分牌在 `padTile`。
@@ -215,6 +218,11 @@
   · 台词（用户要的，每件一套）：`learn/skin-lines.js` 的 `SKIN_LINES`，出场 3 句、放本事 2 句、胜利 2 句，不超过 16 个字；取的时候还是 `plantLine(植物, 场合)`，露着新皮肤就自动说皮肤的。声音一件一件定在 `gen-voice-lines.mjs` 的 `SKIN_CAST`，改了词要重跑配音。对战里在真的放本事那一下才喊（`arena-skin.js`），不在第 6 下乱喊。
   · 穿上以后整张卡换样子（用户要的）：名字、卡面风景、详情页舞台一起换，入口是 `kit.js` 的 `lookOf(植物)`，画卡片一律走它；实验室植物盘传 `plain: true` 不变，不然对不上配方。卡面 `cards/th_<主题>_<品质>[_s]`、舞台 `cards/stage_th_<主题>` 由 `python3 scripts/skin-frames.py` 从主题海报没有人的那一角裁出来，卡框换了要重跑。穿上那一下翻出新卡（`card.js` 的 `turnCard`），自己收走，不用点。露觉醒的样子时卡和台词都是原来的。自测 `bg-skinlook.mjs`（约 6 秒），截图 `check-ui.mjs --shots wearlist wearcard wearskin wearturn`。
   · 自测 `node scripts/mini-test/bg-skin3.mjs`（约 50 秒，六个本事，截图 `out/skin3/`）；加 `all`（约 15 秒）每件穿一遍，查子弹 / 小兵真的画出来了；没到的图自动用现成的顶着。
+- 2027-01-01 皮肤整批重画（TAI-94）：日常装扮 13 件 × 4 种身子、江湖和特战的备用图、160 套子弹、三个主题的卡面和舞台、五张海报。全部用新名字，旧图还在（线上版本在用，先别删）。
+  · 切图 `python3 -W ignore scripts/ship-skin0101.py [大图名…]`（原图 `art-inbox/2027-01-01-skin/out/`）；新旧对比 `python3 scripts/compare-skin0101.py`。
+  · 名字：日常装扮 `skins/re_<装扮>_<身子>_idle|breath`（现在出手也换姿势，`art.js` 的 `morphB`）、旧系列子弹 `battle/fx_re_<系列>_*`、植物专属子弹 `battle/fx_<代号>_*`、卡面 `th2_*`、舞台 `stage_th2_*`、海报 `theme2_*`。
+  · **子弹四格**：离手、飞、炸开、散掉，登记走 `art.js` 的 `addGoFx`。离手那格只放 0.11 秒，不许和「飞」来回闪；往左飞要上下翻过来，不然东西是倒着的。36 件主题皮肤的子弹还是两格来回换。
+  · 自测 `node scripts/mini-test/bg-skinart.mjs [day1|day2|own1…own4|adv]`（真的打，从最底层记每张图画出来没有，截图 `out/skinart/`）。
 - 2026-12-25 图片卡片的立体边（用户：只有下边有阴影，不立体）：海报、地图条、顶图、横幅都是四边一圈——深棕细描边 + 奶油薄边（上亮下暗）+ 柔和投影，写在 `styles.css`「图片卡片的立体边」那一段；新的图片卡把类名加进那几组，**别再写 `0 4px 0` 这种只垫一条底边的影子**。
 - 2026-12-25 商店大厅（`app.js` 的 `shopView` / `SHOP_SEC`）：点进来是五张海报（和游戏大厅同一个画法 `posterHtml`），换奖励、阳光银行、券包、心愿、皮肤各是一页，没有页签了；直接进写 `go('shop', 'reward')` 或按钮上 `data-shopsec="reward"`，返回走 `shopBack` 先回大厅。
   海报是 `python3 scripts/shop-hall.py [名字…]` 用现成素材拼的 `sprites/shop/hall_*.webp`；想换整张画好的，放 `art-inbox/2026-12-25-shop/shop_<名字>.png` 再跑。海报压深只压标题那一角，别盖满整张。自测 `node scripts/mini-test/bg-shop.mjs`（约 20 秒，银行和零花钱也在里面真的点一遍）。
@@ -272,6 +280,7 @@
   · 音乐和音效（12-26 用户定：每个游戏有自己的，每一关还要有区别）：21 个游戏各三首曲子 + 一套打击音效，有大 Boss 的七个另有一首 Boss 曲。全部是 `python3 scripts/play-tunes.py [游戏…]`（全部约 8 秒，`--check` 只查谱子）自己作曲现算的，**别用原版游戏的旋律和录音**（有版权）。谱子、乐器、鼓点、音效配方都在脚本开头。
     第几关放哪首在 `play/tune.js` 的 `tuneOf`：三首轮着来，每 10 关换个调、越往后越快；进下一关、出结果时音乐会停，放这个游戏自己的过关声。游戏里照旧写 `K.sfx.名字()`，`SE` 里有同名的就用自己的，没有的用公用的。**换了声音要换文件名**（线上同名的不会重传）。
     新游戏：脚本的 `G` 写四句旋律、`SE` 写音效再跑。自测 `node scripts/mini-test/bg-tune.mjs`（约 15 秒），试听页 `python3 scripts/play-listen.py` → `public/_mock/小游戏试听.html`。
+  · 好事（捡到东西、拿到装备、过关）用 `K.glad(x, y, 大小, 毫秒)`：一圈柔光加金色星星，**别用火爆炸**；画主角之前叫一声 `K.glads()`（要在画完背景以后），光就在主角背后，脸一直看得见（2027-01-01）。
   · 领奖台的类名是 `fp1`～`fp3`，别写回 `p3`（和按钮底图撞名，第三名会消失）。
   · 花园突击队的连跳（12-26）：跳一次 3 格，空中再按一次翻身，一共 5 格多，连点快慢一样高（`run.js` 的 `HIGH`）。自测 `bg-play.mjs run`。
   · 蘑菇跑跑的跳（12-26）：轻点矮跳、按住 4.2 格、空中再按一次连跳；最高的砖顶离地 4 格，新加的东西别放到连跳也够不着的地方。自测在 `bg-play.mjs mush`（量三种跳多高、砖顶的火花拿不拿得到）。
@@ -300,6 +309,8 @@
   · 动作：`play/man.js` 的 `ACT`，一个动作一个「毫秒 → 关节角度」的函数；`makeMan().draw(K, { look, wear, x, y, h, face, act, t, key, now })`，`act` 或 `key` 换了自动过渡。跑、爬按**走了多少路**算步子（`p`），脚才不打滑；脚踩地由程序算。小程序画布没有 `ctx.filter`，远的那条胳膊腿是切图时就压暗的。
   · 小角色（坚果、小鸡、雪球兄弟、辣椒、冰豌豆、走地图的男孩女孩）用另一套简单的：`python3 -W ignore scripts/pup-parts.py [名字] [看]`（约 3 秒）从原图上剪 → `sprites/hero/pup_*.webp` + `play/pup-parts.js`（别手改），动作在 `play/pup.js`；`makePup().draw(K, { who, v: 's 侧 | f 正 | b 背', act, t, p, … })`。
   · 两套都是零件没下好就返回 false，由游戏自己画老图。`learn/`、`tale/` 分包不能直接引 `play/`：由主包（`dungeon.js`、`study.js`）一起 import 再传进去。
+  · **2027-01-01 起先用整张画的姿势**（`play/gd.js`，图 `sprites/gd/`，方案 `docs/design/2027-01-01-主角和小游戏怪重画.md`）：主角、小角色、突击队员、小游戏里的怪都在这里画，上面两套零件只在新图没下到时顶一下。走跑按路程换格（`runOf`），拿武器跑用 `runh` 那张，武器跟着 `GRIP` 里记的拳头。
+    图：`python3 -W ignore scripts/ship-gd.py [名字…]` 切、`gd-hand.py` 量拳头、`gd-map.py` 转成 `gd-map.js`（别手改）。看动作 `gd-look.mjs`、`gd-film.mjs`；别的小游戏 `FILM=名字 DRAW=1 node scripts/mini-test/bg-play.mjs 游戏` 录一段加逐格图。
   · 花园行动的干员没拆零件：`raid-walk.js` 的 `drawBent` 只把上半身绕腰转，弯多少在 `bend`（换弹、扔雷、打药、搜箱子、挨打、开枪）。再加动作写在这里。
   · 看动作：`node scripts/mini-test/pup-look.mjs nut,chick s run,push`、`raid-look.mjs [干员] [枪]`（各 1 秒）、`tale-look.mjs [boy|girl]`（10 秒）、`bg-dgman.mjs`（地下城，六种武器，约 40 秒）。
   · 闯塔里做什么动作写在 `tower.js` 的 `step`（`v.do`）；砍中后停一小下（`hold`），一刀的总时间没变。
@@ -464,6 +475,11 @@
   · 改数字以后看难度：`sim-dun.mjs [f1,s2…] [难度] [几局]`（`CLS=gun|fist` 换职业，`SLOW=1` 手慢的孩子）、`sim-dun-life.mjs`（从 1 级真的打到通关）。普通难度手慢的也要过得去；远程两个挨打少疼一点（`cls.js` 的 `take`）才和剑客一样难
   · 加一个职业：`cls.js` 的 `CLS` 加一行（名字、技能的字、武器）和一套招 → `acts2.js` 的 `LOOP` / `ACTS` → `ship-duncls.py` 切图 → `view.js` 的 `HERO2` → `snd.js` 的 `C` → `bg-dun.mjs` 的 `CS`
   · **三种小个子怪换了颜色**（12-30 主人定，画没动）：齿轮小兵陶土红、骷髅小兵赭黄、尖帽小鬼亮一点，以前和地面一个颜色，看不清。游戏里取的是 `dun/hue_<怪>.webp`（`view.js` 的 `HUE`，精英、怪物卡一起跟着），由 `python3 -W ignore scripts/ship-dunmob.py`（约 8 秒）在大原图上换色再切；别直接改切好的图，描边会染红、起锯齿。重切了这三种怪要重跑。新画的怪别和自己那处的地面一个颜色
+  · **小怪也是整张画的姿势**（2027-01，主人看过造型点头；二十只，脸不再是老零件拼的）：怎么动都在 `foe-pose.js`（`view.js` 只在 `rigOf` 里包一层），位置表 `foe-art.js` 和小头像 `mp_face` 自动生成，别手改；切图 `python3 -W ignore scripts/ship-dunfoe.py 怪…`。
+    出招的时间从规则现算，**打中那一格武器要正好伸到规则那条线**（整个人往前扑，差 5 像素以内），走路踩住的脚钉在地上；改了规则或图跑 `node scripts/test-dun-mob.mjs reach`。图 `mp_<地方>_<怪>`，旧手机用带 `s` 的小图；新图没到先画老零件小人，所以老图、`hue_*` 先别删。
+    身子主干宽很多的八只，被打中的宽度跟着放宽，写在 `core.js` 的 `WIDE`（`scripts/foe-trunk.py` 量，`sim-dun-wide.mjs` 比难度），它们打人的远近没变。
+    身上那圈浅边是游戏里加的（`foe-pose.js` 的 `FAT.o` / `DIM`），手机上 1 个像素、三成亮，**别再加粗**（主人：像贴纸，主角和大王都没有）；红边、金边、冰蓝不归它管。量粗细、拍改前改后 `RIM=提交号 dun-mob.mjs z`。新图的上传清单 `docs/功能/雾海小怪上传清单.md`，换了图跑 `scripts/foe-upload-list.py`。
+    24 件特效换成 `fxn_*`（`scripts/ship-dunfx13.py`）：格子和老图一样大，只换文件名；转圈、闪电、突刺画细了要加粗（`BOLD`），最后一格要慢慢淡掉。看画面 `node scripts/mini-test/dun-mob.mjs f`（自己起服务，出录像；`FXSIDE=1` 特效新旧并排，`FPS=1` 量 8 只怪一帧多久）
   · 图（都写 `parts.js`，**切图脚本别同时跑**）：剑客 `ship-dun.py`、地图怪大王装备镇上 `ship-dunall.py`、枪手、格斗家 `ship-duncls.py [base|fig|wp|fx|icon|ult] [gun|fist]`、大王 `ship-dunboss.py [body|key] [名字]`（12-27 整套重画，用户嫌像积木木偶：身子、胳膊、腿各是**一整张图**，`rig.js` 的 `buildBig` 横着切条弯过去，**别再拆成带关节球的小件**；十五个的站姿在 `acts.js` 的 `BSTY`，举拳、砸地、跪下三个大动作是整张画的 `key_<大王>`）；原图在 `art-inbox/2026-12-27-dgstep*/`、`dgall`、`dgcls`、`dgboss`。`ic_*`、`btn`、`*_icon` 都是一行排开。图一共约 30MB，按地方下，只下这一处用得到的
   · **剑客的崩山裂地斩 `s4`**（12-31，主人看过样片选的「鲜红」，已定稿）：跃起、停一下、砸下来，地裂开，红岩浆从近到远一柱接一柱。规则和时间表 `s4.js`（点一下：攒劲 90、升到 370、停到 490、落地 600；蓄满：50、380、570、680 毫秒），画面 `s4-view.js`，姿势 `s4-art.js` + `s4_pose`，由 `python3 -W ignore scripts/ship-duns4.py` 从 `art-inbox/2026-12-31-s4/` 和老岩浆图（换成红的）切出 10 张。带了这一招才下图，图没到就用 `acts.js` 的老小人（快慢一样，学会新招那一屏也用它）；觉醒试炼的影子还用旧动作 `s4o`。一排格子总宽别过 4096。自测 `node scripts/mini-test/bg-duns4.mjs`（约 20 秒），开发者工具里 `duns4.js`。
     **地上的危险圈落在红岩浆里会自己描黑底白边**（`view.js` 的 `zoneEdge`）；大王玩法自己画的圈（`own: 1`）公用的认不出来，要在它的 `-view.js` 里写 `edge`。
@@ -481,6 +497,14 @@
   · 看画面（先 `PORT=8788 node server.js`，都在 `scripts/mini-test/`，前面加 `CLS=gun` 换职业）：`dun-frames.mjs a1,s2,ult,b:slam,f:bee` 一招一招排开、`dun-play.mjs` 真 Chrome 假手指打一趟、`dun-pages.mjs [页]` 局外每一页、`dun-look.mjs` 怪和大王
   · 自测：`test-dun.mjs [段]`（全部约 8 秒；`check.sh` 里拆成七段各跑各的，名单是 `PARTS`，新检查放进「规矩」。查内容表、成长、每个按钮）、`bg-dun.mjs [种子] [段]`（九段，假小程序里真的点）。技能的表在 `docs/wiki/dun.md`，改了名字、冷却要一起改
 - 2026-12-26 旧特效、旧装备、青青世界地图底重画（任务单 54，21 张全部接入）：`python3 -W ignore scripts/ship-fill.py [名字…]`（特效 8、装备 10，几张一起切）；地图底三张在 `scripts/dig-map.py`。这 8 个特效都是四格（登记在 `FXF`），小游戏的 `K.fx` 现在也会按进度换格（`kit.js` 的 `frame`）
+- 2026-12-31 每日对战的子弹、招式特效、地图重画（78 样特效、2 张地图、7 张两边的风景、3 张大字横幅；Boss 和怪是另一组画的）：
+  · 每样特效四格：出现、最亮、炸开、散掉。新图都是新名字：`<名字>_v2`（最亮那格）、`_f0`、`_f2`、`_f3`，**没有 `_f1`**；老图别的游戏还在用，不盖、不删。名单 `redraw.js` 的 `FX4`，一直在场上的（云、光柱、龙卷风）再写进 `FX4_LOOP`，大字横幅写 `FX4_ONE`。
+  · 对战里画特效：打中就没的用 `fxAt(名字, 进度)`，在飞的、要待一会儿的用 `fxLive(名字, 出来多久, 一共多久)`，都在 `battle.js`。新画的又亮又实，**别再用 lighter 叠亮、别另垫一圈光**；带尾巴的头朝着飞的方向，不打转。
+  · 切图 `python3 -W ignore scripts/ship-fx1231.py [名字…|看]`（切好自动登记，例外写在原图文件夹的 `cut.json`）、`scripts/ship-map1231.py map_…|side_…|bn_…`；原图 `art-inbox/2026-12-31-fx/`。两边的风景左右画的是不同的东西，登记在 `maps.js` 的 `side`；路和坑位没动。
+    两边的图每半张靠地图那边多出 60 像素、边是透明的，盖在地图边上（`arena.js` 的 `SIDE_OV` 和脚本的 `OV` 要一样），接缝弯弯地绕开树；别再硬接在边线上，会露细线、树被切成两半。蘑菇林的地图换成 `bg4_mushroom`，只补了右边上半个画坏的蘑菇。
+  · 炸开那一格中间是空的（脚本自动量，记在 `FX4_CORE`），对战里补一点余光，不会像闪了一下。`FX4_DG` 四样只有棋局和旧地下城用（`cv-kit.js`）。
+  · 四格一共两百多张小图、4.5 MB：加载页只等最亮的那一格，别的开打以后悄悄下，旧手机用到哪样才下哪样（`battle.js` 的 `pump`）。别再一口气全下。
+  · 看真实样子：`node scripts/mini-test/fx-look.mjs 名字 地图 植物,植物`（`OLD=1` 同一刻换回旧图拍一遍，`CANNON=皮肤` 开一炮，`BN=横幅` 放大字）；量慢手机的帧率 `node scripts/mini-test/fx-fps.mjs`（先开本机服务，新旧各量一遍）。
 - 2026-12-26 小游戏限定植物（方案 `docs/design/2026-12-26-小游戏限定植物方案.md`，31 株一次做完）：表在 `data.js` 的 `GAME_PLANTS`（一行一株：游戏、名字、品质、身体、元素、颜色、关、局、一句话、绝招），键是 `gp_<游戏>`，第 2 株加 `2`，总局数那株 `gp_all`（1000 局，拿到就觉醒）
   · 规则在 `store.js` 的 derive：`d.mg = { go 各游戏局数, lv 过到第几关, all 总局数, got 真拿到的 }`；试玩账号全解锁，界面上看进度一律用 `d.mg.got`，别用 `unlockedPlants`。拿到第 1 株以后每多过 10 关送 5 个碎片。限定、隐藏、平安果都不算进收集百分比
   · 界面：小游戏屋顶上一张卡三行（排行榜、总局数那株、下一枚勋章，`.ph-sum`，三行同一种排法，加新的也放进去，别再各起一条；`<button class="…">` 直接写，别用变量拼标签，不然小程序里图和字会散开）、每个游戏小页一条（`play/house.js`）、选中送植物的那关多一句；没拿到的卡写条件和进度，按钮直接去那个游戏；玩完回到页面才弹，局里不弹。「我的伙伴」分类叫「限定」（`famfilter.js` 的 `gp`）
@@ -550,8 +574,27 @@
   · 选孩子的排法是 `pk-n1`～`pk-n7`（7 = 7 个以上，能滑）；**类名要整个写出来**，拼出来的会被小程序减肥删掉，自己的浏览器里看不出来。
   · 图：`python3 scripts/ship-login.py`（原图在 `art-inbox/2026-12-30-login/`），图标、小程序头像也是它出；小程序头像要主人自己在微信后台传。
   · 自测 `node scripts/check-login.mjs [哪组…]`（约 1 分半，只看四个时间写 `times`，每种状态几种屏幕，量脸挡没挡、手贴没贴门、字出没出框）、`mini-test/bg-login.mjs`（约 10 秒）、`node scripts/test-login-up.mjs`（约 20 秒，从上一个发布的版本升级上来，只在电脑上跑）；小程序真实排版 `node scripts/mini-test/login.js`（约 50 秒，自己起服务，不碰原来的档案）。
+- 2026-12-31 老 Boss 重画（21 个，主人同意不好的直接换掉；说明和对照表 `docs/design/2026-12-31-老Boss重画.md`）：都是「坏习惯变成的大家伙」（大床、浴缸、洗衣机…），**不再有绿皮、僵尸、吸血鬼、历史人物**；名字、本事、数值没动。
+  · 新图叫 `boss_<名>_own.webp`，换图登记在 `redraw.js` 的 `OWN_ART`，代码里照旧写老名字；老图别删，线上旧版在用。
+  · 会打的 13 个有 13 张姿势，「这一刻画哪张」只在 `boss-pose.js`（只挑图，不碰规则）；每周另外 8 个只有平时、出招两张。切图 `python3 -W ignore scripts/ship-boss.py [看] [名字…]`，带老 Boss 的海报、勋章用 `ship-boss-post.py`（存成 `_n`）。
+  · 每日对战打倒大王，先看它倒下、落地（约 1 秒）才掉宝箱，别改回一起出来，会盖住；说话气泡不伸出屏幕两边（`lines.js` 的 `talkBox` 传 `W`）；冒险有大王时「连击」牌子在右上角、血条和气泡抬高一点，都不盖脸。
+  · 走路四格要真的换腿：近的腿画全、远的腿颜色深、被挡住一部分。看真对战、真冒险里的样子：`node scripts/mini-test/boss-look.mjs bat meadow farm` 或 `adv day-10 pool-10`（出录像和逐帧图到 `out/boss/`）。
+- 2027-01-01 花园怪、常用植物、觉醒一格格动（15 种怪、25 株植物、9 株觉醒，光环和光、电也重画了）：血量、伤害、快慢、碰撞都没动，只换画。
+  · 「这一刻画哪张、怎么摆」只在 `learn/foe-pose.js`，每日对战、日常运动、冒险三处共用。怪 12 张：`<图>_own_w1…w6` 走路、`i` 站、`a` 出招、`hurt` 挨打、`fall` 往后倒、`down` 躺下、`face` 转身时的正面；植物 `plants/<名>_p0…p5`（侧着画的多一张 `_p6` 正面）。一种的图全到了才用，不然还是老的两张。
+  · **走多远换一格**：步子多长、每格多高是量出来的（`foe-art.js`，自动生成，别手改），踩着地的脚钉住；别改回按时间换，脚会滑。图里已经画了步子，别再压扁、摇摆。子弹从出手那张的嘴飞出来，位置在切图脚本的 `MOUTH`，觉醒的在 `arena.js` 的 `AW_MOUTH`。
+  · **转身任何一格只画一张、不透明**（主人：淡入淡出像纸片人）：有正面图的中间露正面；没有的（大王、地下城来的怪）身子压低一点、压到最低那格换边，脚底对准站的地方不挪（`arena.js` 的 `turnDip`、`feel.js` 的 `footMid`）。花园行动的冰霜守卫、黑甲队长和对战同一个样子，走路图由 `scripts/ship-odmob.py` 从 `od/` 拼。
+  · 觉醒重画的在 `art.js` 的 `AWAKEN4`：平时 `_own_a`、蓄力 `_c`、出手 `_b`、收回 `_r`；画布可以比平时那张大，按宽度比例放。
+  · 光、电的图现在是透明底、描了边的：照平常画，**别再叠亮**（`arena.js` 的 `blend(名字)` 会自己分）。宝箱的光也一样：金黄色闪 0.15 秒就收（`chestFlash`），同一处只闪一份，之后只留宝箱和几颗星；别再加光柱、转圈的光，会盖住怪。新图没下到时 `sprite()` 自动用旧图顶着。
+  · 切图 `python3 -W ignore scripts/ship-foe.py <名字…> [看]`（原图 `art-inbox/2027-01-01-foe/`，例外写在那里的 `cut.json`）；看真对战里的样子 `node scripts/mini-test/foe-look.mjs 名字 地图 怪,怪 植物,植物`（`AWAKE=1` 觉醒、`HIT=1` 怪站着挨打、`FULL=1` 另存整屏、`CHEST=1` 掉两个宝箱、`OLD=1` 换回老样子）。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
+- 2027-01-01 首页、课堂、商店、我的创作、冒险重画的一批图都在 `public/sprites/hall1/`（新名字，旧图别删，线上版本在用）：`python3 -W ignore scripts/ship-hall.py [home|ext|builds|anim|adv|bits|mobs|maps|sets|pics]` 从 `art-inbox/2027-01-01-hall/out/` 切（要装 cv2）。
+  · 首页的烟、旗、火、水光、萤火虫是会动的小图（`app.js` 的 `hmFx`），底图里没有，别再画进去；白天的画换了要重跑 `scripts/night-home.py`。
+  · 冒险的怪一行六格 `<怪>_6.webp`（平时、跨左、跨右、出招、挨打、倒下），名单是 `art.js` 的 `MOB6`，画法是 `learn/adv-run.js` 的 `sixAt`；一格比旧图宽 1.34 倍，手和武器才不会被切。没进名单的怪还走老办法。
+    跑得快的、大王一步走多久在 `SIX_STEP`（一步走的路要和图上腿跨开的宽度差不多，不然像原地倒腿）。看走路、出招、挨打、倒下：`node scripts/mini-test/adv-rec.mjs 名字 390x844 night-10:hard:lantern night-10:hard:wolf_king:boss`，出录像和逐格拼图到 `out/adv/`。
+  · 课堂「今天这一节」整张卡是一幅画：右边清楚的封面，左边是同一张翻过去放大、模糊、染深的底（用户嫌过左边一整块棕色、中间有硬缝）。每张封面从哪儿露出来、什么底色在 `cls/study-pages.js` 的 `HERO`；**加新封面要配一行**，看样子 `check-ui.mjs --shots --size=390x844,1180x820 today_field`。
+  · 首页手机横着、很宽的窗口两边接 `home_day_ext` / `home_eve_ext`（`.hm-ext`），由 `ship-hall.py ext` 从竖版两边的风景裁；换了首页横版或两边的画要重跑。
+  · 手机横着（高不到 500）时首页状态条在顶上木头栏里（`app.js` 的 `homeLow` / `topStatus`），别的屏幕还在画上；顶栏加东西要拿最长的名字和五位数阳光看：`check-ui.mjs --shots --size=568x320,640x360,667x375,844x390 homelong`。横着的手机不管多窄都用横版画；不到 700 宽的（`homeTiny`）画往左靠、牌子收紧，改牌子、红点时 568 宽最容易碰在一起。
 
 ## 分支和目录
 

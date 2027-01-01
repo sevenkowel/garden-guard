@@ -2,7 +2,8 @@
 // BF 是整局共用的东西：会变的（时间 clock、怪 zombies、尺寸 unit……）写 BF.xxx，不变的开头一次取好
 import { shadowAt } from '../feel.js';
 import { sfx } from '../sound.js';
-import { sprite } from '../battle.js';
+import { sprite, fxAt, fxLive } from '../battle.js';
+import { FX4 } from '../redraw.js';
 
 export function initCannon(BF) {
   const {
@@ -177,7 +178,7 @@ export function initCannon(BF) {
     else { ctx.fillStyle = '#8d6e3f'; ctx.fillRect(-bl * 0.25 - kb, -bl * 0.12, bl, bl * 0.24); }
     // 炮口喷火：开炮后 180 毫秒，火的根部贴着炮口
     const ft = v.t - (v.flashAt ?? -1e9);
-    const mf = ft < 180 && (CSK === 'classic' || CSK === 'fire') && sprite('fx_muzzle_flash');
+    const mf = ft < 180 && (CSK === 'classic' || CSK === 'fire') && fxAt('fx_muzzle_flash', ft / 180);
     if (mf) { const k = ft / 180; const fw2 = bl * (0.55 + 0.35 * k); ctx.globalAlpha = a * (1 - k * k); ctx.drawImage(mf, bl * 0.72 - kb, -fw2 / 3, fw2, (fw2 * 2) / 3); ctx.globalAlpha = a; }
     ctx.restore();
     // 蓄力时往炮口吸的小光点
@@ -193,7 +194,7 @@ export function initCannon(BF) {
     ctx.restore();
     // 炮弹：一路冒烟、身后一团暖光，边飞边转
     // 激光：一道光从炮口直直打到怪身上，0.3 秒淡掉
-    const beam = CSK === 'laser' && sprite(CIMG.shot);
+    const beam = CSK === 'laser' && sprite(CIMG.shot); const b4 = FX4.has(CIMG.shot); // 12-31 重画的光束自己有白芯、有描边：只画图，不再垫色块和光圈
     // 12-15：粗激光——0.08 秒冲出去变粗，撑住一会儿（边缘一闪一闪），再收细散掉；外面一层光晕、中间一道白芯
     for (const b of v.beams || []) {
       if (b.t > LASER_MS) continue;
@@ -203,6 +204,7 @@ export function initCannon(BF) {
       const bh = BF.unit * 0.1 * grow * thin * (1 + 0.1 * Math.sin(b.t / 18)); if (bh < 0.5) continue;
       const reach = L * Math.min(1, b.t / 60);
       ctx.save(); ctx.translate(x0, y0); ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
+      if (b4 && beam) { const d = BF.unit * (0.05 + 0.05 * Math.max(0, 1 - b.t / 120)); const W = (reach + d) / 0.92; ctx.drawImage(fxLive(CIMG.shot, b.t, LASER_MS), -d - W * 0.04, -bh * 1.3, W, bh * 2.6); /* 图两头各有 4% 是透明的：从炮口的镜片里射出来，中间不空一截；刚射出时炮身往后坐，多接一点 */ ctx.restore(); continue; }
       ctx.globalAlpha = 0.35 * thin; ctx.fillStyle = CCOL[2]; ctx.fillRect(0, -bh * 1.9, reach, bh * 3.8);
       ctx.globalAlpha = Math.min(1, 0.4 + thin);
       if (beam) ctx.drawImage(beam, 0, -bh * 1.25, reach, bh * 2.5); else { ctx.fillStyle = CCOL[0]; ctx.fillRect(0, -bh, reach, bh * 2); }
@@ -219,8 +221,8 @@ export function initCannon(BF) {
       sh.trail.forEach(([x, y], i) => { ctx.globalAlpha = (i / sh.trail.length) * 0.5; ctx.fillStyle = i > sh.trail.length - 3 ? CCOL[0] : '#e0e0e0'; ctx.beginPath(); ctx.arc(x, y, BF.unit * (0.012 + 0.016 * (i / sh.trail.length)), 0, Math.PI * 2); ctx.fill(); });
       ctx.globalAlpha = 1;
       const r = BF.unit * 0.045;
-      if (ball && CSK === 'fire') { // 火球带尾巴：不转圈，头朝飞的方向
-        const tr = sh.trail; const [px, py] = tr[Math.max(0, tr.length - 3)] || [sh.x0, sh.y0]; const fw2 = r * 3; const fh = fw2 * (ball.height / ball.width);
+      if (ball && (CSK === 'fire' || FX4.has(CIMG.shot))) { // 火球带尾巴：不转圈，头朝飞的方向
+        const tr = sh.trail; const [px, py] = tr[Math.max(0, tr.length - 3)] || [sh.x0, sh.y0]; const fw2 = r * 3; const ball = fxLive(CIMG.shot, sh.t); const fh = fw2 * (ball.height / ball.width);
         ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(Math.atan2(sh.y - py, sh.x - px)); ctx.drawImage(ball, -fw2 * 0.7, -fh / 2, fw2, fh); ctx.restore();
       } else if (ball) { ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(sh.t / 120); ctx.drawImage(ball, -r, -r, r * 2, r * 2); ctx.restore(); }
       else { ctx.fillStyle = '#3e2723'; ctx.beginPath(); ctx.arc(sh.x, sh.y, r * 0.7, 0, Math.PI * 2); ctx.fill(); }
@@ -243,7 +245,7 @@ export function initCannon(BF) {
     const chg = t > 420 && t < 720 ? (t - 420) / 300 : 0;
     const jx = chg ? Math.sin(now / 25) * BF.unit * 0.006 * chg : 0; sy += chg ? Math.cos(now / 31) * BF.unit * 0.005 * chg : 0;
     // 光柱：从太阳长到每只怪物身上，打中以后变粗再散掉（图是竖的，底部最亮那头对着怪物）
-    const beam = sprite('fx_sun_beam');
+    const beam = fxLive('fx_sun_beam', t - 520, 680);
     const list = v.hit || (t > 520 ? frontFoes().map((z) => ({ z, at: zPos(z) })) : []);
     if (t > 520) {
       const grow = Math.min(1, (t - 520) / 200); const fade = t > 900 ? Math.max(0, 1 - (t - 900) / 300) : 1;

@@ -6,7 +6,10 @@ import { makeRoad, placeOf, placePics, paved, speedLines, ITEM } from './track.j
 import { build, MODES, TOP } from './race-lv.js';
 import { outfit, giftAt, GEAR } from './gear.js';
 const { min, max, abs, sign, floor, ceil, sin, round, random } = Math; const PLAY = (n) => `/sprites/play/${n}.webp`; const HEART = FX('ui_heart'); const FIRE = FX('fx_fire');
-export const IMGS = [PLAY('pad_icon2'), PLAY('race_foe'), PLAY('race_king'), HEART, FIRE, ...['fx_poof', 'fx_dust', 'fx_glove_hit_f0', 'fx_mf_gear', 'cskin_water_boom'].map(FX)];
+import { gdSrc, popOf, slide } from './gd.js';
+// 别的车手拐弯时换成歪着身子的那格（每张 8 格：前四个往左，后四个往右）
+const LEAN = ['rc_foe_a', 'rc_foe_b']; const lean = (q, c, t) => { const s = slide(q, q.x, t) * 1.6 + c * 0.16; q.tn = abs(s) > (q.tn ? 0.3 : 0.55) ? (s < 0 ? -1 : 1) : 0; return q.tn; };
+export const IMGS = [PLAY('pad_icon2'), PLAY('race_foe'), PLAY('race_king'), ...LEAN.map(gdSrc), HEART, FIRE, ...['fx_poof', 'fx_dust', 'fx_glove_hit_f0', 'fx_mf_gear', 'cskin_water_boom'].map(FX)];
 export const need = (lv, opt) => { const F = outfit('race', lv, opt); return [...placePics(build(lv, opt.easy).place), PLAY(`rcar${+F.fit.p[1] + 1}`)]; };
 export function make(K, lv, opt = {}) {
   const { easy = false } = opt; const F = outfit('race', lv, opt); const C = GEAR.race.all[F.fit.p]; const has = (id) => F.own.has(id); const cl = F.lv(C.id); const L = build(lv, easy); const road = makeRoad(K, paved(placeOf(L.place))); const R = rng(L.p * 31 + 5);
@@ -51,7 +54,7 @@ export function make(K, lv, opt = {}) {
       const l = []; const flame = (x, y2, w) => { for (const e of [-1, 1]) K.pic(FIRE, x + e * w * 0.24, y2 - w * 0.05, w * (0.28 + 0.06 * sin(t / 30 + e)), { rot: Math.PI }); };
       for (const q of things) { const o = { z: q.z - me.z, x: q.x, t: q }; if (o.z > 29000) break; if (q.t === 'bad') l.push({ ...o, w: 370, cell: ITEM(q.k), rot: q.k === 3 ? t / 150 : 0 }); else if (q.t === 'coin') l.push({ ...o, w: 130, up: 70, cell: ITEM(8), sqx: abs(sin(t / 190 + q.z / 900)) * 0.75 + 0.25 }); else if (q.t === 'nit' || q.t === 'gear') l.push({ ...o, w: 240, up: 60 + sin(t / 200) * 18, cell: ITEM(q.t === 'nit' ? 9 : 7) }); else l.push({ ...o, w: 620, flat: 1, cell: ITEM(q.t === 'ramp' ? 10 : 14) }); }
       if (has('m5')) for (const [a, , e] of L.cuts) for (let k = 0; k < 2; k++) for (let n = 0; n < 3; n++) l.push({ z: S0 * 0 + a + k * road.len - 5000 + n * 1600 - me.z, x: e * (0.8 + n * 0.25), w: 380, flat: 1, cell: ITEM(14), a: 0.85 });
-      for (const q of cars) l.push({ t: q, z: q.z - me.z, x: q.x, w: q.king ? 430 : 370, cell: q.king ? ['race_king', q.i, 5, 1] : ['race_foe', q.i, 4, 2], rot: road.at(q.z).c * 0.008, a: q.out ? 0.35 : 1, after: q.bo > 0 ? flame : null });
+      for (const q of cars) { const c = road.at(q.z).c; const tn = q.king || q.out ? 0 : lean(q, c, t); const [px, py] = popOf(q, tn, t, 0.035); l.push({ t: q, ...(tn ? { gd: [LEAN[q.i > 3 ? 1 : 0], (q.i % 4) + (tn > 0 ? 4 : 0), 0.00343] } : {}), sqx: px, sqy: py, z: q.z - me.z, x: q.x, w: q.king ? 430 : 370, cell: q.king ? ['race_king', q.i, 5, 1] : ['race_foe', q.i, 4, 2], rot: road.at(q.z).c * 0.008, a: q.out ? 0.35 : 1, after: q.bo > 0 ? flame : null }); }
       const b = me.boost > 0; l.push({ z: 0, x: me.x, w: 390, cell: [car, b ? 3 : me.dr ? (me.ds < 0 ? 1 : 2) : 0, 4, 1], rot: (me.dr ? me.ds * 0.12 : K.joy[0] * 0.07) + (me.spin > 0 ? sin(t / 45) * 0.35 : 0), up: me.y + sin(t / 40) * 3 - 390 * LOW, after: (x, y2, w) => { if (me.dr && me.ch > 60) { K.pill(x - 34, y2 + 6, 68, 10, 'rgba(40,20,8,.7)'); K.rr(x - 32, y2 + 8, 64 * min(1, me.ch / 1000), 6, 3); K.ctx.fillStyle = me.ch > 1000 ? '#ff7a1e' : '#4cc3ff'; K.ctx.fill(); } } });
       road.draw(me.z, me.x, l, dt, me.v / TOP); if (b || slip > 700) speedLines(K, road.v, t); hud(); if (go > 0) K.tx(String(min(3, ceil(go / 900))), K.W / 2, K.H * 0.3, 74, '#ffe45c', 'center', { line: 'rgba(80,40,10,.9)', lw: 6 });
     },

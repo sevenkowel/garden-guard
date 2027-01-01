@@ -3,10 +3,11 @@ import { window, location } from '../dom/globals.js';
 // 地下城 + 爬塔的界面（2.0 G 组）
 // 主页：主角、钥匙、跟班、5 个地下城、爬塔和兄弟排行 → 装备页（7 个位置、背包、强化、分解、信物）
 // 一趟怎么玩：2026-12-23 起是动作玩法（learn/dgrun.js 规则、learn/dgrun-ui.js 画面），3 层，每间房打完三选一祝福、自己挑门
+import { ownArt } from './redraw.js';
 import * as S from './store.js';
 import { PLANTS } from './data.js';
 import { modal, toast, esc, askGender } from './app.js';
-import { uiIcon, sunSvg, PLANT_ART, artIcon, pill3 } from './art.js';
+import { uiIcon, sunSvg, PLANT_ART, artIcon, iconImgUrl, pill3 } from './art.js';
 import { cardTile, emptyCard, rqOf, leafIcon, roleImg, artBtn } from './kit.js';
 import { sfx } from './sound.js';
 import { withLoad } from './loading.js';
@@ -14,7 +15,7 @@ import { plantArt, cardPower } from './battle.js';
 import { elementsOf, elementPower, ELEMENTS } from './traits.js';
 import { eq } from './dgtile.js';
 import { SLOTS, SLOT_KEYS, STATS, RARITY, SETS, EXCLUSIVES, ENHANCE, TOKEN, LEAD_MAX, LEAD_COST, BAG_MAX, BASES, PERKS, heroStats, heroPower, itemName, itemStats, itemScore, mainValue, statText, rollItem, rollRarity, leadOf, tokenOk } from './gear.js';
-import { THEMES, themeOf, FLOORS, ROLE_TEXT, roleOfBody } from './dgcore.js';
+import { arenaImg, bossPic, THEMES, themeOf, FLOORS, ROLE_TEXT, roleOfBody } from './dgcore.js';
 
 // 图：/sprites/dungeon/（主角、怪、背景）；装备、节点、宝箱是图标（/sprites/icons/，art.js 的 ICON_SETS）
 const DG = '/sprites/dungeon/';
@@ -26,8 +27,9 @@ export function heroVar(equip = {}) {
   const set = Object.keys(n).find((k) => n[k] >= 4); const w = equip.weapon || {};
   return [set && `set_${set}`, w.ex, w.base].find((v) => HERO_ART.has(v)) || ''; // 图没到的造型往下退一档
 }
-export const heroImg = (look, pose = 'idle', v = '') => { const g = look === 'girl' ? 'girl' : 'boy'; return v ? `${DG}hero/hero_${g}_${v}_${pose}.webp` : `${DG}hero_${g}_${pose}.webp`; };
-export const myHeroImg = (pose = 'idle') => { const g = S.derive().dg; return heroImg(g.look, pose, heroVar(g.equip)); };
+// 34 套（男女 × 铲子、12 种武器、4 件套装）站着的样子：2027-01-01 重画，scripts/od-still.py 用新人物和新武器合成
+export const heroImg = (look, v = '') => `/sprites/od/still_${look === 'girl' ? 'girl' : 'boy'}_${v || 'shovel'}.webp`;
+export const myHeroImg = () => { const g = S.derive().dg; return heroImg(g.look, heroVar(g.equip)); };
 const bgImg = (cls, src) => `<img class="${cls}" data-fill="cover" src="${src}" alt="" draggable="false">`;
 // 装备图标：专属武器 ex_weapon_*、信物（金色挂牌中间放卡）、套装 set_{套装}_{位置}、普通 eq_{位置}_{样子}
 const itemImgName = (it) => (it.ex ? `ex_weapon_${it.ex}` : it.set ? `set_${it.set}_${it.slot}` : `eq_${it.slot}_${it.base}`);
@@ -101,14 +103,14 @@ export function dungeonHubHtml(d) {
         <span class="dg-cres"><button data-dgmat="1">${artIcon('ui_key_study', 'book', 18)}<b>${dd.keysLeft}</b></button><button data-dgmat="1">${artIcon('ui_enhance_stone', 'spark', 18)}<b>${g.stones}</b></button><button data-dgequip="1">${uiIcon('bag', 16)}<b>${g.items.size}</b>/${BAG_MAX}</button></span></div>
       <div class="dg-squad">
         ${fol(0)}${fol(1)}
-        <button class="dg-chero" data-dgequip="1"><img src="${heroImg(g.look, 'idle', heroVar(g.equip))}" alt="" draggable="false"><span class="dg-chlv">Lv.${g.hero.lv}<i><em style="width:${Math.round((g.hero.xp / g.hero.need) * 100)}%"></em></i></span></button>
+        <button class="dg-chero" data-dgequip="1"><img src="${heroImg(g.look, heroVar(g.equip))}" alt="" draggable="false"><span class="dg-chlv">Lv.${g.hero.lv}<i><em style="width:${Math.round((g.hero.xp / g.hero.need) * 100)}%"></em></i></span></button>
         ${fol(2)}
       </div>
       <div class="dg-camp-btns"><button class="btn" data-dgequip="1">${uiIcon('sword', 20)} 装备</button><button class="btn ghost" data-dgteam="1">${uiIcon('friends', 20)} 跟班 <small>${leadOf(team)}/${LEAD_MAX}</small></button>
         ${S.genderOf() ? '' : '<button class="btn ghost" data-dglook="1">选性别</button>'}</div>
     </div>
     <div class="dg-tpick">${THEMES.map((x, i) => `<button class="${i === ti && !twr ? 'on' : ''} ${openOf(i) ? '' : 'locked'} ${g.clears[x.key] ? 'clear' : ''}" data-dgpick="${x.key}" ${openOf(i) ? '' : 'disabled'}>
-      <span class="dg-tpc"><img class="dg-tpmap" data-fill="cover" src="${DG}dg_${x.key}_map.webp" alt="" draggable="false"><img class="dg-tpboss" src="${x.boss[1]}" alt="" draggable="false">${openOf(i) ? '' : `<i class="lk">${uiIcon('lock', 18)}</i>`}${g.clears[x.key] ? '<i class="ok">✓</i>' : ''}<small>${esc(x.name)}</small></span></button>`).join('')}</div>
+      <span class="dg-tpc"><img class="dg-tpmap" data-fill="cover" src="${DG}dg_${x.key}_map.webp" alt="" draggable="false"><img class="dg-tpboss" src="${bossPic(x)}" alt="" draggable="false">${openOf(i) ? '' : `<i class="lk">${uiIcon('lock', 18)}</i>`}${g.clears[x.key] ? '<i class="ok">✓</i>' : ''}<small>${esc(x.name)}</small></span></button>`).join('')}</div>
     <button class="dg-tw4 ${twr ? 'on' : ''}" data-dgpick="tower"><img class="dg-tw4bg" data-fill="cover" src="${DG}tower_cover.webp" alt="" draggable="false"><i class="lb-sh"></i><span class="wl-t"><b>爬塔</b><small>最高第 ${g.towerBest} 层${rank.length > 1 ? ` · 这周兄弟里第 ${myRank} 名` : ''}</small></span></button>
     <div class="dg-info">${twr ? `<b>爬塔</b><small>从第 ${start} 层开始，能爬多高就爬多高</small>`
     : `<b>${esc(t.name)}<i class="${g.clears[t.key] ? 'on' : ''}">${g.clears[t.key] ? `通关 ${g.clears[t.key]} 次` : '还没通关'}</i></b>
@@ -248,11 +250,11 @@ async function openRun({ mode, theme, floor = 1, best = 0, firstClear = false, o
   };
   try {
     if (as) hero.weapon = as[1];
-    const [look, hv] = as || [d.dg.look, heroVar(d.dg.equip)]; const G = look === 'girl' ? 'girl' : 'boy'; const D = '/sprites/dungeon/'; const pose = (p) => (hv ? `${D}hero/hero_${G}_${hv}_${p}.webp` : `${D}hero_${G}_${p}.webp`);
-    const [m, man] = await withLoad(mode === 'tower' ? 'tower' : 'dg', () => Promise.all([require.async('../learn/lib/dgrun-ui.js'), require.async('../play/lib/man.js').catch(() => null)]), { title: mode === 'tower' ? `第 ${floor} 层` : t.name, imgs: () => [mode === 'tower' ? `${D}tower_arena.webp` : `${D}dg_${t.key}_arena.webp`, `/sprites/hero/${G}${/^set_/.test(hv) ? `_${hv}` : ''}.webp`, '/sprites/hero/arms.webp'] });
+    const [look, hv] = as || [d.dg.look, heroVar(d.dg.equip)];
+    const m = await withLoad(mode === 'tower' ? 'tower' : 'dg', () => require.async('../learn/lib/dgrun-ui.js'), { title: mode === 'tower' ? `第 ${floor} 层` : t.name, imgs: () => [arenaImg(mode, t.key, floor), '/sprites/od/arms.webp'] });
     return m.openDgRun({
-      mode, theme: t.key, floor, best, hero, followers, look, hv, newbie, ease: newbie || S.gradeNum() <= 2 ? 0.8 : 1, drops, balance: d.balance, man,
-      itemImg: (it) => `/sprites/icons/${itemImgName(it)}.webp`, itemText: (it) => { const [k, v] = Object.entries(itemStats(it))[0]; return [itemName(it), `${STATS[k].name} +${STATS[k].pct ? `${Math.round(v * 100)}%` : Math.round(v)}`]; },
+      mode, theme: t.key, floor, best, hero, followers, look, hv, newbie, ease: newbie || S.gradeNum() <= 2 ? 0.8 : 1, drops, balance: d.balance,
+      itemImg: (it) => iconImgUrl(itemImgName(it)), itemText: (it) => { const [k, v] = Object.entries(itemStats(it))[0]; return [itemName(it), `${STATS[k].name} +${STATS[k].pct ? `${Math.round(v * 100)}%` : Math.round(v)}`]; },
       shopGoods: (L) => [0, 1].map(() => dropItem(t, L, 1)).map((it) => { const x = { ...it, rar: Math.max(2, it.rar) }; return { it: x, price: Math.round(25 * L * (x.rar + 1)) }; }), onEnd,
     });
   } catch (e) { console.error(e); toast('地下城没加载出来，看看网络再试一次'); return null; }

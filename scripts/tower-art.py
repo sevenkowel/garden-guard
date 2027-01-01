@@ -10,7 +10,8 @@ def save(im, n, q=86, w=None):
     if os.path.exists(f): im = Image.open(f); im = im.resize((im.width * im.height and (w or im.width), round(im.height * (w or im.width) / im.width)), Image.LANCZOS)
     p = f'{O}{n}.webp'; im.save(p, quality=q, method=6); os.chmod(p, 0o644); print(n, im.size, os.path.getsize(p) // 1024, 'KB')
 for f, y in [('cellar', 620), ('mushroom', 690), ('ice', 700), ('lava', 670), ('castle', 730)]:  # 糊一点、淡一点，小人和怪才看得清
-    q = op(f'dungeon/dg_{f}_fight').convert('RGB').crop((0, y - 50, 720, y + 270)).filter(ImageFilter.GaussianBlur(3.2)); save(ImageEnhance.Brightness(ImageEnhance.Contrast(q).enhance(.82)).enhance(1.06), f'tower_bg_{f}', w=720)
+    g = '_n' if f == 'castle' else ''  # 城堡 12-31 换成没有骷髅、绿脸的
+    q = op(f'dungeon/dg_{f}_fight{g}').convert('RGB').crop((0, y - 50, 720, y + 270)).filter(ImageFilter.GaussianBlur(3.2)); save(ImageEnhance.Brightness(ImageEnhance.Contrast(q).enhance(.82)).enhance(1.06), f'tower_bg_{f}{g}', w=720)
 p = op('dungeon/tower_cover').convert('RGB'); h = 330; ov = 70; L = p.crop((0, 0, 262, h)); Q = p.crop((462, 0, 720, h)); o = Image.new('RGB', (262 + 258 - ov, h)); o.paste(L, (0, 0)); m = Image.linear_gradient('L').rotate(90).resize((ov, h)); k = Image.new('L', Q.size, 255); k.paste(m, (0, 0)); o.paste(Q, (262 - ov, 0), k)  # 天：左右两边接起来，去掉中间的塔
 b = o.filter(ImageFilter.GaussianBlur(26)); m = Image.new('L', o.size, 0); ImageDraw.Draw(m).ellipse((185, 165, 275, 360), fill=255); o.paste(b, (0, 0), m.filter(ImageFilter.GaussianBlur(9))); save(o, 'tower_sky', w=450)
 w = op('adventure/house_tomb'); save(w.crop((430, 0, 596, 190)), 'tower_door', 90, 166); save(w.crop((20, 60, 320, 190)), 'tower_stone', 90, 300)

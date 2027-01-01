@@ -2,8 +2,17 @@
 //   平常的关：小头目，个头小、血少、两样招；每 5 关：超级大 Boss（十个都不一样，31～50 关是 12-26 加的四个），三四样招，打到一半发怒（换样子、出招更快、一次更多）
 //   招：lob 抛一串 · saw 高低飞轮（低的跳、高的蹲）· dash 冲过来 · stomp 跳起来砸地（看地上的圈躲开，再跳过两边的浪）· rain 天上掉石头（看圈）· fan 对着人散开打 · call 叫帮手 · bolt 闪电一道一道劈过来（跟着空隙走）· boom 回旋镖，低着飞过来、高着飞回去
 import { FX, W, soft } from './kit.js';
-const { min, max, abs, round, floor, sin, cos, atan2 } = Math; const Z = (n) => `/sprites/zombies/boss_${n}.webp`; const G = 1500;
+import { gdPic, gdSrc } from './gd.js'; const { min, max, abs, round, floor, sin, cos, atan2 } = Math; const Z = (n) => `/sprites/zombies/boss_${n}.webp`; const G = 1500;
 export const EVERY = 5;
+// 割草战车（重画）：平时 0/1 轮着、举锯 2、扑下来 3；发怒那张：0/1 发怒、2 挨打、3 认输。k 按车身宽
+const MOW = 0.57; export const mowImgs = ['rn_mower_a', 'rn_mower_b'].map(gdSrc);
+export const mowDown = (K, x, y, u, big = 1) => gdPic(K, 'rn_mower_b', 3, x, y, MOW * big, { a: u > 0.7 ? (1 - u) / 0.3 : 1, sy: 1 - 0.06 * Math.exp(-u * 9) * cos(u * 30) });
+function mower(B, K, x, y) {
+  if (!mowImgs.every((s) => (K.img(s), K.ok(s)))) return false; const beat = { saw: B.big ? 430 : 620, lob: 260, fan: 820 }[B.st]; const mv = /in|back/.test(B.st); const on = sin(K.T / (mv ? 45 : 90)); let n = 'a'; let i = floor(K.T / (mv ? 110 : 260)) % 2; let dx = 0; let sy = 1 + on * 0.008; let sx = 1; let r = 0;
+  if (B.st === 'warn') { i = 2; dx = 6 + sin(K.T / 18) * 2.5; } else if (B.st === 'dash') { if (B.rage) n = 'b'; i = B.rage ? 1 : 3; } else if (B.st === 'rage') { n = 'b'; i = B.t < 420 ? 2 : 0; dx = sin(K.T / 18) * 3; }
+  else if (beat && B.st !== 'idle') { const u = B.st === 'fan' ? (B.t - 420 + 820) % 820 : B.t % beat; const hit = B.k > 0 && u < min(190, beat * 0.45); if (B.st === 'lob') { if (B.rage) { n = 'b'; i = 0; } else i = 0; const v = hit ? Math.exp(-u / 60) : 0; dx = 7 * v; sy = 1 - 0.05 * v; sx = 1 + 0.03 * v; } else { i = hit ? 3 : 2; if (hit && B.rage) { n = 'b'; i = 1; } dx = hit ? -6 : 3; } } else if (B.rage) { n = 'b'; i = 0; sy = 1 + sin(K.T / 60) * 0.014; }
+  const id = n + i; if (B.pic !== id) { B.pic = id; B.pt = K.T; } const e = K.T - B.pt; const b = 0.05 * Math.exp(-e / 70) * cos(e / 34); return gdPic(K, `rn_mower_${n}`, i, x + dx + (B.hurt > 0 ? 2 : 0), y, MOW * (B.rage ? 1.07 : 1), { sx: sx * (1 + b * 0.7), sy: sy * (1 - b), r });
+}
 const MINI = [
   { n: '电视大王', img: ['tv', 'tv_b'], pat: ['lob', 'saw'] }, { n: '蜗牛大王', img: ['snail', 'snail_b'], pat: ['dash', 'lob'], w: 150 },
   { n: '零食大王', img: ['chips', 'chips_b'], pat: ['lob', 'rain'] }, { n: '手机大王', img: ['phone', 'phone_b'], pat: ['fan', 'saw'] }, { n: '枕头大王', img: ['pillow', 'pillow_b'], pat: ['saw', 'dash'] },
@@ -23,7 +32,7 @@ const SUPER = [
 ];
 export const isSuper = (lv) => lv % EVERY === 0;
 export const defOf = (lv) => (isSuper(lv) ? SUPER[(lv / EVERY - 1) % SUPER.length] : (lv > 30 ? MINI2 : MINI)[(lv - 1 - floor(lv / EVERY)) % (lv > 30 ? MINI2 : MINI).length]);
-export const picsOf = (lv) => { const d = defOf(lv); return [...(d.img || []).map(Z), ...(isSuper(lv) ? ['bn_boss', 'bn_boss_rage'] : []).map(FX), FX('fx_warn_ring'), FX('fx_boulder'), FX('fx_dust'), ...(d.pat.includes('bolt') ? [FX('fx_sky_bolt')] : [])]; };
+export const picsOf = (lv) => { const d = defOf(lv); return [...(d.img || []).map(Z), ...(d.src ? mowImgs : []), ...(isSuper(lv) ? ['bn_boss', 'bn_boss_rage'] : []).map(FX), FX('fx_warn_ring'), FX('fx_boulder'), FX('fx_dust'), ...(d.pat.includes('bolt') ? [FX('fx_sky_bolt')] : [])]; };
 export function born(lv, easy, at) {
   const d = defOf(lv); const big = isSuper(lv); const HD = soft(lv, 10, 0.4); const hp = round((big ? 108 + HD * 7.5 : 34 + HD * 6) * (lv > 30 && big ? 0.84 : 1) * (easy ? 0.7 : 1)); const w = d.w || 132;
   return { d, big, n: d.n, hp, max: hp, x: at + 260, y: 0, vy: 0, w, h: w * (d.src ? 0.56 : 0.86), hx: at + (big ? 50 : 28), min: at - 60, t: 0, hurt: 0, st: 'in', i: -1, k: 0, rage: false, easy, HD, marks: [], safe: 0 };
@@ -58,7 +67,7 @@ export function step(B, dt, E) {
 }
 export function draw(B, E) {
   const { K } = E; const x = E.sx(B.x); for (const m of B.marks) K.pic(FX('fx_warn_ring'), E.sx(m.x), E.sy(-2), m.s, { sy: 0.42, a: 0.65 + 0.35 * sin(K.T / 70) });
-  K.shadow(x, E.sy(0), B.w * (B.y < -20 ? 0.34 : 0.42), 0.25); const act = !/idle|in|back/.test(B.st) || B.rage; const shake = B.st === 'warn' || B.st === 'rage' ? sin(K.T / 18) * 3 : B.hurt > 0 ? 2 : 0; const crouch = B.st === 'stomp' && B.k < 2 ? 0.9 : 1; const src = B.d.src ? K.src(B.d.src) : Z(B.d.img[act ? 1 : 0]); const i = K.img(src); const j = B.d.src ? i : K.img(Z(B.d.img[0]));
+  K.shadow(x, E.sy(0), B.w * (B.y < -20 ? 0.34 : 0.42), 0.25); if (B.d.src && mower(B, K, x, E.sy(B.y + 2))) return; const act = !/idle|in|back/.test(B.st) || B.rage; const shake = B.st === 'warn' || B.st === 'rage' ? sin(K.T / 18) * 3 : B.hurt > 0 ? 2 : 0; const crouch = B.st === 'stomp' && B.k < 2 ? 0.9 : 1; const src = B.d.src ? K.src(B.d.src) : Z(B.d.img[act ? 1 : 0]); const i = K.img(src); const j = B.d.src ? i : K.img(Z(B.d.img[0]));
   const w = B.w * (act && j.width ? i.width / j.width : 1) * (B.rage ? 1.07 : 1); K.pic(src, x + shake, E.sy(B.y + 2), w, { foot: B.d.src ? 1 : B.d.foot || 0.85, sy: crouch * (1 + sin(K.T / 260) * 0.012) });
 }
 // 血条和名字：大 Boss 的血条中间有一道，打到那儿它会发怒

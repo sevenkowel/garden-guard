@@ -40,7 +40,7 @@ function teamHtml() {
   const [big, small] = old ? [`上周还有 ${old.ready.length} 个宝箱没开`, '开了再攒这周的'] : g.ready.length ? ['宝箱攒满了', '家里每个人都能开一份'] : next ? [`再完成 ${next.need - g.total} 件`, `开第 ${next.i + 1} 个宝箱，每人 +${next.sun} 阳光`] : ['这周的宝箱都开了', '下周一重新开始'];
   return `<div class="pz">${stageBg(TEAM_BG)}
     <div class="tz-say"><b>${big}</b><small>${small}</small></div>
-    <div class="pz-st ${old ? 'old' : ''}"><img class="tz-hero" src="/sprites/ui/tg_team.webp" width="511" height="375" alt="" draggable="false">${old ? `<button class="btn sun big tz-open" data-chest="all" data-week="${old.week}">打开 +${sun}</button>` : ''}</div>
+    <div class="pz-st ${old ? 'old' : ''}"><img class="tz-hero" src="/sprites/ui/tg_team_v2.webp" width="511" height="375" alt="" draggable="false">${old ? `<button class="btn sun big tz-open" data-chest="all" data-week="${old.week}">打开 +${sun}</button>` : ''}</div>
     <div class="pz-dock tz-dock"><div class="tz-n"><b>${g.total}</b><small>任务、课堂都算，满 ${g.target} 件全开</small></div>
       <div class="tz-bar"><img src="/sprites/ui/tg_track.webp" alt="" data-fill draggable="false"><div>${bar}${g.tiers.slice(0, -1).map((x) => `<s style="left:${((x.need / g.target) * 100).toFixed(2)}%"></s>`).join('')}</div></div>
       <div class="tz-r">${g.tiers.map(chest).join('')}</div>
@@ -81,7 +81,7 @@ function familyHtml(tab) {
   return podiumHtml({
     tabs: [['crown', gameIcon('rcat_family', '👑', 34), '王冠'], ...FB_ROWS.map(([k, ic, emo, t]) => [k, gameIcon(ic, emo, 34), t])], tab, attr: 'fbtab', rows: list, me, tip, say: miss ? miss[7] : '每周一重新开始',
     go: miss ? `<button class="btn sun" ${miss[8][1]}>${miss[8][0]}</button>` : '',
-    doors: [...(team ? [['data-fbteam="1"', 'ui/tg_team', '全家宝箱', box ? '可以开了' : `${team.total}/${team.target}`, box]] : []), ...(many ? [['data-act="playrank"', 'icons/rcat_game', '小游戏榜', '谁占的关多']] : []), ['data-go="badges"', 'ui/ui_trophy', '我的成就', `${d.badges?.length ?? ''} 枚`]],
+    doors: [...(team ? [['data-fbteam="1"', 'ui/tg_team_v2', '全家宝箱', box ? '可以开了' : `${team.total}/${team.target}`, box]] : []), ...(many ? [['data-act="playrank"', 'icons/rcat_game', '小游戏榜', '谁占的关多']] : []), ['data-go="badges"', 'ui/ui_trophy', '我的成就', `${d.badges?.length ?? ''} 枚`]],
   });
 }
 export function openFamilyBoard(first) {
@@ -134,7 +134,7 @@ function calendarPageHtml(d, v) {
     if (!off && st) { mSun += st.sun || 0; mPlants += st.items.length; if (st.hw) mHw++; }
     cells.push(`<button class="cal-cell v2 ${off ? 'off' : ''} ${st?.hw ? 'hw' : ''} ${day === today ? 'today' : ''} ${day === v.sel ? 'sel' : ''}" ${off ? 'disabled' : `data-cal="${day}"`}>
       ${day === today ? `<img class="cal-ring" src="${CAL_DIR}cal_today.webp" alt="">` : ''}
-      ${off ? `<img class="cal-soil" src="${CAL_DIR}cal_soil.webp" alt="">` : calCell(d, day, st)}<span class="cal-n">${n}</span>${!off && st?.zombies ? `<img class="cal-zh" src="${CAL_DIR}cal_habit.webp" alt="">` : ''}</button>`);
+      ${off ? `<img class="cal-soil" src="${CAL_DIR}cal_soil.webp" alt="">` : calCell(d, day, st)}<span class="cal-n">${n}</span>${!off && st?.zombies ? `<img class="cal-zh" src="/sprites/hall1/bug_mark.webp" alt="">` : ''}</button>`);
   }
   while (cells.length % 7) cells.push('<span class="cal-cell blank"></span>');
   // 选中那天的记录
@@ -146,7 +146,7 @@ function calendarPageHtml(d, v) {
   const empty = !items.length && !zs.length && !notes.length;
   const detail = `<div class="cal-detail">
     <div class="cd-head"><b>${Number(v.sel.slice(5, 7))} 月 ${Number(v.sel.slice(8))} 日</b><span class="muted">周${wd}${v.sel === today ? ' · 今天' : ''}</span></div>
-    ${empty ? `<div class="cd-empty">${d.restDays.has(v.sel) ? `${uiIcon('moon', 28)}这天是休息日` : `<img class="cd-empty-art" src="${CAL_DIR}cal_empty_day.webp" alt=""><span>这天花园空着，没关系，明天再种！</span>`}</div>` : `
+    ${empty ? `<div class="cd-empty">${d.restDays.has(v.sel) ? `${uiIcon('moon', 28)}这天是休息日` : `<img class="cd-empty-art" src="/sprites/hall1/cal_empty.webp" alt=""><span>这天花园空着，没关系，明天再种！</span>`}</div>` : `
     <div class="cd-chips">
       <span class="cd-chip sun">${sunSvg(18)} +${st?.sun || 0}</span>
       <span class="cd-chip">${gameIcon('badge_first_plant', '🌱', 18)} 种了 ${items.length} 株</span>
@@ -168,7 +168,7 @@ function calendarPageHtml(d, v) {
       <div class="cal-sum"><span>${gameIcon('badge_first_plant', '🌱', 18)} ${mPlants} 株</span><span>${gameIcon('task_hw_all', '🏁', 18)} 作业写完 ${mHw} 天</span><span>${sunSvg(18)} ${mSun}</span></div>
       <div class="cal-week">${['一', '二', '三', '四', '五', '六', '日'].map((w) => `<span>${w}</span>`).join('')}</div>
       <div class="cal-month">${cells.join('')}</div>
-      <div class="cal-legend"><span><img class="lg-img" src="${CAL_DIR}cal_pot_gold.webp" alt="">作业全部写完</span><span><img class="lg-img" src="${CAL_DIR}cal_habit.webp" alt="">来了捣蛋虫</span>${v.ym !== nowYm || v.sel !== today ? '<button class="cal-today" data-caltoday>回到今天</button>' : ''}</div>`}
+      <div class="cal-legend"><span><img class="lg-img" src="${CAL_DIR}cal_pot_gold.webp" alt="">作业全部写完</span><span><img class="lg-img" src="/sprites/hall1/bug_mark.webp" alt="">来了捣蛋虫</span>${v.ym !== nowYm || v.sel !== today ? '<button class="cal-today" data-caltoday>回到今天</button>' : ''}</div>`}
     </div>
     ${detail}
   </div>`;
@@ -244,9 +244,9 @@ export function openSportLog(kind) {
 export function openBag() {
   const d = S.derive();
   const shardSum = Object.entries(d.shards || {}).filter(([k, n]) => d.unlockedPlants.has(k) && n > 0).reduce((a, [, n]) => a + n, 0);
-  const row = (icon, name, n, from, use) => `<div class="bag-row"><span class="bag-ic"><img class="bag-slot" src="/sprites/ui/bag_slot.webp" alt="" draggable="false">${icon}</span><div class="bag-m"><b>${name}<em>${n}</em></b><small><i>从哪来</i>${from}</small><small><i>干什么</i>${use}</small></div></div>`;
+  const row = (icon, name, n, from, use) => `<div class="bag-row"><span class="bag-ic"><img class="bag-slot" src="/sprites/ui/bag_slot_v2.webp" alt="" draggable="false">${icon}</span><div class="bag-m"><b>${name}<em>${n}</em></b><small><i>从哪来</i>${from}</small><small><i>干什么</i>${use}</small></div></div>`;
   // 第 16 轮：顶上一个打开的背包，每样东西放进木格子
-  modal(`<div class="bag-hero"><img class="bag-hero-img" src="/sprites/ui/bag_head.webp" alt="" draggable="false"><h3>我的背包</h3></div><div class="bag-list v2">
+  modal(`<div class="bag-hero"><img class="bag-hero-img" src="/sprites/ui/bag_head_v2.webp" alt="" draggable="false"><h3>我的背包</h3></div><div class="bag-list v2">
     ${row(sunSvg(36), '阳光', d.balance, '做任务、运动、对战、冒险', '换奖励和零花钱，升级卡片、买皮肤')}
     ${row(artIcon('ui_key_study', 'key', 36), '学习钥匙', d.keysLeft, '学习任务、课堂练习各 1 把，写完作业再 2 把', '地下城、爬塔、棋局，每次 1 把，当天有效')}
     ${row(seedSvg('pea', 36), '种子', `<span class="bag-seeds">${SEED_TYPES.map((k) => `<span>${seedSvg(k, 18)}${d.seeds[k] || 0}</span>`).join('')}</span>`, '做任务、课堂过关、对战首胜、冒险首通', '实验室融合、坩埚试组合、卡牌觉醒')}

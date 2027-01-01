@@ -8,7 +8,7 @@ import { tintOf, drawBent } from '../../web/feel.js';
 import { ZTYPES } from '../../web/data.js';
 import { sfx } from '../../web/sound.js';
 import { ELEMENTS } from '../../web/traits.js';
-import { WARN_RING, sprite, fxAt, plantSpriteName } from '../../web/battle.js';
+import { WARN_RING, sprite, fxAt, fxLive, plantSpriteName } from '../../web/battle.js';
 import { AW_ART } from './ult-info.js';
 
 export function initFoeDraw(BF, spriteOf = plantSpriteName) {
@@ -64,7 +64,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
       const [px0, py0] = posAt(Math.max(0, z.dist - BF.unit * 0.05), z.pi); const [px1, py1] = posAt(z.dist, z.pi);
       const a = Math.atan2(py1 - py0, px1 - px0);
       ctx.save(); ctx.translate(x, y - sz * 0.4); ctx.rotate(a); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-      const lines = sprite('fx_speed_lines');
+      const lines = fxLive('fx_speed_lines', now % 1e5 + 200);
       if (lines) { const w = sz * 0.9; const h = w * (lines.height / lines.width); const ox = -sz * (0.35 + ((now / 60) % 10) * 0.012); ctx.globalAlpha = 0.85; ctx.drawImage(lines, ox - w, -h / 2, w, h); ctx.globalAlpha = 1; }
       else for (let i = 0; i < 3; i++) { const oy = (i - 1) * sz * 0.22; const ox = -sz * (0.45 + ((now / 60 + i * 7) % 10) * 0.03); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox - sz * 0.35, oy); ctx.stroke(); }
       ctx.restore();
@@ -118,7 +118,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
         const w = sz * (0.34 + 0.02 * Math.sin(ph)) * (k ? 0.85 : 1);
         ctx.globalAlpha = 0.85; ctx.drawImage(f, (k ? 0.14 : -0.16) * sz - w / 2, -sz * (k ? 0.62 : 0.42) - w * 0.8, w, w);
       }
-      const sm = sprite('fx_smoke'); const u = ((now / 1100) + (z.wob || 0)) % 1; const sr = sz * (0.08 + 0.1 * u); // 12-19 着火：头上冒一缕黑烟、往下掉火星
+      const u = ((now / 1100) + (z.wob || 0)) % 1; const sm = fxAt('fx_smoke', u); const sr = sz * (0.08 + 0.1 * u); // 12-19 着火：头上冒一缕黑烟、往下掉火星
       ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI);
       if (sm) ctx.drawImage(sm, -sr + sz * 0.05, -sz * ay - sz * 0.15 - u * sz * 0.35 - sr, sr * 2, sr * 2); else { ctx.fillStyle = '#616161'; ctx.beginPath(); ctx.arc(sz * 0.05, -sz * ay - sz * 0.15 - u * sz * 0.35, sr, 0, Math.PI * 2); ctx.fill(); }
       ctx.fillStyle = '#ffab40'; for (let k = 0; k < 2; k++) { const e = ((now / 500) + k * 0.5 + (z.wob || 0)) % 1; ctx.globalAlpha = 1 - e; ctx.beginPath(); ctx.arc((k ? 0.18 : -0.2) * sz, -sz * ay * 0.6 + e * sz * ay * 0.6, sz * 0.02, 0, Math.PI * 2); ctx.fill(); }
@@ -127,8 +127,8 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
   }
 
   // 12-13 动作第二轮 ----------
-  // 转身（12-13 第二版：用户嫌第一版像纸片翻过来）：want 1 = 照原图朝左，-1 = 翻过来朝右
-  // 不再把图压成一条线翻过去，而是 TURN_MS 里旧朝向淡出、新朝向淡入，同时轻轻一跳、身子收一下（turnLook）
+  // 转身（2027-01-01 第三版：主人嫌两个朝向叠着淡入淡出像纸片人）：want 1 = 照原图朝左，-1 = 翻过来朝右
+  // 任何一格只画一张、一直不透明：身子往下压一点，压到最低那一格换边（turnDip），脚底不动。有正面那张的，中间换成正面
   // 返回 s 现在朝哪、from 转身前朝哪、u 转了几成（0～1，缓动过）
   function turnTo(o, want, t, ms = TURN_MS) {
     if (o.faceS == null) { o.faceS = want; o.faceFrom = want; o.turnAt = -1e9; }
@@ -136,8 +136,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
     const u = Math.min(1, Math.max(0, (t - o.turnAt) / ms));
     return { s: o.faceS, from: o.faceFrom, u: u * u * (3 - 2 * u) };
   }
-  // 转身时的样子：narrow 横向收多少、hop 往上跳多少（按图大小）、a 新朝向的不透明度、b 旧朝向的不透明度
-  const turnLook = (tn) => (tn.u >= 1 ? null : { narrow: 1 - 0.14 * Math.sin(tn.u * Math.PI), hop: Math.sin(tn.u * Math.PI) * 0.05, a: tn.u, b: 1 - tn.u * tn.u * tn.u });
+  const turnDip = (tn) => (tn.u >= 1 ? 1 : 1 - 0.1 * Math.sin(tn.u * Math.PI));
   // 跑得快的（撑杆、老鼠、企鹅、辣椒这类快跑的，带「疾行」词缀的，狂暴了的）：残影、速度线、脚下踢土
   function fastFoe(z) { return !z.boss && !z.fly && !z.dead && (z.arch === 'fast' || !!z.affix?.includes('fast') || !!z.raged); }
   // 钻地冲刺（会「冲刺」的老鼠）：冲的一开始 120 毫秒钻下去，冲完 200 毫秒钻出来
@@ -256,7 +255,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
     for (const sl of slots) {
       const p = sl.plant; if (!p || BF.clock >= (p.sleepUntil || 0)) continue;
       const [x, y] = slotXY(sl); const r = BF.unit * 0.075;
-      const ice = p.sleepKind === 'ice' && sprite('fx_ice_block'); const cloud = p.sleepKind === 'spore' && sprite('fx_spore_cloud');
+      const ice = p.sleepKind === 'ice' && sprite('fx_ice_block'); const cloud = p.sleepKind === 'spore' && fxLive('fx_spore_cloud', now % 1e5 + 200);
       if (ice) { const w = r * 2.5; const h = w * (ice.height / ice.width); ctx.globalAlpha = 0.85; ctx.drawImage(ice, x - w / 2, y + r * 0.2 - h, w, h); ctx.globalAlpha = 1; }
       else if (p.sleepKind === 'ice') {
         ctx.globalAlpha = 0.55; ctx.fillStyle = '#b3e5fc'; ctx.strokeStyle = '#e1f5fe'; ctx.lineWidth = 2;
@@ -268,7 +267,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
         for (let i = 0; i < 2; i++) { const t = ((now / 900) + i / 2) % 1; const fs = Math.round(BF.unit * (0.03 + i * 0.012)); ctx.font = `900 ${fs}px sans-serif`; ctx.globalAlpha = 1 - t; ctx.strokeText('z', x + r * (0.4 + t * 0.5), y - r * (1.6 + t * 1.2)); ctx.fillText('z', x + r * (0.4 + t * 0.5), y - r * (1.6 + t * 1.2)); }
         ctx.globalAlpha = 1;
       } else if (p.sleepKind === 'hex' && fxImg('fx_hex_mark')) {
-        const hm = fxImg('fx_hex_mark'); const w = r * 1.5;
+        const hm = fxLive('fx_hex_mark', now % 1e5 + 200); const w = r * 1.5;
         ctx.save(); ctx.translate(x, y - r * 2.1); ctx.rotate(now / 900); ctx.globalAlpha = 0.9; ctx.drawImage(hm, -w / 2, -w / 2, w, w * (hm.height / hm.width)); ctx.restore();
       } else if (p.sleepKind === 'fire') {
         BF.softGlow(x, y - r, r * (1.3 + 0.15 * Math.sin(now / 60)), '255,120,40', 0.6);
@@ -352,7 +351,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
       const u = e2 / 560;
       if (u < 1) {
         BF.softGlow(x, y - ps2 * 0.1, ps2 * (0.8 + 1.2 * u), gl, 0.6 * (1 - u));
-        const bi = sprite(`/sprites/cards/aw_burst_${AW_ART[BF.awEl(p)] || 'light'}.webp`);
+        const bi = sprite(`/sprites/cards/aw_burst_${AW_ART[BF.awEl(p)] || 'light'}_v2.webp`);
         if (bi) { const bw = ps2 * (0.6 + 1.2 * Math.min(1, u * 1.6)); ctx.globalAlpha = (u < 0.4 ? 1 : 1 - (u - 0.4) / 0.6) * 0.7; ctx.drawImage(bi, x - bw / 2, y - ps2 * 0.15 - bw / 2, bw, bw); }
       }
       { // 头顶大字：弹出来、往上飘、淡掉
@@ -368,7 +367,7 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
   }
 
   return {
-    drawFoeGround, drawFoeStatus, turnTo, turnLook, fastFoe, burrowOf, drawFoeBody, drawElPips, drawFoeBadges, drawDangers, drawPlantSweat,
+    drawFoeGround, drawFoeStatus, turnTo, turnDip, fastFoe, burrowOf, drawFoeBody, drawElPips, drawFoeBadges, drawDangers, drawPlantSweat,
     drawSleepers, sprOf, glowCache, HALO_S, haloCache, haloOf, glowImg, AW_IN, AW_POP, EL_GLOW, AW_PART, drawAwIntro,
   };
 }

@@ -1,4 +1,5 @@
 // 课堂大厅、选课、讲解、复习和结算共用一个分包。游戏里只答题时无需加载这些页面。
+import { ownArt } from '../redraw.js';
 import * as S from '../store.js';
 import { modal, toast, esc, openPage, openMakePage, posterHtml, subTop } from '../app.js';
 import { uiIcon, sunSvg, artIcon, starRow, medalSvg, seedSvg, plantSvg } from '../art.js';
@@ -21,7 +22,7 @@ import { fallbackQuiz, studyPos, learnedUnits, loadLearn, kidGrade, runQuiz, mix
 let LEARN;
 export function initStudy(book) { LEARN = book; }
 const starsOf = (n) => (n >= 5 ? 3 : n >= 4 ? 2 : n >= 3 ? 1 : 0);
-const stIc = (k, cls) => `<img class="${cls}" src="/sprites/study/ic_${k}.webp" alt="" draggable="false">`;
+const stIc = (k, cls) => `<img class="${cls}" src="/sprites/study/ic_${k === 'review' ? 'review_v2' : k}.webp" alt="" draggable="false">`;
 const MATH_BADGES = BADGES.filter((b) => b.key.startsWith('math_'));
 const starTxt = (n, size = 16) => starRow(n, 3, size);
 const CN_GRADE = '一二三四五六';
@@ -48,7 +49,7 @@ const GRADE_PICK = [
   ['#d2574a', '#9c3b31', '小数 · 分数 · 方程'],
 ];
 const gradeAsk = () => `<div class="ms-gwel">
-    <div class="ms-gw-hero"><img class="ms-gw-bg" src="/sprites/study/learn_head_math.webp" alt="" data-fill="cover" draggable="false">${owl('explain', 'ms-gw-owl')}
+    <div class="ms-gw-hero"><img class="ms-gw-bg" src="/sprites/hall1/head_math.webp" alt="" data-fill="cover" draggable="false">${owl('explain', 'ms-gw-owl')}
       <span class="ms-gw-say"><b>欢迎来到课堂！</b><small>先告诉数数博士，你上几年级？</small></span></div>
     <div class="ms-gw-list">${GRADE_PICK.map(([c, d, t], i) => `<button class="ms-gw-btn" data-setgrade="${i + 1}" style="--gc:${c};--gd:${d}"><i>${i + 1}</i><span><b>${CN_GRADE[i]}年级</b><small>${t}</small></span><em>›</em></button>`).join('')}</div>
     <small class="ms-gw-foot">数学、语文、英语都按这个年级出题。选错了没关系，请爸爸妈妈改</small>
@@ -130,10 +131,33 @@ const lessonRow = l => {
   return `<button class="ms-guide ms-les ${done ? 'done' : ''}" data-lesson="${l.id}"><img class="ms-les-pic" data-fill="cover" src="${thumb(l)}" alt="" draggable="false">
       <span><small>小节课 · 约 ${l.mins} 分钟${step ? ' · 继续第 ' + (step.i + 1) + ' 步' : done ? ' · 学过了' : ''}</small><b>${esc(l.name)}</b><em>${esc(l.sub)} ›</em></span></button>`;
 };
+// 「今天这一节」的大图：整张卡是一幅画。清楚的封面在右边，左边是同一张封面翻过去放大、模糊、染成深色铺底，标题写在上面；两张在衔接线上是同一处，看不出缝
+//   每张封面两个数（图宽的百分之几）：[左边那个人到哪儿为止都藏住, 从哪儿起完全清楚]，第三个是底色（TINT，不写是草绿），挑封面里最显眼的那种颜色
+//   加了新封面要配一行，不配的按 [30, 42]；看样子：node scripts/check-ui.mjs --shots --size=390x844,1180x820 today_field
+const TINT = { g: '30, 102, 48', b: '18, 92, 140', n: '16, 50, 112', w: '136, 66, 22', p: '122, 52, 92', r: '138, 30, 50' }; // 草绿、天蓝、夜蓝、暖棕、晚霞紫、莓红
+const HERO = {
+  c_char: [23, 36, 'w'], c_idiom: [37, 47], c_look: [27, 36], c_measure: [31, 37], c_pair: [57, 65, 'b'], c_pinyin: [60, 66, 'b'], c_poem: [0, 9, 'n'], c_poly: [30, 40],
+  c_word: [30, 42], e_abc: [41, 47], e_animal: [55, 60], e_body: [37, 42, 'b'], e_clothes: [25, 34, 'w'], e_color: [28, 37, 'b'], e_family: [47, 50, 'w'],
+  e_food: [34, 40, 'w'], e_home: [43, 50, 'w'], e_nature: [36, 46], e_place: [49, 57, 'b'], e_school: [33, 39, 'w'], e_sport: [35, 40], e_time: [29, 35, 'b'],
+  e_weather: [24, 31, 'b'], m_add: [42, 50], m_angle: [33, 38], m_big: [22, 30], m_chart: [21, 26], m_count: [29, 34, 'b'], m_decimal: [39, 44, 'w'],
+  m_div: [34, 40, 'w'], m_fraction: [25, 32, 'r'], m_length: [26, 36], m_money: [40, 45], m_mul: [29, 34], m_shape: [33, 38, 'b'], m_time: [0, 5], m_weight: [24, 31],
+  room: [30, 42, 'w'], poem_1: [20, 40, 'p'], q_compass: [15, 35, 'b'], unit_4a_1: [16, 25, 'b'], unit_4a_2: [0, 5], unit_4a_5: [28, 42, 'b'], unit_4a_6: [32, 38, 'w'],
+  unit_4a_7: [27, 31], unit_4a_8: [20, 38, 'w'], unit_4b_1: [27, 32, 'w'], unit_4b_2: [30, 36, 'w'], unit_4b_3: [34, 42], unit_4b_4: [15, 30], unit_4b_5: [15, 28],
+  unit_4b_6: [39, 47, 'w'], unit_4b_7: [0, 8, 'b'], unit_4b_8: [3, 16, 'w'], unit_4b_9: [24, 28, 'w'],
+};
+// w 清楚的那张多宽、r 往右挪出去多少（标题占左边 48%，清楚的画从那儿才开始）；j 衔接线在卡上的哪儿、k 底下那张放大多少才铺得满；j2、k2 是竖着的平板（那里画只有七成宽）
+function heroFit(art) {
+  const [e, a0, c = 'g'] = HERO[art.split('/').pop()] || [30, 42]; const a = Math.max(a0, e + 9); const m = (e + a) / 2; const o = (100 - m) / 100;
+  const w = Math.min(100, Math.max(76, 52 / (1 - e / 100))); const r = Math.max(0, w - 52 - w * e / 100); const w2 = w * 0.72;
+  const j = 100 - w * o + r; const j2 = 100 - w2 * o; const k = (x, q) => Math.max(1.22, x / (q * o) * 1.06).toFixed(2); const n = (x) => `${x.toFixed(1)}%`;
+  return `style="--w: ${n(w)}; --r: ${n(-r)}; --e: ${e}%; --a: ${a}%; --m: ${m}%; --j: ${n(j)}; --k: ${k(j, w)}; --j2: ${n(j2)}; --k2: ${k(j2, w2)}; --c: ${TINT[c]}"`;
+}
+export const heroHtml = (l, tag = '今天这一节') => { const pic = (c) => `<img class="${c}" data-fill="cover" src="/sprites/${l.art}.webp" alt="" draggable="false">`;
+  return `<button class="lb-c sh-wide sh-today" data-lesson="${l.id}" ${heroFit(l.art)}>${pic('td-bl')}<i class="td-tn"></i>${pic('lb-bg')}<span class="lb-t"><b class="${l.name.length > 6 ? 'ln' : ''}">${l.name}</b><small>${tag} · 约 ${l.mins} 分钟</small></span><em class="lb-tag">${l.sub} ›</em></button>`; };
 function hallHtml() {
   if (!S.gradeNum()) return gradeAsk(); // 年级还没填：先问一次（以前没填就按四年级出题，一年级的孩子一上来全是四年级的题）
   const d = S.derive(); const m = d.math;
-  const p = (k, cls, attrs, name, sub, tag) => posterHtml(cls, `study/hall_${k}`, attrs, name, sub, tag);
+  const p = (k, cls, attrs, name, sub, tag) => posterHtml(cls, `${/^(review|sprint|wrong|arena|ask)$/.test(k) ? 'hall1' : 'study'}/hall_${k === 'boss' ? 'boss_n' : k}`, attrs, name, sub, tag);
   const sj = (k, cls) => { const u = nowUnit(k); return p(k, cls, `data-studysec="${k}"`, SUBJ_NAME[k], u ? esc(u.zh || '') || uName(u) : '去看看'); };
   const multi = S.rankKids().length > 1; const mb = S.mbossState();
   const mine = multi && d.lessons.find((l) => l.arena && l.week === S.arenaWeek(d.day));
@@ -148,13 +172,13 @@ function hallHtml() {
   const askOn = S.settings().askOn === true; // 拍题默认关着：关着时整张海报不出现
   return `<div class="lb sh-hall cw-hall ${!!papers.length !== askOn ? 'sh-pap' : ''}">
     <button class="gh-tip" data-rules="1">${stIc('rules', 'gh-tip-ic')}<span>${m.leftToday ? `<b>今天还剩 ${m.leftToday} 组有奖</b>过关一组：阳光、种子，还有 1 把学习钥匙` : '<b>今天的奖励领完了</b>还想学照样能学，记得更牢'}</span><em>›</em></button>
-    ${tl ? posterHtml('sh-wide sh-warm sh-today', tl.art, `data-lesson="${tl.id}"`, tl.name, `${tag} · 约 ${tl.mins} 分钟`, `${tl.sub} ›`)
+    ${tl ? heroHtml(tl, tag)
       : current ? posterHtml('sh-wide sh-warm', 'study/hall_math', `data-unit="${current.id}"`, uName(current), '今天学数学', '打开课本 ›') : ''}
     ${p('review', 'sh-half sh-warm', 'data-review="1"', '今日复习', m.reviewToday ? '今天做完啦' : m.due.length ? `${m.due.length} 个单元到期` : `${LESSON.reviewN} 题，拿阳光`)}
     ${posterHtml('sh-half sh-curio', cu.art, `data-lesson="${cu.id}"`, '好奇屋', cu.name + '？')}
     <div class="cw-subjects">${sj('math', 'cw-sub') }${sj('eng', 'cw-sub')}${sj('chn', 'cw-sub sh-warm')}</div>
     ${p('sprint', 'sh-half', 'data-sprint="1"', '口算', m.sprintBest ? `最好 ${m.sprintBest} 题` : '60 秒能对几题')}
-    ${p('wrong', 'sh-half', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
+    ${p('wrong', 'sh-half sh-net', 'data-wrong="1"', '错题本', bad ? `还有 ${bad} 道` : '一道都没有')}
     ${askOn ? p('ask', 'sh-wide sh-low sh-ask', 'data-ask="1"', '拍一道不会的题', '一步一步陪你做') : ''}
     ${papers.length ? posterHtml('sh-wide sh-low sh-warm sh-paper', 'study/hall_paper', 'data-papers="1"', '试卷错题', `还有 ${papers.reduce((a, x) => a + x.items.filter((i) => !i.back).length, 0)} 道没补上`) : ''}
     ${posterHtml(multi ? 'sh-half sh-w2' : 'sh-wide sh-low sh-w4', 'study/hall_chn_top', 'data-garden="1"', '学习花园', learned ? `已学 ${learned} 节 · 看进步` : '选好奇屋问题')}
@@ -193,7 +217,7 @@ async function arenaQs(n) {
   return out.slice(0, n);
 }
 const mdTxt = (day, add = 0) => { const t = new Date(`${day}T12:00:00`); t.setDate(t.getDate() + add); return `${t.getMonth() + 1}/${t.getDate()}`; };
-const boxImg = (box, open = false, cls = '') => `<img class="${cls}" src="/sprites/icons/chest_${box}_${open ? 'open' : 'closed'}.webp" alt="" draggable="false">`;
+const boxImg = (box, open = false, cls = '') => `<img class="${cls}" src="/sprites/icons/chest_${box}_${!open ? 'closed' : box === 'wood' ? 'open' : 'open_v2'}.webp" alt="" draggable="false">`;
 // 知识擂台（2026-12-26 第三版，和家庭榜同一套整屏领奖台）：比过的孩子按正确率上台，还没比的在草地上等。
 //   宝箱按自己答对几题开（木 / 银 / 金），大家都能拿好箱子，冠军只多一顶王冠 —— 年级高的哥哥不会把奖全拿走
 const ARENA_BG = 'arena'; // 露天课堂
@@ -234,7 +258,7 @@ function arenaChest(correct, after) {
   const bx = arenaBox(correct);
   const m = modal(`${woodFrame()}<div class="exr">
     ${ribbonTitle(`答对 ${correct} / ${ARENA.n}`)}
-    <div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst.webp" alt="" draggable="false">${boxImg(bx.box, false, 'exr-chest shake')}</div>
+    <div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst_light_v2.webp" alt="" draggable="false">${boxImg(bx.box, false, 'exr-chest shake')}</div>
     <div class="exr-hint">拿到一个${bx.name}，打开看看</div>
     ${artBtn('yellow', '打开宝箱', 'data-a="open"')}
   </div>`, { dismissible: false, className: 'art-panel exr-modal' });
@@ -251,8 +275,8 @@ function arenaChest(correct, after) {
     let t = 0.35;
     m.el.innerHTML = `${woodFrame()}<div class="exr opened ${tone}">
       ${ribbonTitle(bx.box === 'gold' ? '金宝箱！' : bx.box === 'silver' ? '银宝箱！' : '打开啦')}
-      <div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst.webp" alt="" draggable="false">${boxImg(bx.box, true, 'exr-chest pop')}</div>
-      <div class="exr-grid">${slots.map((it) => `<span class="exr-slot ${it.cls || ''}" style="--d:${(t += 0.16).toFixed(2)}s"><img class="exr-slot-bg" src="/sprites/ui/bag_slot.webp" alt="" draggable="false">
+      <div class="exr-stage"><img class="exr-rays spin" src="/sprites/cards/aw_burst_light_v2.webp" alt="" draggable="false">${boxImg(bx.box, true, 'exr-chest pop')}</div>
+      <div class="exr-grid">${slots.map((it) => `<span class="exr-slot ${it.cls || ''}" style="--d:${(t += 0.16).toFixed(2)}s"><img class="exr-slot-bg" src="/sprites/ui/bag_slot_v2.webp" alt="" draggable="false">
         <span class="exr-slot-art">${it.art}</span><b class="exr-n">+${it.n}</b><small>${esc(it.name)}</small></span>`).join('')}</div>
       ${bx.box !== 'gold' ? `<div class="exr-hint">下周答对 ${ARENA.boxes[ARENA.boxes.indexOf(bx) - 1].min} 题就是${ARENA.boxes[ARENA.boxes.indexOf(bx) - 1].name}</div>` : ''}
       ${artBtn('green', '收下', 'data-a="ok"')}
@@ -265,7 +289,7 @@ function openMBoss(after) {
   if (st.beaten) { toast('这周的错题大王已经被你打倒了！'); return; }
   const all = S.derive().math.mistakes;
   const list = [...all.filter((w) => !w.fixedToday), ...all.filter((w) => w.fixedToday)].slice(0, Math.max(3, Math.min(st.left, 6)));
-  const m = modal(`<div class="ms-mboss"><img class="ms-mb-img" src="/sprites/zombies/boss_giant.webp" alt="" draggable="false">
+  const m = modal(`<div class="ms-mboss"><img class="ms-mb-img" src="${ownArt('/sprites/zombies/boss_giant.webp')}" alt="" draggable="false">
       <b>错题大王</b><i class="ms-hp big"><em style="width:${Math.round((st.left / st.hp) * 100)}%"></em></i><small>血 ${st.left} / ${st.hp}：这周你做错的题变成了它的血</small>
       <p>每答对一道错题，打掉它 1 格血。周六、周日都能打，打倒有万能碎片 ×${MBOSS.wild}。</p>
       ${list.length ? `<button class="btn big block sun" data-a="go">开打（${list.length} 题）</button>` : '<p class="muted">错题都改完了！大王没血了</p>'}</div>`, { close: true, className: 'ms-mboss-modal' });

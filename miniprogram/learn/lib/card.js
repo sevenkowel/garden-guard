@@ -10,7 +10,7 @@ import { ULTS, AW_ART } from './ult-info.js';
 import { sfx } from '../../web/sound.js';
 import { doUpgrade, canUpgrade, milestones, milestoneText, isSpecial, roleOf, roleText, roleIcon, cardPower, plantArt, runBattle, openBattle } from '../../web/battle.js';
 import { clueRow, ingRing, ingRow } from './lab.js';
-import { artBtn, cardFace, RQ, elIcon, lvShield, lookOf } from '../../web/kit.js';
+import { artBtn, cardFace, RQ, elIcon, lvShield, lookOf, thSrc } from '../../web/kit.js';
 import { ELEMENTS, elementsOf, elementPower, specialOf } from '../../web/traits.js';
 import { confetti, flash } from '../../web/fx.js';
 import {
@@ -55,11 +55,11 @@ const mainEl = (k) => elementsOf(k).find((e) => e !== 'none') || 'none';
 // 穿着主题皮肤：舞台也换成那个主题的风景（scripts/skin-frames.py）；look 是正露着（正在试）的皮肤
 function stageBg(k, th = lookOf(k).th) {
   if (S.wardrobe.has(th)) return im(`cards/stage_sample_${th}`, 'pd-bg', 'cover');
-  if (th) return im(`cards/stage_th_${th}`, 'pd-bg', 'cover');
+  if (th) return im(`cards/stage_${thSrc(th)}`, 'pd-bg', 'cover');
   const e = mainEl(k);
-  return STAGE_HAVE.has(e) ? im(`cards/stage_${e}`, 'pd-bg', 'cover') : '<img class="pd-bg tall" src="/sprites/ui/ob_bg.webp" alt="" draggable="false">';
+  return STAGE_HAVE.has(e) ? im(`cards/stage_${e}`, 'pd-bg', 'cover') : '<img class="pd-bg tall" src="/sprites/ui/ob_bg_v2.webp" alt="" draggable="false">';
 }
-const starsHtml = (st) => Array.from({ length: MAX_STAR }, (_, i) => `<img src="/sprites/${i < st ? 'icons/ui_star_gold' : 'cards/card_star_off'}.webp" alt="" draggable="false">`).join('');
+const starsHtml = (st) => Array.from({ length: MAX_STAR }, (_, i) => `<img src="/sprites/${i < st ? 'icons/ui_star_gold' : 'cards/card_star_off_v2'}.webp" alt="" draggable="false">`).join('');
 // 左上：等级盾牌 + 星星；右上：元素
 const lvStars = (k, d) => `<span class="pd-lv">${lvShield(RQ[PLANTS[k].rarity] || 'N', d.plantLevels[k] || 1)}</span><span class="pd-stars">${starsHtml(d.stars[k] || 0)}</span>${d.awakened.has(k) ? im('cards/aw_badge', 'pd-awk') : ''}`;
 const elsHtml = (k) => elementsOf(k).filter((e) => e !== 'none').map((e) => elIcon(e, 44)).join('');
@@ -185,7 +185,7 @@ function cpStar(k, d, s) {
   const c = STAR_COST[st];
   const have = d.shards[k] || 0;
   const cls = (i) => (i < st ? 'on' : i === st ? 'next' : 'off');
-  const star = (i) => `<img src="/sprites/${i <= st ? 'icons/ui_star_gold' : 'cards/card_star_off'}.webp" alt="" draggable="false">`;
+  const star = (i) => `<img src="/sprites/${i <= st ? 'icons/ui_star_gold' : 'cards/card_star_off_v2'}.webp" alt="" draggable="false">`;
   return {
     bg: stageBg(k), art: plantArt(k, 200), cls: 'arc',
     top: `<div class="pd-arc">${Array.from({ length: MAX_STAR }, (_, i) => `<span class="pd-as a${i + 1} ${cls(i)}">${star(i)}</span>`).join('')}</div>`,
@@ -220,7 +220,7 @@ function cpAwaken(k, d, s) {
   const demo = ult && s.free;
   const first = lack[0] && AW_GO[lack[0].key];
   return {
-    bg: stageBg(k, now || aw.done ? undefined : ''), cls: now ? '' : 'aw', plat: now ? 'ui/ob_stage' : `cards/aw_pedestal_${awArtOf(k)}`, art: now ? plantArt(k, 200) : awArt,
+    bg: stageBg(k, now || aw.done ? undefined : ''), cls: now ? '' : 'aw', plat: now ? 'ui/ob_stage' : `cards/aw_pedestal_${awArtOf(k)}_v2`, art: now ? plantArt(k, 200) : awArt,
     aura: now ? '' : im(`cards/aw_aura_${elementsOf(k).find((e) => e !== 'none') || 'light'}`, 'pd-aura', ''),
     tl: aw.done ? lookRow(k) : `<div class="pd-tog"><button class="${now ? 'on' : ''}" data-awv="now">现在</button><button class="${now ? '' : 'on'}" data-awv="after">觉醒以后</button></div>`,
     tr: demo && !aw.done ? `<button class="pd-ult" data-a="ult-demo">${uiIcon('spark', 20)}看大招</button>` : '',
@@ -243,7 +243,7 @@ function cpAwaken(k, d, s) {
 }
 
 // 主题徽章（新皮肤卡片右下角、本事旁边）
-const themeBadge = (t, size) => `<img class="sk-theme" src="/sprites/${S.wardrobe.has(t) ? 'battle/fx_sample_' : 'skins/badge_'}${t}.webp" width="${size}" height="${size}" alt="" draggable="false">`;
+const themeBadge = (t, size) => `<img class="sk-theme" src="/sprites/${S.wardrobe.has(t) ? `battle/fx_${t}_shot` : `skins/badge_${t}`}.webp" width="${size}" height="${size}" alt="" draggable="false">`;
 // 皮肤的加成：数值是舞台上脚边的两块小牌，技能写在按钮左边（底条只留一行，不然皮肤卡没地方放）
 function skinPerk(sk) {
   const p = S.perkOfSkin(sk); const def = p.skillDef;
@@ -293,7 +293,7 @@ function cpSkin(k, d, s) {
       : sk.price > d.balance ? lackBtn(s.free, `还差 ${sk.price - d.balance}`, '做任务', 'tasks')
         : artBtn('yellow', `买下${costTag(sk.price)}`, `data-buyskin="${show}"`);
   return {
-    cls: sk?.theme ? 'th' : 'room', bg: sk?.theme ? stageBg(k, sk.group ? sk.key : sk.theme) : im('skins/wardrobe_bg', 'pd-bg', 'cover'), art: `<div class="sk-hero-art">${plantSvg(k, 200, false, show)}</div>`,
+    cls: sk?.theme ? 'th' : 'room', bg: sk?.theme ? stageBg(k, sk.group ? sk.key : sk.theme) : im('skins/re_wardrobe_bg', 'pd-bg', 'cover'), art: `<div class="sk-hero-art">${plantSvg(k, 200, false, show)}</div>`,
     tl: !trying && d.awakened.has(k) ? lookRow(k) : '',
     top: `<div class="pd-try">${trying ? '试穿中' : cur ? '现在穿着' : '现在是原样'}${sk ? `<b>${esc(sk.name)}</b>${sk.theme || sk.made ? '' : rarityTag(sk.rarity)}` : ''}</div><div class="pd-say"></div>${perk.top}`,
     body: `${groups.length > 1 ? `<div class="pd-chips">${groups.map(([key, t, l]) => `<button class="${key === sec ? 'on' : ''}" data-sksec="${key}">${t}${key === 'mine' && l.length ? ` ${l.length}` : ''}</button>`).join('')}</div>` : ''}
@@ -384,7 +384,7 @@ export function openCard(k, { tab = 'info', onClose, tryOn = null } = {}) {
         if (!yes) return;
         try { S.awakenCard(k); } catch (err) { toast(`⚠️ ${esc(err.message)}`); return; }
         sfx.fusion(); flash('#fff3c4'); confetti(90); toast(`✨ ${esc(p.name)}觉醒了！`, 'badge'); redraw();
-        const fx = document.createElement('div'); fx.className = 'aw-burst-fx'; fx.innerHTML = `<img data-fill="contain" src="/sprites/cards/aw_burst_${awArtOf(k)}.webp" alt="" draggable="false">`;
+        const fx = document.createElement('div'); fx.className = 'aw-burst-fx'; fx.innerHTML = `<img data-fill="contain" src="/sprites/cards/aw_burst_${awArtOf(k)}_v2.webp" alt="" draggable="false">`;
         m.el.appendChild(fx); setTimeout(() => fx.remove(), 1300);
       });
       return;

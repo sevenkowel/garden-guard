@@ -121,7 +121,7 @@ const MZ = { worm: 0.7, snail: 0.82, slime: 0.76, lizard: 0.82, toad: 0.86, crab
 export const OD = { king1b: ['cellar', 400, 378, 214, 373], king1c: ['mush', 437, 400, 228, 396], king2b: ['ice', 367, 348, 185, 344], king2c: ['lava', 373, 398, 191, 393], king3b: ['castle', 413, 359, 217, 354] };
 // 第几格是什么姿势：站、走 4 格、挨打、举起来、砸下去、收回来、发怒、大吼、倒下、正脸。攒劲的第一下借走路里蹲得最低的那一格；冲过去用往前扑着吼的那一格
 const ODF = { i0: 0, w0: 1, w1: 2, w2: 3, w3: 4, hurt: 5, bolt0: 2, bolt1: 6, bolt2: 7, rec: 8, mad: 9, call: 10, dash: 10, dizzy: 11, die: 11, t2: 12 };
-for (const k in OD) { const [n, w, h, ax, ay] = OD[k]; const f = {}; for (const q in ODF) f[q] = [(ODF[q] % 7) * w, Math.floor(ODF[q] / 7) * h, w, h, ax, ay]; PS[`od_${n}`] = { H: 330, f }; Object.assign(BIG[k], { img: `od/bs_${n}`, b: '', ps: `od_${n}`, sh: `od/b_${n}` }); }
+for (const k in OD) { const [n, w, h, ax, ay] = OD[k]; const f = {}; for (const q in ODF) f[q] = [(ODF[q] % 7) * w, Math.floor(ODF[q] / 7) * h, w, h, ax, ay]; PS[`od_${n}`] = { H: 330, f }; Object.assign(BIG[k], { img: `od/bs_${n}`, b: '', ps: `od_${n}`, sh: `od/b_${n}${n === 'ice' ? '_v2' : ''}` }); }
 
 // ---------- 装备：6 套 × 4 件，一件加一个主属性，再从三个副属性里挑两个 ----------
 export const PARTS = { cap: '叶冠', shell: '外壳', boot: '根靴', badge: '徽章' }; export const PART_KEYS = Object.keys(PARTS);

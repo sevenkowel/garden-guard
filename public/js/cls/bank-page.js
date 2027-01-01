@@ -13,7 +13,7 @@ const ART = new Set(['bg', 'bg_wide', 'pot', 'pot_gold', 'f3', 'f7', 'f14', 'pig
 // fill：'contain' / 'cover' 给宽高都定死的图；高度跟着宽度走的传 ''（写了 data-fill，小程序里高度会变成 0）
 const im = (src, cls, fill = '') => `<img class="${cls}"${fill ? ` data-fill="${fill}"` : ''} src="${P}${src}.webp" alt="" draggable="false">`;
 const pick = (n, old) => (ART.has(n) ? `bank/${n}` : old);
-const bgs = () => `${im(pick('bg', 'ui/ob_bg'), 'pz-bg pz-tall', 'cover')}${im(pick('bg_wide', 'rank/bg_wide'), 'pz-bg pz-wide', 'cover')}`;
+const bgs = () => `${im(pick('bg', 'ui/ob_bg_v2'), 'pz-bg pz-tall', 'cover')}${im(pick('bg_wide', 'rank/bg_wide'), 'pz-bg pz-wide', 'cover')}`;
 const NAME = { 3: '小雏菊', 7: '郁金香', 14: '金太阳树' };
 const OLD = { 3: 'plants/love_flower', 7: 'plants/sunflower', 14: 'plants/twin_sun' };
 const kind = (t) => (t >= 14 ? 14 : t >= 7 ? 7 : 3); const size = { 3: 0.8, 7: 0.92, 14: 1.06 };
@@ -23,10 +23,10 @@ function flower(t, f, cls = '') {
   const k = kind(t); const st = f >= 1 ? 3 : f >= 0.55 ? 2 : f >= 0.2 ? 1 : 0; const has = ART.has(`f${k}`);
   return `<span class="bk-f ${has ? '' : 'old'} ${cls}" style="--k:${(size[k] * (has ? 0.94 + 0.06 * f : 0.4 + 0.6 * f)).toFixed(3)}">${im(has ? `bank/f${k}_${st}` : OLD[k], 'bk-fi')}</span>`;
 }
-const pig = (b, eat) => (ART.has('pig') ? `bank/pig${!ART.has('pig_face') ? '' : eat ? '_eat' : b.total >= 500 ? '_full' : ''}` : `icons/piggy_${b.balance <= 0 && !b.locked ? 'empty' : b.total >= 500 ? 'full' : 'half'}`);
+const pig = (b, eat) => (ART.has('pig') ? `bank/pig${!ART.has('pig_face') ? '' : eat ? '_eat' : b.total >= 500 ? '_full' : ''}` : `icons/piggy_${b.balance <= 0 && !b.locked ? 'empty' : b.total >= 500 ? 'full' : 'half'}_v2`);
 const sun = (n) => sunSvg(n);
 
-export const bankImgs = () => [...new Set([`${P}${pick(...(window.innerWidth > window.innerHeight ? ['bg_wide', 'rank/bg_wide'] : ['bg', 'ui/ob_bg']))}.webp`, `${P}${pig(S.derive().piggy)}.webp`, `${P}${pig(S.derive().piggy, true)}.webp`, `${P}ui/ob_stage.webp`, `${P}${potImg(3)}.webp`])];
+export const bankImgs = () => [...new Set([`${P}${pick(...(window.innerWidth > window.innerHeight ? ['bg_wide', 'rank/bg_wide'] : ['bg', 'ui/ob_bg_v2']))}.webp`, `${P}${pig(S.derive().piggy)}.webp`, `${P}${pig(S.derive().piggy, true)}.webp`, `${P}ui/ob_stage.webp`, `${P}${potImg(3)}.webp`])];
 
 // 上次看的时候每盆长了多少（只记在这台设备上）：今天第一次进来，花当着孩子的面长高
 const SEEN = () => `garden-guard-bank-${S.currentKid() || 'x'}`;
@@ -104,7 +104,7 @@ function homeHtml(st) {
     <div class="bk-mid"><div class="bk-pigbox">${im('ui/ob_stage', 'bk-stage')}<button class="bk-pig ${st.eat ? 'eat' : ''} ${ART.has('pig') ? '' : 'old'}" data-pig="1" aria-label="小猪存钱罐">${im(pig(b, st.eat), 'bk-pigi', 'contain')}</button>${b.ready ? `<button class="bk-drop" data-pickup="1">${sun(24)}<b>+${b.ready}</b></button>` : ''}
       <button class="bk-pl" data-pig="1">小猪 <b>${b.balance}</b><i></i>${b.balance ? '随时能拿' : '点我存钱'}</button></div></div>
     <div class="bk-pots">${b.slots.map(pot).join('')}</div>
-    ${m.on || m.purse ? `<button class="bk-go" data-money="1">${im('shop/hall_money_top', 'bk-gobg', 'cover')}<span class="bk-gosh"></span><span class="bk-got"><b>换零花钱</b><small>阳光换成真的钱</small></span><span class="bk-gotag">${m.purse ? `我的零花钱 ${m.purse} 元` : `这周能换 ${m.left} 元`}</span></button>` : ''}
+    ${m.on || m.purse ? `<button class="bk-go" data-money="1">${im('hall1/shop_money', 'bk-gobg', 'cover')}<span class="bk-gosh"></span><span class="bk-got"><b>换零花钱</b><small>阳光换成真的钱</small></span><span class="bk-gotag">${m.purse ? `我的零花钱 ${m.purse} 元` : `这周能换 ${m.left} 元`}</span></button>` : ''}
   </div></div>`;
 }
 const topSun = () => `<i class="sp-star bk-top">${sunSvg(18)}${S.derive().balance}</i>`;
@@ -161,7 +161,7 @@ function openMoney(onChange, closeBank) {
     const d = S.derive(); const m = S.moneyStatus(d); const max = most(m, d); y = Math.max(max > 0 ? 1 : 0, Math.min(max, y)); const cost = y * m.rate; const wait = d.couponsWaiting.filter((c) => c.money).reduce((a, c) => a + c.money, 0);
     const why = !m.on ? '爸爸妈妈还没开' : !m.left ? '这周换满了，下周一再来' : !max ? `还差 ${m.rate - d.balance} 阳光` : ''; const g = m.goal;
     return `<div class="bk mo">${bgs()}<div class="bk-in">
-      <div class="bk-purse">${im('shop/cash_10', 'bk-cash', 'contain')}<div class="bk-pm"><small>我的零花钱</small><b>${m.purse}<span>元</span></b>${g ? `<span class="bk-bar"><i style="width:${Math.min(100, Math.round((m.purse / g.yuan) * 100))}%"></i></span>` : ''}<button class="bk-lk" data-goal="1">${g ? (m.purse >= g.yuan ? `够买${esc(g.label)}啦` : `想买${esc(g.label)}，还差 ${g.yuan - m.purse} 元`) : '定一个想买的'} ›</button></div>${m.purse ? '<button class="btn small sun" data-use="1">用掉</button>' : ''}</div>
+      <div class="bk-purse">${im('hall1/cash', 'bk-cash', 'contain')}<div class="bk-pm"><small>我的零花钱</small><b>${m.purse}<span>元</span></b>${g ? `<span class="bk-bar"><i style="width:${Math.min(100, Math.round((m.purse / g.yuan) * 100))}%"></i></span>` : ''}<button class="bk-lk" data-goal="1">${g ? (m.purse >= g.yuan ? `够买${esc(g.label)}啦` : `想买${esc(g.label)}，还差 ${g.yuan - m.purse} 元`) : '定一个想买的'} ›</button></div>${m.purse ? '<button class="btn small sun" data-use="1">用掉</button>' : ''}</div>
       <div class="bk-tray"><div class="bk-tl"><div class="bk-heap">${pile(Math.min(21, y * 3), sunSvg(40))}</div>${im('ui/ob_stage', 'bk-plate')}<b>${cost} 阳光</b></div><span class="bk-arr">➜</span><div class="bk-tl"><div class="bk-heap">${pile(Math.min(21, y), im('icons/ui_coin_cny', 'bk-coin', 'contain'))}</div>${im('ui/ob_stage', 'bk-plate')}<b>${y} 元</b></div></div>
       <div class="bk-card"><p class="bk-q">换多少，自己定</p>${stepHtml(y, '元', max > 1 ? [...[1, 2, 5, 10].filter((n) => n < max).map((n) => [n, `${n} 元`]), [max, `${max} 元`]] : [])}
         <div class="bk-ways"><button class="bk-way ${way === 'keep' ? 'on' : ''}" data-way="keep">${im('icons/chest_gold_closed', 'bk-wi', 'contain')}<span><b>先攒着</b><small>爸妈替你收着</small></span></button><button class="bk-way ${way === 'now' ? 'on' : ''}" data-way="now">${im('icons/ui_coin_cny', 'bk-wi', 'contain')}<span><b>现在要</b><small>找爸妈拿钱</small></span></button></div>

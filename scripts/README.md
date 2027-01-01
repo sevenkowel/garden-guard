@@ -199,6 +199,8 @@
 | `shop-hall.py` | 商店大厅的五张海报 + 阳光银行里「换零花钱」的横图（money_top）：用现成素材拼成 public/sprites/shop/hall_<名字>.webp。 |
 | `skin-frames-open.py` | 窗口镂空的卡框（2026-12-27）→ public/sprites/cards/fo_<n/r/sr/ssr/ur>[_s].webp：植物专属皮肤的卡面用，场景图垫在后面从窗口露出来（kit.js 的 cardFr… |
 | `skin-frames.py` | 穿上新皮肤后的卡面（2026-12-26）：把卡框窗口里的浅底换成这个主题的风景 → public/sprites/cards/th_<主题>_<n/r/sr/ssr>[_s].webp； |
+| `ship-skin0101.py` | 皮肤整批重画（2027-01-01）：art-inbox/2027-01-01-skin/out/ → public/sprites/，全用新名字 re_* / th2_* / theme2_* |
+| `compare-skin0101.py` | 上面那批的新旧对比页 → public/_mock/皮肤重画/ |
 | `skin-posters.py` | 植物专属皮肤（cls/wardrobe.js 那 18 个主题）的海报：用现成的场景和角色拼成 public/sprites/skins/theme_<主题第一件的代号>.webp。 |
 | `skin3-keep.json` | （没写说明） |
 | `study-hall.py` | 课堂大厅的海报 + 三科页面顶上的横图：用现成素材拼成 public/sprites/study/hall_<名字>.webp。 |

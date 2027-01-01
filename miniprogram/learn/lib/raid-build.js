@@ -8,7 +8,7 @@ import { G, LINE, GOLD, RED, clamp } from './raid-ui.js';
 import { sfx } from '../../web/sound.js';
 
 const P = '/sprites/raid/'; const hyp = Math.hypot;
-export const MATS = [{ k: 'w', name: '木头', img: `${P}mt_wood.webp` }, { k: 'i', name: '铁皮', img: `${P}mt_iron.webp` }, { k: 'p', name: '火药', img: `${P}mt_powder.webp` }];
+export const MATS = [{ k: 'w', name: '木头', img: `${P}mt_wood_v2.webp` }, { k: 'i', name: '铁皮', img: `${P}mt_iron_v2.webp` }, { k: 'p', name: '火药', img: `${P}mt_powder_v2.webp` }];
 // row 按住划一笔能搭一排；wall 围栏，单独算数量，不占塔的名额；w 画多宽、r 占多大、hp 多结实、cost [木, 铁, 药]、need 守住几夜以后能搭；塔：range 打多远、rate 隔多久、dmg 一下几点
 export const BUILDS = [
   { key: 'gun', name: '机枪塔', tip: '自动打最近的怪', w: 78, r: 24, hp: 70, cost: [5, 5, 0], need: 0, range: 235, rate: 330, dmg: 0.85 },

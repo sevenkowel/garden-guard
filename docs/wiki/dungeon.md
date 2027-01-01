@@ -2,7 +2,7 @@
 sec: 功能介绍
 title: 地下城和爬塔
 sub: 一间一间往里打，攒装备、挑祝福、打 Boss
-cover: lobby/dg.webp
+cover: lobby/dg_n.webp
 ---
 
 主角自己上场的动作游戏。你管走位，主角自己打怪。地下城有头有尾，打倒最后的 Boss 就通关；爬塔没有顶，看这周能爬多高。

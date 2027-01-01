@@ -5,7 +5,7 @@
 
 import { LEVELS, WORLDS, ZTYPES, MOVES, PLANTS, plantDamage, BOSS_SKILL_TEXT, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, ADV_MODES, ADV_MODE_KEYS, advTarget, advChallenge, ADV_STAR_TEXT, modeLevel, worldLook, advArt, BASE_Z, ADV_WIDE } from './data.js';
 import * as S from './store.js';
-import { poseHtml, plantSvg, plantImage, ztypeSvg, ztypeImage, ztypeImgUrl, seedSvg, cardSkill, uiIcon, sunSvg, PLANT_ART, gameIcon, iconImgUrl, starImg, starRow, isIcy, ICE_SLOW, skinCanvas, drawSkinned, skinFxOf, skinFxUrl, SKIN_FX, pill3, SEG_TRACK, segOn } from './art.js';
+import { poseHtml, plantSvg, plantImage, ztypeSvg, ztypeImage, ztypeImgUrl, seedSvg, cardSkill, uiIcon, sunSvg, PLANT_ART, gameIcon, iconImgUrl, starImg, starRow, isIcy, ICE_SLOW, skinCanvas, drawSkinned, pill3, SEG_TRACK, segOn } from './art.js';
 import { enter } from './playtime.js';
 import { sfx, startMusic, stopMusic } from './sound.js';
 import { toast, askPin, modal, esc } from './app.js';
@@ -144,7 +144,7 @@ const modeLeft = (d, mode) => (d.advModeOpen(null, mode) ? 0 : LEVELS.filter((l)
 function advDock(d, btn) {
   const mp = mainPlant(); const lv = d.plantLevels[mp] || 1;
   return `<div class="ad-dock">
-    <button class="ad-who" data-act="pick-plant" aria-label="换出战植物"><span class="ad-slot"><img class="ad-sbg" data-fill="" src="/sprites/ui/bag_slot.webp" alt="" draggable="false">${plantSvg(mp, 42, false, S.skinOf(mp))}${canUpPlant(mp, d) ? '<i class="pk3-dot"></i>' : ''}</span>
+    <button class="ad-who" data-act="pick-plant" aria-label="换出战植物"><span class="ad-slot"><img class="ad-sbg" data-fill="" src="/sprites/ui/bag_slot_v2.webp" alt="" draggable="false">${plantSvg(mp, 42, false, S.skinOf(mp))}${canUpPlant(mp, d) ? '<i class="pk3-dot"></i>' : ''}</span>
       <span class="ad-nm"><b>${esc(cardName(PLANTS[mp].name))}</b><small>Lv.${lv} · 换</small></span></button>
     ${btn}</div>`;
 }
@@ -180,12 +180,12 @@ export function worldListHtml() {
 }
 
 // 难度标志图（adventure/mode_normal / mode_hard / mode_nm），以前是 emoji
-export const modeIc = (mk, size) => `<img class="mode-ic" src="/sprites/adventure/mode_${mk}.webp" width="${size}" height="${size}" alt="" draggable="false">`;
+export const modeIc = (mk, size) => `<img class="mode-ic" src="/sprites/hall1/mode_${mk}.webp" width="${size}" height="${size}" alt="" draggable="false">`;
 
 // 关卡路线两侧的小装饰（每个世界不一样；2026-12-09 换成图 adventure/deco/，以前是代码画的）
 const DECOR_W = { tree: 46, bush: 44, flower: 34, rock: 34, moon: 44, star: 28, pad: 44, duck: 38, volcano: 56, grave: 36, lantern: 36, deadtree: 44 };
 const DECOR_FILE = { pad: 'lilypad', grave: 'tomb' };
-const decorImg = (k) => `<img src="/sprites/adventure/deco/deco_${DECOR_FILE[k] || k}.webp" width="${DECOR_W[k]}" height="${DECOR_W[k]}" alt="" draggable="false">`;
+const decorImg = (k) => `<img src="/sprites/hall1/deco_${DECOR_FILE[k] || k}.webp" width="${DECOR_W[k]}" height="${DECOR_W[k]}" alt="" draggable="false">`;
 
 const DECOR_SET = {
   day: ['tree', 'bush', 'flower', 'rock'], night: ['tree', 'bush', 'star', 'moon'], pool: ['pad', 'duck', 'pad', 'rock'],
@@ -221,8 +221,8 @@ function roadWidth() {
 // 关卡页背景图（/sprites/adventure/）：竖版上下接着铺（图做成了首尾相接），横版铺满居中
 // 小程序里样式表的 url() 背景图加载不到，所以用 <img> 叠在最下面一层
 const PAD = '/sprites/adventure/'; // 关卡踏板图
-const ADV_BG_COLOR = { day: '#8ba454', night: '#2d5c6b', pool: '#76c8d5', tomb: '#e5b871', kaiju: '#8aa35d',
-  hard_day: '#22473b', hard_night: '#421431', hard_pool: '#0e7f84', hard_tomb: '#d3671e', hard_kaiju: '#553b3b', nm_day: '#224528', nm_night: '#172641', nm_pool: '#015d8d', nm_tomb: '#2e564c', nm_kaiju: '#43214a' };
+const ADV_BG_COLOR = { day: '#afc53f', night: '#27696a', pool: '#4dd8df', tomb: '#fbbd67', kaiju: '#fdca75',
+  hard_day: '#22473b', hard_night: '#923e5e', hard_pool: '#0e7f84', hard_tomb: '#cd753a', hard_kaiju: '#553b3b', nm_day: '#224528', nm_night: '#283f69', nm_pool: '#015d8d', nm_tomb: '#2e564c', nm_kaiju: '#6d3878' };
 function advBgHtml(key, landscape) {
   const src = advArt(key, landscape ? 'wide' : 'tall');
   return `<div class="wm-bgs" aria-hidden="true">${landscape ? `<img class="wm-bgw" src="${src}" alt="" draggable="false">`

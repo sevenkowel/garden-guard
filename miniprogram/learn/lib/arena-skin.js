@@ -15,12 +15,14 @@ export function initSkin(BF) {
   const { ctx, posAt, zombies, booms, slots, slotXY, zPos, fx } = BF;
   const clones = []; const bolts = []; const log = { dmg: {} }; for (const k of Object.keys(SKIN_THEMES)) { log[k] = 0; log.dmg[k] = 0; }
   const sampleOf = (p) => BF.themeOfPlant(p.key).sample;
-  const artOf = (p) => { const s = sampleOf(p); return s && sprite('fx_sample_' + s.key); };
+  const artOf = (p) => sampleOf(p) && BF.skinShotOf(p)?.im; // 植物专属的：飞出去、掉下来的都是它自己的子弹，打中放它自己的炸开、散掉
   const themeOf = (p) => BF.themeOfPlant(p.key).t;
   // 主题图没到齐时用现成的特效顶着
   const FALL = { west: 'fx_poof', dino: 'fx_shockwave', magic: 'fx_el_light_hit', mech: 'fx_shield_hit', swat: 'fx_explosion', sea: 'fx_explosion' };
-  const themeFx = (p, t) => sampleOf(p) ? 'fx_sample_' + sampleOf(p).key : (BF.themeOfPlant(p.key).ready && sprite(`fx_theme_${t}`) ? `fx_theme_${t}` : FALL[t]);
+  const themeFx = (p, t) => sampleOf(p) ? `fx_${sampleOf(p).key}_hit` : (BF.themeOfPlant(p.key).ready && sprite(`fx_theme_${t}`) ? `fx_theme_${t}` : FALL[t]);
   const boom = (kind, x, y, r, dur) => booms.push({ kind, x, y, r, t: 0, dur });
+  const shows = []; // 植物专属的护盾、星星雨：先看见它自己那样东西（lead 毫秒，fall 从多高掉下来），再炸开、散掉
+  const show = (p, x, y, r, lead, fall = 0) => shows.push({ n: sampleOf(p).key, x, y, r, lead, fall, t: 0 });
   const hit = (p, z, dmg) => { if (z.dead) return; const h0 = z.hp; BF.hurt(z, dmg, p, true); log.dmg[themeOf(p)] += Math.max(0, h0 - Math.max(0, z.hp)); };
   const inRange = (p, px, py) => { const r = Math.max(BF.statOf(p).range, BF.unit * 0.6); return zombies.filter((z) => !z.dead && z.dist > 0 && BF.seen(z) && !BF.hiddenFoe(z) && Math.hypot(zPos(z)[0] - px, zPos(z)[1] - py) <= r).sort((a, b) => b.dist - a.dist); };
   // 这一次一共打多少：这株自己打 SEC 秒的伤害
@@ -47,16 +49,17 @@ export function initSkin(BF) {
       const z0 = foes[0]; const [zx, zy] = zPos(z0); const an = Math.atan2(zy - y, zx - x);
       waves.push({ p, x, y: y - BF.unit * 0.06, an, t: 0, dur: 620 }); sfx.roar(); fx.shake(5, 260);
       const list = foes.slice(0, 4); const d = pool(p) * 0.6 / list.length;
-      for (const z of list) { hit(p, z, d); if (!z.dead) { if (z.boss) BF.stun(z, 500); else z.dist = Math.max(1, z.dist - BF.lenOf(z) / BAL.walkMs * SK3.push); } }
+      for (const z of list) { if (sampleOf(p)) { const [a, b] = zPos(z); boom(themeFx(p, 'dino'), a, b - BF.unit * 0.06, BF.unit * 0.07, 420); } hit(p, z, d); if (!z.dead) { if (z.boss) BF.stun(z, 500); else z.dist = Math.max(1, z.dist - BF.lenOf(z) / BAL.walkMs * SK3.push); } }
     },
     magic(p, x, y, foes) { // 星星雨落在怪最多的那一片，一圈都变慢 2.4 秒
       const [cx, cy] = zPos(crowd(foes));
-      boom(themeFx(p, 'magic'), cx, cy - BF.unit * 0.06, BF.unit * 0.24, 1100); sfx.skill?.('light');
+      if (sampleOf(p)) for (const [i, q] of [[-0.13, 0.02], [0.12, -0.05], [0, 0.06]].entries()) show(p, cx + BF.unit * q[0], cy + BF.unit * (q[1] - 0.06), BF.unit * 0.1, 360 + i * 60, BF.unit * 0.5);
+      else boom(themeFx(p, 'magic'), cx, cy - BF.unit * 0.06, BF.unit * 0.24, 1100); sfx.skill?.('light');
       rains.push({ p, x: cx, y: cy, t: 0, done: false });
     },
     mech(p, x, y, foes) { // 离家最近的那只面前弹出一面护盾，把它弹回去一大段；Boss 只晃一下
       const z = front() || foes[0]; const [sx, sy] = posAt(Math.min(BF.lenOf(z), z.dist + BF.unit * 0.05), z.pi || 0);
-      boom(themeFx(p, 'mech'), sx, sy - BF.unit * 0.07, BF.unit * 0.15, 760); sfx.clang(); fx.shake(4, 200);
+      if (sampleOf(p)) show(p, sx, sy - BF.unit * 0.07, BF.unit * 0.13, 260); else boom(themeFx(p, 'mech'), sx, sy - BF.unit * 0.07, BF.unit * 0.15, 760); sfx.clang(); fx.shake(4, 200);
       hit(p, z, pool(p) * 0.6); if (!z.dead) { if (z.boss) BF.stun(z, 500); else { z.kbNext = 'spin'; z.dist = Math.max(1, z.dist - BF.lenOf(z) / BAL.walkMs * SK3.fling); } }
     },
     swat(p, x, y, foes) { // 箱子吊着小伞落在怪最多的地方，落地炸一圈
@@ -99,6 +102,7 @@ export function initSkin(BF) {
       boom(shotOf(b.p).hit, zx, zy - BF.unit * 0.05, BF.unit * 0.06, 300); hit(b.p, b.z, b.dmg);
     }
     for (let i = waves.length - 1; i >= 0; i--) { waves[i].t += ms; if (waves[i].t >= waves[i].dur) waves.splice(i, 1); }
+    for (let i = shows.length - 1; i >= 0; i--) { shows[i].t += ms; if (shows[i].t >= shows[i].lead + 420) shows.splice(i, 1); }
     for (let i = rains.length - 1; i >= 0; i--) {
       const r = rains[i]; r.t += ms; if (r.t < 420) continue; rains.splice(i, 1); // 星星落到地上那一下才算
       const list = zombies.filter((z) => !z.dead && z.dist > 0 && BF.seen(z) && Math.hypot(zPos(z)[0] - r.x, zPos(z)[1] - r.y) <= BF.unit * 0.24);
@@ -129,18 +133,21 @@ export function initSkin(BF) {
       ctx.save(); ctx.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3; ctx.translate(w.x + Math.cos(w.an) * d, w.y + Math.sin(w.an) * d); ctx.rotate(w.an); if (flip) ctx.scale(1, -1);
       const h = s * (fr.height / fr.width); ctx.drawImage(fr, -s / 2, -h / 2, s, h); ctx.restore();
     }
+    for (const o of shows) {
+      const k = o.t / o.lead; const u = (o.t - o.lead) / 420; const im = sprite(k < 1 ? `fx_${o.n}_shot_f1` : `fx_${o.n}_hit_f${u < 0.42 ? 0 : 1}`); if (!im) continue;
+      const s = o.r * 2 * (k < 1 ? (o.fall ? 0.7 : 0.6 + 0.5 * Math.min(1, k * 2)) : 1); const hh = s * im.height / im.width; const a = k < 1 ? Math.min(1, k * 5) : u < 0.7 ? 1 : (1 - u) / 0.3;
+      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(o.x, o.y - (k < 1 ? o.fall * (1 - k) : 0)); if (k < 1 && o.fall) ctx.rotate(Math.PI / 2); ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore();
+    }
     for (const b of drops) { // 第 1 格一路掉下来，落地后放第 2～4 格
       if (b.t < 0) continue; const n = themeFx(b.p, b.k); const own = n === `fx_theme_${b.k}`; const air = b.t < b.fall; const k = b.t / b.fall; const u = (b.t - b.fall) / b.dur;
-      const impact = sampleOf(b.p) && (sampleOf(b.p).impact || n);
-      const im = !air && impact ? sprite(impact) || sprite('fx_explosion') : air ? artOf(b.p) || sprite(own ? `${n}_f0` : 'fx_el_fire_shot') : sprite(`${n}_f${u < 0.36 ? 1 : u < 0.7 ? 2 : 3}`) || sprite(n); if (!im) continue;
+      const im = !air && sampleOf(b.p) ? sprite(`${n}_f${u < 0.45 ? 0 : 1}`) || sprite('fx_explosion') : air ? artOf(b.p) || sprite(own ? `${n}_f0` : 'fx_el_fire_shot') : sprite(`${n}_f${u < 0.36 ? 1 : u < 0.7 ? 2 : 3}`) || sprite(n); if (!im) continue;
       const q = 1 - k; const x = b.x + (air ? b.dx * q : 0); const y = b.y - BF.unit * 0.05 - (air ? b.h * q : 0); const s = b.r * 2 * (air && !own ? 0.6 : 1); const hh = s * im.height / im.width;
-      ctx.save(); ctx.globalAlpha = air ? Math.min(1, k * 5) : u < 0.7 ? 1 : (1 - u) / 0.3; ctx.translate(x, y); if (air && sampleOf(b.p)?.plant === 'pea') ctx.rotate(Math.atan2(b.h, -b.dx));
-      else if (air) ctx.rotate(b.k === 'swat' ? (own ? 0 : Math.PI / 2) + Math.sin(b.t / 130) * 0.1 : own ? 0 : Math.atan2(b.h, -b.dx)); ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore();
+      ctx.save(); ctx.globalAlpha = air ? Math.min(1, k * 5) : u < 0.7 ? 1 : (1 - u) / 0.3; ctx.translate(x, y); if (air) ctx.rotate(b.k === 'swat' ? (own ? 0 : Math.PI / 2) + Math.sin(b.t / 130) * 0.1 : own ? 0 : Math.atan2(b.h, -b.dx)); if (air && !own && b.k === 'sea') ctx.scale(1, -1); ctx.drawImage(im, -s / 2, -hh / 2, s, hh); ctx.restore();
     }
     for (const b of bolts) {
       const { im, ar } = shotOf(b.p); if (!im) continue; const k = b.t / b.dur; const [zx, zy] = zPos(b.z); const ty = zy - BF.unit * 0.05;
       const x = b.x0 + (zx - b.x0) * k; const y = b.y0 + (ty - b.y0) * k; const bw = BF.unit * 0.1;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(ty - b.y0, zx - b.x0)); ctx.drawImage(im, -bw * 0.62, -bw * ar / 2, bw, bw * ar); ctx.restore();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(ty - b.y0, zx - b.x0)); if (zx < b.x0) ctx.scale(1, -1); ctx.drawImage(im, -bw * 0.62, -bw * ar / 2, bw, bw * ar); ctx.restore();
     }
   }
   return { skinAct, drawSkinFx, skinLog: () => ({ ...log, clones: clones.length, foes: zombies.filter((z) => !z.dead).map((z) => [z.type, +(z.dist / BF.unit).toFixed(2), BF.seen(z), BF.clock < z.slowUntil, z]) }), skinNow: () => { for (const s of slots) if (s.plant && themeOf(s.plant)) s.plant.sk3T = SK3.gap * 1.6; } };

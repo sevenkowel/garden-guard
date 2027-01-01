@@ -461,8 +461,8 @@ export const DEFAULT_SETTINGS = {
 };
 // 整屏游戏的名单（12-28）：计时、每天上限、玩法开关都用它。加新的整屏游戏：这里加一行，进游戏前过一下 playtime.js 的 enter()
 export const PLAYS = [
-  { key: 'battle', name: '每日对战', pic: 'lobby/battle' }, { key: 'dig', name: '青青世界', pic: 'lobby/dig' }, { key: 'adventure', name: '冒险', pic: 'lobby/adv' }, { key: 'raid', name: '花园行动', pic: 'lobby/raid' },
-  { key: 'dungeon', name: '地下城', pic: 'lobby/dg' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' }, { key: 'make', name: '我的创作', pic: 'make/hall' },
+  { key: 'battle', name: '每日对战', pic: 'lobby/battle_n' }, { key: 'dig', name: '青青世界', pic: 'lobby/dig' }, { key: 'adventure', name: '冒险', pic: 'lobby/adv_n' }, { key: 'raid', name: '花园行动', pic: 'lobby/raid' },
+  { key: 'dungeon', name: '地下城', pic: 'lobby/dg_n' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster_v2' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' }, { key: 'make', name: '我的创作', pic: 'hall1/make_hall' },
 ];
 
 export const STARTER_GIFT = 20;
@@ -693,7 +693,7 @@ export const PLANTS = {
   lantern: { name: '灯笼菇', desc: '像灯笼一样暖暖地发光。', rarity: '史诗' },
   cannon_shroom: { name: '加农菇', desc: '戴着护目镜，瞄得特别准。', rarity: '史诗' },
   wizard: { name: '羊肚菌巫师', desc: '尖尖的羊肚菌盖当巫师帽，会把怪物变青蛙。', rarity: '史诗' },
-  comet: { name: '彗星射手', desc: '拖着火焰尾巴的豆子。', rarity: '史诗' },
+  comet: { name: '彗星射手', desc: '拖着一条长长的蓝尾巴，一头扎过来。', rarity: '史诗' },
   // 特殊组合
   steam_pea: { name: '冰火双子', desc: '一个喷火一个吐冰，冒着白汽。', rarity: '传说' },
   blaze_pea: { name: '烈焰双胞', desc: '两个火焰脑袋！', rarity: '史诗' },
@@ -1187,7 +1187,7 @@ export const ADV2 = {
   nm_day: { name: '荆棘噩梦园', z: 'thorn_knight beetle mole', boss: 'thorn_queen', bossName: '荆棘女王', skills: [{ at: 0.65, kind: 'summon', n: 2, type: 'beetle', name: '花园召唤' }, { at: 0.35, kind: 'shield', hits: 4, move: 'cross', name: '荆棘墙' }] },
   nm_night: { name: '鬼火森林', z: 'pillow_ghost mantis jackbox', boss: 'nightmare_horse', bossName: '梦魇马', skills: [{ at: 0.7, kind: 'blink', name: '噩梦穿梭' }, { at: 0.4, kind: 'shield', hits: 4, move: 'rise', name: '黑雾' }] },
   nm_pool: { name: '深海沉船', z: 'diver_old lobster flyfish', boss: 'angler_king', bossName: '深海灯笼鱼王', skills: [{ at: 0.65, kind: 'shield', hits: 5, move: 'cross', name: '深海灯光' }, { at: 0.35, kind: 'summon', n: 2, type: 'lobster', name: '海底召唤' }] },
-  nm_tomb: { name: '地下冥殿', z: 'terracotta stone_guard jar', boss: 'jade_dragon', bossName: '冥殿石龙', huge: true, skills: [{ at: 0.75, kind: 'shield', hits: 5, move: 'rise', name: '石鳞' }, { at: 0.5, kind: 'summon', n: 2, type: 'jar', name: '机关开启' }, { at: 0.25, kind: 'heal', pct: 0.15, name: '地宫灵气' }] },
+  nm_tomb: { name: '地下冥殿', z: 'terracotta stone_guard jar', boss: 'jade_dragon', bossName: '玉石龙', huge: true, skills: [{ at: 0.75, kind: 'shield', hits: 5, move: 'rise', name: '石鳞' }, { at: 0.5, kind: 'summon', n: 2, type: 'jar', name: '机关开启' }, { at: 0.25, kind: 'heal', pct: 0.15, name: '地宫灵气' }] },
   nm_kaiju: { name: '熔岩星球', z: 'meteor drill rocketbug', boss: 'core_mech', bossName: '星核机甲王', huge: true, skills: [{ at: 0.75, kind: 'shield', hits: 5, move: 'cross', name: '能量罩' }, { at: 0.5, kind: 'blink', name: '瞬间移动' }, { at: 0.3, kind: 'summon', n: 2, type: 'drill', name: '机甲出动' }] },
 };
 // 哪些的图到齐了（python3 scripts/ship-adv2.py 会自动改这两行）：没到齐的难度还用普通的地图和怪
@@ -1224,7 +1224,13 @@ export function modeLevel(lv, mode = 'normal') {
 }
 // 一张地图在这个难度下叫什么、用哪套图
 export const worldLook = (w, mode = 'normal') => { const k = `${mode}_${w.key}`; return ADV_READY.has(k) ? { name: ADV2[k].name, pic: k } : { name: w.name, pic: w.key }; };
-export const advArt = (pic, kind) => (kind === 'wide' && ADV2[pic] && !ADV_WIDE.has(pic) ? `/sprites/adventure/${pic.split('_')[1]}_wide.webp` : kind === 'head' ? `/sprites/adventure/${ADV2[pic] ? `${pic}_head` : `head_${pic}`}.webp` : `/sprites/adventure/${pic}_${kind}.webp`);
+// 2027-01-01 重画的战场在 hall1/adv_*（普通五张整张重画，困难古墓、困难 / 噩梦森林、噩梦怪兽岛调了颜色）；顶图 head 还是原来的
+const ADV_NEW = new Set(['day', 'night', 'pool', 'tomb', 'kaiju', 'hard_tomb', 'hard_night', 'nm_night', 'nm_kaiju']);
+export const advArt = (pic, kind) => {
+  if (kind === 'head') return `/sprites/adventure/${ADV2[pic] ? `${pic}_head` : `head_${pic}`}.webp`;
+  const k = kind === 'wide' && ADV2[pic] && !ADV_WIDE.has(pic) ? pic.split('_')[1] : pic;
+  return ADV_NEW.has(k) ? `/sprites/hall1/adv_${k}_${kind}.webp` : `/sprites/adventure/${k}_${kind}.webp`;
+};
 
 // ---------- 冒险难度 ----------
 // 每关要做多少个动作（普通难度）：按世界定，关内从 0.8 倍慢慢涨到 1.12 倍，Boss 关 1.3 倍。
@@ -1282,7 +1288,7 @@ export const AWAKEN = { rarity: ['传说', '限定'], lv: 15, star: 3, study: 30
 // 派遣：普通～传说卡去打工，现实时间过几个小时回来，带回东西；派出去的卡这段时间不能上场
 // 品质越高带回越多、越容易大丰收（自己带回的翻倍），但史诗、传说是对战主力，派走就要取舍
 // 花园行动的大红：第一次带出来就摆上领奖台（和 learn/raid-map.js 的 REDS 是同一批）
-export const TROPHY = { star: ['花园之心', '/sprites/icons/ui_star_gold.webp'], egg: ['神秘巨蛋', '/sprites/lab/lab_egg.webp'], cup: ['冠军奖杯', '/sprites/ui/ui_trophy.webp'] };
+export const TROPHY = { star: ['花园之心', '/sprites/icons/ui_star_gold.webp'], egg: ['神秘巨蛋', '/sprites/lab/lab_egg_v2.webp'], cup: ['冠军奖杯', '/sprites/ui/ui_trophy.webp'] };
 export const EXPEDITION = { perDay: 3, concurrent: 2, maxCards: 3 };
 // 每个品质：带回的东西 ×mul（四舍五入），harvest 是这张卡大丰收（自己那份再翻倍）的机会
 export const EXP_RARITY = {

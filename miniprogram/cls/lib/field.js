@@ -144,7 +144,7 @@ export const STEPS = [
       K.onClick(k => { if (ok) return; if (k === 'left' && s === 0 || k === 'right' && s === 2) end(); else K.note('往右移会变小，想想 20 行应该比 2 行多还是少？'); });
     };
     K.canvas(410, { draw: (g) => {
-      g.cover('ui/ob_bg', 0, 0, 390, 140, 0.8); g.pic(`plants/${K.me}`, 125, 6, 140, 132); const vy = 158; const cx = 318;
+      g.cover('ui/ob_bg_v2', 0, 0, 390, 140, 0.8); g.pic(`plants/${K.me}`, 125, 6, 140, 132); const vy = 158; const cx = 318;
       g.box(70, vy, 262, 212, 16, '#fff', '#e3cfa6'); if (found) g.box(76, vy + 124, 250, 38, 9, '#ffe9a8', '#f0b429', 3);
       vline(g, '115', cx, vy + 24); vline(g, '24', cx, vy + 62); g.txt('×', 160, vy + 62, 28); g.line(82, vy + 83, 320, vy + 83, '#3d2817', 3); vline(g, '460', cx, vy + 104); g.txt('4 行', 104, vy + 104, 15, '#74553a', 'center', 700); vline(g, `230${' '.repeat(s)}`, cx, vy + 143); g.txt('20 行', 104, vy + 143, 15, '#74553a', 'center', 700); g.line(82, vy + 166, 320, vy + 166, '#3d2817', 3); vline(g, String(460 + 230 * 10 ** s), cx, vy + 190);
       if (found) g.txt(T[s], 195, 392, 17, '#3d2817', 'center', 700);

@@ -270,7 +270,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6d8244}.dr{font-famil
 ${DOOR_CSS}</style></head>
 <body><div class="dr" id="door"><div class="dr-sc"></div><div class="dr-ray"></div><div class="dr-lf"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="dr-col"><div class="dr-logo"><div class="dr-w"><i>小<u>小</u></i><i>园<u>园</u></i><i>丁<u>丁</u></i></div><span class="dr-s">习惯打卡</span></div>
-<div class="dr-panel dr-key" id="box"><form class="dr-card" id="f"><div class="dr-h"><img src="/sprites/ui/ui_lock_s.webp" alt="">请输入家庭密钥</div><div class="dr-p">这台设备输入一次，以后就不用再输了。</div>
+<div class="dr-panel dr-key" id="box"><form class="dr-card" id="f"><div class="dr-h"><img src="/sprites/ui/ui_lock_s_v2.webp" alt="">请输入家庭密钥</div><div class="dr-p">这台设备输入一次，以后就不用再输了。</div>
 <input class="dr-in" id="k" type="password" autocomplete="current-password" placeholder="家庭密钥" aria-label="家庭密钥" required><div class="dr-er" id="err" role="alert"></div><button class="dr-btn" id="go">进入</button></form></div></div></div>
 <script>${DOOR_JS}const $=(i)=>document.getElementById(i),door=$('door'),login=(k)=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);return fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k}),signal:c.signal})};
 (async()=>{let k='';try{k=localStorage.getItem('garden-guard-family-key')||''}catch(_){}

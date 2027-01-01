@@ -2,7 +2,8 @@
 // 对战：蘑菇招式（每株打法、特效、画法）（12-22 从 arena.js 拆出来）
 // BF 是整局共用的东西：会变的（时间 clock、怪 zombies、尺寸 unit……）写 BF.xxx，不变的开头一次取好
 import { sfx } from '../../web/sound.js';
-import { fxAt, sprite } from '../../web/battle.js';
+import { fxAt, fxLive, sprite } from '../../web/battle.js';
+import { FX4 } from '../../web/redraw.js';
 
 export function initMush(BF) {
   const {
@@ -33,7 +34,7 @@ export function initMush(BF) {
     const dmg = st2.dmg * f.k; const [col, rgb] = mfCol(p);
     const cy = py - BF.unit * 0.03;
     const log = { key: p.key, form: f.key, hits: 0 }; mfLog.push(log); if (mfLog.length > 40) mfLog.shift();
-    const hit = (z, opts = {}, k = 1) => { hurt(z, dmg * k, p, false, { area: true, freeze: frz, ...opts }); hitFx(z, p.role, col, rgb); log.hits++; };
+    const hit = (z, opts = {}, k = 1) => { hurt(z, dmg * k, p, false, { area: true, freeze: frz, ...opts }); if (BF.clock < (z.skPopT || 0)) z.jolt = BF.clock; else if (BF.skinPop(p, z)) { z.jolt = BF.clock; z.skPopT = BF.clock + 220; } else hitFx(z, p.role, col, rgb); log.hits++; }; // 穿着皮肤：打中放皮肤自己的，连着打的不叠好几朵
     glows.push({ x: px, y: cy, r: BF.unit * 0.2, t: 0, dur: 300, col: rgb, back: true });
     if (MUSH_KEY[p.key] && mushKey(MUSH_KEY[p.key], p, st2, inRange, px, py, cy, dmg, col, rgb, hit, frz, md)) return;
     if (f.key === 'sweep' || f.key === 'spray') {
@@ -111,7 +112,7 @@ export function initMush(BF) {
     } else if (f.key === 'gear') {
       // 回旋：朝离家最近的那只飞出去，再飞回来；去、回各打一次
       const [tx, ty] = zPos(inRange[0]);
-      gears.push({ sx: px, sy: cy, ang: Math.atan2(ty - cy, tx - px), R: st2.range * 1.05, t: 0, dur: 1000, w: f.w * BF.unit, out: new Set(), back: new Set(), tgt: inRange[0], go: hit }); // 12-17 回程也拐弯穿过目标（和回旋镖一样）
+      gears.push({ p, sx: px, sy: cy, ang: Math.atan2(ty - cy, tx - px), R: st2.range * 1.05, t: 0, dur: 1000, w: f.w * BF.unit, out: new Set(), back: new Set(), tgt: inRange[0], go: hit }); // 12-17 回程也拐弯穿过目标（和回旋镖一样）
     }
   }
 
@@ -340,12 +341,12 @@ export function initMush(BF) {
       for (let k = 0; k < 3; k++) { const u = (now / 900 + k / 3 + zn.seed) % 1; ctx.globalAlpha = 0.35 * fade * (1 - u); ctx.fillStyle = '#bcaaa4'; ctx.beginPath(); ctx.arc(zn.x + (k - 1) * zn.r * 0.6, zn.y - u * BF.unit * 0.04, BF.unit * (0.01 + 0.012 * u), 0, Math.PI * 2); ctx.fill(); }
     } else if (zn.kind === 'fire') {
       // 12-19 火地：底下烧焦一块，三簇火苗一高一低地窜，往上飘火星和黑烟（以前两朵小火苗平平的）
-      const sc = sprite('fx_fire_scorch'); const im = sc || sprite('fx_lava_puddle'); const fi = sprite('fx_fire'); const sm = sprite('fx_smoke');
+      const sc = sprite('fx_fire_scorch'); const im = sc || sprite('fx_lava_puddle'); const fi = sprite('fx_fire');
       const w = zn.r * 2.3 * grow;
       if (im) { const hh = w * (im.height / im.width); ctx.globalAlpha = (sc ? 0.9 : 0.8) * fade; ctx.drawImage(im, zn.x - w / 2, zn.y - hh * 0.5, w, hh); }
       for (let k = 0; k < 4; k++) { // 黑烟
         const u = (now / 1400 + k / 4 + (zn.seed || 0)) % 1; const sx = zn.x + (k - 1.5) * zn.r * 0.4 + Math.sin(u * 5 + k) * BF.unit * 0.008; const sy = zn.y - BF.unit * 0.04 - u * BF.unit * 0.12; const sr = BF.unit * (0.015 + 0.025 * u);
-        ctx.globalAlpha = 0.45 * fade * Math.sin(u * Math.PI);
+        ctx.globalAlpha = 0.45 * fade * Math.sin(u * Math.PI); const sm = fxAt('fx_smoke', u);
         if (sm) ctx.drawImage(sm, sx - sr, sy - sr, sr * 2, sr * 2); else { ctx.fillStyle = '#5d5d5d'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill(); }
       }
       if (fi) for (let k = 0; k < 3; k++) {
@@ -378,7 +379,7 @@ export function initMush(BF) {
         ctx.beginPath(); ctx.ellipse(zn.x + (k - 1.5) * zn.r * 0.5 + Math.sin(u * 4 + k) * BF.unit * 0.01, zn.y - u * BF.unit * 0.07, BF.unit * (0.014 + 0.016 * u), BF.unit * (0.008 + 0.008 * u), 0, 0, Math.PI * 2); ctx.fill();
       }
     } else {
-      const im = sprite('fx_spore_cloud'); const k = 1 + 0.04 * Math.sin(now / 520); const w = zn.r * 2.5 * grow * k;
+      const im = fxLive('fx_spore_cloud', zn.t, zn.dur); const k = 1 + 0.04 * Math.sin(now / 520); const w = zn.r * 2.5 * grow * k;
       if (im) { ctx.globalAlpha = 0.72 * fade; ctx.drawImage(im, zn.x - w / 2, zn.y - w * 0.42, w, w * 0.6); }
     }
     ctx.globalAlpha = 1;
@@ -387,7 +388,7 @@ export function initMush(BF) {
   function drawMushZone(zn, fade, now) {
     const grow = Math.min(1, 0.5 + zn.t / 200);
     if (zn.kind === 'soup') {
-      const im = sprite('fx_soup_puddle') || sprite('fx_mf_sauce'); const w = zn.r * 2.3 * grow;
+      const im = sprite('fx_soup_puddle') || fxLive('fx_mf_sauce', zn.t, zn.dur); const w = zn.r * 2.3 * grow;
       if (im) { ctx.globalAlpha = 0.92 * fade; ctx.drawImage(im, zn.x - w / 2, zn.y - w * 0.32, w, w * (im.height / im.width) * 0.64); }
       for (let k = 0; k < 3; k++) { const u = ((now / 900 + k / 3) % 1); const sx = zn.x + (k - 1) * zn.r * 0.5 + Math.sin(now / 300 + k) * BF.unit * 0.01;
         ctx.globalAlpha = 0.45 * fade * Math.sin(u * Math.PI); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx, zn.y - u * BF.unit * 0.12, BF.unit * (0.012 + 0.014 * u), 0, Math.PI * 2); ctx.fill(); }
@@ -402,8 +403,8 @@ export function initMush(BF) {
     ctx.globalAlpha = 1;
   }
   function drawMfGround(now) {
-    const scim = scorches.length && sprite('fx_ltn_scorch'); // 12-19 晚 雷劈过的焦痕，慢慢淡掉
-    if (scim) for (const c of scorches) { const a = Math.min(1, (c.dur - c.t) / 600) * 0.85; ctx.globalAlpha = a; ctx.drawImage(scim, c.x - c.r, c.y - c.r * 0.45, c.r * 2, c.r * 0.9); }
+    const scim = scorches.length && sprite('fx_ltn_scorch'); const scF = scim && FX4.has('fx_ltn_scorch'); // 12-19 晚 雷劈过的焦痕，慢慢淡掉
+    if (scim) for (const c of scorches) { const a = Math.min(1, (c.dur - c.t) / 600) * 0.85; ctx.globalAlpha = a; const sI = scF ? fxAt('fx_ltn_scorch', c.t / c.dur) : scim; ctx.drawImage(sI, c.x - c.r, c.y - c.r * 0.45, c.r * 2, c.r * 0.9); }
     ctx.globalAlpha = 1;
     BF.drawFireRings(now);
     ctx.save();
@@ -414,7 +415,7 @@ export function initMush(BF) {
       if (zn.kind === 'picnic' || zn.kind === 'soup') { drawMushZone(zn, fade, now); continue; }
       if (zn.kind === 'sauce' && sprite('fx_mf_sauce')) {
         const sw = zn.r * 2.3 * Math.min(1, 0.6 + zn.t / 300);
-        ctx.globalAlpha = 0.9 * fade; ctx.drawImage(sprite('fx_mf_sauce'), zn.x - sw / 2, zn.y - sw * 0.42, sw, sw * 0.84);
+        ctx.globalAlpha = 0.9 * fade; ctx.drawImage(fxLive('fx_mf_sauce', zn.t, zn.dur), zn.x - sw / 2, zn.y - sw * 0.42, sw, sw * 0.84);
         continue;
       }
       if (zn.kind === 'sauce') {
@@ -429,7 +430,7 @@ export function initMush(BF) {
       }
       // 颜料：沿路画一道三色彩带，刚画上时从前往后长出来
       const grow = Math.min(1, zn.t / 220); const d1 = zn.d0 + (zn.d1 - zn.d0) * grow;
-      const pim = sprite('fx_mf_paint');
+      const pim = fxLive('fx_mf_paint', 1e6);
       if (pim) {
         // 颜料图：从起点朝终点摆，刚画上时从前往后露出来
         const [ax, ay] = posAt(zn.d0, zn.pi); const [bx, by] = posAt(zn.d1, zn.pi);
@@ -457,7 +458,7 @@ export function initMush(BF) {
       }
       if (m.kind === 'sweep' || m.kind === 'spray') {
         const half = m.arc / 2; const a0 = m.ang - half;
-        const fim = sprite(`fx_mf_${m.kind}`);
+        const fim = m.kind === 'spray' ? fxAt('fx_mf_spray', t) : sprite(`fx_mf_${m.kind}`);
         if (fim) {
           // 正式图：淡淡的扇形标出打到的范围，图朝出招方向（图本身朝右；朝左时上下翻过来，别倒着）
           ctx.globalAlpha = 0.22 * (1 - t); ctx.fillStyle = m.kind === 'sweep' ? '#9ccc65' : m.col;
@@ -487,11 +488,12 @@ export function initMush(BF) {
         // 法阵：地上亮起两圈 + 六芒星 + 一圈小星星，慢慢转；到时间一闪就散
         const warn = m.t < m.at; const k = Math.min(1, m.t / m.at); const e = warn ? 0 : (m.t - m.at) / (m.dur - m.at);
         const a = warn ? 0.35 + 0.6 * k : 1 - e; const R = m.r * (warn ? 0.6 + 0.4 * k : 1 + 0.25 * e);
-        const rim = sprite('fx_mf_rune');
+        const rim = fxLive('fx_mf_rune', m.t, m.dur);
         if (rim) {
           // 正式图：法阵图一亮一亮，上面叠一个慢慢转的白色六芒星
           const sw = R * 2.3; ctx.globalAlpha = a * (warn ? 0.75 + 0.25 * Math.sin(now / 60) : 1);
           ctx.drawImage(rim, m.x - sw / 2, m.y - sw * 0.45, sw, sw * 0.9);
+          if (FX4.has('fx_mf_rune')) { BF.softGlow(m.x, m.y, R * 0.8, m.rgb, warn ? 0.25 * k : 0.8 * (1 - e)); continue; } // 12-31 换成一圈小蘑菇，不再画六芒星
           ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, 0.55); ctx.rotate(now / 500);
           ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = BF.unit * 0.006;
           for (let tri = 0; tri < 2; tri++) { ctx.beginPath(); for (let v = 0; v < 3; v++) { const an = (v / 3) * Math.PI * 2 + tri * Math.PI / 3; ctx.lineTo(Math.cos(an) * R * 0.62, Math.sin(an) * R * 0.62); } ctx.closePath(); ctx.stroke(); }
@@ -540,10 +542,10 @@ export function initMush(BF) {
   // 12-19 蘑菇分打法：水晶尖刺、蹦来蹦去的音符、飘着的灯笼、趴在头上的小水母
   // 12-19 毒雾豆的毒雨云：一朵紫绿色的云浮在头顶，一直往下落毒雨滴，落到地上溅开（压在怪物上面画）
   function drawPoisonRain(now) {
-    const cim = sprite('fx_psn_cloud') || sprite('fx_spore_cloud'); const dim = sprite('fx_psn_drop');
+    const dim = sprite('fx_psn_drop');
     for (const zn of zones) {
       if (zn.kind !== 'prain') continue;
-      const fade = Math.min(1, (zn.dur - zn.t) / 400, zn.t / 200);
+      const fade = Math.min(1, (zn.dur - zn.t) / 400, zn.t / 200); const cim = fxLive('fx_psn_cloud', zn.t, zn.dur) || sprite('fx_spore_cloud');
       const W = zn.r * 2.6; const cy = zn.y - BF.unit * 0.34 + Math.sin(now / 500 + zn.seed) * BF.unit * 0.006; const top = cy + W * 0.12; const ground = zn.y;
       for (let k = 0; k < 12; k++) { // 雨滴：每颗按自己的节奏从云底落到地上，落地溅一下
         const rx = zn.x - zn.r * 0.85 + ((k * 0.618 + zn.seed) % 1) * zn.r * 1.7; const ph = (now / 520 + k * 0.29 + zn.seed) % 1;
@@ -579,7 +581,7 @@ export function initMush(BF) {
         ctx.globalAlpha = 1; continue;
       }
       if (m.kind === 'hop') {
-        const nim = sprite('fx_mf_note'); const j = Math.min(m.tg.length - 1, Math.floor(m.t / m.seg)); const u = Math.min(1, (m.t - j * m.seg) / m.seg);
+        const nim = fxLive('fx_mf_note', m.t % m.seg, m.kind === 'hop' && m.t > m.dur - 140 ? m.t % m.seg : 1e9); const j = Math.min(m.tg.length - 1, Math.floor(m.t / m.seg)); const u = Math.min(1, (m.t - j * m.seg) / m.seg);
         const from = j ? zPos(m.tg[j - 1]) : [m.x, m.y + BF.unit * 0.06]; const to = zPos(m.tg[j]); const hy = BF.unit * 0.07;
         const x = from[0] + (to[0] - from[0]) * u; const y = from[1] - hy + (to[1] - from[1]) * u - Math.sin(u * Math.PI) * BF.unit * 0.08;
         const al = m.t > m.dur - 120 ? (m.dur - m.t) / 120 : 1;
@@ -594,7 +596,7 @@ export function initMush(BF) {
           const g = ctx.createLinearGradient(0, ly, 0, m.y); g.addColorStop(0, 'rgba(255,220,140,0.45)'); g.addColorStop(1, 'rgba(255,200,120,0.05)'); ctx.globalAlpha = al; ctx.fillStyle = g; // 灯笼往下照一道光
           ctx.beginPath(); ctx.moveTo(lx - BF.unit * 0.025, ly + BF.unit * 0.03); ctx.lineTo(lx + BF.unit * 0.025, ly + BF.unit * 0.03); ctx.lineTo(m.x + m.r * 0.8, m.y); ctx.lineTo(m.x - m.r * 0.8, m.y); ctx.closePath(); ctx.fill(); ctx.restore(); }
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; BF.softGlow(lx, ly, BF.unit * 0.06, '255,210,130', 0.6 * al); ctx.restore();
-        const im = sprite('fx_mf_lamp'); if (im) { const S = BF.unit * 0.12; ctx.globalAlpha = al; ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(now / 500) * 0.12); ctx.drawImage(im, -S / 2, -S / 2, S, S * (im.height / im.width)); ctx.restore(); }
+        const im = fxLive('fx_mf_lamp', m.t, m.dur); if (im) { const S = BF.unit * 0.12; ctx.globalAlpha = al; ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(now / 500) * 0.12); ctx.drawImage(im, -S / 2, -S / 2, S, S * (im.height / im.width)); ctx.restore(); }
         ctx.globalAlpha = 1; continue;
       }
       if (m.kind === 'jelly') {
@@ -658,7 +660,7 @@ export function initMush(BF) {
         // 音符：飘上去、左右晃
         const x = m.x + Math.sin(m.ph + t * 6) * BF.unit * 0.03; const y = m.y - t * BF.unit * 0.16;
         ctx.globalAlpha = Math.min(1, (1 - t) * 1.6);
-        const nim = sprite('fx_mf_note');
+        const nim = fxAt('fx_mf_note', t);
         if (nim) { const S = BF.unit * 0.06; ctx.drawImage(nim, x - S / 2, y - S * 0.7, S, S); continue; } ctx.fillStyle = m.col; ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.ellipse(x, y, BF.unit * 0.014, BF.unit * 0.011, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x + BF.unit * 0.012, y - BF.unit * 0.004); ctx.lineTo(x + BF.unit * 0.012, y - BF.unit * 0.045); ctx.quadraticCurveTo(x + BF.unit * 0.03, y - BF.unit * 0.035, x + BF.unit * 0.028, y - BF.unit * 0.02); ctx.stroke();
@@ -674,12 +676,11 @@ export function initMush(BF) {
       ctx.fillStyle = '#f06292'; ctx.strokeStyle = '#7a2848'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke();
     }
     for (const g of gears) {
-      const vg = g.p && BF.plantSkin(g.p.key).vfx && BF.skinShotOf(g.p); // 12-26 新皮肤的回旋镖用自己的子弹
-      if (vg) { const S = BF.unit * 0.13 * (g.gk || 1); ctx.globalAlpha = 1; ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(now / 60); ctx.drawImage(vg.im, -S / 2, -S * vg.ar / 2, S, S * vg.ar); ctx.restore(); continue; }
-      const gim = sprite(g.img || 'fx_mf_gear');
+      if (BF.drawSkinShot(g.p, g.x, g.y, BF.unit * 0.13 * (g.gk || 1), now / 60, g.t, 1, true)) continue; // 穿着皮肤的回旋镖、齿轮、电盘都用自己的子弹
+      const gim = fxLive(g.img || 'fx_mf_gear', g.t);
       if (gim) {
         const S = BF.unit * 0.13 * (g.gk || 1); if (g.zap) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; BF.softGlow(g.x, g.y, S * 0.75, '255,230,90', 0.55); ctx.restore(); }
-        ctx.globalAlpha = 1; ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(now / (g.zap ? 28 : 45)); ctx.drawImage(gim, -S / 2, -S / 2, S, S); ctx.restore();
+        ctx.globalAlpha = 1; ctx.save(); ctx.translate(g.x, g.y); const sf = g.img === 'fx_star_bolt' && FX4.has(g.img); if (sf) { if (g.lx != null && Math.hypot(g.x - g.lx, g.y - g.ly) > 0.5) g.fa = Math.atan2(g.y - g.ly, g.x - g.lx); g.lx = g.x; g.ly = g.y; } ctx.rotate(sf ? g.fa ?? g.ang : now / (g.zap ? 28 : 45)); ctx.drawImage(gim, -S / 2, -S / 2, S, S); ctx.restore();
         if (g.zap) { const sd = Math.floor(now / 70); for (let k = 0; k < 3; k++) { const a0 = sd * 2.1 + k * 2.1; strokeBolt(boltPts(g.x + Math.cos(a0) * S * 0.3, g.y + Math.sin(a0) * S * 0.3, g.x + Math.cos(a0 + 0.5) * S * 0.75, g.y + Math.sin(a0 + 0.5) * S * 0.75, sd + k, S * 0.08, 3), 0.5, '255,230,90', 0.9); } } // 电盘边上噼啪冒小电
         continue;
       }
@@ -702,7 +703,7 @@ export function initMush(BF) {
   function drawPizza(now) {
     const R = BF.unit * 0.045;
     ctx.rotate(now / 90);
-    const pim = sprite('fx_mf_pizza');
+    const pim = fxLive('fx_mf_pizza');
     if (pim) { const S = R * 2.6; ctx.drawImage(pim, -S / 2, -S / 2, S, S); return; }
     ctx.fillStyle = '#f6c177'; ctx.strokeStyle = '#7a4a1e'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();

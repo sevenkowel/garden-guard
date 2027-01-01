@@ -36,7 +36,7 @@ const coverOf = (u) => {
   if (/^4[ab]\d$/.test(u.id)) return `/sprites/study/unit_${u.id.slice(0, 2)}_${u.id.slice(2)}.webp`;
   const k = /^[ec]/.test(u.id) ? u.id[0] : 'm';
   const txt = k === 'e' ? `${u.zh || ''}${u.name}` : u.name;
-  return `/sprites/study/cover/${k}_${COVER_RULES[k].find(([, re]) => re.test(txt))[0]}.webp`;
+  return `/sprites/hall1/${k}_${COVER_RULES[k].find(([, re]) => re.test(txt))[0]}.webp`;
 };
 const coverHtml = (u, cls) => `<img class="${cls}" data-fill="cover" src="${coverOf(u)}" alt="" draggable="false">`;
 
@@ -192,7 +192,7 @@ const unavailable = () => { go('home'); }; // 课本没下到、孩子选了先�
 export function studyTabHtml() {
   if (pages) return pages.studyTabHtml();
   if (!pending) {
-    loadPages().then(() => waitImgs(['math', 'eng', 'chn', 'review', 'sprint', 'wrong', 'arena'].map(k => `/sprites/study/hall_${k}.webp`), { ms: 4000 }))
+    loadPages().then(() => waitImgs(['math', 'eng', 'chn', 'review', 'sprint', 'wrong', 'arena'].map(k => `/sprites/${/^(review|sprint|wrong|arena)$/.test(k) ? 'hall1' : 'study'}/hall_${k}.webp`), { ms: 4000 }))
       .then(() => window.dispatchEvent(new Event('learn-ready'))).catch(unavailable);
   } else pending.then(() => window.dispatchEvent(new Event('learn-ready'))).catch(unavailable);
   return loadBlock('study');
@@ -218,8 +218,8 @@ export function raidPacks() {
 export async function openRaidGame(rd, from = null) {
   if (raidOpening || !enter('raid')) return; raidOpening = true;
   try {
-    const at = rectNow(from); for (const p of ['/sprites/base/home_scene_wide.webp', '/sprites/lobby/raid.webp']) new Image().src = p; // 先量好那张卡片在哪、图先下着
-    const { openRaid } = await withLoad('raid', async () => { await loadLearn(); return import('./learn/raid.js'); }, { imgs: () => ['/sprites/base/home_scene_wide.webp', '/sprites/lobby/raid.webp'] });
+    const at = rectNow(from); for (const p of ['/sprites/hall1/home_day_wide.webp', '/sprites/lobby/raid.webp']) new Image().src = p; // 先量好那张卡片在哪、图先下着
+    const { openRaid } = await withLoad('raid', async () => { await loadLearn(); return import('./learn/raid.js'); }, { imgs: () => ['/sprites/hall1/home_day_wide.webp', '/sprites/lobby/raid.webp'] });
     const packs = raidPacks(); const sub = [subj, 'math', 'eng', 'chn'].find((k) => packs[k]?.length); if (!sub) { toast('先去课堂学一个单元，再来行动'); return; }
     openRaid({ packs, subj: S.derive().papers.some((p) => !p.done) ? 'paper' : sub, grade: kidGrade(), zh: { can: canZh, say: zhSay }, from: await at, onClose: rd, goClass: (id) => goLearn(id, rd) });
   } catch (e) { if (!e?.quit) console.error(e); } finally { raidOpening = false; }
@@ -231,7 +231,7 @@ export const openDunGame = (rd, more = {}) => enter('dungeon', 'dun', '雾海传
 // 万象进化（12-26）：局数在 evo/gate.js
 export const openEvoGame = (rd) => enter('evo') && withLoad('evo', () => loadLearn().then(() => import('./evo/gate.js')), { open: (x) => x.openGate(rd) }).catch(() => null);
 // 木剑传说（12-26）：局数、存档在 tale/gate.js
-export const openTaleGame = (rd) => enter('tale') && withLoad('tale', () => loadLearn().then(() => Promise.all([import('./tale/gate.js'), import('./play/man.js').catch(() => null), import('./play/pup.js').catch(() => null)])), { open: ([x, man, pup]) => x.openGate(rd, { man, pup }) }).catch(() => null);
+export const openTaleGame = (rd) => enter('tale') && withLoad('tale', () => loadLearn().then(() => Promise.all([import('./tale/gate.js'), import('./play/man.js').catch(() => null), import('./play/pup.js').catch(() => null), import('./play/gd.js').catch(() => null)])), { open: ([x, man, pup, gd]) => x.openGate(rd, { man, pup, gd }) }).catch(() => null);
 // 带去学：单元编号，或 wrong 错题本、review 今日复习、class 课堂、task 任务、workshop 花园工坊（花园行动和工坊的「去…」按钮用）
 export async function goLearn(to, after) {
   if (to === 'task') go('tasks'); else if (to === 'class') go('study'); else if (to === 'workshop') openWorkshop(after);
@@ -342,7 +342,7 @@ export function runQuiz(qs0, { title = '练习', onDone, again = false } = {}) {
     const q = qs[i]; const X = xOf(q); if (X && !xs) xs = X.init(q);
     const opts = (q.type === 'choice' || q.type === 'tf') ? `<div class="nq-ops ${q.type}">${q.opts.map((o) => {
       const gone = !shown && out.has(String(o)); const ok = shown && String(o) === String(q.a); const bad = gone || (shown && String(shown.pick) === String(o));
-      return `<button class="nq-op ${ok ? 'ok' : bad ? 'no' : shown ? 'dim' : ''}" data-opt="${esc(o)}" ${shown || gone ? 'disabled' : ''}>${esc(o)}${bad ? '<small class="cw-rethink">再想想</small>' : ''}${ok ? '<img src="/sprites/ui/lv_check.webp" alt="" draggable="false">' : ''}</button>`;
+      return `<button class="nq-op ${ok ? 'ok' : bad ? 'no' : shown ? 'dim' : ''}" data-opt="${esc(o)}" ${shown || gone ? 'disabled' : ''}>${esc(o)}${bad ? '<small class="cw-rethink">再想想</small>' : ''}${ok ? '<img src="/sprites/ui/lv_check_v2.webp" alt="" draggable="false">' : ''}</button>`;
     }).join('')}</div>` : '';
     const keypad = q.type === 'num' && !shown && !(tried && !again1) ? `<footer class="nq-foot"><div class="nq-in">${esc(input) || '<i>点下面的数字</i>'}</div>
       <div class="nq-keys">${['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', '.'].map((k) => (k === '.' && grade <= 2 && !String(q.a).includes('.') ? '<i></i>' : `<button data-k="${k}">${k}</button>`)).join('')}</div>
