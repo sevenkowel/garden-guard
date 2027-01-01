@@ -124,7 +124,7 @@
 - 2026-12-23 地下城、爬塔重做成动作玩法（旧的回合制 `dg-fight.js`、`dgturn.js` 已删）：规则 `learn/dgrun.js`（纯计算）、画面 `learn/dgrun-ui.js`（整趟一张竖画布，三选一、商人、石碑、暂停都画在里面，**不弹网页弹框**）、祝福 `learn/dgbless.js`。
   调难度：`dgrun.js` 的 `ATK` / `HPK`，跑 `node scripts/sim-dgrun.mjs [趟数] [反应毫秒] [走神比例]` 看通关率。规则发给画面的事件用 `ev` 当名字（`k` 留给内容）。出怪是「影子变大 → 从天上落下」，只有会钻地的怪才有土堆。
   大招、技能、掉落的光、旋转的人（12-24 接入，codex 画的 52 张）：`python3 scripts/ship-dgfx.py [名字…]` 从 `art-inbox/2026-12-23-dungeon/` 切成一行 4 格（起手、爆发、散开、收尾），画面里用 `show(图名, x, y, 宽, 毫秒, {…})` 放；要落地才掉血的（重击、彗星、破甲）规则先发 `fall` 再延时打。新武器要配 `hero/spin_<男女>_<武器>.webp`。自动开一趟（?nosync）：`window.__openRun({ mode: 'dungeon', theme: 'ice' })`。
-- 2027-01-01 旧地下城、爬塔重画（`docs/design/2027-01-01-旧地下城和爬塔重画.md`）：主角、怪、大王、战场、横幅都是整张画好的格子，在 `sprites/od/`。`python3 -W ignore scripts/ship-olddun.py [名字…]` 切图 → `scripts/od-map.py` → 同步。主角画法 `learn/od-man.js`（家伙单独叠，拳头盖回来），怪在 `learn/mob-rig.js` 里 `od: true` 才用整套动作；对战、图鉴、棋局用从里面取的两张（`scripts/ship-odmob.py`，改了怪要重跑），万象进化还用旧图，别盖。看真画面 `node scripts/mini-test/od-scene.mjs 输出名 castle boy sword 怪,怪`。
+- 2027-01-01 旧地下城、爬塔重画（`docs/design/2027-01-01-旧地下城和爬塔重画.md`）：主角、怪、大王、战场、横幅都是整张画好的格子，在 `sprites/od/`。`python3 -W ignore scripts/ship-olddun.py [名字…]` 切图 → `scripts/od-map.py` → 同步。主角画法 `learn/od-man.js`（家伙单独叠，拳头盖回来），怪在 `learn/mob-rig.js` 里 `od: true` 才用整套动作；对战、图鉴、棋局用从里面取的两张（`scripts/ship-odmob.py`，改了怪要重跑），万象进化有自己的一份。看真画面 `node scripts/mini-test/od-scene.mjs 输出名 castle boy sword 怪,怪`。
   · 主角打架要站直、跨半步转腰、表情跟着变，连人带家伙整张画（主人定，照男木剑）：`od/<人>_f_<武器>.webp`，一套 9 格，有图的自动换上、没图的用老画面；标准、剩下 33 套的单子和先后在 `docs/design/2027-01-01-旧地下城主角打架站姿.md`。切回老画面：`od-man.js` 的 `NEWF.on`。刀光、火花不许盖住主角的脸（`dgrun-ui.js` 的 `behind`、`near`）。
 - 2026-12-24 运动和冒险界面（方案 `docs/design/2026-12-24-运动和冒险界面改版方案.md`，21 张图是任务单 6）：`python3 scripts/ship-sport.py [名字…]` 从 `art-inbox/2026-12-24-sport/` 切。围起来的白底（辫子、手指缝）要在脚本的 `HOLES` 里点名才挖，毛巾、袜子不会被挖掉。
   示范动作一张图横着 4 格（站好、一半、到位、收回），用 `art.js` 的 `poseHtml(动作, 性别)`；表情 `moodHtml(0 加油 / 1 喝水 / 2 胜利 / 3 请退后, 性别)`；大小由外面的 `--mh` 定。画布上用 `adventure.js` 的 `drawMove`。日常运动时操作台上的小人跟着孩子做（`camplay.js` 的 `follow`）。
@@ -568,7 +568,7 @@
   · 图：`python3 scripts/ship-login.py`（原图在 `art-inbox/2026-12-30-login/`），图标、小程序头像也是它出；小程序头像要主人自己在微信后台传。
   · 自测 `node scripts/check-login.mjs [哪组…]`（约 1 分半，只看四个时间写 `times`，每种状态几种屏幕，量脸挡没挡、手贴没贴门、字出没出框）、`mini-test/bg-login.mjs`（约 10 秒）、`node scripts/test-login-up.mjs`（约 20 秒，从上一个发布的版本升级上来，只在电脑上跑）；小程序真实排版 `node scripts/mini-test/login.js`（约 50 秒，自己起服务，不碰原来的档案）。
 - 2026-12-31 老 Boss 重画（21 个，主人同意不好的直接换掉；说明和对照表 `docs/design/2026-12-31-老Boss重画.md`）：都是「坏习惯变成的大家伙」（大床、浴缸、洗衣机…），**不再有绿皮、僵尸、吸血鬼、历史人物**；名字、本事、数值没动。
-  · 新图叫 `boss_<名>_own.webp`，换图登记在 `redraw.js` 的 `OWN_ART`，代码里照旧写老名字；老图别删，线上旧版在用。万象进化的钻头大王还借铁甲大王老图（`EVO_OLD`），它自己的新图来了再一起删。
+  · 新图叫 `boss_<名>_own.webp`，换图登记在 `redraw.js` 的 `OWN_ART`，代码里照旧写老名字；老图别删，线上旧版在用。
   · 会打的 13 个有 13 张姿势，「这一刻画哪张」只在 `boss-pose.js`（只挑图，不碰规则）；每周另外 8 个只有平时、出招两张。切图 `python3 -W ignore scripts/ship-boss.py [看] [名字…]`，带老 Boss 的海报、勋章用 `ship-boss-post.py`（存成 `_n`）。
   · 每日对战打倒大王，先看它倒下、落地（约 1 秒）才掉宝箱，别改回一起出来，会盖住；说话气泡不伸出屏幕两边（`lines.js` 的 `talkBox` 传 `W`）；冒险有大王时「连击」牌子在右上角、血条和气泡抬高一点，都不盖脸。
   · 走路四格要真的换腿：近的腿画全、远的腿颜色深、被挡住一部分。看真对战、真冒险里的样子：`node scripts/mini-test/boss-look.mjs bat meadow farm` 或 `adv day-10 pool-10`（出录像和逐帧图到 `out/boss/`）。

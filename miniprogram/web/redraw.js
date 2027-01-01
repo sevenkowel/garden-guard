@@ -22,6 +22,3 @@ export function ownArt(u) {
   const m = /^(.*?)(?:(plants|zombies|battle|play|dungeon)\/)?([a-z0-9_]+?)(_b)?(\.webp)?$/.exec(u); if (!m) return u;
   return OWN_ART.has(`${m[2] || 'battle'}/${m[3]}`) ? `${m[1]}${m[2] ? `${m[2]}/` : ''}${m[3]}_own${m[4] || ''}${m[5] || ''}` : u;
 }
-// 万象进化的「钻头大王」借的是铁甲大王的老图（12-31 铁甲大王换成了洗衣机，名字对不上）：它自己的新图来以前照旧用老图。五个地下城大王名字一样，跟着换
-//   9 只小怪也留老图（它按老图上腿的位置切着走，新样子没有这一份）；旧地下城另有整套动作，每日对战、图鉴、棋局用 scripts/ship-odmob.py 出的两张
-export const EVO_OLD = new Set(['zombies/boss_mech', ...'castle_drummer castle_jester castle_knight castle_mage cellar_scarecrow farm_cabbage lava_chili moon_lantern mush_shaman'.split(' ').map((k) => `dungeon/mob_${k}`)].flatMap((n) => [`/sprites/${n}.webp`, `/sprites/${n}_b.webp`]));

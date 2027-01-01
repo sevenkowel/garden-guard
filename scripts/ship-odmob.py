@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 旧地下城重画的 9 只怪，也给每日对战、怪物图鉴、棋局、闯塔、木剑传说用（2027-01-01）：python3 scripts/ship-odmob.py（约 2 秒）
-#   从 sprites/od/m_<怪>.webp 取「站」和「出招」两格 → sprites/dungeon/mob_<怪>_own.webp、_own_b.webp；换图登记在 redraw.js 的 OWN_ART，旧图不动（万象进化按老图的腿切，照旧用老图：EVO_OLD）
+#   从 sprites/od/m_<怪>.webp 取「站」和「出招」两格 → sprites/dungeon/mob_<怪>_own.webp、_own_b.webp；换图登记在 redraw.js 的 OWN_ART，旧图不动
 #   个子照老图一样高（血条、碰撞都不变），脚在 85% 高的地方，出招那张画布可以大一圈；冰大王的走路四格 → raid/walk_boss_ice_own.webp（花园行动的冰霜守卫）
 import json
 from pathlib import Path

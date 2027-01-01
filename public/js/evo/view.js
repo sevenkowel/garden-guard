@@ -9,7 +9,6 @@ import { makeUi, SP, INK, SUB, HEAD, GOLD, UI_IMGS } from './ui.js';
 import { makePages, PAGE_IMGS, FRUIT, showStat } from './pages.js';
 import { sfx, startBgm, stopMusic, shakeK } from '../sound.js';
 import { fxFrame } from '../art.js';
-import { EVO_OLD } from '../redraw.js'; // 借铁甲大王老图的「钻头大王」：先不跟着换成洗衣机
 
 const { min, max, abs, floor, sin, cos, atan2, hypot, PI, round, sqrt } = Math; const TAU = PI * 2; const QF = ['evo/cd_0', 'evo/cd_1', 'evo/cd_2', 'evo/cd_2']; const QC = ['#1f66b0', '#7a35bd', '#9a5f00', '#a8480c']; const B = { b: true };
 const F4 = new Set(['explosion', 'hit', 'ko', 'shockwave', 'sky_bolt', 'impact', 'slash', 'sk_whirl']); const four = (l) => l.flatMap((k) => [0, 1, 2, 3].map((i) => `battle/fx_${k}_f${i}`));
@@ -27,7 +26,7 @@ const lineImgs = (l) => POSED[l] ? [`evo/ps_${l}1`, ...(l === 'blade' ? bladeFx(
 export async function openEvo(o) {
   const [{ makeStage }, rig] = await Promise.all([import('../learn/raid-ui.js'), import('../learn/mob-rig.js')]);
   const root = document.createElement('div'); root.className = 'arena rd-arena da-arena pl-arena pl-wide'; root.innerHTML = '<canvas class="rd-cv da-cv" data-touch="1"></canvas>'; document.body.append(root); document.body.dataset.exercising = '1'; document.body.style.overflow = 'hidden';
-  const st = makeStage(root.querySelector('canvas'), { turn: false, keep: EVO_OLD }); const U = makeUi(st); const { c, rr, k, VW, VH, top, img, ok, pic, cell, tx, wide, para, fit, hit, btn, pill, paper, bar, shadow, dlg, tiny, stamp, board, dens, small } = U;
+  const st = makeStage(root.querySelector('canvas'), { turn: false }); const U = makeUi(st); const { c, rr, k, VW, VH, top, img, ok, pic, cell, tx, wide, para, fit, hit, btn, pill, paper, bar, shadow, dlg, tiny, stamp, board, dens, small } = U;
   let page = 'home'; let g = null; let T = 0; let fx = []; let shake = 0; let note = null; let shut = false; let stick = null; let pause = false; let offT = 0; let over = null; let loot = o.loot || null; let walk = 0; let stop = 0; let grow = 0; let last = {}; let cap = o.cap || 150; let slowN = 0; let boss = 0; let how = { mode: 'main' };
   const spark = (n, x, y, s, ms = 340, q = {}) => { if (fx.length < 70 || q.must) fx.push({ n, x, y, s, T: ms, t: 0, ...q }); }; const word = (t, x, y, s = 20, col = '#fff') => fx.push({ word: t, x, y, s, col, t: 0, T: 800 }); const say = (t, s = '', ms = 2400) => { note = { t, s, ms }; };
   const quiet = (key, ms, fn) => { if (T - (last[key] ?? -1e9) >= ms) { last[key] = T; fn(); } };
