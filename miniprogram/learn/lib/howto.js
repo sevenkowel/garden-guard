@@ -7,6 +7,7 @@ import { modal } from '../../web/app.js';
 import { sfx } from '../../web/sound.js';
 import { BATTLE } from '../../web/data.js';
 import { DUAL } from '../../web/maps.js';
+import { DUN_HOW, dunPic } from '../../web/dun-how.js';
 
 const V4 = new Set(['battle1', 'battle2', 'battle3', 'battle4', 'coop1', 'coop2', 'coop3', 'coop4', 'adv3', 'chess1', 'chess2', 'chess3', 'chess4']); const picOf = (n) => `${n}${V4.has(n) ? '_v4' : '_v2'}`; // 2027-01-01 全部用新主角、新怪重拼过；_v4 是带弹弓小豆的。换图要存新名字，和 howto-scenes.py 里的名单一样
 const HOWS = {
@@ -22,15 +23,18 @@ const HOWS = {
     more: ['开打后能浇水回血、点一只怪落雷，一场各一次', '有空位，买来的卡自己上场；拖动可以换位置', '每种卡数量有限，输了花园会掉血', '每局有 3 个主打羁绊，凑得多能升第 2 档', '第 2、4、6 回合挑一个强化', '双数回合打兄弟留下的阵容'] },
 };
 
+// 雾海传说：第一次是画在游戏里的（dun/first.js），这里只给设置里重看；看完不记 how_dun，不然还没玩过的孩子先在设置里看了一眼，进去就不让选人了
+HOWS.dun = DUN_HOW;
+
 // extra：放在图下面的内容（对战的今日战场、加成、这周地图）；onClick：extra 里按钮的点击
-export function openHow(kind, { extra = '', onClick = null, onClose = null } = {}) {
+export function openHow(kind, { extra = '', who = '', onClick = null, onClose = null } = {}) {
   const h = HOWS[kind];
   const m = modal(`<h3>${h.title}</h3>
-    <div class="hw-grid">${h.steps.map(([t, sub], i) => `<div class="hw-step"><img class="hw-pic" src="/sprites/howto/${picOf(`${h.pic || kind}${i + 1}`)}.webp" width="480" height="320" alt="" draggable="false"><b><i class="hw-n">${i + 1}</i>${t}</b><small>${sub}</small></div>`).join('')}</div>
+    <div class="hw-grid">${h.steps.map(([t, sub], i) => `<div class="hw-step"><img class="hw-pic" src="${who ? dunPic(who, i + 1) : `/sprites/howto/${picOf(`${h.pic || kind}${i + 1}`)}.webp`}" width="480" height="320" alt="" draggable="false"><b><i class="hw-n">${i + 1}</i>${t}</b><small>${sub.replace('|', '')}</small></div>`).join('')}</div>
     ${extra}
     <button class="hw-more" data-h="more">更多规则 ›</button>
     <ol class="hw-ol" hidden>${h.more.map((t) => `<li>${t}</li>`).join('')}</ol>
-    <div class="modal-foot"><button class="btn big block" data-h="ok">知道了</button></div>`, { close: true, wide: true, className: 'hw-modal', onClose: () => { S.markGuide(`how_${kind}`); onClose?.(); } });
+    <div class="modal-foot"><button class="btn big block" data-h="ok">知道了</button></div>`, { close: true, wide: true, className: 'hw-modal', onClose: () => { if (kind !== 'dun') S.markGuide(`how_${kind}`); onClose?.(); } });
   m.el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;

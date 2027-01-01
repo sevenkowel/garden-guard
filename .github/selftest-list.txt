@@ -1,0 +1,8 @@
+PART=1/3 node scripts/check-ui.mjs --shots # 最多30分 安静12分
+PART=2/3 node scripts/check-ui.mjs --shots # 最多30分 安静12分
+PART=3/3 node scripts/check-ui.mjs --shots # 最多30分 安静12分
+sed -i 's/deviceScaleFactor: SHOTS ? 2 : 1/deviceScaleFactor: 2/; s/deviceScaleFactor: 1, mobile/deviceScaleFactor: 2, mobile/' scripts/check-ui.mjs && mkdir -p scripts/mini-test/out/ui && JSONOUT=scripts/mini-test/out/ui/all-1.json PART=1/3 node scripts/check-ui.mjs --center # 最多30分 安静12分
+sed -i 's/deviceScaleFactor: SHOTS ? 2 : 1/deviceScaleFactor: 2/; s/deviceScaleFactor: 1, mobile/deviceScaleFactor: 2, mobile/' scripts/check-ui.mjs && mkdir -p scripts/mini-test/out/ui && JSONOUT=scripts/mini-test/out/ui/all-2.json PART=2/3 node scripts/check-ui.mjs --center # 最多30分 安静12分
+sed -i 's/deviceScaleFactor: SHOTS ? 2 : 1/deviceScaleFactor: 2/; s/deviceScaleFactor: 1, mobile/deviceScaleFactor: 2, mobile/' scripts/check-ui.mjs && mkdir -p scripts/mini-test/out/ui && JSONOUT=scripts/mini-test/out/ui/all-3.json PART=3/3 node scripts/check-ui.mjs --center # 最多30分 安静12分
+node scripts/check-ui.mjs --selftest
+node scripts/mini-test/bg-center.mjs # 最多30分

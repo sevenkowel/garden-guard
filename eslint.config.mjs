@@ -29,7 +29,7 @@ export default [
   { files: ['public/door.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser } } },
   { files: ['public/sw.js'], languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } } },
   // 服务器和脚本
-  { files: ['server.js', 'paper-ai.js', 'admin-data.js', 'use-store.js', 'families.js', 'family-store.js', 'make-cli.js', 'coop-rooms.js', 'ai-hub.js', 'ai-try.js', 'ask-ai.js', 'ask-recipe.js', 'admin/*.js', 'deploy/**/*.js'], languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } } },
+  { files: ['server.js', 'paper-ai.js', 'admin-data.js', 'use-store.js', 'families.js', 'switches.js', 'family-store.js', 'make-cli.js', 'coop-rooms.js', 'ai-hub.js', 'ai-try.js', 'ask-ai.js', 'ask-recipe.js', 'admin/*.js', 'deploy/**/*.js'], languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } } },
   { files: ['admin/public/*.js'], languageOptions: { globals: { ...globals.browser } } }, // 管理后台的页面
   { files: ['scripts/*.mjs', 'scripts/gun3/*.mjs', 'scripts/weapon/**/*.{mjs,js}', 'scripts/kat/*.mjs', 'scripts/art-audit/*.mjs', '.agents/**/*.mjs', 'eslint.config.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['feel/*.{mjs,js}'], languageOptions: { globals: { ...globals.node, ...globals.browser } } }, // 雾海传说试手感的屋子和假人

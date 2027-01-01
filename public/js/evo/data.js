@@ -22,7 +22,7 @@ export const formId = (l, q, mu = 0) => `${l}:${q > 3 ? `${q}${mu}` : q}`;
 // 已经换成「零件 + 关节」的线（rig.js 现算动作）：普通、史诗、传说、觉醒各一套零件，变异和终极是觉醒那套换颜色（a / b）
 // 换成「整张画的姿势」的线（12-31，pose.js）：八个样子各画一套，变异和终极不再只换颜色；5 剑气 6 斩月 7 旋风 8 无双
 export const POSED = { blade: 1, seed: 1, pea: 1, nut: 1, fire: 1, mush: 1, star: 1, sun: 1, ice: 1, fam: 1 }; export const poseNo = (q, mu) => (q < 4 ? q + 1 : (mu ? 7 : 5) + q - 4);
-export const RIGS = ['pea', 'blade', 'star', 'fire', 'ice', 'mush', 'nut', 'sun', 'fam']; /* 缺图的样子整个用老图（豆豆 5 号的跑步没画出来，新旧动作不混着用） */ export const NOPOSE = ['pea5']; const rigOf = (l, q, mu) => { if (POSED[l] && !NOPOSE.includes(`${l}${poseNo(q, mu)}`)) { const id = `${l}${poseNo(q, mu)}`; return { rig: id, ps: 1, img: `evo/st_${id}`, b: `evo/st_${id}` }; } if (!RIGS.includes(l)) return {}; const id = `${l}${Math.min(4, q + 1)}${q > 3 ? 'ab'[mu] : ''}`; return { rig: id, img: `evo/${id}`, b: `evo/${id}` }; };
+export const RIGS = ['pea', 'blade', 'star', 'fire', 'ice', 'mush', 'nut', 'sun', 'fam']; /* 缺图的样子写进来，整个用老图，新旧动作不混着用（现在都齐了） */ export const NOPOSE = []; const rigOf = (l, q, mu) => { if (POSED[l] && !NOPOSE.includes(`${l}${poseNo(q, mu)}`)) { const id = `${l}${poseNo(q, mu)}`; return { rig: id, ps: 1, img: `evo/st_${id}`, b: `evo/st_${id}` }; } if (!RIGS.includes(l)) return {}; const id = `${l}${Math.min(4, q + 1)}${q > 3 ? 'ab'[mu] : ''}`; return { rig: id, img: `evo/${id}`, b: `evo/${id}` }; };
 export const faceOf = (l) => `evo/${POSED[l] ? 'hd2' : 'hd'}_${l}`; // 小图标用哪张
 export const heroOf = (l, q, mu = 0) => {
   if (!l) return { l: null, q: -1, mu: 0, n: '小芽', key: 'sprout', rig: 'seed1', ...(POSED.seed ? { ps: 1, img: 'evo/st_seed1', b: 'evo/st_seed1' } : { img: 'evo/seed1', b: 'evo/seed1' }) };

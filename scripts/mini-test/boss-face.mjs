@@ -1,4 +1,4 @@
-// 大王出手的光盖不盖自己的脸（2027-01-01，主人定：不超过两格，也就是 0.13 秒）：node scripts/mini-test/boss-face.mjs [meadow farm beach mushroom snow orchard volcano night]
+// 大王出手的光盖不盖自己的脸（2027-01-01，主人定：不超过两格，也就是 0.13 秒）：node scripts/mini-test/boss-face.mjs [meadow farm beach mushroom snow orchard river night]（river 就是火山岩地）
 // 场上不放植物，画面里的火和光都是大王自己的；大王画完那一刻记下头那一块，整帧画完再比。走着、发怒、残血各量一段。盖得最久的连续 12 格存到 out/boss/face_<地图>.jpg
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
 const OUT = fileURLToPath(new URL('./out/boss/', import.meta.url)); fs.mkdirSync(OUT, { recursive: true }); const maps = process.argv.slice(2); let bad = 0; const LIMIT = 0.35;
@@ -22,7 +22,8 @@ P.drawImage = function (im, ...a) {
   const g = b.m.getContext('2d'); g.setTransform(t.a, t.b, t.c, t.d, t.e - b.x, t.f - b.y); base.call(g, im, ...a); b.px = this.getImageData(b.x, b.y, b.w, b.h).data; g.setTransform(1, 0, 0, 1, 0, 0); b.mask = g.getImageData(0, 0, b.w, b.h).data; hit = b; return r;
 };
 const m = await boot({ storage: testState(), width: 390, height: 844 }); m.$$('.modal-bg').forEach((x) => x.remove()); const G = m.load('dom/globals.js'); G.location.search = '?nosync'; const win = G.window; const S = m.load('web/store.js'); const { runBattle } = m.load('learn/lib/arena.js');
-for (const name of maps.length ? maps : ['meadow', 'farm', 'beach', 'mushroom', 'snow', 'orchard', 'volcano', 'night']) {
+for (const name of maps.length ? maps : ['meadow', 'farm', 'beach', 'mushroom', 'snow', 'orchard', 'river', 'night']) {
+  if (name !== 'night' && !m.load('web/maps.js').BATTLE_MAPS[name]) { console.log(`✗ 没有 ${name} 这张图`); bad++; continue; } // 名字写错时游戏会悄悄换成草地，看着像查过了
   const night = name === 'night'; main = null; runBattle({ deck: ['sunflower'], st: { ...S.battleStatus(S.derive()), night, bonusPicks: 0, map: night ? 'meadow' : name }, onEnd() {} }); for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(30); const b = win.__battle; const T = win.__battleTest; await sleep(200);
   const go = () => { const st = b.state; if (st.placing) { b.slot(0); return false; } if (st.pendingPicks && m.$('#bt-overlay .bt-opt')) { b.pick(0); return false; } if (st.paused) { (m.$('[data-a="introok"]') || m.$('.modal-bg .m-x') || m.$('.nq [data-quit]') || m.$('#bt-overlay [data-a="foeok"]'))?.click(); return false; } return true; };
   for (let i = 0; i < 200 && !(go() && b.state.clock > 300); i++) { b.run(33); await sleep(4); } T.wipe(); T.spawn('BOSS'); T.tough(1000); await sleep(300); main = m.$$('canvas.game').at(-1)._off; quiet = true;

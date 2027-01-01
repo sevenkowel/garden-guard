@@ -8,7 +8,7 @@ const path = require('path');
 
 const DAYS = 30;
 // 和 public/js/data.js 的 PLAYS 一样（test-admin.mjs 会对）
-const PLAY_NAME = { battle: '每日对战', dig: '青青世界', adventure: '冒险', raid: '花园行动', dungeon: '地下城', chess: '棋局', tale: '木剑传说', evo: '万象进化', mini: '小游戏屋', make: '我的创作', other: '其它游戏' };
+const PLAY_NAME = { battle: '每日对战', dig: '青青世界', adventure: '冒险', raid: '花园行动', dungeon: '地下城', dun: '雾海传说', chess: '棋局', tale: '木剑传说', evo: '万象进化', mini: '小游戏屋', make: '我的创作', other: '其它游戏' };
 const SUBJ = { math: '数学', eng: '英语', chn: '语文' };
 const subjOf = (e) => SUBJ[e.subj] || (String(e.label || '').match(/^课堂·(数学|英语|语文)/) || [])[1] || '综合';
 const num = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
@@ -97,13 +97,14 @@ function listen(opt) {
     let status = 200; let body;
     try {
       if (req.method === 'GET' && req.url === '/overview') body = { ok: true, today: opt.today(), plays: PLAY_NAME, families: F.list().map(one), health: allHealth() };
-      else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: allHealth(), errors: allErrors(), ai: opt.hub.alarm(), fams: F.due(), famsBad: F.broken() };
+      else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: allHealth(), errors: allErrors(), ai: opt.hub.alarm(), fams: F.due(), famsBad: F.broken(), sw: opt.sw.view() };
       else if (req.method === 'GET' && req.url === '/ai') { await opt.hub.balance(); body = { ok: true, ...opt.hub.view() }; } // 里面只有密钥的后 4 位
       else if (req.method === 'POST' && req.url === '/ai/set') { const error = await opt.hub.set(await got(req)); body = { ok: !error, error }; }
       else if (req.method === 'POST' && req.url === '/ai/take') body = { ok: true, n: opt.hub.take(await got(req)) };
       else if (req.method === 'GET' && /^\/stats(\?fam=\w{1,16})?$/.test(req.url)) { const id = req.url.split('=')[1] || 'home'; body = F.get(id) ? { ok: true, fam: id, fams: F.list().map((f) => ({ id: f.id, name: f.name })), ...stats(stateOf(id), useOf(id), opt.today()) } : { ok: false }; }
       else if (req.method === 'GET' && req.url === '/works') body = { ok: true, fams: F.list().map((f) => { const s = stateOf(f.id); return { id: f.id, name: f.name, kids: Object.fromEntries(Object.entries(s.kids || {}).map(([k, p]) => [k, String(p?.nickname || k).slice(0, 20)])), list: works(opt.makes(s.events || []).list) }; }) };
       else if (req.method === 'POST' && req.url === '/works/set') { const b = await got(req); const x = F.get(b.fam) && opt.makes(stateOf(b.fam).events || []).get(b.id); if (x && (b.op === 'off' || b.op === 'on')) await opt.write(b.fam, { type: 'mk', key: x.id, kid: x.kid, op: b.op, label: b.op === 'off' ? '管理员收起了作品' : '管理员放回了作品' }); body = { ok: !!x }; }
+      else if (req.method === 'POST' && req.url === '/switch/set') { const name = opt.sw.set(await got(req)); body = { ok: !!name, name }; } // 总开关（switches.js）
       // 开新的一家、换密钥、续期、停用……新密钥只在这里回一次，不写日志
       else if (req.method === 'POST' && req.url === '/family/set') { const r = F.set(await got(req)); body = typeof r === 'string' ? { ok: false, error: r } : { ok: true, ...r }; if (r.gone) opt.forget(r.gone); }
       else { status = 404; body = { ok: false }; }
