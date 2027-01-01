@@ -12142,7 +12142,7 @@ label.pa-row { position: relative; cursor: pointer; } .pa-ck { position: absolut
 .gv { --nd: .4px; } @media (max-width: 640px) { .gv { --nd: -.5px; } } .gv.big { --nd: 0px; }
 .gv.awk .gv-name { top: 80.5%; height: 12.4%; }
 /* 安卓和 GitHub 的 Chrome 碰到有的字号会把整行字往上提 1 像素（苹果上不会），所以字别摆得偏上，留半个像素给它 */
-.lh-card > b { top: calc(var(--ny) - 5.3% - .02em + .45px); }
+.lh-card > b { top: calc(var(--ny) - 5.3% - .02em + .45px); } .lux.lh-card > b { top: calc(var(--ny) - 5.3% - .02em); }
 /* 按钮里的字：按钮图底下有一截厚边，亮的那一面是 6%～86%，正中在 46%。以前只垫 3、4 像素，越大的按钮字越往下掉。
    垫多少跟着按钮高走；行高要写 1（写 1.1，多出来的零头被舍掉，字会高 1 像素）；各页改按钮写的是整条 padding，会把它冲掉，所以类名写三遍压过去 */
 .btn.btn.btn:not(.red):not(.link), .art-btn.art-btn.art-btn { padding-top: 0; padding-bottom: calc(var(--bh) * .08 + .04em); }

@@ -199,7 +199,7 @@ const sealImg = (hinted, cls = 'rcp-seal') => img(hinted ? 'lab_seal_break' : 'l
 // 双生、闪光有自己的展台（12-25）：星空底 + 半火半冰 / 彩虹水晶的台子
 const stageHero = (rar, inner, cls = '') => `<div class="lab-stage ${cls}"><img class="lab-stagebg" data-fill="cover" src="${LI(/^(duo|shiny)$/.test(cls) ? 'lab_secret_bg' : `lab_stage_${CARD_OF[rar] || 'n'}_v2`)}" alt="" draggable="false">${/^(duo|shiny)$/.test(cls) ? img(`lab_stage_${cls}_v2`, 'lab-stageplat') : ''}<span class="lab-stagerar">${rarityTag(rar)}</span><div class="lab-stagein">${inner}</div></div>`;
 // 点开的大卡：框和列表里是同一张细框（12-26 用户嫌原来的大框太复杂、太亮），热闹只留身后的星空和几颗光点
-const PLATE = { cq_sec_e: 'lh-p1', cq_lock: 'lh-p1', cq_shiny: 'lh-p2' }; // 名字牌高低和别的框不一样的（样式里的 --ny）
+const PLATE = { cq_sec_e: 'lh-p1', cq_sec_l: 'lh-p1', cq_lock: 'lh-p1', cq_shiny: 'lh-p2' }; // 名字牌高低和别的框不一样的（样式里的 --ny）
 const luxCard = ({ f, art, back = '', over = '', name }) => `<div class="lab-lux"><img class="lab-stagebg" data-fill="cover" src="${LI('lab_secret_bg')}" alt="" draggable="false"><span class="lh-card lux ${PLATE[f] || ''} ${back ? 'two' : ''}">${back}<img class="lh-f" data-fill="" src="/sprites/cards/${f}.webp" alt="" draggable="false"><span class="lh-art">${art}</span>${over}<b>${esc(name)}</b></span></div>`;
 const luxShiny = (key, name) => luxCard({ f: 'cq_shiny', art: plantSvg(key, 120), over: img('fx_shiny_sparkles', 'lh-spark'), name });
 const nameRow = (name) => `<div class="lab-nrow"><div class="lab-ribbon"><img class="lab-ribimg" data-fill="" src="${LI('lab_name_ribbon')}" alt="" draggable="false"><b>${esc(name)}</b></div></div>`;

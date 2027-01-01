@@ -9567,6 +9567,7 @@ page { background: #377062; }
 .gv.big{ --nd: 0px; }
 .gv.awk .gv-name{ top: 80.5%; height: 12.4%; }
 .lh-card > .t-b{ top: calc(var(--ny) - 5.3% - .02em + .45px); }
+.lux.lh-card > .t-b{ top: calc(var(--ny) - 5.3% - .02em); }
 .btn.btn.btn:not(.red):not(.link),.art-btn.art-btn.art-btn{ padding-top: 0; padding-bottom: calc(var(--bh) * .08 + .04em); }
 .dr,.dr-mb{
   --H: 100vh; --px: .5; --fw: max(100vw, calc(var(--H) * .5628)); --fh: max(var(--H), calc(100vw * 1.7768)); --gx: 29.7%; --gf: 35.7%; --gw: 34.27%;
