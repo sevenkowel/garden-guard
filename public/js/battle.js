@@ -427,10 +427,13 @@ export function sprite(name) {
 // 12-31 重画的特效除了最亮那格以外的三格：加载页收掉以后一样一样悄悄下（前一样到了才下一样）；旧手机省内存，用到哪样才下哪样。真的用到了马上下，那一下先画最亮的那格
 const rest = []; const more = (name) => { if (!name) return; if (name[0] === '/') sprite(name); else for (const i of [0, 2, 3]) sprite(`${name}_f${i}`); }; let last = '';
 export const soon = (urls) => { if (!urls.length || lowMem) return; const idle = !rest.length; rest.unshift(...urls); if (idle) setTimeout(pump, 300); }; // 过一会儿才用得到的整张图（大王的姿势）：加载页不等它，收掉以后先下这些
+let clear = 0; // 加载页收掉是什么时候：收掉 2 秒以后才开始悄悄下，别和刚露出来的第一屏抢
 function pump() {
   if (lowMem) { rest.length = 0; return; }
-  if (!covered() && (!last || (last[0] === '/' ? spriteDone(last) : [0, 2, 3].every((i) => spriteDone(`${last}_f${i}`))))) { last = rest.shift(); more(last); }
-  if (rest.length) setTimeout(pump, covered() ? 1500 : 60);
+  if (covered()) clear = 0; else clear ||= Date.now();
+  if (!clear || Date.now() - clear < 2000) { setTimeout(pump, 500); return; }
+  if ((!last || (last[0] === '/' ? spriteDone(last) : [0, 2, 3].every((i) => spriteDone(`${last}_f${i}`))))) { last = rest.shift(); more(last); }
+  if (rest.length) setTimeout(pump, 60); else clear = 0;
 }
 // 特效这一刻该画哪一格：u 是 0～1 的进度；那一格还没下好就用原名那张
 const fxI = (name, i) => { if (FX4.has(name)) { if (!spriteCache[`${name}_f3`]) more(name); if (i === 1) return sprite(name); } return sprite(`${name}_f${i}`) || sprite(name); }; // 12-31 重画的那批：第 1 格就是原名那张，不多下一份
