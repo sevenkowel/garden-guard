@@ -3368,7 +3368,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         const c = Math.min(1, Math.max(0, ((clock - p.last) / statOf(p).rate - 0.78) / 0.22));
         sq *= 1 + 0.07 * c * c;
       }
-      if (ppi || (awi && AWAKEN4.has(p.key))) { sq = 1 + (sq - 1) * 0.3; lift *= 0.3; } // 压扁、鼓起已经画在图里了
+      if (ppi || (awi && AWAKEN4.has(p.key))) { sq = 1 + (sq - 1) * 0.3; lift = 0; } // 压扁、鼓起已经画在图里了；脚也不离地
       // 转身：植物图都朝左画；要打的怪在右边就翻过来对着它。任何一格只画一张（plantTurn）
       ctx.save(); ctx.translate(x, 0); ctx.scale(pfs, 1); ctx.translate(-x, 0);
       // 觉醒的植物（12-20 夜第 4 版）：以前身后叠了五层光（转光芒、法阵、金圈、外扩圈、光焰），手机上糊成一团白、植物看不清

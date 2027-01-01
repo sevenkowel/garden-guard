@@ -133,8 +133,8 @@ export function initGame(BF, T) {
       if (mineOf(p, 'ball').length >= 2) return; const n = 5 + (modOf(p.key).bounce || 0);
       gp({ p, el: 'ice', tag: 'ball', x: px, y: py - U() * 0.05, z, n: 0, dmg: st.dmg * 0.62, frz, home: false, onHit: EL_ON.ice,
         act: (q, ms) => { const [tx, ty] = q.home ? [px, py - U() * 0.07] : zPos(q.z).map((v, i) => v - i * U() * 0.05); const dx = tx - q.x; const dy = ty - q.y; const L = Math.hypot(dx, dy) || 1; const s = U() * 0.0017 * ms; q.rot = (q.rot || 0) + ms / 80;
-          if (L > s) { q.x += (dx / L) * s; q.y += (dy / L) * s; if (!q.home && q.z.dead) { const o = foesNear(q.x, q.y, U() * 0.5)[0]; if (o) q.z = o; else q.home = true; } return; }
-          q.x = tx; q.y = ty; if (q.home) { q.home = false; if (q.n >= n) { q.done = true; return; } p.kick = BF.clock; } else { q.n++; mvHit(q, q.z, q.dmg); q.dmg *= 1.18; sfx.tap?.(); }
+          if (L > s) { q.out = true; q.x += (dx / L) * s; q.y += (dy / L) * s; if (!q.home && q.z.dead) { const o = foesNear(q.x, q.y, U() * 0.5)[0]; if (o) q.z = o; else q.home = true; } return; }
+          q.x = tx; q.y = ty; if (q.home) { q.home = false; if (q.n >= n) { q.done = true; return; } if (q.out) p.kick = BF.clock; q.out = false; /* 球真的飞出去又回来才算接一下；停在荷叶上时人收回来站好 */ } else { q.n++; mvHit(q, q.z, q.dmg); q.dmg *= 1.18; sfx.tap?.(); }
           const o = foesNear(px, py, st.range).filter((v) => v !== q.z); if (q.n >= n || q.n % 3 === 0) q.home = true; else if (o.length) q.z = o[Math.floor(Math.random() * o.length)]; else q.home = true; if (q.t > 6000) q.done = true; },
         paint: (q) => { const s = U() * (0.05 + 0.005 * q.n); BF.softGlow(q.x, q.y, s * 1.3, '255,120,190', 0.5); pic(cell('plane_ball', 2, 1, 0), q.x, q.y, s * 1.4, { rot: q.rot }); } });
     },
