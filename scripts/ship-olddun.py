@@ -50,6 +50,7 @@ def feet(m):
     a=np.asarray(m)[:,:,3]>60;ys=np.where(a.any(1))[0];h=ys[-1]-ys[0];xs=np.where(a[int(ys[-1]-h*.6):].any(0))[0];return float((xs[0]+xs[-1])/2)
 # 打架的整张画（连人带家伙，9 格）：主角_<谁>_打<家伙> → <人>_f_<武器>；后脚的鞋尖每格钉在同一个地方，只有前脚往前迈
 FG={'小铲子':'shovel','水壶':'can','骑士剑':'knight','法杖':'staff','弓':'bow','木剑':'sword','太阳法杖':'sun_staff','冰霜锄':'frost_hoe','弹弓':'slingshot','彗星水壶':'comet_can','藤鞭':'vine_whip','大木锤':'hammer','雷霆耙':'thunder_rake','坚果棒':'nut','冰霜剑':'frost','火把':'flame','叉子':'scare'}
+NEWN={'boy_f_sword':'boy_f_sword2'} # 格子大小变了、线上又有同名图的，换个文件名（后面加 2，od-man.js 先找带 2 的），不盖线上的
 # 画出来的脚距比标准宽几个点、个子高几个点：{图名: {第几格: (两脚收拢百分之几, 身子降百分之几)}}。髋以下顺着腿连续地收，鞋整只平移、不剪开；髋以上原样往下坐
 TUCK={f:{int(i):tuple(v) for i,v in t.items()} for f,t in json.loads((R/'scripts/od-tuck.json').read_text()).items()} # 量出来的，一套一行（art-inbox/2027-01-01-olddun/量版.py 存）
 SIZE=json.loads((R/'scripts/od-size.json').read_text()) # 每格缩几倍：九格的头要一样大（scripts/od-head.py 量）
@@ -75,7 +76,7 @@ def fight(f,dry,M):
         if i in TUCK.get(f,{}): fo=max(C[j][1][3] for j in range(i//3*3,i//3*3+3));m=tuck(m,boots(m,fo,1/k),fo,207/k,*TUCK[f][i])
         m=m.resize((round(m.width*k),round(m.height*k)),3);foot=round(max(C[j][1][3] for j in range(i//3*3,i//3*3+3))*k);L=boots(m,foot,1);S.append(L);len(L)<2 and print('   第',i+1,'格没认出两只鞋，站位可能偏',L);F.append([m,L[0][1] if len(L)>1 else L[0][0]+52,foot])
     toe=S[0][0][1];mid=(S[0][0][0]+S[0][-1][1])/2 # 第 1 格两脚正中 = 游戏里站的地方
-    F=[(m,x+mid-toe,y) for m,x,y in F];n=f'{base}_f_{FG[act[1:]]}';meta={}
+    F=[(m,x+mid-toe,y) for m,x,y in F];n=f'{base}_f_{FG[act[1:]]}';n=NEWN.get(n,n);meta={}
     if not dry: pack(n,F,meta);M[n]=meta
     print(n,f'缩 {ks[0]:.3f}',meta.get('w'),meta.get('h'))
 # ---- 怪 ----
