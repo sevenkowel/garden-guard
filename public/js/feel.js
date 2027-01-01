@@ -46,7 +46,8 @@ export function hitFeel(z, clock, k = 0.6, kb = 0) {
 // 这一帧的样子：dy 往上跳（比例，负数是往上）、sx / sy 压扁拉长、rot 摇摆、back 往后退的像素、shadow 影子大小
 // bend：上半身往旁边弯多少（按图大小的比例，正数往右；脚不动，画的时候用 drawBent）；hitBend：挨打往后仰多少（调用方乘「往后」的方向）
 // act：在打（啃）东西，{ dir: 1 往右 / -1 往左, t: 时钟 }，一下一下往前扑
-export function pose(z, clock, moving = true, act = null) {
+// calm：走路的起伏、摇摆留几成（转身那会儿收掉，转完慢慢放开；挨打那一下不收）
+export function pose(z, clock, moving = true, act = null, calm = 1) {
   const g = z.g || GAIT.walk;
   const ph = z.ph || 0;
   let dy = 0; let sx = 1; let sy = 1; let rot = 0; let shadow = 1; let bend = 0;
@@ -78,6 +79,8 @@ export function pose(z, clock, moving = true, act = null) {
     const br = Math.sin(clock / 520 + (z.wob || 0));
     sy = 1 + br * 0.018; sx = 1 - br * 0.01; bend = Math.sin(clock / 900 + (z.wob || 0)) * 0.025;
   }
+  if (calm < 1) { dy *= calm; sx = 1 + (sx - 1) * calm; sy = 1 + (sy - 1) * calm; rot *= calm; bend *= calm; shadow = 1 + (shadow - 1) * calm; }
+  const gsx = sx; const gsy = sy; // 走路那一份的胖瘦、高矮（不算挨打）：转身第一张要接着它
   // 挨打：压扁再弹回来（弹两下），上半身往后一仰，同时往后退一下再走回来
   let back = 0; let hitBend = 0;
   const t = clock - (z.hitT ?? -1e9);
@@ -88,7 +91,7 @@ export function pose(z, clock, moving = true, act = null) {
     hitBend = k * 0.2 * Math.max(0, wob);
     back = (z.kbA || 0) * (t < 50 ? t / 50 : Math.max(0, 1 - (t - 50) / 230));
   }
-  return { dy, sx, sy, rot, back, shadow, bend, hitBend };
+  return { dy, sx, sy, gsx, gsy, rot, back, shadow, bend, hitBend };
 }
 
 // 倒下：f 从 0 到 1（12-13 改：以前是被打飞成弧线转着飞出去，像弹起来）
@@ -107,22 +110,14 @@ export function deathPose(f) {
 // 倒下一共多少毫秒（以前 560 / 900，现在多了躺下和化烟）
 export const DIE_MS = { mob: 950, boss: 1400 };
 
-// 按横条弯着画一张图：脚（pivot 那一行，默认底边）不动，越往上往旁边挪得越多，看起来像身子在弯、在挪重心，而不是整张图在飘
-// bend：最顶上一行挪多少像素（正数往右）；n：切几条（大图多切几条，台阶看不出来）
+// 歪着画一张图：脚（pivot 那一行，默认底边）不动，越往上往旁边挪得越多，看起来像身子在挪重心，而不是整张图在飘
+//   01-01 以前是横着切成 6～8 条、一条一条错开画，放大看勺子、帽子上有一道道断口。现在整张图一次斜着画：没有接缝，半透明的闪光也没有横纹，还少画几次
+// bend：最顶上一行挪多少像素（正数往右）；n 不用了，留着位置
 export function drawBent(ctx, img, x, y, w, h, bend, n = 0, pivot = 1) {
   if (!img) return;
   if (!bend || Math.abs(bend) < 0.4) { ctx.drawImage(img, x, y, w, h); return; }
-  const iw = img.width || img.naturalWidth; const ih = img.height || img.naturalHeight;
-  if (!(iw > 0) || !(ih > 0)) return;
-  const N = n || (h > 90 ? 8 : 6);
-  for (let i = 0; i < N; i++) {
-    const t0 = i / N; const t1 = (i + 1) / N;
-    const u = Math.max(0, (pivot - (t0 + t1) / 2) / pivot); // 0 = 脚，1 = 头顶
-    const off = bend * Math.pow(u, 1.6);
-    const sy0 = t0 * ih; const sh = (t1 - t0) * ih;
-    // 每条多画半个像素，接缝不露缝
-    ctx.drawImage(img, 0, sy0, iw, Math.min(ih - sy0, sh + ih / h * 0.6), x + off, y + t0 * h, w, (t1 - t0) * h + 0.6);
-  }
+  const k = bend / (pivot * h);
+  ctx.save(); ctx.transform(1, 0, -k, 1, k * (y + pivot * h), 0); ctx.drawImage(img, x, y, w, h); ctx.restore();
 }
 
 // 单色剪影（闪白 / 挨打闪元素色 / 中了状态身上染色用）：按「图片 + 颜色」做一次存起来；图片还没加载好 / 画布不支持就返回 null（调用方跳过）
@@ -167,6 +162,24 @@ export function footPad(img) {
     pad = (47 - row) / 48;
   } catch { pad = 0; }
   feet.set(key, pad);
+  return pad;
+}
+
+// 图片顶上空了多少（0～1，按图高的比例）：转身第一张要和刚才走路那张一样高，靠它量。量不出来就当 0
+const tops = new Map();
+export function headPad(img) {
+  if (!img || !(img.width > 0) || !(img.height > 0)) return 0;
+  const key = img.src || img;
+  if (tops.has(key)) return tops.get(key);
+  let pad = 0; const n = 96;
+  try {
+    const c = document.createElement('canvas'); c.width = n; c.height = n;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0, n, n);
+    const d = x.getImageData(0, 0, n, n).data;
+    let row = 0; for (; row < n * 0.7; row++) { let q = 0; for (let i = 0; i < n; i++) if (d[(row * n + i) * 4 + 3] > 60) q++; if (q >= 3) break; }
+    pad = row / n;
+  } catch { pad = 0; }
+  tops.set(key, pad);
   return pad;
 }
 
