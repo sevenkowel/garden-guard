@@ -1,5 +1,5 @@
 // 「怎么玩」四步图解（2026-12-23）：对战、一起守、冒险、地下城、棋局共用。先看图再读字：一步一张图、一个词、一句短话。
-// 图是 scripts/howto-scenes.py 用现成素材拼的（/sprites/howto/<玩法><第几步>.webp），换图放同名文件就行。
+// 图是 scripts/howto-scenes.py 用现成素材拼的（/sprites/howto/<玩法><第几步>_v2.webp），一张只讲一个动作，主角在 360 宽的手机上至少 60 点。
 // 更细的规则收在「更多规则」里，点开才看。第一次玩自动弹一次（各玩法自己判断，看过记 S.markGuide(`how_${kind}`)）。
 import * as S from '../store.js';
 import { modal } from '../app.js';
@@ -7,7 +7,7 @@ import { sfx } from '../sound.js';
 import { BATTLE } from '../data.js';
 import { DUAL } from '../maps.js';
 
-const NEW = new Set(['battle2', 'battle4', 'coop1', 'adv3', 'chess4']); const picOf = (n) => (NEW.has(n) ? `${n}_n` : n); // 有怪的五张 12-31 换过，存的是新名字
+const NEW = new Set(['battle2', 'coop1', 'chess4']); const picOf = (n) => `${n}${NEW.has(n) ? '_n' : '_v2'}`; // 都是换过的新名字：三张是 12-31 换了怪的，其余 2027-01-02 用新主角、新怪重拼（howto-scenes.py 的名单要一样）
 const HOWS = {
   battle: { title: '对战怎么玩', steps: [['选卡', '带上最喜欢的卡'], ['种下', '种在小路旁边'], ['三选一', '升级时挑一张卡'], ['守住', `守住 ${BATTLE.waves} 波就赢`]],
     more: ['坚果会派小坚果上路，拦住怪物跟它打', '稀有以上的卡有元素效果（火点燃、冰减速、电连锁……），史诗以上还有专属绝招', '特定的卡放在一起能凑成羁绊，开局自动生效', `每天换一张地图；周六、周日有两条路一起来怪物，奖励 ×${DUAL.reward}`, '打倒怪物攒经验，升级时 3 张卡选 1 张', '19 点以后是夜袭局，奖励更多', '今天做的任务种类越多，开局能多选几次'] },
@@ -25,7 +25,7 @@ const HOWS = {
 export function openHow(kind, { extra = '', onClick = null, onClose = null } = {}) {
   const h = HOWS[kind];
   const m = modal(`<h3>${h.title}</h3>
-    <div class="hw-grid">${h.steps.map(([t, sub], i) => `<div class="hw-step"><img class="hw-pic" src="/sprites/howto/${picOf(`${h.pic || kind}${i + 1}`)}.webp" width="480" height="320" alt="" draggable="false"><i class="hw-n">${i + 1}</i><b>${t}</b><small>${sub}</small></div>`).join('')}</div>
+    <div class="hw-grid">${h.steps.map(([t, sub], i) => `<div class="hw-step"><img class="hw-pic" src="/sprites/howto/${picOf(`${h.pic || kind}${i + 1}`)}.webp" width="480" height="320" alt="" draggable="false"><b><i class="hw-n">${i + 1}</i>${t}</b><small>${sub}</small></div>`).join('')}</div>
     ${extra}
     <button class="hw-more" data-h="more">更多规则 ›</button>
     <ol class="hw-ol" hidden>${h.more.map((t) => `<li>${t}</li>`).join('')}</ol>

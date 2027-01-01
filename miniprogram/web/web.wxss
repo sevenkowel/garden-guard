@@ -6634,11 +6634,12 @@ page { background: #377062; }
 .modal.ms-pact .foot-btn{ position: static; box-shadow: none; }
 .ms-pact .modal-foot{ position: static; margin: 10px 0 0; padding: 0; }
 .hw-modal .t-h3{ margin: 0 44px 10px; text-align: center; white-space: nowrap; }
-.hw-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.hw-grid > .hw-step{ position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 5px 5px 8px; text-align: center; }
+.hw-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 6px; margin: 0 -6px; }
+.hw-grid > .hw-step{ position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 2px 8px; text-align: center; }
 .hw-pic{ display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 14px; }
-.hw-n{ position: absolute; left: 4px; top: 4px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #6b3a1c; box-shadow: 0 0 0 2px #f0cf94; color: #fff; font-family: var(--game-font); font-size: 15px; font-style: normal; line-height: 1; }
-.hw-step > .t-b{ margin-top: 5px; font-family: var(--game-font); font-weight: 400; font-size: 17px; line-height: 1.2; color: #5c3514; }
+.hw-n{ display: inline-flex; flex: none; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #6b3a1c; color: #fff; font-family: var(--game-font); font-size: 14px; font-style: normal; line-height: 1; }
+.hw-step > .t-b > .bi{ display: contents; }
+.hw-step > .t-b{ display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 5px; font-family: var(--game-font); font-weight: 400; font-size: 17px; line-height: 1.2; color: #5c3514; }
 .hw-step > .t-small{ font-size: 13px; line-height: 1.35; color: #74553a; }
 .hw-more > .bi{ display: contents; }
 .hw-more{ display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 6px; padding: 0; border: 0; background: none; color: #74553a; font: inherit; font-size: 14px; font-weight: 700; text-align: center; }
