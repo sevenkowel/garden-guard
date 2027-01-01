@@ -21,7 +21,7 @@ const img = (n, cls = '', w = '') => `<img class="${cls}" src="${LI(n)}" ${w ? `
 const sparkIc = (s) => img('lab_spark', 'lab-spark', s);
 const FAM_NAME = { pea: '豆子', nut: '坚果', flower: '花', mushroom: '蘑菇', star: '星星', spring: '弹簧', rocket: '火箭', corn: '玉米', dragon: '火龙果', cherry: '樱桃' };
 const FAMS = ['pea', 'nut', 'flower', 'mushroom', 'star'];
-// 种子叫「豌豆种子」，不叫「豆豆炮手」（2026-12-11 孩子以为送的是植物）
+// 种子叫「豌豆种子」，不叫「弹弓小豆」（2026-12-11 孩子以为送的是植物）
 const SEED_NAME = { pea: '豌豆种子', nut: '坚果种子', sunflower: '葵花种子', broom: '蘑菇种子', star: '星星种子' };
 const seedName = (k) => SEED_NAME[k] || `${PLANTS[k]?.name || ''}种子`;
 const elText = (k) => { const e = elementsOf(k).filter((x) => x !== 'none')[0]; return e ? `，带${ELEMENTS[e].name}` : ''; };
@@ -199,7 +199,8 @@ const sealImg = (hinted, cls = 'rcp-seal') => img(hinted ? 'lab_seal_break' : 'l
 // 双生、闪光有自己的展台（12-25）：星空底 + 半火半冰 / 彩虹水晶的台子
 const stageHero = (rar, inner, cls = '') => `<div class="lab-stage ${cls}"><img class="lab-stagebg" data-fill="cover" src="${LI(/^(duo|shiny)$/.test(cls) ? 'lab_secret_bg' : `lab_stage_${CARD_OF[rar] || 'n'}_v2`)}" alt="" draggable="false">${/^(duo|shiny)$/.test(cls) ? img(`lab_stage_${cls}_v2`, 'lab-stageplat') : ''}<span class="lab-stagerar">${rarityTag(rar)}</span><div class="lab-stagein">${inner}</div></div>`;
 // 点开的大卡：框和列表里是同一张细框（12-26 用户嫌原来的大框太复杂、太亮），热闹只留身后的星空和几颗光点
-const luxCard = ({ f, art, back = '', over = '', name }) => `<div class="lab-lux"><img class="lab-stagebg" data-fill="cover" src="${LI('lab_secret_bg')}" alt="" draggable="false"><span class="lh-card lux ${back ? 'two' : ''}">${back}<img class="lh-f" data-fill="" src="/sprites/cards/${f}.webp" alt="" draggable="false"><span class="lh-art">${art}</span>${over}<b>${esc(name)}</b></span></div>`;
+const PLATE = { cq_sec_e: 'lh-p1', cq_lock: 'lh-p1', cq_shiny: 'lh-p2' }; // 名字牌高低和别的框不一样的（样式里的 --ny）
+const luxCard = ({ f, art, back = '', over = '', name }) => `<div class="lab-lux"><img class="lab-stagebg" data-fill="cover" src="${LI('lab_secret_bg')}" alt="" draggable="false"><span class="lh-card lux ${PLATE[f] || ''} ${back ? 'two' : ''}">${back}<img class="lh-f" data-fill="" src="/sprites/cards/${f}.webp" alt="" draggable="false"><span class="lh-art">${art}</span>${over}<b>${esc(name)}</b></span></div>`;
 const luxShiny = (key, name) => luxCard({ f: 'cq_shiny', art: plantSvg(key, 120), over: img('fx_shiny_sparkles', 'lh-spark'), name });
 const nameRow = (name) => `<div class="lab-nrow"><div class="lab-ribbon"><img class="lab-ribimg" data-fill="" src="${LI('lab_name_ribbon')}" alt="" draggable="false"><b>${esc(name)}</b></div></div>`;
 // 秘境线索词：每个词写在一条小缎带上，中间金色加号
@@ -296,7 +297,7 @@ function openRecipe(result, rerender) {
 // ---------- 魔法书 · 秘境：隐藏植物（有图的显示剪影，没图的显示问号；下面是两个关键词）----------
 const AURA = { fire: 'fire', ice: 'ice', earth: 'earth', poison: 'poison', thunder: 'thunder' };
 // 秘境、双生、闪光的卡（12-25 codex 画的卡框）：f 卡框图、art 窗口里的东西、back 窗口最底下、over 盖在最上面；说明写在卡的下面
-const labCard = ({ attr, cls = '', f, back = '', art, over = '', name, sub }) => `<button class="lab-hc v3 ${cls}" ${attr}><span class="lh-card">${back}<img class="lh-f" data-fill="" src="/sprites/cards/${f}.webp" alt="" draggable="false"><span class="lh-art">${art}</span>${over}<b>${name}</b></span><small>${sub}</small></button>`;
+const labCard = ({ attr, cls = '', f, back = '', art, over = '', name, sub }) => `<button class="lab-hc v3 ${cls}" ${attr}><span class="lh-card ${PLATE[f] || ''}">${back}<img class="lh-f" data-fill="" src="/sprites/cards/${f}.webp" alt="" draggable="false"><span class="lh-art">${art}</span>${over}<b>${name}</b></span><small>${sub}</small></button>`;
 // 横幅：左边写进度，右边是画
 const labBan = (k, t, n, all) => `<div class="lab-ban"><img class="lab-banimg" data-fill="cover" src="${LI(`banner_${k}`)}" alt="" draggable="false"><b>${t}</b><i><em style="width:${all ? Math.round((n / all) * 100) : 0}%"></em></i></div>`;
 const hidArt = (h, d, size) => {
@@ -680,7 +681,7 @@ function openJar(k, rerender) {
           <button class="btn lab-swap-go" data-swap="1" ${maxN ? '' : 'disabled'}>换 ${n} 颗</button></div>
         <small class="lab-swap-cost">用 ${n * LAB.swapRate} 颗${seedName(k)}，换 ${n} 颗${seedName(to)}</small></div>
       ${S.kids().length > 1 ? `<div class="lab-wish"><small>${wish?.seed === k ? '兄弟能看到你想要这种种子' : '设成心愿，兄弟就知道你想要这种种子'}</small><button class="btn lab-wish-go ${wish?.seed === k ? 'ghost' : 'sun'}" data-wish="1">${wish?.seed === k ? '取消心愿' : '设成心愿'}</button></div>` : ''}`;
-    // 2026-12-08：按钮只写短短一句、不折行（以前「3 颗换 1 颗豆豆炮手」「设成心愿：告诉兄弟我想要……」在手机上折成两行，按钮又大又挤），说明挪到旁边的小字
+    // 2026-12-08：按钮只写短短一句、不折行（以前「3 颗换 1 颗弹弓小豆」「设成心愿：告诉兄弟我想要……」在手机上折成两行，按钮又大又挤），说明挪到旁边的小字
   };
   draw();
   m.el.addEventListener('click', (e) => {

@@ -1,7 +1,7 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 import { document } from '../../dom/globals.js';
 // 植物卡片详情（信息、升级、升星、觉醒、换皮肤）（12-22 从 app.js 挪进分包，给小程序主包腾地方；点开才加载）
-import { ownArt } from '../../web/redraw.js';
+import { ownArt, playPoster } from '../../web/redraw.js';
 import * as LINES from './lines.js';
 import { PLANTS, CATEGORIES, FUSIONS, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, plantDamage, MAX_STAR, STAR_COST, KILL_TITLES, AWAKEN } from '../../web/data.js';
 import * as S from '../../web/store.js';
@@ -21,7 +21,7 @@ import {
 // 句子短到一两行；路怎么走不写字，点按钮就到。pg 是 app.js 的 plantProgress，goTo 是 lockGo
 const LOCK = {
   game: (pg) => { const all = pg.g.game === 'all'; const name = all ? '' : PLAY_NAME[pg.g.game]; const chess = ['xq', 'go', 'five', 'jungle'].includes(pg.g.game); const a = pg.g.lv ? (chess ? `打赢第 ${pg.g.lv} 档对手` : `过第 ${pg.g.lv} 关`) : '';
-    return { t: all ? `所有小游戏加起来玩满 ${pg.g.n} 局` : `在「${name}」里${a}${pg.g.n ? `，或者玩满 ${pg.g.n} 局` : ''}`, art: `<div class="lk-game"><img data-fill="cover" src="${ownArt(`/sprites/play/${all ? 'hall' : pg.g.game}.webp`)}" alt="" draggable="false"></div>`, s: all ? '它一来就是觉醒的' : pg.g.n ? '没过关、两个人玩也算一局' : '', bar: pg.by, go: [all ? '去小游戏屋' : `去玩${name}`, 'game'] }; },
+    return { t: all ? `所有小游戏加起来玩满 ${pg.g.n} 局` : `在「${name}」里${a}${pg.g.n ? `，或者玩满 ${pg.g.n} 局` : ''}`, art: `<div class="lk-game"><img data-fill="cover" src="${ownArt(`/sprites/${playPoster(all ? 'hall' : pg.g.game)}.webp`)}" alt="" draggable="false"></div>`, s: all ? '它一来就是觉醒的' : pg.g.n ? '没过关、两个人玩也算一局' : '', bar: pg.by, go: [all ? '去小游戏屋' : `去玩${name}`, 'game'] }; },
   hidden: (pg) => ({ t: `找到${pg.h.need.length === 3 ? '三' : '两'}株对的植物，放进坩埚`, art: clueRow(pg.h.clue), s: '线索藏在这几个词里', go: ['去秘境看线索', 'hidden'] }),
   duo: (pg, d) => ({ t: '两株都练到 10 级 2 星', art: ingRow(pg.h.duo.map((n) => ingRing(d, n, 60, `${d.plantLevels[n] || 1} 级 ${d.stars[n] || 0} 星`))), go: ['去双生看看', 'duo'] }),
   fuse: (pg, d) => ({ t: pg.target ? (pg.cur >= 100 ? '种子攒够了，可以融合啦' : '原料齐了，再攒点种子') : '先拿到两株原料，再融合', art: ingRow(pg.f.need.map((n) => ingRing(d, n, 60))), bar: '种子', go: [pg.cur >= 100 ? '去融合' : '去看配方', 'book'] }),

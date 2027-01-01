@@ -1,0 +1,2 @@
+node scripts/mini-test/btn-try.mjs
+SHOT=1 node scripts/mini-test/bg-center.mjs
