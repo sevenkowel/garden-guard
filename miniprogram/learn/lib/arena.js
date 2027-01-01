@@ -716,7 +716,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   })());
   // 觉醒的样子：穿着皮肤（孩子选了露皮肤）就不换觉醒立绘
   // 新觉醒图有两个姿势：刚出手的 0.36 秒、放大招时用出招那张，其余用平时那张；pose 指定就用指定的
-  const awBusy = (p) => clock - (p.kick ?? -1e9) < 360 || !!p.stream /* 一直在喷：嘴就一直张着 */ || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300);
+  // 大嘴、藤蔓还伸在外面：人停在那个样子（n 不写就是出手那格），不收回去、不转身，脖子根才接得住。画的时候每帧叫一声，不叫就自己松开
+  const hold = (p, n = 3) => { if (p) { p.holdTo = clock + 60; p.holdN = n; } }; const held = (p) => clock < (p.holdTo ?? -1e9);
+  const awBusy = (p) => held(p) || clock - (p.kick ?? -1e9) < 360 || !!p.stream /* 一直在喷：嘴就一直张着 */ || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300);
   // 快出手了没有（0～1）：蓄力要赶在子弹飞出去之前，出手那一下正好是出招的样子
   const JET_V = 0.0015; // 喷出去的火每毫秒走多少 unit（和豆子差不多快）
   // 嘴在哪（离坑中心多远）：穿红椒武士的按图上的嘴（画的时候记在 p.mouth）；觉醒的火龙头伸得远，从嘴边喷、不盖住脸；巨大化的跟着变大变高
@@ -736,6 +738,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const TURN_P = 150;
   const coming = (z, px, py) => { const [x, y] = posAt(z.dist, z.pi || 0); const [x2, y2] = posAt(z.dist + unit * 0.02, z.pi || 0); return Math.hypot(x2 - px, y2 - py) < Math.hypot(x - px, y - py); }; // 正往这边走（走出去的不算）
   function aimAt(p, r, list, px, now, rate, soon = 0, mix = null) {
+    if (held(p)) return;
     const far = (r.splash && !r.area && (list.find((z) => z.boss) || list.find((z) => z.fly))) || list.reduce((a, z) => (z.dist > a.dist ? z : a)); // 和挑目标同一个办法，不然会背对着打
     const dx = zPos(far)[0] - px; if (Math.abs(dx) <= unit * (now - (p.aimT ?? -1e9) < 400 ? 0.12 : 0.08)) return; const want = dx > 0 ? 1 : -1; if (want === (p.aimDir || -1)) return;
     const left = soon || Math.min(rate - (now - p.last), DUO_ALT.has(p.key) ? (DUO_MS[p.key] || 3200) - (now - (p.altT ?? now)) : 1e9); const rest = now - Math.max(p.kick ?? -1e9, p.aimT ?? -1e9);
@@ -771,7 +774,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const fromMouth = (o, p, x, y, t, dur) => { if (o.mt == null) { o.mt = t; const m = mouthXY(p); o.mz = m && Math.hypot(m[0] - x, m[1] - y) < unit * 0.16 ? [m[0] - x, m[1] - y] : null; } const u = (t - o.mt) / (dur || 160); if (!o.mz || u >= 1) return null; const k = (1 - Math.max(0, u)) ** (dur ? 1 : 2); return [o.mz[0] * k, o.mz[1] * k]; };
   const mouthXY = (p) => { const s0 = p && slots[p.slotI ?? -1]; const sl = s0?.plant === p ? s0 : slots.find((q) => q.plant === p); const m = sl && (plantIn(p) ? mouthAt(poseK(p.key, p.awake)) : p.awake && AWAKEN4.has(p.key) && !plantSkin(p.key).sk && AW_MOUTH[p.key]); if (!m || !p.pz) return null; const [x, y] = slotXY(sl); return [x + (p.aimDir === 1 ? -1 : 1) * (m[0] - 0.5) * p.pz, y + unit * 0.16 * 0.48 + (m[1] - 0.85) * p.pz]; };
   // 重画的 9 株觉醒有四张：平时 a、蓄力 c、出手 b、收回 r；别的还是平时、出招两张
-  const awPose = (p) => { const k = clock - (p.kick ?? -1e9); if (!AWAKEN4.has(p.key)) return awBusy(p) ? 'b' : 'a'; if (!!p.stream || (k >= 0 && k < 210) || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300)) return 'b'; return k >= 0 && k < 480 ? 'r' : windE(p) > 0.3 ? 'c' : 'a'; };
+  const awPose = (p) => { const k = clock - (p.kick ?? -1e9); if (!AWAKEN4.has(p.key)) return awBusy(p) ? 'b' : 'a'; if (!!p.stream || held(p) || (k >= 0 && k < 210) || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300)) return 'b'; return k >= 0 && k < 480 ? 'r' : windE(p) > 0.3 ? 'c' : 'a'; };
   const awImg = (p, pose = null) => { if (!p.awake || !AWAKEN_IMG.has(p.key) || plantSkin(p.key).sk) return null; const q = AWAKEN2.has(p.key) ? pose || awPose(p) : 'a'; return (q !== 'a' && sprite(awakenUrl(p.key, q))) || sprite(awakenUrl(p.key)); };
   const awPics = (k) => (isAwake(k) && AWAKEN_IMG.has(k) && !plantSkin(k).sk ? (AWAKEN2.has(k) ? [...(AWAKEN4.has(k) ? ['a', 'c', 'b', 'r'] : ['a', 'b']).map((q) => awakenUrl(k, q)), `/sprites/awaken/ult_${k === 'duo_snow_pear' ? 'duo_snow_pear2' : k}.webp`, ...(k === 'corn' ? ['/sprites/awaken/ult_corn_s2.webp', '/sprites/awaken/ult_butter.webp'] : [])] : [awakenUrl(k)]) : []);
   // 皮肤的子弹图、打中图：子弹、抛物线、新招式（arena-moves.js）都用它；没穿带特效的皮肤返回 null
@@ -1600,18 +1603,19 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   function trampAt(z) {
     const v = z.vault; const tr = v.tramp; const t = Math.min(1, (clock - v.t0) / v.ms);
     if (t < TR_GRAB) { // 藤蔓伸过去，把怪物拽到蹦床上（弯一点、先快后慢）
+      hold(tr.p); const [rx, ry] = mouthXY(tr.p) || [tr.px, tr.py + unit * 0.03]; // 藤蔓从蹦床面上伸出去
       const a = t / TR_GRAB; const e = 1 - (1 - a) ** 2; const x = tr.x0 + (tr.px - tr.x0) * e; const y = tr.y0 + (tr.py - tr.y0) * e - Math.sin(a * Math.PI) * unit * 0.12;
-      ctx.save(); ctx.strokeStyle = '#3f7d20'; ctx.lineWidth = unit * 0.018; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tr.px, tr.py + unit * 0.03); ctx.quadraticCurveTo((tr.px + x) / 2, Math.min(tr.py, y) - unit * 0.08, x, y - unit * 0.05); ctx.stroke();
+      ctx.save(); ctx.strokeStyle = '#3f7d20'; ctx.lineWidth = unit * 0.018; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo((rx + x) / 2, Math.min(ry, y) - unit * 0.08, x, y - unit * 0.05); ctx.stroke();
       ctx.strokeStyle = '#8bc34a'; ctx.lineWidth = unit * 0.008; ctx.stroke(); ctx.fillStyle = '#7cb342'; ctx.beginPath(); ctx.arc(x, y - unit * 0.05, unit * 0.017, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       return { x, y, dy: 0, sx: 0.92, sy: 1.08, rot: -0.5 * Math.sin(a * Math.PI), shadow: 0.3 };
     }
     if (t < TR_LAUNCH) { // 在蹦床上蹦两下，第二下蹲得最低（蓄力）
       const a = (t - TR_GRAB) / (TR_LAUNCH - TR_GRAB); const hop = Math.abs(Math.sin(a * Math.PI * 2)); const k = a < 0.5 ? 0.6 : 1;
-      const sq = hop < 0.25 ? (0.25 - hop) * 4 * k : 0;
+      const sq = hop < 0.25 ? (0.25 - hop) * 4 * k : 0; hold(tr.p, sq > 0.3 ? 2 : 1); // 怪踩下来，蹦床跟着压下去
       return { x: tr.px, y: tr.py - hop * unit * 0.09 * k, dy: 0, sx: 1 + 0.2 * sq, sy: 1 - 0.25 * sq, rot: 0, shadow: 0.5 };
     }
     // 弹上天，转着圈落回后面的路上
-    const a = (t - TR_LAUNCH) / (1 - TR_LAUNCH); const [lx, ly] = posAt(v.d1, z.pi);
+    const a = (t - TR_LAUNCH) / (1 - TR_LAUNCH); const [lx, ly] = posAt(v.d1, z.pi); if (a < 0.45) hold(tr.p, a < 0.22 ? 3 : a < 0.34 ? 4 : 5); // 弹出去那一下
     const x = tr.px + (lx - tr.px) * a; const y = tr.py + (ly - tr.py) * a - Math.sin(a * Math.PI) * unit * 0.55;
     return { x, y, dy: 0, sx: 1, sy: 1, rot: a * Math.PI * 2 * (lx < tr.px ? -1 : 1), shadow: a > 0.85 ? (a - 0.85) / 0.15 : 0.15 };
   }
@@ -2021,7 +2025,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     get sprouts() { return sprouts; }, get feathers() { return feathers; }, get dangers() { return dangers; }, get statOf() { return statOf; },
     get laserHit() { return laserHit; }, get seen() { return seen; }, get awPop() { return awPop; }, get TRAMP_MS() { return TRAMP_MS; }, get MAP() { return MAP; },
     get wave() { return wave; }, set wave(v) { wave = v; }, get BOND() { return BOND; }, get kids() { return kids; }, get rolls() { return rolls; },
-    get runit() { return runit; }, set runit(v) { runit = v; }, get paths() { return paths; }, set paths(v) { paths = v; }, get plantSkin() { return plantSkin; }, get themeOfPlant() { return themeOfPlant; }, get awImg() { return awImg; }, get actPic() { return actPic; }, get drawMini() { return drawMini; }, get mouthXY() { return mouthXY; }, get fromMouth() { return fromMouth; }, isAwake, TRIAL, get skinShotOf() { return skinShotOf; }, drawSkinShot,
+    get runit() { return runit; }, set runit(v) { runit = v; }, get paths() { return paths; }, set paths(v) { paths = v; }, get plantSkin() { return plantSkin; }, get themeOfPlant() { return themeOfPlant; }, get awImg() { return awImg; }, get actPic() { return actPic; }, get drawMini() { return drawMini; }, get mouthXY() { return mouthXY; }, get fromMouth() { return fromMouth; }, get hold() { return hold; }, isAwake, TRIAL, get skinShotOf() { return skinShotOf; }, drawSkinShot,
     get spikes() { return spikes; }, get plantSay() { return plantSay; }, get ATK_PACE() { return ATK_PACE; }, get SHOT_KEY() { return SHOT_KEY; },
     get faUp() { return faUp; }, get foeCue() { return foeCue; }, get zText() { return zText; }, get KB_OF() { return KB_OF; }, get KB_RES() { return KB_RES; },
     get muzzle() { return muzzle; }, get styleZone() { return styleZone; }, get styleHit() { return styleHit; }, get splitLob() { return splitLob; },
@@ -3311,7 +3315,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const rigid = plantSkin(p.key).rigid; // 12-22 角色皮肤（人、机甲）不像草那样被风吹弯，只喘气和出手时往后一顿
       const aw2 = p.awake && AWAKEN2.has(p.key) && !plantSkin(p.key).sk; // 12-22 新觉醒图：大一圈、不弯、不套光
       const nb0 = !p.awake && !plantSkin(p.key).sk && poseB(sprOf(p.key)); const nbi = nb0 && awBusy(p) && sprite(nb0); // 12-25：普通样子也有出招图了
-      const pw = plantIn(p); p.pz = 0; const ptn = plantTurn(p, now); const pk = pw && poseK(p.key, p.awake); const pn = pw ? plantPose(pk, ptn.front, sinceKick, windE(p), !!p.stream || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300)) : -1; const ppi = pn >= 0 && sprite(plantUrls(pk)[pn]); const pfs = p.pfs = pn === 6 ? p.faceS : ptn.s; // 一格格动作；正面那张从头到尾一个方向，不左右翻
+      const pw = plantIn(p); p.pz = 0; const ptn = plantTurn(p, now); const pk = pw && poseK(p.key, p.awake); const pn = pw && held(p) ? p.holdN : pw ? plantPose(pk, ptn.front, sinceKick, windE(p), !!p.stream || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300)) : -1; const ppi = pn >= 0 && sprite(plantUrls(pk)[pn]); const pfs = p.pfs = pn === 6 ? p.faceS : ptn.s; // 一格格动作；正面那张从头到尾一个方向，不左右翻
       const two = aw2 || plantSkin(p.key).p2; const wu = (two || nb0) && !paused ? windUp(p) : 0; // 有出招图的：先往后仰着蓄力，出手那下往前一冲，再慢慢收回来
       const lunge = -pfs * (sinceKick >= 0 && sinceKick < 420 ? 0.085 * Math.exp(-sinceKick / 130) : -0.05 * wu * wu);
       const pBend = ppi ? lunge * 0.35 + (paused || pn > 0 ? 0 : Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012) : aw2 && AWAKEN4.has(p.key) ? lunge * 0.35 : two ? lunge : nb0 ? lunge + (paused || nbi ? 0 : (Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012) * (1 - wu)) : rigid ? recoil * 0.5 : (paused ? 0 : (Math.sin(now / 1100 + s.i * 1.7) * 0.03 + Math.sin(now / 430 + s.i * 2.3) * 0.012)) + recoil;

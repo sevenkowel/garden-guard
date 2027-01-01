@@ -521,7 +521,7 @@ export function initMoves(BF) {
         ctx.restore(); BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,240,140', a);
       } else if (m.type === 'bite') {
         if (m.z.dead && m.t > 200) continue;
-        const [zx, zy] = zPos(m.z); const out = m.t < 160 ? m.t / 160 : m.t > m.dur - 160 ? (m.dur - m.t) / 160 : 1; const [ox, oy] = (m.from ??= BF.mouthXY(m.p) || [m.x, m.y]); const hx = ox + (zx - ox) * out; const hy = oy + (zy - BF.unit * 0.06 - oy) * out; // 从嘴里伸出来，越伸越大，不盖住自己的脸
+        const [zx, zy] = zPos(m.z); const out = m.t < 160 ? m.t / 160 : m.t > m.dur - 160 ? (m.dur - m.t) / 160 : 1; BF.hold(m.p); const [ox, oy] = BF.mouthXY(m.p) || [m.x, m.y]; const hx = ox + (zx - ox) * out; const hy = oy + (zy - BF.unit * 0.06 - oy) * out; // 从嘴里伸出来，越伸越大，不盖住自己的脸
         ctx.save(); ctx.strokeStyle = '#558b2f'; ctx.lineWidth = BF.unit * 0.018; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo((ox + hx) / 2, Math.min(oy, hy) - BF.unit * 0.05 * out, hx, hy); ctx.stroke(); ctx.restore();
         const bi = spr2('fx_pitcher_bite', BF.sprOf('pitcher_plant')); const chomp = m.t > 160 ? 1 + 0.12 * Math.sin(m.t / 45) : 1;
         ctx.save(); ctx.translate(hx, hy); if (hx < m.x) ctx.scale(-1, 1); drawMvImg(bi, 0, 0, BF.unit * 0.12 * chomp * (0.2 + 0.8 * out), 0, 1); ctx.restore();
