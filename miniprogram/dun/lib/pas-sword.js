@@ -32,6 +32,6 @@ export function makePasSword({ g, h, S, ev, stat, heal, weaken }) {
     far: (act) => (L('sa8') && free && act === `${free}x` ? 1 + V('sa8') / 100 : 1), // 长锋：只有满势的那一招
     charge: () => 1 + V('sa5') / 100, // 快蓄
     mul: () => ATK * (powT > 0 ? 1 + pow : 1),
-    step: (dt) => { powT = max(0, powT - dt); S.pow = powT > 0 ? pow : 0; S.quick = L('sa5'); }, // 后两个给画面看：剑上亮不亮、蓄力时收不收光
+    step: (dt) => { powT = max(0, powT - dt); S.pow = powT > 0 ? pow : 0; S.powT = powT; S.quick = L('sa5'); }, // 后两个给画面看：剑上亮不亮、蓄力时收不收光
   };
 }
