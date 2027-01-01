@@ -1,0 +1,95 @@
+node scripts/mini-test/dun-three.mjs
+node scripts/mini-test/bg-dunpier.mjs w1 死 gun
+node scripts/mini-test/bg-duncity.mjs z1 死 gun
+node scripts/mini-test/bg-dunsky.mjs s1 死 gun
+node scripts/mini-test/bg-dunboss3.mjs i1 死 gun
+node scripts/mini-test/bg-dunboss2.mjs f2 死 gun
+node scripts/mini-test/bg-dunboss.mjs 会
+node scripts/mini-test/bg-dunboss.mjs 死
+node scripts/mini-test/bg-dun.mjs 7 boss2
+node scripts/mini-test/bg-dun.mjs 7 boss1
+node scripts/mini-test/bg-dun.mjs 7 foe3
+node scripts/mini-test/bg-dun.mjs 7 foe2
+node scripts/mini-test/bg-dun.mjs 7 foe1
+node scripts/mini-test/bg-dun.mjs 7 gun
+node scripts/mini-test/bg-dun.mjs 7 fist
+node scripts/mini-test/bg-dun.mjs 7 sword
+node scripts/mini-test/bg-dun.mjs 7 rule
+node scripts/mini-test/bg-dunglow.mjs smith
+node scripts/mini-test/bg-dunglow.mjs gun
+node scripts/mini-test/bg-dunglow.mjs fist
+node scripts/mini-test/bg-dunglow.mjs sword
+node scripts/mini-test/bg-dunaura.mjs town fist
+node scripts/mini-test/bg-dunaura.mjs town sword
+node scripts/mini-test/bg-dunaura.mjs fight gun
+node scripts/mini-test/bg-dunaura.mjs fight fist
+node scripts/mini-test/bg-dunaura.mjs fight sword
+node scripts/mini-test/bg-duncard.mjs gun
+node scripts/mini-test/bg-duncard.mjs fist
+node scripts/mini-test/bg-duncard.mjs sword
+node scripts/mini-test/bg-dunforge.mjs quit
+node scripts/mini-test/bg-dunforge.mjs same
+node scripts/mini-test/bg-dunforge.mjs pix
+node scripts/mini-test/bg-dunbook.mjs
+node scripts/mini-test/bg-dunshop.mjs buy
+node scripts/mini-test/bg-dunshop.mjs look
+node scripts/mini-test/bg-dunpet.mjs gun
+node scripts/mini-test/bg-dunpet.mjs fist
+node scripts/mini-test/bg-dunpet.mjs sword
+SIZE=375x667 node scripts/mini-test/bg-duntitle.mjs gun
+SIZE=375x667 node scripts/mini-test/bg-duntitle.mjs fist
+SIZE=375x667 node scripts/mini-test/bg-duntitle.mjs sword
+node scripts/mini-test/bg-duntitle.mjs gun
+node scripts/mini-test/bg-duntitle.mjs fist
+node scripts/mini-test/bg-duntitle.mjs sword
+node scripts/mini-test/bg-dunhud.mjs town
+node scripts/mini-test/bg-dunhud.mjs rest
+node scripts/mini-test/bg-dunhud.mjs hand
+node scripts/mini-test/bg-dunpose.mjs
+node scripts/mini-test/bg-dunskill.mjs
+node scripts/mini-test/bg-duns4.mjs
+node scripts/mini-test/bg-duns0.mjs
+node scripts/mini-test/bg-dunnums.mjs
+node scripts/mini-test/bg-dunwk.mjs gun
+node scripts/mini-test/bg-dunwk.mjs fist
+node scripts/mini-test/bg-dunwk.mjs sword
+node scripts/test-dun-city.mjs z3
+node scripts/test-dun-city.mjs z2
+node scripts/test-dun-city.mjs z1
+node scripts/test-dun-pier.mjs w3
+node scripts/test-dun-pier.mjs w2
+node scripts/test-dun-pier.mjs w1
+node scripts/test-dun-foes.mjs 间数
+node scripts/test-dun-foes.mjs 收集
+node scripts/test-dun-foes.mjs 小怪
+node scripts/test-dun-book.mjs gun
+node scripts/test-dun-book.mjs fist
+node scripts/test-dun-book.mjs sword
+node scripts/test-dun.mjs 半路枪手
+node scripts/test-dun.mjs 半路格斗家
+node scripts/test-dun.mjs 半路剑客
+node scripts/test-dun.mjs 新招
+node scripts/test-dun.mjs 升级2
+node scripts/test-dun.mjs 升级1
+node scripts/test-dun.mjs 规矩
+node scripts/test-dun-pet.mjs
+node scripts/test-dun-mob.mjs
+node scripts/test-dun-nums.mjs
+node scripts/test-dun-plus.mjs
+node scripts/test-dun-aura.mjs
+node scripts/test-dun-title.mjs
+node scripts/test-dun-pas2.mjs
+node scripts/test-dun-fistpas.mjs
+node scripts/test-dun-gunpas.mjs
+node scripts/test-dun-fist.mjs
+node scripts/test-dun-gun5.mjs
+node scripts/test-dun-gunair.mjs
+node scripts/test-dun-weapon.mjs
+python3 scripts/ship-sprites.py --check
+node scripts/test-mini-paths.mjs
+node scripts/test-own.mjs
+node scripts/test-offline.mjs
+node scripts/test-names.mjs
+node scripts/pack-mini.mjs --check
+scripts/mini-test/node_modules/.bin/eslint .
+./scripts/sync-core.sh --check
