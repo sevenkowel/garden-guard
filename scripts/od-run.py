@@ -11,7 +11,8 @@ R=Path(__file__).resolve().parent.parent;H0=R/'art-inbox/2027-01-01-olddun'
 def mod(n,p): s=importlib.util.spec_from_file_location(n,p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 oh=mod('oh',R/'scripts/od-head.py');sd=mod('sd',R/'scripts/ship-olddun.py');gd=sd.gd;SIZE=json.loads((R/'scripts/od-size.json').read_text())
 LEAN=[10,10,10,-2,18,10] # 头比站着等的时候往前多少：跑着微微前倾，抬手收回来，打出去往前探
-MAN={} # 看图改的：{名字: {第几格(从 0): 再乘几倍}}
+MAN={'主角_女烈焰_跑火把':{3:.98}} # 看图改的：{名字: {第几格(从 0): 再乘几倍}}
+DOWN={'主角_女烈焰_跑火把':{3:11}} # 画得离地的往下放几像素
 def head0(f): # 定稿第 1 格：头在哪、多大、缩几倍
     c=H0/f'look/头0_{f}.json'
     if not c.exists():
@@ -34,7 +35,7 @@ def run(v,save):
         k=K[i];row=range(i//3*3,i//3*3+3);foot=max(C[j][1][3]*K[j] for j in row if j<6 or j==i or j==7 and i==6);m2=m.resize((round(m.width*k),round(m.height*k)),3)
         if i<6: x=P[i][0]*k-dx0-LEAN[i]
         else: L=sd.boots(m2,round(foot),1);x=(L[0][0]+L[-1][1])/2-(6 if i==6 else 0)
-        F.append((m2,x,round(foot)))
+        F.append((m2,x,round(foot)-DOWN.get(f,{}).get(i,0)))
     print(v,'缩',' '.join(f'{x:.3f}' for x in K),'像',' '.join(f'{x:.2f}' for x in V),'站高',round(tall0),'九格头顶高',' '.join(str(round(F[i][2]-(P[i][1]-P[i][2])*K[i])) for i in range(9)))
     if save: meta={};n=f'{base}_r_{sd.FG[act[1:]]}';sd.pack(n,F,meta);p=sd.OUT/'map.json';M=json.loads(p.read_text());M[n]=meta;p.write_text(json.dumps(M,ensure_ascii=False,separators=(',',':'),sort_keys=True));print(n,meta)
     W=270;I=Image.new('RGB',(W*6,620),'#d9b887');d=ImageDraw.Draw(I);fm=m0.resize((round(m0.width*k0),round(m0.height*k0)),3)
