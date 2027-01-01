@@ -32,7 +32,7 @@ const one = async (hv) => {
     if (way < L.length * 0.6) fail(`${what}：没怎么${lead > 0 ? '迎着跑' : '往后退'}（${L.length} 帧里 ${way} 帧）`); /* 碰墙掉头、还没转向怪的那几帧不算 */ } if (hold > HOLD) fail(`跑着打：有一格停了 ${hold} 毫秒`); side = 1;
   T('3 挨打之前');
   // 3 挨打：站着、跑着各一下
-  const hit = (mv, what) => { go(30, what, { mv, until: (x, p) => p.act !== 'atk' }); g.p.inv = 0; g.p.shield = 0; g.H.dodge = 0; g.p.hp = g.p.max = 1e6; hurt(5); const x = go(22, what, { mv, every: 6 }); all(x, 'r_', [6, 7], what); const u = x.filter((p) => p.act === 'hurt'); if (!u.length) fail(`${what}：没挨到`); if (u.some((p) => !(p.n.startsWith('r_') && p.i >= 6 && p.i <= 7))) fail(`${what}：挨打的时候换了别的图`); return x; }; hit(null, '站着挨打'); go(20, '歇一下'); hit([1], '跑着挨打');
+  const hit = (mv, what) => { go(30, what, { mv, until: (x, p) => p.act !== 'atk' }); g.p.atkT = 9999; /* 出手先歇着：同一帧出手会把挨打盖掉 */ g.p.inv = 0; g.p.shield = 0; g.H.dodge = 0; g.p.hp = g.p.max = 1e6; hurt(5); const x = go(22, what, { mv, every: 6 }); all(x, 'r_', [6, 7], what); g.p.atkT = 100; const u = x.filter((p) => p.act === 'hurt'); if (!u.length) fail(`${what}：没挨到`); if (u.some((p) => !(p.n.startsWith('r_') && p.i >= 6 && p.i <= 7))) fail(`${what}：挨打的时候换了别的图`); return x; }; hit(null, '站着挨打'); go(20, '歇一下'); hit([1], '跑着挨打');
   T('4 转身之前');
   // 4 转身：怪换到另一边，先露正面再朝过去
   for (const [mv, what] of [[null, '站着转身'], [[1], '跑着转身']]) { go(60, what, { mv, until: (x, p) => p.act === 'ready' && p.t !== undefined && g.p.atkT > 150 }); const f = rig.pose.f; side = -side; const x = go(24, what, { mv }); const i = x.findIndex((p) => p.n.startsWith('r_') && p.i === 8); if (i < 0) fail(`${what}：没露正面`); if (x[x.length - 1].f === f) fail(`${what}：没转过去`); if (x.filter((p) => p.i === 8).length * MS > 100) fail(`${what}：正面停太久`); shot(); }
