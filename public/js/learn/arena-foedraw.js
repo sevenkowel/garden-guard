@@ -127,12 +127,12 @@ export function initFoeDraw(BF, spriteOf = plantSpriteName) {
   // 12-13 动作第二轮 ----------
   // 转身（2027-01-01 第三版：主人嫌两个朝向叠着淡入淡出像纸片人）：want 1 = 照原图朝左，-1 = 翻过来朝右
   // 任何一格只画一张、一直不透明：身子往下压一点，压到最低那一格换边（turnDip），脚底不动。有正面那张的，中间换成正面
-  // 返回 s 现在朝哪、from 转身前朝哪、u 转了几成（0～1，缓动过）
+  // 返回 s 现在朝哪、from 转身前朝哪、u 转了几成（0～1，缓动过）、k 匀速的几成
   function turnTo(o, want, t, ms = TURN_MS) {
     if (o.faceS == null) { o.faceS = want; o.faceFrom = want; o.turnAt = -1e9; }
     if (want !== o.faceS) { o.faceFrom = o.faceS; o.faceS = want; o.turnAt = t; }
     const u = Math.min(1, Math.max(0, (t - o.turnAt) / ms));
-    return { s: o.faceS, from: o.faceFrom, u: u * u * (3 - 2 * u) };
+    return { s: o.faceS, from: o.faceFrom, u: u * u * (3 - 2 * u), k: u };
   }
   const turnDip = (tn) => (tn.u >= 1 ? 1 : 1 - 0.1 * Math.sin(tn.u * Math.PI));
   // 跑得快的（撑杆、老鼠、企鹅、辣椒这类快跑的，带「疾行」词缀的，狂暴了的）：残影、速度线、脚下踢土

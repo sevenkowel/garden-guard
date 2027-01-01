@@ -30,7 +30,7 @@ for (const z of ZOMBIES) if (!z.zombie.endsWith('捣蛋虫')) bad.push(`坏习�
 if (habitName('赶走：匹诺曹僵尸') !== '赶走：长鼻子捣蛋虫' || habitName('拖延僵尸') !== '拖延捣蛋虫') bad.push('老记录里的旧名字没换过来（foes.js 的 habitName）');
 for (const b of BADGES) if (NAME.test(`${b.name}${b.desc}`)) bad.push(`勋章「${b.name}」`);
 // 五、换新图的登记（redraw.js）：写进名单的，两张图都要在；地址换得对
-for (const k of OWN_ART) for (const t of k.startsWith('play/') ? [''] : ['', '_b']) if (!fs.existsSync(`${ROOT}public/sprites/${k}_own${OWN2.has(k) ? '2' : ''}${t}.webp`)) bad.push(`redraw.js 写了 ${k}，可是没有 ${k}_own${OWN2.has(k) ? '2' : ''}${t}.webp`);
+for (const k of OWN_ART) for (const t of /^(play\/|battle\/fx_)/.test(k) ? [''] /* 小游戏的图、子弹没有出招那一张 */ : ['', '_b']) if (!fs.existsSync(`${ROOT}public/sprites/${k}_own${OWN2.has(k) ? '2' : ''}${t}.webp`)) bad.push(`redraw.js 写了 ${k}，可是没有 ${k}_own${OWN2.has(k) ? '2' : ''}${t}.webp`);
 OWN_ART.add('plants/zz').add('battle/zombie_zz').add('play/zz');
 const same = (a, b) => { if (ownArt(a) !== b) bad.push(`换图地址不对：${a} → ${ownArt(a)}`); };
 same('/sprites/plants/zz.webp', '/sprites/plants/zz_own.webp'); same('/sprites/plants/zz_b.webp', '/sprites/plants/zz_own_b.webp'); same('zombie_zz_b', 'zombie_zz_own_b'); same('plants/zz', 'plants/zz_own');

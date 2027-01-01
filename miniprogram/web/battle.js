@@ -7,7 +7,7 @@ import { Image } from '../dom/globals.js';
 // 小程序注意：点画布拿不到坐标，所以不在画布上点——选了新植物以后，面板里出一张小地图选坑；
 // 面板打开时（.arena-overlay 里有 .panel）小程序会先不画画布，不会被原生画布盖住
 
-import { ownArt, FX4, FX4_ONE, FX4_LOOP } from './redraw.js';
+import { ownArt, fxFile, FX4, FX4_ONE, FX4_LOOP } from './redraw.js';
 import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad } from './feel.js';
 import { PLANTS, ZTYPES, BATTLE, MAX_PLANT_LEVEL, UPGRADE_COST, SHARD_COST, STAR_POWER, AWAKEN, TALENT_LVS } from './data.js';
 import * as S from './store.js';
@@ -349,7 +349,7 @@ export function extraHearts(deck, d = S.derive()) {
   return Math.min(2, Math.max(0, ...deck.map((k) => { const sk = d.activated.has(k) ? cardSkill(k) : null; return sk?.kind === 'def' ? sk.n : 0; })));
 }
 
-// 能带进对战的卡：卡册里翻开过的（豆豆炮手是初始植物，随时能带）
+// 能带进对战的卡：卡册里翻开过的（弹弓小豆是初始植物，随时能带）
 // 派遣出去打工的卡这段时间不能上场
 export function deckPool(d = S.derive()) {
   return Object.keys(PLANTS).filter((k) => d.unlockedPlants.has(k) && (d.activated.has(k) || k === 'pea') && !d.awayCards?.has(k));
@@ -418,7 +418,7 @@ export function sprite(name) {
   if (!img) {
     img = new Image();
     spriteCache[name] = img;
-    const at = (n) => (n.startsWith('/') ? n : `${SPRITE_DIR}${n}.webp`); const nm = FX4.has(name) || FX4_ONE.has(name) ? `${name}_v2` : ownArt(name);
+    const at = (n) => (n.startsWith('/') ? n : `${SPRITE_DIR}${n}.webp`); const nm = FX4.has(name) || FX4_ONE.has(name) ? `${fxFile(name)}_v2` : /^fx_pea_shot_f/.test(name) ? fxFile(name) : ownArt(name);
     img.onerror = () => { if (nm !== name && !img.old) { img.old = true; img.src = at(name); } else if (!oldPic(img)) img.bad = true; }; // 新图没下到：用旧图顶着（old），再没有才算坏
     img.onload = () => { img.came = true; }; // 到了没有：悄悄下的那一队（pump）只看这个
     img.src = at(nm); // 植物新图传的是完整路径（/sprites/plants/…）
@@ -438,6 +438,18 @@ function pump() {
   if (!clear || Date.now() - clear < 2000) { setTimeout(pump, 500); return; }
   if ((!last || (last[0] === '/' ? came(last) : [0, 2, 3].every((i) => came(`${last}_f${i}`))))) { last = rest.shift(); more(last); }
   if (rest.length) setTimeout(pump, 60); else clear = 0;
+}
+// 不急的图，一组一组悄悄下（怪转身中间那几张）：进了对战才开始，不挡着开打；一组全到了才算有（gotAll），不会用半套。旧手机等这种怪出来了才下（need）
+const L0 = (L) => slow.find((q) => q[0] === L[0]); const slow = []; const asked = new Set(); let now1 = null;
+export const gotAll = (L) => L.every((u) => spriteCache[u]?.came && !spriteCache[u].bad);
+export function later(L, need = false) {
+  if (!L.length || (lowMem && !need)) return;
+  if (asked.has(L[0])) { const i = need ? slow.indexOf(L0(L)) : -1; if (i > 0) slow.unshift(...slow.splice(i, 1)); return; } // 已经出来了的排到最前面
+  asked.add(L[0]); slow.push(L); if (slow.length === 1 && !now1) { now1 = []; setTimeout(pumpSlow, need ? 60 : 1200); }
+}
+function pumpSlow() {
+  if (!covered() && now1.every(came)) { now1 = slow.shift() || null; if (!now1) return; now1.forEach((u) => sprite(u)); }
+  setTimeout(pumpSlow, covered() ? 1000 : 60);
 }
 // 特效这一刻该画哪一格：u 是 0～1 的进度；那一格还没下好就用原名那张
 const fxI = (name, i) => { if (FX4.has(name)) { if (!spriteCache[`${name}_f3`]) more(name); if (i === 1) return sprite(name); } return sprite(`${name}_f${i}`) || sprite(name); }; // 12-31 重画的那批：第 1 格就是原名那张，不多下一份
