@@ -1,0 +1,4 @@
+KEEP=1 node scripts/mini-test/face-look.mjs dragon,dragon_fire,ice_dragon,star_dragon,popcorn_dragon,fire_pea,ice_pea,steam_pea,phoenix,thunder_phoenix,lava_coconut,volcano_nut,duo_pepper,meteor_nut,comet
+KEEP=1 node scripts/mini-test/face-look.mjs sunflower,big_sun,butter_sun,family_sun,sun_god,sun_king,sun_nut,sun_pea,twin_sun,solar_pea,star_pea,galaxy_pea,rainbow_pea,rainbow_flower,aurora
+KEEP=1 AWAKE=1 node scripts/mini-test/face-look.mjs dragon,dragon_fire,ice_dragon,star_dragon,popcorn_dragon,ice_pea,steam_pea,phoenix,thunder_phoenix,lava_coconut,volcano_nut,duo_pepper,sun_god,butter_sun,rainbow_pea,rocket
+KEEP=1 SKIN=1 node scripts/mini-test/face-look.mjs fireqilin,emberdragon,dragonking,popcornship,starloom,dasheng,yinchild,nineplume,bifang,coalwalker,onioncrater,sparktrident,sunblade,starlines
