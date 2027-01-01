@@ -1249,12 +1249,12 @@ function openBossPicker() {
 // 坐标都是占整张画的百分比：[左, 上, 右, 下]，按画的实际位置量的。状态条浮在树梢上，「今天要做」浮在下面花田上
 const BASE_DIR = '/sprites/base/';
 const BASE_LAYOUT = {
-  portrait: { bg: 'home_day.webp', night: 'home_eve.webp', ratio: 1080 / 1920, items: {
+  portrait: { bg: 'home_day_v2.webp', night: 'home_eve_v2.webp', ratio: 1080 / 1920, items: {
     house: [14, 18, 43, 38], plot: [57, 21, 89, 36], fence: [37, 39, 65, 56],
     greenhouse: [10, 46, 30, 60], boss: [66, 53, 90, 69], podium: [30, 59, 51, 70], workshop: [77, 41, 93, 50.5],
   }, shop: [85, 50.5, 15], wk: { fountain: [11, 70, 11], tower: [34, 17.5, 6], dock: [67, 18, 9] }, cups: [33.5, 47, 40.5], soil: [61, 25, 86, 32], bossAt: [75.5, 66.5, 11], leadAt: [40.8, 65.8, 8],
     fx: [['smoke', 404, 362, 78], ['flag', 487, 806, 68], ['flag', 602, 812, 68], ['fire', 733, 1118, 62], ['fire', 868, 1157, 62], ['glint', 100, 935, 14], ['glint', 285, 905, 12], ['glint', 992, 722, 12]], fly: [[210, 830], [760, 1500], [900, 780]] },
-  landscape: { bg: 'home_day_wide.webp', night: 'home_eve_wide.webp', ratio: 1920 / 1080, items: {
+  landscape: { bg: 'home_day_wide_v2.webp', night: 'home_eve_wide_v2.webp', ratio: 1920 / 1080, items: {
     house: [16, 15, 31, 49], plot: [36, 15, 53, 37], fence: [45, 36, 62, 64],
     greenhouse: [30, 48, 41, 74], boss: [73, 19, 87, 50], podium: [61, 60, 74, 80], workshop: [55, 13, 65, 31],
   }, shop: [60, 31, 8.5], wk: { fountain: [58, 88, 6], tower: [91.5, 45, 4], dock: [84, 90, 6] }, cups: [63.4, 72.2, 68], soil: [38, 22, 51, 33], bossAt: [79.6, 47, 7], leadAt: [69.8, 71.5, 5],
@@ -1655,7 +1655,7 @@ function lobbyHtml(d) {
     ${w && left !== 0 && classOpenNow(d) ? `<button class="gh-tip" data-go="study">${uiIcon('book', 24)}<span><b>已记下 ${w} 件，等爸妈确认</b>去课堂学一组，马上就能玩</span><em>›</em></button>` : ''}
     ${list.map((x, i) => lobbyCard(x, i === 0)).join('')}
     ${S.isPlayOn('mini', d.kid) ? `<div class="gh-c${left === 0 ? ' off' : ''}">${posterHtml('lb-play', 'play/hall', 'data-act="playhouse"', '小游戏屋', '', left === 0 ? '明天再玩' : '学一组，玩一局')}</div>` : ''}
-    ${S.isPlayOn('make', d.kid) ? `<div class="gh-c">${posterHtml('lb-make', 'hall1/make_hall', 'data-act="make"', '我的创作', '', '做卡牌，当老师')}</div>` : ''}
+    ${S.isPlayOn('make', d.kid) ? `<div class="gh-c">${posterHtml('lb-make', 'hall1/make_hall_v2', 'data-act="make"', '我的创作', '', '做卡牌，当老师')}</div>` : ''}
     ${expRowHtml(d)}
   </div>`;
 }

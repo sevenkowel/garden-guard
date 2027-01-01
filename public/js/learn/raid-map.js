@@ -187,7 +187,7 @@ const SNOW = {
 SNOW.deco.push(...ring(`${SN}pine_v2.webp`, 0.84));
 DECO.push(...ring());
 export const MAPS = {
-  town: { key: 'town', name: '花园小镇', cover: '/sprites/hall1/home_day_wide.webp', need: 0, buildings: BUILDINGS, deco: DECO, paths: PATHS, spawns: SPAWNS, exits: EXITS, spots: SPOTS, foes: FOE_AT, ice: [], red: [860, 350], room: [560, 340, '/sprites/hall1/b_diary.webp'], 
+  town: { key: 'town', name: '花园小镇', cover: '/sprites/hall1/home_day_wide_v2.webp', need: 0, buildings: BUILDINGS, deco: DECO, paths: PATHS, spawns: SPAWNS, exits: EXITS, spots: SPOTS, foes: FOE_AT, ice: [], red: [860, 350], room: [560, 340, '/sprites/hall1/b_diary.webp'], 
     drops: [[830, 1790], [1400, 1730], [1250, 1360], [810, 1270], [1460, 1040], [990, 830]], vaults: [[1380, 1300], [830, 1680], [1170, 860]], crew: ['normal', 'cone', 'pole', 'bat'], guard: 'bucket', far: '#22361f', dusk: 'rgba(12,34,34,.34)', road: [[74, 'rgba(120,110,60,.35)'], [62, '#b79a68'], [50, '#cbb07e']],
     route: [[860, 700], [1010, 910], [1310, 1170], [1070, 1350], [730, 1310], [550, 910]],
     sites: [[630, 2270], [1210, 1800], [250, 1350], [990, 1110], [1640, 950]], mids: [[1530, 1490], [690, 1450], [1900, 1640]] },

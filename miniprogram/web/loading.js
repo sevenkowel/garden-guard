@@ -19,7 +19,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 //   新画：主角在正中间，大约 3:4，不在最下面 1/4（会被压暗）。现成海报裁出来不对的，写进 scripts/ship-load.py
 export const LOADS = {
   boot: ['花园开门啦', '', 'login/door_tall', '#6d8244'], // 打开小园丁、回到花园：站在花园门口（door.js），和登录、选孩子是同一个地方
-  page: ['马上就好', '正在摆东西', 'hall1/home_day', '#1f4032'],
+  page: ['马上就好', '正在摆东西', 'hall1/home_day_v2', '#1f4032'],
   battle: ['正在进入战场', '植物们在排队', 'load/battle_n', '#1d3f22'],
   adv: ['冒险出发', '先活动活动手脚', 'lobby/adv_n', '#1f4420'],
   sport: ['准备运动', '站到宽一点的地方', 'load/sport', '#234a1f'],
@@ -38,8 +38,8 @@ export const LOADS = {
   play: ['小游戏屋', '正在开机', 'load/play', '#3b1f0d'],
   exp: ['派遣打工', '看看谁回来了', 'growth/expedition_river', '#1f4240'],
   bank: ['阳光银行', '小猪在数阳光', 'load/bank_v2', '#1b3f1a'],
-  road: ['等级之路', '小路铺好了', 'hall1/home_day', '#1f4032'],
-  parent: ['家长中心', '正在打开', 'hall1/home_day', '#1f4032'],
+  road: ['等级之路', '小路铺好了', 'hall1/home_day_v2', '#1f4032'],
+  parent: ['家长中心', '正在打开', 'hall1/home_day_v2', '#1f4032'],
 };
 // 小字换着说：等得久的才写
 const TIPS = { dun: ['按住拔刀斩，蓄满再松手，圈更大', '怪身上闪红光，快点闪避', '闪避能连点两下，闪两次', '砍到一半也能后跳，躲开再打', '大王蓄力的时候狠狠打，能打断它', '在镇上走近一个人，听听他说什么'] };

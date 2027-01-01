@@ -587,7 +587,7 @@
 - 2027-01-01 豌豆一家重新设计（主人选的「弹弓小豆」，说明 `docs/design/2027-01-01-豌豆重新设计.md`）：弹弓小豆、三胞豆、冰霜豆（连觉醒）全换成自己的样子，编号不变、数字没动。
   · 切图 `python3 -W ignore scripts/ship-pea.py [pea|triple|ice|snow|shot]`，拼图的脚本在 `scripts/pea-art/`；图叫 `plants/<名>_own_p0…p7` 和五个表情，什么时候用哪张、子弹从哪儿飞出去写在 `learn/foe-pose.js`（`PEAS`、`plantPose`、`plantMood`）。
   · 子弹和打中：豆子 `fx_bean_*`、`fx_beanhit_*`，冰霜豆的带叶雪球 `fx_icebean_*`。汁水、碎雪都画在图里了，**别再往出手、打中那里溅碎点**，会盖住脸和爆开。豆子要从皮兜里出来，换了松手那格要重量位置。
-  · 海报、勋章、步骤图、小游戏里的豌豆也都换了（33 张，连冰火兄弟的红辣椒）：`python3 -W ignore scripts/ship-pea-big.py`，再 `ship-play.py`、`gd-map.py`。海报换没换、叫什么名字只在 `redraw.js` 的 `playPoster`；步骤图是 `howto/*_v4`。
+  · 海报、勋章、步骤图、小游戏里的豌豆、首页木堡里的守卫也都换了（38 张，连冰火兄弟的红辣椒）：`python3 -W ignore scripts/ship-pea-big.py`，再 `ship-play.py`、`gd-map.py`。海报换没换、叫什么名字只在 `redraw.js` 的 `playPoster`；步骤图是 `howto/*_v4`。首页四张是 `hall1/home_*_v2`（`ship-hall.py home` 重做首页会变回老样子，做完要再贴一次守卫）。
     泡泡射手的球坐在皮兜上、从皮兜飞出去（`bubble.js` 的 `gun.at`），叶子号的子弹从弹弓口出来（`plane-fit.js` 的 `gun`），都只是画的位置，打中的判断没动。看样子 `node scripts/mini-test/pea-play.mjs [bubble|plane|duo]`。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
