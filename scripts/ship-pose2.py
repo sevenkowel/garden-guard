@@ -2,7 +2,7 @@
 """示范动作的小园丁（2027-01-01 换成新主角，codex 画）：art-inbox/2027-01-01-last/out/<动作>_<boy|girl>_<版>.png → public/sprites/adventure/
 python3 -W ignore scripts/ship-pose2.py [动作_性别…]（不写就全部，约 10 秒；后面加 看 只拼一张预览，不存）
 原图 1024×1536，2×2 四个姿势；切成横着 4 格，每格 320×470，和以前一样大：pose2_<动作>_<性别>.webp、mood2_<性别>.webp（四种样子）。
-姿势按动作识别（public/js/learn/pose.js）要的关节位置画，动作表在 docs/design/2027-01-01-示范动作表.md；换了图跑 node scripts/mini-test/pose-read.mjs 用真的识别模型验一遍。"""
+姿势按动作识别（public/js/learn/pose.js）要的关节位置画，动作表在 docs/design/2027-01-01-示范动作表.md；换了图照格线量关节，和旧图比（识别模型认不了卡通人，pose-read.mjs 只能参考）。"""
 import importlib.util, os, sys
 import numpy as np
 from PIL import Image

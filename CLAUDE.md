@@ -128,7 +128,7 @@
   · 主角打架要站直、跨半步转腰、表情跟着变，连人带家伙整张画（主人定，照男木剑）：`od/<人>_f_<武器>.webp`，一套 9 格，34 套都画好了；加新武器先看标准和画图单子 `docs/design/2027-01-01-旧地下城主角打架站姿.md`（没图的自动用老画面）。九格的头要一样大、步子不超标：`scripts/od-head.py` 量大小，`od-stance.py` 量站姿。切回老画面：`od-man.js` 的 `NEWF.on`。刀光、火花不许盖住主角的脸（`dgrun-ui.js` 的 `behind`、`near`）。
 - 2026-12-24 运动和冒险界面（方案 `docs/design/2026-12-24-运动和冒险界面改版方案.md`，21 张图是任务单 6）：`python3 scripts/ship-sport.py [名字…]` 从 `art-inbox/2026-12-24-sport/` 切。围起来的白底（辫子、手指缝）要在脚本的 `HOLES` 里点名才挖，毛巾、袜子不会被挖掉。
   示范动作一张图横着 4 格（站好、一半、到位、收回），用 `art.js` 的 `poseHtml(动作, 性别)`；表情 `moodHtml(0 加油 / 1 喝水 / 2 胜利 / 3 请退后, 性别)`；大小由外面的 `--mh` 定。画布上用 `adventure.js` 的 `drawMove`。日常运动时操作台上的小人跟着孩子做（`camplay.js` 的 `follow`）。
-  2027-01-01 示范动作换成新主角：`adventure/pose2_*`、`mood2_*`（`scripts/ship-pose2.py`）。**姿势按动作识别要的关节位置画**，动作表 `docs/design/2027-01-01-示范动作表.md`；换了图跑 `node scripts/mini-test/pose-read.mjs`，拿真的识别模型认，照着做 5 遍要数得到。蹲起举手、高抬腿、手碰膝的换格时间单独写在 `styles.css`（`mvdrise`、`mvdlr`）。
+  2027-01-01 示范动作换成新主角：`adventure/pose2_*`、`mood2_*`（`scripts/ship-pose2.py`）。**姿势按动作识别要的关节位置画**，动作表 `docs/design/2027-01-01-示范动作表.md`；这些图只给孩子看，游戏里识别的是摄像头画面，不会拿图去认；换了图就照格线量肩、手腕、胯、膝盖、脚踝，和旧图比，别比旧图差。识别模型认不了卡通人（新旧图都是 14 张认不出 13 张），`pose-read.mjs` 只能参考。蹲起举手、高抬腿、手碰膝的换格时间单独写在 `styles.css`（`mvdrise`、`mvdlr`）。
   日常运动竖屏从上往下走（`exercise.js` 的 `P()`，和冒险一样），横屏还是从左到右，道的位置对准图上的白线；家门口 `house_<世界>.webp` 用 `scene.js` 的 `drawHouse`。操作台的木板、相框、开始前的小人是 `camplay.js` 的 `camParts()`，计分牌在 `padTile`。
   做错动作不弹字，该做的小人闪两下加语音（`adv-run.js` 的 `poke`）。「怎么站」三格图：两种动作加起来不到 45 次时自动摆出来，以后点按钮看。
 - 2026-12-24 游戏大厅（方案 `docs/design/2026-12-24-游戏大厅改版方案.md`）：「游戏」点进来是一屏海报（`app.js` 的 `lobbyHtml`），没有页签了；`sportSec` 空的是大厅，`adv` / `dg` / `chess` 各是一页，用 `go('sport', 'dg')` 直接进，返回都走 `leaveWorld`（世界地图 → 冒险 → 大厅）。加新游戏就加一张海报，别往别的游戏页里塞。

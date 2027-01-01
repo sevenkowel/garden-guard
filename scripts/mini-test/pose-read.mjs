@@ -1,5 +1,6 @@
 // 示范动作图画得对不对，让真的动作识别来认（约 20 秒）：每一格交给网页版的人体识别（public/vendor/mediapipe），认出来的关节再交给计数规则 public/js/learn/pose.js，
 // 「照着这张图做 5 遍」要数得到、也不许被认成别的动作。node scripts/mini-test/pose-read.mjs [pose2|pose] [动作…]；认出来的骨架画在 out/pose/<套>.jpg 上
+// 只能参考：模型认不了卡通人，新图、旧图都是 14 张认不出 13 张（2027-01-01）。游戏里识别的是摄像头画面，不会拿这些图去认。
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
 import { openChrome, freePort } from '../open-chrome.mjs'; import { newDir } from '../tidy.mjs'; import { makeCounter, L } from '../../public/js/learn/pose.js';
 const ROOT = new URL('../../', import.meta.url).pathname; const SET = process.argv[2] || 'pose2'; const MV = process.argv.slice(3); const ALL = ['jack', 'squat', 'arms', 'knee', 'side', 'cross', 'rise']; const moves = MV.length ? MV : ALL;
