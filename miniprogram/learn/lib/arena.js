@@ -2884,7 +2884,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     ctx.globalCompositeOperation = 'lighter';
     const chF = flat('fx_gl_charge');
     for (const c of charges) { // 太阳炮蓄力：炮口一团光越聚越亮、越来越大，四周光点往里吸
-      const u = Math.min(1, c.t / c.dur); const R = unit * (0.03 + 0.07 * u) * (c.s.big ? 1.5 : 1); const q0 = chF && c.s.target && !c.s.target.dead ? zPos(c.s.target) : null; const qa = q0 ? Math.atan2(q0[1] - c.s.y, q0[0] - c.s.x) : 0; const qd = q0 ? unit * 0.075 : 0; const sx = c.s.x + Math.cos(qa) * qd; const sy = c.s.y + Math.sin(qa) * qd; // 聚在炮口前面，不盖住脸
+      const u = Math.min(1, c.t / c.dur); const R = unit * (0.03 + 0.07 * u) * (c.s.big ? 1.5 : 1); const q0 = chF && c.s.target && !c.s.target.dead ? zPos(c.s.target) : null; const qa = q0 ? Math.atan2(q0[1] - c.s.y, q0[0] - c.s.x) : 0; const qd = q0 ? unit * 0.075 : 0; const mo = chF && mouthXY(c.s.p); const sx = mo ? mo[0] + Math.sign(mo[0] - c.s.x) * unit * 0.045 : c.s.x + Math.cos(qa) * qd; const sy = mo ? mo[1] - unit * 0.02 : c.s.y + Math.sin(qa) * qd; // 聚在手里的托盘外侧，不盖住脸（怪在哪边、半路倒没倒都一样）
       const chim = fxAt('fx_gl_charge', u * 0.75); // 光点聚过来 → 聚成一团 → 烧成一个小太阳
       if (chim) { ctx.globalAlpha = chF ? 1 : 0.5 + 0.5 * u; ctx.save(); if (chF) ctx.globalCompositeOperation = 'source-over'; ctx.translate(sx, sy); ctx.rotate(c.t / 120); const cr = R * (chF ? 0.8 : 1.4); ctx.drawImage(chim, -cr, -cr, cr * 2, cr * 2); ctx.restore(); }
       if (!chF) softGlow(sx, sy, R * 1.6, '255,190,60', 0.5 + 0.5 * u);
