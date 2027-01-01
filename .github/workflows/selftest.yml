@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 15
     needs: plan
     if: ${{ !cancelled() }} # 看单子没成也照跑
-    # 位子是所有 selftest 分支共用的：几个组同时推，加起来也最多占 18 台；推的时候正式检查在跑，就只用 6 台，让正式的合并检查先跑。排队的不会被顶掉。哪号给谁在 selftest.mjs 开头
+    # 位子是所有 selftest 分支共用的：几个组同时推，加起来也最多占 18 台；推的时候正式检查还有几台没跑完就给它留几台，最少留给自测 6 台。排队的不会被顶掉。哪号给谁在 selftest.mjs 开头
     concurrency: { group: "selftest-seat-${{ needs.plan.outputs.quick || '11' }}", queue: max }
     steps:
       - uses: actions/checkout@v7
