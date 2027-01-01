@@ -3,7 +3,7 @@ import { window, localStorage } from '../../dom/globals.js';
 // 新地下城的门口（12-27）：家底从 dn:* 事件里推（meta.js），打完一趟记一条 dn:end，养装备、学技能、领奖各记一条；都是 rdup 事件，不动阳光
 //   现在只在 ?nosync / 开发版看得到，局数不限；正式放出来以后和花园行动、万象进化合用每天的局数（raid-base.js，打过第一间才算一局）
 //   直接打开：?nosync&dun=1 到镇上；dun=f3 直接打那一处，再加 diff=1（勇士）room=6（从第几间开始）
-import * as S from '../../web/store.js'; import { confirmBox } from '../../web/app.js'; import { isDev, isTest } from '../../web/platform.js'; import { goLearn } from '../../web/study.js';
+import * as S from '../../web/store.js'; import { confirmBox } from '../../web/app.js'; import { isDev, isTest } from '../../web/platform.js'; import { goLearn } from '../../web/study.js'; import { whyNot } from '../../web/playtime.js';
 import { openView } from './view.js'; import { metaOf, can, eventOf, itemInfo, rollLoot, rewardOf, cheat, lootTags } from './meta.js'; import { DUN, isOpen } from './data.js'; import { townImgs } from './town.js'; import { CARDS } from './items.js'; import { CLS, CLS_KEYS, useCls } from './cls.js'; import { petOf, petEvent, PETS } from './pet.js';
 // 进镇子之前要到齐的图（整条街），加载页按这张单子数。直接开打的不用
 export const firstImgs = (more = {}) => { if (more.dun) return []; const l = S.derive(S.currentKid()).events.filter((e) => e?.key === 'dn:cls').sort((a, b) => (a.ts || 0) - (b.ts || 0)); const k = more.cls || l.pop()?.c; const pt = petOf(S.derive(S.currentKid()).events).on; return [...townImgs(CLS_KEYS.includes(k) ? k : 'sword'), ...(pt ? [PETS[pt].img] : [])].map((n) => `/sprites/dun/${n}.webp`); };
@@ -23,9 +23,10 @@ export async function openGate(after, more = {}) {
   late(); toBook(); const left = () => (free ? 99 : base(kid).left);
   // 每天的局数用完了：在镇上照样能养装备、练技能，只是不能出发
   const ask = async (o) => { const r = window.__dun?.root; if (r) r.style.zIndex = '90'; try { return await confirmBox(o); } finally { if (r) r.style.zIndex = ''; } }; // 弹框的层级比整屏游戏低，问的时候先把游戏放低
-  const allow = async () => { if (left() > 0) return true; const n = base(kid).tk.next; const go = n && await ask({ title: '再来一局', body: `${n.t}。几个大游戏一起算，一天最多 3 局`, ok: n.go === 'class' ? '去课堂' : '去做任务' }); if (go) { window.__dun?.close(); goLearn(n.go, after); } else if (!n) await ask({ title: '今天玩够啦', body: '几个大游戏一起算，一天 3 局。装备和技能还可以接着弄', ok: '好的', cancel: '' }); return false; };
+  const closed = () => { const no = whyNot('dun'); if (no) ask(no); return !!no; }; // 总开关、家长、今天的时间：正在打的那一局不管，下一局（觉醒试炼也算）出发前才拦
+  const allow = async () => { if (closed()) return false; if (left() > 0) return true; const n = base(kid).tk.next; const go = n && await ask({ title: '再来一局', body: `${n.t}。几个大游戏一起算，一天最多 3 局`, ok: n.go === 'class' ? '去课堂' : '去做任务' }); if (go) { window.__dun?.close(); goLearn(n.go, after); } else if (!n) await ask({ title: '今天玩够啦', body: '几个大游戏一起算，一天 3 局。装备和技能还可以接着弄', ok: '好的', cancel: '' }); return false; };
   const d = more.dun; delete more.dun; const at = d && DUN.some((q) => q.id === d) ? { dun: d } : {};
-  window.__dun = await openView({ easy: low ? 0.5 : 0.8, test: free, meta, allow, info: (it) => itemInfo(it, meta()),
+  window.__dun = await openView({ easy: low ? 0.5 : 0.8, test: free, meta, allow, closed, info: (it) => itemInfo(it, meta()),
     act(op) { const m = meta(); if (op.k === 'pet') { const ev = petEvent(m.pet, op.op, op.x); if (!ev) return { ok: false, why: '现在还不行' }; add(ev, 'sword'); /* 'sword' = 不写职业 */ return { ok: true, ev, m: meta() }; } const r = can(m, op); if (!r.ok) return r; const ev = eventOf(m, op); if (!ev) return { ok: false, why: '现在还不行' }; add(ev); return { ...r, ok: true, ev, m: meta() }; },
     cls: () => cls, lvOf: (c) => kin(c).lv, lookOf: (c) => kin(c).stat?.look, setCls(c) { if (!CLS[c] || c === cls) return; add({ key: 'dn:cls', c, label: `雾海传说：换成${CLS[c].n}` }); cls = useCls(c); mem = null; kins = {}; toBook(); },
     cheat(lv, aw) { if (free) add(cheat(lv, aw, 1)); }, keep: (r) => keep(r), tags: (l) => lootTags(meta(), l),

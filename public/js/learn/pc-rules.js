@@ -46,9 +46,10 @@ ACT['cap-ok'] = () => { setupDone('cap'); sfx.confirm(); toast('好，定下来�
 let mini = null; const loadMini = () => { if (!mini) miniRules().then((m) => { mini = m; H.draw(); }).catch(() => toast('小游戏名单没加载出来，再点一次')); };
 const miniState = (k) => mini.miniOn(k, { kid: scopeKid() });
 const miniSay = () => { const n = mini.GAMES.filter((g) => !miniState(g.key)).length; return n ? `关了 ${n} 个` : `${mini.GAMES.length} 个都开着`; };
+const playMin = (mode) => { const l = whoKids().map((k) => { const d = S.derive(k.id); return [k, Math.round(d.plays.filter((e) => e.day === d.day && e.mode === mode).reduce((a, e) => a + (Number(e.sec) || 0), 0) / 60)]; }).filter((x) => x[1] > 0); return l.length ? `今天玩了 ${l.map(([k, n]) => `${l.length > 1 || (many() && !scopeKid()) ? `${esc(k.nickname)} ` : ''}${n} 分钟`).join('、')}` : ''; };
 PAGE.r_plays = { title: '玩哪些游戏', draw() {
   const s = now(); loadMini();
-  return `${scopeBar()}${card(PLAYS.map((p) => { const on = !s.playOff[p.key]; return `<div class="pa-row ${on ? '' : 'pa-dim'}"><span class="pa-post"><img src="/sprites/${p.pic}.webp" alt="" data-fill="cover" draggable="false"></span>${main(p.name, own('playOff', (v) => (v ? '关' : '开'), p.key))}${toggle('play', p.key, on, p.name)}</div>`; }).join(''))}
+  return `${scopeBar()}${card(PLAYS.map((p) => { const on = !s.playOff[p.key]; return `<div class="pa-row ${on ? '' : 'pa-dim'}"><span class="pa-post"><img src="/sprites/${p.pic}.webp" alt="" data-fill="cover" draggable="false"></span>${main(p.name, [playMin(p.key), own('playOff', (v) => (v ? '关' : '开'), p.key)].filter(Boolean).join(' '))}${toggle('play', p.key, on, p.name)}</div>`; }).join(''))}
     ${s.playOff.mini ? '' : card(link({ t: '小游戏屋里露出哪些', s: '默认全摆出来，想收哪个关哪个', v: mini ? miniSay() : '', go: 'r_mini' }))}
     ${note('关掉以后孩子的游戏大厅里就看不到它，进度、装备都留着，打开就接着玩')}`;
 } };

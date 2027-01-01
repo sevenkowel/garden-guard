@@ -1,13 +1,14 @@
-// 真的打到最后（2027-01-01）：node scripts/mini-test/bg-finish.mjs <dg|tower>。每日对战打满 10 波在 bg-lastwave.mjs
+// 真的打到最后（2027-01-01）：node scripts/mini-test/bg-finish.mjs <dg|tower|chess|raid|tale>。每日对战打满 10 波在 bg-lastwave.mjs
 //   dg 地下城从第 1 间打到 Boss，走到开箱页；tower 爬塔打完第 10 层的大王，自己停下，走到开箱页
+//   chess 棋局 9 回合下完、打倒怪物皇帝，走到结算页；raid 花园行动老玩法走进撤离点、守满时间，走到结算页；tale 木剑传说从第一章走到大结局，一边走一边真的画
 //   假人：地下城主角不会倒、力气大一点，祝福、走门、石碑、商人、按钮都真的走一遍。怪不搬、不秒杀，血要一下一下掉完。难不难在 sim-*.mjs 里量
 import { boot, sleep, testState } from './bg-lib.mjs'; import { fileURLToPath } from 'node:url';
-const OUT = fileURLToPath(new URL('./out/', import.meta.url)); const PART = process.argv[2]; if (!['dg', 'tower'].includes(PART)) { console.log('✗ 要写打哪一个：dg tower'); process.exit(1); }
+const OUT = fileURLToPath(new URL('./out/', import.meta.url)); const PART = process.argv[2]; if (!['dg', 'tower', 'chess', 'raid', 'tale'].includes(PART)) { console.log('✗ 要写打哪一个：dg tower chess raid tale'); process.exit(1); }
 let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; }; let Y = null;
 const m = await boot({ storage: testState(), spy: { 'learn/lib/dgrun-ui.js': (o) => ({ openDgRun: (a) => { Y = o.openDgRun(a); return Y; } }) } });
 try {
   m.$$('.modal-bg').forEach((x) => x.remove()); m.load('dom/globals.js').location.search = '?nosync'; const win = m.load('dom/globals.js').window; const S = m.load('web/store.js');
-  {
+  if (PART === 'dg' || PART === 'tower') {
     const D = m.load('web/dungeon.js'); const app = m.load('web/app.js'); const tw = PART === 'tower'; for (let i = 0; i < 3; i++) S.addEvent({ type: 'task', cat: 'study', key: 'read', label: `自测 ${i}`, sun: 1, kid: S.currentKid() });
     const btn = { dataset: tw ? { dgtower: '1' } : { dgtheme: 'cellar' } }; D.onDungeonClick(btn, () => app.render?.()); for (let i = 0; i < 100 && !Y; i++) await sleep(100); ok(!!Y, `${tw ? '爬塔' : '地下城'}开起来了`); const { g, st } = Y; const cv = m.$('canvas.da-cv'); st.hold = true;
     const q = () => st.w / 400; const tap = (x, y) => { m.touch(cv, 'start', [[5, x * q(), y * q()]]); m.touch(cv, 'end', [[5, x * q(), y * q()]]); }; const kinds = new Set(); let boss = null; let low = 1; let shot = 0; const T0 = Date.now(); let n = 0; let doorT = 0; g.H.atk *= 4; m.mute(cv, true); const floors = new Set();
@@ -19,6 +20,24 @@ try {
     }
     ok(tw ? floors.size >= 10 : g.cleared, tw ? `爬了 ${floors.size} 层` : `打到最后通关了（走过 ${[...kinds].join(' ')}，第 ${g.floor} 层第 ${g.rm + 1} 间）`); ok(!!boss && low < 0.6, `大王出来过，是打倒的（${boss}，最低见到 ${Math.round(low * 100)}%）`);
     st.keys.clear(); m.mute(cv, false); for (let i = 0; i < 300 && m.$('.da-arena'); i++) { st.render(33); if (i % 5 === 0) await sleep(5); } ok(!m.$('.da-arena'), '自己收起来了'); for (let i = 0; i < 80 && !m.$('.modal-bg'); i++) await sleep(100); const t = m.$('.modal-bg')?.textContent || ''; ok(tw ? /第 1\d 层/.test(t) : /通关/.test(t), `走到了开箱页：「${t.slice(0, 24)}」`); const r = S.derive().events.filter((e) => e.type === 'dg_run').pop(); ok(tw ? r?.reached >= 10 : r?.cleared === true, '这一趟记下来了');
+  }
+  const click = async (q) => { const b = m.$(q); if (!b) return false; await m.tap(b); return true; };
+  if (PART === 'chess') {
+    for (let i = 0; i < 3; i++) S.addEvent({ type: 'task', cat: 'study', key: 'read', label: `自测 ${i}`, sun: 1, kid: S.currentKid() }); await m.load('web/study.js').loadLearn(); m.load('learn/lib/chess.js').openChess(() => {}); for (let i = 0; i < 100 && !win.__chess; i++) await sleep(80); const Q = win.__chess; const g = Q.game; const rounds = []; let drawn = 0; let boss = '';
+    for (let t = 0; t < 30 && !g.over; t++) { // 每回合：挑强化、买得起就买、升人口、开打。最后一回合看着打完，前面的直接看结果
+      for (let i = 0; i < 3 && g.augChoices; i++) await click('[data-aug]'); for (let i = 0; i < 8; i++) { const b = m.$$('[data-buy]').find((x) => !x.disabled && !x.getAttribute('disabled')); if (!b || g.gold < 1 || g.units.length >= g.lv + 6) break; const n = g.gold; await m.tap(b); if (g.gold === n) break; } if (g.gold >= 12) await click('[data-cx="lvup"]');
+      const r = g.round; await click('[data-cx="fight"]'); for (let i = 0; i < 60 && !Q.board; i++) await sleep(50); const B = Q.board; if (!B) { ok(false, `第 ${r} 回合没开打`); break; } rounds.push(r); B.units.forEach((u) => { if (!u.side) { u.hp *= 30; u.maxHp *= 30; } }); const last = m.$('.chs-war') && B.units.some((u) => u.boss); if (last) { boss = '有'; B.units.forEach((u) => { if (u.boss) u.hp = Math.min(u.hp, u.maxHp * 0.3); }); await click('[data-cx="speed"]'); await click('[data-cx="speed"]'); for (let i = 0; i < 900 && Q.board; i++) { await sleep(50); drawn++; if (i === 30) m.shot(m.$('.chs-war canvas'), `${OUT}bg-finish-chess.jpg`); } if (Q.board) { ok(false, '最后一回合一直没打完'); break; } } else { await sleep(200); await click('[data-cx="skip"]'); }
+      await sleep(200); if (!g.over) await click('[data-cx="next"]'); await sleep(60); }
+    const t = m.$('.chs')?.textContent || ''; ok(g.over && g.hp > 0 && rounds.length === g.round, `下满 ${rounds.length} 回合（${rounds.join(' ')}），花园还剩 ${g.hp} 滴血`); ok(!!boss && drawn > 10, '最后一回合是怪物皇帝，真的画着打完'); ok(/一局下完了/.test(t) && /段位分/.test(t), `走到了结算页：「${t.slice(t.indexOf('一局下完'), t.indexOf('一局下完') + 24)}」`); await click('.chs [data-a="close"]'); await sleep(200); ok(!m.$('.chs') && S.derive().chess.today === 1, '关得掉，这一局记下来了');
+  }
+  if (PART === 'raid') {
+    const study = m.load('web/study.js'); await study.loadLearn(); const X = m.load('learn/lib/raid.js').openRaid({ packs: study.raidPacks(), subj: 'math', zh: { can: () => false, say() {} }, grade: 4 }); await sleep(300); X.begin(); const R = X.run; R.skip(); await sleep(200); R.panel = null; const { me } = R; const hold = () => { me.hp = me.max; R.panel = null; }; for (let i = 0; i < 600 && R.playT < 3000; i++) { hold(); R.step(50); } for (const k of ['ring', 'ball']) R.put(k); // 背包里有东西才看得出带没带出来
+    const e = R.exits.find((z) => z.open); ok(!!e && !R.ended, `有开着的撤离点：${e?.name}`); me.x = e.x; me.y = e.y + e.r + 60; const K = X.st.keys; for (let i = 0; i < 200 && R.exitAt !== e; i++) { hold(); K.clear(); if (Math.abs(me.x - e.x) > 10) K.add(me.x < e.x ? 'd' : 'a'); K.add(me.y > e.y ? 'w' : 's'); R.step(33); } K.clear(); ok(R.exitAt === e, '自己走进撤离点'); const t0 = R.playT; let crowd = 0; for (let i = 0; i < 1500 && X.run === R && !R.ended; i++) { hold(); R.step(33); crowd = Math.max(crowd, R.foes.filter((z) => !z.dead).length); if (i === 90) m.shot(m.$('canvas.rd-cv'), `${OUT}bg-finish-raid.jpg`, { turn: true }); }
+    ok(R.ended, `守满时间，自己撤离（守了 ${Math.round((R.playT - t0) / 1000)} 秒，场上最多 ${crowd} 只怪）`); for (let i = 0; i < 100 && X.run; i++) await sleep(50); await sleep(600); const ev = S.derive().lessons.filter((l) => l.raid).pop(); ok(!X.run && ev?.why === 'ok' && (ev.keep || []).length >= 2, `走到结算，记成撤离成功，带出 ${(ev?.keep || []).length} 样`); m.shot(m.$('canvas.rd-cv'), `${OUT}bg-finish-raid2.jpg`, { turn: true }); X.close(); ok(!m.$('.rd-arena'), '关得掉');
+  }
+  if (PART === 'tale') {
+    const { play, fail } = await import('../tale-bot.mjs'); fail.say = (t) => ok(false, t); const study = m.load('web/study.js'); await study.loadLearn(); S.addEvent({ type: 'task', key: 'water', label: '自测', sun: 5, kid: S.currentKid() }); study.openTaleGame?.(() => {}); for (let i = 0; i < 200 && !win.__tale; i++) await sleep(50); const T = win.__tale; ok(!!T, '木剑传说开起来了'); T.begin(); const cv = m.$('canvas.da-cv'); let n = 0; let pics = 0; const modes = new Set(); const maps = new Set(); let was = ''; m.mute(cv, true); const suns = () => S.derive().events.filter((e) => String(e.key).startsWith('tale:sun')).length;
+    const look = (g) => { T.rest = 600; const k = `${g.s.map}:${g.mode}`; if (k !== was || ++n % 60 === 0) { was = k; modes.add(g.mode); maps.add(g.s.map); pics++; T.st.render(33); } }; const { g, st, fail: no } = play('smart', { all: false, tries: 25, game: T.g, tick: look }); m.mute(cv, false); for (let i = 0; i < 20; i++) T.st.render(33); m.shot(cv, `${OUT}bg-finish-tale.jpg`); ok(!no && g.f.end, `从第一章走到大结局（${st.fights} 场架，${maps.size} 张地图，画了 ${pics} 次，见过 ${[...modes].join(' ')}）`); ok(suns() >= 5, `每章的阳光都记了（${suns()} 回）`); T.leave(); await sleep(300); const k = S.getRaw().settings[`tale@${S.currentKid()}`]; ok(!m.$('canvas.da-cv') && !!k?.f?.end, '离开收得掉，通关存进全家的数据');
   }
 } catch (e) { ok(false, `中断：${e.stack}`); }
 m.report(ok); process.exit(bad ? 1 : 0);

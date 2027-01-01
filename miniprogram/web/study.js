@@ -229,7 +229,7 @@ export async function openRaidGame(rd, from = null) {
 // 青青世界（12-26）：局数、进度在 learn/dig-gate.js，玩的部分在 js/dig/
 export const openDigGame = (rd) => enter('dig') && withLoad('dig', () => loadLearn().then(() => require.async('../learn/lib/dig-gate.js')), { open: (x) => x.openGate(rd) }).catch(() => null);
 // 新地下城（12-27 试玩，只在测试版看得到入口）：时间算在「地下城」里
-export const openDunGame = (rd, more = {}) => enter('dungeon', 'dun', '雾海传说') && withLoad('dun', () => require.async('../dun/lib/gate.js'), { imgs: (x) => x.firstImgs(more), open: (x) => x.openGate(rd, more) }).catch(() => null);
+export const openDunGame = (rd, more = {}) => enter('dun') && withLoad('dun', () => require.async('../dun/lib/gate.js'), { imgs: (x) => x.firstImgs(more), open: (x) => x.openGate(rd, more) }).catch(() => null);
 // 万象进化（12-26）：局数在 evo/gate.js
 export const openEvoGame = (rd) => enter('evo') && withLoad('evo', () => loadLearn().then(() => require.async('../evo/lib/gate.js')), { open: (x) => x.openGate(rd) }).catch(() => null);
 // 木剑传说（12-26）：局数、存档在 tale/gate.js

@@ -168,6 +168,10 @@
   · 名字、图、一句话说明登记在 `raid-map.js` 的 `FINDS`（14 格）；碰到过记在 `lesson` 事件的 `found`，第一次发现给 `FIND_COIN` 行动币，练习局不算。收集册是大厅的「探索」（`raid-pages.js` 的 `finds`）。
   · 池塘、流星石两张图由 `python3 scripts/raid-spot-art.py` 用现成图改出来。
   · 改了地图、怪、空地规则跑两样：`node scripts/sim-raid.mjs [局数]`（假人自动打几百局，看撤离率、有没有走不到的地方，约 1 分钟；`--js 旧代码的 public/js` 可以和旧的比）、`node scripts/mini-test/bg-spots.mjs`（每种都玩一遍，约 10 秒，截图 `out/bg-spot-*.jpg`）。
+- 2027-01-01 大游戏的总开关（TAI-111）：后台「监控」页能把雾海传说收起来，规则 `switches.js`（数据目录 `switches.json`，没有文件 = 开着），跟着同步的 `off` 送到设备，`store.js` 的 `gameOn(玩法)` 认；没网用最后一次收到的。再加一个能收的游戏：`NAMES` 加一行，入口用 `gameOn` 拦。
+  · 「现在为什么不能开始」只有一处：`playtime.js` 的 `whyNot`（总开关、家长、今天的时间）。正在打的不打断，下一局出发前才拦；游戏里面能再开一局的，也要问它。
+  · 雾海在 `PLAYS` 里单独一行（`dun`），时间单独记；没单独设过的跟着「地下城」的开关走（`settings`），改「地下城」以前先把雾海的现状定下来（`pinDun`）。
+  · 自测 `test-switch.mjs`（约 2 秒，两台假设备连真服务器；`--old 旧代码文件夹` 加一台旧版）、`mini-test/bg-dungate.mjs`（真的打到一半再关）。「打到结尾」的自测：`bg-finish.mjs dg|tower|chess|raid|tale`。
 - **题目不打断正在玩的游戏**（2026-12-23 用户定）：题只放在出发前，或者孩子自己走进去 / 点开的地方；开打前也不弹说明框。
 - 小园丁 Wiki（2026-12-26 从素材库 wiki 扩成完整说明书）：使用说明、每个功能、31 个小游戏、素材玩法、规范、全部素材。外网看 `https://admin.mylearing.site/wiki/`（12-29 起搬进管理后台，**要登录**），本机看 `public/_mock/wiki/index.html`（双击就能开）。
   · 文章在 `docs/wiki/*.md`，一个小游戏一篇 `docs/wiki/games/<key>.md`，格式和规矩见 `docs/wiki/写法.md`。数字、名单、Boss、装备、限定植物、音乐尽量由 `scripts/wiki-docs.mjs` 从代码里现读，不手抄。**加了新功能、新小游戏、改了规则，要顺手改对应的一篇。**
