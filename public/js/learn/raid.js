@@ -29,7 +29,7 @@ const OPS = [
   { key: 'medic', name: '医疗兵', perk: '多带 1 个医疗包', meds: 1 },
   { key: 'rookie', name: '新兵小队员', perk: '护甲更厚', ar: 25 },
 ];
-const BG = '/sprites/hall1/home_day_wide_v2.webp'; const SUN = '/sprites/ui/btn_sun.webp'; const nameOf = (id) => unitById(id)?.name; const SUBJ = [['math', '数学'], ['eng', '英语'], ['chn', '语文']];
+const BG = '/sprites/hall1/home_day_wide.webp'; const SUN = '/sprites/ui/btn_sun.webp'; const nameOf = (id) => unitById(id)?.name; const SUBJ = [['math', '数学'], ['eng', '英语'], ['chn', '语文']];
 
 // goClass(单元)：关掉行动、去课堂学这个单元。packs：每一科学过的单元 { math: [], eng: [], chn: [] }，没学过的科目空着；zh：中文读题（study.js 的 { can, say }）
 // from：点的那张卡片在屏幕上的位置，画面从它那里长大，离开再收回去

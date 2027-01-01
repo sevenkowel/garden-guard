@@ -194,7 +194,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
   let shakeUntil = 0;
   const SHOT_COLOR = { jack: '#9ccc65', squat: '#d7a35a', arms: '#ffd23f', knee: '#ffcf70', side: '#b8e986', cross: '#ffc93c', rise: '#ff9a4a' };
   // 每个动作打出去的样子（12-25 codex 重画，/sprites/adventure/）：飞行两格来回换，打中两格（炸开、散掉）。冰系植物的开合跳打冰锥
-  const ADV_SHOT = { jack: 'bean', squat: 'nut', arms: 'star', knee: 'quake', side: 'whirl', cross: 'cross', rise: 'rocket' };
+  const ADV_SHOT = { jack: 'pea', squat: 'nut', arms: 'star', knee: 'quake', side: 'whirl', cross: 'cross', rise: 'rocket' };
   const FLAT = new Set(['knee', 'side']); // 贴着地走的、立着转的：竖屏往上飞时图不转
   const shotImgs = Object.fromEntries(lv.moves.filter((k) => ADV_SHOT[k]).map((k) => { const b = icy && k === 'jack' ? '/sprites/battle/fx_el_ice' : `/sprites/adventure/fx_${ADV_SHOT[k]}`; const two = (t) => [0, 1].map((i) => watchImg(Object.assign(new Image(), { src: `${b}_${t}_f${i}.webp` }))); return [k, { shot: two('shot'), hit: two('hit') }]; }));
   const shotAt = (mv, t, i) => { const im = shotImgs[mv]?.[t][i]; return im?.complete && im.width > 0 ? im : null; };
@@ -669,7 +669,7 @@ export function runLevel(lv, { manual, mode = 'normal', sealed = false }) {
       const own = !icy && fxReady('shot') && !MOVES[s.mv].pic; const goF = (n) => shotFrame(n, now, now - (s.sk0 ??= now)); const tilt = (n, f) => { if (!f && GO_FX.has(n)) ctx.rotate(GO_TILT); }; // 穿系列皮肤：基本动作打它自己的子弹
       const v3F = v3n ? goF(v3n) : 0; const v3S = !MOVES[s.mv].pic && v3At('shot', v3F); // 新皮肤自己的子弹
       if (v3S) { const bw = c * 0.66 * big; const bh = bw * v3S.height / v3S.width; ctx.save(); ctx.translate(bx, by); if (vert()) ctx.rotate(-Math.PI / 2); tilt(v3n, v3F); ctx.drawImage(v3S, -bw * 0.62, -bh / 2, bw, bh); ctx.restore(); continue; }
-      const si = !own && shotAt(s.mv, 'shot', s.mv === 'jack' && !icy ? (now - (s.sk0 ??= now) < 110 ? 1 : 0) /* 豆子：刚飞出去拉长、带三道线，之后就是圆的 */ : Math.floor(now / 90) % 2);
+      const si = !own && shotAt(s.mv, 'shot', Math.floor(now / 90) % 2);
       if (si) { // 图头朝右：竖屏转成朝上；震地波、旋风立着走，不转
         const bw = c * (s.mv === 'knee' ? 0.8 : 0.68) * big; const bh = bw * si.height / si.width; const turn = vert() && !FLAT.has(s.mv);
         ctx.save(); ctx.translate(bx, by + (s.mv === 'knee' ? c * 0.3 : 0)); if (turn) ctx.rotate(-Math.PI / 2);

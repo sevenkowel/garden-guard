@@ -3,7 +3,7 @@
 //   做好以后要自己先过一次，才能请爸妈看：过不去的关不会发出去
 import { esc, posterHtml, confirmBox } from '../../web/app.js';
 import { sfx } from '../../web/sound.js';
-import { ownArt, playPoster } from '../../web/redraw.js';
+import { ownArt } from '../../web/redraw.js';
 import * as R from './mk-rule.js';
 import * as L from './mk-level.js';
 import { stage, clamp } from './shell.js';
@@ -42,7 +42,7 @@ export function levelPages(U) {
   const show = (w) => { const cv = q('.mk-cv canvas'); if (!cv) return; let o = 0; let hold = null; const st = stage(cv, HI[w.game], { draw(g) { dbg.map = drawMap(g, w, { off: o }); }, hand(ph, x) { if (w.game !== 'mush') return; if (ph === 'down') hold = [x, o]; else if (ph === 'move' && hold) o = clamp(hold[1] - (x - hold[0]) / 39, 0, w.rows[0].length - VIEW); else hold = null; } }); U.stopper(() => st.stop()); dbg.st = st; };
   const info = (w) => ({ bg: '<img class="pd-bg" data-fill="cover" src="/sprites/ui/ob_bg_v2.webp" alt="" draggable="false">', art: `<div class="mk-cv see ${w.game}"><canvas class="cl-cv" data-touch="1"></canvas></div>`, rows: [[`<img src="${ownArt(`/sprites/play/${w.game}.webp`)}" width="40" height="40" data-fill="cover" class="mk-gi" alt="" draggable="false">`, esc(line(w).split('，')[0]), esc(line(w).split('，').slice(1).join('，'))]] });
 
-  function games() { page({ title: '做关卡', back: U.home, body: `${hd('地图你来画，画完先自己闯一遍', '做哪个游戏的？')}<div class="mk-ps mk-gs">${Object.entries(L.LG).map(([k, G]) => `<div class="mk-p">${posterHtml('', ownArt(playPoster(k)), `data-k="g" data-v="${k}"`, G.name, G.sub)}</div>`).join('')}</div>`, on: { g: (k) => { sfx.tap(); starts(k); } } }); }
+  function games() { page({ title: '做关卡', back: U.home, body: `${hd('地图你来画，画完先自己闯一遍', '做哪个游戏的？')}<div class="mk-ps mk-gs">${Object.entries(L.LG).map(([k, G]) => `<div class="mk-p">${posterHtml('', ownArt(`play/${k}`), `data-k="g" data-v="${k}"`, G.name, G.sub)}</div>`).join('')}</div>`, on: { g: (k) => { sfx.tap(); starts(k); } } }); }
   function starts(k, i = 1) {
     let w = L.blank(k, i); const chips = () => qa('.mk-chips button').forEach((b) => b.classList.toggle('on', b.dataset.v === String(i)));
     page({ title: L.LG[k].name, back: games, body: `${hd('照着改比从空的开始容易', '从哪张开始？')}<div class="mk-cv ${k}"><canvas class="cl-cv" data-touch="1"></canvas></div><div class="mk-chips">${L.START[k].map(([n], j) => `<button data-k="s" data-v="${j}">${n}</button>`).join('')}</div>`, foot: two(btn('请 AI 画一张', 'ai', 'ghost'), btn('从这张开始', 'go')), on: { s: (v) => { i = +v; w = L.blank(k, i); chips(); st.draw(); }, go: () => { sfx.tap(); U.begin(w); }, ai: () => U.begin(w, true) } });

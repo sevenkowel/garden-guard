@@ -3,7 +3,7 @@
 import { execFile, spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import crypto from 'node:crypto'; import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import * as R from '../public/js/cls/mk-rule.js'; import * as L from '../public/js/make-log.mjs'; import { blank, build } from '../public/js/cls/mk-level.js'; import { solve } from '../.agents/skills/garden-make/make.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const need = createRequire(import.meta.url); let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };
-const CARD = { name: '海盗豆', plant: '弹弓小豆', el: '火', hp: 4, atk: 4, spd: 4, move: '大力一击', lines: ['开船啦', '看炮'] }; const P = { pea: '弹弓小豆', sunflower: '向日葵' };
+const CARD = { name: '海盗豆', plant: '豆豆炮手', el: '火', hp: 4, atk: 4, spd: 4, move: '大力一击', lines: ['开船啦', '看炮'] }; const P = { pea: '豆豆炮手', sunflower: '向日葵' };
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ggM-')); const data = path.join(dir, 'data'); fs.mkdirSync(data);
 
 { // ---------- 1. 规则（假的钟、假的存档） ----------
@@ -35,7 +35,7 @@ try {
   ok(!(await home('/api/mkkey/state')).s.includes(key.slice(3)), '开过以后再看，看不到密钥本身');
   const peek = [await call('/api/make/list', H), await call('/api/make/rules?k=card', H), await call('/api/make/rules?k=card&id=mine1', H)]; ok(peek[0].j.list.length === 0 && !peek.some((r) => /小测|悄悄话|自己做的/.test(r.s)), '看不到名字、悄悄话，也看不到孩子自己做的那件');
   const deny = []; for (const [p, b] of [['/api/sync', { events: [] }], ['/api/csv'], ['/api/mkkey/state', {}], ['/api/mkkey/new', { kid: 'k2', days: 0, plants: P }], ['/api/use', {}], ['/api/coop', {}], ['/api/ask/state'], ['/api/paper/state']]) { const r = await call(p, H, b); const r2 = await call(p, { 'X-Family-Key': key }, b); if (r.st !== 401 || r2.st !== 401) deny.push(p); } ok(!deny.length, deny.length ? `创作密钥不该进得去：${deny.join('、')}` : '创作密钥进不去别的任何接口'); ok((await call('/api/make/list', { 'X-Family-Key': KEY })).st === 401 && (await call('/api/make/list', { 'X-Make-Key': KEY })).st === 401, '家庭密钥也不能当创作密钥用');
-  const r0 = await cli(['rules', 'card', '--idea', '会飞的海盗'], env); ok(r0.code === 0 && r0.out.includes('会飞的海盗') && r0.out.includes('弹弓小豆、向日葵') && r0.out.includes('3 年级'), '格式说明里有想法、能用的伙伴、年级');
+  const r0 = await cli(['rules', 'card', '--idea', '会飞的海盗'], env); ok(r0.code === 0 && r0.out.includes('会飞的海盗') && r0.out.includes('豆豆炮手、向日葵') && r0.out.includes('3 年级'), '格式说明里有想法、能用的伙伴、年级');
   const bad1 = await cli(['up', file('bad', { ...CARD, plant: '恐龙', hp: 8 })], env); ok(bad1.code === 1 && /恐龙/.test(bad1.out) && (await sync()).events.length === 0, '不合格的说清哪里错，没有传上去');
   const u = await cli(['up', file('a', CARD)], env); const id = /编号 (\S+)/.exec(u.out)?.[1]; const got = (await sync()).events; ok(u.code === 0 && got.length === 1 && got[0].via === 'cli' && got[0].kid === 'k1' && got[0].key === id && got[0].w.plant === 'pea' && got[0].sun === 0, '传上去，手机下次同步就拿到');
   ok(got[0].sq === 3 && (await sync()).total === 3, '编号接着编，没丢也没重复'); const M = () => L.makes(JSON.parse(fs.readFileSync(path.join(data, 'state.json'), 'utf8')).events); ok(M().get(id).st === 'own' && !M().others('k2').length, '只有孩子自己看得到，兄弟要等家长同意');

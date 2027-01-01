@@ -1,0 +1,8 @@
+printf '%s\n' f1 f2 f3 s1 s2 s3 w1 w2 w3 i1 i2 i3 z1 z2 z3 | xargs -P 4 -I@ sh -c 'o=$(node scripts/sim-dun-kid.mjs @ sword 0,1,2 200 kid); echo "$o"'
+printf '%s\n' f1 f2 f3 s1 s2 s3 w1 w2 w3 i1 i2 i3 z1 z2 z3 | xargs -P 4 -I@ sh -c 'o=$(node scripts/sim-dun-kid.mjs @ fist 0,1,2 200 kid); echo "$o"'
+printf '%s\n' f1 f2 f3 s1 s2 s3 w1 w2 w3 i1 i2 i3 z1 z2 z3 | xargs -P 4 -I@ sh -c 'o=$(node scripts/sim-dun-kid.mjs @ gun 0,1,2 200 kid); echo "$o"'
+printf '%s\n' sword fist gun | xargs -P 4 -I@ sh -c 'o=$(LV=48 node scripts/sim-dun-kid.mjs z3 @ 0,1,2 200 kid; CLS=@ SLOW=1 WHY=1 node scripts/sim-dun.mjs z3 1 200); echo "$o"'
+printf '%s\n' sword=ref:katana sword=ref:great sword=ref:mace sword=ref:ext fist=ref:katana fist=ref:great fist=ref:mace fist=ref:ext gun=ref:katana gun=ref:great gun=ref:mace gun=ref:ext | xargs -P 4 -I@ sh -c 'k=@; o=$(node scripts/sim-dun-kid.mjs z3 ${k%=*} 0,1,2 200 ${k#*=}); echo "$o"'
+seq 1 20 | xargs -P 4 -I@ sh -c 'o=$(CLS=sword SLOW=1 node scripts/sim-dun-life.mjs 1 @ | grep -E "z[123] |六次|一共" | sed "s/✗ 六次/没过：六次/"); printf "种子 @\n%s\n" "$o"'
+seq 1 20 | xargs -P 4 -I@ sh -c 'o=$(CLS=fist SLOW=1 node scripts/sim-dun-life.mjs 1 @ | grep -E "z[123] |六次|一共" | sed "s/✗ 六次/没过：六次/"); printf "种子 @\n%s\n" "$o"'
+seq 1 20 | xargs -P 4 -I@ sh -c 'o=$(CLS=gun SLOW=1 node scripts/sim-dun-life.mjs 1 @ | grep -E "z[123] |六次|一共" | sed "s/✗ 六次/没过：六次/"); printf "种子 @\n%s\n" "$o"'

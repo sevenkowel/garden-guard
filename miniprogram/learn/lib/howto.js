@@ -8,7 +8,7 @@ import { sfx } from '../../web/sound.js';
 import { BATTLE } from '../../web/data.js';
 import { DUAL } from '../../web/maps.js';
 
-const V4 = new Set(['battle1', 'battle2', 'battle3', 'battle4', 'coop1', 'coop2', 'coop3', 'coop4', 'adv3', 'chess1', 'chess2', 'chess3', 'chess4']); const picOf = (n) => `${n}${V4.has(n) ? '_v4' : '_v2'}`; // 2027-01-01 全部用新主角、新怪重拼过；_v4 是带弹弓小豆的。换图要存新名字，和 howto-scenes.py 里的名单一样
+const V3 = new Set(['battle2', 'coop1', 'chess4']); const picOf = (n) => `${n}${V3.has(n) ? '_v3' : '_v2'}`; // 2027-01-01 全部用新主角、新怪重拼过；换图要存新名字，和 howto-scenes.py 里的名单一样
 const HOWS = {
   battle: { title: '对战怎么玩', steps: [['选卡', '带上最喜欢的卡'], ['种下', '种在小路旁边'], ['三选一', '升级时挑一张卡'], ['守住', `守住 ${BATTLE.waves} 波就赢`]],
     more: ['坚果会派小坚果上路，拦住怪物跟它打', '稀有以上的卡有元素效果（火点燃、冰减速、电连锁……），史诗以上还有专属绝招', '特定的卡放在一起能凑成羁绊，开局自动生效', `每天换一张地图；周六、周日有两条路一起来怪物，奖励 ×${DUAL.reward}`, '打倒怪物攒经验，升级时 3 张卡选 1 张', '19 点以后是夜袭局，奖励更多', '今天做的任务种类越多，开局能多选几次'] },

@@ -40,6 +40,6 @@ export function makeNuView(V) {
       if (on && t > NU.swirl && t < NU.burst && random() < dt * 34) { const a = random() * 7; const R = 70 + random() * 60; V.bit('dot', h().x + cos(a) * R, h().y + sin(a) * R * SQ, 3, -cos(a) * R * 2.2, 30 + random() * 80, 0.4, 1.5 + random() * 2, random() < 0.5 ? '#c4182a' : '#e8483a', 0); }
       for (const p of S) { p.t += hd; if (p.t < 0) continue; p.vx0 ??= p.vx; p.vz0 ??= p.vz; const k = Math.exp(-hd * 3.7); p.vx *= k; p.vz = 46 + (p.vz - 46) * k; /* 冲上去以后还慢慢往上飘，不停在半空 */ p.x += p.vx * hd; p.z += p.vz * hd; } S = S.filter((p) => p.t < p.d);
       dimV += ((on && t > 260 && t < NU.pulse ? 0.2 : 0) - dimV) * min(1, dt * 8); },
-    ground() { if (dimV > 0.01) { c.fillStyle = `rgba(20,6,12,${dimV})`; c.fillRect(-80, -80, V.VW + 160, V.VH + 160); } rings(); }, back() { swirl(1); burst(); for (const p of S) if (p.back) shard(p); }, over() { swirl(2); for (const p of S) if (!p.back) shard(p); },
+    ground() { if (dimV > 0.01) { c.fillStyle = `rgba(20,6,12,${dimV})`; c.fillRect(...V.full()); } rings(); }, back() { swirl(1); burst(); for (const p of S) if (p.back) shard(p); }, over() { swirl(2); for (const p of S) if (!p.back) shard(p); },
   };
 }

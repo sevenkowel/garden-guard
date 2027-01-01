@@ -23,7 +23,7 @@ const img = (n, cls = '', w = '') => `<img class="${cls}" src="${LI(n)}" ${w ? `
 const sparkIc = (s) => img('lab_spark', 'lab-spark', s);
 const FAM_NAME = { pea: '豆子', nut: '坚果', flower: '花', mushroom: '蘑菇', star: '星星', spring: '弹簧', rocket: '火箭', corn: '玉米', dragon: '火龙果', cherry: '樱桃' };
 const FAMS = ['pea', 'nut', 'flower', 'mushroom', 'star'];
-// 种子叫「豌豆种子」，不叫「弹弓小豆」（2026-12-11 孩子以为送的是植物）
+// 种子叫「豌豆种子」，不叫「豆豆炮手」（2026-12-11 孩子以为送的是植物）
 const SEED_NAME = { pea: '豌豆种子', nut: '坚果种子', sunflower: '葵花种子', broom: '蘑菇种子', star: '星星种子' };
 const seedName = (k) => SEED_NAME[k] || `${PLANTS[k]?.name || ''}种子`;
 const elText = (k) => { const e = elementsOf(k).filter((x) => x !== 'none')[0]; return e ? `，带${ELEMENTS[e].name}` : ''; };
@@ -682,7 +682,7 @@ function openJar(k, rerender) {
           <button class="btn lab-swap-go" data-swap="1" ${maxN ? '' : 'disabled'}>换 ${n} 颗</button></div>
         <small class="lab-swap-cost">用 ${n * LAB.swapRate} 颗${seedName(k)}，换 ${n} 颗${seedName(to)}</small></div>
       ${S.kids().length > 1 ? `<div class="lab-wish"><small>${wish?.seed === k ? '兄弟能看到你想要这种种子' : '设成心愿，兄弟就知道你想要这种种子'}</small><button class="btn lab-wish-go ${wish?.seed === k ? 'ghost' : 'sun'}" data-wish="1">${wish?.seed === k ? '取消心愿' : '设成心愿'}</button></div>` : ''}`;
-    // 2026-12-08：按钮只写短短一句、不折行（以前「3 颗换 1 颗弹弓小豆」「设成心愿：告诉兄弟我想要……」在手机上折成两行，按钮又大又挤），说明挪到旁边的小字
+    // 2026-12-08：按钮只写短短一句、不折行（以前「3 颗换 1 颗豆豆炮手」「设成心愿：告诉兄弟我想要……」在手机上折成两行，按钮又大又挤），说明挪到旁边的小字
   };
   draw();
   m.el.addEventListener('click', (e) => {

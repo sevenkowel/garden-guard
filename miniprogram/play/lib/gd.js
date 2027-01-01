@@ -109,8 +109,8 @@ const PAL = {
   nut: { n: 'nut', h: 208, hip: 62, run: [34, 34, -40, 34, 34, -40], idle: ['mood', 0], idleF: ['mood', 1], idleB: ['walk', 4], f: [0, 1, 2, 1], b: [3, 4, 5, 4], push: ['push', 0, 1], pushF: ['push', 2, 3], pushB: ['push', 4, 5], climb: ['dig', 0, 1], hang: ['dig', 2, 3], dig: ['dig', 4, 5], jump: ['run', 2], fall: ['mood', 2], land: ['mood', 0], hurt: ['mood', 2], dizzy: ['mood', 3], cheer: ['mood', 4, 5] },
   chick: { n: 'chick', h: 172, hip: 50, run: [30, 30, -40, 30, 30, -40], idle: ['mood', 0], idleF: ['mood', 1], idleB: ['walk', 3], f: [0, 1, 2, 1], b: [3, 4, 5, 4], jump: ['fly', 1, 2], fall: ['fly', 3], jumpF: ['walk', 1], fallF: ['walk', 1], landF: ['walk', 2], jumpB: ['walk', 4], fallB: ['walk', 4], landB: ['walk', 5], fly: ['fly', 2, 1], land: ['fly', 5], hurt: ['mood', 4], dizzy: ['mood', 4], cheer: ['mood', 1, 5] },
   snow_a: { n: 'pea_g', h: 186, hip: 58, run: [34, 34, -38, 34, 34, -38], idle: ['jump', 0], push: ['jump', 5, 5], jump: ['jump', 1], fall: ['jump', 2], land: ['mood', 4], throw: ['jump', 3, 4], hit: ['jump', 5, 5], hurt: ['mood', 1], dizzy: ['mood', 2], down: ['mood', 3], cheer: ['mood', 4, 5] },
-  fire: { n: 'chili2', h: 208, hip: 60, run: [34, 34, -44, 34, 34, -44], idle: ['act', 0], push: ['act', 3, 3], jump: ['act', 1], fall: ['act', 2], land: ['act', 0], hurt: ['act', 4], dizzy: ['act', 4], cheer: ['act', 0, 5] },
-}; PAL.snow_b = { ...PAL.snow_a, n: 'pea_b' }; PAL.ice = { ...PAL.fire, n: 'ice2', h: 224, hip: 64, run: [24, 30, -36, 24, 30, -36] };
+  fire: { n: 'chili', h: 208, hip: 60, run: [34, 34, -44, 34, 34, -44], idle: ['act', 0], push: ['act', 3, 3], jump: ['act', 1], fall: ['act', 2], land: ['act', 0], hurt: ['act', 4], dizzy: ['act', 4], cheer: ['act', 0, 5] },
+}; PAL.snow_b = { ...PAL.snow_a, n: 'pea_b' }; PAL.ice = { ...PAL.fire, n: 'ice', h: 170 };
 const sheets = (w) => { const P = PAL[w]; return ['run', 'walk', 'push', 'dig', 'mood', 'fly', 'jump', 'act'].filter((a) => GD[`${P.n}_${a}`]); };
 export const palImgs = (w, list) => (list || sheets(w)).map((a) => gdSrc(`${PAL[w].n}_${a}`)); export const palRun = (w) => span(PAL[w].run);
 export function makePal(old) {

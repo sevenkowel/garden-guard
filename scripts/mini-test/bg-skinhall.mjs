@@ -19,7 +19,7 @@ try {
 
   // 植物专属的 18 个主题：和上面同一种页面，点一件进植物卡的皮肤页试穿
   const G = new Map(); for (const s of S.wardrobe.values()) { const k = s.themeDef.key; if (!G.has(k)) G.set(k, []); G.get(k).push(s); } ok(G.size === 18, '植物专属的 18 个主题');
-  for (const [k, l] of G) { await tap(`[data-skintheme="${k}"]`); const t = title(); const n = m.$$('.sw-grid .sw-c').length; const top0 = !!m.$('.sw-top .sw-sk') && m.$('.sw-top .lb-bg').getAttribute('src').replace(/theme\d_/, 'theme_').includes(`theme_${k}.`); await m.tap('[data-subback]'); await sleep(250); ok(t === l[0].group && n === l.length && top0 && title() === '皮肤', `「${l[0].group}」${n} 件，顶上有海报和本事`); }
+  for (const [k, l] of G) { await tap(`[data-skintheme="${k}"]`); const t = title(); const n = m.$$('.sw-grid .sw-c').length; const top0 = !!m.$('.sw-top .sw-sk') && m.$('.sw-top .lb-bg').getAttribute('src').includes(`theme_${k}.`); await m.tap('[data-subback]'); await sleep(250); ok(t === l[0].group && n === l.length && top0 && title() === '皮肤', `「${l[0].group}」${n} 件，顶上有海报和本事`); }
   const gift = S.findSkin('starship'); await tap('[data-skintheme="starship"]'); ok(/出战 \d+\/30/.test(m.$('.sw-c .art-btn').textContent), '送的那件：写着出战几局'); await tap(`.sw-a[data-wearskin="${gift.key}"]`, 900);
   ok(!!m.$('.cp-page') && m.$('.pd-try')?.textContent.includes(gift.name), '点一件：打开植物卡的皮肤页，正在试穿它'); await tap('.cp-page [data-a="back"]', 500); ok(title() === gift.group, '返回还在这个主题');
   for (let i = 0; i < 30; i++) S.addEvent({ type: 'battle', key: 'x', label: '自测', sun: 0, played: ['pea'] }); await sleep(500); await pops(); await tap(`[data-buyskin="${gift.key}"]`, 900); await pops(); ok(has(gift.key), '打满 30 局：点「领取」就到手'); await tap('[data-subback]');

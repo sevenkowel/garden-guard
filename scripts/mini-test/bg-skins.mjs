@@ -17,7 +17,7 @@ try {
   m.$$('.modal-bg').forEach((x) => x.remove()); m.load('dom/globals.js').location.search = '?nosync';
   const win = m.load('dom/globals.js').window; const S = m.load('web/store.js'); const A = m.load('web/art.js'); const { runBattle } = m.load('learn/lib/arena.js');
   const no = own.filter(([s, p]) => S.skinOf(p) !== s); ok(!no.length, `${own.length} 件都穿上了${no.length ? `，没穿上 ${no.slice(0, 5).join(' ')}` : ''}`);
-  const NEWS = m.load('web/redraw.js').OWN_SKIN; /* 又重画过的：必须是 _own 那张，露出旧图要报 */ const old = own.filter(([s, p]) => { const u = A.plantImgUrl(p, s) || ''; return !u.startsWith('/sprites/skins/') || !u.endsWith(`_${p}${NEWS.has(`${s}_${p}`) ? '_own' : ''}_idle.webp`) || !fs.existsSync(new URL(`../../public${u}`, import.meta.url)); }); ok(!old.length, `卡片和商店里都是新图${old.length ? `，不是的 ${old.slice(0, 5).join(' ')}` : ''}`);
+  const old = own.filter(([s, p]) => { const u = A.plantImgUrl(p, s) || ''; return !u.startsWith('/sprites/skins/') || !u.endsWith(`_${p}_idle.webp`) || !fs.existsSync(new URL(`../../public${u}`, import.meta.url)); }); ok(!old.length, `卡片和商店里都是新图${old.length ? `，不是的 ${old.slice(0, 5).join(' ')}` : ''}`);
   const N = 12; const pick = process.argv[2] ? [Number(process.argv[2])] : Array.from({ length: Math.ceil(own.length / N) }, (_, i) => i);
   for (const g of pick) {
     const part = own.slice(g * N, g * N + N); let over = false; win.__battle = null; win.__battleTest = null;

@@ -62,11 +62,11 @@ def one(n):
     return save(out, n)
 
 
-MADE = {'plane_me_v2', 'plane_elite', 'plane_shot', 'plane_ball', 'plane_me1', 'plane_me2', 'plane_me3', 'plane_me4', 'plane_me5', 'plane_wing', *(f'plane_bot{i}' for i in range(6)), 'tank_me', 'tank_boss', 'bomb_kind', 'pac_king', 'tower', *(f'tower_{x}' for x in ('bg_cellar', 'bg_mushroom', 'bg_ice', 'bg_lava', 'bg_castle', 'sky', 'door', 'ladder', 'stone'))}  # scripts/ship-plane.py、ship-gear.py、tower-art.py 做的，这里只登记
-MADE |= {f[:-5] for f in (os.listdir(OUT) if os.path.isdir(OUT) else []) if re.match(r'(mbike\d|mfoe\d|mboss\d|rcar\d|race|track_|moto|hill|duo|dig|pipe|jump|high|road_part|pad_icon2|bridge)', f) and not f.endswith('_v2.webp')}  # 第二辑（12-26）：play2-stand.py 的顶替图、ship-play2.py 的正式图
+MADE = {'plane_elite', 'plane_shot', 'plane_ball', 'plane_me1', 'plane_me2', 'plane_me3', 'plane_me4', 'plane_me5', 'plane_wing', *(f'plane_bot{i}' for i in range(6)), 'tank_me', 'tank_boss', 'bomb_kind', 'pac_king', 'tower', *(f'tower_{x}' for x in ('bg_cellar', 'bg_mushroom', 'bg_ice', 'bg_lava', 'bg_castle', 'sky', 'door', 'ladder', 'stone'))}  # scripts/ship-plane.py、ship-gear.py、tower-art.py 做的，这里只登记
+MADE |= {f[:-5] for f in (os.listdir(OUT) if os.path.isdir(OUT) else []) if re.match(r'(mbike\d|mfoe\d|mboss\d|rcar\d|race|track_|moto|hill|duo|dig|pipe|jump|high|road_part|pad_icon2|bridge)', f)}  # 第二辑（12-26）：play2-stand.py 的顶替图、ship-play2.py 的正式图
 KNOWN = set(FULL) | POSTER | set(SHEET) | set(LONE) | MADE  # 第二、三批的图也在同一个文件夹里，做到那一批再登记怎么切
 if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True); arg = [x for x in sys.argv[1:] if not x.startswith('-')]; have = sorted(f[5:-4] for f in (os.listdir(SRC) if os.path.isdir(SRC) else []) if re.match(r'play_\w+\.png$', f) and f[5:-4] in KNOWN - MADE); new = lambda n: '--all' in sys.argv or not os.path.exists(f'{OUT}/{n}.webp') or os.path.getmtime(f'{OUT}/{n}.webp') < os.path.getmtime(f'{SRC}/play_{n}.png')
+    os.makedirs(OUT, exist_ok=True); arg = [x for x in sys.argv[1:] if not x.startswith('-')]; have = sorted(f[5:-4] for f in os.listdir(SRC) if re.match(r'play_\w+\.png$', f) and f[5:-4] in KNOWN - MADE); new = lambda n: '--all' in sys.argv or not os.path.exists(f'{OUT}/{n}.webp') or os.path.getmtime(f'{OUT}/{n}.webp') < os.path.getmtime(f'{SRC}/play_{n}.png')
     with ProcessPoolExecutor(4) as ex:
         for l in ex.map(one, arg or [n for n in have if new(n)]): print(l)
     got = sorted(f[:-5] for f in os.listdir(OUT) if f.endswith('.webp') and f[:-5] in KNOWN); s = open(ART, encoding='utf-8').read(); s = re.sub(r'new Set\(\[.*?\]\)', 'new Set([' + ', '.join(f"'{g}'" for g in got) + '])', s, flags=re.S); open(ART, 'w', encoding='utf-8').write(s); print(f'登记了 {len(got)} 张')

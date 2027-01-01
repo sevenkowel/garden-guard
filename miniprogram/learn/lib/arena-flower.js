@@ -163,7 +163,7 @@ export function initFlower(BF) {
   function auraKick(p, px, py) {
     const k = p.auraKinds;
     if (k.has('crown') && BF.clock - (p.crownAt || -1e9) < 400) { fx.burst(px, py - BF.unit * 0.08, '#ff7043', 4, 0.22); fx.burst(px, py - BF.unit * 0.08, '#ffd54f', 3, 0.18); }
-    if (k.has('haste') && p.atkN % 3 === 0) booms.push({ kind: 'fx_speed_lines', x: px + (p.aimDir === 1 ? -1 : 1) * BF.unit * 0.085, y: py, r: BF.unit * 0.07, t: 0, dur: 320 });
+    if (k.has('haste') && p.atkN % 3 === 0) booms.push({ kind: 'fx_speed_lines', x: px, y: py - BF.unit * 0.05, r: BF.unit * 0.07, t: 0, dur: 320 });
   }
   // 12-15 电击花：每 2.5 秒电光环里离家最近的 3 只（普通怪掉 7% 血、Boss 2%，跟着波数一起涨）；
   // 冰冻花：每 6 秒把光环里的怪物冻住 1 秒（Boss 只停一下，stun 自己打折）

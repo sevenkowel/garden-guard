@@ -8,7 +8,7 @@ const BUILDINGS = [
   { key: 'green', name: '玻璃温室', img: `${B}b_greenhouse.webp`, x: 1600, y: 2030, w: 220, hit: [84, 72] },
   { key: 'shop', name: '集市', img: '/sprites/hall1/b_shop.webp', x: 1070, y: 1570, w: 210, hit: [86, 60] },
   { key: 'tower', name: '瞭望塔', img: `${B}b_tower.webp`, x: 1810, y: 1310, w: 130, hit: [48, 54] },
-  { key: 'fort', name: '木头堡', img: '/sprites/hall1/b_fence_v2.webp', x: 430, y: 1120, w: 230, hit: [94, 70] },
+  { key: 'fort', name: '木头堡', img: '/sprites/hall1/b_fence.webp', x: 430, y: 1120, w: 230, hit: [94, 70] },
   { key: 'plot', name: '菜圃', img: `${B}b_plot.webp`, x: 1070, y: 2200, w: 200, hit: [84, 56] },
   { key: 'book', name: '书屋', img: '/sprites/hall1/b_diary.webp', x: 1560, y: 730, w: 220, hit: [84, 66] },
   { key: 'gate', name: '石门禁区', img: '/sprites/hall1/b_boss.webp', x: 860, y: 550, w: 230, hit: [92, 66] },
@@ -187,7 +187,7 @@ const SNOW = {
 SNOW.deco.push(...ring(`${SN}pine_v2.webp`, 0.84));
 DECO.push(...ring());
 export const MAPS = {
-  town: { key: 'town', name: '花园小镇', cover: '/sprites/hall1/home_day_wide_v2.webp', need: 0, buildings: BUILDINGS, deco: DECO, paths: PATHS, spawns: SPAWNS, exits: EXITS, spots: SPOTS, foes: FOE_AT, ice: [], red: [860, 350], room: [560, 340, '/sprites/hall1/b_diary.webp'], 
+  town: { key: 'town', name: '花园小镇', cover: '/sprites/hall1/home_day_wide.webp', need: 0, buildings: BUILDINGS, deco: DECO, paths: PATHS, spawns: SPAWNS, exits: EXITS, spots: SPOTS, foes: FOE_AT, ice: [], red: [860, 350], room: [560, 340, '/sprites/hall1/b_diary.webp'], 
     drops: [[830, 1790], [1400, 1730], [1250, 1360], [810, 1270], [1460, 1040], [990, 830]], vaults: [[1380, 1300], [830, 1680], [1170, 860]], crew: ['normal', 'cone', 'pole', 'bat'], guard: 'bucket', far: '#22361f', dusk: 'rgba(12,34,34,.34)', road: [[74, 'rgba(120,110,60,.35)'], [62, '#b79a68'], [50, '#cbb07e']],
     route: [[860, 700], [1010, 910], [1310, 1170], [1070, 1350], [730, 1310], [550, 910]],
     sites: [[630, 2270], [1210, 1800], [250, 1350], [990, 1110], [1640, 950]], mids: [[1530, 1490], [690, 1450], [1900, 1640]] },
