@@ -264,8 +264,8 @@ def zones(names=('sand', 'burn', 'coil', 'set1', 'set2')):
         X = u * R * k / st; Y = half - (d - R) * k; o = np.stack([nd.map_coordinates(strip[..., c], [Y, X], order=1, cval=0) for c in range(4)], -1)
         done(Image.fromarray(o.clip(0, 255).astype(np.uint8), 'RGBa').resize((S, S), Image.LANCZOS).convert('RGBA'), 'fx_coil')
 
-# 挨打只用一张的样子（2027-01-01）：两张里武器换了手、换了边（火焰是手里的火没了），0.1 秒里跳过去又跳回来。用哪张看平时站、跑、打时武器在哪一侧；换了图要重看，脚本自己认不出来
-ONE = {'h1': 'pea1 pea2 pea3 pea4 pea5 pea6 fire3 fire4 fire6 fire8 mush8 nut6 sun1 sun2 sun3 sun4 sun5 sun6 sun7 fam5', 'h0': 'pea8 star1 star3 star4 star5 star6 star7 ice4 ice6 mush4'}
+# 挨打只用一张的样子（2027-01-01）：两张里武器换了手、换了边（火焰是手里的火没了），0.1 秒里跳过去又跳回来。用哪张看平时武器在哪一侧，站和跑不一样的照跑步那一侧（多半是跑着挨打）；换了图要重看，脚本自己认不出来
+ONE = {'h1': 'pea1 pea2 pea3 pea4 pea5 pea6 fire3 fire4 fire6 fire8 mush4 mush8 nut6 sun1 sun2 sun3 sun4 sun5 sun6 sun7 fam5', 'h0': 'pea8 star1 star3 star4 star5 star6 star7 ice4 ice6'}
 def one(ps):
     for keep, names in ONE.items():
         for n in names.split():
