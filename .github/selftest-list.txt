@@ -1,0 +1,10 @@
+@装 ffmpeg
+node scripts/mini-test/bg-battle.mjs
+node scripts/mini-test/bg-enter.mjs
+node scripts/mini-test/bg-wide.mjs
+node scripts/mini-test/bg-pose.mjs
+node scripts/mini-test/bg-skinart.mjs own1
+node scripts/mini-test/bg-load.mjs
+node scripts/mini-test/foe-look.mjs meadow meadow normal,cone,pole,bat pea,star,sunflower,nut
+node scripts/mini-test/foe-look.mjs farm farm bucket,balloon,clone ice_pea,corn,shield,brush
+node scripts/check-ui.mjs --load
