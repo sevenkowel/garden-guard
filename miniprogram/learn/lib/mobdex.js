@@ -150,7 +150,7 @@ export function openMob(key, d, on) {
   const sk = MOB_SKILL_OF[key]; const tr = MOB_TRAIT_OF[key]; const inn = MOB_AFFIX_OF[key] || [];
   const tips = [sk, tr].filter((k) => k && TIP[k]).map((k) => TIP[k]);
   const theme = m.theme || ({ meadow: 'cellar', farm: 'cellar', river: 'lava', orchard: 'lava', beach: 'ice', snow: 'ice', mushroom: 'mushroom' }[m.map]);
-  const bg = m.map ? `/sprites/battle/${BATTLE_MAPS[m.map]?.bg || 'bg2_meadow'}.webp` : dgBg(theme);
+  const bg = m.map ? `/sprites/battle/${BATTLE_MAPS[m.map]?.bg || 'bg3_meadow'}.webp` : dgBg(theme);
   const where = wheres(m);
   const rar = mobRar(key);
   const html = on ? `
@@ -284,7 +284,7 @@ export function openDex(id, it, d) {
       unknown: it.on ? '' : `${esc(it.sub)}就能见到它` };
   } else if (group === 'week') {
     const b = BOSSES.find((x) => x.key === key); const n = +(it.sub.match(/打倒 (\d+)/)?.[1] || 0);
-    o = { bg: `/sprites/battle/${{ small: 'bg3_meadow', mid: 'bg3_farm', big: 'bg3_mushroom' }[key]}.webp`, rar: it.rar, tag: '每周 Boss', sub: `${b.name}档`, name: it.name, lore: WEEK_LORE[look] || '',
+    o = { bg: `/sprites/battle/${{ small: 'bg3_meadow', mid: 'bg4_farm', big: 'bg4_mushroom' }[key]}.webp`, rar: it.rar, tag: '每周 Boss', sub: `${b.name}档`, name: it.name, lore: WEEK_LORE[look] || '',
       stats: [['hp', '血量', { small: 2, mid: 3, big: 5 }[key]], ['power', '难度', { small: 2, mid: 3, big: 5 }[key]]],
       secs: [['怎么打倒', `<div class="md-tip">${b.desc.split(/[，,+]/).map((t) => `<span>${esc(t.trim())}</span>`).join('')}</div>`],
         ['奖励', kv([['阳光', `${b.sun}`], ['植物', esc(PLANTS[b.plant].name)]])],

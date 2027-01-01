@@ -429,7 +429,7 @@ export function poseB(u) {
 }
 export const AWAKEN_IMG = AWAKEN2; // 12-23 起 54 株全有新图
 // 2027-01-01 重新设计的觉醒（python3 scripts/ship-foe.py 醒_<名字>）：四张 _own_a 平时、_c 蓄力、_b 出招、_r 收回；旧的两张线上还在用
-export const AWAKEN4 = new Set('candy_castle cherry duo_lychee grape_gatling happy_home moon_flower shroom_castle star_dragon thunder_phoenix'.split(' ').filter(Boolean));
+export const AWAKEN4 = new Set('archmage bomb_nut butter_sun candy_castle cherry corn cosmic_gatling crown dragon dragon_fire duo_haw_stick duo_konjac duo_kumquat duo_lotus_root duo_lychee duo_mint duo_passion duo_pepper duo_roast_yam duo_snow_apple duo_snow_pear duo_wheat fortress fruit_cannon gp_all gp_bomb2 gp_bubble2 gp_match2 gp_mush2 gp_pac2 gp_plane2 gp_run2 gp_snow2 gp_tank2 grape_gatling guardian happy_home ice_dragon lava_coconut masterpiece midas moon_flower moon_rabbit peace_apple phoenix pineapple_bomb popcorn popcorn_dragon pumpkin_knight sakura shroom_castle star_dragon steam_pea sun_god thunder_phoenix unicorn_grass volcano_nut wisdom_star'.split(' ').filter(Boolean));
 export const awakenUrl = (key, pose = 'a') => AWAKEN4.has(key) ? `/sprites/awaken/${key}_own_${pose}.webp` : `/sprites/awaken/${key}${AWAKEN2.has(key) ? `_${pose}` : ''}.webp`;
 let awakeOf = () => false; // battle.js 接上 store：这张卡现在的孩子觉醒了没有
 export const setAwakeOf = (fn) => { awakeOf = fn; };
@@ -469,14 +469,14 @@ for (const [k, m] of [['boss1', 'boss1_n'], ['boss_big', 'boss_big_n'], ['upgrad
 // 没单独出图的任务 / 勋章，借用同类的图
 const TASK_ICON_ALIAS = { swim_learn: 'swim', cook_dish: 'cook', rope_trick: 'rope', rope100: 'rope', class_duty: 'sweep', pack_out: 'bag' };
 export const iconImgUrl = (name) => (ICON_IMG.has(name) ? `/sprites/${ICON_IMG.get(name)}.webp` : null);
-// 小园丁示范动作（12-24，codex 画，scripts/ship-sport.py 切）：一张图横着 4 格（站好、一半、到位、收回），样式 .mvd 连着放。
+// 小园丁示范动作（2027-01-01 换成新主角，scripts/ship-pose2.py 切；姿势照动作识别要的画，见 docs/design/2027-01-01-示范动作表.md）：一张图横着 4 格（站好、一半、到位、收回；高抬腿、手碰膝是 站好、左、右、换腿），样式 .mvd 连着放。
 // 大小由外面的 --mh（高）定；加 st-up / st-dn 就停在站好 / 到位（日常运动时跟着孩子做）。b 有男孩图、g 有女孩图；没图的动作先用旧的单张
 const POSE_ART = { jack: 'bg', squat: 'bg', arms: 'bg', knee: 'bg', side: 'bg', cross: 'bg', rise: 'bg' };
 // 小园丁的四种样子（一张图 4 格）：0 加油、1 喝水休息、2 胜利、3 请往后退
-export const moodHtml = (i, gender) => `<span class="mvd"><img class="mvd-i mvd-s" style="transform:translateX(-${i * 25}%)" data-fill="" src="/sprites/adventure/mood_${gender === 'girl' ? 'girl' : 'boy'}.webp" alt="" draggable="false"></span>`;
+export const moodHtml = (i, gender) => `<span class="mvd"><img class="mvd-i mvd-s" style="transform:translateX(-${i * 25}%)" data-fill="" src="/sprites/adventure/mood2_${gender === 'girl' ? 'girl' : 'boy'}.webp" alt="" draggable="false"></span>`;
 export function poseHtml(mv, gender) {
   const has = POSE_ART[mv]; if (!has) return `<img class="mvd-one" data-fill="contain" src="/sprites/adventure/pose_${mv}.webp" alt="" draggable="false">`;
-  return `<span class="mvd mvd-${mv}"><img class="mvd-i" data-fill="" src="/sprites/adventure/pose_${mv}_${gender === 'girl' && has.includes('g') ? 'girl' : 'boy'}.webp" alt="" draggable="false"></span>`;
+  return `<span class="mvd mvd-${mv}"><img class="mvd-i" data-fill="" src="/sprites/adventure/pose2_${mv}_${gender === 'girl' && has.includes('g') ? 'girl' : 'boy'}.webp" alt="" draggable="false"></span>`;
 }
 export function gameIcon(name, emoji, size = 40) {
   const url = iconImgUrl(name);
@@ -1155,7 +1155,7 @@ const UI_IMG = {
   target: 'icons/pop_plan_v2', coins: 'icons/ui_coin_game', sync: 'icons/ui_refresh', switch: 'ui/ui_swap_v2', gamepad: 'ui/nav_game',
   mail: 'ui/wh_envelope', home: 'ui/nav_home', shop: 'ui/nav_shop', flask: 'icons/task_experiment', lock: 'ui/ui_lock_s_v2',
   gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'hall1/bug_mark', medal: 'ui/week_rosette_v2',
-  pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary', ticket: 'icons/ui_money_ticket',
+  pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary_v2', ticket: 'icons/ui_money_ticket',
   shield: 'icons/ui_block', up: 'cards/arrow_up', palette: 'icons/cat_hobby', sport: 'icons/cat_sport', scroll: 'ui/ob_step_scroll', bag: 'icons/task_bag',
   // 2026-12-09 补图
   gear: 'icons/ui_gear', sound: 'icons/ui_speaker', mute: 'icons/ui_mute', map: 'icons/ui_map', compass: 'icons/ui_compass',
