@@ -2697,6 +2697,19 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 豌豆、星星镖打中：豌豆是绿色溅一片，星星是金色炸开一圈；怪物都抖一下
   // 光柱：阳光柱图转到射击方向，60 毫秒伸出去，再慢慢变细变淡；彩虹豆叠一道彩带
   // 电弧：和落雷一样的细白线 + 淡黄光晕，一段段接上去，不乱抖（拐点固定）
+  // 光环出手：一颗大亮珠拖着尾巴顺着连线冲到植物脚下。挨着两头植物身子的那一段画在植物后面（back），不糊在脸上
+  function drawSurges(back) {
+    for (const b of beams) {
+      if (!b.surge) continue; const c = b.surge; const u = Math.min(1, b.t / 380);
+      for (let k = 5; k >= 0; k--) {
+        const v = u - k * 0.045; if (v < 0) continue;
+        const [mx, my] = qAt(c, v); const f = 1 - k / 6; if ((Math.min(Math.hypot(mx - c[0], my - c[1]), Math.hypot(mx - c[4], my - c[5])) < unit * 0.12) !== back) continue;
+        softGlow(mx, my, unit * (0.03 + 0.03 * f), b.col, 0.85 * f);
+        ctx.globalAlpha = f; ctx.fillStyle = b.inner; ctx.beginPath(); ctx.arc(mx, my, unit * 0.009 * f + 1, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
   // 星星豆：一串 5 颗小星星沿着光路连珠飞过去，飞过的地方留一道淡淡的蓝光。刚离手那一小段画在植物后面（back），不盖住自己的脸
   function drawBeads(back) {
     const gc = ctx.globalCompositeOperation; const sbim = sprite('fx_star_bolt'); const st4 = FX4.has('fx_star_bolt');
@@ -3331,7 +3344,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     ctx.globalAlpha = 1;
     // 植物出手时身后的一团光（画在植物后面，不盖住植物）
     for (const g of glows) { if (!g.back) continue; const t = g.t / g.dur; softGlow(g.x, g.y, g.r * (0.6 + 0.7 * t), g.col, 0.75 * (1 - t)); }
-    drawDangers(now); drawBooms(true); drawMvs(now, true); drawBeads(true); drawRays(true); drawJets(true);
+    drawDangers(now); drawBooms(true); drawMvs(now, true); drawSurges(true); drawBeads(true); drawRays(true); drawJets(true);
     // 植物（开火时缩一下）
     for (const s of slots) {
       const p = s.plant;
@@ -3499,19 +3512,11 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     // 打中怪物的一闪（叠加混合，画在植物前面）
     for (const g of glows) { if (g.back) continue; const t = g.t / g.dur; softGlow(g.x, g.y, g.r * (0.6 + 0.7 * t), g.col, 0.7 * (1 - t)); }
+    drawSurges(false);
     // 辅助花连到被加速植物的金光
     for (const b of beams) {
       if (b.zig) continue;
-      if (b.surge) { // 光环出手：一颗大亮珠拖着尾巴顺着连线冲到植物脚下
-        const u = Math.min(1, b.t / 380);
-        for (let k = 5; k >= 0; k--) {
-          const v = u - k * 0.045; if (v < 0) continue;
-          const [mx, my] = qAt(b.surge, v); const f = 1 - k / 6;
-          softGlow(mx, my, unit * (0.03 + 0.03 * f), b.col, 0.85 * f);
-          ctx.globalAlpha = f; ctx.fillStyle = b.inner; ctx.beginPath(); ctx.arc(mx, my, unit * 0.009 * f + 1, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1; continue;
-      }
+      if (b.surge) continue;
       const t = b.t / 420;
       ctx.globalAlpha = Math.max(0, 0.9 * (1 - t)); ctx.lineCap = 'round';
       ctx.strokeStyle = `rgba(${b.col || '255,224,102'},.45)`; ctx.lineWidth = unit * 0.03;
