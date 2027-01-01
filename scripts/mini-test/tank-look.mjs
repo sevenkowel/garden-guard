@@ -8,7 +8,7 @@ try {
   const D = X.g.dbg; const K = X.K; const seen = {}; const shots = {}; const cv = () => X.cv._off || X.cv; const v = !process.env.VID ? { add() {}, end: () => SEC * 30 } : film({ out: `${OUT}${lv}.mp4`, fps: 30, args: ['-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'veryfast'] });
   const NAME = { e1: '水果', e2: '跑鞋', e3: '保险柜', e4: '扫把' }; let down = []; const killed = {};
   for (let t = 0; t < SEC * 30; t++) {
-    if (D.me) D.me.god = 9999; D.pot && (D.pot.god = 1); if (t % 90 === 0) K.joy = [[0, -1], [1, 0], [-1, 0]][(t / 90) % 3].map((q) => q * 0.01);
+    if (D.me) D.me.god = 9999; if (t % 90 === 0) K.joy = [[0, -1], [1, 0], [-1, 0]][(t / 90) % 3].map((q) => q * 0.01);
     P.step(33); const c = cv(); if (process.env.VID) await v.add(c.toBuffer('image/jpeg', 90)); const z = c.width / w; const s = w / 390; const y0 = K.y0 + 40 + Math.max(0, (K.H - K.y0 - 610) * 0.3);
     const add = (n, f, e) => { seen[n] = (seen[n] || 0) + 1; const l = (shots[n] ||= []); if (l.length < 6 && seen[n] % e === 1 % e) { const a = 64; const b = createCanvas(168, 168); b.getContext('2d').drawImage(c, ((20 + f.x) * s - a / 2) * z, ((y0 + f.y) * s - a / 2) * z, a * z, a * z, 0, 0, 168, 168); l.push(b.toBuffer('image/jpeg', 92)); } };
     for (const f of D.foes) { if (f.boss || f.in > 0) continue; const n = NAME[f.k]; add(K.T - (f.sf ?? -9999) < 130 ? `${n}开炮` : `${n}${'上右下左'[f.d]}`, f, K.T - (f.sf ?? -9999) < 130 ? 1 : 3); }
