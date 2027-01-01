@@ -733,11 +733,11 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 怪从头顶脚下走过（左右差不到 0.08）不转，刚转过的放宽到 0.12；怪快进射程时先转好（soon，两边都有怪要进来就不猜）；实在来不及的，出手那一格直接朝对（faceSnap），出手时间不变
   const TURN_P = 150;
   const coming = (z, px, py) => { const [x, y] = posAt(z.dist, z.pi || 0); const [x2, y2] = posAt(z.dist + unit * 0.02, z.pi || 0); return Math.hypot(x2 - px, y2 - py) < Math.hypot(x - px, y - py); }; // 正往这边走（走出去的不算）
-  function aimAt(p, r, list, px, now, rate, soon = 0) {
+  function aimAt(p, r, list, px, now, rate, soon = 0, mix = null) {
     const far = (r.splash && !r.area && (list.find((z) => z.boss) || list.find((z) => z.fly))) || list.reduce((a, z) => (z.dist > a.dist ? z : a)); // 和挑目标同一个办法，不然会背对着打
     const dx = zPos(far)[0] - px; if (Math.abs(dx) <= unit * (now - (p.aimT ?? -1e9) < 400 ? 0.12 : 0.08)) return; const want = dx > 0 ? 1 : -1; if (want === (p.aimDir || -1)) return;
     const left = soon || Math.min(rate - (now - p.last), DUO_ALT.has(p.key) ? (DUO_MS[p.key] || 3200) - (now - (p.altT ?? now)) : 1e9); const rest = now - Math.max(p.kick ?? -1e9, p.aimT ?? -1e9);
-    if (left > 0 && (left > 240 && !p.stream || rest < 400)) return;
+    if (left > 0 && (left > 240 && !p.stream || rest < 400 || mix?.(want))) return; // 另一边也有怪：打谁要到出手那一刻才定，先不转，免得刚转过去又转回来
     p.aimDir = want; p.aimT = now; if (left <= TURN_P / 2) p.faceSnap = true;
   }
   // 这一刻朝哪边画（s：1 朝左、-1 朝右）、转了几成 u、身子压下去多少 dip；压到最低那一下换边
@@ -1815,7 +1815,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const [px, py] = slotXY(s);
       const inRange = zombies.filter((z) => !z.dead && z.dist > 0 && seen(z) && !hiddenFoe(z) && Math.hypot(zPos(z)[0] - px, zPos(z)[1] - py) <= st2.range);
       const r = p.role;
-      if (inRange.length && r !== ROLES.nut) aimAt(p, r, inRange, px, now, st2.rate * plantSlowK(px, py));
+      if (inRange.length && r !== ROLES.nut) aimAt(p, r, inRange, px, now, st2.rate * plantSlowK(px, py), 0, (w) => !p.stream && zombies.some((z) => { if (z.dead || z.dist <= 0 || !seen(z) || hiddenFoe(z)) return false; const [x, y] = zPos(z); return (x - px) * w < -unit * 0.08 && Math.hypot(x - px, y - py) <= st2.range + unit * 0.12; }));
       else if (r !== ROLES.nut && now - p.last > st2.rate * plantSlowK(px, py) - 150) { const off = (z) => Math.hypot(zPos(z)[0] - px, zPos(z)[1] - py) - st2.range; const near = zombies.filter((z) => !z.dead && z.dist > 0 && seen(z) && !hiddenFoe(z) && off(z) <= unit * 0.12 && coming(z, px, py)); const sd = near.map((z) => Math.sign(zPos(z)[0] - px)); if (near.some((z) => off(z) <= unit * 0.04) && sd.every((q) => q === sd[0])) aimAt(p, r, near, px, now, 0, 150); }
       // 12-19 双生植物：主打法照常，每隔几秒放一次副招（另一种打法）
       if (DUO_ALT.has(p.key) && inRange.length) { p.altT ??= now; if (now - p.altT >= (DUO_MS[p.key] || 3200)) { p.altT = now; const az = [...inRange].sort((a, b) => b.dist - a.dist); if (MV_ALT[p.key] && !mvOff) { const m0 = mvs.length; MV_ALT[p.key](p, st2, az, az[0]); if (p.awake) for (let k = m0; k < mvs.length; k++) mvs[k].aw = true; } else duoAlt(p, st2, inRange, px, py); } }
