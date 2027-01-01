@@ -23,6 +23,9 @@ has() { [[ -f "$1" ]]; } # 别的分支加的自测：文件在才跑，合并�
 run 代码写法 bash -c 'E=scripts/mini-test/node_modules/.bin/eslint; [[ -x $E ]] || { echo "跳过：没装 eslint（npm ci --prefix scripts/mini-test）"; exit 0; }; $E . && echo "没有写错的地方"'
 for p in 规矩 升级1 升级2 新招 半路剑客 半路格斗家 半路枪手; do run "新地下城·$p" node scripts/test-dun.mjs $p; done
 run 雾海格斗家三招 node scripts/test-dun-fist.mjs
+run 雾海格斗家新被动 node scripts/test-dun-fistpas.mjs
+run 雾海枪手新被动 node scripts/test-dun-gunpas.mjs
+run 雾海老被动退点 node scripts/test-dun-pas2.mjs
 for p in sword fist gun; do run "雾海装备图鉴·$p" node scripts/test-dun-book.mjs $p; done
 for p in w1 w2 w3; do run "鲸背码头大王·$p" node scripts/test-dun-pier.mjs $p; done
 for p in 小怪 收集 间数; do run "雾海藏宝馆·$p" node scripts/test-dun-foes.mjs $p; done
@@ -52,9 +55,11 @@ run 万象进化 node scripts/test-evo.mjs
 run 雾海伤害数字 node scripts/test-dun-nums.mjs
 run 雾海小怪动作 node scripts/test-dun-mob.mjs
 for p in z1 z2 z3; do run "雾海大雾之城·$p" node scripts/test-dun-city.mjs $p; done
+run 雾海十二种武器 node scripts/test-dun-weapon.mjs
 run 雾海头顶称号 node scripts/test-dun-title.mjs
 run 雾海宠物 node scripts/test-dun-pet.mjs
 run 雾海枪手五处 node scripts/test-dun-gun5.mjs
+run 雾海枪手打半空 node scripts/test-dun-gunair.mjs
 run 雾海强化 node scripts/test-dun-plus.mjs
 run 雾海套装光环 node scripts/test-dun-aura.mjs
 run 自测收尾 node scripts/test-tidy.mjs
