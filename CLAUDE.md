@@ -413,7 +413,7 @@
     看完只记一个 `how_dun`（`store.markGuide`），走到哪一步存在这台机器上（`gate.js` 的 `first`），都不进存档；有过别的 `dn:*` 记录的老存档不弹。网址 `?nosync&dun=1` 默认不弹，加 `first=1` 才弹；指定了职业的（自测里的 `{ cls }`）也不弹。
     手机上左图右字，平板的卡片方，图在上、字在下（`tall`）；站到船长一步多就算走到（`reach`）。
     字、读音、图在哪儿都在主包 `dun-how.js`，设置里的「雾海传说怎么玩」（`learn/howto.js` 的 `dun`）用同一份；改了话要给读音换名字，再跑 `gen-voice-dun.mjs how captain`。读音关了声音不播、翻页就停（`platform.js` 的 `stopVoice`，两边各有一份）。
-    图 `python3 -W ignore scripts/ship-dunhow.py`：画好的场景 + 从游戏里抓的真按钮 + 手指；**换了按钮的样子要重抓重出**，手指尖只碰按钮的边，不盖图案，按钮不压人和怪。自测 `dun-first.mjs [new|say|quit|old|set|real]`（一段一段跑，`SIZE` 换屏幕）、假小程序里 `bg-dunfirst.mjs [sword|fist|gun]`。
+    图 `python3 -W ignore scripts/ship-dunhow.py`：画好的场景 + 从游戏里抓的真按钮 + 手指；**换了按钮的样子要重抓重出**，手指尖只碰按钮的边，不盖图案，按钮不压人和怪。自测 `dun-first.mjs [new|say|quit|old|set|real]`（一段一段跑，`SIZE` 换屏幕）、假小程序里 `bg-dunhow.mjs [sword|fist|gun]`（正式版空存档从头走是 `bg-dunfirst.mjs`）。
   · **学会新招要提醒**（12-30 主人定的）：`skill-tip.js`，只在镇上和局外的页面弹，结算页不弹，等点了「回镇上」「再来一趟」才弹；**有空位就直接放进去，只说一声「已经放好了」；满了才问**（12-30 主人看过演示定的），换掉哪一招让孩子自己挑，不自动替换。空位不够先放满，剩下的再问；以前没换上的、点过「先不换」的，空出位置也不塞进去。放好了要说的、满了要问的、「新」字在 `meta.js` 的 `sk.got` / `sk.ask` / `sk.fresh`。
     **被动到级能学了也弹一声**（12-30 主人定的，三个职业都一样）：排在主动招后面，一次几个合成一个弹窗（`sk.more`），不自动花点；没有技能点就写「等有技能点再学」，不放「去技能页」。以前就能学的不补弹，只在旧存档那一次总提醒里带一句。
     新版记的事件带 `ns`（`gate.js` 的 `NS`）：1 是放好的招会说一声，2 是被动能学了也说；没带的是以前的记录，不补说、不一招招补问，**别去掉这个区别**，不然老存档一打开会弹一大串。规则自测在 `test-dun.mjs`，真的点一遍 `bg-dunskill.mjs`（约 15 秒），看画面 `dun-pages.mjs tipfree,tipmix,tipfull,tippick,tipdone,tiptwo,tippas,tippas2,tippas5,tippas0,tippasgo,tipold,skillnew`（`CLS=gun` 换职业）
