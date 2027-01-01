@@ -1,4 +1,5 @@
 // 万象进化的数据（12-27 第二版，方案 docs/design/2026-12-26-万象进化第二版方案.md）：九条线、怪的大池子、光环、难度、副本、套装。只有数，不碰画面
+import { PS, MOB } from './pose-art.js';
 export const SECS = 600; export const EL = ['普通', '史诗', '传说', '觉醒', '变异', '终极'];
 export const MAIN = { str: '力量', agi: '敏捷', int: '智慧' };
 
@@ -19,10 +20,12 @@ export const LINE_KEYS = Object.keys(LINES); export const FREE = ['pea', 'nut', 
 export const FORMS = ['0', '1', '2', '3', '40', '41', '50', '51'];
 export const formId = (l, q, mu = 0) => `${l}:${q > 3 ? `${q}${mu}` : q}`;
 // 已经换成「零件 + 关节」的线（rig.js 现算动作）：普通、史诗、传说、觉醒各一套零件，变异和终极是觉醒那套换颜色（a / b）
-export const RIGS = ['pea', 'blade', 'star', 'fire', 'ice', 'mush', 'nut', 'sun', 'fam']; const rigOf = (l, q, mu) => { if (!RIGS.includes(l)) return {}; const id = `${l}${Math.min(4, q + 1)}${q > 3 ? 'ab'[mu] : ''}`; return { rig: id, img: `evo/${id}`, b: `evo/${id}` }; };
-export const faceOf = (l) => `evo/hd_${l}`; // 小图标用哪张
+// 换成「整张画的姿势」的线（12-31，pose.js）：八个样子各画一套，变异和终极不再只换颜色；5 剑气 6 斩月 7 旋风 8 无双
+export const POSED = { blade: 1, seed: 1, pea: 1, nut: 1, fire: 1, mush: 1, star: 1, sun: 1, ice: 1, fam: 1 }; export const poseNo = (q, mu) => (q < 4 ? q + 1 : (mu ? 7 : 5) + q - 4);
+export const RIGS = ['pea', 'blade', 'star', 'fire', 'ice', 'mush', 'nut', 'sun', 'fam']; /* 缺图的样子整个用老图（豆豆 5 号的跑步没画出来，新旧动作不混着用） */ export const NOPOSE = ['pea5']; const rigOf = (l, q, mu) => { if (POSED[l] && !NOPOSE.includes(`${l}${poseNo(q, mu)}`)) { const id = `${l}${poseNo(q, mu)}`; return { rig: id, ps: 1, img: `evo/st_${id}`, b: `evo/st_${id}` }; } if (!RIGS.includes(l)) return {}; const id = `${l}${Math.min(4, q + 1)}${q > 3 ? 'ab'[mu] : ''}`; return { rig: id, img: `evo/${id}`, b: `evo/${id}` }; };
+export const faceOf = (l) => `evo/${POSED[l] ? 'hd2' : 'hd'}_${l}`; // 小图标用哪张
 export const heroOf = (l, q, mu = 0) => {
-  if (!l) return { l: null, q: -1, mu: 0, n: '小芽', key: 'sprout', rig: 'seed1', img: 'evo/seed1', b: 'evo/seed1' };
+  if (!l) return { l: null, q: -1, mu: 0, n: '小芽', key: 'sprout', rig: 'seed1', ...(POSED.seed ? { ps: 1, img: 'evo/st_seed1', b: 'evo/st_seed1' } : { img: 'evo/seed1', b: 'evo/seed1' }) };
   const [key, n] = LINES[l].h[Math.min(2, q)]; if (q < 3) return { l, q, mu: 0, n, key, img: `plants/${key}`, b: `plants/${key}_b`, ...rigOf(l, q) };
   const m = LINES[l].mut[mu]; return { l, q, mu, n: q === 3 ? `觉醒·${n}` : q === 4 ? m[1] : m[3], key, mk: q > 3 ? m[0] : '', img: `awaken/${key}_a`, b: `awaken/${key}_b`, ...rigOf(l, q, mu) };
 };
@@ -51,9 +54,10 @@ export const SLOTS = [
 ];
 const Z = (n, t, img, s = 52) => ({ n, t, img: `raid/walk_${img}`, sheet: 1, s, fly: t === 'fly' ? 1 : 0 }); const M = (n, t, k, s = 54) => ({ n, t, img: `dungeon/mob_${k}`, s, fly: t === 'fly' ? 1 : 0 });
 const F = (n, t, k, s = 52) => ({ n, t, img: `battle/zombie_${k}`, s, fly: t === 'fly' ? 1 : 0 }); // 花园怪：走路的样子由 mob-rig 摆出来
+const W = (n, t, k, s, z = 1) => ({ n, t, img: `evo/m_${k}`, ps: 9, s, z, fly: 0 }); /* s 规则里也用（算打没打中），别改；画多大调 z */ // 重画的怪（12-31）：一排 9 格，走 6 格、转身 2 格、挨打 1 格
 export const POOL = {
-  zombie: F('乱头怪', 'walk', 'normal', 50), cone: F('尖帽怪', 'walk', 'cone'), pole: F('蹦高怪', 'walk', 'pole', 54), bucket: F('铁头怪', 'hard', 'bucket', 54), batz: F('扑翅怪', 'fly', 'bat', 50), squirrel: Z('松鼠怪', 'run', 'mob_meadow_squirrel', 40),
-  potato: M('土豆怪', 'walk', 'cellar_potato'), rat: M('偷萝卜鼠', 'run', 'cellar_rat', 48), pumpkin: M('南瓜灯怪', 'walk', 'cellar_pumpkin'), worm: M('钻地蚯蚓', 'soft', 'cellar_worm'), scarecrow: M('稻草人怪', 'walk', 'cellar_scarecrow', 56), crow: M('地窖乌鸦', 'fly', 'cellar_crow', 50),
+  zombie: W('乱头怪', 'walk', 'tuft', 50, 0.88), cone: F('尖帽怪', 'walk', 'cone'), pole: F('蹦高怪', 'walk', 'pole', 54), bucket: F('铁头怪', 'hard', 'bucket', 54), batz: F('扑翅怪', 'fly', 'bat', 50), squirrel: Z('松鼠怪', 'run', 'mob_meadow_squirrel', 40),
+  potato: M('土豆怪', 'walk', 'cellar_potato'), rat: W('偷萝卜鼠', 'run', 'rat', 48, 0.92), pumpkin: M('南瓜灯怪', 'walk', 'cellar_pumpkin'), worm: M('钻地蚯蚓', 'soft', 'cellar_worm'), scarecrow: M('稻草人怪', 'walk', 'cellar_scarecrow', 56), crow: M('地窖乌鸦', 'fly', 'cellar_crow', 50),
   spore: M('瞌睡孢子球', 'soft', 'mush_spore', 48), cavebat: M('洞穴蝙蝠', 'fly', 'mush_bat', 50), jelly: M('发光水母菇', 'fly', 'mush_jelly', 50), snail: M('苔藓蜗牛', 'soft', 'mush_snail'), toad: M('毒菇蛤蟆', 'soft', 'mush_toad'), shaman: M('蘑菇小巫师', 'walk', 'mush_shaman'),
   penguin: M('滑冰企鹅', 'soft', 'ice_penguin'), snowman: M('雪人怪', 'hard', 'ice_snowman', 56), hedgehog: M('冰刺猬', 'run', 'ice_hedgehog', 48), snowball: M('雪球滚滚', 'soft', 'ice_snowball', 50), sprite: M('冰晶精灵', 'fly', 'ice_sprite', 50), walrus: M('海象守卫', 'hard', 'ice_walrus', 58),
   cactus: M('仙人掌怪', 'walk', 'lava_cactus', 56), chili: M('辣椒怪', 'run', 'lava_chili', 52), slime: M('熔岩史莱姆', 'soft', 'lava_slime', 50), lizard: M('喷火蜥蜴', 'run', 'lava_lizard', 54), golem: M('火山石头人', 'hard', 'lava_golem', 58), moth: M('火星蛾', 'fly', 'lava_moth', 50),
@@ -75,13 +79,13 @@ export const BIG = {
   rain: B('下雨怪', '乌云下面先亮红圈', 'mon_rain', { h: 22, v: 30, s: 82, r: 21, mv: ['bolt'], cd: 3.4, far: 140 }),
   stone: B('石头守卫', '走得慢，砸得疼', 'mon_stone_guard', { h: 36, v: 26, s: 90, r: 25, a: 28, mv: ['swing', 'ring'], cd: 3 }),
   drill: B('钻头怪', '钻进地里，从你脚下出来', 'mon_drill', { h: 24, v: 40, s: 84, r: 22, mv: ['dive'], cd: 3.4 }),
-  king1: B('雷公稻草王', '雷要劈下来的地方先亮红圈', 'boss_scarecrow_king', { h: 135, v: 34, s: 128, r: 34, boss: 1, a: 24, mv: ['bolt', 'call', 'bolt'], cd: 2.1 }),
+  king1: B('雷公稻草王', '雷要劈下来的地方先亮红圈', 'boss_scarecrow_king', { img: 'evo/st_king', b: '', ps: 'king', h: 135, v: 34, s: 128, r: 34, boss: 1, a: 24, mv: ['bolt', 'call', 'bolt'], cd: 2.1 }),
   king1b: G('泡菜坛大王', '它一跳起来，就离开红圈', 'boss_cellar', { h: 140, v: 32, s: 126, r: 34, boss: 1, mv: ['goo', 'swing', 'call'], cd: 2.2 }),
   king1c: G('大蘑菇巫师', '孢子一圈一圈飞，从缝里钻', 'boss_mush', { h: 128, v: 32, s: 126, r: 33, boss: 1, mv: ['ring', 'call', 'bolt'], cd: 2.2 }),
   king2: B('荆棘女王', '种子一圈一圈飞，从缝里钻过去', 'boss_thorn_queen', { h: 215, v: 34, s: 136, r: 36, boss: 1, a: 26, mv: ['ring', 'goo', 'ring', 'call'], cd: 2 }),
   king2b: G('雪怪王', '它冲完会晕，那时候猛打', 'boss_ice', { h: 220, v: 36, s: 136, r: 36, boss: 1, a: 26, mv: ['dash', 'ring', 'swing'], cd: 2 }),
   king2c: G('花盆巨人', '砸地的红圈很大，早点走', 'boss_lava', { h: 230, v: 32, s: 138, r: 37, boss: 1, a: 28, mv: ['swing', 'bolt', 'goo'], cd: 2 }),
-  king3: B('钻头大王', '最后一个！冲完会晕，快打', 'boss_mech', { h: 330, v: 42, s: 150, r: 40, boss: 2, a: 30, img: 'zombies/boss_mech', b: 'zombies/boss_mech_b', mv: ['dash', 'ring', 'bolt', 'dash', 'call'], cd: 1.8 }),
+  king3: B('钻头大王', '最后一个！冲完会晕，快打', 'boss_mech', { h: 330, v: 42, s: 150, r: 40, boss: 2, a: 30, mv: ['dash', 'ring', 'bolt', 'dash', 'call'], cd: 1.8 }),
   king3b: G('怪物皇帝', '最后一个！先躲招，再还手', 'boss_castle', { h: 330, v: 38, s: 148, r: 39, boss: 2, a: 30, mv: ['swing', 'call', 'ring', 'bolt'], cd: 1.8 }),
 };
 export const ELITES = Object.keys(BIG).filter((k) => !BIG[k].boss); export const KINGS = [['king1', 'king1b', 'king1c'], ['king2', 'king2b', 'king2c'], ['king3', 'king3b']];
@@ -109,6 +113,14 @@ export const DUNS = {
   deep: { n: '深海灯塔', set: 'beacon', mobs: ['jelly', 'crab', 'slime'], tint: ['#173a63', 0.66], big: B('灯笼鱼王', '灯灭了！看它的灯笼在哪', 'boss_angler_king', { h: 300, v: 38, s: 150, r: 39, boss: 3, a: 27, mv: ['dark', 'ring', 'dash'], cd: 2 }) },
 };
 export const DUN_KEYS = Object.keys(DUNS);
+// 重画好的怪自动换上自己的图（12-31）：切图脚本把切好的写进 pose-art.js——小怪在 MOB（一排几格），强力怪、大王在 PS。这里只换图，别的数一个都不动
+const MY = { king3: 'mech', king2: 'thorn', tomb: 'pharaoh', wreck: 'shark', stable: 'horse', jade: 'dragon', moon: 'wolf', deep: 'angler' }; const own = (D, k) => { if (PS[k]) Object.assign(D, { img: `evo/st_${k}`, b: '', walk: '', ps: k }); };
+const MZ = { worm: 0.7, snail: 0.82, slime: 0.76, lizard: 0.82, toad: 0.86, crab: 0.86, penguin: 0.92, hound: 0.9, husky: 0.9, hedgehog: 0.92 }; /* 图里身子特别胖、特别矮的画小一点 */ const NAME = { zombie: 'tuft', batz: 'bat' }; /* 图的名字和规则里的名字不一样的 */ for (const k in POOL) { const n = NAME[k] || k; if (MOB[n]) { Object.assign(POOL[k], { img: `evo/m_${n}`, ps: MOB[n], z: MZ[n] || POOL[k].z || 1 }); delete POOL[k].sheet; } } for (const k in BIG) if (!BIG[k].ps) own(BIG[k], MY[k] || k); for (const k in DUNS) own(DUNS[k].big, MY[k]);
+// 五个从旧地下城借的大王（2027-01-01）：和旧地下城用同一套重画的图 od/b_*，一格一样大、一行 7 格。这里记一格的宽、高、身子中线、脚底线，和那边的 learn/od-map.js 一样（test-evo.mjs 会比）
+export const OD = { king1b: ['cellar', 400, 378, 214, 373], king1c: ['mush', 437, 400, 228, 396], king2b: ['ice', 367, 348, 185, 344], king2c: ['lava', 373, 398, 191, 393], king3b: ['castle', 413, 359, 217, 354] };
+// 第几格是什么姿势：站、走 4 格、挨打、举起来、砸下去、收回来、发怒、大吼、倒下、正脸。攒劲的第一下借走路里蹲得最低的那一格；冲过去用往前扑着吼的那一格
+const ODF = { i0: 0, w0: 1, w1: 2, w2: 3, w3: 4, hurt: 5, bolt0: 2, bolt1: 6, bolt2: 7, rec: 8, mad: 9, call: 10, dash: 10, dizzy: 11, die: 11, t2: 12 };
+for (const k in OD) { const [n, w, h, ax, ay] = OD[k]; const f = {}; for (const q in ODF) f[q] = [(ODF[q] % 7) * w, Math.floor(ODF[q] / 7) * h, w, h, ax, ay]; PS[`od_${n}`] = { H: 330, f }; Object.assign(BIG[k], { img: `od/bs_${n}`, b: '', ps: `od_${n}`, sh: `od/b_${n}` }); }
 
 // ---------- 装备：6 套 × 4 件，一件加一个主属性，再从三个副属性里挑两个 ----------
 export const PARTS = { cap: '叶冠', shell: '外壳', boot: '根靴', badge: '徽章' }; export const PART_KEYS = Object.keys(PARTS);
@@ -132,3 +144,8 @@ export const STATS = {
   grow: ['杀敌成长', '进化', 3, num, '锁定后每打倒 100 只，主属性多涨一点', 0.4], start: ['开局打倒数', '进化', 40, num, '一开始就算打倒了几只', 0], luck: ['传说牌机会', '进化', 0.08, p, '翻牌更容易出传说', 0.012], reroll: ['重翻', '进化', 2, num, '不满意，整排重新翻', 0], ult2: ['绝招存两次', '进化', 1, num, '攒满了还能接着攒', 0],
 };
 export const KINDS = ['进攻', '打法', '保命', '走位', '进化'];
+// 每只怪的图朝哪边画（01-01：左右反过一次，全部背对主角）。朝左画的写 LEFT，朝右画的写 RIGHT；加了新怪一定要写进来，没写 test-evo.mjs 会报错
+export const LEFT = `zombie cone pole bucket batz squirrel potato rat pumpkin worm scarecrow crow spore cavebat jelly snail toad shaman penguin snowman hedgehog snowball sprite walrus cactus
+  chili slime lizard golem moth knight jester hound mage gargoyle drummer crab gull cabbage mole stump lamp owl hornet appleworm husky yeti ember turtle
+  dash guard caller goo twin mummy mantis rain stone drill king1 king1b king1c king2 king2b king2c king3 king3b tomb wreck stable jade moon deep`.split(/\s+/); export const RIGHT = [];
+for (const [k, D] of [...Object.entries(POOL), ...Object.entries(BIG), ...Object.entries(DUNS).map(([k, v]) => [k, v.big])]) D.face = LEFT.includes(k) ? -1 : RIGHT.includes(k) ? 1 : 0;
