@@ -133,9 +133,11 @@ export function initGame(BF, T) {
       if (mineOf(p, 'ball').length >= 2) return; const n = 5 + (modOf(p.key).bounce || 0);
       gp({ p, el: 'ice', tag: 'ball', x: px, y: py - U() * 0.05, z, n: 0, dmg: st.dmg * 0.62, frz, home: false, onHit: EL_ON.ice,
         act: (q, ms) => { const [tx, ty] = q.home ? [px, py - U() * 0.07] : zPos(q.z).map((v, i) => v - i * U() * 0.05); const dx = tx - q.x; const dy = ty - q.y; const L = Math.hypot(dx, dy) || 1; const s = U() * 0.0017 * ms; q.rot = (q.rot || 0) + ms / 80;
-          if (L > s) { q.out = true; q.x += (dx / L) * s; q.y += (dy / L) * s; if (!q.home && q.z.dead) { const o = foesNear(q.x, q.y, U() * 0.5)[0]; if (o) q.z = o; else q.home = true; } return; }
-          q.x = tx; q.y = ty; if (q.home) { q.home = false; if (q.n >= n) { q.done = true; return; } if (q.out) p.kick = BF.clock; q.out = false; /* 球真的飞出去又回来才算接一下；停在荷叶上时人收回来站好 */ } else { q.n++; mvHit(q, q.z, q.dmg); q.dmg *= 1.18; sfx.tap?.(); }
-          const o = foesNear(px, py, st.range).filter((v) => v !== q.z); if (q.n >= n || q.n % 3 === 0) q.home = true; else if (o.length) q.z = o[Math.floor(Math.random() * o.length)]; else q.home = true; if (q.t > 6000) q.done = true; },
+          if (L > s) { q.x += (dx / L) * s; q.y += (dy / L) * s; if (!q.home && q.z.dead) { const o = foesNear(q.x, q.y, U() * 0.5)[0]; if (o) q.z = o; else q.home = true; } return; }
+          q.x = tx; q.y = ty; const all = foesNear(px, py, st.range); const o = all.filter((v) => v !== q.z); const any = (l) => l[Math.floor(Math.random() * l.length)];
+          if (q.home) { /* 回到荷叶：马上再弹出去，先挑别的怪，只剩一只就还打它 */ if (q.n >= n || !all.length) { q.done = true; return; } p.kick = BF.clock; q.home = false; q.z = any(o.length ? o : all); }
+          else { q.n++; mvHit(q, q.z, q.dmg); q.dmg *= 1.18; sfx.tap?.(); if (q.n >= n || q.n % 3 === 0 || !o.length) q.home = true; else q.z = any(o); }
+          if (q.t > 6000) q.done = true; },
         paint: (q) => { const s = U() * (0.05 + 0.005 * q.n); BF.softGlow(q.x, q.y, s * 1.3, '255,120,190', 0.5); pic(cell('plane_ball', 2, 1, 0), q.x, q.y, s * 1.4, { rot: q.rot }); } });
     },
     gp_slice: (p, st, R, z, px, py) => { // 茄子忍者：飞身一刀，一条线上的全切到
@@ -313,7 +315,7 @@ export function initGame(BF, T) {
     if (gAt > 0 && zombies.some(on) && (gAt -= ms) <= 0) { const g = GIFT[Math.floor(Math.random() * 3)]; const [x, y] = BF.slotXY(s); g[2](); GP.gifts++; fx.text(x, y - U() * 0.24, g[0], g[1], 1); glows.push({ x, y: y - U() * 0.08, r: U() * 0.3, t: 0, dur: 600, col: '255,235,130' }); fx.burst(x, y - U() * 0.08, '#a5d6a7', 16, 0.5); sfx.coin?.(); }
   }
   // 和以前按身体算的打法比出来的倍数（scripts/mini-test/bg-gameplants.mjs 会量）
-  const MV_K = { gp_moto: 1.4, gp_race: 0.55, gp_hill: 0.7, gp_duo: 1.4, gp_dig: 3.2, gp_pipe: 0.5, gp_jump: 0.55, gp_run: 2, gp_bomb2: 1.8, gp_snow2: 2, gp_go: 2.2, gp_brick2: 3.6, gp_pac: 3.6, gp_bubble2: 1.8, gp_match: 1.5, gp_slice: 1.6, gp_link: 1.5, gp_run2: 1.3, gp_bubble: 0.95, gp_snake: 0.55, gp_plane2: 0.85, gp_bomb: 1.3, gp_match2: 1.4, gp_tank2: 1.3, gp_all: 3.3, gp_sudoku: 1.5, gp_pac2: 0.6, gp_five: 0.5, gp_jungle: 2, gp_gold: 2, gp_mush: 0.65, gp_tank: 2, gp_snow: 0.5, gp_box: 0.8, gp_mush2: 1.1 };
+  const MV_K = { gp_moto: 1.4, gp_race: 0.55, gp_hill: 0.7, gp_duo: 1.4, gp_dig: 3.2, gp_pipe: 0.5, gp_jump: 0.55, gp_run: 2, gp_bomb2: 1.8, gp_snow2: 2, gp_go: 2.2, gp_brick2: 0.71, gp_pac: 3.6, gp_bubble2: 1.8, gp_match: 1.5, gp_slice: 1.6, gp_link: 1.5, gp_run2: 1.3, gp_bubble: 0.95, gp_snake: 0.55, gp_plane2: 0.85, gp_bomb: 1.3, gp_match2: 1.4, gp_tank2: 1.3, gp_all: 3.3, gp_sudoku: 1.5, gp_pac2: 0.6, gp_five: 0.5, gp_jungle: 2, gp_gold: 2, gp_mush: 0.65, gp_tank: 2, gp_snow: 0.5, gp_box: 0.8, gp_mush2: 1.1 };
   const GP = { MV, MV_K, tick, gifts: 0 };
   return GP;
 }
