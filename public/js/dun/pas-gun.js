@@ -1,13 +1,13 @@
 // 枪手的八个新被动（TAI-79，27-1-1）。只算数，Node 里能跑；由 way.js 调，画面在 way-view.js。名字和给孩子看的话在 pas2.js
 //   一个都没学时 makePasGun 回 null，way.js、wk.js 里每个挂接点都先看它在不在：没学就一个数都不变，普攻还是主人点过头的那一套
 //   每一个都要看得见、做得到：枪口打热了越打越快、响枪一圈气浪、边走边打腿迈得快（步枪、手炮也挪得动了）、后跳那颗炸开 / 旁闪那颗穿一排、点中骷髅马上又亮、远处打中拖出金线、地上捡弹药箱、子弹带颜色
-import { pasV, REG } from './data.js';
+import { pasV, REG } from './data.js'; import { MEND } from './pas2.js';
 export const GA = {
   hot: { rev: [5, 1.5], rfl: [4, 2], can: [3, 2.6], xbo: [5, 1.5] }, drop: 0.25, // 手熟：连着打中几发到最快、停几秒开始凉（手炮一秒才一炮，少几发、凉得慢），隔几秒凉一格
   slow: [0.14, 0.03], // 侧步：本来站着不动才能打的步枪、手炮，学了能慢慢挪：底数、每级加多少
   r: 105, near: 0.45, row: 2, gap: 118, wide: 1.25, // 两种弹：炸多大一圈、旁边的挨几成；手炮旁闪：往后再连炸几下、隔多远；手炮后跳：炸得大几倍
   far: 230, // 拉开：离多远才算远
-  first: 5, every: 11, stay: 12, auto: 0.7, pick: [56, 32], // 补给：打中多久掉第一箱、以后隔多久、在地上留几秒、捡到以后隔几秒自己上一颗大子弹、走多近算捡到
+  first: 5, every: 11, stay: 12, auto: 0.7, pick: [56, 32], // 补给：打中多久掉第一箱、以后隔多久、在地上留几秒、捡到以后隔几秒自己上一颗大子弹、走多近算捡到、捡到一箱回一点血（一级回多少在 pas2.js 的 MEND；箱子隔 every 秒才有，这就是上限）
   cd: { fire: 1, ice: 4, light: 1.8, dark: 1.2 }, bolt: 0.5, sip: 0.8, // 属性弹：几秒起作用一次；光的小闪电多疼、暗一次吸回几成血（%）
 };
 const { max, min, abs, sign } = Math;
@@ -34,6 +34,6 @@ export function makePasGun({ g, h, S, ev, stat, hitFoe, burn, freeze, boltAt, he
       if (!L('ga7') || !wk) return; if (S.sup > 0) { S.sup = max(0, S.sup - dt); auto -= dt; if (auto <= 0 && wk.ready() !== 'big') { auto = GA.auto; wk.load(); } } // 捡到以后：大子弹不用等，自己一颗一颗上膛
       if (box && !g.drops.includes(box)) box = null; /* 换了一间 */ if (g.T0 - seen < 1.5 && !(S.sup > 0)) busy += dt;
       if (!box && busy >= GA.every) { const q = g.foes.filter((f) => !f.dead).sort((a, b) => abs(a.x - h.x) - abs(b.x - h.x))[0]; if (q) { busy = 0; const [a, b] = g.lock || [0, g.D.w]; const s = sign(h.x - q.x) || -h.face; box = { k: 'ammo', x: min(b - 40, max(a + 40, h.x - s * min(120, abs(q.x - h.x) * 0.5))), y: min(90, max(14, h.y + (h.y > 50 ? -22 : 22))), z: 150, vz: 0, t: 0 }; g.drops.push(box); w('crate', { x: box.x, y: box.y }); } }
-      if (box) { if (box.t > GA.stay) { box.got = 1; box = null; } else if (box.t > 0.3 && box.z < 20 && h.hp > 0 && h.z < 50 && abs(box.x - h.x) < GA.pick[0] && abs(box.y - h.y) < GA.pick[1]) { box.got = 1; w('supply', { x: box.x, y: box.y }); box = null; S.sup = V('ga7'); auto = 0; cnt('补给'); } } },
+      if (box) { if (box.t > GA.stay) { box.got = 1; box = null; } else if (box.t > 0.3 && box.z < 20 && h.hp > 0 && h.z < 50 && abs(box.x - h.x) < GA.pick[0] && abs(box.y - h.y) < GA.pick[1]) { box.got = 1; w('supply', { x: box.x, y: box.y }); box = null; S.sup = V('ga7'); auto = 0; cnt('补给'); heal(L('ga7') * MEND.gun); } } },
   };
 }

@@ -8,7 +8,7 @@
 import { makePasFist } from './pas-fist.js'; import { makePasGun } from './pas-gun.js';
 export const WAY = {
   sword: { cap: { kat: 1, grt: 3, mac: 1, lit: 2 }, each: { grt: 1 }, win: { kat: 0.12, grt: 0.22, mac: 0.16, lit: 0.12 }, half: 0, off: 0.6, inv: 0.35, bossCd: 0 }, // 一套砍满几轮（太刀、钝器一轮都是四下；光剑一轮不到一秒，所以要两轮。巨剑写了 each：砍中一下算一下，三下就满，因为它头一下常把怪推远，按轮算会白砍。量出来都是一分钟 3～7 次）、挥刀后多少秒里算弹开（重的武器举起来就能挡，久一点）、弹开时还掉几成血、小怪停手几秒、弹开后几秒打不到、大王隔几秒才会再被弹得停手
-  fist: { cap: 4, low: 3, lowLv: 10, gap: 3.5, layer: 0.02, boom: 1, r: 190, off: 1, bossCd: 8, back: 0.4, fin: 1.5, base: 0.88, boss: [1, 0.95, 0.87], finB: [1.5, 1, 1] }, // 几招一轮（10 级以前 low 招）、隔多久断、一层多疼多少、震开多疼、多大一圈、小怪站不稳几秒、大王隔几秒能打断一次、接上新招别的招冷却少几秒、最后一招多疼几倍、平常每一下乘几（会接了伤害会涨，这里压一点，免得王者白送）、打大王再乘几、打大王时最后一招几倍（三个数是 10 级、30 级、50 级，中间慢慢变：等级越高招越多越接得上，打大王就太快；低年级刚开始玩的不压。震开、打断照旧）
+  fist: { cap: 4, low: 3, lowLv: 10, gap: 3.5, layer: 0.02, boom: 1, r: 190, off: 1, bossCd: 8, back: 0.4, fin: 1.5, base: 0.88, boss: [0.95, 0.98, 0.97], finB: [1.5, 1, 1] }, // 几招一轮（10 级以前 low 招）、隔多久断、一层多疼多少、震开多疼、多大一圈、小怪站不稳几秒、大王隔几秒能打断一次、接上新招别的招冷却少几秒、最后一招多疼几倍、平常每一下乘几（会接了伤害会涨，这里压一点，免得王者白送）、打大王再乘几、打大王时最后一招几倍（三个数是 10 级、30 级、50 级，中间慢慢变：等级越高招越多越接得上，打大王就太快；低年级刚开始玩的不压。震开、打断照旧）
   gun: { every: { rev: 6, rfl: 4, can: 3, xbo: 8 }, big: { rev: 1.6, rfl: 1.5, can: 1.5, xbo: 1.8 }, small: { rev: 2.6, rfl: 1.7, can: 1.75, xbo: 2.3 }, up: 1.2, t: 3 }, // 打中几发轮到一记小重枪、大子弹乘几、小重枪乘几、骷髅多疼、骷髅几秒
 };
 const { max, min, abs, sign } = Math;
@@ -18,7 +18,7 @@ export function makeWay({ g, h, stat, cls, ev, stop, setF, stun, area, want, try
   const K = { ...WAY[cls], ...(stat.wayK || {}) }; let cap = cls === 'fist' ? (stat.lv < K.lowLv ? K.low : K.cap) : 0; let KW = null; const of = (v) => (v && typeof v === 'object' ? v[KW?.kind] ?? Object.values(v)[0] : v); const n = {}; const cnt = (k) => { n[k] = (n[k] || 0) + 1; };
   const S = g.way = { k: cls, cap, v: 0, used: new Set(), t: 0, win: 0, ok: 0, okAt: -9, n, K }; // v 攒了几格；t 一口气还能接多久；win 弹开的空当
   const byLv = (v) => (Array.isArray(v) ? (stat.lv < 30 ? v[0] + (v[1] - v[0]) * max(0, (stat.lv - 10) / 20) : v[1] + (v[2] - v[1]) * min(1, (stat.lv - 30) / 20)) : v); const kB = byLv(K.boss); const kF = byLv(K.finB);
-  const P = cls === 'fist' && hitFoe ? makePasFist({ g, h, S, ev, stat, hitFoe, bossOf }) : null; /* 新被动，没学就是空的 */ const Q = cls === 'gun' && hitFoe ? makePasGun({ g, h, S, ev, stat, hitFoe, burn, freeze, boltAt, heal }) : null; let par = 0; let a4 = 0; let hitA = ''; let bossT = -9; let fin = ''; let finT = 0; const good = (k) => { S.ok++; S.okAt = g.T0; cnt(k); };
+  const P = cls === 'fist' && hitFoe ? makePasFist({ g, h, S, ev, stat, hitFoe, bossOf, heal }) : null; /* 新被动，没学就是空的 */ const Q = cls === 'gun' && hitFoe ? makePasGun({ g, h, S, ev, stat, hitFoe, burn, freeze, boltAt, heal }) : null; let par = 0; let a4 = 0; let hitA = ''; let bossT = -9; let fin = ''; let finT = 0; const good = (k) => { S.ok++; S.okAt = g.T0; cnt(k); };
   const shake = (f, cd = 0) => { if (!f || f.dead) return false; if (f.k !== 'boss') { stun(f, cls === 'sword' ? K.off : K.off); return true; } if (f.st !== 'atk' || f.tough > 0 || g.T < bossT) return false; bossT = g.T + cd; f.x0 = f.ax = null; f.z = 0; f.hitD = 0; g.zones = g.zones.filter((z) => z.own || (z.k !== 'mark' && z.k !== 'lane')); setF(f, 'hurt', 'hurt'); f.cd = max(f.cd, 0.9); return true; };
   // ---------- 剑客 ----------
   const full = () => { if (S.v >= cap && !S.lit) { S.lit = 1; ev('way', { k: 'full', x: h.x, y: h.y }); } };

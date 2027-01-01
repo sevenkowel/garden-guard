@@ -13,7 +13,7 @@ export async function openGate(after, more = {}) {
   // 换人页要看另外两个人几级、拿什么：推一次记住，有新记录再重推（以前每一帧都推）
   let kins = {}; const kin = (c) => { const m = meta(); /* 过了一天、有新记录会把 kins 清掉 */ return c === cls ? m : (kins[c] ??= metaOf(mine(c), { free, day, pet: petNow() })); };
   // ns：这条是会提醒「学会新招」的新版记的（12-30，skill-tip.js）。升级学会的招有空位就放进去、说一声，满了才问；没写的是以前的记录，不补说。写 2 的（12-30 晚起）被动能学了也说一声
-  const NS = ['dn:end', 'dn:claim', 'dn:claimall', 'dn:slots']; const add = (e, who = cls) => { S.addEvent({ type: 'rdup', kid, sun: 0, ...(who === 'sword' ? {} : { c: who }), ...(NS.includes(e.key) ? { ns: 2 } : {}), ...(PAS2.on && e.key.startsWith('dn:') ? { np: 1 } : {}), ...e }); mem = pets = null; kins = {}; };
+  const NS = ['dn:end', 'dn:claim', 'dn:claimall', 'dn:slots']; const add = (e, who = cls) => { S.addEvent({ type: 'rdup', kid, sun: 0, ...(who === 'sword' ? {} : { c: who }), ...(NS.includes(e.key) ? { ns: 2 } : {}), ...(PAS2[who] && e.key.startsWith('dn:') ? { np: 1 } : {}), ...e }); mem = pets = null; kins = {}; };
   // 装备图鉴（12-29）：每个职业第一次用新版打开时记一条，从这一条起按图鉴的规矩算。只认第一条，两台设备都记了也没事
   const toBook = () => { if (!mine(cls).some((e) => e.key === 'dn:book')) add({ key: 'dn:book', label: '雾海传说：装备图鉴' }); };
   // 打到一半先存一份在这台机器上：点「回大厅」、直接关掉、手机没电，下次打开补记，捡到的不会丢。同一趟（seed）只算一次，补重了也没事
