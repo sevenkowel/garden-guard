@@ -6,7 +6,7 @@ const { min, max, sin, abs, PI, round } = Math; const INK = '#5c3514'; const PAP
 // 三个职业各自怎么打，两小行
 export const WAY = { sword: ['冲进怪堆', '一剑扫倒一片'], fist: ['贴身连打', '抓起来就摔'], gun: ['站得远远的', '一直开枪'] };
 export function makeFirst({ K, ui, pages, c, ok, npc }) {
-  const F = K.first; const st = K.st; const pl = makePlain(K, ui); let s = F?.at() || null; let t = 0; let T = 0; let a = 0; let box = null; let told = -1; // s：{ s: 'pick' | 'how' | 'go', n }，空的就是不用管
+  const F = K.first; const st = K.st; const pl = makePlain(K, ui); let s = F?.at() || null; let t = 0; let T = 0; let a = 0; let box = null; let told = -1; let hi = false; // s：{ s: 'pick' | 'how' | 'go', n }，空的就是不用管
   const pic = (n) => st.img(dunPic(K.cls?.() || 'sword', n + 1)); const pics = () => [0, 1, 2, 3].map((n) => dunPic(K.cls?.() || 'sword', n + 1));
   // 读出来：翻页、走开就停掉上一句；关了声音不出声
   const mp3 = (k) => `/sprites/voice/dun/${k}.mp3`; let due = null; const hush = () => { due = null; stopVoice(); }; const say = (k) => { hush(); if (!VOICED.includes(k) || soundPrefs().sfx === false) return; playVoice(mp3(k)); duck(0.4, 3200); }; const later = (k, s9 = 0.35) => { hush(); due = [k, s9]; };
@@ -22,17 +22,20 @@ export function makeFirst({ K, ui, pages, c, ok, npc }) {
     picked() { hush(); set({ s: 'how', n: 0 }); pages.close(); st.fresh?.('dun', { title: '怎么玩', sub: '看四张图就会', after: 500, need: pics() }); },
     look: () => box, // 自测：图到没到，图、字、按钮隔多远，最小的字在屏幕上多大
     // 走到船长跟前、打开了地图：指引收掉
+    // 指着船长的时候，离 TA 一步多就算走到了（平常要 74）：站到 TA 身边箭头还在，孩子会以为没走对。走开了再回到平常
+    reach: (d) => { if (s?.s === 'go') return d < 130 ? 0 : d; if (!hi) return d; if (d > 130) hi = false; return d < 130 ? min(d, 73) : d; },
     end() { if (s?.s === 'go') { s = null; F.set(null); } },
-    met() { if (s?.s !== 'go') return ''; this.end(); say('captain_go'); return DUN_SAY.captain_go; },
+    met() { if (s?.s !== 'go') return ''; hi = true; this.end(); say('captain_go'); return DUN_SAY.captain_go; },
     draw(dt) {
       if (s?.s !== 'how') return; t += dt; T += dt; if (told !== s.n && ok(pic(s.n)) && t > 0.15) { told = s.n; later(`how_${s.n + 1}`, 0.15); } this.each(dt); ui.flat = true; ui.begin(dt, 0); const W = ui.W; const H = ui.H; const [name, words] = DUN_HOW.steps[s.n]; ui.hit(0, 0, W, H, () => {}, 'hbg'); c.fillStyle = 'rgba(13,15,23,.72)'; c.fillRect(0, 0, W, H);
-      const { ax } = pl.col(); const x = max(10, ui.L); const y = 10; const w = ax - 12 - x; const hh = H - 20; const p = 14; const tw = max(138, w * 0.25); const pw = min(w - tw - p * 3, (hh - p * 2) * 1.5); const ph = pw / 1.5; const py = y + (hh - ph) / 2;
+      const { ax } = pl.col(); const x = max(10, ui.L); const y = 10; const w = ax - 12 - x; const hh = H - 20; const p = 14; const tw = max(138, w * 0.25); const tall = w < hh * 1.35; /* 平板的卡片方，图放上面、字放下面，图才大；手机是左图右字 */ const pw = tall ? min(w - p * 2, (hh - p - 150) * 1.5) : min(w - tw - p * 3, (hh - p * 2) * 1.5); const ph = pw / 1.5; const px = tall ? x + (w - pw) / 2 : x + p; const py = tall ? y + p + (hh - p - 150 - ph) / 2 : y + (hh - ph) / 2;
       c.fillStyle = 'rgba(0,0,0,.35)'; ui.rr(x, y + 4, w, hh, 18); c.fill(); ui.rr(x, y, w, hh, 18); c.fillStyle = PAPER; c.fill(); c.strokeStyle = '#6e4a1a'; c.lineWidth = 3; c.stroke(); ui.hit(x, y, w, hh, next, `hcard${s.n}`); /* 点卡片哪儿都算下一步；每一步名字不同，连点两下不会跳过一步 */
       // 图
-      const i = pic(s.n); c.save(); ui.rr(x + p, py, pw, ph, 12); c.clip(); c.fillStyle = '#e8d9b4'; c.fillRect(x + p, py, pw, ph); if (ok(i)) { const u = cl(t / 0.18); c.globalAlpha = s.n || t > 0.18 ? 0.35 + 0.65 * u : 1; c.drawImage(i, x + p, py, pw, ph); } c.restore(); ui.rr(x + p, py, pw, ph, 12); c.strokeStyle = 'rgba(92,53,20,.55)'; c.lineWidth = 2; c.stroke();
+      const i = pic(s.n); c.save(); ui.rr(px, py, pw, ph, 12); c.clip(); c.fillStyle = '#e8d9b4'; c.fillRect(px, py, pw, ph); if (ok(i)) { const u = cl(t / 0.18); c.globalAlpha = s.n || t > 0.18 ? 0.35 + 0.65 * u : 1; c.drawImage(i, px, py, pw, ph); } c.restore(); ui.rr(px, py, pw, ph, 12); c.strokeStyle = 'rgba(92,53,20,.55)'; c.lineWidth = 2; c.stroke();
       // 字：圆号、一个词、一句短话、走到第几步
-      const tx0 = x + p * 2 + pw; const cw = w - p * 3 - pw; const mx = tx0 + cw / 2; const cy = y + hh / 2; c.fillStyle = '#6b3a1c'; c.beginPath(); c.arc(mx, cy - 104, 23, 0, 7); c.fill(); ui.tx(`${s.n + 1}`, mx, cy - 103, 26, '#ffffff', 'center', 900); ui.fit(name, mx, cy - 48, cw, 42, INK, 'center', 900); const l = words.replace('，', '').split('|'); l.forEach((q, j) => ui.fit(q, mx, cy + 8 + j * 38, cw, 28, '#74553a', 'center', 900));
-      for (let j = 0; j < 4; j++) { c.fillStyle = j === s.n ? '#dcab4c' : j < s.n ? '#a8824a' : 'rgba(116,85,58,.28)'; c.beginPath(); c.arc(mx + (j - 1.5) * 22, cy + 112, j === s.n ? 7 : 5, 0, 7); c.fill(); }
+      const l = tall ? [words.replace('|', '')] : words.replace('，', '').split('|'); const cw = tall ? w - p * 2 : w - p * 3 - pw; const mx = tall ? x + w / 2 : x + p * 2 + pw + cw / 2; const cy = y + hh / 2; const nw = ui.wide(name, 42, 900); const by = py + ph; /* 圆号、词、第一行字、点点各放哪儿 */ const [nx, ny, wx, wy, ly, oy] = tall ? [mx - nw / 2 - 8, by + 38, mx + 23, by + 39, by + 88, by + 126] : [mx, cy - 104, mx, cy - 48, cy + 8, cy + 112];
+      c.fillStyle = '#6b3a1c'; c.beginPath(); c.arc(nx, ny, 23, 0, 7); c.fill(); ui.tx(`${s.n + 1}`, nx, ny + 1, 26, '#ffffff', 'center', 900); ui.fit(name, wx, wy, cw, 42, INK, 'center', 900); l.forEach((q, j) => ui.fit(q, mx, ly + j * 38, cw, 28, '#74553a', 'center', 900));
+      for (let j = 0; j < 4; j++) { c.fillStyle = j === s.n ? '#dcab4c' : j < s.n ? '#a8824a' : 'rgba(116,85,58,.28)'; c.beginPath(); c.arc(mx + (j - 1.5) * 22, oy, j === s.n ? 7 : 5, 0, 7); c.fill(); }
       const near = max(...[name, ...l].map((q, j) => ui.wide(q, j ? 28 : 42, 900))); box = { ok: ok(i), gap: round(min(cw - min(near, cw) + p, ax - (x + w))), small: round(28 * ui.px / min(2, globalThis.devicePixelRatio || 1) * 10) / 10 };
       pl.ops([[s.n < 3 ? '下一步' : '去镇上', next, { main: 1 }], [s.n ? '上一步' : '重新选人', back]]); ui.end(); ui.flat = false;
     },

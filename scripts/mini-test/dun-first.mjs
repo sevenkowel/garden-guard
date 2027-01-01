@@ -14,7 +14,7 @@ async function phone(W, H) {
   await S('Runtime.enable'); await S('Page.enable'); const size = (a, b) => S('Emulation.setDeviceMetricsOverride', { width: a, height: b, deviceScaleFactor: 2, mobile: true }); await size(W, H);
   const shot = async (n) => { const s = await S('Page.captureScreenshot', { format: 'jpeg', quality: 88 }); fs.writeFileSync(`${out}${n}.jpg`, Buffer.from(s.result.data, 'base64')); };
   const go = async (q = 'dun=1&first=1') => { await S('Page.navigate', { url: 'about:blank' }); await S('Page.navigate', { url: `http://localhost:${port}/?nosync&${q}` }); if (!q) return till("!!document.querySelector('#app')?.children.length"); const ok = await till("!!(window.__dun&&!__dun.paused&&__dun.page==='town'&&!document.querySelector('.ld'))"); await w(900); return ok; };
-  const tap = async (i) => { const ok = await J(`(()=>{const t=__dun.town,u=t.ui;u.rest?.();const h=u.hits.find((q)=>q.id===${JSON.stringify(i)});if(!h)return false;t.down(9,h.x+h.w/2,h.y+h.h/2);t.up(9);return true})()`); await w(600); await till("!document.querySelector('.ld')"); await w(250); return ok; };
+  const tap = async (i) => { const ok = await J(`(()=>{const t=__dun.town,u=t.ui;u.rest?.();const h=u.hits.find((q)=>q.id===${JSON.stringify(i)});if(!h)return false;t.down(9,(h.x+h.w/2)*u.s,(h.y+h.h/2)*u.s);t.up(9);return true})()`); await w(600); await till("!document.querySelector('.ld')"); await w(250); return ok; };
   const at = () => J("(()=>{const t=__dun.town;return (t.pages.page||'')+'|'+(t.first.s?t.first.s.s+(t.first.s.n??''):'')})()");
   return { S, J, till, size, shot, go, tap, at, end: () => call('Target.disposeBrowserContext', { browserContextId: ctx }) };
 }
