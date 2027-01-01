@@ -1,5 +1,5 @@
 // 二十四个被动，一个一个摆给人看（2027-01-02）：同一个场面，先「没学」再「学满」。看画面（pas-film.mjs）、技能页的小动画都用这一份
-//   ty 手里拿哪种（kat 太刀这些的代号是 katana / great / mace / ext）；n 几帧；x 人站哪；boss 打大王；pre 摆怪；each 每一帧做什么；cut 排图看哪一段；from 技能页的小动画从第几帧开始（一共 120 帧），vw 拍多宽、dx 人离左边多远；say 一句话告诉人看哪里
+//   ty 手里拿哪种（kat 太刀这些的代号是 katana / great / mace / ext）；n 几帧；x 人站哪；boss 打大王；pre 摆怪；each 每一帧做什么；cut 排图看哪一段；from 技能页的小动画从第几帧开始（一共 120 帧），vw 拍多宽、dx 人离左边多远；vs 左边没学、右边学满一起放（t 底下数什么：dmg 伤害、n 打中几枪）；say 一句话告诉人看哪里
 const put = (g, d, y = 50, k = 'grunt', o = {}) => { g.lock ||= [0, 1200]; const f = g.spawn(k, 0, 1); Object.assign(f, { x: g.h.x + d, y, z: 0, st: 'move', act: '', hp: 1e6, max: 1e6, cd: 1e9, face: d > 0 ? -1 : 1, ...o }); return f; };
 const at = (i, l, V) => { const k = l.find(([t]) => t === i); if (k) V.press(k[1]); }; const joy = (V, x, y = 0) => { V.joy.id = x || y ? 'demo' : null; V.joy.dx = x; V.joy.dy = y; };
 const hitOn = (i, V, t = 4, from = 10) => { if (i > from && i % t === 0) V.press('atk'); }; const pin = (g, a, b) => { for (const f of g.foes) { if (b != null && f.x > b) f.x = b; if (f.x < a) f.x = a; } };
@@ -9,7 +9,7 @@ const boss = (g, x = 560) => { const b = g.boss; Object.assign(b, { x, y: 50, st
 const calm = (g) => { if (g.boss) { g.boss.cd = 1e9; if (g.boss.st === 'atk') g.boss.st = 'move'; } };
 export const SC = {
   // ---------- 剑客 ----------
-  whet: { n: 150, x: 400, pre: (g) => { put(g, 82); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 500); }, cut: [20, 110], say: '看怪头上的数字变大' },
+  whet: { vs: { vw: 214, dx: 52, t: 'dmg' }, n: 150, x: 400, pre: (g) => { put(g, 82); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 500); }, cut: [20, 110], say: '看怪头上的数字变大' },
   crit: { from: 24, n: 260, x: 400, pre: (g) => { put(g, 82); put(g, 104, 66); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 520); }, cut: [30, 150], say: '等一道金光，数字翻倍' },
   wave: { vw: 440, dx: 90, from: 30, n: 230, x: 300, pre: (g) => { put(g, 84); put(g, 210, 64); put(g, 270, 36); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 590); }, cut: [20, 130], say: '第 3 剑，剑气飞出去' },
   leech: { from: 14, n: 260, x: 400, pre: (g) => { for (const d of [80, 104, 128]) put(g, d, 40 + (d % 30), 'grunt', { hp: 1500, max: 3000 }); g.h.hp = g.h.max * 0.45; }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 540); if (i === 120) for (const d of [70, 110]) put(g, d, 46 + d / 10, 'grunt', { hp: 1500, max: 3000 }); }, cut: [20, 140], say: '打倒一只，红光飞回来' },
@@ -27,7 +27,7 @@ export const SC = {
   chain: { vw: 420, dx: 80, from: 8, n: 230, x: 330, pre: (g) => { for (const d of [62, 120, 170, 220, 268]) put(g, d, 50 + ((d * 7) % 13) - 6); }, each: (i, g, V) => at(i, [[16, 's2'], [110, 's1']], V), cut: [10, 110], say: '踢飞一只，撞倒一排' },
   wargod: { vw: 500, dx: 210, from: 300, n: 620, x: 400, pre: (g) => { put(g, 64); put(g, 100, 68); put(g, 112, 34); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 512); }, cut: [300, 450], say: '打完 3 套，武神出来' },
   // ---------- 枪手 ----------
-  quick: { vw: 400, dx: 80, n: 240, x: 240, pre: (g) => { put(g, 210); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 455); }, cut: [30, 130], say: '子弹连成一串' },
+  quick: { vs: { vw: 232, dx: 46, t: 'n' }, n: 240, x: 240, pre: (g) => { put(g, 112); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 355); }, cut: [30, 130], say: '子弹连成一串' },
   pierce: { vw: 470, dx: 70, n: 240, x: 200, pre: (g) => { for (const d of [150, 200, 250, 300]) put(g, d, 50 + ((d / 50) % 2) * 8); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 505); }, cut: [20, 120], say: '后面的怪也跳数字' },
   hop: { vw: 460, dx: 70, n: 260, x: 220, pre: (g) => { put(g, 170); put(g, 250, 84); put(g, 260, 22); put(g, 330, 50); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 555); }, cut: [20, 140], say: '金色子弹弹来弹去' },
   shield: { from: 205, n: 520, x: 420, pre: (g) => { g.h.hp = g.h.max * 0.8; }, each: (i, g) => { if (i === 240) hurt(g, 62); if (i > 240) for (const f of g.foes) if (f.st !== 'atk' && i % 60 === 0) f.cd = 0; }, cut: [205, 330], say: '护盾长出来，替你挡一下' },
