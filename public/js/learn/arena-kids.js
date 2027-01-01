@@ -378,11 +378,12 @@ export function initKids(BF) {
         }
         // 穿了系列皮肤：命中闪光换成这个系列的（冰冻的还是冰）
         const vfx = s.p && plantSkin(s.p.key).vfx; const hfx = vfx || (!s.ice && s.p && plantSkin(s.p.key).fx); // 主题皮肤、植物专属的：打中也放自己的（以前只有大招才放）
-        const ehit = !hfx && (s.ice ? elHit('ice') : s.kind === 'pea' && elHit(s.el));
+        const ehit = !hfx && (BF.snowShot(s) && sprite('fx_icebean_hit') ? 'fx_icebean_hit' : s.ice ? elHit('ice') : s.kind === 'pea' && elHit(s.el));
         const skh = s.p && SHOT_KEY[s.p.key];
         if (!hfx && skh?.hit && sprite(skh.hit)) booms.push({ kind: skh.hit, x: tx, y: ty - BF.unit * 0.05, r: BF.unit * skh.hitR, t: 0, dur: 360 });
         const own = BF.shotImg(s); // 12-31 重画的子弹自己有炸开、散掉两格：打中接着播
-        if (own && own !== skh?.hit && FX4.has(own)) booms.push({ kind: own, x: tx, y: ty - BF.unit * 0.05, r: BF.unit * (skh?.sz || 0.085) * 0.6, t: 0, dur: 240, u0: 0.47 });
+        if (own === 'fx_pea_shot') booms.push({ kind: 'fx_beanhit', x: tx, y: ty - BF.unit * 0.05, r: BF.unit * 0.06, t: 0, dur: 300, fl: Math.cos(s.ang || 0) < 0 }); // 2027-01-01 豆子打中：六格，往哪边飞就往哪边炸
+        else if (own && own !== skh?.hit && FX4.has(own)) booms.push({ kind: own, x: tx, y: ty - BF.unit * 0.05, r: BF.unit * (skh?.sz || 0.085) * 0.6, t: 0, dur: 240, u0: 0.47 });
         if (skh?.shake) fx.shake(skh.shake, 90);
         if (skh?.spin && !s.target.dead) { stun(s.target, 450 + 250 * (modOf(s.p.key).smile || 0)); if (Math.random() < 0.3) zText(s.target, '嘻嘻~', '#ff8a80'); } // 平安果：砸中的笑晕一下
         if (s.st) styleHit(s, tx, ty);

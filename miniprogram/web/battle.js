@@ -7,7 +7,7 @@ import { Image } from '../dom/globals.js';
 // 小程序注意：点画布拿不到坐标，所以不在画布上点——选了新植物以后，面板里出一张小地图选坑；
 // 面板打开时（.arena-overlay 里有 .panel）小程序会先不画画布，不会被原生画布盖住
 
-import { ownArt, FX4, FX4_ONE, FX4_LOOP } from './redraw.js';
+import { ownArt, fxFile, FX4, FX4_ONE, FX4_LOOP } from './redraw.js';
 import { initFeel, advance, hitFeel, pose, deathPose, whiteOf, shadowAt, footPad } from './feel.js';
 import { PLANTS, ZTYPES, BATTLE, MAX_PLANT_LEVEL, UPGRADE_COST, SHARD_COST, STAR_POWER, AWAKEN, TALENT_LVS } from './data.js';
 import * as S from './store.js';
@@ -349,7 +349,7 @@ export function extraHearts(deck, d = S.derive()) {
   return Math.min(2, Math.max(0, ...deck.map((k) => { const sk = d.activated.has(k) ? cardSkill(k) : null; return sk?.kind === 'def' ? sk.n : 0; })));
 }
 
-// 能带进对战的卡：卡册里翻开过的（豆豆炮手是初始植物，随时能带）
+// 能带进对战的卡：卡册里翻开过的（弹弓小豆是初始植物，随时能带）
 // 派遣出去打工的卡这段时间不能上场
 export function deckPool(d = S.derive()) {
   return Object.keys(PLANTS).filter((k) => d.unlockedPlants.has(k) && (d.activated.has(k) || k === 'pea') && !d.awayCards?.has(k));
@@ -418,7 +418,7 @@ export function sprite(name) {
   if (!img) {
     img = new Image();
     spriteCache[name] = img;
-    const at = (n) => (n.startsWith('/') ? n : `${SPRITE_DIR}${n}.webp`); const nm = FX4.has(name) || FX4_ONE.has(name) ? `${name}_v2` : ownArt(name);
+    const at = (n) => (n.startsWith('/') ? n : `${SPRITE_DIR}${n}.webp`); const nm = FX4.has(name) || FX4_ONE.has(name) ? `${fxFile(name)}_v2` : /^fx_pea_shot_f/.test(name) ? fxFile(name) : ownArt(name);
     img.onerror = () => { if (nm !== name && !img.old) { img.old = true; img.src = at(name); } else if (!oldPic(img)) img.bad = true; }; // 新图没下到：用旧图顶着（old），再没有才算坏
     img.onload = () => { img.came = true; }; // 到了没有：悄悄下的那一队（pump）只看这个
     img.src = at(nm); // 植物新图传的是完整路径（/sprites/plants/…）

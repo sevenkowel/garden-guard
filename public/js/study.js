@@ -218,8 +218,8 @@ export function raidPacks() {
 export async function openRaidGame(rd, from = null) {
   if (raidOpening || !enter('raid')) return; raidOpening = true;
   try {
-    const at = rectNow(from); for (const p of ['/sprites/hall1/home_day_wide.webp', '/sprites/lobby/raid.webp']) new Image().src = p; // 先量好那张卡片在哪、图先下着
-    const { openRaid } = await withLoad('raid', async () => { await loadLearn(); return import('./learn/raid.js'); }, { imgs: () => ['/sprites/hall1/home_day_wide.webp', '/sprites/lobby/raid.webp'] });
+    const at = rectNow(from); for (const p of ['/sprites/hall1/home_day_wide_v2.webp', '/sprites/lobby/raid.webp']) new Image().src = p; // 先量好那张卡片在哪、图先下着
+    const { openRaid } = await withLoad('raid', async () => { await loadLearn(); return import('./learn/raid.js'); }, { imgs: () => ['/sprites/hall1/home_day_wide_v2.webp', '/sprites/lobby/raid.webp'] });
     const packs = raidPacks(); const sub = [subj, 'math', 'eng', 'chn'].find((k) => packs[k]?.length); if (!sub) { toast('先去课堂学一个单元，再来行动'); return; }
     openRaid({ packs, subj: S.derive().papers.some((p) => !p.done) ? 'paper' : sub, grade: kidGrade(), zh: { can: canZh, say: zhSay }, from: await at, onClose: rd, goClass: (id) => goLearn(id, rd) });
   } catch (e) { if (!e?.quit) console.error(e); } finally { raidOpening = false; }
