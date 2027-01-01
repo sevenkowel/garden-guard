@@ -439,10 +439,12 @@ export function initMoves(BF) {
   function drawWarn(x, y, r, rgb, k) { ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.5); ctx.globalAlpha = 0.18 + 0.3 * k; ctx.fillStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 0.8; ctx.strokeStyle = `rgb(${rgb})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * (1.15 - 0.15 * k), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   // 12-26 新皮肤的特殊打法（顺路滚、脚下顶出来、钻地、雷球、回旋镖）也换成皮肤自己的子弹；别的皮肤照旧
   const v3Shot = (p, age) => (p && BF.plantSkin(p.key).vfx && BF.skinShotOf(p, age)) || null;
-  function drawMvs(now) {
+  // back：先画的那一遍，在植物后面：光柱挨着自己身子的那一段、写了 under 的（十字火）；脸一直看得见（2027-01-01）
+  function drawMvs(now, back = false) {
     const gc = ctx.globalCompositeOperation;
     for (const m0 of mvs) {
       if (m0.delay > 0) continue;
+      if (m0.type !== 'beam' && !!m0.under?.(m0) !== back) continue;
       if (m0.type === 'gp') { m0.paint?.(m0, now); continue; }
       const mq = (m0.type === 'fly' || m0.type === 'arc') && m0.p && BF.fromMouth(m0, m0.p, m0.x, m0.y, m0.t, m0.type === 'arc' ? m0.dur : 0); const m = mq ? Object.create(m0) : m0; if (mq) { m.x += mq[0]; m.y += mq[1]; }
       const rgb = EL_RGB[m.el] || '255,255,255'; const sks = (m.type === 'fly' || m.type === 'arc') && BF.skinShotOf(m.p, m.t); const im = sks ? sks.im : mvImg(m); // 12-22 飞出去的都换成皮肤的子弹（朝飞的方向转）
@@ -513,12 +515,12 @@ export function initMoves(BF) {
         const bm = fxLive('fx_sun_beam', m.t, m.dur); const a = Math.min(1, m.t / 160, (m.dur - m.t) / 220); const bw = BF.unit * 0.13; const H = BF.unit * 0.85;
         BF.softGlow(m.x, m.y, BF.unit * 0.11, '255,215,90', 0.8 * a); if (bm && a > 0) { if (!FX4.has('fx_sun_beam')) ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (0.8 + 0.2 * Math.sin(m.t / 70)); ctx.drawImage(bm, m.x - bw / 2, m.y + BF.unit * 0.02 - H, bw, H); ctx.globalCompositeOperation = gc; }
       } else if (m.type === 'beam') {
-        if (m.t < m.charge) { const k = m.t / m.charge; BF.softGlow(m.x, m.y, BF.unit * (0.03 + 0.06 * k), '255,240,140', 0.9); continue; }
+        if (m.t < m.charge) { if (!back) continue; const k = m.t / m.charge; BF.softGlow(m.x, m.y, BF.unit * (0.03 + 0.06 * k), '255,240,140', 0.9); continue; }
         const u = Math.min(1, (m.t - m.charge) / (m.dur - m.charge)); const an = m.an0 + (m.an1 - m.an0) * u; const a = m.t > m.dur ? Math.max(0, 1 - (m.t - m.dur) / 150) : 1;
-        ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(an); ctx.globalCompositeOperation = 'lighter';
+        const near = BF.unit * 0.11; ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(an); ctx.beginPath(); ctx.rect(back ? 0 : near, -BF.unit * 0.05, back ? near : m.L, BF.unit * 0.1); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
         const g = ctx.createLinearGradient(0, -BF.unit * 0.04, 0, BF.unit * 0.04); g.addColorStop(0, 'rgba(255,235,90,0)'); g.addColorStop(0.5, 'rgba(255,245,180,.95)'); g.addColorStop(1, 'rgba(255,235,90,0)');
         ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(0, -BF.unit * 0.04, m.L, BF.unit * 0.08); ctx.fillStyle = '#fff'; ctx.fillRect(0, -BF.unit * 0.008, m.L, BF.unit * 0.016);
-        ctx.restore(); BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,240,140', a);
+        ctx.restore(); if (back) BF.softGlow(m.x, m.y, BF.unit * 0.07, '255,240,140', a);
       } else if (m.type === 'bite') {
         if (m.z.dead && m.t > 200) continue;
         const [zx, zy] = zPos(m.z); const out = m.t < 160 ? m.t / 160 : m.t > m.dur - 160 ? (m.dur - m.t) / 160 : 1; BF.hold(m.p); const [ox, oy] = BF.mouthXY(m.p) || [m.x, m.y]; const hx = ox + (zx - ox) * out; const hy = oy + (zy - BF.unit * 0.06 - oy) * out; // 从嘴里伸出来，越伸越大，不盖住自己的脸

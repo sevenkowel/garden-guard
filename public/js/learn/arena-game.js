@@ -82,7 +82,7 @@ export function initGame(BF, T) {
     },
     gp_bomb: (p, st, R, z) => { // 蒜头爆破手：在怪脚下放一颗，1 秒后炸出十字火
       const k = wide(p); const pi = z.pi || 0; const d = Math.max(1, z.dist + U() * 0.03); const L = U() * 0.2 * k;
-      const m = gp({ p, el: 'fire', pi, dmg: st.dmg, L, onHit: EL_ON.fire,
+      const m = gp({ p, el: 'fire', pi, dmg: st.dmg, L, onHit: EL_ON.fire, under: (q) => q.bang, // 十字火会穿过旁边的植物：画在它们后面
         act: (q) => {
           if (!q.bang && q.t >= 900) { q.bang = true; q.b = q.t; sfx.boom?.(); fx.shake(4, 180); scorches.push({ x: q.x, y: q.y, r: U() * 0.06, t: 0, dur: 1500 }); for (const o of foesNear(q.x, q.y, L * 1.1)) { const [ox, oy] = zPos(o); if (Math.min(Math.abs(ox - q.x), Math.abs(oy - q.y)) < U() * 0.06) mvHit(q, o, q.dmg, { area: true }); } }
           if (q.bang && q.t - q.b > 420) q.done = true;

@@ -2632,6 +2632,21 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
 
   // 喷出来的火、寒气（jets）分两遍画：还挨着自己身子的画在植物后面，飞出去了才画到前面，脸一直看得见（2027-01-01）
   const nearOwn = (j) => { const p = j.p; if (!p) return false; const sl = slots[p.slotI ?? -1]?.plant === p ? slots[p.slotI] : slots.find((q) => q.plant === p); if (!sl) return false; const [x, y] = slotXY(sl); const z = p.pz || unit * 0.2; const u = j.t / j.dur; const r = (j.s0 + (j.s1 - j.s0) * Math.sqrt(Math.max(0, u))) * 0.5; return ((j.x - x) / (z * 0.34 + r)) ** 2 + ((j.y - (y + unit * 0.077 - z * 0.36)) / (z * 0.4 + r)) ** 2 < 1; };
+  // 打中、爆炸的图也分两遍：贴在地上的圈（冲击波、地裂）画在植物和怪后面，不从脸上横过去（2027-01-01）
+  const GROUND_FX = new Set(['fx_shockwave', 'fx_ground_ring', 'fx_mf_crack', 'fx_lava_puddle']);
+  function drawBooms(back) {
+    for (const b of booms) {
+      if (GROUND_FX.has(b.kind) !== back) continue; const t = b.t / b.dur; const fr = fxN(b.kind); const img = fxAt(b.kind, b.u0 ? b.u0 + (1 - b.u0) * t : t); // u0：子弹打中，从炸开那格接着播
+      if (!img) continue;
+      const bs = b.r * 2 * (fr === 4 ? 1 + t * 0.12 : 0.7 + t * 0.4); const bh = bs * (img.height / img.width); // 四格的图自己会从小炸到大，只再放大一点点； // 不是正方形的图（扬尘、冲击波）按比例画
+      const uc = b.u0 ? b.u0 + (1 - b.u0) * t : t; const co = uc >= 0.46 && uc < 0.72 && FX4_CORE.has(b.kind) && fxAt(b.kind, 0); // 炸开那格中间是空的：最亮的芯先不马上没，缩小、暗下去
+      if (co) { const ck = 1 - (uc - 0.46) / 0.26; const cs = bs * (0.55 + 0.45 * ck); const ch = cs * (co.height / co.width); ctx.globalAlpha = 0.85 * ck; ctx.drawImage(co, b.x - cs / 2, b.y - ch / 2, cs, ch); }
+      ctx.globalAlpha = fr === 4 ? (t < 0.7 ? 1 : Math.max(0, (1 - t) / 0.3)) : Math.max(0, 1 - t * t);
+      if (!flat(b.kind) && (b.add || /^fx_(gl_|ltn_(?!cloud|scorch))/.test(b.kind))) { const gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(img, b.x - bs / 2, b.y - bh / 2, bs, bh); ctx.globalCompositeOperation = gc; } // 黑底发光图叠加画
+      else ctx.drawImage(img, b.x - bs / 2, b.y - (b.foot ? bh : bh / 2), bs, bh);
+      ctx.globalAlpha = 1;
+    }
+  }
   function drawJets(back) {
     const fire0 = sprite('fx_fire'); const ice0 = sprite('fx_el_ice_shot');
     if (jets.length) { // 12-19 喷火器 / 寒气的一颗颗火苗：后半段慢慢淡掉，叠加着亮
@@ -3298,7 +3313,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     ctx.globalAlpha = 1;
     // 植物出手时身后的一团光（画在植物后面，不盖住植物）
     for (const g of glows) { if (!g.back) continue; const t = g.t / g.dur; softGlow(g.x, g.y, g.r * (0.6 + 0.7 * t), g.col, 0.75 * (1 - t)); }
-    drawJets(true);
+    drawDangers(now); drawBooms(true); drawMvs(now, true); drawJets(true);
     // 植物（开火时缩一下）
     for (const s of slots) {
       const p = s.plant;
@@ -3520,7 +3535,6 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     }
     // 藤蔓墙：横在路上的一排坚果壳 + 藤蔓；血条在上面；坏了剩几根断藤，等它长回来
     drawFoeGroundFx(now);
-    drawDangers(now);
     drawSleepers(now); drawPlantSweat(now);
     drawKids(now);
     // 怪物：按前后顺序画（靠下的盖住靠上的）
@@ -3860,17 +3874,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       for (let a = 0; a < 8; a++) { const ang = (a / 8) * Math.PI * 2 + 0.3; ctx.moveTo(k.x + Math.cos(ang) * r1, k.y + Math.sin(ang) * r1); ctx.lineTo(k.x + Math.cos(ang) * r2, k.y + Math.sin(ang) * r2); }
       ctx.stroke(); ctx.globalAlpha = 1;
     }
-    for (const b of booms) {
-      const t = b.t / b.dur; const fr = fxN(b.kind); const img = fxAt(b.kind, b.u0 ? b.u0 + (1 - b.u0) * t : t); // u0：子弹打中，从炸开那格接着播
-      if (!img) continue;
-      const bs = b.r * 2 * (fr === 4 ? 1 + t * 0.12 : 0.7 + t * 0.4); const bh = bs * (img.height / img.width); // 四格的图自己会从小炸到大，只再放大一点点； // 不是正方形的图（扬尘、冲击波）按比例画
-      const uc = b.u0 ? b.u0 + (1 - b.u0) * t : t; const co = uc >= 0.46 && uc < 0.72 && FX4_CORE.has(b.kind) && fxAt(b.kind, 0); // 炸开那格中间是空的：最亮的芯先不马上没，缩小、暗下去
-      if (co) { const ck = 1 - (uc - 0.46) / 0.26; const cs = bs * (0.55 + 0.45 * ck); const ch = cs * (co.height / co.width); ctx.globalAlpha = 0.85 * ck; ctx.drawImage(co, b.x - cs / 2, b.y - ch / 2, cs, ch); }
-      ctx.globalAlpha = fr === 4 ? (t < 0.7 ? 1 : Math.max(0, (1 - t) / 0.3)) : Math.max(0, 1 - t * t);
-      if (!flat(b.kind) && (b.add || /^fx_(gl_|ltn_(?!cloud|scorch))/.test(b.kind))) { const gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(img, b.x - bs / 2, b.y - bh / 2, bs, bh); ctx.globalCompositeOperation = gc; } // 黑底发光图叠加画
-      else ctx.drawImage(img, b.x - bs / 2, b.y - (b.foot ? bh : bh / 2), bs, bh);
-      ctx.globalAlpha = 1;
-    }
+    drawBooms(false);
     drawMvs(now);
     drawSkinFx(now);
     drawUlts(now);
