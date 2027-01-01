@@ -39,7 +39,7 @@ export function pulse(e, s, go) {
 const OLD = /(mob|boss)_([a-z_]+)\.webp/; const names = new Map();
 // 这只怪有哪些新图：s 整张动作（m_ / b_），t 正脸那一张，boss 是不是大王
 const newOf = (u) => { let v = names.get(u); if (v === undefined) { const m = OLD.exec(u || ''); const s = m && `${m[1] === 'boss' ? 'b' : 'm'}_${m[2]}`; v = m ? { s: SHEET[s] ? s : '', t: SHEET[`t_${m[2]}`] ? `t_${m[2]}` : '', boss: m[1] === 'boss' } : { s: '', t: '' }; names.set(u, v); } return v; };
-const odUrl = (n) => `/sprites/od/${n}.webp`;
+const odUrl = (n) => `/sprites/od/${n === 'b_ice' ? 'b_ice_v2' : n}.webp`; // 冰箱大王走路第 4 格重画过（2027-01-01），换了文件名
 // 这只怪要下的图：有新图就只下新的
 export const mobImgs = (u, b) => { const n = newOf(u); return n.s ? [odUrl(n.s)] : [u, b, ...bossPoseUrls(u), n.t && odUrl(n.t)].filter(Boolean); };
 export function makeMobs({ ctx, img, ok, hero, ghost = true, od = false }) {

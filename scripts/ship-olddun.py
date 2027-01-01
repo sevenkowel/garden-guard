@@ -92,6 +92,7 @@ def turnmob(f,dry,M):
         print('t_'+k,f'缩 {z:.3f}',meta)
 TH={'cellar_worm':1.0,'ice_penguin':1.15,'lava_lizard':1.1,'lava_slime':1,'castle_hound':1.0,'snow_husky':1.0} # 正面比侧面高（低）多少
 BO=['cellar','mush','ice','lava','castle']
+V2={'ice':'_v2'} # 走路第 4 格重画过（原来那条腿像根横着的管子），线上有同名的，换了文件名；原稿是 2027-01-01-skin/ice4.py 拼的 ref/姿势A_ice.png
 def boss(k,dry,M):
     '''十三格：0 站 1～4 走 5 挨打 6 攒劲 7 砸下 8 收回 9 发怒 10 发怒吼 11 倒下 12 正面。两张原稿按站着的个子对齐（姿势B 用「发怒」那格比）'''
     A=gd.cells(IN/f'ref/姿势A_{k}.png',3,2,150);B=gd.cells(IN/f'ref/姿势B_{k}.png',3,2,150);T=gd.cells(IN/'out/转身大王.png',3,2,150)[BO.index(k)] if '转身大王' in OK else None;ha=A[0][1][3]-A[0][1][1];k0=330/ha;kb=k0*BB.get(k,1);F=[]
@@ -99,7 +100,7 @@ def boss(k,dry,M):
         z=k0 if j<6 else kb if j<12 else 330/(b[3]-b[1]);L=A if j<6 else B;foot=b[3] if j in(11,12) else max(L[t%6][1][3] for t in range(j//3*3,j//3*3+3) if t!=11);cx=feet(m) if j<5 or j in(9,12) else m.width/2;F.append((m.resize((round(m.width*z),round(m.height*z)),3),cx*z,foot*z))
     meta={'sz':330}
     if not dry:
-        pack('b_'+k,F,meta);M['b_'+k]=meta;c=Image.open(OUT/f'b_{k}.webp').convert('RGBA').crop((0,0,meta['w'],meta['h']));c=c.crop(bb(c));z=196/max(c.size);c=c.resize((round(c.width*z),round(c.height*z)),3);q=Image.new('RGBA',(200,200));q.paste(c,((200-c.width)//2,198-c.height));q.save(OUT/f'bs_{k}.webp',quality=90,method=6) # 选关页上的小像
+        fn='b_'+k+V2.get(k,'');pack(fn,F,meta);M['b_'+k]=meta;c=Image.open(OUT/f'{fn}.webp').convert('RGBA').crop((0,0,meta['w'],meta['h']));c=c.crop(bb(c));z=196/max(c.size);c=c.resize((round(c.width*z),round(c.height*z)),3);q=Image.new('RGBA',(200,200));q.paste(c,((200-c.width)//2,198-c.height));q.save(OUT/f'bs_{k}.webp',quality=90,method=6) # 选关页上的小像
     print('b_'+k,meta)
 BB={'cellar':.87,'mush':.9,'lava':.93,'castle':.83}
 # ---- 横幅、战场、小图 ----

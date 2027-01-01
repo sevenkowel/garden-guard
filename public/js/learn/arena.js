@@ -4,7 +4,7 @@ import { MOBS, MOB_BOSSES, MAP_BOSS, MAP_MOBS, ZARCH, lookFor, MOB_SKILL_OF, MOB
 import { foeBadge, FOE_TUNE2 } from './foetext.js';
 import { arrangeRush, pressureStats, wavePressure } from './arena-pressure.js';
 const FT = { ...FT0, ...FOE_TUNE2 };
-import { initFeel, advance, hitFeel, pose, deathPose, tintOf, shadowAt, footPad, drawBent, DIE_MS } from '../feel.js';
+import { initFeel, advance, hitFeel, pose, deathPose, tintOf, shadowAt, footPad, footMid, drawBent, DIE_MS } from '../feel.js';
 import { PLANTS, ZTYPES, BATTLE, LAB } from '../data.js';
 import * as S from '../store.js';
 import { plantVector, ztypeVector, PLANT_ART, uiIcon, skinCanvas, drawSkinned, skinFxOf, shotFrame, GO_FX, GO_TILT, isV3, v3Ready, v3Fx, v3Kid, isCharSkin, isDarkSkin, skin2Url, BREATH_R, morphB, AWAKEN_IMG, AWAKEN2, AWAKEN4, awakenUrl, poseB, FXF } from '../art.js';
@@ -190,7 +190,7 @@ const FLY_H = 0.13; // 12-19 会飞的离地多高（以前 0.08，看着和地�
 const SPR_K = 0.96; // 12-19 植物、怪物整体缩小到 88%（射程不变）；12-20 孩子说太小，放回 96%
 const LASER_COL = { galaxy_pea: '140,120,255', star_pea: '120,230,255', sun_pea: '255,205,60', solar_pea: '255,170,40' }; // 12-19 激光按植物上色
 const TRAMP_MS = 1500; const TR_GRAB = 0.2; const TR_LAUNCH = 0.5; // 蹦床草：抓 → 在蹦床上蹦 → 弹飞
-const TURN_MS = 280; // 转身多长时间
+const TURN_MS = 280; const TURN_1 = 160; // 怪转身多长时间：中间有正面那张的；没有正面、直接换边的要快一点
 function vaultPose(t) {
   if (t < 0.2) { const a = t / 0.2; return { dy: 0, sx: 1 + 0.1 * a, sy: 1 - 0.15 * a, rot: 0.18 * a, shadow: 1, move: 0 }; }
   if (t < 0.8) {
@@ -3524,19 +3524,20 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const gx = x + bx * ps.back + (dp ? (z.dieX ?? bx) * dp.back * sz : 0);
       const gy = y + by * ps.back + (dp ? (z.dieY ?? by) * dp.back * sz : 0);
       // 12-13 动作第二轮
-      // 转身：图都是朝左画的；往右走（啃右边的小坚果）就翻过来，翻的时候先变窄再变宽，像转了个身
+      // 转身：图都是朝左画的；往右走（啃右边的小坚果）就翻过来
       if (!z.dead) {
         let want = null;
         if (z.chewing) want = (z.chewDir || -1) > 0 ? -1 : 1;
         else { const [ax] = posAt(Math.min(lenOf(z), z.dist + unit * 0.03), z.pi); const [bx1] = posAt(z.dist, z.pi); if (Math.abs(ax - bx1) > unit * 0.004) want = ax > bx1 ? -1 : 1; }
         z.faceW = want ?? z.faceW ?? 1;
       }
-      const tn = turnTo(z, z.faceW ?? 1, now); const fs = tn.s;
+      const tn = turnTo(z, z.faceW ?? 1, now, fin ? TURN_MS : TURN_1); const fs = tn.u < 0.5 ? tn.from : tn.s; // 任何一格只画一张：转一半换边（有正面那张的，中间那会儿画正面）
       const fp = fin ? foePose(z.type, z, clock, { moving, d: z.dist, iw: sz, act: foeActing(z) && (z.chewing || clock >= (z.rushUntil || 0)), kb: z.kb && !z.dead, turn: tn.u < 1 ? tn.u : null }) : null;
       if (fp) { const im = sprite(fp.u); if (im) { zspB = im; zsp = im; iz = sz * (im.width / zspA.width); z.imgK = iz / sz; } }
       const img0 = zsp || zImg(z.type);
-      const fs2 = fp && tn.u < 0.5 ? tn.from : fs; // 有正面那张的：转一半换成正面，再换成新的朝向，不再两张叠着淡
-      const tl = dp || fp ? null : turnLook(tn);
+      const dip = dp || fp ? 1 : turnDip(tn); const stand = !fp && !z.fly && zspA; const mid = stand ? -footMid(zspA) * sz : 0; // mid：脚底正中对准站的地方，翻过去脚不挪（逐格图切的时候已经对准了）
+      if (z.faceD !== fs) { if (z.faceD && stand) z.slip = { t: now, x: 2 * z.faceD * (footMid(img0) * iz + mid) }; z.faceD = fs; } // 换边那一格正好迈着腿、脚不在正中：先留在原地，接下来 0.3 秒走着慢慢归位
+      const slip = stand && z.slip && now - z.slip.t < 300 ? z.slip.x * (1 - (now - z.slip.t) / 300) : 0;
       const vp = trp || (!dp && z.vault ? vaultPose(Math.min(1, (clock - z.vault.t0) / VAULT_MS)) : null);
       const bur = dp ? 0 : burrowOf(z); // 钻地冲刺：0 在地上，1 整个钻进土里只露头
       const dive = !dp && z.fly && z.skill === 'dive' && clock < (z.rushUntil || 0) ? Math.sin(Math.min(1, (FT.dive.ms - (z.rushUntil - clock)) / FT.dive.ms) * Math.PI) : 0;
@@ -3551,7 +3552,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         for (let i = 2; i >= 1; i--) {
           const [hx, hy] = posAt(Math.max(0, z.dist - sz * 0.32 * i), z.pi);
           ctx.save(); ctx.translate(hx, hy + ps.dy * sz); ctx.scale(fs, 1); ctx.rotate(-ps.rot);
-          ctx.globalAlpha = i === 1 ? 0.24 : 0.11; ctx.drawImage(img0, -iz / 2, -iz * ay, iz, iz); ctx.restore();
+          ctx.globalAlpha = i === 1 ? 0.24 : 0.11; ctx.drawImage(img0, mid - iz / 2, -iz * ay, iz, iz); ctx.restore();
         }
         ctx.globalAlpha = 1;
       }
@@ -3561,7 +3562,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         for (let i = 2; i >= 1; i--) {
           const [hx, hy] = posAt(Math.min(lenOf(z), z.dist + sz * 0.22 * i * kbk), z.pi);
           ctx.save(); ctx.translate(hx, hy - (z.fly ? unit * FLY_H : 0)); ctx.scale(fs, 1);
-          ctx.globalAlpha = (i === 1 ? 0.4 : 0.2) * kbk; ctx.drawImage(img0, -iz / 2, -iz * ay, iz, iz); ctx.restore();
+          ctx.globalAlpha = (i === 1 ? 0.4 : 0.2) * kbk; ctx.drawImage(img0, mid - iz / 2, -iz * ay, iz, iz); ctx.restore();
         }
         ctx.globalAlpha = 1;
       }
@@ -3577,8 +3578,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         ctx.rotate(((z.dieX ?? bx) >= 0 ? 1 : -1) * dp.rot);
         ctx.scale(dp.sx, dp.sy); ctx.globalAlpha = dp.alpha;
       } else {
-        ctx.translate(0, ps.dy * sz + (vp ? vp.dy * sz : 0) + bur * sz * 0.62 + dive * unit * 0.07 - (tl ? tl.hop * sz : 0));
-        ctx.scale(ps.sx * (vp ? vp.sx : 1) * (1 + crouch * 0.08) * (tl ? tl.narrow : 1), ps.sy * (vp ? vp.sy : 1) * (1 - crouch * 0.12));
+        ctx.translate(0, ps.dy * sz + (vp ? vp.dy * sz : 0) + bur * sz * 0.62 + dive * unit * 0.07);
+        ctx.scale(ps.sx * (vp ? vp.sx : 1) * (1 + crouch * 0.08), ps.sy * (vp ? vp.sy : 1) * (1 - crouch * 0.12) * dip);
       }
       // 往前倾（正数朝脸的方向）：快跑的身子前倾、撑杆跳空中翻、俯冲头朝下
       const lean = dp ? 0 : ps.rot + (vp ? vp.rot : 0) + dive * 0.45 + (z.fly && moving ? 0.06 : 0) - kbk * 0.32 + (clock < (z.laughUntil || 0) ? Math.sin(now / 45 + (z.wob || 0)) * 0.08 : 0); // 被逗笑：笑得一抖一抖
@@ -3587,15 +3588,12 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const wBend = dp ? 0 : (ps.bend + ps.hitBend * (bx >= 0 ? 1 : -1)) * sz;
       const imgOk = img0 && (zsp || (img0.complete && img0.naturalWidth));
       const imgD = imgOk ? crisp(img0, iz * cvDpr) : img0; // 12-19 夜：同植物，分几步缩小再画
-      // 转身中：先画转身前的朝向（慢慢淡掉），新朝向从淡到实盖在上面
-      if (tl && imgOk) { ctx.save(); ctx.scale(tn.from, 1); tilt(); ctx.globalAlpha = tl.b; drawBent(ctx, imgD, -iz / 2, -iz * ay, iz, iz, wBend * tn.from, 0, ay); ctx.restore(); }
       let pin = 0; if (fp?.off) { const [ax, ay1] = posAt(Math.min(lenOf(z), z.dist + unit * 0.02), z.pi); const [bx2, by2] = posAt(z.dist, z.pi); pin = fp.off * (ax - bx2) / (Math.hypot(ax - bx2, ay1 - by2) || 1); } // 踩着地的脚钉住：图往回让一点，上半身再弯回来
       if (fp) { ctx.scale(1, fp.sy); ctx.translate(pin, 0); }
-      ctx.scale(fs2, 1); tilt();
-      curBend = (wBend - pin * 1.6) * fs2;
-      if (tl) ctx.globalAlpha = tl.a;
+      if (slip) ctx.translate(slip, 0);
+      ctx.scale(fs, 1); tilt(); if (mid) ctx.translate(mid, 0);
+      curBend = (wBend - pin * 1.6) * fs;
       if (imgOk) drawBent(ctx, imgD, -iz / 2, -iz * ay, iz, iz, curBend, 0, ay);
-      if (tl) ctx.globalAlpha = 1;
       if (z.dead && z.goldAt && !z.goldBroke) { const gt = tintOf(img0, '#ffc107'); if (gt) { ctx.globalAlpha = Math.min(1, (clock - z.goldAt) / 120) * 0.9; drawBent(ctx, gt, -iz / 2, -iz * ay, iz, iz, curBend, 0, ay); ctx.globalAlpha = 1; } } // 点金：变成金像
       // 倒下躺着时慢慢变灰
       if (dp && dp.grey > 0) { const gt = tintOf(img0, '#5b5f66'); if (gt) { ctx.globalAlpha = dp.alpha * dp.grey * 0.6; ctx.drawImage(gt, -iz / 2, -iz * ay, iz, iz); ctx.globalAlpha = 1; } }
@@ -3924,7 +3922,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // ---- 怪物词缀 / 技能的样子（正式徽章图出来前：彩色圆 + 一个字；金边词缀、紫边怪物技能、红边 Boss 技能） ----
   let curBend = 0; // 这只怪这一帧上半身弯多少像素（身体、闪光、状态色要用同一个，不然对不上）
   const {
-    drawFoeGround, drawFoeStatus, turnTo, turnLook, fastFoe, burrowOf, drawFoeBody, drawElPips, drawFoeBadges, drawDangers, drawPlantSweat,
+    drawFoeGround, drawFoeStatus, turnTo, turnDip, fastFoe, burrowOf, drawFoeBody, drawElPips, drawFoeBadges, drawDangers, drawPlantSweat,
     drawSleepers, sprOf, glowCache, HALO_S, haloCache, haloOf, glowImg, AW_IN, AW_POP, EL_GLOW, AW_PART, drawAwIntro,
   } = initFoeDraw(BF, spriteOf); // arena-foedraw.js
 
