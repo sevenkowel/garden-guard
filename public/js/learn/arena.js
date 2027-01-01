@@ -752,7 +752,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   const poseK = (k, awake) => { const sk = plantSkin(k).sk; return sk ? skinPose(sk) : awake ? null : k; }; // 用哪一套六格：穿着皮肤的用皮肤的，没有的退回平时、出手两张
   const plantIn = (p) => { const k = poseK(p.key, p.awake); return !!k && allIn(`p_${k}`, () => plantUrls(k)); };
   // 出手那一格的嘴（炮口、手）在画面上哪儿：子弹、火、闪光都从这里出来（只管画，打不打得到还按原来的算）
-  const AW_MOUTH = { archmage: [0.05, 0.63], bomb_nut: [0.08, 0.6], butter_sun: [0.03, 0.58], candy_castle: [0.08, 0.68], cherry: [0.06, 0.64], corn: [0.2, 0.22], cosmic_gatling: [0.04, 0.66], crown: [0.05, 0.46], dragon: [0.05, 0.54], dragon_fire: [0.2, 0.5], duo_haw_stick: [0.03, 0.67], duo_lotus_root: [0.05, 0.44], duo_lychee: [0.11, 0.54], duo_mint: [0.17, 0.62], duo_roast_yam: [0.2, 0.75], duo_snow_apple: [0.05, 0.58], duo_snow_pear: [0.05, 0.56], fortress: [0.07, 0.55], fruit_cannon: [0.16, 0.17], gp_all: [0.15, 0.38], gp_bomb2: [0.24, 0.78], gp_bubble2: [0.05, 0.61], gp_mush2: [0.04, 0.53], gp_plane2: [0.37, 0.64], grape_gatling: [0.09, 0.56], guardian: [0.02, 0.66], happy_home: [0.5, 0.62], ice_dragon: [0.07, 0.49], lava_coconut: [0.2, 0.68], midas: [0.08, 0.55], moon_flower: [0.05, 0.55], moon_rabbit: [0.07, 0.7], peace_apple: [0.1, 0.48], phoenix: [0.03, 0.77], pineapple_bomb: [0.08, 0.61], popcorn: [0.12, 0.51], popcorn_dragon: [0.095, 0.56], pumpkin_knight: [0.03, 0.6], sakura: [0.05, 0.57], shroom_castle: [0.15, 0.625], star_dragon: [0.19, 0.68], steam_pea: [0.1, 0.41], sun_god: [0.1, 0.435], thunder_phoenix: [0.17, 0.675], unicorn_grass: [0.04, 0.54], volcano_nut: [0.06, 0.58], wisdom_star: [0.27, 0.47] }; // 重画的觉醒：出手那张的炮口、拳头、嘴在哪
+  const AW_MOUTH = { archmage: [0.05, 0.63], bomb_nut: [0.08, 0.6], butter_sun: [0.03, 0.58], candy_castle: [0.08, 0.68], cherry: [0.06, 0.64], corn: [0.2, 0.22], cosmic_gatling: [0.04, 0.66], crown: [0.05, 0.46], dragon: [0.05, 0.54], dragon_fire: [0.2, 0.5], duo_haw_stick: [0.03, 0.67], duo_kumquat: [0.1, 0.6], duo_lotus_root: [0.05, 0.44], duo_lychee: [0.11, 0.54], duo_mint: [0.17, 0.62], duo_passion: [0.27, 0.55], duo_roast_yam: [0.2, 0.75], duo_snow_apple: [0.05, 0.58], duo_snow_pear: [0.05, 0.56], duo_wheat: [0.03, 0.63], fortress: [0.07, 0.55], fruit_cannon: [0.16, 0.17], gp_all: [0.15, 0.38], gp_bomb2: [0.24, 0.78], gp_bubble2: [0.05, 0.61], gp_match2: [0.05, 0.59], gp_mush2: [0.04, 0.53], gp_pac2: [0.2, 0.42], gp_plane2: [0.37, 0.64], gp_snow2: [0.17, 0.73], gp_tank2: [0.08, 0.33], grape_gatling: [0.09, 0.56], guardian: [0.02, 0.66], happy_home: [0.5, 0.62], ice_dragon: [0.07, 0.49], lava_coconut: [0.2, 0.68], masterpiece: [0.03, 0.67], midas: [0.08, 0.55], moon_flower: [0.05, 0.55], moon_rabbit: [0.07, 0.7], peace_apple: [0.1, 0.48], phoenix: [0.03, 0.77], pineapple_bomb: [0.08, 0.61], popcorn: [0.12, 0.51], popcorn_dragon: [0.095, 0.56], pumpkin_knight: [0.03, 0.6], sakura: [0.05, 0.57], shroom_castle: [0.15, 0.625], star_dragon: [0.19, 0.68], steam_pea: [0.1, 0.41], sun_god: [0.1, 0.435], thunder_phoenix: [0.17, 0.675], unicorn_grass: [0.04, 0.54], volcano_nut: [0.06, 0.58], wisdom_star: [0.27, 0.47] }; // 重画的觉醒：出手那张的炮口、拳头、嘴在哪
   const mouthXY = (p) => { const s0 = p && slots[p.slotI ?? -1]; const sl = s0?.plant === p ? s0 : slots.find((q) => q.plant === p); const m = sl && (plantIn(p) ? mouthAt(poseK(p.key, p.awake)) : p.awake && AWAKEN4.has(p.key) && !plantSkin(p.key).sk && AW_MOUTH[p.key]); if (!m || !p.pz) return null; const [x, y] = slotXY(sl); return [x + (p.aimDir === 1 ? -1 : 1) * (m[0] - 0.5) * p.pz, y + unit * 0.16 * 0.48 + (m[1] - 0.85) * p.pz]; };
   // 重画的 9 株觉醒有四张：平时 a、蓄力 c、出手 b、收回 r；别的还是平时、出招两张
   const awPose = (p) => { const k = clock - (p.kick ?? -1e9); if (!AWAKEN4.has(p.key)) return awBusy(p) ? 'b' : 'a'; if (!!p.stream || (k >= 0 && k < 210) || ults.some((u) => u.p === p && u.t > -300 && u.t < u.dur - 300)) return 'b'; return k >= 0 && k < 480 ? 'r' : windE(p) > 0.3 ? 'c' : 'a'; };
@@ -1431,7 +1431,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         foeCue(z, '诅咒！', '#d1c4e9');
       } else if (sk === 'firebreath') {
         z.holdUntil = clock + c.warn + 300;
-        dangers.push({ x: sx, y: sy, r: unit * 0.08, t: 0, dur: c.warn, col: '255,82,82', fn: () => { if (z.dead) return; flames.push({ x, y: y - unit * 0.05, tx: sx, ty: sy, t: 0, foe: true }); sleepPlant(near, c.ms, 'fire'); } });
+        dangers.push({ x: sx, y: sy, r: unit * 0.08, t: 0, dur: c.warn, col: '255,82,82', fn: () => { if (z.dead) return; { const L = Math.hypot(sx - x, sy - y) || 1; const o = Math.min(L * 0.5, unit * (z.boss ? 0.12 : 0.055)); /* 从嘴前面开始喷，不盖住自己的脸 */ flames.push({ x: x + ((sx - x) / L) * o, y: y - unit * 0.05 + ((sy - y) / L) * o, tx: sx, ty: sy, t: 0, foe: true }); } sleepPlant(near, c.ms, 'fire'); } });
       } else foeShots.push({ kind: sk, x0: x, y0: y - unit * 0.06, slot: near, t: 0, dur: 520, ms: c.ms });
     } else if (sk === 'ward') {
       z.skT = clock + FT.ward.cd;
@@ -1899,9 +1899,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
             p.stream = { kind: 'ice', z: target, an: Math.atan2(ty - py, tx - px), /* 一下打死了也朝它刚才站的地方喷 */ L: Math.hypot(tx - px, ty - py) * 1.15, until: clock + st2.rate * plantSlowK(px, py) + 250, gl: md.giant || 0 };
             if (!target.fly) styleZone({ p }, 'ice', tx, ty + unit * 0.02, unit * 0.07, 1800, { slow: 0.25 });
           } else { // 火龙果卫士：近身扇形猛喷一大口
-            const an = Math.atan2(ty - unit * 0.04 - (py - unit * 0.07), tx - px); const L = Math.hypot(tx - px, ty - py) * 1.2; const gk = GIANT_FX[md.giant || 0];
-            for (let i = 0; i < 26; i++) { const a = an + (Math.random() - 0.5) * 1.1; const v = L * (0.7 + Math.random() * 0.4) / 420; jets.push({ x: px, y: py - unit * 0.07, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: -i * 8, dur: 420, s0: unit * 0.035 * gk, s1: unit * 0.11 * gk, rot: Math.random() * 6 }); }
-            fx.shake(1.5, 90);
+            // 2027-01-01 从嘴前面一直往外喷、张着嘴不停（以前一下一团，从身子正中冒出来盖住脸，蓄力那格来回闪）；伤害还是每下算一次
+            p.stream = { kind: 'fan', z: target, an: Math.atan2(ty - py, tx - px), L: Math.hypot(tx - px, ty - py) * 1.1, until: clock + st2.rate * plantSlowK(px, py) + 250, gl: md.giant || 0 };
           }
         }
       } else if (r === ROLES.cherry) {
@@ -2612,6 +2611,40 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     fx.burst(x, y - unit * 0.05, col, 7, 0.3);
   }
 
+  // 喷出来的火、寒气（jets）分两遍画：还挨着自己身子的画在植物后面，飞出去了才画到前面，脸一直看得见（2027-01-01）
+  const nearOwn = (j) => { const p = j.p; if (!p) return false; const sl = slots[p.slotI ?? -1]?.plant === p ? slots[p.slotI] : slots.find((q) => q.plant === p); if (!sl) return false; const [x, y] = slotXY(sl); const z = p.pz || unit * 0.2; const u = j.t / j.dur; const r = (j.s0 + (j.s1 - j.s0) * Math.sqrt(Math.max(0, u))) * 0.5; return ((j.x - x) / (z * 0.34 + r)) ** 2 + ((j.y - (y + unit * 0.077 - z * 0.36)) / (z * 0.4 + r)) ** 2 < 1; };
+  function drawJets(back) {
+    const fire0 = sprite('fx_fire'); const ice0 = sprite('fx_el_ice_shot');
+    if (jets.length) { // 12-19 喷火器 / 寒气的一颗颗火苗：后半段慢慢淡掉，叠加着亮
+      // 先正常叠一层（颜色实，草地上不发绿），再用「变亮」叠一层小的当火芯
+      const iceHit = sprite('fx_el_ice_hit');
+      for (const pass of [0, 1]) {
+        ctx.save(); if (pass) ctx.globalCompositeOperation = 'lighter';
+        for (const j of jets) {
+          if (j.t < 0 || nearOwn(j) !== back) continue; const u = j.t / j.dur; if (pass && u > (j.reach ? 0.9 : 0.6)) continue;
+          const sz = (j.s0 + (j.s1 - j.s0) * Math.sqrt(u)) * (pass ? (j.hot ? 0.72 : 0.55) : j.hot ? 1.2 : 1); const fade = (u < 0.12 ? u / 0.12 : 1) * (j.reach ? Math.min(1, (1 - u) / 0.22) : 1 - u); // reach：烧到怪身上才淡掉
+          if (j.ice) { // 寒气：底下一团白雾，上面一颗冰晶顺着飞的方向
+            if (pass) continue; // 冰不叠「变亮」层，不然冰晶被冲成一道白光
+            softGlow(j.x, j.y, sz * 0.8, '150,215,255', 0.3 * fade);
+            const shard = j.rot > 2.4 && iceHit; // 一半是转着的冰晶簇，一半是顺着飞的冰弹
+            ctx.globalAlpha = Math.min(1, 1.3 * fade); ctx.save(); ctx.translate(j.x, j.y);
+            if (shard) { ctx.rotate(j.rot + u * 3); ctx.drawImage(iceHit, -sz * 0.6, -sz * 0.6, sz * 1.2, sz * 1.2); }
+            else if (ice0) { ctx.rotate(Math.atan2(j.vy, j.vx)); ctx.drawImage(ice0, -sz * 0.8, -sz * 0.45, sz * 1.6, sz * 0.9); }
+            ctx.restore();
+            continue;
+          }
+          const img = fire0;
+          ctx.globalAlpha = fade * (pass ? (j.hot ? 0.95 : 0.6) : 0.9);
+          if (img) { ctx.save(); ctx.translate(j.x, j.y); ctx.rotate(j.rot + u * 2); ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz); ctx.restore(); }
+          else softGlow(j.x, j.y, sz * 0.6, j.ice ? '190,235,255' : '255,150,40', 0.6);
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      if (back) for (const sl of slots) { const st = sl.plant?.stream; if (!st || st.an == null) continue; const [px, py] = slotXY(sl); const [ox, oy] = mouthOf(sl.plant, st); softGlow(px + ox, py + oy, unit * 0.05, st.kind === 'ice' ? '200,240,255' : '255,180,60', 0.7); } // 嘴边一团亮光
+    }
+  }
+
   // 豌豆、星星镖出膛：植物往后一坐，嘴边一闪
   function muzzle(s) {
     if (s.kind !== 'pea' && s.kind !== 'star') return;
@@ -2620,7 +2653,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     const elc = !s.ice && !star && s.el && s.el !== 'none' ? ELEMENTS[s.el] : null;
     const mm = mouthXY(s.p); const X = mm ? mm[0] : s.x; const Y = mm ? mm[1] : s.y;
     if (skinShotOf(s.p)) return; // 穿着皮肤：离手那格自己带光，不再溅植物原来颜色的水滴
-    if (!own4(s)) glows.push({ x: X, y: Y, r: unit * (star ? 0.11 : 0.09), t: 0, dur: 200, col: s.ice ? '150,215,255' : star ? '255,215,80' : elc ? elc.glow : '160,255,110' });
+    if (!own4(s)) glows.push({ x: X, y: Y, r: unit * (star ? 0.11 : 0.09), t: 0, dur: 200, col: s.ice ? '150,215,255' : star ? '255,215,80' : elc ? elc.glow : '160,255,110', back: true });
     fx.burst(X, Y, s.ice ? '#c9f1ff' : star ? '#fff3b0' : elc ? elc.color : '#c5f58a', star ? 5 : 4, 0.24);
   }
   // 豌豆、星星镖打中：豌豆是绿色溅一片，星星是金色炸开一圈；怪物都抖一下
@@ -3244,6 +3277,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     ctx.globalAlpha = 1;
     // 植物出手时身后的一团光（画在植物后面，不盖住植物）
     for (const g of glows) { if (!g.back) continue; const t = g.t / g.dur; softGlow(g.x, g.y, g.r * (0.6 + 0.7 * t), g.col, 0.75 * (1 - t)); }
+    drawJets(true);
     // 植物（开火时缩一下）
     for (const s of slots) {
       const p = s.plant;
@@ -3435,34 +3469,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     // 火焰
     const fire0 = sprite('fx_fire'); const ice0 = sprite('fx_el_ice_shot');
     const breath = fxImg('fx_fire_breath');
-    if (jets.length) { // 12-19 喷火器 / 寒气的一颗颗火苗：后半段慢慢淡掉，叠加着亮
-      // 先正常叠一层（颜色实，草地上不发绿），再用「变亮」叠一层小的当火芯
-      const iceHit = sprite('fx_el_ice_hit');
-      for (const pass of [0, 1]) {
-        ctx.save(); if (pass) ctx.globalCompositeOperation = 'lighter';
-        for (const j of jets) {
-          if (j.t < 0) continue; const u = j.t / j.dur; if (pass && u > (j.reach ? 0.9 : 0.6)) continue;
-          const sz = (j.s0 + (j.s1 - j.s0) * Math.sqrt(u)) * (pass ? (j.hot ? 0.72 : 0.55) : j.hot ? 1.2 : 1); const fade = (u < 0.12 ? u / 0.12 : 1) * (j.reach ? Math.min(1, (1 - u) / 0.22) : 1 - u); // reach：烧到怪身上才淡掉
-          if (j.ice) { // 寒气：底下一团白雾，上面一颗冰晶顺着飞的方向
-            if (pass) continue; // 冰不叠「变亮」层，不然冰晶被冲成一道白光
-            softGlow(j.x, j.y, sz * 0.8, '150,215,255', 0.3 * fade);
-            const shard = j.rot > 2.4 && iceHit; // 一半是转着的冰晶簇，一半是顺着飞的冰弹
-            ctx.globalAlpha = Math.min(1, 1.3 * fade); ctx.save(); ctx.translate(j.x, j.y);
-            if (shard) { ctx.rotate(j.rot + u * 3); ctx.drawImage(iceHit, -sz * 0.6, -sz * 0.6, sz * 1.2, sz * 1.2); }
-            else if (ice0) { ctx.rotate(Math.atan2(j.vy, j.vx)); ctx.drawImage(ice0, -sz * 0.8, -sz * 0.45, sz * 1.6, sz * 0.9); }
-            ctx.restore();
-            continue;
-          }
-          const img = fire0;
-          ctx.globalAlpha = fade * (pass ? (j.hot ? 0.95 : 0.6) : 0.9);
-          if (img) { ctx.save(); ctx.translate(j.x, j.y); ctx.rotate(j.rot + u * 2); ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz); ctx.restore(); }
-          else softGlow(j.x, j.y, sz * 0.6, j.ice ? '190,235,255' : '255,150,40', 0.6);
-        }
-        ctx.restore();
-      }
-      ctx.globalAlpha = 1;
-      for (const sl of slots) { const st = sl.plant?.stream; if (!st || st.an == null) continue; const [px, py] = slotXY(sl); const [ox, oy] = mouthOf(sl.plant, st); softGlow(px + ox, py + oy, unit * 0.05, st.kind === 'ice' ? '200,240,255' : '255,180,60', 0.7); } // 嘴边一团亮光
-    }
+    drawJets(false);
     for (const f of flames) {
       const t = f.t / 260;
       if (f.line && breath) { // 火龙的龙息：火图细的一头在嘴边、蓬开的一头朝怪物，压扁一点，不盖住一大片
@@ -3995,18 +4002,18 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
           st.n = (st.n || 0) + 1; const z = st.zs[st.n % st.zs.length]; if (!z.dead && z.dist > 0) { const [zx, zy] = zPos(z); st.at.set(z, [zx, zy - unit * 0.05]); }
           const to = st.at.get(z); // 打倒了：剩下的火还喷它刚才站的地方
           const d = Math.hypot(to[0] - mx, to[1] - my) + unit * 0.03 + (st.ext || 0); const a = Math.atan2(to[1] - my, to[0] - mx) + (Math.random() - 0.5) * 0.12; const v = unit * JET_V * (0.92 + Math.random() * 0.16);
-          jets.push({ x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, dur: Math.max(120, d / v), s0: unit * 0.035 * gk, s1: unit * (st.hot === undefined ? 0.12 : 0.13) * gk, rot: Math.random() * 6, reach: true, hot: st.hot });
+          jets.push({ x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, dur: Math.max(120, d / v), s0: unit * 0.035 * gk, s1: unit * (st.hot === undefined ? 0.12 : 0.13) * gk, rot: Math.random() * 6, reach: true, hot: st.hot, p });
         }
         continue;
       }
       const [px, py] = slotXY(sl); const [ox, oy] = mouthOf(p, st); const mx = px + ox; const my = py + oy;
       if (st.z && !st.z.dead && st.z.dist > 0) { const [zx, zy] = zPos(st.z); st.an = Math.atan2(zy - unit * 0.04 - my, zx - mx); }
       if (st.an == null) continue;
-      const ice = st.kind === 'ice'; const gk = GIANT_FX[st.gl || 0];
+      const ice = st.kind === 'ice'; const fan = st.kind === 'fan'; const gk = GIANT_FX[st.gl || 0];
       st.acc = (st.acc || 0) + ms * (ice ? 0.05 : 0.07);
       for (; st.acc >= 1; st.acc--) {
-        const a = st.an + (Math.random() - 0.5) * (ice ? 0.16 : 0.22); const dur = 360 + Math.random() * 80; const v = st.L * (0.85 + Math.random() * 0.25) / dur;
-        jets.push({ x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, dur, s0: unit * 0.035 * gk, s1: unit * (ice ? 0.1 : 0.13) * gk, rot: Math.random() * 6, ice });
+        const a = st.an + (Math.random() - 0.5) * (ice ? 0.16 : fan ? 0.8 : 0.22); const dur = 360 + Math.random() * 80; const v = st.L * (0.85 + Math.random() * 0.25) / dur;
+        jets.push({ x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, dur, s0: unit * 0.035 * gk, s1: unit * (ice ? 0.1 : 0.13) * gk, rot: Math.random() * 6, ice, p });
       }
     }
     for (const j of jets) { j.t += ms; if (j.t > 0) { j.x += j.vx * ms; j.y += j.vy * ms; } }

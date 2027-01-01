@@ -20,7 +20,7 @@ export function stepMush(B, dt, E) {
 }
 const look = (B, K) => { // 这一刻什么样子
   const t = K.T; if (B.st !== B.st0) { if (B.st0 === 'hop' || (B.st0 === 'jump' && B.st === 'idle')) B.land = t; B.st0 = B.st; } const calm = B.hp === 1 ? 'rage' : 'idle'; if (B.st === 'hop' || B.dizzy > 0) return 'hurt'; if (t - (B.land ?? -1e9) < 300) return B.hurt > 0 || t - B.land > 170 ? 'rec' : 'slam';
-  if (B.st === 'walk') return 'walk'; if (B.st === 'jump') return B.n && B.vy > 80 ? 'slam' : 'wind'; if (B.st === 'dash') return B.t > 0 ? 'wind' : 'walk'; if (B.st === 'seed') return B.n && B.t > 150 ? 'slam' : B.n >= 3 ? 'rec' : 'wind'; if (B.st === 'call') return 'wind'; if (B.act > 0) return 'roar'; return calm;
+  if (B.st === 'walk') return 'walk'; if (B.st === 'jump') return !B.n ? 'wind' : B.y < -30 ? 'roar' : B.vy > 0 ? 'slam' : 'wind'; /* 人在半空张嘴扑下来，快落地才换成砸地那张 */ if (B.st === 'dash') return B.t > 0 ? 'wind' : 'walk'; if (B.st === 'seed') return B.n && B.t > 150 ? 'slam' : B.n >= 3 ? 'rec' : 'wind'; if (B.st === 'call') return 'wind'; if (B.act > 0) return 'roar'; return calm;
 };
 export const downMush = (B, K, x, y) => downBoss(K, B.D, x, y, 132, { flip: B.f > 0 });
 export function drawMush(B, K, sx, sy) {

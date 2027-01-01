@@ -1,0 +1,30 @@
+// 出手的火和光有没有盖住自己的脸（2027-01-01，主人定：不许超过两格，约 0.13 秒）：node scripts/mini-test/face-look.mjs [植物,植物… | all] （all 全部约 3 分钟；AWAKE=1 量觉醒）
+// 真的开一局，怪钉在射程里挨打：每帧记下植物刚画完的样子，再和整帧画完以后比，上半身被别的东西盖住多少。超过三成五连着 0.13 秒以上就报 ✗，并把最糟的那几格存到 out/face/<植物>.jpg
+import { boot, sleep, testState } from './bg-lib.mjs'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url'; import { createCanvas } from '@napi-rs/canvas';
+const OUT = fileURLToPath(new URL('./out/face/', import.meta.url)); fs.mkdirSync(OUT, { recursive: true }); const AW = !!process.env.AWAKE; const SEC = +(process.env.SEC || 3.5); const LIMIT = +(process.env.LIMIT || 0.35);
+const m = await boot({ storage: testState() }); m.$$('.modal-bg').forEach((x) => x.remove()); m.load('dom/globals.js').location.search = '?nosync'; const win = m.load('dom/globals.js').window;
+const S = m.load('web/store.js'); const AR = m.load('web/art.js'); const P = m.load('learn/lib/foe-pose.js'); const A = m.load('learn/lib/foe-art.js'); const { runBattle } = m.load('learn/lib/arena.js'); const { sprite } = m.load('web/battle.js');
+const arg = process.argv[2] || 'all'; const list = arg !== 'all' ? arg.split(',') : AW ? [...AR.AWAKEN4] : Object.keys(A.PLANTS).filter((k) => !/^@/.test(k)); const picsOf = (k) => (AW ? ['a', 'c', 'b', 'r'].map((q) => AR.awakenUrl(k, q)) : P.plantUrls(k)); const bad = []; let done = 0;
+const R0 = Math.random; const NO = () => {};
+for (let g = 0; g < list.length; g += 6) {
+  const deck = list.slice(g, g + 6); const urls = deck.flatMap(picsOf); urls.forEach((u) => sprite(u)); let seed = 7; Math.random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  runBattle({ deck: [...new Set([...deck, 'pea', 'nut', 'star'])].slice(0, 8), st: { ...S.battleStatus(S.derive()), night: false, bonusPicks: 0, map: 'meadow' }, onEnd: NO });
+  for (let i = 0; i < 100 && !win.__battleTest?.ultNow; i++) await sleep(30); const b = win.__battle; const T = win.__battleTest; await sleep(150);
+  const go = () => { const st = b.state; if (st.placing) { b.slot(0); return false; } if (st.pendingPicks && m.$('#bt-overlay .bt-opt')) { b.pick(0); return false; } if (st.paused) { (m.$('[data-a="introok"]') || m.$('#bt-overlay [data-a="foeok"]') || m.$('.nq [data-quit]') || m.$('.modal-bg .m-x'))?.click?.(); return false; } return true; };
+  for (let i = 0; i < 200 && !(go() && b.state.clock > 300); i++) { b.run(33); await sleep(4); } for (let i = 0; i < 100 && !urls.every((u) => sprite(u)); i++) await sleep(30);
+  const order = T.slots().map((q, i) => [q.y, i]).sort((x, y) => x[0] - y[0]).map((q) => q[1]).filter((_, i) => i % 2); T.wipe(); deck.forEach((k, i) => { T.put(order[i], k); if (AW) T.awake(order[i]); }); b.run(100); T.heal(); deck.forEach((_, i) => T.pin(order[i], 'bucket', 1, 0.2));
+  const D = T.dims(); const SL = T.slots(); const src = m.$$('canvas.game').at(-1)._off; const x = src.getContext('2d'); const r = src.width / D.w; const own = new Map(); deck.forEach((k, i) => picsOf(k).forEach((u) => own.set(sprite(u), i)));
+  const H = Math.round(D.unit * 0.3 * r); const box = deck.map((_, i) => { const q = SL[order[i]]; return [Math.round(q.x * D.unit * r - H / 2), Math.round((q.y * D.unit - D.unit * 0.05 + (src.height / r - D.h) / 2) * r - H / 2)]; }); const grab = (i) => x.getImageData(box[i][0], box[i][1], H, H).data;
+  let cur = -1; let B0 = []; let A0 = []; const keep = {}; for (const k of ['fillText', 'strokeText']) { keep[k] = x[k]; x[k] = NO; } keep.drawImage = x.drawImage;
+  const end = () => { if (cur >= 0) { A0[cur] = grab(cur); cur = -1; } }; x.drawImage = function (im, ...a) { const i = own.get(im); if (i !== undefined) { if (i !== cur) { end(); if (!B0[i]) B0[i] = grab(i); cur = i; } } else end(); return keep.drawImage.call(x, im, ...a); };
+  const W = deck.map(() => ({ run: 0, best: 0, max: 0, strip: [], top: [] })); const st = deck.map(() => []);
+  for (let f = 0; f < SEC * 30; f++) {
+    for (let q = 0; q < 20 && !go(); q++) await sleep(3); b.run(33); if (f % 6 === 0) await sleep(1); B0 = []; A0 = []; cur = -1; const n0 = Date.now; Date.now = () => n0() + 1e5; b.draw(); Date.now = n0; end(); if (f < 8) continue;
+    deck.forEach((k, i) => { const p = B0[i]; const a = A0[i]; if (!p || !a) return; const z = grab(i); let y0 = H; let y1 = 0; const on = new Uint8Array(H * H); for (let j = 0, q = 0; j < H * H; j++, q += 4) if (Math.abs(p[q] - a[q]) + Math.abs(p[q + 1] - a[q + 1]) + Math.abs(p[q + 2] - a[q + 2]) > 40) { on[j] = 1; const y = (j / H) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      const lim = y0 + (y1 - y0) * 0.65; let n = 0; let c = 0; for (let j = 0, q = 0; j < H * H; j++, q += 4) { if (!on[j] || j / H > lim) continue; n++; if (Math.abs(z[q] - a[q]) + Math.abs(z[q + 1] - a[q + 1]) + Math.abs(z[q + 2] - a[q + 2]) > 90) c++; }
+      const v = n ? c / n : 0; const w = W[i]; w.max = Math.max(w.max, v); w.run = v > LIMIT ? w.run + 1 : 0; const o = createCanvas(150, 150); o.getContext('2d').drawImage(src, box[i][0], box[i][1], H, H, 0, 0, 150, 150); st[i].push(o); if (st[i].length > 12) st[i].shift(); if (w.run > w.best) { w.best = w.run; w.top = st[i].slice(); } });
+  }
+  Object.assign(x, keep); deck.forEach((k, i) => { done++; const w = W[i]; const ms = Math.round(w.best * 33); if (ms > 133) { bad.push(k); console.log(`✗ ${k} 脸被盖住 ${ms} 毫秒，最多 ${Math.round(w.max * 100)}%`); const o = createCanvas(150 * 12, 150); w.top.forEach((q, j) => o.getContext('2d').drawImage(q, j * 150, 0)); fs.writeFileSync(`${OUT}${AW ? 'aw_' : ''}${k}.jpg`, o.toBuffer('image/jpeg', 88)); } else if (arg !== 'all') console.log(`✓ ${k} 最久 ${ms} 毫秒，最多 ${Math.round(w.max * 100)}%`); });
+  Math.random = R0; (m.$('[data-a="quit"]') || {}).click?.(); win.__battle?.stop?.(); m.$$('.modal-bg').forEach((q) => q.remove()); m.$$('.battle, #battle').forEach((q) => q.remove()); win.__battleTest = null; await sleep(30);
+}
+console.log(`${bad.length ? '✗' : '✓'} 量了 ${done} 株${AW ? '觉醒' : '植物'}，${bad.length} 株出手的光盖住脸太久${m.errors.length ? ` ✗ ${[...new Set(m.errors)].slice(0, 2).join(' | ')}` : ''}`); m.end(); process.exit(bad.length || m.errors.length ? 1 : 0);
