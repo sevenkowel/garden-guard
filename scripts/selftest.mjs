@@ -14,7 +14,9 @@ const LIST = '.github/selftest-list.txt'; const MIN = 15; /* 一条默认最多�
 //   （27-1-1 试过「它在跑就只给 6 个」：大家挤进 3 个短位子，它跑完了也散不开，十几台机器空着；同一天两趟正式检查叠着，又有 17 台挤在 5 个短位子，改成最少 10 个）
 //   长的（一条估 5 分钟以上）和短的分开排，互相不挡；快检查另有位子
 const SEATS = [['long', 1], ['short', 6], ['quick', 11], ['short', 7], ['long', 2], ['short', 8], ['short', 9], ['long', 3], ['short', 10], ['short', 13], /* 前 10 个一直开着 */ ['long', 4], ['short', 14], ['quick', 12], ['short', 15], ['long', 5], ['short', 16], ['short', 17], ['short', 18]];
-const LOW = 10; /* 正式检查再忙，自测也有这么多个位子 */ const ALL = 20; /* GitHub 一共给几台 */ const FORMAL = 13; /* 正式检查一趟要几台 */ export const open = (n, kind) => SEATS.slice(0, Math.max(LOW, n)).filter(([k]) => k === kind).map(([, s]) => s); const SEC = path.join(ROOT, 'scripts/selftest-sec.json');
+// 发 3.2.0 以前：这两组各有自己的 7 个位子，不用和别人排；别的组照常。过了 UNTIL 自动作废
+const UNTIL = Date.parse('2027-01-04T00:00:00Z'); const OWN = [[/^selftest\/release/, 19], [/^selftest\/(sword-98|sword-feel|wuhai-new-weapons)/, 26]]; const own = () => (Date.now() < UNTIL && OWN.find(([re]) => re.test(process.env.GITHUB_REF_NAME || ''))?.[1]) || 0;
+const LOW = 10; /* 正式检查再忙，自测也有这么多个位子 */ const ALL = 20; /* GitHub 一共给几台 */ const FORMAL = 13; /* 正式检查一趟要几台 */ export const open = (n, kind) => (n < 0 ? ['long', 'short', 'short', 'quick', 'short', 'short', 'long'].map((k, i) => [k, i - n]) : SEATS.slice(0, Math.max(LOW, n))).filter(([k]) => k === kind).map(([, s]) => s); const SEC = path.join(ROOT, 'scripts/selftest-sec.json');
 const BIG = 300; /* 估几秒以上算长的 */ const FULL = { short: 200, long: 600 }; /* 一台大约装多少秒的活 */ const SETUP = 45; /* 一台机器开起来、装东西要几秒 */
 const QUICK = { i: 0, cmd: './scripts/check.sh', min: 12 }; const say = (k, v) => { if (process.env[k]) fs.appendFileSync(process.env[k], `${v}\n`); };
 const die = (s) => { console.log(`✗ ${s}`); process.exit(1); };
@@ -56,9 +58,9 @@ async function busy() {
   try {
     const live = (await api('runs?per_page=80')).workflow_runs.filter((r) => r.status !== 'completed' && String(r.id) !== process.env.GITHUB_RUN_ID);
     await Promise.all(live.filter((r) => r.path?.endsWith('/selftest.yml')).map(async (r) => { for (const j of (await api(`runs/${r.id}/jobs?per_page=100`)).jobs) { const m = /位子 (\d+)，约 (\d+) 分/.exec(j.name); if (!m || j.status === 'completed') continue; const gone = j.status === 'in_progress' ? (Date.now() - Date.parse(j.started_at)) / 1000 : 0; load[m[1]] = (load[m[1]] || 0) + Math.max(20, m[2] * 60 - gone); } }));
-    const left = (await Promise.all(live.filter((r) => r.path?.endsWith('/check.yml')).map(async (r) => needs((await api(`runs/${r.id}/jobs?per_page=100`)).jobs)))).reduce((a, b) => a + b, 0); const n = Math.min(SEATS.length, Math.max(LOW, ALL - left));
-    return { load, n, why: `${left ? `正式检查还有 ${left} 台没跑完` : '正式检查没在跑'}，能用 ${n} 个位子` };
-  } catch (e) { return { load, n: LOW, why: `没问到谁在跑（${e.message}），当正式检查刚开始跑，只用 ${LOW} 个位子` }; }
+    const left = (await Promise.all(live.filter((r) => r.path?.endsWith('/check.yml')).map(async (r) => needs((await api(`runs/${r.id}/jobs?per_page=100`)).jobs)))).reduce((a, b) => a + b, 0); const n = own() ? -own() : Math.min(SEATS.length, Math.max(LOW, ALL - left));
+    return { load, n, why: `${left ? `正式检查还有 ${left} 台没跑完` : '正式检查没在跑'}，${n < 0 ? '这组先跑，用自己的 7 个位子' : `能用 ${n} 个位子`}` };
+  } catch (e) { return { load, n: own() ? -own() : LOW, why: `没问到谁在跑（${e.message}），当正式检查刚开始跑，只用 ${LOW} 个位子` }; }
 }
 /** 一趟正式检查还要几台：刚开始时后面的还没列出来，按一整趟算 */
 export const needs = (jobs) => (jobs.length < 5 ? FORMAL : jobs.filter((j) => j.status !== 'completed').length);
