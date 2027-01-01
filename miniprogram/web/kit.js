@@ -53,7 +53,7 @@ export const cardName = (n) => SHORT[n] || n;
 
 // lv：给了就把品质宝石换成写着等级的盾牌；small：小卡，用名牌高一些的卡框（scripts/mini-frames.py）
 export function cardFace(rq, art, name, extra = '', lv = null, small = false, th = '') {
-  return `<span class="ck-card">${cardFrame(rq, small, th)}
+  return `<span class="${small ? 'ck-card ck-s' : 'ck-card'}">${cardFrame(rq, small, th)}
       <span class="ck-art">${art}</span>
       ${lv == null ? rqGem(rq) : lvShield(rq, lv)}${extra}
       <b class="ck-name${name.length >= 6 ? ' nl6' : name.length === 5 ? ' nl5' : ''}">${esc(name)}</b>

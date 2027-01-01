@@ -1,0 +1,14 @@
+CENTER=1 SHOT=1 node scripts/mini-test/bg-evoui.mjs page
+CENTER=1 node scripts/mini-test/bg-evoui.mjs ask
+CENTER=1 node scripts/mini-test/bg-play.mjs plane # 最多30分
+CENTER=1 node scripts/mini-test/bg-play.mjs go pac road link brick2 slice # 最多30分
+CENTER=1 node scripts/mini-test/bg-play.mjs mushlv mush snake # 最多30分
+CENTER=1 node scripts/mini-test/bg-play.mjs runlv run runboss # 最多30分
+CENTER=1 node scripts/mini-test/bg-play.mjs rules tank bubble gold box match sudoku five xq jungle two snow bomb # 最多30分
+CENTER=1 node scripts/mini-test/bg-play2.mjs # 最多30分
+CENTER=1 node scripts/mini-test/bg-playboss.mjs gear # 最多30分
+CENTER=1 node scripts/mini-test/bg-tale.mjs # 最多30分
+CENTER=1 node scripts/mini-test/bg-tower.mjs # 最多30分
+CENTER=1 node scripts/mini-test/bg-bridge.mjs # 最多30分
+CENTER=1 node scripts/mini-test/bg-make.mjs # 最多30分
+CENTER=1 node scripts/mini-test/bg-race.mjs # 最多30分

@@ -40,7 +40,7 @@ function teamHtml() {
   const [big, small] = old ? [`上周还有 ${old.ready.length} 个宝箱没开`, '开了再攒这周的'] : g.ready.length ? ['宝箱攒满了', '家里每个人都能开一份'] : next ? [`再完成 ${next.need - g.total} 件`, `开第 ${next.i + 1} 个宝箱，每人 +${next.sun} 阳光`] : ['这周的宝箱都开了', '下周一重新开始'];
   return `<div class="pz">${stageBg(TEAM_BG)}
     <div class="tz-say"><b>${big}</b><small>${small}</small></div>
-    <div class="pz-st ${old ? 'old' : ''}"><img class="tz-hero" src="/sprites/ui/tg_team_v2.webp" width="511" height="375" alt="" draggable="false">${old ? `<button class="btn sun big tz-open" data-chest="all" data-week="${old.week}">打开 +${sun}</button>` : ''}</div>
+    <div class="pz-st ${old ? 'old' : ''}"><img class="tz-hero" src="/sprites/ui/tg_team_v3.webp" width="511" height="375" alt="" draggable="false">${old ? `<button class="btn sun big tz-open" data-chest="all" data-week="${old.week}">打开 +${sun}</button>` : ''}</div>
     <div class="pz-dock tz-dock"><div class="tz-n"><b>${g.total}</b><small>任务、课堂都算，满 ${g.target} 件全开</small></div>
       <div class="tz-bar"><img src="/sprites/ui/tg_track.webp" alt="" data-fill draggable="false"><div>${bar}${g.tiers.slice(0, -1).map((x) => `<s style="left:${((x.need / g.target) * 100).toFixed(2)}%"></s>`).join('')}</div></div>
       <div class="tz-r">${g.tiers.map(chest).join('')}</div>
@@ -81,7 +81,7 @@ function familyHtml(tab) {
   return podiumHtml({
     tabs: [['crown', gameIcon('rcat_family', '👑', 34), '王冠'], ...FB_ROWS.map(([k, ic, emo, t]) => [k, gameIcon(ic, emo, 34), t])], tab, attr: 'fbtab', rows: list, me, tip, say: miss ? miss[7] : '每周一重新开始',
     go: miss ? `<button class="btn sun" ${miss[8][1]}>${miss[8][0]}</button>` : '',
-    doors: [...(team ? [['data-fbteam="1"', 'ui/tg_team_v2', '全家宝箱', box ? '可以开了' : `${team.total}/${team.target}`, box]] : []), ...(many ? [['data-act="playrank"', 'icons/rcat_game', '小游戏榜', '谁占的关多']] : []), ['data-go="badges"', 'ui/ui_trophy', '我的成就', `${d.badges?.length ?? ''} 枚`]],
+    doors: [...(team ? [['data-fbteam="1"', 'ui/tg_team_v3', '全家宝箱', box ? '可以开了' : `${team.total}/${team.target}`, box]] : []), ...(many ? [['data-act="playrank"', 'icons/rcat_game', '小游戏榜', '谁占的关多']] : []), ['data-go="badges"', 'ui/ui_trophy', '我的成就', `${d.badges?.length ?? ''} 枚`]],
   });
 }
 export function openFamilyBoard(first) {
