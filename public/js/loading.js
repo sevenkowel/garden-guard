@@ -25,7 +25,7 @@ export const LOADS = {
   tower: ['开始爬塔', '一层比一层高', 'dungeon/tower_cover', '#24452f'],
   make: ['我的创作', '把纸和笔摆好', 'load/workshop', '#2f3216'],
   dig: ['青青世界', '带上小锤子出发', 'lobby/dig', '#2c1c33'],
-  evo: ['万象进化', '打得越多，变得越厉害', 'evo/poster2', '#1b1430'],
+  evo: ['万象进化', '打得越多，变得越厉害', 'evo/poster3', '#26331c'],
   dun: ['雾海传说', '握紧武器，准备出发', 'dun/load', '#0d1422'],
   tale: ['木剑传说', '拿上木剑，进雾里打怪', 'load/tale', '#33291f'],
   raid: ['花园行动', '干员正在集合', 'lobby/raid', '#10202b'],
