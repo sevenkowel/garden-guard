@@ -162,7 +162,7 @@ def pea_own(A, name, q, write, old=None):
 def awake(n, write):
     """觉醒的重新设计：醒_<名字>.png 四格（平时、蓄力、出招、收回）→ awaken/<名字>_own_a _c _b _r.webp，登记进 art.js 的 AWAKEN4；和旧觉醒图一样高"""
     A = f'awaken/{n}'; old = Image.open(f'{S}{A}_a.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
-    X = FIX.get('醒_' + n, {}); P = cells(src('醒_' + n), 2, 2); s = min(oh / (P[0]['box'][3] - P[0]['box'][1]), Z * .94 / (P[0]['box'][2] - P[0]['box'][0])) * X.get('k', 1); dx = X.get('dx', {}); fly = n == 'thunder_phoenix'
+    X = FIX.get('醒_' + n, {}); P = cells(src('醒_' + n), 2, 2); s = min(oh / (P[0]['box'][3] - P[0]['box'][1]), Z * .94 / (P[0]['box'][2] - P[0]['box'][0])) * X.get('k', 1); dx = X.get('dx', {}); fly = n in ('thunder_phoenix', 'space_rocket')
     def xy(i, o): return (body(o) if fly else feet(o)[2]) + dx.get(str(i), 0), (o['cy'] + (P[0]['box'][3] - P[0]['cy']) if fly else o['line'] if i in X.get('air', []) else o['box'][3])
     res = dict(zip('acbr', put(P, s, Z, ofoot, xy))); res['a'] = put(P[:1], s, Z, ofoot, xy)[0];  # 平时那张别的页面也直接当图放，画布越小越好
     print(f'{n} 缩 {s:.3f} 画布 {res["a"].width} 旧 {Z} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]}')
