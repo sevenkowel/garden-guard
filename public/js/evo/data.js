@@ -5,7 +5,7 @@ export const MAIN = { str: '力量', agi: '敏捷', int: '智慧' };
 
 // ---------- 九条线：h 三个角色，main 认哪个主属性，mut 两种变异 [打法, 变异名, 说明, 终极名]，cost 解锁要几颗进化果 ----------
 export const LINES = {
-  pea: { n: '豆豆', main: 'agi', say: '朝最近的扫射', tag: '一直扫射', h: [['pea', '豆豆炮手'], ['triple_pea', '三胞豆'], ['cosmic_gatling', '宇宙连珠豆']], ult: '巨豆天降', mut: [['home', '追踪连珠豆', '子弹会拐弯，自己追怪', '星际猎手'], ['rage', '过热连珠豆', '不停地打，越打越快', '永动机炮']], full: ['go', 1] },
+  pea: { n: '豆豆', main: 'agi', say: '朝最近的扫射', tag: '一直扫射', h: [['pea', '弹弓小豆'], ['triple_pea', '三胞豆'], ['cosmic_gatling', '宇宙连珠豆']], ult: '巨豆天降', mut: [['home', '追踪连珠豆', '子弹会拐弯，自己追怪', '星际猎手'], ['rage', '过热连珠豆', '不停地打，越打越快', '永动机炮']], full: ['go', 1] },
   nut: { n: '坚果', main: 'str', say: '坚果围着转', tag: '最耐打', h: [['nut', '坚果卫士'], ['wall_nut', '松果城墙'], ['guardian', '守护者']], ult: '铁壁大转', mut: [['throw', '飞盾守护者', '坚果飞出去，再飞回来', '万盾之王'], ['quake', '反震守护者', '挨打的时候震开一大圈', '大地之心']], full: ['def', 0.05] },
   fire: { n: '火焰', main: 'str', say: '火球炸一片', tag: '一炸一片', h: [['fire_pea', '火焰豆'], ['meteor_nut', '流星番茄'], ['phoenix', '凤凰果']], ult: '火鸟过境', mut: [['ring', '双生凤凰', '两只火鸟一直绕着你飞', '百鸟之王'], ['trail', '熔岩凤凰', '走过的地方都着火', '熔岩之主']], full: ['area', 0.1] },
   mush: { n: '蘑菇', main: 'int', cost: 60, say: '闪电一只跳一只', tag: '闪电会跳', h: [['broom', '扫帚菇'], ['lantern', '灯笼菇'], ['archmage', '大法师菇']], ult: '满天雷', mut: [['cloud', '雷云法师', '打中的地方留下一朵雷云', '风暴君王'], ['over', '过载法师', '闪电跳到最后会炸开', '雷爆君王']], full: ['chase', 0.05] },
@@ -22,7 +22,7 @@ export const formId = (l, q, mu = 0) => `${l}:${q > 3 ? `${q}${mu}` : q}`;
 // 已经换成「零件 + 关节」的线（rig.js 现算动作）：普通、史诗、传说、觉醒各一套零件，变异和终极是觉醒那套换颜色（a / b）
 // 换成「整张画的姿势」的线（12-31，pose.js）：八个样子各画一套，变异和终极不再只换颜色；5 剑气 6 斩月 7 旋风 8 无双
 export const POSED = { blade: 1, seed: 1, pea: 1, nut: 1, fire: 1, mush: 1, star: 1, sun: 1, ice: 1, fam: 1 }; export const poseNo = (q, mu) => (q < 4 ? q + 1 : (mu ? 7 : 5) + q - 4);
-export const RIGS = ['pea', 'blade', 'star', 'fire', 'ice', 'mush', 'nut', 'sun', 'fam']; /* 缺图的样子整个用老图（豆豆 5 号的跑步没画出来，新旧动作不混着用） */ export const NOPOSE = ['pea5']; const rigOf = (l, q, mu) => { if (POSED[l] && !NOPOSE.includes(`${l}${poseNo(q, mu)}`)) { const id = `${l}${poseNo(q, mu)}`; return { rig: id, ps: 1, img: `evo/st_${id}`, b: `evo/st_${id}` }; } if (!RIGS.includes(l)) return {}; const id = `${l}${Math.min(4, q + 1)}${q > 3 ? 'ab'[mu] : ''}`; return { rig: id, img: `evo/${id}`, b: `evo/${id}` }; };
+export const RIGS = ['pea', 'blade', 'star', 'fire', 'ice', 'mush', 'nut', 'sun', 'fam']; /* 缺图的样子写进来，整个用老图，新旧动作不混着用（现在都齐了） */ export const NOPOSE = []; const rigOf = (l, q, mu) => { if (POSED[l] && !NOPOSE.includes(`${l}${poseNo(q, mu)}`)) { const id = `${l}${poseNo(q, mu)}`; return { rig: id, ps: 1, img: `evo/st_${id}`, b: `evo/st_${id}` }; } if (!RIGS.includes(l)) return {}; const id = `${l}${Math.min(4, q + 1)}${q > 3 ? 'ab'[mu] : ''}`; return { rig: id, img: `evo/${id}`, b: `evo/${id}` }; };
 export const faceOf = (l) => `evo/${POSED[l] ? 'hd2' : 'hd'}_${l}`; // 小图标用哪张
 export const heroOf = (l, q, mu = 0) => {
   if (!l) return { l: null, q: -1, mu: 0, n: '小芽', key: 'sprout', rig: 'seed1', ...(POSED.seed ? { ps: 1, img: 'evo/st_seed1', b: 'evo/st_seed1' } : { img: 'evo/seed1', b: 'evo/seed1' }) };

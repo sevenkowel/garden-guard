@@ -10,7 +10,7 @@ const cards = (d) => (d.events.some((e) => e.key === 'eco:start') ? Math.min(2, 
 export const worth = (d = S.derive()) => ({ key: d.keysToday, battle: S.battleStatus(d).unlocked, big: tickets(d).open, mini: miniPass(d), card: cards(d) });
 const GAIN = [['key', '学习钥匙', '把'], ['battle', '每日对战', '局'], ['big', '花园行动这些大游戏', '局'], ['mini', '小游戏屋', '局'], ['card', '门禁卡', '张']];
 // 家长关掉的玩法，不说换来了它的局数
-const USE = { key: ['dungeon', 'chess'], battle: ['battle'], big: ['raid', 'dig', 'tale', 'evo'], mini: ['mini'], card: ['raid'] };
+const USE = { key: ['dungeon', 'chess'], battle: ['battle'], big: ['raid', 'dig', 'tale', 'evo', 'dun'], mini: ['mini'], card: ['raid'] };
 export function gained(was, now = worth()) { return GAIN.filter(([k]) => now[k] > was[k] && USE[k].some((m) => S.isPlayOn(m))).map(([k, name, unit]) => ({ k, text: `${k === 'card' && S.gradeNum() <= 2 ? '开门卡' : name} +${now[k] - was[k]} ${unit}` })); }
 
 // 今天点了「先记下」、还等着爸爸妈妈确认的
@@ -55,7 +55,7 @@ function big(d, save) {
   return step(ic, text, go);
 }
 // 家长能关掉一个玩法（shown 是 false 就不摆出来），每天还有一共玩多久的上限（到点了一律「明天再玩」）；规则在 store.js 的 isPlayOn / playLeft
-const MODE = { adv: 'adventure', dg: 'dungeon', dun: 'dungeon' }; // 名字和 data.js 的 PLAYS 不一样的；新地下城跟着地下城一起开关
+const MODE = { adv: 'adventure', dg: 'dungeon' }; // 名字和 data.js 的 PLAYS 不一样的
 export const shown = (k, d = S.derive()) => S.isPlayOn(MODE[k] || k, d.kid);
 // 一个游戏今天能不能玩：{ ok, left, text, step 图标, go 差的那一步去哪做, done 今天玩完了, wait 等确认几件 }
 export function playState(k, d = S.derive()) {

@@ -1,0 +1,14 @@
+node scripts/mini-test/bg-finish.mjs dg # 最多10分 安静6分
+node scripts/mini-test/bg-finish.mjs tower # 最多10分 安静6分
+node scripts/mini-test/bg-finish.mjs chess # 最多10分 安静6分
+node scripts/mini-test/bg-finish.mjs raid # 最多10分 安静6分
+node scripts/mini-test/bg-finish.mjs tale # 最多10分 安静6分
+node scripts/mini-test/bg-dungate.mjs # 最多10分 安静6分
+node scripts/mini-test/bg-adv2.mjs day-1:normal tomb-10:normal # 最多10分 安静6分
+node scripts/mini-test/bg-evogate.mjs # 最多10分 安静6分
+node scripts/mini-test/bg-parent.mjs
+node scripts/mini-test/bg-usage.mjs
+node scripts/mini-test/bg.mjs
+node scripts/mini-test/bg-tale.mjs
+node scripts/check-ui.mjs home lobby pcplays pcweek
+node scripts/admin-shots.mjs

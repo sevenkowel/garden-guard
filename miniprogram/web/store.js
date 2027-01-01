@@ -32,6 +32,7 @@ const LS_KEY = `${NS}-state-v1`;
 const LS_DEVICE = 'garden-guard-device';
 const LS_SYNC = `${NS}-last-sync`;
 const LS_FAM = `${NS}-family-id`; // 这台设备上的记录是哪一家的（服务器给的编号）
+const LS_OFF = `${NS}-off`; // 服务器的总开关收起了哪几个游戏；没网时用最后一次收到的
 const LS_SEEN = `${NS}-seen`;
 const LS_PIN = `${NS}-pin`;
 const LS_FAMILY_KEY = 'garden-guard-family-key';
@@ -190,6 +191,8 @@ export function settings(kid = currentKid()) {
     if (v == null) continue;
     out[f] = MAP_FIELDS.includes(f) ? { ...out[f], ...v } : v;
   }
+  // 雾海传说 3.2.0 起单独一行；没单独设过的，跟着家长原来给「地下城」定的走
+  if (out.playOff.dun == null && out.playOff.dungeon) out.playOff.dun = true;
   return out;
 }
 
@@ -210,8 +213,15 @@ export function setScopedSettings(scope, patch) {
   }
 }
 
+// 改「地下城」以前，先把雾海传说现在是开是关定下来（各归各的，不会改一个动两个）
+function pinDun() {
+  const s = state.settings || {}; const all = s.playOff || {}; if (all.dun != null) return; const patch = { playOff: { ...all, dun: !!all.dungeon } };
+  for (const k of kids()) { const o = s[`playOff@${k.id}`]; if (o && o.dun == null && o.dungeon != null) patch[`playOff@${k.id}`] = { ...o, dun: !!o.dungeon }; }
+  setSettings(patch);
+}
 // 某一项开关 / 阳光：全家统一时还要清掉每个孩子在这一项上的单独值
 export function setScopedEntry(scope, field, key, value) {
+  if (field === 'playOff' && key === 'dungeon') pinDun();
   const s = state.settings || {};
   if (scope === 'all' || kids().length < 2) {
     const patch = { [field]: { ...(s[field] || {}), [key]: value } };
@@ -228,7 +238,8 @@ export function setScopedEntry(scope, field, key, value) {
 // 改「全家」会盖掉哪几个孩子单独调过的（家长中心改之前先问一句）；表里的一格写 key
 export function overriddenBy(field, key = null) {
   const s = state.settings || {};
-  return kids().filter((k) => { const v = s[`${field}@${k.id}`]; return v != null && (key == null || (typeof v === 'object' && key in v)); }).map((k) => k.id);
+  const old = field === 'playOff' && key === 'dun' && s.playOff?.dun == null ? 'dungeon' : key; // 雾海没单独设过：看「地下城」那一格
+  return kids().filter((k) => { const v = s[`${field}@${k.id}`]; return v != null && (key == null || (typeof v === 'object' && (key in v || old in v))); }).map((k) => k.id);
 }
 // 这个孩子单独调过的全部不要了，跟全家一样
 export function clearOverrides(kid) { setSettings(Object.fromEntries(kidOverrides(kid).map((f) => [`${f}@${kid}`, null]))); }
@@ -1830,6 +1841,10 @@ export const playOver = (d = derive()) => playLeft(d) === 0;
 export function givePlayMore(min, kid = currentKid()) {
   return addEvent({ type: 'playmore', kid, min, label: `今天多玩 ${min} 分钟`, sun: 0 });
 }
+// 服务器的总开关（switches.js，后台「监控」页）：默认开，跟着同步来。测试模式不连服务器，一直开
+let offList = []; try { const l = JSON.parse(safeGet(LS_OFF) || '[]'); if (Array.isArray(l)) offList = l; } catch { /* 存坏了当全开 */ }
+export const gameOn = (mode) => NO_SYNC || !offList.includes(mode);
+function takeOff(l) { if (!Array.isArray(l)) return; const s = JSON.stringify(l); if (s === JSON.stringify(offList)) return; offList = l; safeSet(LS_OFF, s); notify(); } // 老服务器不带这一项：不动
 // 这个玩法家长开着没有
 export const isPlayOn = (mode, kid = currentKid()) => !settings(kid).playOff[mode];
 // 游戏里发的阳光：家长能调百分之几（记录里存的就是调过的数，所以结算页上写的和到账的一样）
@@ -2813,7 +2828,7 @@ function compute(kid, today, all, soft) {
     giftsSent: giftsOut.length, giftSeedsSent: giftsOut.reduce((a, g) => a + (g.n || 0), 0), giftsReceived: giftsIn.length, coopBosses: bosses.filter((b) => b.defeated && b.coop).length,
     totalEarned, fusions: fused.size, legendFused: [...fused].some((k) => PLANTS[k]?.rarity === '传说'), cardsReceived: cards.length,
   };
-  const unlockedPlants = new Set(['pea']); // 豆豆炮手是初始植物，人人都有
+  const unlockedPlants = new Set(['pea']); // 弹弓小豆是初始植物，人人都有
   for (const e of earnings) unlockedPlants.add(CATEGORIES[e.cat]?.plant || 'nut');
   for (const b of bosses) if (b.defeated) unlockedPlants.add(b.def.plant);
   // 圣诞袜：活动这几天里作业全写完或今日计划达成的日子
@@ -3157,6 +3172,7 @@ async function runSync(key) {
     rejectedKey = null;
     const remote = res.body;
     if (!Array.isArray(remote.events)) throw new Error('服务器返回的数据不对');
+    takeOff(remote.off);
     const famId = String(remote.fam?.id || '');
     if (otherFam && famId === safeGet(LS_FAM)) { otherFam = false; await runSync(key); return; } // 密钥换回来了
     if (pullOnly && (otherFam || hasData(remote))) {
