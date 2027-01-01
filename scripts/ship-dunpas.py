@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """雾海传说：剑客新被动的五样图（2027-01-01，借力、斩弹、断招两样、长锋）。  python3 -W ignore scripts/ship-dunpas.py [名字…]  约 3 秒
-原图 art-inbox/2026-12-31-way/out/<名字>.png，切成 public/sprites/dun/fxn_sw<名字>.webp。画法在 way-view.js。
+原图 art-inbox/2026-12-31-way/out/<名字>.png，切成 public/sprites/dun/fxw_sw<名字>.webp。画法在 way-view.js。
 黑底的是光（越亮越实），绿底的是实心的东西。每格的中心按画出来的东西自己量，不按直线切：斩弹照两半合起来的正中，裂痕照交叉的那一点。
 """
 import os, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ND
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); IN = f'{R}/art-inbox/2026-12-31-way/out/'; OUT = f'{R}/public/sprites/dun/fxn_sw'
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); IN = f'{R}/art-inbox/2026-12-31-way/out/'; OUT = f'{R}/public/sprites/dun/fxw_sw'
 # 竖着排四条的（剑上的光）：一条切成多大；横着排的：几格、一格多大、每格多大一块（原图像素）、中心（不写就自己量）
 STRIP = {'lend': (512, 96), 'long': (384, 64)}
 CELL = {'split': (4, 160, 'g', None), 'snap': (4, 256, 'k', None), 'dent': (3, 200, 'g', None)}
