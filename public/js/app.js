@@ -1249,12 +1249,12 @@ function openBossPicker() {
 // 坐标都是占整张画的百分比：[左, 上, 右, 下]，按画的实际位置量的。状态条浮在树梢上，「今天要做」浮在下面花田上
 const BASE_DIR = '/sprites/base/';
 const BASE_LAYOUT = {
-  portrait: { bg: 'home_day.webp', night: 'home_eve.webp', ratio: 1080 / 1920, items: {
+  portrait: { bg: 'home_day_v2.webp', night: 'home_eve_v2.webp', ratio: 1080 / 1920, items: {
     house: [14, 18, 43, 38], plot: [57, 21, 89, 36], fence: [37, 39, 65, 56],
     greenhouse: [10, 46, 30, 60], boss: [66, 53, 90, 69], podium: [30, 59, 51, 70], workshop: [77, 41, 93, 50.5],
   }, shop: [85, 50.5, 15], wk: { fountain: [11, 70, 11], tower: [34, 17.5, 6], dock: [67, 18, 9] }, cups: [33.5, 47, 40.5], soil: [61, 25, 86, 32], bossAt: [75.5, 66.5, 11], leadAt: [40.8, 65.8, 8],
     fx: [['smoke', 404, 362, 78], ['flag', 487, 806, 68], ['flag', 602, 812, 68], ['fire', 733, 1118, 62], ['fire', 868, 1157, 62], ['glint', 100, 935, 14], ['glint', 285, 905, 12], ['glint', 992, 722, 12]], fly: [[210, 830], [760, 1500], [900, 780]] },
-  landscape: { bg: 'home_day_wide.webp', night: 'home_eve_wide.webp', ratio: 1920 / 1080, items: {
+  landscape: { bg: 'home_day_wide_v2.webp', night: 'home_eve_wide_v2.webp', ratio: 1920 / 1080, items: {
     house: [16, 15, 31, 49], plot: [36, 15, 53, 37], fence: [45, 36, 62, 64],
     greenhouse: [30, 48, 41, 74], boss: [73, 19, 87, 50], podium: [61, 60, 74, 80], workshop: [55, 13, 65, 31],
   }, shop: [60, 31, 8.5], wk: { fountain: [58, 88, 6], tower: [91.5, 45, 4], dock: [84, 90, 6] }, cups: [63.4, 72.2, 68], soil: [38, 22, 51, 33], bossAt: [79.6, 47, 7], leadAt: [69.8, 71.5, 5],
@@ -1550,7 +1550,7 @@ function tasksView() {
     const body = taskSec === 'today' ? taskTodayHtml(d, active) : `${taskSec === 'sport' ? sportMoveHtml(d) : ''}${TASK_SEC[taskSec].slice(1).map((c) => taskCatHtml(c, active, d)).join('')}${taskSec === 'sport' ? sportLogHtml(d) : ''}`;
     return `${top}<div class="tk-page">${body}</div>`;
   }
-  const p = (k, cls, sub, tag) => posterHtml(cls, `tasks/hall_${k}`, `data-tasksec="${k}"`, TASK_SEC[k][0], sub, tag);
+  const p = (k, cls, sub, tag) => posterHtml(cls, `tasks/hall_${k}${k === 'sport' ? '_v2' : ''}`, `data-tasksec="${k}"`, TASK_SEC[k][0], sub, tag);
   const plan = d.todayPlan?.keys || []; const doneN = plan.filter((k) => d.todayEarnings.some((e) => e.key === k)).length;
   const pend = d.pending.filter((x) => x.day === d.day).length;
   const sp = d.surpriseKey && S.findTask(d.surpriseKey); const gift = sp && !taskFull(sp, d);
@@ -1627,11 +1627,11 @@ export const posterHtml = (cls, src, attrs, name, sub, tag = '', more = '') => `
 // 大厅里有哪些游戏：加新游戏就在这里加一行（名字 key、海报、打开它的属性、标题、一句话）；张数、谁大谁小都是现排的，别写死
 const LOBBY = [
   ['battle', 'lobby/battle_n', 'data-act="battle"', '每日对战', '种下植物，守住花园'],
-  ['dig', 'lobby/dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子'],
+  ['dig', 'lobby/dig_v2', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子'],
   ['adv', 'lobby/adv_n', 'data-sportsec="adv"', '冒险', '动起来，打怪物'],
   ['raid', 'lobby/raid', 'data-raid="1"', '花园行动', '搜物资，去撤离'],
   ['dg', 'lobby/dg_n', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
-  ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
+  ['chess', 'lobby/chess_v2', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
   ['tale', 'tale/poster_v2', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
   ['evo', 'evo/poster3_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
   ['dun', 'dun/poster', 'data-dun="1"', '雾海传说', '剑客、格斗家、枪手，闯五个地方'],
@@ -1656,7 +1656,7 @@ function lobbyHtml(d) {
     ${w && left !== 0 && classOpenNow(d) ? `<button class="gh-tip" data-go="study">${uiIcon('book', 24)}<span><b>已记下 ${w} 件，等爸妈确认</b>去课堂学一组，马上就能玩</span><em>›</em></button>` : ''}
     ${list.map((x, i) => lobbyCard(x, i === 0)).join('')}
     ${S.isPlayOn('mini', d.kid) ? `<div class="gh-c${left === 0 ? ' off' : ''}">${posterHtml('lb-play', 'play/hall', 'data-act="playhouse"', '小游戏屋', '', left === 0 ? '明天再玩' : '学一组，玩一局')}</div>` : ''}
-    ${S.isPlayOn('make', d.kid) ? `<div class="gh-c">${posterHtml('lb-make', 'hall1/make_hall', 'data-act="make"', '我的创作', '', '做卡牌，当老师')}</div>` : ''}
+    ${S.isPlayOn('make', d.kid) ? `<div class="gh-c">${posterHtml('lb-make', 'hall1/make_hall_v2', 'data-act="make"', '我的创作', '', '做卡牌，当老师')}</div>` : ''}
     ${expRowHtml(d)}
   </div>`;
 }
@@ -1870,7 +1870,7 @@ function shopView() {
   if (sec) return `${subTop(shopSec === 'skin' && skinTheme ? skinThemes()[skinTheme]?.name || '家里做的' : sec[0], `<i class="sp-star">${sunSvg(18)}${d.balance}</i>`)}${shopSec === 'coupon' ? '' : shopZombie(d)}${sec[1](d)}`;
   const pg = d.piggy; const g = S.goal(); const wait = d.couponsWaiting.length;
   const can = S.activeRewards().filter((r) => S.rewardPrice(r) <= d.balance).length;
-  const p = (k, cls, sub, tag) => posterHtml(cls, `hall1/shop_${k}`, `data-shopsec="${k}"`, SHOP_SEC[k][0], sub, tag);
+  const p = (k, cls, sub, tag) => posterHtml(cls, `hall1/shop_${k}${k === 'skin' ? '_v2' : ''}`, `data-shopsec="${k}"`, SHOP_SEC[k][0], sub, tag);
   return `${shopZombie(d)}<div class="lb sp5">
     ${p('reward', 'lb-battle hl-reward', g ? `${esc(g.reward.label)} · ${g.left ? `还差 ${g.left}` : '攒够啦'}` : '用阳光换想要的', can ? `${uiIcon('gift', 18)}${can} 样换得起` : '')}
     ${posterHtml('hl-in hl-wide hl-bank', 'shop/hall_bank', 'data-bank="1"', '阳光银行', pg.ripe ? '花长好了，快来收' : pg.total ? `存着 ${pg.total}，长出 ${pg.interest}` : '存着会长大，还能换零花钱', pg.ripe || pg.ready ? `${sunSvg(16)}${pg.ripe ? `${pg.ripe} 盆能收了` : `+${pg.ready}`}` : d.purse ? `零花钱 ${d.purse} 元` : '')}
@@ -1920,8 +1920,8 @@ function couponsHtml(d) {
 // ---------- 皮肤商店 ----------
 
 // ---------- 皮肤大厅（2026-12-26）：一个主题一张海报，点进去一页全是它的；旧皮肤下架，买过的一件换一件 ----------
-// 海报 /sprites/skins/theme_<主题>.webp：前六张 ship-skin3.py posters 出（除了西游，2027-01-01 重画成 theme2_<主题>，ship-skin0101.py），植物专属的 18 张 skin-posters.py 出
-const POSTER2 = new Set(['dino', 'magic', 'mech', 'sea', 'swat']); const themePic = (t) => `skins/theme${POSTER2.has(t) ? 2 : ''}_${t}`;
+// 海报 /sprites/skins/theme_<主题>.webp：前六张 ship-skin3.py posters 出（除了西游，2027-01-01 重画成 theme2_<主题>，ship-skin0101.py），植物专属的 18 张 skin-posters.py 出（弹弓小豆那几株换了新样子的五张是 theme3_<主题>）
+const POSTER2 = new Set(['dino', 'magic', 'mech', 'sea', 'swat']); const POSTER3 = new Set(['starship', 'goldmayor', 'timekeeper', 'cloudhammer', 'glacierbeast']); const themePic = (t) => `skins/theme${POSTER2.has(t) ? 2 : POSTER3.has(t) ? 3 : ''}_${t}`;
 // 12-27 植物专属的（cls/wardrobe.js）也平铺在这里，和前六个主题同一种页面，别再单独做入口和弹框
 const skinThemes = () => { const o = { ...SKIN_THEMES }; for (const s of S.wardrobe.values()) o[s.themeDef.key] ||= s.themeDef; return o; };
 const SKIN_SH = { west: '150, 40, 60', dino: '6, 84, 58', mech: '10, 60, 130', swat: '120, 74, 10', sea: '8, 60, 130', magic: '30, 14, 90' }; // 标题那一角压深用的颜色

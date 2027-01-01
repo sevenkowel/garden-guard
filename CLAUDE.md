@@ -424,7 +424,7 @@
   · **藏宝馆按种类记打倒几只**（12-30 修：以前只记总数，20 种小怪永远不亮）：一趟的 `foes`（`core.js` 的 `result`）→ `meta.js` 的 `addFoes`，名单是 `data.js` 的 `FOE_IDS`。没带 `foes` 的老记录由 `old-foes.js` 照种子把打完的房间数回来，只补一定打倒过的；**那是抄下来的老排法，改 `layRooms` 时别跟着改**。
     加了新怪、新大王、新装备、新成就，跑 `node scripts/test-dun-foes.mjs`（约 6 秒，在 `check.sh` 里分三段）：真的打一遍 15 处，再从记录推，遇不到的、记不上的都会报
   · **打完几间只有一个数**（12-30 修）：`core.js` 的 `result().rooms`（走出去的 + 清完了还没走的），找到暗门的那间照样算，暗室自己不算，一处最多 5 间；别处别再自己加。以前找到暗门的记录少写一间，`old-foes.js` 是照那个老规矩数的，别改。自测 `test-dun-foes.mjs 间数`
-  · **存档每按一下就整份重放**，所以推存档的代码（`meta.js`、`old-foes.js`）要省：`test-dun.mjs 升级1` 会打印毫秒数，和一段固定计算比，超过 2.2 倍就报；报了去查慢在哪，别改大。老记录的怪一条只数一次、记住结果
+  · **存档每按一下就整份重放**，所以推存档的代码（`meta.js`、`old-foes.js`）要省：`test-dun.mjs 升级1` 会打印毫秒数，和一段固定计算比，超过 2.2 倍就报（现在 0.7 倍上下）；报了去查慢在哪，别改大。强化、升技能、领奖这几种记录做完只看几枚成就（`meta.js` 的 `AFTER`），加新成就想一下归不归它管，漏了 `test-dun.mjs 规矩` 会报。老记录的怪一条只数一次、记住结果
   · **结算「胜利舞台」**（12-30 主人选的乙）：`result.js`（版面、点开一件）、`win.js` + `win-data.js`（六套动作，已经定稿，别动；`win-data.js` 自动生成）、`stage.js`（台子、旗、门外、六档评分的光）。五个地方各有打赢、没打赢两个样子，按副本名字的头一个字母选。人是 `python3 scripts/ship-dunwin.py` 切的，台子是 `python3 -W ignore scripts/ship-dunstage.py [地方:哪样]`。
     大王那一间就悄悄下图，打倒大王以后一格一格先画过一遍（`view.js` 的 `resStep` → `res.ahead` / `warm`），所以打开时不顿；图没到先用平时的小人和大王的画顶着，按钮一开始就能点；离开时 `res.leave()` 把大图放掉。慢手机自动换成省力的画法（`WN.lite`）。手里拿的是身上那把，枪背在背上的位置在 `BACK`，旋棍撑地、插地的剑按武器长短自己算。怪物卡要全部写出来；「+几」是位置的，这里不写
     看画面 `node scripts/mini-test/dun-result.mjs [place|grade|loot|open|sword|gun|fist]`（先开 8788；`ONE="cls=gun wp=w_great dun=w2 gr=SS loot=8 card=3"` 自己配，`MS=1` 量快慢）
@@ -607,7 +607,14 @@
   · 蓄力那格的头（连花瓣、帽子）不许比平时窄一成以上，压扁了就要变宽；像向日葵那样一眼看得出是合拢、缩身的可以留（主人定）。
   · 喷火：火从嘴前面开始，挨着自己身子的火苗画在植物后面（`arena.js` 的 `drawJets`），出手的火和光盖住脸不超过两格。
   · 接进去以后自动查：`node scripts/mini-test/face-look.mjs [名字,…|all]`（`AWAKE=1` 觉醒、`SKIN=1` 皮肤，各约 3 分钟）：真对战里都用上新图、任何一刻一株只画一格、脚不动、火不盖脸；盖脸的那几格存在 `out/face/`。
+    没有免查的：一直喷火、吐冰的，检查会把怪撤走再放一只走进来，要看得到吸气和收身子（`arena.js` 的 `soonAt` / `stopAt`）。大王出手的光盖不盖自己的脸：`node scripts/mini-test/boss-face.mjs [地图…]`（一张约 20 秒；大王走路是切成几条画的）。
+  · 改了一株的打法，量它打一群、打一只、打大王每分钟多少伤害：`node scripts/mini-test/dps-look.mjs 植物,植物`（一株两三秒，不带抽到的强化），和同品质的比，别只看一群。
   · 存 webp 别用 `method=6`：这种图一张要 20 多秒，`method=4` 只要 0.02 秒，大小差不多。
+- 2027-01-01 豌豆一家重新设计（主人选的「弹弓小豆」，说明 `docs/design/2027-01-01-豌豆重新设计.md`）：弹弓小豆、三胞豆、冰霜豆（连觉醒）全换成自己的样子，编号不变、数字没动。
+  · 切图 `python3 -W ignore scripts/ship-pea.py [pea|triple|ice|snow|shot]`，拼图的脚本在 `scripts/pea-art/`；图叫 `plants/<名>_own_p0…p7` 和五个表情，什么时候用哪张、子弹从哪儿飞出去写在 `learn/foe-pose.js`（`PEAS`、`plantPose`、`plantMood`）。
+  · 子弹和打中：豆子 `fx_bean_*`、`fx_beanhit_*`，冰霜豆的带叶雪球 `fx_icebean_*`。汁水、碎雪都画在图里了，**别再往出手、打中那里溅碎点**，会盖住脸和爆开。豆子要从皮兜里出来，换了松手那格要重量位置。
+  · 海报、勋章、步骤图、小游戏里的豌豆、首页木堡里的守卫也都换了（38 张，连冰火兄弟的红辣椒）：`python3 -W ignore scripts/ship-pea-big.py`，再 `ship-play.py`、`gd-map.py`。海报换没换、叫什么名字只在 `redraw.js` 的 `playPoster`；步骤图是 `howto/*_v4`。首页四张是 `hall1/home_*_v2`（`ship-hall.py home` 重做首页会变回老样子，做完要再贴一次守卫）。
+    泡泡射手的球坐在皮兜上、从皮兜飞出去（`bubble.js` 的 `gun.at`），叶子号的子弹从弹弓口出来（`plane-fit.js` 的 `gun`），都只是画的位置，打中的判断没动。看样子 `node scripts/mini-test/pea-play.mjs [bubble|plane|duo]`。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 - 2027-01-01 首页、课堂、商店、我的创作、冒险重画的一批图都在 `public/sprites/hall1/`（新名字，旧图别删，线上版本在用）：`python3 -W ignore scripts/ship-hall.py [home|ext|builds|anim|adv|bits|mobs|maps|sets|pics]` 从 `art-inbox/2027-01-01-hall/out/` 切（要装 cv2）。
