@@ -1,0 +1,36 @@
+node scripts/mini-test/dun-blood.mjs look
+node scripts/mini-test/dun-blood.mjs swap
+node scripts/mini-test/dun-blood.mjs ult
+node scripts/mini-test/dun-blood.mjs dead
+node scripts/mini-test/dun-blood.mjs slow
+DUN=z3 CLS=gun node scripts/mini-test/dun-blood.mjs swap
+SIZE=667x375 node scripts/mini-test/dun-blood.mjs look
+node scripts/mini-test/bg-dun.mjs 7 boss1
+node scripts/mini-test/bg-dun.mjs 7 boss2
+node scripts/mini-test/bg-dun.mjs 7 rule
+node scripts/mini-test/bg-dun.mjs 7 sword
+node scripts/mini-test/bg-dun.mjs 7 fist
+node scripts/mini-test/bg-dun.mjs 7 gun
+node scripts/mini-test/bg-dunhud.mjs hand
+node scripts/mini-test/bg-dunhud.mjs rest
+node scripts/mini-test/bg-dunhud.mjs town
+node scripts/mini-test/bg-dunnums.mjs
+node scripts/mini-test/bg-duntitle.mjs sword
+node scripts/mini-test/bg-duntitle.mjs fist
+node scripts/mini-test/bg-duntitle.mjs gun
+node scripts/mini-test/bg-dunboss.mjs 看 390x844
+node scripts/mini-test/bg-dunboss.mjs 看 820x1180
+node scripts/mini-test/bg-dunboss.mjs 死
+node scripts/mini-test/bg-dunboss.mjs 字 sword
+node scripts/mini-test/bg-dunboss2.mjs f2 看 390x844
+node scripts/mini-test/bg-dunboss2.mjs f3 死 sword
+node scripts/mini-test/bg-dunboss3.mjs i1 看 375x667
+node scripts/mini-test/bg-dunboss3.mjs i3 死 fist
+node scripts/mini-test/bg-dunpier.mjs w3 看 390x844
+node scripts/mini-test/bg-dunpier.mjs w3 死 gun
+node scripts/mini-test/bg-dunsky.mjs s1 看 375x667
+node scripts/mini-test/bg-dunsky.mjs s3 死 sword
+node scripts/mini-test/bg-duncity.mjs z3 看 390x844
+node scripts/mini-test/bg-duncity.mjs z3 死 sword
+node scripts/mini-test/bg-dunpet.mjs fist
+node scripts/mini-test/bg-dunaura.mjs fight sword
