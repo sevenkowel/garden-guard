@@ -1,12 +1,12 @@
 // 旧地下城新旧对比用的真画面：[MINI_DIR=老代码/miniprogram] node scripts/mini-test/od-scene.mjs 输出名 主题|tower层数 boy|girl 武器 怪,怪,…（约 8 秒）
 // 同一套动作、同一个位置：站着打 → 往左跑着打 → 转身往右 → 冲刺 → 放大招；存 out/<输出名>.jpg（一排 6 张整屏，手机大小）、out/<输出名>-strip.jpg（主角逐格放大）
-// NEWF=1 / 2 用站直了打的第几版（od-man.js 的 NEWF，还没给主人看以前默认关着）
+// OLD=1 看老画面（没有站直了打的新图以前，od-man.js 的 NEWF）
 // STAND=几帧 站着打多久，EVERY=几 站着打时几帧存一格
 // FILM=1 另存录像 out/<输出名>.mp4（30 帧，直接送给 ffmpeg，不落图片）
 import fs from 'node:fs'; import { spawn } from 'node:child_process'; import { createCanvas } from '@napi-rs/canvas'; import { fileURLToPath } from 'node:url'; import { boot, sleep, testState } from './bg-lib.mjs';
 process.on('unhandledRejection', (e) => { console.log('✗', e); process.exit(1); }); setTimeout(() => { console.log('✗ 超过 80 秒，停了'); process.exit(1); }, 80000);
 const [out = 'od-scene', where = 'castle', LOOK = 'boy', hv = 'sword', foes = 'mob_castle_knight,mob_castle_jester'] = process.argv.slice(2); const O = (n) => fileURLToPath(new URL(`./out/${n}`, import.meta.url)); const tower = where.startsWith('tower');
-const m = await boot({ storage: testState(), width: 390, height: 844 }); m.load('web/dungeon.js'); if (process.env.NEWF) m.load('learn/lib/od-man.js').NEWF.on = +process.env.NEWF; const win = m.load('dom/globals.js').window; win.location.search = '?nosync'; await sleep(300);
+const m = await boot({ storage: testState(), width: 390, height: 844 }); m.load('web/dungeon.js'); if (process.env.OLD) m.load('learn/lib/od-man.js').NEWF.on = false; const win = m.load('dom/globals.js').window; win.location.search = '?nosync'; await sleep(300);
 const Y = await win.__openRun({ ...(tower ? { mode: 'tower', theme: 'castle', floor: +where.slice(5) || 1 } : { mode: 'dungeon', theme: where }), as: [LOOK, hv === '-' ? '' : hv], onEnd() {} }); await sleep(900); const c = m.$('canvas.da-cv'); const { g, st } = Y; st.hold = true; for (let i = 0; i < 260 && !g.foes.length; i++) st.render(16);
 const T0 = g.foes[0]; g.waves = [{}]; g.spawns = []; g.nextWave = () => {}; g.foes.length = 0; g.buls = []; g.tele = []; const list = foes.split(',').map((k, i) => { const img = `/sprites/dungeon/${k}.webp`; st.img(img); st.img(img.replace('.webp', '_b.webp')); const e = g.place({ ...T0, img, key: k, dead: false, hp: 1e6, maxHp: 1e6, kind: k.startsWith('boss') ? 'boss' : 'mob', elite: false, aff: [], mini: false, hop: i, v: null, gp: 0 }, [300, 90, 320, 80, 200][i % 5], [470, 430, 610, 640, 380][i % 5]); return e; }); await sleep(500);
 g.p.x = 200; g.p.y = 540; g.hurtHero = () => false; const q = st.w / g.width; const r = c._off.width / st.w; const W = c._off.width; const H = c._off.height; const shots = []; const strip = []; let ff = null;

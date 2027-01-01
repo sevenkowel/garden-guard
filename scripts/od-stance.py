@@ -45,7 +45,7 @@ def measure(w):
         if not f or f[-1][1]-f[0][0]<B*1.35: return None
         g=[q for q in f if B*.6<q[1]-q[0]<B*1.7];return round((sum(g[1][:2])-sum(g[0][:2]))/2/H*100) if len(f)==2 and len(g)==2 else round((f[-1][1]-f[0][0]-B)/H*100)
     r=feet(a,ay);out['idle',0]=(100,sp(r),(cx,cr,0,0),r,a,ax,ay);orn=cr-top(a)
-    for k,L in [*USE.items(),*((n[len(w)+1:],range(9)) for n in M['od'] if n.startswith((f'{w}_f_',f'{w}_f2_')))]:
+    for k,L in [*USE.items(),*((n[len(w)+1:],range(9)) for n in M['od'] if n.startswith(f'{w}_f_'))]:
         for i in L:
             n=f'{w}_{k}'
             if n not in M['gd'] and n not in M['od']: continue

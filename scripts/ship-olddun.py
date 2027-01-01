@@ -22,7 +22,7 @@ def pack(name,F,meta):
 bb=lambda m,t=60:m.getchannel('A').point(lambda v:255*(v>t)).getbbox()
 def gcell(n,i):
     m=GM[n];return Image.open(GD/f'{n}.webp').convert('RGBA').crop((i*m['w'],0,(i+1)*m['w'],m['h']))
-FIX={'主角_女稻草_叉子打':.955} # 图名 → 再乘几倍（量不准的手写）
+FIX={} # 图名 → 再乘几倍（量不准的手写）
 def hero(f,dry,M):
     '''大小照 gd 里同一个人同一格比：跑着打比跑步，转身比没穿套装的转身，转圈比男孩的转圈（男孩的比脸）'''
     _,w,act=f.split('_');who,st=w[0],w[1:];base=f'{gd.WHO[who]}{"_"+gd.SET[st] if st else ""}';C=gd.cells(IN/f'out/{f}.png',3,2,120);r=[]
@@ -48,10 +48,10 @@ def hip(m):
     a=np.asarray(m)[:,:,3]>60;ys=np.where(a.any(1))[0];h=ys[-1]-ys[0];b=a[int(ys[-1]-h*.45):int(ys[-1]-h*.28)];xs=np.where(b.any(0))[0];return float((xs[0]+xs[-1])/2)
 def feet(m):
     a=np.asarray(m)[:,:,3]>60;ys=np.where(a.any(1))[0];h=ys[-1]-ys[0];xs=np.where(a[int(ys[-1]-h*.6):].any(0))[0];return float((xs[0]+xs[-1])/2)
-# 打架的整张画（连人带家伙，9 格）：主角_<谁>_<家伙>打 → <人>_f_<武器>（第 1 版）、_f2_（第 2 版，名字最后带 2）；后脚的鞋尖每格钉在同一个地方，只有前脚往前迈
-FG={'木剑打':'f_sword','叉子打':'f_scare','木剑打2':'f2_sword'}
+# 打架的整张画（连人带家伙，9 格）：主角_<谁>_打<家伙> → <人>_f_<武器>；后脚的鞋尖每格钉在同一个地方，只有前脚往前迈
+FG={'小铲子':'shovel','水壶':'can','骑士剑':'knight','法杖':'staff','弓':'bow','木剑':'sword','太阳法杖':'sun_staff','冰霜锄':'frost_hoe','弹弓':'slingshot','彗星水壶':'comet_can','藤鞭':'vine_whip','大木锤':'hammer','雷霆耙':'thunder_rake','坚果棒':'nut','冰霜剑':'frost','火把':'flame','叉子':'scare'}
 # 画出来的脚距比标准宽几个点、个子高几个点：{图名: {第几格: (两脚收拢百分之几, 身子降百分之几)}}。髋以下顺着腿连续地收，鞋整只平移、不剪开；髋以上原样往下坐
-TUCK={'主角_男_木剑打2':{0:(2,0),1:(4,0),2:(6,3.5),3:(2.5,1),4:(6,0),5:(6,0),6:(3.5,3.5),7:(6.5,0),8:(5,4)}}
+TUCK={'主角_男_打木剑':{0:(2,0),1:(4,0),2:(6,3.5),3:(2.5,1),4:(6,0),5:(6,0),6:(3.5,3.5),7:(6.5,0),8:(5,4)}}
 def tuck(m,sh,foot,H,near,down):
     from scipy.ndimage import map_coordinates as mc
     a=np.asarray(m).astype(float);h,w=a.shape[:2];a[...,:3]*=a[...,3:]/255;hip,ank=foot-.33*H,foot-.12*H;D=down/100*H;N=near/200*H;y=np.arange(h,dtype=float)
@@ -71,7 +71,7 @@ def fight(f,dry,M):
         if i in TUCK.get(f,{}): fo=max(C[j][1][3] for j in range(i//3*3,i//3*3+3));m=tuck(m,shoes(m,fo,1/k),fo,207/k,*TUCK[f][i])
         m=m.resize((round(m.width*k),round(m.height*k)),3);foot=round(max(C[j][1][3] for j in range(i//3*3,i//3*3+3))*k);L=shoes(m,foot,1);S.append(L);F.append([m,L[0][1] if len(L)>1 else L[0][0]+52,foot])
     toe=S[0][0][1];mid=(S[0][0][0]+S[0][-1][1])/2 # 第 1 格两脚正中 = 游戏里站的地方
-    F=[(m,x+mid-toe,y) for m,x,y in F];n=f'{base}_{FG[act]}';meta={}
+    F=[(m,x+mid-toe,y) for m,x,y in F];n=f'{base}_f_{FG[act[1:]]}';meta={}
     if not dry: pack(n,F,meta);M[n]=meta
     print(n,f'缩 {k:.3f}','脸',hs,meta.get('w'),meta.get('h'))
 # ---- 怪 ----
@@ -135,7 +135,7 @@ if __name__=='__main__':
     T=list(json.loads((IN/'任务.json').read_text()))
     for f in T:
         if not want(f): continue
-        if f.startswith('主角_') and f.split('_')[2] in FG: fight(f,dry,M)
+        if f.startswith('主角_') and f.split('_')[2][1:] in FG and f.split('_')[2][0]=='打': fight(f,dry,M)
         elif f.startswith('主角_'): hero(f,dry,M)
         elif f.startswith('怪_'): mob(f,dry,M)
         elif f.startswith('转身怪_'): turnmob(f,dry,M)

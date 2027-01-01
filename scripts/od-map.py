@@ -28,8 +28,8 @@ if __name__=='__main__':
         for a in ACT+['runatk','spin']:
             n=f'{w}_{a}';d,m=('od/',O[n]) if n in O else ('gd/',G[n]) if n in G else (0,0)
             if d: M[n]=[m['n'],m['w'],m['h'],m['ax'],m['ay'],m.get('c',m['n']),*(['od'] if d=='od/' else [])]
-    for n in sorted(O): # 打架的整张画（连人带家伙）：<人>_f_<武器>、_f2_
-        if '_f_' in n or '_f2_' in n: m=O[n];M[n]=[m['n'],m['w'],m['h'],m['ax'],m['ay'],m['c'],'od']
+    for n in sorted(O): # 打架的整张画（连人带家伙）：<人>_f_<武器>
+        if '_f_' in n: m=O[n];M[n]=[m['n'],m['w'],m['h'],m['ax'],m['ay'],m['c'],'od']
     J.update(N);P=O['arms']['p']
     js=lambda o:'{\n'+''.join(f"  {k}: {json.dumps(v,separators=(', ',': '))},\n" for k,v in o.items())+'}'
     A={k:[v['n'],v['w'],v['h'],v['ax'],v['ay'],v['c'],v.get('sz') or v.get('q')] for k,v in sorted(O.items()) if k[:2] in('m_','t_','b_')};C={k:[v['w'],v['h']] for k,v in sorted(O.items()) if k.startswith('cut_') and 'c' not in v};B=O.get('cut_burst')
