@@ -26,7 +26,7 @@
 8. **每次正式发布都要更新 Wiki**：文章在发布前改好，发布成功后重新生成、发到外网，步骤见 `docs/发布流程.md`。
 9. 用户自己在微信后台切体验版。
 
-不管哪个工具来做，都不能直接推 main，也不要单独用 `deploy/upload.sh`。新电脑先跑一次 `./scripts/install-hooks.sh`，装上推送拦截（推送前会自动跑 `check.sh`）。
+不管哪个工具来做，都不能直接推 main，也不要单独用 `deploy/upload.sh`。新电脑先跑一次 `./scripts/install-hooks.sh`，装上推送拦截（推送前只查密钥和动过的样式，整套 `check.sh` 在 GitHub 上跑，推完要看结果）。
 
 ## 必须先问用户的事
 
