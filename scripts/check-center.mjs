@@ -10,7 +10,8 @@ const pick = (seen) => {
   const was = new Set(seen); const out = []; let n = 0; for (const a of document.getAnimations()) { try { if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish(); else a.cancel(); } catch { /* 没开始的不管 */ } } document.querySelectorAll('[data-ctr]').forEach((e) => e.removeAttribute('data-ctr'));
   const show = (e, box) => { const r = e.getBoundingClientRect(); const b = box.getBoundingClientRect(); if (r.width < 4 || b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) return null; const at = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)[0]; return at && (box.contains(at) || at.contains(box)) ? [r, b] : null; };
   const lines = (e) => { const g = document.createRange(); g.selectNodeContents(e); const ys = [...g.getClientRects()].filter((r) => r.width > 1 && r.height > 6).map((r) => r.top + r.height / 2); return ys.length ? Math.max(...ys) - Math.min(...ys) : 99; };
-  const add = (kind, e, box, face, sig, kids = []) => { const v = show(e, box); if (!v) return; const t = e.textContent.trim(); const c = getComputedStyle(e); const key = `${kind}|${sig}|${kind === '名字' ? [...t].length : e.className}|${c.fontSize}|${Math.round(v[1].width)}x${Math.round(v[1].height)}`; if (!t || was.has(key)) return; was.add(key); e.dataset.ctr = n; const [r, b] = v;
+  const add = (kind, e, box, face, sig, kids = []) => { const v = show(e, box); if (!v) return; const t = e.textContent.trim(); const c = getComputedStyle(e); const key = `${kind}|${sig}|${kind === '名字' ? [...t].length : e.className}|${c.fontSize}|${Math.round(v[1].width)}x${Math.round(v[1].height)}`; if (!t || was.has(key)) return; was.add(key); e.dataset.ctr = n; for (let p = e; p; p = p.parentElement) { const q = getComputedStyle(p); if (q.opacity < 1 || /grayscale/.test(q.filter)) p.dataset.ctro = 1; } // 变淡、变灰的卡，量的时候先照平常画
+    const [r, b] = v;
     out.push({ n: n++, kind, key, t: t.slice(0, 14), sel: sig, fs: c.fontSize, ff: c.fontFamily.split(',')[0], r: [r.left, r.top, r.right, r.bottom], b: [b.left, b.top, b.right, b.bottom], face, imgs: kids.map((i) => i.getBoundingClientRect()).filter((q) => q.width > 2).map((q) => [q.left, q.right]) }); };
   const file = (i) => (i?.getAttribute('src') || '').split('/').pop().replace(/\.webp.*/, '');
   for (const e of document.querySelectorAll('.ck-name')) { const c = e.closest('.ck-card'); if (c) add('名字', e, c, null, `小卡 ${file(c.querySelector('.ck-frame'))}`); }
@@ -19,7 +20,7 @@ const pick = (seen) => {
   for (const e of document.querySelectorAll('.dg-eplate > b,.dg-eplate > .t-b')) add('名字', e, e.parentNode, null, `装备名牌 ${file(e.parentNode.querySelector('img'))}`);
   for (const e of document.querySelectorAll('.chs-aug-tag')) add('名字', e, e.parentNode, null, `强化卡 ${file(e.parentNode.querySelector('.chs-aug-fr'))}`);
   for (const b of document.querySelectorAll('.art-btn,.btn')) { const c = getComputedStyle(b); const art = b.matches('.art-btn') ? file(b.querySelector('.ab-m')) : (/btn_\w+?_m/.exec(c.backgroundImage) || [''])[0]; if (!art || lines(b) > 6) continue; const e = b.matches('.art-btn') ? b.querySelector(':scope > span,:scope > .bi > .t-span') || b : b; const kids = [...b.querySelectorAll('img,svg')].filter((i) => !/^ab-|art-btn-bg/.test(i.className?.baseVal ?? i.className) && getComputedStyle(i).position !== 'absolute'); add('按钮', e, b, 1, `${b.matches('.art-btn') ? 'art-btn' : 'btn'} ${art}`, kids); }
-  if (out.length) { const s = document.createElement('style'); s.id = '__ctr'; s.textContent = '*,*::before,*::after{animation-play-state:paused!important;transition:none!important}[data-ctr],[data-ctr] *{-webkit-text-fill-color:#f0f!important;text-shadow:none!important;-webkit-text-stroke:0!important}'; document.head.append(s); }
+  if (out.length) { const s = document.createElement('style'); s.id = '__ctr'; s.textContent = '*,*::before,*::after{animation-play-state:paused!important;transition:none!important}[data-ctro]{opacity:1!important;filter:none!important}[data-ctr],[data-ctr] *{-webkit-text-fill-color:#f0f!important;text-shadow:none!important;-webkit-text-stroke:0!important}'; document.head.append(s); }
   return out;
 };
 const hide = `document.getElementById('__ctr').textContent+='[data-ctr],[data-ctr] *{-webkit-text-fill-color:transparent!important}';new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))`;
@@ -56,7 +57,7 @@ async function measure(t, js, seen, pic) {
     const L = await js(`(${pick})(${JSON.stringify([...seen])})`); if (L && !L.length) return [];
     await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))'); const A = L && await shot(); if (A) await js(hide); const B = A && await shot();
     const R = B ? await js(`(${gauge})(${JSON.stringify(A)},${JSON.stringify(B)},${JSON.stringify(L)},${JSON.stringify(FACE)})`) : null;
-    await js(`document.querySelectorAll('#__ctr').forEach((e)=>e.remove());document.querySelectorAll('[data-ctr]').forEach((e)=>e.removeAttribute('data-ctr'))`);
+    await js(`document.querySelectorAll('#__ctr').forEach((e)=>e.remove());document.querySelectorAll('[data-ctr],[data-ctro]').forEach((e)=>{e.removeAttribute('data-ctr');e.removeAttribute('data-ctro')})`);
     if (R && (i === 2 || !R.some((o) => o.bad))) { R.forEach((o) => seen.add(o.key)); return R; } // 有没量到的（正好在冒出来）再量一遍
   }
   return [{ kind: '名字', sel: '没量成', t: '', bad: '没量成' }];
