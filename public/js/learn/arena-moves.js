@@ -444,7 +444,7 @@ export function initMoves(BF) {
     const gc = ctx.globalCompositeOperation;
     for (const m0 of mvs) {
       if (m0.delay > 0) continue;
-      if (m0.type !== 'beam' && !!m0.under?.(m0) !== back) continue;
+      if (m0.type !== 'beam' && (m0.type === 'ring' || !!m0.under?.(m0)) !== back) continue; // 往外扩的圈贴着地，画在植物后面，不从脸上划过
       if (m0.type === 'gp') { m0.paint?.(m0, now); continue; }
       const mq = (m0.type === 'fly' || m0.type === 'arc') && m0.p && BF.fromMouth(m0, m0.p, m0.x, m0.y, m0.t, m0.type === 'arc' ? m0.dur : 0); const m = mq ? Object.create(m0) : m0; if (mq) { m.x += mq[0]; m.y += mq[1]; }
       const rgb = EL_RGB[m.el] || '255,255,255'; const sks = (m.type === 'fly' || m.type === 'arc') && BF.skinShotOf(m.p, m.t); const im = sks ? sks.im : mvImg(m); // 12-22 飞出去的都换成皮肤的子弹（朝飞的方向转）

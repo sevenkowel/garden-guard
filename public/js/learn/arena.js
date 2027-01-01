@@ -2693,6 +2693,26 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
   // 豌豆、星星镖打中：豌豆是绿色溅一片，星星是金色炸开一圈；怪物都抖一下
   // 光柱：阳光柱图转到射击方向，60 毫秒伸出去，再慢慢变细变淡；彩虹豆叠一道彩带
   // 电弧：和落雷一样的细白线 + 淡黄光晕，一段段接上去，不乱抖（拐点固定）
+  // 星星豆：一串 5 颗小星星沿着光路连珠飞过去，飞过的地方留一道淡淡的蓝光。刚离手那一小段画在植物后面（back），不盖住自己的脸
+  function drawBeads(back) {
+    const gc = ctx.globalCompositeOperation; const sbim = sprite('fx_star_bolt'); const st4 = FX4.has('fx_star_bolt');
+    for (const b of lasers) {
+      if (!b.beads) continue;
+      const off = unit * 0.13; const an = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 5; k++) {
+        const u = (b.t - k * 50) / 300; if (u < 0 || u > 1.15) continue; const uu = Math.min(1, u); const al = u > 1 ? 1 - (u - 1) / 0.15 : 1;
+        const x = b.x1 + (b.x2 - b.x1) * uu; const y = b.y1 + (b.y2 - b.y1) * uu; const S = unit * (0.11 - k * 0.012); if ((Math.hypot(x - b.x1, y - b.y1) < off) !== back) continue;
+        softGlow(x, y, S * 0.9, b.col || '120,230,255', 0.7 * al);
+        ctx.globalAlpha = al; ctx.save(); ctx.translate(x, y); if (st4) ctx.globalCompositeOperation = 'source-over'; ctx.rotate(st4 ? an : an + Math.PI * 0.75 + b.t / 60);
+        if (sbim) ctx.drawImage(sbim, -S / 2, -S / 2, S, S); else { ctx.fillStyle = '#e0f7ff'; star(ctx, S * 0.3); }
+        ctx.restore();
+      }
+      if (back) { ctx.globalCompositeOperation = gc; continue; } const tl = Math.min(1, b.t / 300); const t0 = Math.min(tl, off / (Math.hypot(b.x2 - b.x1, b.y2 - b.y1) || 1)); ctx.globalAlpha = 0.35 * (1 - b.t / b.dur); ctx.strokeStyle = `rgb(${b.col || '120,230,255'})`; ctx.lineWidth = b.w * 0.6; ctx.beginPath(); ctx.moveTo(b.x1 + (b.x2 - b.x1) * t0, b.y1 + (b.y2 - b.y1) * t0); ctx.lineTo(b.x1 + (b.x2 - b.x1) * tl, b.y1 + (b.y2 - b.y1) * tl); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = gc;
+    }
+    ctx.globalAlpha = 1;
+  }
   function drawLasers() {
     drawRocketFx();
     const bub = sprite('fx_hero_bubble');
@@ -2839,21 +2859,9 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       }
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = gc;
+    drawBeads(false);
     for (const b of lasers) {
-      if (b.beads) { // 星星豆：一串 5 颗小星星沿着光路连珠飞过去，飞过的地方留一道淡淡的蓝光
-        const an = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
-        ctx.globalCompositeOperation = 'lighter';
-        for (let k = 0; k < 5; k++) {
-          const u = (b.t - k * 50) / 300; if (u < 0 || u > 1.15) continue; const uu = Math.min(1, u); const al = u > 1 ? 1 - (u - 1) / 0.15 : 1;
-          const x = b.x1 + (b.x2 - b.x1) * uu; const y = b.y1 + (b.y2 - b.y1) * uu; const S = unit * (0.11 - k * 0.012);
-          softGlow(x, y, S * 0.9, b.col || '120,230,255', 0.7 * al);
-          ctx.globalAlpha = al; ctx.save(); ctx.translate(x, y); if (st4) ctx.globalCompositeOperation = 'source-over'; ctx.rotate(st4 ? an : an + Math.PI * 0.75 + b.t / 60);
-          if (sbim) ctx.drawImage(sbim, -S / 2, -S / 2, S, S); else { ctx.fillStyle = '#e0f7ff'; star(ctx, S * 0.3); }
-          ctx.restore();
-        }
-        const tl = Math.min(1, b.t / 300); ctx.globalAlpha = 0.35 * (1 - b.t / b.dur); ctx.strokeStyle = `rgb(${b.col || '120,230,255'})`; ctx.lineWidth = b.w * 0.6; ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x1 + (b.x2 - b.x1) * tl, b.y1 + (b.y2 - b.y1) * tl); ctx.stroke();
-        ctx.globalAlpha = 1; ctx.globalCompositeOperation = gc; continue;
-      }
+      if (b.beads) continue;
       const u = b.t / b.dur; const grow = Math.min(1, b.t / 60); const fade = u < 0.25 ? 1 : 1 - (u - 0.25) / 0.75;
       const L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1) * grow; const an = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
       const w = b.w * (1 - u * 0.5);
@@ -3313,7 +3321,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     ctx.globalAlpha = 1;
     // 植物出手时身后的一团光（画在植物后面，不盖住植物）
     for (const g of glows) { if (!g.back) continue; const t = g.t / g.dur; softGlow(g.x, g.y, g.r * (0.6 + 0.7 * t), g.col, 0.75 * (1 - t)); }
-    drawDangers(now); drawBooms(true); drawMvs(now, true); drawJets(true);
+    drawDangers(now); drawBooms(true); drawMvs(now, true); drawBeads(true); drawJets(true);
     // 植物（开火时缩一下）
     for (const s of slots) {
       const p = s.plant;
