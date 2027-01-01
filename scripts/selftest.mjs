@@ -10,11 +10,11 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, s
 const ROOT = fileURLToPath(new URL('../', import.meta.url)); const TMP = process.env.RUNNER_TEMP || path.join(ROOT, 'scripts/mini-test/out'); const OUT = path.join(TMP, 'selftest'); const IN = path.join(TMP, 'selftest-in'); const SHOTS = path.join(ROOT, 'scripts/mini-test/out');
 const LIST = '.github/selftest-list.txt'; const MIN = 15; /* 一条默认最多几分钟 */ const HUSH = 6; /* 连着几分钟一行字都没出就当它卡住了，停掉；一半的时候先在网页上提醒。正常的里面最久的是 dig-cam，5 分钟 */ const TOTAL = 60; /* 一台机器一共最多几分钟，比 yml 里的 timeout-minutes 少 10 */
 // 位子：所有 selftest 分支共用，一个位子同时只有一台机器，所以推得再多也只占这么多台；GitHub 一共给 20 台，正式的合并检查要 13 台
-//   位子在推的那一刻就定了，以后改不了。正式检查先用机器：它还有几台没跑完就留几台，剩下的给自测，最少 6 个、最多 18 个，照 SEATS 的先后开放
-//   （27-1-1 试过「它在跑就只给 6 个」：大家挤进 3 个短位子，它跑完了也散不开，十几台机器空着）
+//   位子在推的那一刻就定了，以后改不了。正式检查先用机器：它还有几台没跑完就留几台，剩下的给自测，最少 LOW 个、最多 18 个，照 SEATS 的先后开放
+//   （27-1-1 试过「它在跑就只给 6 个」：大家挤进 3 个短位子，它跑完了也散不开，十几台机器空着；同一天两趟正式检查叠着，又有 17 台挤在 5 个短位子，改成最少 10 个）
 //   长的（一条估 5 分钟以上）和短的分开排，互相不挡；快检查另有位子
-const SEATS = [['long', 1], ['short', 6], ['quick', 11], ['short', 7], ['long', 2], ['short', 8], /* 前 6 个一直开着 */ ['short', 9], ['long', 3], ['short', 10], ['short', 13], ['long', 4], ['short', 14], ['quick', 12], ['short', 15], ['long', 5], ['short', 16], ['short', 17], ['short', 18]];
-const ALL = 20; /* GitHub 一共给几台 */ const FORMAL = 13; /* 正式检查一趟要几台 */ export const open = (n, kind) => SEATS.slice(0, Math.max(6, n)).filter(([k]) => k === kind).map(([, s]) => s); const SEC = path.join(ROOT, 'scripts/selftest-sec.json');
+const SEATS = [['long', 1], ['short', 6], ['quick', 11], ['short', 7], ['long', 2], ['short', 8], ['short', 9], ['long', 3], ['short', 10], ['short', 13], /* 前 10 个一直开着 */ ['long', 4], ['short', 14], ['quick', 12], ['short', 15], ['long', 5], ['short', 16], ['short', 17], ['short', 18]];
+const LOW = 10; /* 正式检查再忙，自测也有这么多个位子 */ const ALL = 20; /* GitHub 一共给几台 */ const FORMAL = 13; /* 正式检查一趟要几台 */ export const open = (n, kind) => SEATS.slice(0, Math.max(LOW, n)).filter(([k]) => k === kind).map(([, s]) => s); const SEC = path.join(ROOT, 'scripts/selftest-sec.json');
 const BIG = 300; /* 估几秒以上算长的 */ const FULL = { short: 200, long: 600 }; /* 一台大约装多少秒的活 */ const SETUP = 45; /* 一台机器开起来、装东西要几秒 */
 const QUICK = { i: 0, cmd: './scripts/check.sh', min: 12 }; const say = (k, v) => { if (process.env[k]) fs.appendFileSync(process.env[k], `${v}\n`); };
 const die = (s) => { console.log(`✗ ${s}`); process.exit(1); };
@@ -51,19 +51,19 @@ export function pack(jobs, sec) {
 const mine = (jobs, n) => pack(jobs)[n - 1]?.jobs || [];
 /** 现在哪些位子排着多少活、正式检查在不在跑。机器的名字里写着位子和大约几分钟，照着加。问不到就当正式检查刚开始跑 */
 async function busy() {
-  const load = {}; const R = process.env.GITHUB_REPOSITORY; if (!R) return { load, n: 6, why: '不在 GitHub 上' };
+  const load = {}; const R = process.env.GITHUB_REPOSITORY; if (!R) return { load, n: LOW, why: '不在 GitHub 上' };
   const api = async (u) => { const r = await fetch(`https://api.github.com/repos/${R}/actions/${u}`, { headers: { accept: 'application/vnd.github+json', ...(process.env.GH_TOKEN ? { authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) }, signal: AbortSignal.timeout(15e3) }); if (!r.ok) throw new Error(`GitHub 回 ${r.status}`); return r.json(); };
   try {
     const live = (await api('runs?per_page=80')).workflow_runs.filter((r) => r.status !== 'completed' && String(r.id) !== process.env.GITHUB_RUN_ID);
     await Promise.all(live.filter((r) => r.path?.endsWith('/selftest.yml')).map(async (r) => { for (const j of (await api(`runs/${r.id}/jobs?per_page=100`)).jobs) { const m = /位子 (\d+)，约 (\d+) 分/.exec(j.name); if (!m || j.status === 'completed') continue; const gone = j.status === 'in_progress' ? (Date.now() - Date.parse(j.started_at)) / 1000 : 0; load[m[1]] = (load[m[1]] || 0) + Math.max(20, m[2] * 60 - gone); } }));
-    const left = (await Promise.all(live.filter((r) => r.path?.endsWith('/check.yml')).map(async (r) => needs((await api(`runs/${r.id}/jobs?per_page=100`)).jobs)))).reduce((a, b) => a + b, 0); const n = Math.min(SEATS.length, Math.max(6, ALL - left));
+    const left = (await Promise.all(live.filter((r) => r.path?.endsWith('/check.yml')).map(async (r) => needs((await api(`runs/${r.id}/jobs?per_page=100`)).jobs)))).reduce((a, b) => a + b, 0); const n = Math.min(SEATS.length, Math.max(LOW, ALL - left));
     return { load, n, why: `${left ? `正式检查还有 ${left} 台没跑完` : '正式检查没在跑'}，能用 ${n} 个位子` };
-  } catch (e) { return { load, n: 6, why: `没问到谁在跑（${e.message}），当正式检查刚开始跑，只用 6 个位子` }; }
+  } catch (e) { return { load, n: LOW, why: `没问到谁在跑（${e.message}），当正式检查刚开始跑，只用 ${LOW} 个位子` }; }
 }
 /** 一趟正式检查还要几台：刚开始时后面的还没列出来，按一整趟算 */
 export const needs = (jobs) => (jobs.length < 5 ? FORMAL : jobs.filter((j) => j.status !== 'completed').length);
 /** 每台排到哪个位子：活多的先挑，挑眼下最空的 */
-export function seat(bins, { load = {}, n = 6 }, from = 0) {
+export function seat(bins, { load = {}, n = LOW }, from = 0) {
   const w = { ...load }; return [...bins].sort((a, b) => b.sec - a.sec).map((b) => { const l = open(n, b.long ? 'long' : 'short'); const o = l.map((_, i) => l[(i + from) % l.length]); const s = o.reduce((m, x) => ((w[x] || 0) < (w[m] || 0) ? x : m)); const t = b.sec + SETUP; w[s] = (w[s] || 0) + t; return { n: b.n, seat: s, about: Math.ceil(t / 60) }; }).sort((a, b) => a.n - b.n);
 }
 const strip = (s) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r(?!\n)/g, '\n'); // eslint-disable-line no-control-regex
