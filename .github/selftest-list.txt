@@ -1,0 +1,5 @@
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs mush
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs pea
+SHOT=1 node scripts/mini-test/bg-evoui.mjs line
+node scripts/mini-test/bg-evo.mjs
+node scripts/test-evo.mjs 1
