@@ -39,11 +39,17 @@ def dig(a, L):
         m = nd.binary_dilation(lab == k, iterations=3); print('  挖掉', int(m.sum()), '像素'); a[m] = 0
     return a
 
+def haze(a):
+    """圈圈里剩的一层灰白雾：cut.json 里 "haze": true，半透明、没颜色的浅色成片挖空"""
+    c = a[..., :3].astype(int); d = c.max(2) - c.min(2); m = (a[..., 3] < 250) & (a[..., 3] > 0) & (d < 24) & (c.min(2) > 185); lab, n = nd.label(m); sz = nd.sum(m, lab, np.arange(n + 1)); m = nd.binary_dilation(sz[lab] > 120, iterations=2) & (c.min(2) > 120)
+    w = ((a[..., 3] > 0) & (d < 50) & (c.min(2) > 135) & (c[..., 0] > c[..., 2] - 14)) | ((a[..., 3] > 0) & (a[..., 3] < 236) & (c.min(2) > 110)) | m; lab, n = nd.label(w); hit = np.unique(lab[m]); m = np.isin(lab, hit[hit > 0]) # 挨着雾的、同样灰白的一起挖（隔着描边的翅膀、铁轨不会连上）
+    print('  去雾', int(m.sum()), '像素'); a[m] = 0; return a
+
 # cut.json 里 "one": [3]：这一格只留最大的一块，零碎的不要
 # cut.json 里 "dy": {"4": 20}：这一格武器垂得比脚低，脚比最低处高几个像素（原稿上的），按脚踩地
 def cells(f, c=3, r=2):
     """一块一块归格：碎块跟着离它最近的那只走，伸出格子的手脚不会切断"""
-    a = np.asarray(Image.open(f).convert('RGBA')).copy(); a[a[..., 3] < 12] = 0; a = dig(a, FIX.get(DG.get(f, ''), {}).get('dig', [])); H, W = a.shape[:2]; lab, n = nd.label(a[..., 3] > 0, np.ones((3, 3))); ix = np.arange(1, n + 1)
+    a = np.asarray(Image.open(f).convert('RGBA')).copy(); a[a[..., 3] < 12] = 0; a = dig(a, FIX.get(DG.get(f, ''), {}).get('dig', [])); a = haze(a) if FIX.get(DG.get(f, ''), {}).get('haze') else a; H, W = a.shape[:2]; lab, n = nd.label(a[..., 3] > 0, np.ones((3, 3))); ix = np.arange(1, n + 1)
     size = nd.sum(lab > 0, lab, ix); cen = np.array(nd.center_of_mass(lab > 0, lab, ix)); own = np.full(n + 1, -1); top = nd.maximum(a[..., 3], lab, ix); size = np.where(np.asarray(top) < 110, 0, size); big = [i for i in range(n) if size[i] > 6000]  # 几乎看不见的淡印子不算，不然脚会悬空
     for i in big: own[i + 1] = min(r - 1, int(cen[i][0] * r / H)) * c + min(c - 1, int(cen[i][1] * c / W))
     for i in range(n):
