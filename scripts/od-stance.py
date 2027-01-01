@@ -37,10 +37,7 @@ def find(a,T,cx,cy): # 头在哪：站着那格的头（帽子加脸）转几个
         if v<best[0]:
             q=np.deg2rad(r);dx,dy=0,-45;x=cx+dx*np.cos(q)-dy*np.sin(q);y=cy+45+dx*np.sin(q)+dy*np.cos(q);best=(v,i[1]*2-50+x,i[0]*2-50+y,r)
     return best
-def boots():
-    import importlib.util as u;s=u.spec_from_file_location('sd',R/'scripts/ship-olddun.py');m=u.module_from_spec(s);s.loader.exec_module(m);return m.boots
 def measure(w):
-    BT=boots()
     a,ax,ay=cell(f'{w}_idle',0);cr=crown(a);H=ay-cr;al=a[...,3]>128;xs=np.where(al[cr+3])[0];cx=int((xs.min()+xs.max())/2)
     T=a.copy();T[cr+int(H*.44):]=0;x0=max(0,cx-62);T=T[max(0,cr-4):cr+int(H*.44),x0:cx+62];tx,ty=cx-x0,min(4,cr);out={}
     B=[f[1]-f[0] for f in feet(a,ay)];B=np.mean(B) if len(B)>1 else 50 # 一只鞋多宽
@@ -55,8 +52,7 @@ def measure(w):
             b,bx,by=cell(n,i)
             if k=='spin': t=top(b)+orn;hx=int(np.where(b[top(b)+3,:,3]>128)[0].mean());hy,rot,v=t,0,0 # 有背面，对不上脸，用帽子上的装饰定位
             else: v,hx,hy,rot=find(b,T,tx,ty)
-            f=feet(b,by);g=BT(Image.fromarray(b.astype('uint8')),by,1) if k[:2]=='f_' else 0 # 打架的图：家伙会垂在脚边，用切图那边认鞋的办法
-            out[k,i]=(round((by-hy)/H*100),(round((sum(g[1])-sum(g[0]))/2/H*100) if len(g)==2 else None) if g else sp(f),(hx,hy,rot,v),f,b,bx,by)
+            f=feet(b,by);out[k,i]=(round((by-hy)/H*100),sp(f),(hx,hy,rot,v),f,b,bx,by)
     return H,out
 if __name__=='__main__':
     arg=[x for x in sys.argv[1:] if x!='看'];see='看' in sys.argv;res={}

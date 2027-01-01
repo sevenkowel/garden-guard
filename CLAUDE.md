@@ -125,7 +125,7 @@
   调难度：`dgrun.js` 的 `ATK` / `HPK`，跑 `node scripts/sim-dgrun.mjs [趟数] [反应毫秒] [走神比例]` 看通关率。规则发给画面的事件用 `ev` 当名字（`k` 留给内容）。出怪是「影子变大 → 从天上落下」，只有会钻地的怪才有土堆。
   大招、技能、掉落的光、旋转的人（12-24 接入，codex 画的 52 张）：`python3 scripts/ship-dgfx.py [名字…]` 从 `art-inbox/2026-12-23-dungeon/` 切成一行 4 格（起手、爆发、散开、收尾），画面里用 `show(图名, x, y, 宽, 毫秒, {…})` 放；要落地才掉血的（重击、彗星、破甲）规则先发 `fall` 再延时打。新武器要配 `hero/spin_<男女>_<武器>.webp`。自动开一趟（?nosync）：`window.__openRun({ mode: 'dungeon', theme: 'ice' })`。
 - 2027-01-01 旧地下城、爬塔重画（`docs/design/2027-01-01-旧地下城和爬塔重画.md`）：主角、怪、大王、战场、横幅都是整张画好的格子，在 `sprites/od/`。`python3 -W ignore scripts/ship-olddun.py [名字…]` 切图 → `scripts/od-map.py` → 同步。主角画法 `learn/od-man.js`（家伙单独叠，拳头盖回来），怪在 `learn/mob-rig.js` 里 `od: true` 才用整套动作；对战、图鉴、棋局用从里面取的两张（`scripts/ship-odmob.py`，改了怪要重跑），万象进化有自己的一份。看真画面 `node scripts/mini-test/od-scene.mjs 输出名 castle boy sword 怪,怪`。
-  · 主角打架要站直、跨半步转腰、表情跟着变，连人带家伙整张画（主人定，照男木剑）：`od/<人>_f_<武器>.webp`，一套 9 格，34 套都画好了；加新武器先看标准和画图单子 `docs/design/2027-01-01-旧地下城主角打架站姿.md`（没图的自动用老画面）。九格的头要一样大、步子不超标：`scripts/od-head.py` 量大小，`od-stance.py` 量站姿。切回老画面：`od-man.js` 的 `NEWF.on`。刀光、火花不许盖住主角的脸（`dgrun-ui.js` 的 `behind`、`near`）。
+  · 主角打架要站直、跨半步转腰、表情跟着变，连人带家伙整张画（主人定，照男木剑）：`od/<人>_f_<武器>.webp`，一套 9 格，有图的自动换上、没图的用老画面；标准、剩下 33 套的单子和先后在 `docs/design/2027-01-01-旧地下城主角打架站姿.md`。切回老画面：`od-man.js` 的 `NEWF.on`。刀光、火花不许盖住主角的脸（`dgrun-ui.js` 的 `behind`、`near`）。
 - 2026-12-24 运动和冒险界面（方案 `docs/design/2026-12-24-运动和冒险界面改版方案.md`，21 张图是任务单 6）：`python3 scripts/ship-sport.py [名字…]` 从 `art-inbox/2026-12-24-sport/` 切。围起来的白底（辫子、手指缝）要在脚本的 `HOLES` 里点名才挖，毛巾、袜子不会被挖掉。
   示范动作一张图横着 4 格（站好、一半、到位、收回），用 `art.js` 的 `poseHtml(动作, 性别)`；表情 `moodHtml(0 加油 / 1 喝水 / 2 胜利 / 3 请退后, 性别)`；大小由外面的 `--mh` 定。画布上用 `adventure.js` 的 `drawMove`。日常运动时操作台上的小人跟着孩子做（`camplay.js` 的 `follow`）。
   日常运动竖屏从上往下走（`exercise.js` 的 `P()`，和冒险一样），横屏还是从左到右，道的位置对准图上的白线；家门口 `house_<世界>.webp` 用 `scene.js` 的 `drawHouse`。操作台的木板、相框、开始前的小人是 `camplay.js` 的 `camParts()`，计分牌在 `padTile`。
@@ -351,6 +351,8 @@
     地面 `g_*`、摆件 `pr_*`、绝招 `ult_*`、打中 `ht_*`、九条线的头像 `hd_*`：`python3 -W ignore scripts/ship-evoworld.py [名字开头…]`（任务单 63；只换头像写 `heads`）。摆件和怪一起按前后顺序画，主角走到后面时它变淡
     地面调淡（12-27，用户嫌太绿、太浓）：主战场是浅石板 `g_stone`，三个偏浓的副本用 `g_stable2` / `g_moon2` / `g_deep2`，都由 `python3 scripts/evo-ground.py` 从 `g_jade` 和不带 2 的原图调出来，换了原图要重跑。`g_grove` 和不带 2 的先别删，线上版本在用。以后改地面照样要淡、花纹要轻
     出发页海报、入口图标、翻牌卡框 `cd_*`、宝贝、传送门 `gate_<副本>`、两个按键：`python3 -W ignore scripts/ship-evoui2.py [名字开头…]`（任务单 64）。每局开头的小芽是 `ship-evoline.py seed` + `scripts/mini-test/rig-still.mjs seed1`（没配标准像，用零件摆一张）
+    **2027-01-01 又整套重画一遍（和主战场、怪同一种画风，TAI-89）**：上面三行说的副本地面、摆件、传送门、卡框、祝福、宝贝、海报、入口、装备、属性、勋章、局外的背景和板子，游戏里现在用的是 `g2_*` `pr2_*` `gate2_*` `cd2_*` `ib_*` `ia_*` `hi2_*` `eq2_*` `md2_*` `sc_*` `ui_*2` 这些新名字，由 `python3 -W ignore scripts/ship-evoart2.py [名字…]` 从 `art-inbox/2027-01-01-evo2/` 切（每张画了两三版，用哪版写在那里的 `pick.json`）；旧名字的图线上老版本在用，先别删。
+    地面只压明暗反差，**颜色要留着，不许发灰**；每个副本有一两件有颜色的代表物（紫水晶、蓝蘑菇、珊瑚、宝箱、香炉），别的摆件安静。门里的漩涡、门框、大王是三层，门洞的位置和轮廓在 `evo/gate-art.js`（自动生成，别手改），门牌最后画，不许被主角挡住。
     看动作：开着 8788，浏览器 `/_mock/万象进化动作/index.html`（能慢放）；`node scripts/mini-test/rig-look.mjs [动作,…]`（约 8 秒）把一个动作排成 10 格存到 `out/rig/`；`rig-big.mjs 线,线` 看站姿大图；真浏览器里量流不流畅 `evo-fps.mjs [线] [CPU 慢几倍]`（约 25 秒）
   · 大招（12-27 第三版，用户看过点头）：豆豆「巨豆天降」（天上砸 9 颗大豆子）、刀剑「烈焰旋风」（吸怪、最后炸开）、蘑菇「满天雷」（乌云下连劈 4 轮）、家人「全家总动员」（只留 4 个帮手，变两倍多大），规则在 `core.js` 的 `beans` / `whirl` / `thunder` / `pals` 里的 `huge`，画面在 `view.js`。前一版藤蔓那几个被否了：放招时主角停手、站着不动，伤害还低。再改大招：先给用户看动图和伤害再放进游戏，画面用画好的图，别用线条画
   · 姿势（12-27）：头要露出脖子，枪端在胸前，**别举到脸上瞄准**；改完看 `URL=… node scripts/mini-test/rig-all.mjs 线,线 输出名`（一行一个人八格，一次最多 7 行）
