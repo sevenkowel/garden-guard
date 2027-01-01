@@ -37,41 +37,18 @@ function hurting(z, c, b) {
 function walk(k, z, c, d, iw) {
   const a = FOES[k]; const by = FLAP[k];
   if (by || !a[0]) { const u = ((c / (by || 700) + (z.wob || 0) * 0.37) % 1 + 1) % 1; return { p: `w${1 + Math.floor(u * 6)}`, sy: 1, off: 0 }; }
-  const raw = d / (a[0] * iw) + (z.wob || 0) * 0.37; if (z.tall) { z.tall = false; const h = a.slice(1, 7); z.wo = (h.indexOf(Math.max(...h)) + 0.5) / 6 - raw; } // 刚转完身：从站得最高的那一格接着走
-  const u = (((raw + (z.wo || 0)) % 1) + 1) % 1 * 6; const i = Math.min(5, Math.floor(u)); const q = u - i - 0.5;
+  const u = (((d / (a[0] * iw) + (z.wob || 0) * 0.37) % 1) + 1) % 1 * 6; const i = Math.min(5, Math.floor(u)); const q = u - i - 0.5;
   const h = a[i + 1]; const o = a[((i + (q < 0 ? 5 : 1)) % 6) + 1]; const sy = 1 + ((h + o) / 2 / h - 1) * Math.abs(q) * 2 * 0.8; // 走到两格中间时，头的高度正好是两格的一半
   return { p: `w${i + 1}`, sy, off: -q * (a[0] / 6) * iw * 0.8 };
 }
-// 转身单独画的几张（大王、样子借地下城那边的怪、6 种花园怪）：一张比一张转得多，最后一张是正面；后半程把前面几张左右翻过来（三张的一共经过 5 个样子，身子长的画四张、经过 7 个），身体是真的转过去的（scripts/ship-turn.py 切）
-//   身子画成「转盘上的东西」：拿在身前的（盾、头）一直在脸那边，背后的（勺子、尾巴）一直在后面，所以翻过来也接得上
-const T3 = 'boss_king mob_castle_jester mob_cellar_potato mob_cellar_scarecrow mob_mush_spore mob_orchard_worm mob_mush_shaman mob_moon_lantern mob_castle_mage mob_castle_drummer mob_lava_cactus mob_cellar_pumpkin mob_ice_walrus mob_meadow_stump mob_farm_cabbage mob_lava_golem mob_ice_snowman mob_castle_knight mob_cellar_rat mob_lava_chili mob_meadow_squirrel mob_farm_mole mob_ice_snowball mob_mush_bat mob_cellar_crow mob_mush_jelly mob_lava_moth mob_volcano_ember mob_beach_gull mob_ice_sprite mob_moon_owl mob_castle_gargoyle boss_cellar boss_mush boss_ice boss_lava boss_castle zombie_normal zombie_cone zombie_bucket zombie_bat zombie_balloon';
-const T4 = 'mob_cellar_worm mob_mush_toad mob_lava_slime mob_ice_hedgehog mob_mush_snail mob_volcano_turtle mob_beach_crab mob_snow_yeti mob_ice_penguin mob_lava_lizard mob_snow_husky mob_castle_hound mob_orchard_hornet zombie_pole'; // 身子长的
-const TURNS = Object.fromEntries([...T3.split(' ').map((k) => [k, 3]), ...T4.split(' ').map((k) => [k, 4])]);
-/** u 平时那张图的地址 */
-export const turnUrls = (u) => { const m = /^(zombie_[a-z]+)$/.exec(u || '') || /^\/sprites\/(?:dungeon|zombies)\/((?:mob|boss)_[a-z_]+?)(?:_own)?\.webp$/.exec(u || ''); const d = m && (u.startsWith('/') ? u.slice(0, u.lastIndexOf('/') + 1) : '/sprites/battle/'); return Array.from({ length: (m && TURNS[m[1]]) || 0 }, (_, i) => `${d}${m[1]}_t${i + 1}.webp`); }; // 花园怪写名字（zombie_normal），别的写地址
-export const spread = (u) => (/boss_cellar_/.test(u) ? 1.12 : 0); // 转身那几张的身子比走路窄的：走路宽几倍（地窖大王量的是罐子，不算两只手）。起转、转完时撑到一样宽，中间慢慢收
-export const turnMs = (n) => 160 + n * 60; // 转一次多少毫秒
-/** 转身和走路怎么接：转的时候不晃；转完从「站得最高」的那一步接着走（大王是 w4、别的怪是一步走到一半），再慢慢跟回原来的步子。只管画面，走多快不变
- *  返回 { calm 走路的晃动留几成, ph, side 画的时候当成走到哪一步 } */
-export function turnWalk(z, now, n) {
-  const ms = turnMs(n); const t = now - (z.turnAt ?? -1e9); const p = ((z.side || 1) > 0 ? 0 : 1) + (z.ph || 0);
-  if (t < ms) z.tw = true;
-  else if (z.tw) { z.tw = false; z.vo = ((2.52 - p) % 2) - 1; z.voT = now; }
-  if (z.vo) { const d = ((now - z.voT) / (z.stepMs || 800)) * 0.25; z.voT = now; z.vo = Math.abs(z.vo) <= d ? 0 : z.vo - Math.sign(z.vo) * d; }
-  const q = (p + (z.vo || 0) + 2) % 2;
-  return { calm: t < ms ? Math.max(0, 1 - (t / ms) * 5) : Math.min(1, (t - ms) / 260), ph: q % 1, side: q < 1 ? 1 : -1 };
-}
-/** k 转到几成（匀速 0～1），n 一共几张 → i 第几张、to 是不是已经朝新的那边 */
-export const turnAt = (k, n) => { const j = Math.min(2 * n - 2, Math.floor(k * (2 * n - 1))); return { i: j < n ? j : 2 * n - 2 - j, to: j >= n }; };
-// 怪这一刻的样子：c 时钟；o = { moving 走着, d 走了多远, iw 图多宽, act 扑咬 / 出招, turn 转身到几成（没在转就不写）, pic 转身画好的那一张（有的话）, tiny }；返回 { u 图的地址, sy 高矮, off 脚往走路方向挪多少, walk }
+// 怪这一刻的样子：c 时钟；o = { moving 走着, d 走了多远, iw 图多宽, act 扑咬 / 出招, turn 转身到几成（没在转就不写）, tiny }；返回 { u 图的地址, sy 高矮, off 脚往走路方向挪多少, walk }
 export function foePose(k, z, c, o) {
   if (!FOES[k]) return null; const b = (z.fp ||= {}); const at = (p, x) => ({ u: `${base(k)}${p}.webp`, p, sy: 1, off: 0, ...x });
   if (z.dead) return at(z.fall < 0.12 ? 'hurt' : z.fall < 0.4 ? 'fall' : 'down');
   if (c < (z.frozeUntil || 0) && b.last) return b.last; // 冻住：停在刚才那个样子
   let r;
   if (o.kb) r = at('hurt');
-  else if (o.pic) { r = { u: o.pic, p: 'turn', sy: 1, off: 0 }; z.tall = true; } // 转身单独画的那几张（TURNS）
-  else if (o.turn != null && o.turn > 0.18 && o.turn < 0.82) { r = at('face'); z.tall = true; }
+  else if (o.turn != null && o.turn > 0.18 && o.turn < 0.82) r = at('face');
   else if (o.act) r = at('a');
   else if (hurting(z, c, b)) r = at('hurt');
   else if (o.moving || FLAP[k]) { const w = walk(k, z, c, o.d, o.iw); r = at(w.p, { sy: w.sy, off: o.moving ? w.off : 0, walk: true }); }

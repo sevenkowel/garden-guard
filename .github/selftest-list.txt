@@ -1,0 +1,2 @@
+CENTER=1 node scripts/mini-test/bg-play.mjs sudoku tower
+SHOT=1 node scripts/mini-test/bg-center.mjs
