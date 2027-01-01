@@ -70,7 +70,7 @@ function look(B, K) {
   const { st, t } = B; if (st === 'in') return 'walk'; if (st === 'rage') return t < 260 ? 'rage' : t < 900 ? 'roar' : 'rage'; const calm = B.rage ? 'rage' : 'idle'; const gap = { lob: 260, saw: B.big ? 430 : 620 }[st];
   if (gap) { const u = t % gap; return B.k > 0 && u < min(190, gap * 0.45) ? 'slam' : 'wind'; }
   if (st === 'fan') { const u = B.k > 0 ? (t - 420) % 820 : 9999; return beat(u, 420 + 820 * B.k - t); } if (st === 'boom') { const n = B.big ? 2 : 1; const u = B.k > 0 ? t - 300 - 1250 * (B.k - 1) : 9999; const p = beat(u, B.k < n ? 300 + 1250 * B.k - t : 9999); return p === 'idle' ? calm : p; }
-  if (st === 'warn') return 'wind'; if (st === 'dash') return B.x - B.min < 64 ? 'slam' : 'walk'; if (st === 'stomp') return B.k < 2 || B.vy < 120 ? 'wind' : 'slam';
+  if (st === 'warn') return 'wind'; if (st === 'dash') return B.x - B.min < 64 ? 'slam' : 'walk'; if (st === 'stomp') return B.k < 2 ? 'wind' : B.y < -34 ? 'roar' : B.vy > 0 ? 'slam' : 'wind'; // 在半空张嘴扑下来，快落地才换成砸地那张
   if (st === 'back') return B.lag ? (t < 190 ? 'slam' : 'rec') : 'walk'; if (st === 'rain') { const u = B.k > 0 ? t - 1250 * (B.k - 1) : 0; return u < 520 ? 'roar' : calm; } if (st === 'call') return t < 500 ? 'wind' : 'roar'; if (st === 'bolt') return t < 700 ? 'roar' : calm;
   if (st === 'idle' && B.was && t < 200) return 'rec'; return flinch(B, K.T, B.hurt > 0, 1400) ? 'hurt' : calm;
 }

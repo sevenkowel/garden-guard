@@ -16,7 +16,7 @@ export const downYeti = (B, K, x, y) => (u) => gdPic(K, 'sn_yeti_b', 5, x, y, YK
 const look = (B, K) => {
   const t = K.T; if (B.dizzy > 0 && !(B.dz > 0)) { B.dt = t; B.dq = B.dizzy; } B.dz = B.dizzy; if (B.hp <= B.max / 2 && !B.rg) B.rg = t; const calm = B.D.fly ? 'walk' : B.rg ? 'rage' : 'idle';
   if (B.hurt > 0) return 'hurt'; if (B.dizzy > 0) { const e = t - B.dt; return B.dq > 1650 && !B.D.fly ? 'hurt' : e < 380 ? 'slam' : B.D.fly ? 'down' : e < 640 ? 'rec' : calm; } if (B.rg && t - B.rg < 800) return 'roar';
-  if (B.st === 'jump') return B.vy > 200 ? 'slam' : 'wind'; if (B.st === 'dash') return B.t > 0 ? 'wind' : 'walk'; if (B.st === 'drop') return B.t > 0 ? 'wind' : 'slam'; if (B.act > 0) return B.sm ? 'roar' : B.act > 180 ? 'slam' : 'rec'; if (B.st === 'fire') return 'wind'; return B.st === 'idle' && B.t < 280 ? 'wind' : calm;
+  if (B.st === 'jump') return B.y < GR - 34 ? 'roar' : B.vy > 0 ? 'slam' : 'wind'; if (B.st === 'dash') return B.t > 0 ? 'wind' : 'walk'; if (B.st === 'drop') return B.t > 0 ? 'wind' : 'slam'; if (B.act > 0) return B.sm ? 'roar' : B.act > 180 ? 'slam' : 'rec'; if (B.st === 'fire') return 'wind'; return B.st === 'idle' && B.t < 280 ? 'wind' : calm;
 };
 export const downSnow = (B, K, x, y) => downBoss(K, B.D, x, y, B.w * 1.25, { flip: B.f > 0 });
 const { min, max, abs, floor, sin, sign, random } = Math; const FH = 470; const GR = FH - 14; const HIGH = 176;
