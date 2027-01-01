@@ -8791,7 +8791,7 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
   background: url("/sprites/ui/btn_green_l.webp?v=2") left top / var(--bcap) 100% no-repeat,
     url("/sprites/ui/btn_green_r.webp?v=2") right top / var(--bcap) 100% no-repeat,
     url("/sprites/ui/btn_green_m.webp?v=2") center top / calc(100% - var(--bcap) * 2 + 2px) 100% no-repeat;
-  color: #fff; font-family: var(--game-font); font-weight: 400; font-size: 17px; line-height: 1.1; letter-spacing: .5px;
+  color: #fff; font-family: var(--game-font); font-weight: 400; font-size: 17px; line-height: 1; letter-spacing: .5px;
   text-shadow: 0 2px 0 rgba(0, 0, 0, .25); white-space: nowrap;
 }
 .btn::before { display: none; }
@@ -12125,3 +12125,21 @@ label.pa-row { position: relative; cursor: pointer; } .pa-ck { position: absolut
 @media (max-height: 720px) { .mk-big { min-height: 108px; margin-top: 2px; } .mk h3.mk-h { margin-top: 12px; } .mk-kg button { min-height: 70px; } }
 @media (min-width: 600px) { .mk-ts { grid-template-columns: repeat(10, 1fr); } .mk-ts.g { grid-template-columns: repeat(7, 1fr); } .mk-kg { grid-template-columns: repeat(4, 1fr); } .mk-cv.mush { height: 400px; } }
 @media (min-width: 600px) { .mk-cs { grid-template-columns: repeat(4, 1fr); } .mk-fs { grid-template-columns: 1fr 1fr; } }
+
+/* ===== 2027-01-01 名字放在名字牌的正中：位置跟着卡框图走，不跟着页面走 =====
+   以前名字的高低按「这一页的卡是大是小」写，商店的皮肤卡用了小卡框（*_s，名字牌高）却按大卡框摆，偏下 5 像素。
+   现在只有这一份：--ny 是名字牌正中离卡顶多远，照图量的（scripts/check-center.mjs 每次会拿真画面核对）；用小卡框的 ck-card 带 ck-s。换了卡框图、加了新框，改这里。
+   游戏字体的字比行的正中低 0.02 个字高，用它的两种卡往上收一点 */
+.ck-card, .gv, .lh-card { --ny: 86.9%; }
+.ck.rq-N .ck-card, .gv.g-N { --ny: 87.2%; } .ck.rq-R .ck-card, .gv.g-R { --ny: 86.3%; } .ck.rq-SR .ck-card, .gv.g-SR { --ny: 87.3%; } .ck.rq-SSR .ck-card, .gv.g-SSR { --ny: 87%; } .ck.rq-UR .ck-card, .gv.g-UR { --ny: 85.7%; }
+.ck.rq-N .ck-card.ck-s { --ny: 84.4%; } .ck.rq-R .ck-card.ck-s { --ny: 83.5%; } .ck.rq-SR .ck-card.ck-s { --ny: 84.5%; } .ck.rq-SSR .ck-card.ck-s { --ny: 84.1%; } .ck.rq-UR .ck-card.ck-s { --ny: 82.9%; }
+.lh-card.lh-p1 { --ny: 87.3%; } .lh-card.lh-p2 { --ny: 85.7%; }
+.ck .ck-card .ck-name { top: calc(var(--ny) - 5.5% + .03em); height: 11%; line-height: 1; }
+.gv .gv-name, .gv.g-SSR .gv-name { top: calc(var(--ny) - 5% - .02em + var(--nd)); height: 10%; }
+/* 字只能落在整像素上：12 号字总是往下进一点，13 号总是往上，各补半个像素 */
+.gv { --nd: .4px; } @media (max-width: 640px) { .gv { --nd: -.5px; } } .gv.big { --nd: 0px; }
+.gv.awk .gv-name { top: 80.5%; height: 12.4%; }
+.lh-card > b { top: calc(var(--ny) - 5.3% - .02em); }
+/* 按钮里的字：按钮图底下有一截厚边，亮的那一面是 6%～86%，正中在 46%。以前只垫 3、4 像素，越大的按钮字越往下掉。
+   垫多少跟着按钮高走；行高要写 1（写 1.1，多出来的零头被舍掉，字会高 1 像素）；各页改按钮写的是整条 padding，会把它冲掉，所以类名写三遍压过去 */
+.btn.btn.btn:not(.red):not(.link), .art-btn.art-btn.art-btn { padding-top: 0; padding-bottom: calc(var(--bh) * .08 + .04em); }
