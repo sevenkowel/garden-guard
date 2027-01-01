@@ -102,6 +102,8 @@ export function playVoice(url) {
     if (p && p.catch) p.catch(() => {});
   } catch (e) { /* 放不出来就算了 */ }
 }
+// 正在读的停下来（雾海传说四步图翻页）
+export function stopVoice() { seqId++; try { voiceEl?.pause(); } catch (e) { /* */ } }
 // 先下好，用到时马上能放（运动时的语音提醒 learn/camsay.js）
 export function preloadVoice(urls) { for (const u of urls) fetch(u).catch(() => {}); }
 // 一串读音接着放（2026-12-08 中文读题：文字段 + 数字拼起来）；新的一串打断旧的

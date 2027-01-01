@@ -793,6 +793,7 @@ function openSettings() {
     <h3>设置</h3>
     <div class="set-list">
       <div class="set-snd">${sndRows()}</div>
+      ${DUN_OPEN || NO_SYNC ? `<button class="set-row" data-a="dunhow">${uiIcon('scroll', 28)}<span class="set-lb">雾海传说怎么玩</span><span class="set-val">再看一遍</span></button>` : ''}
       ${multi ? `<button class="set-row" data-a="switch">${uiIcon('switch', 28)}<span class="set-lb">换人</span><span class="set-val">现在是 ${esc(S.profile().nickname)}</span></button>` : ''}
       <button class="set-row" data-a="parent">${uiIcon('lock', 28)}<span class="set-lb">家长中心</span>${pending ? `<span class="chip red">待确认 ${pending}</span>` : '<span class="set-val">要输密码</span>'}</button>
       <div class="set-ver">版本 ${esc(NEWS[0]?.id || '')}${envName ? ` · ${envName}` : ''}</div>
@@ -831,6 +832,7 @@ function openSettings() {
       return;
     }
     m.close();
+    if (a === 'dunhow') { sfx.tap(); openHow('dun', { who: dunWho() }); return; }
     if (a === 'motion') { openMotionLab(); return; }
     if (a === 'tryob') { onboarding({ trial: true }); return; }
     if (a === 'testcopy') {
@@ -3716,6 +3718,7 @@ const TOUR = [
 ];
 // ---------- 「怎么玩」四步图解（learn/howto.js）：对战、一起守、冒险、地下城、棋局共用 ----------
 export const openHow = (kind, o) => withLoad('page', () => require.async('../learn/lib/howto.js'), { mini: true, title: '怎么玩' }).then((x) => x.openHow(kind, o), () => null);
+const dunWho = () => S.derive().events.filter((e) => e?.key === 'dn:cls').sort((x, y) => (x.ts || 0) - (y.ts || 0)).pop()?.c || 'sword'; // 雾海传说里现在玩的是谁
 const howShown = new Set(); // 这次打开已经弹过的
 // 第一次玩自动弹一次。ok()：过一会儿再看是不是还在那一页；over：本来就要盖在弹框上面（对战的出战页）
 export function howOnce(kind, ok, over = false) {
@@ -3891,7 +3894,7 @@ setTimeout(coopWatch, 3000);
 narrow.addEventListener('change', () => { if (S.profile() && tab === 'home') render(); });
 wide.addEventListener('change', () => { if (S.profile() && tab === 'sport' && advWorld && !picking()) render(); });
 render(); document.getElementById('boot')?.remove(); setTimeout(warmLoad, 1200);
-if (isTest && query('dun')) openDunGame(render, { dun: query('dun'), diff: +query('diff') || 0, room: (+query('room') || 1) - 1, cls: query('cls') || '' }); // 直接打开新地下城：?nosync&dun=1 到镇上，加 cls=gun 换枪手、cls=fist 换格斗家；dun=f3&diff=1&room=6 直接打那一处的第 6 间
+if (isTest && query('dun')) openDunGame(render, { dun: query('dun'), diff: +query('diff') || 0, room: (+query('room') || 1) - 1, cls: query('cls') || '', first: query('first') === '1' }); // 直接打开新地下城：?nosync&dun=1 到镇上，加 cls=gun 换枪手、cls=fist 换格斗家；dun=f3&diff=1&room=6 直接打那一处的第 6 间
 // 浏览器要求有一次点击后才能放声音：第一次点屏幕时加载音效
 document.addEventListener('pointerdown', () => preloadSound(), { once: true });
 S.onSync(() => firstConnect());
