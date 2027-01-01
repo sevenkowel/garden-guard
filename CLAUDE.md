@@ -486,9 +486,9 @@
     三个主角的零件是照新画的普攻重画的（`python3 -W ignore scripts/ship-dunhero.py [sword|gun|fist] [看]` → `hs_*`，代码里照旧写 `sword`，取文件走 `rig.js` 的 `fileOf`）；每种武器技能起手、收招站成什么样在 `acts.js` 的 `GRIP`、`acts2.js` 的 `STAND2`，**要和普攻站着那张对得上**，不然一放技能人会跳一下。
     整张画的招（霸皇踢这些）里拳套画小一点（`fist-pose.js` 的 `SMALL`），新姿势的手别画在脸前面，臂铠会把脸挡住。
     改了数字跑 `WK=great CLS=gun sim-dun.mjs`；规矩和旧存档 `test-dun-weapon.mjs`（在 `check.sh` 里，57 把旧武器一把把对）；换人页 `bg-duncard.mjs`（大武器缩多少在 `shops.js` 的 `FIT`）。
-  · **三套打法和新被动**（12-31～01-01，主人在手机上试过点头；**一个职业一个开关** `pas2.js` 的 `PAS2`，打法和新被动一起开；剑客的规则没写，先别开）：规则 `way.js`，画面 `way-view.js`；新被动一个职业八个，名字和话在 `pas2.js`，怎么起作用在 `pas-fist.js`、`pas-gun.js`（没学时一个数都不许变，自测会查）。
-    每个被动都要看得见：没点和点满放在一起，一眼看出不一样；枪手的图都是现成的，没有紫色的火。自测 `test-dun-fistpas.mjs`、`test-dun-gunpas.mjs`、`test-dun-pas2.mjs`（都在 `check.sh` 里）。
-    主人用手机试：`node feel/guns-serve.mjs 端口 新代码 旧代码`，页面 `feel/phone.html`（不读写存档，正式游戏里没有入口），检查 `node feel/phone-check.mjs 端口 输出文件夹 390x664`。
+  · **三套打法和新被动**（12-31～01-01，主人在手机上试过点头；**一个职业一个开关** `pas2.js` 的 `PAS2`，打法和新被动一起开；剑客的八个写好了 `pas-sword.js`，主人试过点头才开）：规则 `way.js`，画面 `way-view.js`；新被动一个职业八个，名字和话在 `pas2.js`，怎么起作用在 `pas-fist.js`、`pas-gun.js`、`pas-sword.js`（没学时一个数都不许变，自测会查）。
+    每个被动都要看得见：没点和点满放在一起，一眼看出不一样；枪手的图都是现成的，没有紫色的火。自测 `test-dun-fistpas.mjs`、`test-dun-gunpas.mjs`、`test-dun-swordpas.mjs`、`test-dun-pas2.mjs`（都在 `check.sh` 里）。
+    主人用手机试：`node feel/guns-serve.mjs 端口 新代码 旧代码`，页面 `feel/phone.html`（剑客的加 `?c=sword`；不读写存档，正式游戏里没有入口），检查 `node feel/phone-check.mjs 端口 输出文件夹 390x664`（剑客的前面加 `C=sword`）。
   · **技能图标：主动金色、被动绿色**（12-31 主人定）：每一格从哪来只写在 `skic.js` 的 `SK_ART`，图 `sk_sword|gun|fist|pas` 由 `python3 scripts/skill-icons.py [看]`（约 5 秒）出，换新图、整套重做也走它（步骤写在脚本开头）；重画的底稿是黑底白图，在 `scripts/skill-art/`。绿的要一直比金的暗一档，脚本会量。
     页面上画技能一律用 `ui.skill`（还不能用的传 `off: true`，别再调透明），被动底下永远写着「被动」；满级金星、能学的加号是 `ui.mark`。副本里能放是金的，冷却、气不够整个变灰（`hud.js` 的 `icon` / `wait`），按住蓄力外面一圈；普攻、跳、闪、后跳不是技能，还是蓝的，别也换成金的。图案缩到 50 像素要认得出，一个职业里不许有两个轮廓差不多的。技能页左边站的是当前职业的主角（`who: 'me'`），和别的铺子里的人一样高；剑按左边的空位自己往下垂、变短一点（`rig.js` 的 `room`），别碰到右边的板子。平板上换大一倍的零件图 `<职业>_x2`（`scripts/ship-dunbig.py`，重切了人物要跟着重跑），离开就放掉
   · **觉醒**（12-29，方案 TAI-58 第二步）：55 级接任务 → 王者「王的大厅」一次 → 3 个觉醒之证 → 打败自己的影子，才有大招、气槽、头像框和称号。规则 `awaken.js`（掉不掉只看这局的种子，至少一趟一个），影子 `shadow.js`（血、伤害在 `SH`，输一次弱多少在 `helpOf`），页面和动画 `aw-page.js`；开关只有 `stat.aw`（0 就不攒气、没大招）。以前花在大招上的点重放时不收，等于退回，练到过几级记在 `ult0`；跟大招有关的装备觉醒前折成技能伤害（`earlyFx`），新加这类词条要写进去。图 `python3 -W ignore scripts/ship-dunaw.py`
