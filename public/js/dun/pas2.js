@@ -13,7 +13,7 @@ const T = { sword: [2, 6, 9, 13, 22, 16, 26, 30], fist: [2, 6, 9, 13, 30, 22, 26
 const set = (k, sheet, l) => l.map(([n, per, say, o], i) => [k + (i + 1), { n, at: Infinity, sheet, cic: i, per, say: (v) => say(r1(v)), ...o }]);
 // 名字、每级加多少、给孩子看的一句话（v 是现在这一级加多少）
 // 收势震开、补给捡箱子：每级回百分之几的血（说明和规则用同一个数）
-export const MEND = { fist: 3, gun: 10, sword: 4.5 };
+export const MEND = { fist: 3, gun: 10, sword: 5 };
 const us = (v, per) => `伤害 +${r1((v / per) * SWORD_ATK.v)}%`; const up = (v, per) => `伤害 +${r1((v / per) * FIST_ATK.v)}%`; // 格斗家每一条后面都写：每一下多疼多少
 const L = {
   sword: set('sa', 'pa_sword', [['听风', 0.02, (v) => `背后来的也弹得开，时机宽 ${v} 秒，${us(v, 0.02)}`], ['借力', 4, (v) => `弹开越重的，3 秒里再疼最多 ${v}%，${us(v, 4)}`], ['斩弹', 1, (v) => `砍碎 ${6 - v} 颗子弹，攒一格剑势，${us(v, 1)}`], ['连环势', 0.1, (v) => `满势的招打中一只，冷却少 ${v} 秒，${us(v, 0.1)}`],
