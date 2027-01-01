@@ -263,6 +263,9 @@
   · 自测 `node scripts/check-ui.mjs --slow [入口…]`（约 25 秒，故意放慢网速，截图 `out/ui/slow-*.jpg`）；小程序真实排版 `node scripts/mini-test/load.js`。
 - 2026-12-25 没得到的植物「怎么得到」（`learn/card.js` 的 `LOCK` / `openLocked`，数据是 `app.js` 的 `plantProgress`）：一句话 + 画出来的线索 + 进度 + 一个直接过去的按钮（`lockGo`），不写「收藏 → 实验室 → …」这种路。
 - 2026-12-25 小卡：宽不到 120 的用 `cards/*_s.webp`（名牌高一些，字不会溢出；`python3 scripts/mini-frames.py` 出，大框换了要重跑）。选卡的格子不满一排时居中（`styles.css` 的「选卡的格子」那一段，新格子加进选择器）。
+- 2027-01-01 字要在牌子、按钮的正中（主人在手机上看出皮肤卡的名字偏下）：卡片名字的高低只写在 `styles.css` 末尾的 `--ny`（照卡框图量的，大框、小框 `*_s` 各一份；用小框时 `cardFace` 自己加 `ck-s`），**别再按页面单独写位置**。
+  按钮图亮的那一面是 6%～86%，正中在 46%：网页的 `.btn` / `.art-btn` 已经垫好，画布里写 `y + h * 0.46 - 字号 * 0.02`；药丸牌子里的字直接写正中，别再加 1。
+  自测量的是真的墨迹，上下差 1 像素以上就不过：网页 `check-ui.mjs`（「字没居中」，只量这项加 `--center`），小程序 `bg-center.mjs`（小程序自己的页面、样式、字体）；画布里的前面加 `CENTER=1` 跑任何一个 `bg-*.mjs`，列出来给人看。
 - 2026-12-25 小游戏屋（方案 `docs/design/2026-12-25-小游戏屋方案.md`，21 个游戏全部做完）：`public/js/play/`，小程序是单独的分包 `play`（同步到 `miniprogram/play/lib/`，别手改）。入口在游戏大厅最下面一条的右半边。
   · 规矩（用户定）：学习解锁，解锁后做一组题玩一局；题只在进游戏前做。规则全在 `rules.js`（几组解锁、一天几局、给几点阳光；事件是 `rdup`，`key` 以 `mg:` 开头），换局的题是 `study.js` 的 `playQuiz`。
   · 加一个游戏：`rules.js` 的 `GAMES` 加一行，写 `play/<名字>.js`（导出 `make(K, 关, {easy, two})`，`K` 是 `kit.js` 的画布外壳：标题、暂停、结果、摇杆都有了；`IMGS` 是要先下的图；格子棋的盘面用 `board.js`，横着跑的用 `side.js`），`house.js` 的 `LOAD` / `STAND` 登记，`sw.js` 的 CORE 加文件。
