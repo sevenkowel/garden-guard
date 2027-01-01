@@ -118,10 +118,10 @@ function sum() {
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, '汇总.md'), page); fs.writeFileSync(path.join(OUT, '汇总.json'), JSON.stringify(all.map(({ out, ...r }) => r), null, 1)); say('GITHUB_STEP_SUMMARY', page);
   for (const r of all) console.log(`${r.state === '过' ? '✓' : '✗'} ${r.i} ${r.cmd}：${r.state}${r.why ? `（${r.why}）` : ''}，${r.sec} 秒`); console.log(red ? `✗ ${red} 条没过或没查` : '✓ 都过了'); process.exit(red ? 1 : 0);
 }
-/** 把几趟真的用时记下来：只记过了的（没过的多半半路停了） */
+/** 把几趟真的用时记下来：过了的都记；跑完了但没过的，以前没记过才记；超时、卡住的不记 */
 function learn(ids) {
   const old = fs.existsSync(SEC) ? JSON.parse(fs.readFileSync(SEC, 'utf8')) : {}; let n = 0;
-  for (const id of ids) { const d = path.join(OUT, `学${id}`); fs.rmSync(d, { recursive: true, force: true }); execFileSync('gh', ['run', 'download', id, '-n', 'summary', '-D', d]); for (const r of JSON.parse(fs.readFileSync(path.join(d, '汇总.json'), 'utf8'))) if (r.i && r.state === '过') { old[r.cmd] = Math.ceil(r.sec); n++; } fs.rmSync(d, { recursive: true, force: true }); }
+  for (const id of ids) { const d = path.join(OUT, `学${id}`); fs.rmSync(d, { recursive: true, force: true }); execFileSync('gh', ['run', 'download', id, '-n', 'summary', '-D', d]); for (const r of JSON.parse(fs.readFileSync(path.join(d, '汇总.json'), 'utf8'))) if (r.i && (r.state === '过' || (!(r.cmd in old) && /^退出码/.test(r.why)))) { old[r.cmd] = Math.ceil(r.sec); n++; } fs.rmSync(d, { recursive: true, force: true }); }
   fs.writeFileSync(SEC, `${JSON.stringify(Object.fromEntries(Object.entries(old).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`); console.log(`✓ 记了 ${n} 条，一共 ${Object.keys(old).length} 条`);
 }
 /** 推之前看一遍和 main 的差别：仓库是公开的，推上去就收不回来 */
