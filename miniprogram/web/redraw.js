@@ -18,6 +18,9 @@ export const FX4_DG = new Set(['fx_rage', 'fx_sk_breaker', 'fx_sk_sun_ring', 'fx
 export const FX4_CORE = new Set('cskin_fire_boom cskin_frost_boom cskin_laser_boom fx_bamboo_hit fx_camera_flash fx_candy_hit fx_cannon_boom fx_cherry_hit fx_firework fx_gold_shatter fx_grape_hit fx_popcorn_burst fx_sk_breaker fx_sk_seed_boom'.split(' '));
 // 小游戏的背景、地面、墙（2027-01-01 重画，python3 scripts/ship-scene27.py）：叫 <名字>_v2，画布、加载页要图时在这里换；没下到会自己退回旧图（loading.js 的 oldPic）
 const BG27 = /\/play\/(sky_[a-z_]+|track_far\dn?|(hill_far|jump_bg|pipe_bg|dig_bg)\d|(bomb|snake)_ground|jungle_board|(brick|bubble|mush|run|snow)_bg|pac_wall|ground|tower_(door|ladder|sky|stone|bg_[a-z]+))\.webp$/;
+// 小游戏的海报换成新主角、新豌豆的：存在 gd/poster_<游戏>（花园飞行队换过两次，是 plane_v2）
+const POSTER = { tank: '', run: '', tower: '', snow: '', moto: '', plane: '_v2', bubble: '', duo: '', xq: '' };
+export const playPoster = (g) => (g in POSTER ? `gd/poster_${g}${POSTER[g]}` : `play/${g}`);
 // 图的地址（/sprites/plants/pea.webp、plants/pea_b、对战里只写名字的 zombie_cone 都认）→ 有新图就换成新图的地址
 export function ownArt(u) {
   if (!OWN_ART.size || typeof u !== 'string') return u; if (BG27.test(u)) return u.replace('.webp', '_v2.webp');

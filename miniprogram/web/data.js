@@ -461,8 +461,8 @@ export const DEFAULT_SETTINGS = {
 };
 // 整屏游戏的名单（12-28）：计时、每天上限、玩法开关都用它。加新的整屏游戏：这里加一行，进游戏前过一下 playtime.js 的 enter()
 export const PLAYS = [
-  { key: 'battle', name: '每日对战', pic: 'lobby/battle_n' }, { key: 'dig', name: '青青世界', pic: 'lobby/dig' }, { key: 'adventure', name: '冒险', pic: 'lobby/adv_n' }, { key: 'raid', name: '花园行动', pic: 'lobby/raid' },
-  { key: 'dungeon', name: '地下城', pic: 'lobby/dg_n' }, { key: 'chess', name: '棋局', pic: 'lobby/chess' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster_v2' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' }, { key: 'make', name: '我的创作', pic: 'hall1/make_hall' },
+  { key: 'battle', name: '每日对战', pic: 'lobby/battle_n' }, { key: 'dig', name: '青青世界', pic: 'lobby/dig_v2' }, { key: 'adventure', name: '冒险', pic: 'lobby/adv_n' }, { key: 'raid', name: '花园行动', pic: 'lobby/raid' },
+  { key: 'dungeon', name: '地下城', pic: 'lobby/dg_n' }, { key: 'chess', name: '棋局', pic: 'lobby/chess_v2' }, { key: 'tale', name: '木剑传说', pic: 'tale/poster_v2' }, { key: 'evo', name: '万象进化', pic: 'evo/poster_w' }, { key: 'mini', name: '小游戏屋', pic: 'play/hall' }, { key: 'make', name: '我的创作', pic: 'hall1/make_hall' },
 ];
 
 export const STARTER_GIFT = 20;

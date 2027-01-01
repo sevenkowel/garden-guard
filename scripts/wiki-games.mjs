@@ -37,7 +37,7 @@ export async function lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games
 
   // ---------- 青青世界 ----------
   { const MK = L('dig/lib/marks.js').MARKS; const Q = L('dig/lib/quest.js').WORLDS; const K = L('dig/lib/foes.js').KIND; const P = L('dig/lib/play.js'); const wn = (l) => { const w = Q.find((x) => x.b.some((b) => b[0] === l)); const b = w?.b.find((x) => x[0] === l); return w ? (b[1] || w.n) : ''; }; const NM = { ...P.NM, brick: '砖', plank: '木板', roof: '瓦', leaf: '树叶', ice: '冰', blossom: '花', goldb: '金块' }; const BT = { back: '返回', dig: '挖', far: '拉远', near: '拉近', lock: '锁住镜头', unlock: '松开镜头', jump: '跳', map: '地图', gem: '宝石', paw: '小伙伴', say: '读一读', tiles: '方块贴图' };
-    add('dig', '青青世界', '3D 的方块世界，找地标、交伙伴', 'lobby/dig', 'dig', [
+    add('dig', '青青世界', '3D 的方块世界，找地标、交伙伴', 'lobby/dig_v2', 'dig', [
       ['play', '小园丁', [g('走和跳', [it('走路', '', clip('gx_dig_me_walk')), it('跳', '', clip('gx_dig_me_jump'))], { c: 320 })]],
       ['mark', '24 座地标', Q.flatMap((w) => w.b).map(([l]) => g(wn(l), MK.filter((q) => q.L === l).map((q) => it(q.n, '做完以后的样子', clip(`gx_dig_mark_${q.id}`))), { c: 320 }))],
       ['foe', '小怪', [g('小怪', Object.entries(K).filter(([, v]) => !v.big).map(([k, v]) => it(v.n, v.tip || `${v.hp} 滴血`, clip(`gx_dig_foe_${k}`))), { c: 280 }), g('大块头', Object.entries(K).filter(([, v]) => v.big).map(([k, v]) => it(v.n, v.tip, clip(`gx_dig_foe_${k}`))), { c: 320 })]],
@@ -85,7 +85,7 @@ export async function lobbyData({ m, D, M, OUT, ROOT, files, foes, plants, games
 
   // ---------- 棋局 ----------
   { const C = L('learn/lib/chesscore.js'); const SK = { play: '打一会儿', sk_shot: '连发', sk_bounce: '弹跳', sk_splash: '落地爆炸', sk_area: '震一圈', sk_tank: '护盾', sk_heal: '回血', sk_stun: '踩晕', sk_water: '浇水', sk_bolt: '落雷' };
-    add('chess', '棋局', '摆好植物，自动对战', 'lobby/chess', 'chess', [
+    add('chess', '棋局', '摆好植物，自动对战', 'lobby/chess_v2', 'chess', [
       ['play', '真实画面', [g('战斗', [it(SK.play, '', clip('gx_chess_play'))], { c: 260 })]],
       ['fx', '技能', [g('每种技能', Object.entries(SK).filter(([k]) => k !== 'play').map(([k, n]) => it(n, /water|bolt/.test(k) ? '孩子自己点的' : '植物的大招', clip(`gx_chess_${k}`))), { c: 240 })]],
       ['item', '强化', [g('强化卡', (Array.isArray(C.AUGS) ? C.AUGS : Object.values(C.AUGS)).map((a) => it(a.name, a.text, pic(`icons/${a.icon}`, `icons/ui_${a.icon}`, `icons/perk_${a.icon}`) || { w: a.name }, `棋局/强化/${a.name}`))), g('卡面', art(/^chess\/aug_/, { aug_card_eco: '经济', aug_card_gift: '礼物', aug_card_war: '战斗' }))]],

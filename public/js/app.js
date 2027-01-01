@@ -1550,7 +1550,7 @@ function tasksView() {
     const body = taskSec === 'today' ? taskTodayHtml(d, active) : `${taskSec === 'sport' ? sportMoveHtml(d) : ''}${TASK_SEC[taskSec].slice(1).map((c) => taskCatHtml(c, active, d)).join('')}${taskSec === 'sport' ? sportLogHtml(d) : ''}`;
     return `${top}<div class="tk-page">${body}</div>`;
   }
-  const p = (k, cls, sub, tag) => posterHtml(cls, `tasks/hall_${k}`, `data-tasksec="${k}"`, TASK_SEC[k][0], sub, tag);
+  const p = (k, cls, sub, tag) => posterHtml(cls, `tasks/hall_${k}${k === 'sport' ? '_v2' : ''}`, `data-tasksec="${k}"`, TASK_SEC[k][0], sub, tag);
   const plan = d.todayPlan?.keys || []; const doneN = plan.filter((k) => d.todayEarnings.some((e) => e.key === k)).length;
   const pend = d.pending.filter((x) => x.day === d.day).length;
   const sp = d.surpriseKey && S.findTask(d.surpriseKey); const gift = sp && !taskFull(sp, d);
@@ -1627,11 +1627,11 @@ export const posterHtml = (cls, src, attrs, name, sub, tag = '', more = '') => `
 // 大厅里有哪些游戏：加新游戏就在这里加一行（名字 key、海报、打开它的属性、标题、一句话）；张数、谁大谁小都是现排的，别写死
 const LOBBY = [
   ['battle', 'lobby/battle_n', 'data-act="battle"', '每日对战', '种下植物，守住花园'],
-  ['dig', 'lobby/dig', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子'],
+  ['dig', 'lobby/dig_v2', 'data-dig="1"', '青青世界', '挖矿、坐车、盖房子'],
   ['adv', 'lobby/adv_n', 'data-sportsec="adv"', '冒险', '动起来，打怪物'],
   ['raid', 'lobby/raid', 'data-raid="1"', '花园行动', '搜物资，去撤离'],
   ['dg', 'lobby/dg_n', 'data-sportsec="dg"', '地下城', '一层一层往下闯'],
-  ['chess', 'lobby/chess', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
+  ['chess', 'lobby/chess_v2', 'data-sportsec="chess"', '棋局', '摆好阵，自己打'],
   ['tale', 'tale/poster_v2', 'data-tale="1"', '木剑传说', '拿上木剑，劈开大雾'],
   ['evo', 'evo/poster_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
   ['dun', 'dun/poster', 'data-dun="1"', '雾海传说', '剑客、格斗家、枪手，闯五个地方'],
@@ -1869,7 +1869,7 @@ function shopView() {
   if (sec) return `${subTop(shopSec === 'skin' && skinTheme ? skinThemes()[skinTheme]?.name || '家里做的' : sec[0], `<i class="sp-star">${sunSvg(18)}${d.balance}</i>`)}${shopSec === 'coupon' ? '' : shopZombie(d)}${sec[1](d)}`;
   const pg = d.piggy; const g = S.goal(); const wait = d.couponsWaiting.length;
   const can = S.activeRewards().filter((r) => S.rewardPrice(r) <= d.balance).length;
-  const p = (k, cls, sub, tag) => posterHtml(cls, `hall1/shop_${k}`, `data-shopsec="${k}"`, SHOP_SEC[k][0], sub, tag);
+  const p = (k, cls, sub, tag) => posterHtml(cls, `hall1/shop_${k}${k === 'skin' ? '_v2' : ''}`, `data-shopsec="${k}"`, SHOP_SEC[k][0], sub, tag);
   return `${shopZombie(d)}<div class="lb sp5">
     ${p('reward', 'lb-battle hl-reward', g ? `${esc(g.reward.label)} · ${g.left ? `还差 ${g.left}` : '攒够啦'}` : '用阳光换想要的', can ? `${uiIcon('gift', 18)}${can} 样换得起` : '')}
     ${posterHtml('hl-in hl-wide hl-bank', 'shop/hall_bank', 'data-bank="1"', '阳光银行', pg.ripe ? '花长好了，快来收' : pg.total ? `存着 ${pg.total}，长出 ${pg.interest}` : '存着会长大，还能换零花钱', pg.ripe || pg.ready ? `${sunSvg(16)}${pg.ripe ? `${pg.ripe} 盆能收了` : `+${pg.ready}`}` : d.purse ? `零花钱 ${d.purse} 元` : '')}
