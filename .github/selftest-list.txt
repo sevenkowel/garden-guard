@@ -1,0 +1,17 @@
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs nut
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs pea
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs blade
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs fire
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs mush
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs star
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs sun
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs ice
+ALL=1 SUM=1 node scripts/mini-test/bg-evocalm.mjs fam
+node scripts/mini-test/bg-evo.mjs
+SHOT=1 node scripts/mini-test/bg-evoui.mjs line
+SHOT=1 node scripts/mini-test/bg-evoui.mjs dun
+SHOT=1 node scripts/mini-test/bg-evoui.mjs page
+SHOT=1 node scripts/mini-test/bg-evoui.mjs ask
+SHOT=1 SIZE=360x640 node scripts/mini-test/bg-evoui.mjs ask
+node scripts/mini-test/bg-evogate.mjs
+node scripts/test-evo.mjs 1
