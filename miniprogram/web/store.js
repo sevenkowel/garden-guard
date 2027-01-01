@@ -2813,7 +2813,7 @@ function compute(kid, today, all, soft) {
     giftsSent: giftsOut.length, giftSeedsSent: giftsOut.reduce((a, g) => a + (g.n || 0), 0), giftsReceived: giftsIn.length, coopBosses: bosses.filter((b) => b.defeated && b.coop).length,
     totalEarned, fusions: fused.size, legendFused: [...fused].some((k) => PLANTS[k]?.rarity === '传说'), cardsReceived: cards.length,
   };
-  const unlockedPlants = new Set(['pea']); // 豆豆炮手是初始植物，人人都有
+  const unlockedPlants = new Set(['pea']); // 弹弓小豆是初始植物，人人都有
   for (const e of earnings) unlockedPlants.add(CATEGORIES[e.cat]?.plant || 'nut');
   for (const b of bosses) if (b.defeated) unlockedPlants.add(b.def.plant);
   // 圣诞袜：活动这几天里作业全写完或今日计划达成的日子

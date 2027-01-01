@@ -599,7 +599,7 @@ export const PLAN_SIZE = 3;
 // 植物：基础 5 种（做任务得种子）+ 徽章 / Boss 奖励 + 融合出来的 43 种，共 60 种
 // rarity：普通 < 稀有 < 史诗 < 传说；限定 = 每周 Boss 奖励
 export const PLANTS = {
-  pea: { name: '豆豆炮手', desc: '写作业长出来的。每颗豆子都是你认真的一分钟。', rarity: '普通' },
+  pea: { name: '弹弓小豆', desc: '写作业长出来的。每颗豆子都是你认真的一分钟。', rarity: '普通' },
   nut: { name: '坚果卫士', desc: '运动长出来的。身体越结实，它越硬。', rarity: '普通' },
   sunflower: { name: '阳光花', desc: '好习惯长出来的。每天都在给花园发光。', rarity: '普通' },
   broom: { name: '扫帚菇', desc: '做家务长出来的。家里干净，花园也干净。', rarity: '普通' },
@@ -663,7 +663,7 @@ export const PLANTS = {
   wisdom_star: { name: '智慧之星', desc: '学霸和天才合体，无所不知。', rarity: '传说' },
   masterpiece: { name: '杰作花', desc: '每一片花瓣都是一件艺术品。', rarity: '传说' },
   // 融合一阶
-  iron_pea: { name: '铁甲豆', desc: '豆豆炮手戴上了坚果头盔，又能打又能扛。', rarity: '稀有' },
+  iron_pea: { name: '铁甲豆', desc: '弹弓小豆戴上了坚果头盔，又能打又能扛。', rarity: '稀有' },
   sun_pea: { name: '阳光豆', desc: '一边发射豆子一边发光。', rarity: '稀有' },
   spore_pea: { name: '孢子几维鸟', desc: '毛茸茸的小鸟，长嘴巴一吹，喷出一团孢子。', rarity: '稀有' },
   star_pea: { name: '星星豆', desc: '豆子里藏着一颗小星星。', rarity: '稀有' },

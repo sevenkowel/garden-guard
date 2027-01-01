@@ -349,7 +349,7 @@ export function extraHearts(deck, d = S.derive()) {
   return Math.min(2, Math.max(0, ...deck.map((k) => { const sk = d.activated.has(k) ? cardSkill(k) : null; return sk?.kind === 'def' ? sk.n : 0; })));
 }
 
-// 能带进对战的卡：卡册里翻开过的（豆豆炮手是初始植物，随时能带）
+// 能带进对战的卡：卡册里翻开过的（弹弓小豆是初始植物，随时能带）
 // 派遣出去打工的卡这段时间不能上场
 export function deckPool(d = S.derive()) {
   return Object.keys(PLANTS).filter((k) => d.unlockedPlants.has(k) && (d.activated.has(k) || k === 'pea') && !d.awayCards?.has(k));
