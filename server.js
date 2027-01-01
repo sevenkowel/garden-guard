@@ -32,6 +32,7 @@ const CSV_FILE = path.join(DATA_DIR, '记录.csv');
 const MAX_IMAGE = 2 * 1024 * 1024;
 const HUB = require('./ai-hub.js')({ dataDir: DATA_DIR, root: ROOT }); // 所有 AI 请求走这里：选模型、记用量、看预算
 // 几个家庭（families.js）：我家（密钥是 FAMILY_KEY，存档就在 DATA_DIR）和后台开的别的家（各在 DATA_DIR/families/<编号>/）
+const SW = require('./switches.js')({ dataDir: DATA_DIR }); // 总开关：哪个大游戏先收起来，跟着同步送到所有设备
 const FAMS = require('./families.js')({ dataDir: DATA_DIR, homeKey: FAMILY_KEY });
 const makeStore = require('./family-store.js'); const { writeFileAtomic } = makeStore;
 const homes = new Map(); // 编号 → 这一家的存档、使用统计、试卷、拍题、合作对战的房间
@@ -450,7 +451,7 @@ async function handle(req, res) {
       const sentIds = new Set(incoming.events.map((e) => e.id));
       const sqOf = new Map(merged.events.map((e) => [e.id, e.sq]));
       return send(res, 200, {
-        incr: 1, epoch, cursor: seq, total: merged.events.length, dropped, fam: { id: fam.id, until: fam.until || 0 },
+        incr: 1, epoch, cursor: seq, total: merged.events.length, dropped, fam: { id: fam.id, until: fam.until || 0 }, off: SW.off(),
         version: merged.version, profile: merged.profile, kids: merged.kids, settings: merged.settings,
         events: merged.events.filter((e) => e.sq > since && !sentIds.has(e.id)),
         sqs: [...sentIds].filter((id) => sqOf.has(id)).map((id) => [id, sqOf.get(id)]),
@@ -679,7 +680,7 @@ loadMerge().then(async (mod) => {
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
   for (const f of FAMS.list()) { try { homeOf(f.id).store.get(); } catch (err) { console.error(`⚠️ 数据文件读不了（${f.id}）：`, err.message); } }
   const write = (id, e) => homeOf(id).store.append({ device: 'admin', ...e }); // 后台下架、恢复作品
-  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: MAKE.L.makes, sock: process.env.ADMIN_SOCK, fams: FAMS, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, hub: HUB });
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: MAKE.L.makes, sock: process.env.ADMIN_SOCK, fams: FAMS, sw: SW, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, hub: HUB });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

@@ -550,14 +550,16 @@ export function playVoiceSeq(urls, quiet = false) {
 // 小程序没有自带朗读
 export function speakText() { return false; }
 export const canSpeak = () => false;
+// 正在读的停下来（雾海传说四步图翻页）；还在下载的那句也不放了
+export function stopVoice() { seqId++; if (voice) { try { voice.stop(); } catch (e) { /* */ } } }
 export function playVoice(url) {
-  seqId++;
+  const my = ++seqId;
   const full = /^https?:/.test(url) ? url : BASE + url;
   const hit = voiceFiles.get(full);
   if (hit) { playLocal(hit); return; }
   wx.downloadFile({
     url: full,
-    success: (r) => { if (r.statusCode === 200 && r.tempFilePath) { voiceFiles.set(full, r.tempFilePath); playLocal(r.tempFilePath); } else voiceFail(`下载 ${r.statusCode}`); },
+    success: (r) => { if (r.statusCode === 200 && r.tempFilePath) { voiceFiles.set(full, r.tempFilePath); if (my === seqId) playLocal(r.tempFilePath); } else voiceFail(`下载 ${r.statusCode}`); },
     fail: (e) => voiceFail(e && e.errMsg),
   });
 }

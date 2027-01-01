@@ -780,8 +780,8 @@ function openSettings() {
       <button class="set-row" data-a="talk" role="switch" aria-checked="${p.talk}">${uiIcon(p.talk ? 'sound' : 'mute', 28)}<span class="set-lb">植物说话<small>上场、放大招时说台词</small></span>${swImg(p.talk)}</button>
       <button class="set-row" data-a="shk" role="switch" aria-checked="${p.shake}"><img class="ui-ic${p.shake ? '' : ' off'}" src="/sprites/icons/bskill_slam.webp" width="28" height="28" alt="" draggable="false"><span class="set-lb">震动<small>画面晃动、手机振动</small></span>${swImg(p.shake)}</button>
       <div class="set-vol${p.shake ? '' : ' off'}"><span class="set-vl">强弱</span><span class="set-steps">${volSteps('kv', p.sk, SHK_STEPS)}</span></div>
-      <button class="set-row" data-a="calm" role="switch" aria-checked="${p.calm}">${uiIcon('spark', 28)}<span class="set-lb">少一点闪光<small>放大招时屏幕不闪，保护眼睛</small></span>${swImg(p.calm)}</button>${DUN_OPEN ? `
-      <button class="set-row" data-a="ttl" role="switch" aria-checked="${p.ttl}">${uiIcon('medal', 28)}<span class="set-lb">头顶称号<small>雾海传说里，称号牌挂在头顶上</small></span>${swImg(p.ttl)}</button>` : ''}${DUN_OPEN || NO_SYNC ? glowRow() : ''}${DUN_OPEN ? `
+      <button class="set-row" data-a="calm" role="switch" aria-checked="${p.calm}">${uiIcon('spark', 28)}<span class="set-lb">少一点闪光<small>放大招时屏幕不闪，保护眼睛</small></span>${swImg(p.calm)}</button>${dunOpen() ? `
+      <button class="set-row" data-a="ttl" role="switch" aria-checked="${p.ttl}">${uiIcon('medal', 28)}<span class="set-lb">头顶称号<small>雾海传说里，称号牌挂在头顶上</small></span>${swImg(p.ttl)}</button>` : ''}${dunOpen() ? glowRow() : ''}${dunOpen() ? `
       <button class="set-row" data-a="aura" role="switch" aria-checked="${p.aura}">${uiIcon('spark', 28)}<span class="set-lb">套装光环<small>雾海传说里，穿齐一套身上有光</small></span>${swImg(p.aura)}</button>` : ''}${S.derive().events.some((e) => e?.key === 'dn:pet') ? `
       <button class="set-row" data-a="pet" role="switch" aria-checked="${p.pet}"><img class="ui-ic${p.pet ? '' : ' off'}" src="/sprites/dun/pet_icon.webp" width="28" height="28" alt="" draggable="false"><span class="set-lb">宠物<small>雾海传说里${p.pet ? '显示' : '不显示，属性照样有'}</small></span>${swImg(p.pet)}</button>` : ''}`;
   };
@@ -793,6 +793,7 @@ function openSettings() {
     <h3>设置</h3>
     <div class="set-list">
       <div class="set-snd">${sndRows()}</div>
+      ${DUN_OPEN || NO_SYNC ? `<button class="set-row" data-a="dunhow">${uiIcon('scroll', 28)}<span class="set-lb">雾海传说怎么玩</span><span class="set-val">再看一遍</span></button>` : ''}
       ${multi ? `<button class="set-row" data-a="switch">${uiIcon('switch', 28)}<span class="set-lb">换人</span><span class="set-val">现在是 ${esc(S.profile().nickname)}</span></button>` : ''}
       <button class="set-row" data-a="parent">${uiIcon('lock', 28)}<span class="set-lb">家长中心</span>${pending ? `<span class="chip red">待确认 ${pending}</span>` : '<span class="set-val">要输密码</span>'}</button>
       <div class="set-ver">版本 ${esc(NEWS[0]?.id || '')}${envName ? ` · ${envName}` : ''}</div>
@@ -831,6 +832,7 @@ function openSettings() {
       return;
     }
     m.close();
+    if (a === 'dunhow') { sfx.tap(); openHow('dun', { who: dunWho() }); return; }
     if (a === 'motion') { openMotionLab(); return; }
     if (a === 'tryob') { onboarding({ trial: true }); return; }
     if (a === 'testcopy') {
@@ -1638,12 +1640,13 @@ const LOBBY = [
   ['evo', 'evo/poster3_w', 'data-evo="1"', '万象进化', '打得越多，变得越厉害'],
   ['dun', 'dun/poster', 'data-dun="1"', '雾海传说', '剑客、格斗家、枪手，闯五个地方'],
 ];
-// 雾海传说（代码里叫新地下城，12-29 用户改的名）还在打磨（12-27 用户定）：孩子的版本看得到海报，点了只说「即将上新」；开发版、测试模式照常玩。要放给孩子玩时把这里改成 true
-const DUN_OPEN = NO_SYNC || isDev;
+// 雾海传说（代码里叫新地下城，12-29 用户改的名）3.2.0 起开放给孩子玩（主人定）。临时收起来用后台「监控」页的总开关，不用改这里
+const DUN_OPEN = true;
+const dunOpen = () => DUN_OPEN && S.gameOn('dun'); // 服务器的总开关收起来了（后台「监控」页），海报也变回「即将上新」
 // 排队：今天能玩、还没玩的 → 能玩的 → 还差一步的 → 今天玩完的（变淡）。最前面那张最大（2.33）
 export function lobbyOrder(d) {
   const rank = (p, k) => (p.done ? 3 : !p.ok ? 2 : playedToday(k, d) ? 1 : 0);
-  return LOBBY.filter((g) => shown(g[0], d)).map((g, i) => { if (g[0] === 'dun' && !DUN_OPEN) return { g, p: { ok: true, text: '即将上新' }, r: 9, i }; const p = playState(g[0], d); return { g, p, r: rank(p, g[0]), i }; }).sort((a, b) => a.r - b.r || a.i - b.i);
+  return LOBBY.filter((g) => shown(g[0], d)).map((g, i) => { if (g[0] === 'dun' && !dunOpen()) return { g, p: { ok: true, text: '即将上新' }, r: 9, i }; const p = playState(g[0], d); return { g, p, r: rank(p, g[0]), i }; }).sort((a, b) => a.r - b.r || a.i - b.i);
 }
 // 能玩：海报上一个小标签；还差一步：标签自己是个按钮，点了直接带去做那一步（点海报照样能进去看看）
 function lobbyCard({ g: [k, img, attrs, name, sub], p }, big) {
@@ -3716,6 +3719,7 @@ const TOUR = [
 ];
 // ---------- 「怎么玩」四步图解（learn/howto.js）：对战、一起守、冒险、地下城、棋局共用 ----------
 export const openHow = (kind, o) => withLoad('page', () => require.async('../learn/lib/howto.js'), { mini: true, title: '怎么玩' }).then((x) => x.openHow(kind, o), () => null);
+const dunWho = () => S.derive().events.filter((e) => e?.key === 'dn:cls').sort((x, y) => (x.ts || 0) - (y.ts || 0)).pop()?.c || 'sword'; // 雾海传说里现在玩的是谁
 const howShown = new Set(); // 这次打开已经弹过的
 // 第一次玩自动弹一次。ok()：过一会儿再看是不是还在那一页；over：本来就要盖在弹框上面（对战的出战页）
 export function howOnce(kind, ok, over = false) {
@@ -3812,7 +3816,7 @@ $('#view').addEventListener('click', async (e) => {
   else if (b.dataset.sportsec) { if (b.dataset.sportsec === 'dg') near('dungeon'); go('sport', b.dataset.sportsec); }
   else if (b.dataset.dig) { sfx.tap(); openDigGame(render); }
   else if (b.dataset.tale) { sfx.tap(); openTaleGame(render); }
-  else if (b.dataset.dun) { sfx.tap(); if (DUN_OPEN) openDunGame(render, { from: b }); else toast('雾海传说即将上新，敬请期待', '', { key: 'dun' }); }
+  else if (b.dataset.dun) { sfx.tap(); if (dunOpen()) openDunGame(render, { from: b }); else toast('雾海传说即将上新，敬请期待', '', { key: 'dun' }); }
   else if (b.dataset.evo) { sfx.tap(); openEvoGame(render); }
   else if (b.dataset.raid) { sfx.tap(); openRaidGame(render, b); }
   else if (b.dataset.openworld) openWorld(b.dataset.openworld);
@@ -3891,7 +3895,7 @@ setTimeout(coopWatch, 3000);
 narrow.addEventListener('change', () => { if (S.profile() && tab === 'home') render(); });
 wide.addEventListener('change', () => { if (S.profile() && tab === 'sport' && advWorld && !picking()) render(); });
 render(); document.getElementById('boot')?.remove(); setTimeout(warmLoad, 1200);
-if (isTest && query('dun')) openDunGame(render, { dun: query('dun'), diff: +query('diff') || 0, room: (+query('room') || 1) - 1, cls: query('cls') || '' }); // 直接打开新地下城：?nosync&dun=1 到镇上，加 cls=gun 换枪手、cls=fist 换格斗家；dun=f3&diff=1&room=6 直接打那一处的第 6 间
+if (isTest && query('dun')) openDunGame(render, { dun: query('dun'), diff: +query('diff') || 0, room: (+query('room') || 1) - 1, cls: query('cls') || '', first: query('first') === '1' }); // 直接打开新地下城：?nosync&dun=1 到镇上，加 cls=gun 换枪手、cls=fist 换格斗家；dun=f3&diff=1&room=6 直接打那一处的第 6 间
 // 浏览器要求有一次点击后才能放声音：第一次点屏幕时加载音效
 document.addEventListener('pointerdown', () => preloadSound(), { once: true });
 S.onSync(() => firstConnect());

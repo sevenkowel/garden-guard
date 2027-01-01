@@ -17,6 +17,7 @@ let told = false;
 const later = new WeakMap(); // 还没解的图 → 怎么解
 const open = (im) => { const f = later.get(im); if (f) { later.delete(im); f(); } };
 { const P = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')); for (const k of ['drawImage', 'createPattern']) { const o = P[k]; P[k] = function (im, ...a) { if (im && later.has(im)) open(im); return o.call(this, im, ...a); }; } }
+if (process.env.CENTER) (await import('./canvas-center.mjs')).watch(createCanvas, GlobalFonts); // CENTER=1：列出画布里没居中的字
 const sizeOf = (b) => { // webp、png 的宽高
   if (b.length > 30 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') { const k = b.toString('latin1', 12, 16); if (k === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1]; if (k === 'VP8L') { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >>> 14) & 0x3fff) + 1]; } if (k === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; }
   if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)]; return null;
@@ -58,7 +59,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   let looked = false; catchTo(errors); guard(errors, () => looked);
   for (const f of ['/System/Library/Fonts/PingFang.ttc', '/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc']) if (fs.existsSync(f)) { GlobalFonts.registerFromPath(f, 'PingFang SC'); break; }
   const local = (u) => { u = String(u).replace(/^https?:\/\/[^/]+/, '').split('?')[0]; if (u.startsWith(tmp)) return u; const f = path.join(PUB, decodeURIComponent(u)); if (fs.existsSync(f) && fs.statSync(f).isFile()) return f; const a = alias?.(u); return a && fs.existsSync(path.join(PUB, a)) ? path.join(PUB, a) : null; };
-  const lost = new Set(); const from = new Map(); const mkImage = () => makeImage(local, from, (v) => { if (fs.existsSync(tmp)) lost.add(String(v)); /* 自测已经收摊、临时文件夹删了：后面才到的图不算 */ });
+  const lost = new Set(); const from = new Map(); const mkImage = () => makeImage(local, from, (v) => { if (v && fs.existsSync(tmp)) lost.add(String(v)); /* 自测已经收摊、临时文件夹删了：后面才到的图不算 */ });
   const mkCanvas = (w, h) => { const c = createCanvas(w, h); c.createImage = mkImage; c.requestAnimationFrame = (fn) => setTimeout(() => fn(Date.now()), 16);
     // 手机上 ctx.canvas 是锁死的（不能改、不能换）：直接包一层再换掉它，一读就报错。12-26 万象进化因此只剩草地，电脑上看不出来
     // 只算不画（12-27，m.mute）：假人玩几千帧，九成时间花在真的往画布上涂。静音时这几个「涂」的方法直接返回，游戏自己画画的代码照样每帧都跑（写错了照样报错），量字宽、读像素、变形也照常

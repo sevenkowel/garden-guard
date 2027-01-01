@@ -78,6 +78,7 @@ run 拍题讲解 node scripts/test-ask.mjs
 run 我的创作 node scripts/test-make.mjs
 run 创作命令行 node scripts/test-makecli.mjs
 run 多家庭 node scripts/test-family.mjs
+run 总开关 node scripts/test-switch.mjs
 has scripts/test-spcache.mjs && run 图片缓存 node scripts/test-spcache.mjs
 has scripts/pack-web.mjs && run 网页大小 node scripts/pack-web.mjs --check
 run 四个时间 node scripts/test-tod.mjs

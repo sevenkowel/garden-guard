@@ -1,0 +1,3 @@
+JSONOUT=scripts/mini-test/out/ui.json node scripts/check-ui.mjs --center makemine makeother; cat scripts/mini-test/out/ui.json | tr '{' '\n' | grep cq_
+node scripts/check-ui.mjs --shots makemine makeother
+node scripts/check-ui.mjs --shots makecard4 makemine
