@@ -19,6 +19,7 @@ const NEED = {
   gp_pac2: ['fx_pitcher_bite', 'fx_boulder'], gp_mush2: ['fx_shockwave'], gp_plane2: ['fx_cherry_shot', 'fx_duo_seed'], gp_bubble2: [PLAY('bubble_set'), 'fx_hero_bubble'], gp_match2: ['fx_firework'], gp_all: ['fx_duo_mint_leaf', 'fx_sun_beam'],
 };
 
+const SAME = 0.7; // 转盘球手（荷叶接球手）的球连着弹同一只，每下只剩几成
 export function initGame(BF, T) {
   const { ctx, zombies, slots, posAt, zPos, lenOf, hurt, stun, chill, booms, zones, scorches, fx, glows, modOf, seen, hiddenFoe } = { ...pick(BF), chill: T.chill };
   const { mv, mvs, mvFly, mvArc, mvRing, mvSky, mvSplash, mvHit, foesNear, EL_ON } = T;
@@ -136,9 +137,9 @@ export function initGame(BF, T) {
           if (L > s) { q.x += (dx / L) * s; q.y += (dy / L) * s; if (!q.home && q.z.dead) { const o = foesNear(q.x, q.y, U() * 0.5)[0]; if (o) q.z = o; else q.home = true; } return; }
           q.x = tx; q.y = ty; const all = foesNear(px, py, st.range); const o = all.filter((v) => v !== q.z); const any = (l) => l[Math.floor(Math.random() * l.length)];
           if (q.home) { /* 回到荷叶：马上再弹出去，先挑别的怪，只剩一只就还打它 */ if (q.n >= n || !all.length) { q.done = true; return; } p.kick = BF.clock; q.home = false; q.z = any(o.length ? o : all); }
-          else { q.n++; mvHit(q, q.z, q.dmg); q.dmg *= 1.18; sfx.tap?.(); if (q.n >= n || q.n % 3 === 0 || !o.length) q.home = true; else q.z = any(o); }
+          else { q.n++; q.same = q.z === q.last ? q.same + 1 : 0; q.last = q.z; /* 连着弹同一只越弹越轻，换一只就恢复（主人定：打一只怪、打大王不能比同品质的都强） */ mvHit(q, q.z, q.dmg * SAME ** q.same); q.dmg *= 1.18; sfx.tap?.(); if (q.n >= n || q.n % 3 === 0 || !o.length) q.home = true; else q.z = any(o); }
           if (q.t > 6000) q.done = true; },
-        paint: (q) => { const s = U() * (0.05 + 0.005 * q.n); BF.softGlow(q.x, q.y, s * 1.3, '255,120,190', 0.5); pic(cell('plane_ball', 2, 1, 0), q.x, q.y, s * 1.4, { rot: q.rot }); } });
+        paint: (q) => { const s = U() * Math.max(0.038, 0.05 + 0.005 * (q.n - 2 * (q.same || 0))); /* 变轻了球也小一点 */ BF.softGlow(q.x, q.y, s * 1.3, '255,120,190', 0.5); pic(cell('plane_ball', 2, 1, 0), q.x, q.y, s * 1.4, { rot: q.rot }); } });
     },
     gp_slice: (p, st, R, z, px, py) => { // 茄子忍者：飞身一刀，一条线上的全切到
       const [tx, ty] = zPos(z); const an = Math.atan2(ty - py, tx - px); const L = Math.hypot(tx - px, ty - py) + U() * 0.16; const ux = Math.cos(an); const uy = Math.sin(an);

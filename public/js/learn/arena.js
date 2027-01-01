@@ -4551,6 +4551,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     vault(i) { const z = zombies.filter((q) => !q.dead && q.type === 'pole' && !q.vaulted)[i || 0]; if (!z) return false; z.vaulted = true; z.vault = { t0: clock, d0: z.dist, d1: z.dist + unit * NUT_KID.reach * 2.5 }; return true; },
     plants() { return slots.filter((q) => q.plant).map((q) => ({ k: q.plant.key, aim: q.plant.aimDir, face: q.plant.faceS, pfs: q.plant.pfs, d: Math.round(q.plant.dmgDone || 0), ak: [...(q.plant.auraKinds || [])].join('+'), atk: q.plant.atkN })); },
     levelUp() { pendingPicks++; },
+    plain() { allRate = 1; pendingPicks = 0; shieldQueue.length = 0; for (const z of zombies) z.shield = false; }, // 量伤害用：每一帧叫一次，升级选卡、知识护盾都不弹，大家底子一样
     calcNow() { calcReady = 0; },
     wash() { return hasWater ? washBack() : -1; }, // 花园喷泉
     volleys() { return volleys.map((v) => ({ kind: v.kind, t: Math.round(v.t), shells: (v.shells || v.bombs || []).filter(Boolean).length, of: v.targets?.length })); },
