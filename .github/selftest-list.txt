@@ -1,0 +1,3 @@
+DBG=1 N=1 FROM=15 LV=10 HARD=6 node scripts/mini-test/fight-look.mjs gp_run
+node scripts/mini-test/face-look.mjs pea,ice_pea,triple_pea
+FROM=0 TO=48 node scripts/mini-test/face-look.mjs all

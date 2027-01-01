@@ -95,7 +95,7 @@ export async function openLesson(id, { onDone, step = null, hot = false, read, c
   const later = (ms = 350, t = null) => { if (!low || (K.quiet && !t)) return; clearTimeout(rd); const v = version; rd = setTimeout(() => { if (live() && v === version && can(t || K.text)) read?.(t || K.text); }, ms); };
   const K = {
     low, later, readItem: (t) => later(250, t),
-    L, G, me, sfx, esc, get st() { return st; }, img: (n) => `/sprites/${n}.webp`,
+    L, G, me, sfx, esc, get st() { return st; }, img: (n) => ownArt(`/sprites/${n}.webp`),
     // say：读出来的话和写着的不一样时用（低年级把伙伴说的话也读进去）
     head(small, big, say = null) {
       K.text = K.said = say || big; later();
