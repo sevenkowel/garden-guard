@@ -24,6 +24,7 @@ jobs:
     outputs:
       tai: ${{ steps.p.outputs.tai }}
       apt: ${{ steps.p.outputs.apt }}
+      quick: ${{ steps.p.outputs.quick }}
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false, sparse-checkout: "scripts\n.github" }
@@ -36,11 +37,10 @@ jobs:
     name: 快检查
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # 位子是所有 selftest 分支共用的：几个组同时推，加起来也最多占 12 台（正式检查没在跑时短的再借 6 台），剩下的留给正式的合并检查。排队的不会被顶掉。哪号给谁在 selftest.mjs 开头
-    # 快检查占 11、12 号：运行号是双数的排 12，单数的排 11
-    concurrency:
-      group: selftest-seat-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && '12' || '11' }}
-      queue: max
+    needs: plan
+    if: ${{ !cancelled() }} # 看单子没成也照跑
+    # 位子是所有 selftest 分支共用的：几个组同时推，加起来也最多占 18 台；推的时候正式检查还有几台没跑完就给它留几台，最少留给自测 6 台。排队的不会被顶掉。哪号给谁在 selftest.mjs 开头
+    concurrency: { group: "selftest-seat-${{ needs.plan.outputs.quick || '11' }}", queue: max }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -110,7 +110,7 @@ jobs:
   sum:
     name: 汇总
     needs: [plan, quick, run]
-    if: always()
+    if: ${{ !cancelled() }} # 有没过的也汇总；整趟被新推的顶掉了就不用，不然它还要占一台机器，旧的那趟迟迟停不下来
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

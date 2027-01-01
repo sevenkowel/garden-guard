@@ -1,0 +1,41 @@
+node scripts/mini-test/bg-dunsky.mjs s1 字 gun
+node scripts/mini-test/bg-duncity.mjs z3 看 375x667
+node scripts/mini-test/bg-duncity.mjs z3 看 820x1180
+node scripts/mini-test/bg-duncity.mjs z3 看 390x844
+node scripts/mini-test/bg-duncity.mjs z3 看 430x932
+node scripts/mini-test/bg-duncity.mjs z3 死 gun
+node scripts/mini-test/bg-duncity.mjs z3 字 gun
+node scripts/mini-test/bg-dunboss3.mjs i2 看 375x667
+node scripts/mini-test/bg-dunboss3.mjs i2 看 820x1180
+node scripts/mini-test/bg-dunboss3.mjs i2 看 390x844
+node scripts/mini-test/bg-dunwk.mjs sword
+node scripts/mini-test/bg-dunwk.mjs fist
+node scripts/mini-test/bg-dunwk.mjs gun
+export CLS=gun; for r in 1 2 3 4; do echo "RUN $r"; RUN=$r node scripts/mini-test/bg-duncity.mjs z3 看 375x667 | grep -E "被挡|跑出画面|✗"; RUN=$r node scripts/mini-test/bg-duncity.mjs z3 看 820x1180 | grep -E "被挡|跑出画面|✗"; done
+export CLS=gun; for r in 1 2 3 4; do echo "RUN $r"; RUN=$r node scripts/mini-test/bg-dunboss3.mjs i2 看 375x667 | grep -E "被挡|跑出画面|✗"; RUN=$r node scripts/mini-test/bg-dunboss3.mjs i2 看 820x1180 | grep -E "被挡|跑出画面|✗"; done
+node scripts/mini-test/bg-dunskill.mjs
+node scripts/mini-test/bg-dunhud.mjs
+node scripts/mini-test/bg-dunnums.mjs
+node scripts/mini-test/bg-dun.mjs 7 sword
+node scripts/mini-test/bg-dun.mjs 7 fist
+node scripts/mini-test/bg-dun.mjs 7 gun
+node scripts/mini-test/bg-dunboss.mjs 看 390x844
+node scripts/mini-test/bg-dunboss.mjs 看 820x1180
+node scripts/mini-test/bg-dunking.mjs pos sword z_a,f_a
+node scripts/mini-test/bg-dunking.mjs pos fist z_a,s_a,w_a
+node scripts/mini-test/bg-dunking.mjs pos gun z_a,i_a
+node scripts/mini-test/bg-dunking.mjs yield sword z_a,f_a,s_a
+node scripts/mini-test/bg-dunking.mjs yield fist z_a,w_a
+node scripts/mini-test/bg-dunking.mjs yield gun z_a,i_a
+node scripts/mini-test/bg-dunking.mjs res sword fsw
+node scripts/mini-test/bg-dunking.mjs res sword iz
+node scripts/mini-test/bg-dunking.mjs res fist fsw
+node scripts/mini-test/bg-dunking.mjs res fist iz
+node scripts/mini-test/bg-dunking.mjs res gun fsw
+node scripts/mini-test/bg-dunking.mjs res gun iz
+node scripts/mini-test/bg-dunaura.mjs fight sword
+node scripts/mini-test/bg-duntitle.mjs sword
+node scripts/mini-test/bg-dunaura.mjs fight fist
+node scripts/mini-test/bg-duntitle.mjs fist
+node scripts/mini-test/bg-dunaura.mjs fight gun
+node scripts/mini-test/bg-duntitle.mjs gun
