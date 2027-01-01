@@ -3709,8 +3709,8 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
     for (const s0 of shots) {
       let s = s0; // 刚出手的 0.16 秒：从嘴边、手里飞出来，再并到原来的路线上（只管画，打中的时间、地方不变）
       if (s0.p && !((s0.delay || 0) > 0 || (s0.kind === 'lob' && s0.t < 0) || s0.ghost)) {
-        if (s0.mt == null) { s0.mt = clock; const m = mouthXY(s0.p); if (m && Math.hypot(m[0] - s0.x, m[1] - s0.y) < unit * 0.16) s0.mz = [m[0] - s0.x, m[1] - s0.y]; }
-        const u = (clock - s0.mt) / 160; if (s0.mz && u < 1) { const k = (1 - u) * (1 - u); s = Object.create(s0); s.x = s0.x + s0.mz[0] * k; s.y = s0.y + s0.mz[1] * k; }
+        if (s0.mt == null) { s0.mt = clock; const m = mouthXY(s0.p); if (m && Math.hypot(m[0] - s0.x, m[1] - s0.y) < unit * 0.16) s0.mz = [m[0] - s0.x, m[1] - s0.y, s0.p.key === 'pea' && s0.kind === 'pea' ? 0.6 : 0, s0.x, s0.y]; }
+        const u = (clock - s0.mt) / 160; if (s0.mz && u < 1) { const k = (1 - u) * (1 - u); s = Object.create(s0); const lag = s0.mz[2] * (1 - u); /* 弹弓小豆：先在皮兜那里看得见，再越飞越快追上去 */ s.x = s0.x + s0.mz[0] * k - (s0.x - s0.mz[3]) * lag; s.y = s0.y + s0.mz[1] * k - (s0.y - s0.mz[4]) * lag; }
       }
       if ((s.delay || 0) > 0 || (s.kind === 'lob' && s.t < 0) || s.ghost || (s.breath && !s.big && !s.hit.size)) continue; // breath：火喷过去就是它，打穿了接着飞才画出来
       // 豌豆、星星镖：身后一串越来越淡的拖尾 + 一圈光

@@ -584,6 +584,9 @@
   · 觉醒重画的在 `art.js` 的 `AWAKEN4`：平时 `_own_a`、蓄力 `_c`、出手 `_b`、收回 `_r`；画布可以比平时那张大，按宽度比例放。
   · 光、电的图现在是透明底、描了边的：照平常画，**别再叠亮**（`arena.js` 的 `blend(名字)` 会自己分）。宝箱的光也一样：金黄色闪 0.15 秒就收（`chestFlash`），同一处只闪一份，之后只留宝箱和几颗星；别再加光柱、转圈的光，会盖住怪。新图没下到时 `sprite()` 自动用旧图顶着。
   · 切图 `python3 -W ignore scripts/ship-foe.py <名字…> [看]`（原图 `art-inbox/2027-01-01-foe/`，例外写在那里的 `cut.json`）；看真对战里的样子 `node scripts/mini-test/foe-look.mjs 名字 地图 怪,怪 植物,植物`（`AWAKE=1` 觉醒、`HIT=1` 怪站着挨打、`FULL=1` 另存整屏、`CHEST=1` 掉两个宝箱、`OLD=1` 换回老样子）。
+- 2027-01-01 豌豆一家重新设计（主人选的「弹弓小豆」，说明 `docs/design/2027-01-01-豌豆重新设计.md`）：弹弓小豆、三胞豆、冰霜豆（连觉醒）全换成自己的样子，编号不变、数字没动。
+  · 切图 `python3 -W ignore scripts/ship-pea.py [pea|triple|ice|snow|shot]`，拼图的脚本在 `scripts/pea-art/`；图叫 `plants/<名>_own_p0…p7` 和五个表情，什么时候用哪张、子弹从哪儿飞出去写在 `learn/foe-pose.js`（`PEAS`、`plantPose`、`plantMood`）。
+  · 子弹和打中：豆子 `fx_bean_*`、`fx_beanhit_*`，冰霜豆的带叶雪球 `fx_icebean_*`。汁水、碎雪都画在图里了，**别再往出手、打中那里溅碎点**，会盖住脸和爆开。豆子要从皮兜里出来，换了松手那格要重量位置。
 - 2026-12-30 往游戏里加内容的 4 个 skill：`add-minigame`、`add-plant`、`add-skin`、`add-lesson`（真文件在 `.agents/skills/`，`.claude/skills/` 是链接），公用步骤 `docs/功能/加内容的公用步骤.md`。
   · 改了要登记的名单、切图脚本、自测，顺手改对应的 skill；同一条规矩只写一处。`add-plant/check.mjs` 查别的自测漏得过去的（没台词、没出招图、原料撞了），`add-skin/try.mjs` 把一件皮肤穿上打一小会儿。
 - 2027-01-01 首页、课堂、商店、我的创作、冒险重画的一批图都在 `public/sprites/hall1/`（新名字，旧图别删，线上版本在用）：`python3 -W ignore scripts/ship-hall.py [home|ext|builds|anim|adv|bits|mobs|maps|sets|pics]` 从 `art-inbox/2027-01-01-hall/out/` 切（要装 cv2）。

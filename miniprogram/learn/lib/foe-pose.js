@@ -6,7 +6,7 @@
 import { FOES, PLANTS as PL } from './foe-art.js';
 import { lowMem } from '../../web/platform.js';
 // 豌豆一家 2027-01-01 重新设计（python3 scripts/ship-pea.py）：图叫 <名>_own_p0…p6，p7 是松手以后帽子立起来那一下；豆子从弹弓、手里飞出去，位置写在这里
-const PEAS = { pea: [0.1, 0.56, 1], triple_pea: [0.1, 0.37, 1], ice_pea: [0.2, 0.64, 1] };
+const PEAS = { pea: [0.05, 0.63, 1], triple_pea: [0.1, 0.37, 1], ice_pea: [0.2, 0.64, 1] };
 const MID = new Set(['pea']); // 有 p7 的
 const PLANTS = lowMem ? {} : { ...PL, ...PEAS }; // 内存小的旧手机：怪照样一格格动，植物还用平时、出手两张，少占 25 MB
 const POSES = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'i', 'a', 'hurt', 'fall', 'down', 'face'];
