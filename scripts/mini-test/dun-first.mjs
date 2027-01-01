@@ -1,5 +1,5 @@
-// 第一次进雾海传说（TAI-110）：node scripts/mini-test/dun-first.mjs [new|say|quit|old|set|pick …]  （约 40 秒，自己起服务，截图 out/dun/first/）
-//   new 新存档：选人 → 四步图 → 镇上指引 → 走到船长跟前收掉 → 再进来什么都不弹；say 读音、点卡片翻页；quit 中途退出：选人、第 3 步、指引三处各退一次，都从没看完的那步接着；old 打过的老存档不弹；set 设置里重看，看完不影响第一次
+// 第一次进雾海传说（TAI-110）：node scripts/mini-test/dun-first.mjs [new|say|quit|old|set|real|pick …]  （约 40 秒，自己起服务，截图 out/dun/first/）
+//   new 新存档：选人 → 四步图 → 镇上指引 → 走到船长跟前收掉 → 再进来什么都不弹；say 读音、点卡片翻页；quit 中途退出：选人、第 3 步、指引三处各退一次，都从没看完的那步接着；old 打过的老存档不弹；set 设置里重看，看完不影响第一次；real 正式版（地址加 real，和孩子手机上一样不是试玩）里没有「试玩」按钮
 //   SIZE=568x320,844x390 换屏幕；图、字、按钮有没有碰到一起，每一屏都量
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import { openChrome, freePort, up } from '../open-chrome.mjs'; import { newDir, tidy, own, quit } from '../tidy.mjs';
 const w = (m) => new Promise((r) => setTimeout(r, m)); const R = new URL('../../', import.meta.url).pathname; const out = new URL('./out/dun/first/', import.meta.url).pathname; fs.mkdirSync(out, { recursive: true }); const dir = newDir('dunfirst'); let bad = 0; const ck = (n, v, more = '') => { if (!v) bad++; console.log(`${v ? '✓' : '✗'} ${n}${v ? '' : ` ${more}`}`); };
@@ -18,7 +18,7 @@ async function phone(W, H) {
   const at = () => J("(()=>{const t=__dun.town;return (t.pages.page||'')+'|'+(t.first.s?t.first.s.s+(t.first.s.n??''):'')})()");
   return { S, J, till, size, shot, go, tap, at, end: () => call('Target.disposeBrowserContext', { browserContextId: ctx }) };
 }
-const SIZES = (process.env.SIZE || '568x320,640x360,844x390,1024x768,1180x820').split(',').map((s) => s.split('x').map(Number)); const want = process.argv[2] ? process.argv.slice(2) : ['new', 'say', 'quit', 'old', 'set'];
+const SIZES = (process.env.SIZE || '568x320,640x360,844x390,1024x768,1180x820').split(',').map((s) => s.split('x').map(Number)); const want = process.argv[2] ? process.argv.slice(2) : ['new', 'say', 'quit', 'old', 'set', 'real'];
 const pics = "(()=>{const f=__dun.town.first;return f.look?.()})()";
 if (want.includes('new')) for (const [k, [W, H]] of SIZES.entries()) {
   const P = await phone(W, H); const who = ['gun', 'fist', 'sword'][k % 3]; const N = `${W}_`; ck(`${W}×${H} 进得去`, await P.go()); ck('先到选人页', (await P.at()) === 'cls|pick', await P.at()); await P.shot(`${N}0选人`); await P.tap(`cl${who}`); await w(500); await P.shot(`${N}0选人_${who}`); const nm = await P.J("__dun.town.ui.hits.find((q)=>q.id.startsWith('op就选'))?.id"); ck('选人页的按钮', !!nm, nm); await P.tap(nm); ck(`选了${who}`, (await P.J('__dun.o.cls()')) === who);
@@ -45,5 +45,9 @@ if (want.includes('old')) {
 if (want.includes('set')) {
   const P = await phone(390, 844); await P.go(''); await w(500); await P.J(`localStorage.setItem('garden-guard-test-state-v1',${JSON.stringify(JSON.stringify({ version: 1, profile: null, kids: { k1: { createdAt: 1, nickname: '小测', avatar: 'pea', birthday: '', grade: '二年级', gender: 'boy', agreedRules: { values: { rate: 2, dailyCap: 60, preGateCap: 20, penaltyCap: 30, zombieCapCut: 10, zombieCutMax: 20, familyNight: 5 }, at: 1 }, updatedAt: 1, battleDeck: ['pea'] } }, settings: { _at: { pinHash: 1 }, pinHash: '3daef02a', updatedAt: 1 }, events: [] }))});localStorage.setItem('garden-guard-test-kid','k1');localStorage.setItem('garden-guard-test-guide-k1','["tour20","tasks","shop"]')`); await P.go(''); await P.till("!!document.querySelector('#settings-btn')"); for (const [W, H] of [[320, 568], [360, 640], [390, 844], [768, 1024]]) { await P.size(W, H); await w(300); await P.J("document.querySelector('#settings-btn')?.click()"); await w(600); const has = await P.J("(()=>{const b=document.querySelector('[data-a=dunhow]');if(!b)return false;b.scrollIntoView();b.click();return true})()"); ck(`${W} 设置里有「怎么玩」`, has); await P.till("[...document.querySelectorAll('.hw-pic')].length===4&&[...document.querySelectorAll('.hw-pic')].every((i)=>i.complete&&i.naturalWidth)"); await w(400); ck('  四张图都在', (await P.J("[...document.querySelectorAll('.hw-pic')].filter((i)=>i.naturalWidth>0).length")) === 4); await P.shot(`设置_${W}`); await P.J("document.querySelector('.hw-modal [data-h=ok]')?.click()"); await w(500); }
   await P.size(844, 390); await P.go(); ck('在设置里看过，第一次进去照样先选人', (await P.at()) === 'cls|pick', await P.at()); await P.end();
+}
+if (want.includes('real')) {
+  const P = await phone(844, 390); const ids = () => P.J("__dun.town.ui.hits.map((q)=>q.id).join()"); await P.go(); await P.tap('op就选剑客'); for (let n = 0; n < 4; n++) await P.tap(`hcard${n}`); ck('测试时镇上有「试玩」', (await ids()).split(',').includes('test'), await ids()); await P.end();
+  const Q = await phone(844, 390); const no = async (n) => ck(`正式版${n}没有「试玩」「从头再来」`, !(await ids1()).split(',').includes('test') && !(await Q.J("document.body.innerText.includes('从头再来')||!!document.getElementById('again')")), await ids1()); const ids1 = () => Q.J("__dun.town.ui.hits.map((q)=>q.id).join()"); await Q.go('dun=1&first=1&real'); ck('正式版也先到选人页', (await Q.at()) === 'cls|pick', await Q.at()); await no('选人页'); await Q.tap('op就选剑客'); for (let n = 0; n < 4; n++) { await no(`第 ${n + 1} 步`); await Q.tap(`hcard${n}`); } ck('正式版镇上有指引', (await Q.at()) === '|go', await Q.at()); await no('镇上'); await Q.shot('正式版镇上'); await Q.end();
 }
 console.log(bad ? `✗ ${bad} 处不对` : `✓ 全过，截图在 ${out}`); root.close(); await quit(srv); await tidy(dir, o.br); process.exit(bad ? 1 : 0);
