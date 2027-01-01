@@ -7,13 +7,13 @@ import { playQuiz } from '../../web/study.js';
 import { passSet, markOpen } from './rules.js';
 import { GEAR, kindOf, upCost, gearState, wear, unlock, upgrade } from './gear.js';
 import { PLANES, BOT_LV, cellOf } from './plane-fit.js';
-import { artOf } from './art.js'; import { GD, gdSrc } from './gd.js';
+import { artOf } from './art.js'; import { ownArt } from '../../web/redraw.js'; import { GD, gdSrc } from './gd.js';
 
 // 一条图里的第 k 格（rows 行）
 const cell = (n, k, cols, c = '', rows = 1) => `<i class="hg-s ${c}"><img data-fill src="/sprites/play/${n}.webp" style="width:${cols * 100}%;height:${rows * 100}%;left:${-(k % cols) * 100}%;top:${-Math.floor(k / cols) * 100}%" alt="" draggable="false"></i>`;
 // 重画的图（gd.js）：一排几格，格子不是方的，按高放正中
 const gd = (n, k, c = '', z = 1) => { const [N, w, h] = GD[n]; const p = (w / h) * 100 * z; return `<i class="hg-s ${c}"><i style="position:absolute;display:block;overflow:hidden;left:50%;top:${50 - 50 * z}%;height:${100 * z}%;width:${p}%;margin-left:${-p / 2}%"><img data-fill src="${gdSrc(n)}" style="width:${N * 100}%;height:100%;left:${-k * 100}%" alt="" draggable="false"></i></i>`; };
-const one = (src, c = '') => `<i class="hg-s ${c}"><img data-fill="contain" src="/sprites/${src}.webp" alt="" draggable="false"></i>`;
+const one = (src, c = '') => `<i class="hg-s ${c}"><img data-fill="contain" src="${ownArt(`/sprites/${src}.webp`)}" alt="" draggable="false"></i>`;
 const MPIC = { m0: 'raid/eq_armor_purple', m1: 'battle/fx_mf_sweep', m2: 'play/p_bomb', m3: 'play/p_shield', m4: 'raid/mod_sight', m5: 'raid/mod_bolt' };
 const PIC = {
   plane: { p: (o, c) => cell(o.art, 2, 3, c), g: (o, c) => cell('plane_shot', cellOf(o), 12, c), w: (o, c) => cell('plane_wing', +o.id[1], 6, c), m: (o, c) => one(MPIC[o.id], c) },
