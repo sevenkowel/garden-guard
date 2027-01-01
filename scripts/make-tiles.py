@@ -31,7 +31,7 @@ for i, n in enumerate(('lady', 'worm', 'moth', 'beetle')): T[f'bp{i + 1}'] = lam
 for i, n in enumerate(('zombies/boss_snail', 'zombies/boss_pillow', 'zombies/boss_curlhorn', 'hall1/boss_thorn_queen_a', 'hall1/boss_jade_dragon_a')): T[f'bk{i + 1}'] = lambda n=n: fit(im(n), BODY)
 if __name__ == '__main__':
     out = {n: f() for n, f in T.items()}; tot = 0
-    for n, o in out.items(): p = SP / f'make/t2_{n}.webp'; o.save(p, quality=86, method=6); tot += p.stat().st_size
+    for n, o in out.items(): p = SP / f'make/t{3 if n in ("e3", "e4") else 2}_{n}.webp'; o.save(p, quality=86, method=6); tot += p.stat().st_size
     print(len(out), '张', tot // 1024, 'KB')
     if len(sys.argv) > 1:
         b = Image.new('RGBA', (1000, 108 * 5), (230, 215, 180, 255)); d = ImageDraw.Draw(b)
