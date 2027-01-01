@@ -7,14 +7,14 @@ process.on('unhandledRejection', (e) => { console.log('✗', e?.stack || e); pro
 const box = testState(); const sv = JSON.parse(box['garden-guard-state-v1']); const e0 = sv.events[0];
 for (const k of [...mates, ...keys]) sv.events.push({ ...e0, id: `up_${k}`, type: 'upgrade', kind: undefined, key: k, level: LV, sun: 0, label: '自测' });
 box['garden-guard-state-v1'] = JSON.stringify(sv);
-const m = await boot({ storage: box }); m.$$('.modal-bg').forEach((x) => x.remove()); const G = m.load('dom/globals.js'); G.location.search = '?nosync'; const win = G.window; const S = m.load('web/store.js'); const { PLANTS, BATTLE } = m.load('web/data.js'); const { runBattle } = m.load('learn/lib/arena.js');
-const GM = BATTLE.constructor.constructor('return Math')(); /* 游戏代码用的是它自己那份 Math */ const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const m = await boot({ storage: box }); setInterval(() => { const e = m.errors.find((q) => /^(报错|没接住)/.test(q)); if (!e) return; console.log(`✗ 脚本停了：${String(e).slice(0, 600)}`); process.exit(2); }, 200).unref(); /* 假环境会把报错收走，不看一眼就会一直空等 */ m.$$('.modal-bg').forEach((x) => x.remove()); const G = m.load('dom/globals.js'); G.location.search = '?nosync'; const win = G.window; const S = m.load('web/store.js'); const { PLANTS, BATTLE } = m.load('web/data.js'); const { runBattle } = m.load('learn/lib/arena.js');
+const ST = S.battleStatus(S.derive()); /* 只算一次：赢多了难度会往上调，每一局都用一开始的 */ const GM = BATTLE.constructor.constructor('return Math')(); /* 游戏代码用的是它自己那份 Math */ const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const MAPS = ['meadow', 'farm', 'beach']; const avg = (l) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length); let bad = 0;
 for (const k of keys) {
   const R = [];
   for (let g = FROM; g < FROM + N; g++) {
     GM.random = seeded(1000 + g); win.__auto = { speed: 1, prefer: [k] }; win.__autoResult = null; win.__battle = win.__battleTest = null;
-    runBattle({ deck: [k, ...mates], st: { ...S.battleStatus(S.derive()), night: false, bonusPicks: 2, map: MAPS[g % MAPS.length] }, onEnd() {} });
+    runBattle({ deck: [k, ...mates], st: { ...ST, night: false, bonusPicks: 2, map: MAPS[g % MAPS.length] }, onEnd() {} });
     for (let i = 0; i < 200 && !win.__battleTest?.ultNow; i++) await sleep(10);
     const b = win.__battle; const T = win.__battleTest; m.mute(m.$('canvas.game'), true); let turn = 0; let P = []; let born = null;
     while (!b.state.finished && turn++ < 6000) { if (b.state.paused) { (m.$('[data-a="introok"]') || m.$('#bt-overlay [data-a="foeok"]'))?.click(); await sleep(2); } b.run(660); if (process.env.DBG && turn % 200 === 0) console.log(turn, JSON.stringify(T.st()), b.state.wave, Math.round(performance.now())); P = T.plants(); if (born == null && P.some((p) => p.k === k)) born = b.state.clock; await sleep(0); }
