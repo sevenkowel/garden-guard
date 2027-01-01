@@ -583,7 +583,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
     const bs = deckBonds(deck).filter((b) => b.on || b.have > 0)
       .sort((a, b) => Number(b.on) - Number(a.on) || (a.need - a.have) - (b.need - b.have)).slice(0, 4);
     // 12-16 出战页简化：不再单占一块木板，放在「出战卡组 5/5」那一行右边
-    return `<button class="bt-bonds v3 ic hd" data-a="bonds" aria-label="羁绊"><span class="bt-bonds-in">${bs.map((b) => `<span class="bd-i ${b.on ? 'on' : 'near'}" title="${esc(b.name)}">${bondIcon(b, 30)}${b.on ? '<em class="ok"><img src="/sprites/dungeon/mark_sel.webp" alt="已凑成" draggable="false"></em>' : `<em>${b.have}/${b.need}</em>`}</span>`).join('') || '<span class="bd none">羁绊</span>'}</span><em class="bt-bonds-go">›</em></button>`;
+    return `<button class="bt-bonds v3 ic hd" data-a="bonds" aria-label="羁绊"><span class="bt-bonds-in">${bs.map((b) => `<span class="bd-i ${b.on ? 'on' : 'near'}" title="${esc(b.name)}">${bondIcon(b, 30)}${b.on ? '<em class="ok"><img src="/sprites/dungeon/mark_sel_v2.webp" alt="已凑成" draggable="false"></em>' : `<em>${b.have}/${b.need}</em>`}</span>`).join('') || '<span class="bd none">羁绊</span>'}</span><em class="bt-bonds-go">›</em></button>`;
   };
   // 选卡面板：上面是卡组，下面是能用的卡（等级高的在前）。以前整页铺开所有卡，出战页有六屏长
   // 选卡面板：上面是卡组，下面是能用的卡（等级高的在前）。以前整页铺开所有卡，出战页有六屏长
@@ -695,7 +695,7 @@ export function openBattle({ join = null, onDone = null } = {}) {
     // 口算炮台皮肤变成左上角的小圆钮（和右上角 ✕ 对称，入口弱一点）；羁绊放进卡组标题行；地图特色一句话收进「?」
     const disc = (inner) => `<span class="bt-side-d"><img data-fill src="/sprites/ui/bt_q_btn_v2.webp" alt="" draggable="false">${inner}</span>`;
     const quizBtn = !join && S.mathOn()
-      ? `<button class="bt-side ${st.quizDone ? 'done' : ''}" data-a="quiz" ${st.quizDone ? 'disabled' : ''} aria-label="${st.quizDone ? '今天的题答过了' : '答 3 道题，全对开局多选 1 次'}">${disc(`${uiIcon('book', 22)}${st.quizDone ? '<em class="ok"><img src="/sprites/dungeon/mark_sel.webp" alt="" draggable="false"></em>' : '<em>+1</em>'}`)}<small>${st.quizDone ? '答过了' : '答题'}</small></button>` : '';
+      ? `<button class="bt-side ${st.quizDone ? 'done' : ''}" data-a="quiz" ${st.quizDone ? 'disabled' : ''} aria-label="${st.quizDone ? '今天的题答过了' : '答 3 道题，全对开局多选 1 次'}">${disc(`${uiIcon('book', 22)}${st.quizDone ? '<em class="ok"><img src="/sprites/dungeon/mark_sel_v2.webp" alt="" draggable="false"></em>' : '<em>+1</em>'}`)}<small>${st.quizDone ? '答过了' : '答题'}</small></button>` : '';
     const mateBtn = !join && mates.length
       ? `<button class="bt-side" data-a="mode" aria-label="${coop ? '换成自己打' : '和兄弟一起打'}">${disc(uiIcon(coop ? 'sword' : 'friends', 22))}<small>${coop ? '自己打' : '兄弟'}</small></button>` : '';
     // 12-16：口算炮台皮肤放在卡组上面那一行的左边（「出战卡组 5/5」删了：下面五个格子一看就知道），羁绊在右边

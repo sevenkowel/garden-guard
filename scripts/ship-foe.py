@@ -20,8 +20,12 @@ DG = {}
 FUR = {'bat': (252, 200, 132), 'balloon': (184, 160, 216)}  # 会飞的：按毛身子的颜色找身子，六格对得准，翅膀和伞怎么动身子都不晃
 FLY = {'balloon', 'bat'}; HOP = {'lie', 'violence'}
 MOUTH = {'dandelion': [.25, .41], 'tall_nut': [.15, .54], 'duo_pepper': [.4, .62], 'trampoline': [.39, .4], 'growth_flower': [.37, .43], 'pea': [.15, .434], 'star': [.236, .514], 'sunflower': [.47, .36], 'nut': [.13, .54], 'broom': [.17, .7], 'fire_pea': [.23, .52], 'ice_pea': [.17, .48], 'spring': [.08, .45], 'rocket': [.15, .44], 'shield': [.1, .5], 'chef': [.2, .5], 'heart': [.09, .6], 'gold': [.5, .16], 'cherry': [.08, .5], 'corn': [.31, .55], 'brush': [.18, .31], 'kindbell': [.3, .62], 'sprout': [.11, .32], 'comet': [.15, .53], 'clay_nut': [.1, .59], 'company': [.16, .3], 'dragon': [.29, .57], 'clockflower': [.35, .41], 'crown': [.16, .5], 'duo_lotus_root': [.41, .45]}  # 出手那张（_p3）上嘴在哪：看图点的，0～1
+D2 = f'{ROOT}/art-inbox/2027-01-01-rest/'  # 后来补的 160 株（株_、醒_、招_）：第一个文件夹里没有就到这里拿
+MOUTH |= json.load(open(f'{ROOT}/scripts/plant-mouth.json'))  # 后来补的：嘴（炮口、拳头）的位置，格式一样
 try: FIX = json.load(open(D + 'cut.json'))  # 例外：{"走_normal": {"use": "走_normal@2", "k": 1.03, "dx": {"2": 4}}}
 except FileNotFoundError: FIX = {}
+try: FIX |= json.load(open(D2 + 'cut.json'))
+except FileNotFoundError: pass
 
 def small(im, size):
     a = np.asarray(im, 'float32'); al = a[..., 3:] / 255; p = Image.fromarray(np.dstack([a[..., :3] * al, a[..., 3:]]).round().astype('uint8')).resize(size, Image.LANCZOS)
@@ -38,7 +42,7 @@ def dig(a, L):
 def cells(f, c=3, r=2):
     """一块一块归格：碎块跟着离它最近的那只走，伸出格子的手脚不会切断"""
     a = np.asarray(Image.open(f).convert('RGBA')).copy(); a[a[..., 3] < 12] = 0; a = dig(a, FIX.get(DG.get(f, ''), {}).get('dig', [])); H, W = a.shape[:2]; lab, n = nd.label(a[..., 3] > 0, np.ones((3, 3))); ix = np.arange(1, n + 1)
-    size = nd.sum(lab > 0, lab, ix); cen = np.array(nd.center_of_mass(lab > 0, lab, ix)); own = np.full(n + 1, -1); big = [i for i in range(n) if size[i] > 6000]
+    size = nd.sum(lab > 0, lab, ix); cen = np.array(nd.center_of_mass(lab > 0, lab, ix)); own = np.full(n + 1, -1); top = nd.maximum(a[..., 3], lab, ix); size = np.where(np.asarray(top) < 110, 0, size); big = [i for i in range(n) if size[i] > 6000]  # 几乎看不见的淡印子不算，不然脚会悬空
     for i in big: own[i + 1] = min(r - 1, int(cen[i][0] * r / H)) * c + min(c - 1, int(cen[i][1] * c / W))
     for i in range(n):
         if i not in big and size[i] >= 30: own[i + 1] = min(r - 1, int(cen[i][0] * r / H)) * c + min(c - 1, int(cen[i][1] * c / W))
@@ -69,7 +73,8 @@ def put(F, s, Z, foot, xy):
         g = small(o['im'], (max(1, round((o['box'][2] - o['box'][0]) * s)), max(1, round((o['box'][3] - o['box'][1]) * s)))); c = Image.new('RGBA', (Y, Y)); c.alpha_composite(g, (max(0, round(Y / 2 + l)), max(0, round(Y * .85 + foot + t)))); R.append(c)
     return R
 
-def src(n): f = D + 'out/' + FIX.get(n, {}).get('use', n) + '.png'; DG[f] = n; return f
+def src(n):
+    m = FIX.get(n, {}).get('use', n) + '.png'; f = next((d + 'out/' + m for d in (D, D2) if os.path.exists(d + 'out/' + m)), D + 'out/' + m); DG[f] = n; return f
 
 def foe(n, write):
     old = Image.open(f'{S}{B[n]}.webp').convert('RGBA'); Z = old.width; om = np.asarray(old)[..., 3] > 24; ys, xs = np.nonzero(om); oh = ys.max() + 1 - ys.min(); oy = (ys.max() + 1 + ys.min()) / 2 - Z * .85; ofoot = ys.max() + 1 - Z * .85
@@ -94,7 +99,7 @@ def foe(n, write):
         if 'step' in X: st = 2 * X['step'] * s / Z  # 地上还拖着别的（被子、尾巴），量不准：一步在原稿上几个像素
     note = f'{n} 平时缩 {s0:.3f} 走缩 {s:.3f} 一圈走 {st:.2f} 张图宽 离边 {min(o["edge"] for o in P + W)} 碎块 {[o["n"] for o in P + W]} 高 ' + ' '.join(f'{k}:{np.ptp(np.nonzero(np.asarray(v)[..., 3] > 24)[0]) + 1}' for k, v in res.items()); print(note)
     if write:
-        for k, im in res.items(): im.save(f'{S}{B[n]}_{k}.webp', quality=86, method=6)
+        for k, im in res.items(): im.save(f'{S}{B[n]}_{k}.webp', quality=86, method=4)
     hs = [np.ptp(np.nonzero(np.asarray(res[f'w{i}'])[..., 3] > 24)[0]) + 1 for i in range(1, 7)]; sheet(n, res, old); return [round(float(st), 3)] + ([] if n in FLY else [round(float(h) / Z, 3) for h in hs])
 
 NEW = {'clay_nut', 'comet', 'company', 'crown', 'duo_lotus_root', 'growth_flower', 'tall_nut', 'dandelion', 'duo_pepper', 'trampoline'}  # 重新设计的：平时那张、出手那张也换（<名字>_own.webp、_own_b.webp，登记进 redraw.js 的 OWN_ART，全站跟着换）
@@ -106,11 +111,22 @@ def plant(n, write):
     R = put(P, s, Z, ofoot, xy); res = {f'p{i}': im for i, im in enumerate(R)}
     print(f'{n} 缩 {s:.3f} 画布 {R[0].width} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]} 高 ' + ' '.join(f'{k}:{np.ptp(np.nonzero(np.asarray(v)[..., 3] > 24)[0]) + 1}' for k, v in res.items()))
     if write:
-        for k, im in res.items(): im.save(f'{S}{A}_{k}.webp', quality=86, method=6)
+        for k, im in res.items(): im.save(f'{S}{A}_{k}.webp', quality=86, method=4)
         if n in NEW:
-            j = (R[0].width - Z) // 2; t = round(R[0].width * .85 - Z * .85); R[0].crop((j, t, j + Z, t + Z)).save(f'{S}{A}_own.webp', quality=88, method=6); res['p3'].save(f'{S}{A}_own_b.webp', quality=88, method=6)
+            j = (R[0].width - Z) // 2; t = round(R[0].width * .85 - Z * .85); R[0].crop((j, t, j + Z, t + Z)).save(f'{S}{A}_own.webp', quality=88, method=4); res['p3'].save(f'{S}{A}_own_b.webp', quality=88, method=4)
             p = f'{ROOT}/public/js/redraw.js'; t = open(p).read(); m = re.search(r"OWN_ART = new Set\(\[([^\]]*)\]\)", t); L = sorted(set(re.findall(r"'([^']+)'", m[1])) | {f'plants/{n}'}); open(p, 'w').write(t[:m.start()] + 'OWN_ART = new Set([' + ', '.join(f"'{x}'" for x in L) + '])' + t[m.end():])
     sheet('株_' + n, res, old)
+
+SKINQ = {s['k']: s['p'] for s in json.load(open(f'{ROOT}/scripts/plant-skins.json'))}  # 在卖的皮肤是哪株穿的（190 件）
+def skin(n, write):
+    """在卖的皮肤补成六格：皮_<皮肤>.png → skins/<皮肤>_<植物>_p0…p5.webp，和平时那张一样高"""
+    A = f'skins/{n}_{SKINQ[n]}'; old = Image.open(f'{S}{A}_idle.webp').convert('RGBA'); Z = old.width; ys, xs = np.nonzero(np.asarray(old)[..., 3] > 24); oh = ys.max() + 1 - ys.min(); ofoot = ys.max() + 1 - Z * .85
+    X = FIX.get('皮_' + n, {}); P = cells(src('皮_' + n)); s = min(oh / (P[0]['box'][3] - P[0]['box'][1]), Z * .98 / (P[0]['box'][2] - P[0]['box'][0])) * X.get('k', 1); dx = X.get('dx', {})
+    R = put(P, s, Z, ofoot, lambda i, o: (feet(o)[2] + dx.get(str(i), 0), o['box'][3] if i not in X.get('air', []) else o['line'])); res = {f'p{i}': im for i, im in enumerate(R)}
+    print(f'{n} 缩 {s:.3f} 画布 {R[0].width} 旧 {Z} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]}')
+    if write:
+        for k, im in res.items(): im.save(f'{S}{A}_{k}.webp', quality=86, method=4)
+    sheet('皮_' + n, res, old)
 
 def awake(n, write):
     """觉醒的重新设计：醒_<名字>.png 四格（平时、蓄力、出招、收回）→ awaken/<名字>_own_a _c _b _r.webp，登记进 art.js 的 AWAKEN4；和旧觉醒图一样高"""
@@ -120,7 +136,7 @@ def awake(n, write):
     res = dict(zip('acbr', put(P, s, Z, ofoot, xy))); res['a'] = put(P[:1], s, Z, ofoot, xy)[0];  # 平时那张别的页面也直接当图放，画布越小越好
     print(f'{n} 缩 {s:.3f} 画布 {res["a"].width} 旧 {Z} 离边 {min(o["edge"] for o in P)} 碎块 {[o["n"] for o in P]}')
     if write:
-        for k, im in res.items(): im.save(f'{S}{A}_own_{k}.webp', quality=88, method=6)
+        for k, im in res.items(): im.save(f'{S}{A}_own_{k}.webp', quality=88, method=4)
         p = f'{ROOT}/public/js/art.js'; t = open(p).read(); m = re.search(r"AWAKEN4 = new Set\('([^']*)'", t); open(p, 'w').write(t[:m.start(1)] + ' '.join(sorted({*m[1].split(), n})) + t[m.end(1):])
     sheet('醒_' + n, res, old)
 
@@ -155,7 +171,7 @@ def one(n, write):
             l, t0, r, b = old.convert('RGBA').getchannel('A').point(lambda v: 255 * (v > 40)).getbbox(); w = round((r - l) * (.8 if k == 'ui_xp_orb' else 1)); l += (r - l - w) // 2; h = round(g.height * w / g.width); y = round((t0 + b - h) / 2); c = Image.new('RGBA', (old.width, max(old.height, h + 2))); c.alpha_composite(small(g, (w, h)), (l, min(max(0, y), c.height - h)))
         else: g = small(g, (W - 4, round(g.height * (W - 4) / g.width))); c = Image.new('RGBA', (W, g.height + 4)); c.alpha_composite(g, (2, 2))
         print(f'{k} {c.size} 旧 {old.size}')
-        if write: c.save(f'{S}battle/{k}_v2.webp', quality=88, method=6)
+        if write: c.save(f'{S}battle/{k}_v2.webp', quality=88, method=4)
         for j, im in enumerate((old.convert('RGBA'), c, c)): t = small(im, (280, round(im.height * 280 / im.width))); o.paste(t, (j * 300 + 10, i * 200 + 100 - t.height // 2), t)
         t = small(c, (64, max(1, round(c.height * 64 / c.width)))); o.paste(t, (820, i * 200 + 8), t)
     o.save(f'{LOOK}{n}.png')
@@ -165,7 +181,7 @@ def one(n, write):
 def ult(n, write):
     """大招用的一张大图：招_<名字>.png → awaken/ult_<名字>2.webp（旧图不动），和旧图一样宽"""
     k = n[2:]; o = Image.open(src(n)).convert('RGBA'); a = np.asarray(o).copy(); a[a[..., 3] < 14] = 0; o = Image.fromarray(a); o = o.crop(o.getbbox()); old = Image.open(f'{S}awaken/ult_{k}.webp'); q = max(old.size) / max(o.size); o = small(o, (round(o.width * q), round(o.height * q))); print(n, o.size, '旧', old.size)
-    if write: o.save(f'{S}awaken/ult_{k}2.webp', quality=86, method=6)
+    if write: o.save(f'{S}awaken/ult_{k}2.webp', quality=86, method=4)
     c = Image.new('RGB', (1200, 620), (142, 186, 120)); from PIL import ImageDraw; ImageDraw.Draw(c).rectangle((600, 0, 1200, 620), fill=(236, 240, 244)); v = o.copy(); v.thumbnail((590, 610)); c.paste(v, (5, 5), v); c.paste(v, (605, 5), v); c.save(f'{LOOK}{n}.png')
 
 FACE = {'正_1': 'pea fire_pea ice_pea corn dragon shield', '正_2': 'comet'}
@@ -174,26 +190,28 @@ def faces(n, write):
     for k, o in zip(FACE[n].split(), cells(src(n), *((1, 1) if n == '正_2' else ()))):
         old = Image.open(f'{S}plants/{k}.webp').convert('RGBA'); Z = old.width; ys, _ = np.nonzero(np.asarray(old)[..., 3] > 24); s = (ys.max() + 1 - ys.min()) / (o['box'][3] - o['box'][1]) * FIX.get(n, {}).get('k', {}).get(k, 1)
         r = put([o], s, Z, ys.max() + 1 - Z * .85, lambda i, q: (feet(q)[2], q['box'][3]))[0]; print(k, '正面', r.width)
-        if write: r.save(f'{S}plants/{k}_p6.webp', quality=86, method=6)
+        if write: r.save(f'{S}plants/{k}_p6.webp', quality=86, method=4)
         sheet('正_' + k, {'p6': r}, old)
 
 def table():
     """foe-art.js：现在有图的都写进去；怪 [一圈走几张图宽, 六格各多高]，植物 [嘴在图上横着、竖着百分之几]"""
     p = f'{ROOT}/public/js/learn/foe-art.js'; F = NUM
     f = ', '.join(f'{k}: {json.dumps(F[k])}' for k in B if k in F and os.path.exists(f'{S}{B[k]}_w1.webp')); g = ', '.join(f'{k}: {json.dumps(v + [1] * os.path.exists(f"{S}plants/{k}_p6.webp"))}' for k, v in MOUTH.items() if os.path.exists(f'{S}plants/{k}_p0.webp'))
-    open(p, 'w').write('// 自动生成（scripts/ship-foe.py），别手改：有一格格动作的怪和植物\n// 怪：[走一圈（两步）走几张图宽，六格各有多高（都按平时那张图的宽度算）]；0 是飞的、蹦的，按时间换\nexport const FOES = { ' + f + ' };\n// 植物：出手那一格嘴（炮口、手）在哪：[横着百分之几, 竖着百分之几, 有正面那张的写 1]，子弹从这里出来\nexport const PLANTS = { ' + g + ' };\n')
+    h = ', '.join(f'{k[2:]}: {json.dumps(v + [0, SKINQ[k[2:]]])}' for k, v in MOUTH.items() if k.startswith('皮_') and os.path.exists(f'{S}skins/{k[2:]}_{SKINQ[k[2:]]}_p0.webp'))
+    open(p, 'w').write('// 自动生成（scripts/ship-foe.py），别手改：有一格格动作的怪和植物\n// 怪：[走一圈（两步）走几张图宽，六格各有多高（都按平时那张图的宽度算）]；0 是飞的、蹦的，按时间换\nexport const FOES = { ' + f + ' };\n// 植物：出手那一格嘴（炮口、手）在哪：[横着百分之几, 竖着百分之几, 有正面那张的写 1]，子弹从这里出来\nexport const PLANTS = { ' + g + ' };\n// 在卖的皮肤：[嘴横着, 嘴竖着, 0, 哪株植物穿]\nexport const SKINS = { ' + h + ' };\n')
 
 if __name__ == '__main__':
     A = sys.argv[1:]; look = '看' in A; A = [x for x in A if x != '看']
     if not A:
         A = [n for n in B if os.path.exists(src('走_' + n)) and os.path.exists(src('姿_' + n)) and not (os.path.exists(f'{S}{B[n]}_w1.webp') and os.path.getmtime(f'{S}{B[n]}_w1.webp') > max(os.path.getmtime(src('走_' + n)), os.path.getmtime(src('姿_' + n))))]
-        A += [q for q in {os.path.basename(f)[:-4].split('@')[0] for f in glob.glob(D + 'out/株_*.png')} if not (os.path.exists(f'{S}plants/{q[2:]}_p0.webp') and os.path.getmtime(f'{S}plants/{q[2:]}_p0.webp') > os.path.getmtime(src(q)))]
-    NUMF = D + 'num.json'; NUM = json.load(open(NUMF)) if os.path.exists(NUMF) else {}
+        A += [q for q in {os.path.basename(f)[:-4].split('@')[0] for f in glob.glob(D + 'out/株_*.png') + glob.glob(D2 + 'out/株_*.png')} if not (os.path.exists(f'{S}plants/{q[2:]}_p0.webp') and os.path.getmtime(f'{S}plants/{q[2:]}_p0.webp') > os.path.getmtime(src(q)))]
+    NUMF = D + 'num.json'; NUM = json.load(open(NUMF)) if os.path.exists(NUMF) else {k: json.loads(v) for k, v in re.findall(r'(\w+): (\[[^\]]*\])', re.search(r'FOES = \{(.*?)\}', open(f'{ROOT}/public/js/learn/foe-art.js', encoding='utf8').read())[1])}  # 量好的步子：没有存档就从上次写好的表里拿回来
     for n in A:
         if n in ONE: one(n, not look)
         elif n in FACE: faces(n, not look)
         elif n.startswith('招_'): ult(n, not look)
         elif n.startswith('醒_'): awake(n[2:], not look)
+        elif n.startswith('皮_'): skin(n[2:], not look)
         elif n.startswith('株_'): plant(n[2:], not look)
         else: NUM[n] = foe(n, not look)
-    if not look: json.dump(NUM, open(NUMF, 'w')); table()
+    if not look: os.path.isdir(D) and json.dump(NUM, open(NUMF, 'w')); table()

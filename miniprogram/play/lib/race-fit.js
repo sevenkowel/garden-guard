@@ -9,7 +9,7 @@ export const CARS = [
   { id: 'p4', n: '南瓜号', v: 1.025, acc: 0.9, turn: 0.95, drift: 1, boost: 1.12, say: '直道上谁也追不上', sk: '氮气喷得最猛', cost: 4 },
 ];
 export const MODS = [
-  { id: 'm0', n: '发动机', say: '跑得更快一点', cost: 2, img: 'battle/fx_mf_gear' },
+  { id: 'm0', n: '发动机', say: '跑得更快一点', cost: 2, img: 'battle/fx_mf_gear_v2' },
   { id: 'm1', n: '轮胎', say: '过弯抓得更牢', cost: 1, img: 'battle/cskin_bomber_bomb' },
   { id: 'm2', n: '尾翼', say: '跟在别人后面借到的风更大', cost: 2, img: 'raid/mod_sight' },
   { id: 'm3', n: '氮气瓶', say: '开局就有一格氮气', cost: 2, img: 'icons/skill_rocket' },

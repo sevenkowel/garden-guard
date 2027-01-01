@@ -1155,7 +1155,7 @@ const UI_IMG = {
   target: 'icons/pop_plan_v2', coins: 'icons/ui_coin_game', sync: 'icons/ui_refresh', switch: 'ui/ui_swap_v2', gamepad: 'ui/nav_game',
   mail: 'ui/wh_envelope', home: 'ui/nav_home', shop: 'ui/nav_shop', flask: 'icons/task_experiment', lock: 'ui/ui_lock_s_v2',
   gift: 'study/ic_rules', book: 'ui/nav_study', spark: 'lab/lab_spark', zombie: 'hall1/bug_mark', medal: 'ui/week_rosette_v2',
-  pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary', ticket: 'icons/ui_money_ticket',
+  pencil: 'icons/task_writing', moon: 'icons/task_sleep', notebook: 'icons/task_diary_v2', ticket: 'icons/ui_money_ticket',
   shield: 'icons/ui_block', up: 'cards/arrow_up', palette: 'icons/cat_hobby', sport: 'icons/cat_sport', scroll: 'ui/ob_step_scroll', bag: 'icons/task_bag',
   // 2026-12-09 补图
   gear: 'icons/ui_gear', sound: 'icons/ui_speaker', mute: 'icons/ui_mute', map: 'icons/ui_map', compass: 'icons/ui_compass',

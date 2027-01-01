@@ -192,7 +192,7 @@ export const MAPS = {
     drops: [[830, 1790], [1400, 1730], [1250, 1360], [810, 1270], [1460, 1040], [990, 830]], vaults: [[1380, 1300], [830, 1680], [1170, 860]], crew: ['normal', 'cone', 'pole', 'bat'], guard: 'bucket', far: '#22361f', dusk: 'rgba(12,34,34,.34)', road: [[74, 'rgba(120,110,60,.35)'], [62, '#b79a68'], [50, '#cbb07e']],
     route: [[860, 700], [1010, 910], [1310, 1170], [1070, 1350], [730, 1310], [550, 910]],
     sites: [[630, 2270], [1210, 1800], [250, 1350], [990, 1110], [1640, 950]], mids: [[1530, 1490], [690, 1450], [1900, 1640]] },
-  snow: { key: 'snow', name: '雪夜基地', cover: '/sprites/battle/bg2_snow.webp', need: 3, ...SNOW },
+  snow: { key: 'snow', name: '雪夜基地', cover: '/sprites/raid/cover_snow.webp', need: 3, ...SNOW },
 };
 // 随机探索的 14 格（12-25）：8 种空地 + 6 种奇遇。tip 是收集册里的一句话；玩法在 raid-spots.js
 const FD = (k, n, img, tip, site = false) => ({ k, n, img, tip, site });
