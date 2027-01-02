@@ -3893,7 +3893,7 @@ setTimeout(coopWatch, 3000);
 narrow.addEventListener('change', () => { if (S.profile() && tab === 'home') render(); });
 wide.addEventListener('change', () => { if (S.profile() && tab === 'sport' && advWorld && !picking()) render(); });
 render(); document.getElementById('boot')?.remove(); setTimeout(warmLoad, 1200);
-if (isTest && query('dun')) openDunGame(render, { dun: query('dun'), diff: +query('diff') || 0, room: (+query('room') || 1) - 1, cls: query('cls') || '', first: query('first') === '1' }); // 直接打开新地下城：?nosync&dun=1 到镇上，加 cls=gun 换枪手、cls=fist 换格斗家；dun=f3&diff=1&room=6 直接打那一处的第 6 间
+if (isTest && query('dun')) openDunGame(render, { dun: query('dun'), diff: +query('diff') || 0, room: (+query('room') || 1) - 1, cls: query('cls') || '', first: query('first') === '1', pet2: query('pet2') === '1' }); // 直接打开新地下城：?nosync&dun=1 到镇上，加 cls=gun 换枪手、cls=fist 换格斗家；dun=f3&diff=1&room=6 直接打那一处的第 6 间
 // 浏览器要求有一次点击后才能放声音：第一次点屏幕时加载音效
 document.addEventListener('pointerdown', () => preloadSound(), { once: true });
 S.onSync(() => firstConnect());
