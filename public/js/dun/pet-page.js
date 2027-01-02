@@ -1,4 +1,4 @@
-// 宠物页（12-31，找苔婆婆打开）：和铺子同一种素底细线（骨架是 shops.js 的 frame / sheet / ops）。左边苔婆婆，中间它自己在那儿玩（点它有反应），右边写会什么、加什么；最右一列：带上 / 收起来、关闭
+// 宠物页（12-31，找苔婆婆打开，01-03 起镇上底下「宠物」也能打开）：和铺子同一种素底细线（骨架是 shops.js 的 frame / sheet / ops）。左边苔婆婆，中间它自己在那儿玩（点它有反应），右边写会什么、加什么；最右一列：带上 / 收起来、关闭
 //   只写已经有的：别的宠物一个字都不提。第二步（点心、长大）开着时整页换成 pet-feed.js 那一页
 import { CREAM } from './ui.js'; import { PETS } from './pet.js'; import { soundPrefs } from '../sound.js'; import { makeFeed } from './pet-feed.js';
 export function petPage({ K, ui, c, P, init, tick, frame, sheet, ops, act, state, close, fresh }) {

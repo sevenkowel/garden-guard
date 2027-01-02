@@ -36,6 +36,9 @@ export const petOf = (events, { two = false, day = null } = {}) => {
 export const stageOf = (p, x) => p?.grow?.[x]?.stage || 0;
 // 现在能不能喂：能就是 ''，不能就是给孩子看的话。阳光够不够归 store.js 的 shopSee 管
 export const noFeed = (p, x, k) => { const g = p.grow[x]; return !p.two || !g || !Object.prototype.hasOwnProperty.call(SNACK, k) ? '现在还不行' : g.full ? '它饱啦，明天再喂吧' : g.ready ? '它要长大啦，先看看它' : g.enough ? '点心够啦，多陪陪它、带它去副本' : ''; };
+// 镇上「宠物」按钮亮不亮红点（2027-01-03）：没领到的，苔婆婆来了就亮；要长大了亮；今天还没陪它玩的爪印没拿亮；喂得起点心也亮，但今天点开看过一次就不再为点心亮，别催着花阳光。喂饱了、长大了、收起来了都不亮
+//   met 苔婆婆来了没有；can 阳光够、爸妈开着，买得了点心；saw 今天点开看过
+export const petDot = (p, { met = false, can = false, saw = false } = {}) => { if (!p) return false; if (!p.n) return !!met; const x = p.on || Object.keys(p.own)[0]; const g = p.grow?.[x]; if (!g) return false; if (g.ready) return true; if (!p.on || g.full || g.stage > 1) return false; return g.today.play < DAY.play || (!saw && !!can && Object.keys(SNACK).some((k) => !noFeed(p, x, k))); };
 // 做一件事 → 要记的那条（不行就是 null）。喂点心不走这里，走 shopBuy
 const DO = { own: '领到', on: '带上', off: '收起', play: '陪它玩：', hi: '听苔婆婆说：', grow: '长大了：' };
 export const petEvent = (p, op, x) => { const P = mine(x) && PETS[x]; if (!P || !Object.prototype.hasOwnProperty.call(DO, op)) return null; const g = p.grow?.[x]; if (op === 'own' ? p.own[x] : !p.own[x]) return null; if ((op === 'on' || op === 'off') && (op === 'on') === (p.on === x)) return null; if (op === 'play' && !(g && g.today.play < DAY.play)) return null; if (op === 'grow' && !g?.ready) return null; if (op === 'hi' && !g?.hi) return null; return { key: 'dn:pet', op, x, ...(op === 'grow' ? { n: g.stage + 1 } : {}), ...(op === 'own' && p.two ? { g: 1 } : {}), label: `雾海传说：${DO[op]}${P.n}` }; };

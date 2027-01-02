@@ -1,8 +1,8 @@
-// 看雾海宠物第二步：喂点心、爪印、长大（2027-01-02，TAI-124）。看不见的真 Chrome，手指真的点，一帧一帧走：node scripts/mini-test/dun-petgrow.mjs [page|town|dun] [宽x高]   自己起服务，约 30 秒一段；VID=1 出短片
-//   page 宠物页：喂、饱了、阳光不够、爸妈关了、长大两次、看本事、收起来；town 镇上点它、快长大了；dun 副本里两级闻暗门
+// 看雾海宠物第二步：喂点心、爪印、长大（2027-01-02，TAI-124）。看不见的真 Chrome，手指真的点，一帧一帧走：node scripts/mini-test/dun-petgrow.mjs [page|town|dun|btn] [宽x高]   自己起服务，约 30 秒一段；VID=1 出短片
+//   page 宠物页：喂、饱了、阳光不够、爸妈关了、长大两次、看本事、收起来；town 镇上点它、快长大了；dun 副本里两级闻暗门；btn 镇上「宠物」按钮：平时、点开、关掉
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { openChrome, freePort, up } from '../open-chrome.mjs'; import { own, newDir, tidy } from '../tidy.mjs'; import { film } from '../film.mjs';
 const ROOT = new URL('../../', import.meta.url).pathname; const PART = process.argv[2] || 'page'; const [W, H] = (process.argv[3] || process.env.SIZE || '844x390').split('x').map(Number); const OUT = new URL('./out/petgrow/', import.meta.url).pathname; fs.mkdirSync(OUT, { recursive: true });
-if (!['page', 'town', 'dun'].includes(PART)) { console.log(`✗ 没有「${PART}」这一段`); process.exit(1); } const w = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; const ok = (v, t) => { console.log(v ? '✓' : '✗', t); if (!v) bad++; };
+if (!['page', 'town', 'dun', 'btn'].includes(PART)) { console.log(`✗ 没有「${PART}」这一段`); process.exit(1); } const w = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; const ok = (v, t) => { console.log(v ? '✓' : '✗', t); if (!v) bad++; };
 const dir = newDir('gg-petgrow-'); const port = await freePort(); const sv = own(spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: path.join(dir, 'data'), FAMILY_KEY: '', ARK_KEY: '' }, stdio: 'ignore' })); await up(`http://127.0.0.1:${port}/`);
 const b = await openChrome('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', dir, { keepCache: false }); if (!b) process.exit(1); const L = await fetch(`http://127.0.0.1:${b.cport}/json`).then((r) => r.json()); const ws = new WebSocket(L.find((x) => x.type === 'page').webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const cb = {};
 const S = (method, params = {}) => new Promise((r) => { cb[++id] = r; ws.send(JSON.stringify({ id, method, params })); }); const J = async (e) => { const r = await S('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) ok(false, r.result.exceptionDetails.exception?.description); return r.result?.result?.value; };
@@ -33,5 +33,9 @@ if (PART === 'dun') {
   await J("(()=>{const d=__dun;old(30);re();d.o.act({k:'pet',op:'grow',x:'fox'})})()"); const at = "__dun.g.rooms.findIndex(r=>r.props?.some(q=>q[2]==='secret'))"; const sec = "__dun.g.props.some(p=>p.k==='secret')";
   ok(await enter(`!(${sec})&&${at}>0`), '进一趟，暗门不在第一间'); await run(1.2); ok(!(await J('__dun.pet.bub')), '半大：这间没有暗门，它不说话'); const n = await J(at); await J(`__dun.begin?.(${n},'f1',0)`); let has = await J(sec); for (let i = 0; i < 30 && !has; i++) { await J(`__dun.begin(${n},'f1',0)`); has = await J(sec); } await run(1.1); ok(has && await J("__dun.pet.bub?.s==='这间藏着暗门！'"), '半大：一进有暗门的那间就说'); await save('d1-半大'); await run(3); ok(!(await J('__dun.pet.bub')), '说完就收');
   await J("(()=>{const d=__dun;old(90);re();d.o.act({k:'pet',op:'grow',x:'fox'})})()"); ok(await enter(`!(${sec})&&${at}>0`), '长大以后再进一趟'); await run(1.1); const say = await J('__dun.pet.bub?.s'); ok(say === `暗门在第 ${await J(`__dun.g.rooms[${at}].n`)} 间`, `长大了：一出发就说「${say}」`); await save('d2-长大了');
+}
+if (PART === 'btn') { // 街上两头、中间各拍一张；再真的点开、关掉
+  for (const [i, x] of [150, 1700, 3300].entries()) { await J(`(()=>{const h=__dun.town.h;__dun.town.enter();h.x=${x};h.y=58;f(2)})()`); await w(900); await run(1.5); await save(`b${i}-镇上`); }
+  const at = await J('__dun.town.h.x'); await tap('ipet'); await w(700); await run(1); ok(await J("__dun.town.pages.page==='pet'"), '点「宠物」打开宠物页'); await save('b3-点开'); await tap('op关闭'); await run(1); ok(await J('!__dun.town.pages.page') && await J('__dun.town.h.x') === at, '关掉还在原地'); await save('b4-关掉以后');
 }
 if (v) await v.end(); ws.close(); await tidy(dir, b.br, sv); console.log(bad ? `✗ ${bad} 处没过` : '✓ 都过了'); process.exit(bad ? 1 : 0);
