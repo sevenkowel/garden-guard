@@ -2,7 +2,7 @@
 //   S：{ win, grade:{n}, s:{time best hurt…}, dun, diff, exp 得了多少, from:{lv exp need}, loot:[件], mats:[[k,n]], gems:[], cards:[怪物 id，得了几张就几个], next 副本 id }
 //   人是 win.js，台子是 stage.js。图在大王那一间就悄悄下好、打倒大王以后一格一格先画过一遍（ahead / warm），打开那一下不顿
 //   图没到也不等：人先用平时的零件小人，背景先用大王的画，奖励、按钮从第一帧起就能点；离开时把大图放掉（leave）
-import { fileOf } from './rig.js'; import { ITEMS } from './items.js'; import { DUN, DIFF, BOSS, dunOf, isOpen } from './data.js'; import { cl, CREAM, SOFT } from './ui.js'; import { makeWin, winImgs, clothImg, setOf, hitOf, kneelOf } from './win.js'; import { makeStage2, stageImgs } from './stage.js'; import { PASSIVE, aidName, aidSay } from './pas.js'; import { artOf } from './skic.js';
+import { fileOf } from './rig.js'; import { ITEMS, icSheet } from './items.js'; import { DUN, DIFF, BOSS, dunOf, isOpen } from './data.js'; import { cl, CREAM, SOFT } from './ui.js'; import { makeWin, winImgs, clothImg, setOf, hitOf, kneelOf } from './win.js'; import { makeStage2, stageImgs } from './stage.js'; import { PASSIVE, aidName, aidSay } from './pas.js'; import { artOf } from './skic.js';
 const { min, max, floor, ceil, round, abs, sin, exp } = Math; const mmss = (t) => `${floor(t / 60)}:${`${floor(t % 60)}`.padStart(2, '0')}`; const eo = (u) => 1 - (1 - cl(u)) ** 3; const GOLD = '#e2b75c'; const DIM = '#98a0b2'; const W1 = '#e9e6dc'; const SP = (n) => `/sprites/dun/${fileOf(n)}.webp`;
 const MN = { gold: '金币', stone: '强化石', ore: '铁矿', frag: '图纸', red: '红宝石', yellow: '黄宝石', blue: '蓝宝石', green: '绿宝石', rainbow: '彩宝石' };
 const AT = { s1: [44, -72], g1: [5, -121], g2: [5, -121], g0: [5, -119], s0: [5, -119], f1: [5, -119], f0: [5, -119] }; // 每套：人往右站多少、评分字在左边多远
@@ -13,7 +13,7 @@ export function makeResult(h) {
   const ask = (l) => l.forEach((n) => { used.add(n); img(n); }); const small = () => ui.px * 184 < 430; // 人在屏幕上不到 430 个点高就用小的那份
   // ---------- 先准备好 ----------
   const list = (dun, win) => { const set = setOf(cls(), win, ui.wp()); return { set, l: [...winImgs(set, small()), clothImg(set), ...stageImgs(dun[0], win)] }; };
-  const ahead = (dun, win, gr) => { ask([...list(dun, win).l, ...(gr ? [`rs_gr_${gr.toLowerCase()}`] : win ? [] : ['rs_gr_c'])]); ['ig_b', `iw_${cls()}`, `ig_${dun[0]}`].forEach(img); };
+  const ahead = (dun, win, gr) => { ask([...list(dun, win).l, ...(gr ? [`rs_gr_${gr.toLowerCase()}`] : win ? [] : ['rs_gr_c'])]); ['ig_b', icSheet(cls()), `ig_${dun[0]}`].forEach(img); };
   let seen = {}; // 一次只做一件：先让浏览器把图解开，再在画布上淡淡画一下，最后把每一格动作画一遍
   const warm = (dun, win, gr) => { ahead(dun, win, gr); const { set, l } = list(dun, win); if (gr) l.push(`rs_gr_${gr.toLowerCase()}`); const [big] = winImgs(set, small()); const cloth = clothImg(set); for (const n of l) { const i = img(n); if (!ok(i) || seen[n] === 3) continue; if (n === big && WN.grab(set, small())) { seen[n] = 3; continue; } /* 人物大图另外解开，不占这一帧 */ if (!seen[n] && i.decode) { const s = seen; s[n] = 1; i.decode().catch(() => null).then(() => { s[n] = 2; }); return false; } if (seen[n] === 1) return false; seen[n] = 3; if (n !== big && n !== cloth) { ST.touch(n, i, dun[0], win); return false; } } const wp = ui.wp(); return WN.warm(set, small(), { wp, px: ui.px, h: 184 }); };
   const leave = () => { if (!used.size) return; WN.drop(); ST.drop(); K.st.drop?.([...used].map(SP)); used = new Set(); seen = {}; };
