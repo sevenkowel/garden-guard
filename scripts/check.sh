@@ -64,6 +64,7 @@ run 雾海破绽不收短 node scripts/test-dun-weak.mjs
 run 雾海十二种武器 node scripts/test-dun-weapon.mjs
 run 雾海头顶称号 node scripts/test-dun-title.mjs
 run 雾海宠物 node scripts/test-dun-pet.mjs
+run 雾海宠物长大 node scripts/test-dun-petgrow.mjs
 run 雾海枪手五处 node scripts/test-dun-gun5.mjs
 run 雾海枪手打半空 node scripts/test-dun-gunair.mjs
 run 雾海强化 node scripts/test-dun-plus.mjs
