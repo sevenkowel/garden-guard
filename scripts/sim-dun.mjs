@@ -1,4 +1,4 @@
-// 新地下城的假人（12-27，几条一起跑约 20 秒）：node scripts/sim-dun.mjs [哪几个 f1,s2… 默认全部] [难度 0|1|2] [每个几局]   K=0.8 装备只有该有的八成；SLOW=1 手慢的孩子，SLOW=2 刚学会、很少躲的；WHY=1 看被什么打的；CLS=fist|gun 换职业；LV=60 人是几级（不写就和副本推荐的一样）；AW=0|1 觉醒了没有（不写：过了 55 级算觉醒，没觉醒的没有大招）；PAS=crack:5,blast 自己定学了哪些被动（不写几级就是满级，PAS=0 一个都不学）；WK=katana|great|mace|ext 拿哪类武器（枪手是左轮、步枪、手炮、弩，格斗家是拳套、臂铠、旋棍、手爪）
+// 新地下城的假人（12-27，几条一起跑约 20 秒）：node scripts/sim-dun.mjs [哪几个 f1,s2… 默认全部] [难度 0|1|2] [每个几局]   K=0.8 装备只有该有的八成；SLOW=1 手慢的孩子，SLOW=2 刚学会、很少躲的；WHY=1 看被什么打的；CLS=fist|gun 换职业；LV=60 人是几级（不写就和副本推荐的一样）；AW=0|1 觉醒了没有（不写：过了 55 级算觉醒，没觉醒的没有大招）；PAS=crack:5,blast 自己定学了哪些被动（不写几级就是满级，PAS=0 一个都不学）；SW=0 万剑攒满了一直不放；WK=katana|great|mace|ext 拿哪类武器（枪手是左轮、步枪、手炮、弩，格斗家是拳套、臂铠、旋棍、手爪）
 //   觉醒试炼打影子：node scripts/sim-dun.mjs trial 0 [几局]，LOST=3 前面已经输了 3 次（目标：手慢的一次过七八成；刚学会的头几次多半输，输到第四五次能赢）
 //   看每个副本：赢几成、多久、挨打几下、小怪几刀倒。目标：普通难度，手快的九成赢、手慢的七成赢，一趟 2 分半到 4 分钟
 import { makeRun } from '../public/js/dun/core.js'; import { DUN, refAtk, refHp, dunLv, ownSkills, spAt } from '../public/js/dun/data.js';
@@ -16,6 +16,7 @@ export function play({ seed, dun, diff = 0, trial = 0, stat, easy = 0.8, slow = 
     if (cls === 'gun') { /* 激光炮蓄满了松手；机枪、喷火、喷冰：前面有怪就一直按着。手慢的松手晚一点 */ const near = f && Math.abs(f.y - h.y) < 44 && (f.x - h.x) * h.face > -20 && abs(f.x - h.x) < 520; const z = g.lz; const w = g.gt || g.th; if (z && z.st !== 'fire') g.input = { mx: f && (f.x - h.x) * h.face < -30 ? -h.face : 0, my: 0 }; g.held = { s6: !!z && z.st !== 'fire' && z.ct < (slow ? 1.55 : 1.24), s8: near, fg: near, ig: near }; if (w && !near && slow && i % 30) g.held = { s8: 1, fg: 1, ig: 1 }; }
     if (cls === 'fist') { /* 虎啸：按住蓄力，蓄满了、或者怪要打过来了就松手；手慢的一半时候只会点一下 */ const c = h.act === 's6c'; const hit = c && g.foes.some((q) => q.st === 'atk' && abs(q.x - h.x) < 240 && q.t > q.atk.hit - 160 && q.t < q.atk.hit); g.held = { s6: (c || h.act === 's6') && !hit && !(c && h.cq >= 1) && !(slow && (seed + Math.floor(i / 240)) % 2) }; }
     if (pot && g.pot > 0 && h.hp > 0 && h.hp < h.max * (slow ? 0.35 : 0.45) && i % 20 === 0) g.press('pot'); // 血少了就喝药水（POT=1 才喝）
+    if (i % 60 === 0 && g.way?.swords >= 6 && process.env.SW !== '0') g.press('swords'); // 万剑攒满就放（SW=0 一直留着）
     g.step(1 / 60); for (const e of g.ev) { evs[e.ev] = (evs[e.ev] || 0) + 1; if (e.ev === 'me' && why) why[h.lastBy || '?'] = (why[h.lastBy || '?'] || 0) + 1; if (e.ev === 'loot') for (let n = 0; n < e.n; n++) g.addDrop({ id: 'x', q: 1 }, 1, e.x, e.y, n); }
   } return { g, evs, stuck: i >= 60 * 900 };
 }

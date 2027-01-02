@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path'; import { PASSIVE as PAS, pasOfCls } from '../public/js/dun/pas.js';
 // 文章里写 @PAS:sword@，换成这个职业八样被动的表（数字从代码现读，调了不用改文章）
-const pasTable = (c) => ['| 几级学 | 名字 | 有什么用 | 学 1 级 | 学满 5 级 |', '| --- | --- | --- | --- | --- |', ...pasOfCls(c).map((k) => { const p = PAS[k]; return `| ${p.at0} | ${p.n} | ${p.d} | ${p.say(1)} | ${p.say(5)} |`; })].join('\n');
+const say = (p, l) => `${p.say(l)}${p.more ? `。${p.more(l)}` : ''}`; const pasTable = (c) => ['| 几级学 | 名字 | 有什么用 | 学 1 级 | 学满 5 级 |', '| --- | --- | --- | --- | --- |', ...pasOfCls(c).map((k) => { const p = PAS[k]; return `| ${p.at0} | ${p.n} | ${p.d} | ${say(p, 1)} | ${say(p, 5)} |`; })].join('\n');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 只认写法.md 里说的那几样；图片地址里的 @SP@ 是素材、@SH@ 是截图，网页打开时再换成真的

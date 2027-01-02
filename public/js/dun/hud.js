@@ -13,7 +13,7 @@ export function makeHud(K) {
   const rim = (g, r, gold, col = '') => { ring(g, 0, 0, r * 0.965, 'rgba(10,12,18,.78)', max(2, r * 0.07)); ring(g, 0, 0, r * 0.915, gold ? '#fff0b0' : col || 'rgba(255,255,255,.72)', gold ? max(3, r * 0.1) : 1.7); };
   const base = (g, r) => { disc(g, 0, 2, r, 'rgba(8,9,14,.32)'); disc(g, 0, 0, r * 0.95, `rgb(${DARK})`); };
   // 图标原来自带一圈雕花金边：只取中间的画，放大一点铺满，边上压暗收干净
-  const cellOf = (cell) => { const o = oldOf(cell); return artAt(o[0], o[1]) || o; }; const oldOf = (cell) => { if (cell < 0) return ['ic_skill', -1 - cell, 148]; const s = SHEET.find((q) => cell >= q[0]); return s ? [s[1], cell - s[0], 168] : cell >= 100 ? [CLS[K.cls()].sheet || `${K.cls()}_icon`, cell - 100, 168] : ['btn', cell, 168]; };
+  const cellOf = (cell) => { const o = oldOf(cell); return artAt(o[0], o[1]) || o; }; const oldOf = (cell) => { if (cell === 1200) { return ['sk_swords', 0, 168]; } /* 「万剑」 */ if (cell < 0) return ['ic_skill', -1 - cell, 148]; const s = SHEET.find((q) => cell >= q[0]); return s ? [s[1], cell - s[0], 168] : cell >= 100 ? [CLS[K.cls()].sheet || `${K.cls()}_icon`, cell - 100, 168] : ['btn', cell, 168]; };
   const face = (g, i, k, z, r, nw) => { const w = z * (nw ? 0.72 : 0.675); const q = r * 0.9; g.save(); g.beginPath(); g.arc(0, 0, q, 0, 7); g.clip(); g.drawImage(i, k * z + (z - w) / 2, (z - w) / 2, w, w, -q, -q, q * 2, q * 2); const e = g.createRadialGradient(0, 0, q * (nw ? 0.88 : 0.8), 0, 0, q); e.addColorStop(0, `rgba(${DARK},0)`); e.addColorStop(0.7, `rgba(${DARK},.55)`); e.addColorStop(1, `rgb(${DARK})`); g.fillStyle = e; g.fillRect(-q, -q, q * 2, q * 2); g.restore(); };
   let t0 = 0;
   return { ui, get size() { return BAG.size; },

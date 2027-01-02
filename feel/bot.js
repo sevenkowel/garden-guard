@@ -2,9 +2,9 @@
 //   stand 1：站着不动、不躲，只会出招和捡箱子（看回血会不会让人打不死）
 //   slow 0 会玩 1 一般 2 手慢；rnd：新打法里随便按，不挑
 const { abs, sign, hypot } = Math; const BA = new Set(['s8', 's6', 's4', 's5']); const HEAVY = ['ult', 'flash', 'cradle', 's3', 's8', 's4', 's6', 's0', 's9'];
-export function makeBot({ g, cls, way, slow = 0, rnd = 0, seed = 1, press = g.press, stand = 0 }) {
+export function makeBot({ g, cls, way, slow = 0, rnd = 0, seed = 1, press = g.press, stand = 0, sw = 1 /* 万剑攒满了放不放：1 放、0 一直留着 */ }) {
   if (stand) { const p0 = press; press = (b) => { if (b !== 'dodge' && b !== 'back') p0(b); }; }
-  let sd = seed * 31 + 7; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; const far = cls === 'gun'; const every = [11, 21, 38][slow]; const react = [12, 21, 30][slow]; const jit = [3, 7, 11][slow]; const W = g.way; const P = way && !rnd; let seen = null; let jumped = 0; let lock = 0; let full = null; /* 满势：按住哪一招、蓄满以后又按了几帧 */ let keep = 0; let box = null; /* 手慢的孩子是一直按住攻击键的，游戏自己接着打 */
+  let sd = seed * 31 + 7; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; const far = cls === 'gun'; const every = [11, 21, 38][slow]; const react = [12, 21, 30][slow]; const jit = [3, 7, 11][slow]; const W = g.way; const P = way && !rnd; let seen = null; let jumped = 0; let lock = 0; let full = null; /* 满势：按住哪一招、蓄满以后又按了几帧 */ let keep = 0; let swT = 0; let box = null; /* 手慢的孩子是一直按住攻击键的，游戏自己接着打 */
   return (i) => { const h = g.h; const l = g.foes.filter((q) => !q.dead && !q.thing).sort((a, b) => abs(a.x - h.x) + abs(a.y - h.y) - abs(b.x - h.x) - abs(b.y - h.y)); const f = l[0]; g.input = { mx: 0, my: 0 }; let wait = 0; const hide = g.lure?.();
     if (hide && (slow < 2 || i % 3)) { const dx = hide.x - h.x; const dy = hide.y - h.y; if (abs(dx) > 14) g.input.mx = sign(dx); if (abs(dy) > 8) g.input.my = sign(dy); if (hide.hit && i % every === 0) { if (h.face !== hide.hit) g.input.mx = hide.hit * 0.3; else if (far) press('atk'); } }
     else if (f) { const dx = f.x - h.x; const dy = f.y - h.y; const rch = far ? 280 : f.k === 'boss' ? 130 : 90; if (abs(dx) > rch) g.input.mx = sign(dx); else if (far && abs(dx) < (slow ? 70 : 120) && i % 90 < 40) { g.input.mx = -sign(dx); if (!slow && i % 90 === 5) press('back'); } else if (far && !h.act && sign(dx) !== h.face) g.input.mx = sign(dx) * 0.3; if (abs(dy) > 12) g.input.my = sign(dy);
@@ -17,6 +17,7 @@ export function makeBot({ g, cls, way, slow = 0, rnd = 0, seed = 1, press = g.pr
         if (P && cls === 'sword' && W.v < W.cap && !slow && use && R() < 0.5) use = false; /* 会玩的知道先把三刀砍满 */ const s = use && rd.length ? rd[Math.floor(R() * rd.length)] : ''; press(s || 'atk'); keep = !s && slow ? i + every : 0; if (s && BA.has(s) && P && cls === 'sword' && W.v >= W.cap) { if (R() < [1, 0.8, 0.5][slow]) full = { s, i, n: 0 }; /* 手慢的、刚学会的有时只点一下 */ } else if (s && BA.has(s) && R() < 0.4) lock = i + 75; }
       if (i < keep && i % 10 === 0 && !wait) press('atk');
       if (i % 9 === 0 && !wait && R() < [0.5, 0.12, 0.04][slow] && (g.foes.some((q) => q.st === 'atk' && abs(q.x - h.x) < 220 && q.t > hitAt(q) - 200 && q.t < hitAt(q)) || g.zones.some((z) => z.at && z.t > z.at - 0.25 && z.t < z.at && abs(z.x - h.x) < z.r + 20))) { g.input.my = h.y > 50 ? -1 : 1; press('dodge'); } }
+    if (sw && cls === 'sword' && f && W?.swords >= 6) { swT = swT || i; if (i - swT > [20, 45, 90][slow]) press('swords'); } else swT = 0;
     if (stand) g.input = { mx: f && sign(f.x - h.x) !== h.face ? sign(f.x - h.x) * 0.3 : 0, my: 0 };
     // 枪手「补给」掉下来的箱子：看见了走过去捡。手越慢，反应越久、也不是每箱都去
     const am = far && g.drops.find((d) => d.k === 'ammo' && !d.got); if (!am) box = null; else { if (box?.d !== am) box = { d: am, i, go: R() < [0.95, 0.85, 0.7][slow] }; if (box.go && i - box.i > [30, 50, 80][slow] && am.z < 30) { const dx = am.x - h.x; const dy = am.y - h.y; if (abs(dx) > 30) g.input.mx = sign(dx); else if (abs(dy) <= 20) g.input.mx = sign(dx) * 0.3; if (abs(dy) > 14) g.input.my = sign(dy); } }
