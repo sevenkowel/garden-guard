@@ -17,6 +17,8 @@ export const SC = {
   scar: { from: 20, n: 240, x: 400, pre: (g) => { put(g, 84); put(g, 112, 66); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 520); }, cut: [20, 140], say: '剑痕一道道变多，突然裂开' },
   shade: { vw: 400, dx: 130, from: 170, n: 420, x: 400, pre: (g) => { put(g, 84); put(g, 116, 66); }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 525); }, cut: [150, 290], say: '砍 10 下，影子出来一起砍' },
   swords: { vw: 440, dx: 150, from: 24, n: 300, x: 330, pre: (g) => { put(g, 150, 50.6, 'grunt'); put(g, 220, 64); put(g, 262, 36); g.way.swords = 5; }, each: (i, g, V) => { if (i === 12) g.way.swords = 6; /* 攒满那一下 */ if (i > 200) hitOn(i, V); pin(g, 0, 600); if (i === 50) g.press('swords'); }, cut: [44, 140], say: '攒满 6 把，按「万剑」一起飞出去' },
+  wanhold: { vw: 440, dx: 150, n: 300, x: 330, pre: (g) => { put(g, 150, 50.6, 'grunt'); put(g, 220, 64); put(g, 262, 36); g.way.swords = 6; }, each: (i, g) => pin(g, 0, 600), cut: [200, 210], say: '攒满了不放：平时浮着的样子' },
+  wanholdboss: { boss: 1, vw: 440, dx: 150, n: 300, x: 380, pre: (g) => { g.way.swords = 6; }, each: () => {}, cut: [200, 210], say: '攒满了不放：大王场的深色地面' },
   wanboss: { boss: 1, vw: 440, dx: 150, from: 24, n: 300, x: 380, pre: (g) => { g.way.swords = 6; }, each: (i, g) => { if (i === 50) g.press('swords'); }, cut: [44, 140], say: '打大王：大剑插在它身后' },
   wanleft: { vw: 440, dx: 150, n: 300, x: 620, pre: (g) => { put(g, -96); put(g, -170, 64); put(g, -230, 36); g.h.face = -1; g.way.swords = 6; }, each: (i, g) => { if (i === 50) g.press('swords'); }, cut: [44, 140], say: '朝左放' },
   shadewall: { n: 300, x: 560, pre: (g) => { g.lock = [40, 960]; g.h.x = 830; put(g, 84); put(g, 110, 66); g.way.shade = 8; }, each: (i, g, V) => { hitOn(i, V); pin(g, 0, 940); }, cut: [20, 200], say: '怪贴着墙，影子贴着怪的后沿站' },

@@ -3,12 +3,12 @@
 //   **自己放出来的不再引发自己**：剑气、剑痕炸开、影子、飞剑、爆裂拳、撞倒、武神、弹珠、导弹、大炮打的都带 ps（是哪一个被动），不算「砍中几下」、不涨连击、不攒气、不吸血、不触发武器上的本事
 //   S.help 记每个被动帮了多少（打完一关算账用，result.js）：dmg 多打的、hp 回的血、cut 挡掉的、n 起作用几次
 //   画面要知道的都在 S 里（影子、武神、飞剑、导弹…的位置和还剩几秒）和 pas 事件里：{ k: 哪一个, … }
-import { PASSIVE, pasV, pasN, NEED, chance, WAVE, BLADE, BLADES, bladeUp, bladeHit } from './pas.js'; import { REG } from './data.js';
+import { PASSIVE, pasV, pasN, NEED, chance, WAVE, BLADE, BLADES, SWREST, bladeUp, bladeHit } from './pas.js'; import { REG } from './data.js';
 const { max, min, abs, sign } = Math;
 export const PR9 = {
   tap: 0.07, // 两次「打中」至少隔几秒才算两下：一刀扫到三只算一下，连着好几下的招不会一下子攒满
   wave: { v: 680, x: 26, y: 32, z: 130 }, leech: { hits: 12, pot: 9, back: 0.9 }, // 吸血：pot 一口气最多回百分之几的血，以后每秒长回 back：不会站着不死
-  scar: 5, scarT: 5, scarA: 0.16, shade: 3, echo: 0.09, sw: { max: 6, far: 620, skill: 3 /* 放一招最多算几下 */, daze: 0.8, wait: 0.32, gap: 0.085, fly: 0.07, land: 0.92, r: 170 /* 天降巨剑打多大一圈 */ }, rage: 0.65, // 掉了这么多血就是最疼
+  scar: 5, scarT: 5, scarA: 0.16, shade: 3, echo: 0.09, sw: { max: 6, rest: SWREST /* 多了一把以后歇几秒才会再多：打得再快也要二十来秒才攒满 */, far: 620, skill: 3 /* 放一招最多算几下 */, daze: 0.8, wait: 0.32, gap: 0.085, fly: 0.07, land: 0.92, r: 170 /* 天降巨剑打多大一圈 */ }, rage: 0.65, // 掉了这么多血就是最疼
   crack: 5, crackT: 4, combo: 30, dash: 0.06, stand: [1.5, 270], blast: [112, 0.12], chain: [0.9, 130], chainCd: 1, god: [3, 6], // god：几套连招、出来几秒
   hop: [250, 0.1], shield: 5, mis: [0.5, 0.09], ars: [6, 0.1, 0.5, 560], cd: { fire: 1, ice: 4, light: 1.8, dark: 1.2 }, bulA: 0.2, bolt: 0.5, sip: 0.8, // 属性子弹：几秒起作用一次、小闪电多疼、暗一次回几成血（%），隔的时间就是上限
 };
@@ -17,7 +17,7 @@ const DICE = new Map(); export const dice = (p) => { let d = DICE.get(p); if (!d
 export function makePas({ cls, g, h, S, ev, stat, hitFoe, burn, freeze, stun, stop, boltAt, addSh, R }) {
   const Q = PR9; const L = (k) => (PASSIVE[k].c === cls && stat.pas?.[k]) || 0; if (!Object.keys(PASSIVE).some(L)) return null; const V = (k) => pasV(k, L(k)); const N = (k) => pasN(k, L(k));
   const help = S.help = {}; const aid = (k, t, v) => { const q = (help[k] ??= { dmg: 0, hp: 0, cut: 0, n: 0 }); q[t] += v; }; const say = (k, o = {}) => { aid(k, 'n', 1); ev('pas', { k, x: h.x, y: h.y, face: h.face, ...o }); };
-  const miss = {}; const roll = (k, p = chance(k, L(k), kind) / 100) => { const d = dice(p); if (R() < d.q || (miss[k] = (miss[k] || 0) + 1) >= d.n) { miss[k] = 0; return true; } return false; };
+  let swT = -99; const miss = {}; const roll = (k, p = chance(k, L(k), kind) / 100) => { const d = dice(p); if (R() < d.q || (miss[k] = (miss[k] || 0) + 1) >= d.n) { miss[k] = 0; return true; } return false; };
   let UPN = -1; let UP = null; const up = (t) => { if (!S.swords) return 0; if (UPN !== S.swords) UP = bladeUp(L('swords'), UPN = S.swords); return UP[t] / 100; }; // 身后这几把剑现在一共帮多少
   let wk = null; let PU = 1; let DPS = 4; let kind = ''; // PU：手里这把武器普攻平均一下多疼，「有普攻几成疼」都照它算；DPS：一直打普攻一秒有几个 PU，大炮照它算
   const live = (f) => !f.dead && !f.thing && !(f.inv > 0) && f.st !== 'intro' && f.st !== 'trans'; const mid = (f) => f.z + min(76, f.h * 0.55); const later = (t, fn) => g.later2.push([t, fn]); const near = (r, x = h.x, y = h.y, no = null) => g.foes.filter((f) => live(f) && f !== no && abs(f.x - x) < r).sort((a, b) => abs(a.x - x) + abs(a.y - y) * 1.5 - abs(b.x - x) - abs(b.y - y) * 1.5);
@@ -29,7 +29,7 @@ export function makePas({ cls, g, h, S, ev, stat, hitFoe, burn, freeze, stun, st
     if (L('leech') && f.k === 'boss' && ++bossN >= Q.leech.hits) { bossN = 0; suck(f, V('leech')); }
     if (L('shade') && !(S.shade > 0) && ++shN >= (NEED.shade[kind] ?? 10)) { shN = 0; S.shade = Q.shade; say('shade'); }
     if (up('mac') && f.k !== 'boss' && roll('mac', up('mac'))) g.later.push(() => stun(f, Q.sw.daze)); /* 大王打不晕，照老规矩 */
-    if (L('swords') && !S.vol && S.swords < Q.sw.max && (o.wk || ++skN <= Q.sw.skill) && roll('swords')) { S.swords++; ev('pas', { k: 'swords', up: S.swords }); }
+    if (L('swords') && !S.vol && S.swords < Q.sw.max && g.T0 - swT >= Q.sw.rest && (o.wk || ++skN <= Q.sw.skill) && roll('swords')) { swT = g.T0; S.swords++; ev('pas', { k: 'swords', up: S.swords }); }
     if (L('missile') && roll('missile')) { fire(N('missile'), V('missile')); say('missile'); }
     if (L('arsenal') && !(S.ars > 0) && ++arsN >= (NEED.arsenal[kind] ?? 50)) { arsN = 0; S.ars = Q.ars[0]; gunT = 0.45; gmT = 0.7; say('arsenal'); } };
   const suck = (f, p) => { const q = min(p, pot); if (q < 0.2) return; const v = heal('leech', q); if (v > 0) { pot -= q; say('leech', { f, x0: f.x, y0: f.y, z0: mid(f), v: Math.round(v) }); } };
