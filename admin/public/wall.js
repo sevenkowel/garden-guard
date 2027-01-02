@@ -139,7 +139,7 @@ function seat() {
 /** 圆盘中间：名字放不下，先去掉在玩什么，再不行只写人数，不压到圈上 */
 function fitWho() {
   const c = A.root.querySelector('.cc'); const box = A.dc?.parentElement; if (!c || !box) return; const B = box.getBoundingClientRect(); const s = box.clientWidth / B.width; const r = radius(box.clientWidth, box.clientHeight) * 0.435; const mx = B.left + B.width / 2; const my = B.top + B.height / 2;
-  for (let i = 0; i < 4; i++) { c.dataset.fit = i; if ([...c.querySelectorAll('*')].every((e) => { if (e.children.length && !e.matches('.cw a,.cs1,.cn')) return true; const b = e.getBoundingClientRect(); if (!b.width || !b.height || e.closest('.rd')) return true; const k = e.matches('.cn') ? 0.8 : 1; const y = Math.max(my - (my + (b.top - my) * k), (b.bottom - my) * k); const x = Math.max(mx - b.left, b.right - mx); return Math.hypot(x, y) * s <= r + 3; })) break; }
+  for (let i = 0; i < 5; i++) { c.dataset.fit = i; if ([...c.querySelectorAll('*')].every((e) => { if (e.children.length && !e.matches('.cw a,.cs1,.cn')) return true; const b = e.getBoundingClientRect(); if (!b.width || !b.height || e.closest('.rd')) return true; const k = e.matches('.cn') ? 0.8 : 1; const y = Math.max(my - (my + (b.top - my) * k), (b.bottom - my) * k); const x = Math.max(mx - b.left, b.right - mx); return Math.hypot(x, y) * s <= r + 3; })) break; }
 }
 function zoom() { const big = S.q.big && innerWidth >= 1200 && innerHeight >= 640; const z = big ? Math.max(1, Math.min(innerWidth / 1920, innerHeight / 1080)) : 1; document.documentElement.style.setProperty('--z', z); document.body.classList.toggle('full', !!big); return z; }
 /** 开始动。parts(M)：这一页还有哪几块要跟着数据换 */

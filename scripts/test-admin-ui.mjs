@@ -1,6 +1,7 @@
 // 后台自测：看不见的浏览器里真的点一遍（2027-01-02，TAI-131）。数据全是编的，只连本机
 //   node scripts/test-admin-ui.mjs [段…]     不写段就全跑（本机一次最多 2 段）；一段各起各的后台，约 10～40 秒
 //   door 绑定登录 · jobs / jobsen 8 件常做的事（中文电脑手机 / 英文） · swap 换深浅色 9 项 · keys 键盘、返回原处、切语言 · logins 登录记录开、关、删 · money 预算和大模型 · bill 账单 · game 游戏里传上来的 · fam 开一家 · wall 大屏长开 · look1～4 每一页 × 深浅 × 中英 × 电脑手机 · lookw 大屏几种尺寸 · dialzh / dialen / wallzh / wallen 圆盘（监控页、大屏）：0～21 点各出一次事、1～6 个孩子在线 · span 走势看 24 小时 / 7 天 / 30 天
+//   FONT=Verdana 换一种很宽的字体再看：安卓、Windows、GitHub 的机器字比苹果电脑宽，只看本机会漏掉压字、切字
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { PW, BILL, code } from './admin-lab.mjs'; import { openUi } from './admin-ui.mjs'; import { looks, MAIN, REST } from './admin-shots.mjs'; import { parts } from './pool.mjs';
 const has = (s) => `document.querySelector('main').textContent.includes(${JSON.stringify(s)})`; const op = (o) => `document.querySelector('[data-op=${o}]')`;
 
