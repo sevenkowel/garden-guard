@@ -78,7 +78,7 @@ export function openAsk({ after, lessons = [], L = null, read = null, canRead = 
   function answer(x, fn) { const b = answerBox(q, x, fn, { btn, tip }); run = b.run; key = b.key; }
   function tell(h, p, go, b = '下一步') { run = null; key = null; tip(''); q('.cl-foot').innerHTML = ''; q('.cl-dr').innerHTML = `<section class="nq-dr ms-fb ok"><img class="nq-owl" src="/sprites/study/owl_teacher_happy.webp" alt="" draggable="false"><h3>${esc(h)}</h3><p>${esc(p)}</p>${btn(b, 'dr')}</section>`; after1 = go; }
   async function check() { // 「我算出来了」：先填自己的得数
-    if (!await ready()) return; const z = recipe.steps.at(-1); page({ small: '写上你的得数', big: '你算出来是多少？', p: 0.16, body: card() }); if (recipe.unit) q('.cl-hd small').textContent = `单位是「${recipe.unit}」，只写数`;
+    if (!await ready()) return; const z = recipe.steps[recipe.steps.length - 1]; page({ small: '写上你的得数', big: '你算出来是多少？', p: 0.16, body: card() }); if (recipe.unit) q('.cl-hd small').textContent = `单位是「${recipe.unit}」，只写数`;
     answer(z, (ok) => { mine = ok; if (ok) { sfx.win(); tell('你算对了！', recipe.end || '再看看有没有别的想法', () => again(), '换一道试试'); } else { sfx.wrong?.(); tell('和我算的不一样', '没关系，我们一步一步看看差在哪里', () => step(0), '好'); } });
   }
   // ---------- 三、一步一步 ----------

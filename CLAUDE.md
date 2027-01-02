@@ -21,6 +21,8 @@
 2. 网页代码里别用迷你 DOM 不支持的东西：内联 SVG 会变成图片（里面的 CSS 动画没了）；
    `getBoundingClientRect` / `offsetWidth` 在小程序里是渲染后量到的值，第一次可能是估计值，按尺寸循环的代码要防 0；
    动态 `import()`、`import.meta` 只能用同步脚本里已经处理过的写法。
+   **手机微信的画布比电脑上少几样**（2027-01-02：打敲钟的大王时画面停住）：圆角框一律用 `round-rect.js` 的 `roundRect(c, x, y, 宽, 高, 圆角)`，别写 `c.roundRect`；圆锥渐变、`Path2D`、`getTransform`、`filter` 也没有。
+   没有哪些写在 `scripts/mini-test/phone-canvas.mjs`，自测的画布已经照它去掉；`node scripts/test-phone-api.mjs`（约 2 秒，在 `check.sh` 里）查谁又用了，也查旧手机不认的写法（数组的 `at(-1)`、`Object.hasOwn`…）。
    画布在微信开发者工具（可能还有部分手机）里是原生层，盖在所有元素上面：画布上面别叠必须看见的按钮；
    结果面板 / 倒数 / 弹框打开时 `miniprogram/dom/render.js` 会先不画画布（`canvasCovered`）。
    给 SVG 内部上色的样式（`fill` / `stroke` 等）会被塞进转成图片的 SVG 里（`miniprogram/web/svg-css.js`）。

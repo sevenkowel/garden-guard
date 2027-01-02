@@ -2,7 +2,7 @@
 //   能查：代码报错、模块引用、点击和多指触摸、界面文字、画布画面（真的画出来，能存图）
 //   查不了：真实排版（样式、位置）、微信自己的限制、声音 —— 这些发布前还是要开一次开发者工具或真机
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
-import esbuild from 'esbuild'; import { keepExports, isEsm } from '../mini-cjs.mjs'; import { createCanvas, Image as NImage, GlobalFonts } from '@napi-rs/canvas'; import { REC, FILM, mark, wrapStage, filmStage } from './clip.mjs'; import { follow } from '../pool.mjs'; import { newDir, forget } from '../tidy.mjs'; follow();
+import esbuild from 'esbuild'; import { keepExports, isEsm } from '../mini-cjs.mjs'; import { createCanvas, Image as NImage, GlobalFonts } from '@napi-rs/canvas'; import { REC, FILM, mark, wrapStage, filmStage } from './clip.mjs'; import { follow } from '../pool.mjs'; import { newDir, forget } from '../tidy.mjs'; import { phoneCtx } from './phone-canvas.mjs'; follow();
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)); const MINI = process.env.MINI_DIR ? path.resolve(process.env.MINI_DIR) : path.join(ROOT, 'miniprogram') /* MINI_DIR=打包目录/miniprogram：用压缩好的那份跑 */; const PUB = path.join(ROOT, 'public');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -63,7 +63,7 @@ export async function boot({ width = 390, height = 844, storage = {}, api = null
   const mkCanvas = (w, h) => { const c = createCanvas(w, h); c.createImage = mkImage; c.requestAnimationFrame = (fn) => setTimeout(() => fn(Date.now()), 16);
     // 手机上 ctx.canvas 是锁死的（不能改、不能换）：直接包一层再换掉它，一读就报错。12-26 万象进化因此只剩草地，电脑上看不出来
     // 只算不画（12-27，m.mute）：假人玩几千帧，九成时间花在真的往画布上涂。静音时这几个「涂」的方法直接返回，游戏自己画画的代码照样每帧都跑（写错了照样报错），量字宽、读像素、变形也照常
-    const get = c.getContext.bind(c); c.getContext = (...a) => { const x = get(...a); if (x && !Object.getOwnPropertyDescriptor(x, 'canvas')) { Object.defineProperty(x, 'canvas', { value: c, writable: false, configurable: false }); for (const k of PAINT) { const o = x[k]; if (typeof o === 'function') x[k] = function () { if (c._mute) return undefined; return o.apply(x, arguments); }; } } return x; }; return c; };
+    let ph = null; /* 手机没有的画布功能一律去掉（phone-canvas.mjs），不然自测过了、真机上画面停住 */ const get = c.getContext.bind(c); c.getContext = (...a) => { if (ph) return ph; const x = get(...a); if (x && !Object.getOwnPropertyDescriptor(x, 'canvas')) { Object.defineProperty(x, 'canvas', { value: c, writable: false, configurable: false }); for (const k of PAINT) { const o = x[k]; if (typeof o === 'function') x[k] = function () { if (c._mute) return undefined; return o.apply(x, arguments); }; } } return x && !process.env.FULL ? (ph = phoneCtx(x)) : x; }; return c; }; // FULL=1：不去掉，看电脑上本来是什么样
   const nodes = new Map(); let page = null; const audio = () => new Proxy({ currentTime: 0, state: 'running', destination: {}, sampleRate: 44100 }, { get: (t, k) => (k in t ? t[k] : k === 'then' ? undefined : (...a) => { const cb = a.find((x) => typeof x === 'function'); void cb; return audio(); }), set: () => true });
   const query = () => { const q = []; const api = new Proxy({}, { get: (_, k) => (k === 'exec' ? (cb) => setTimeout(() => cb?.(q.map((s) => { const m = /^#cv(\d+)$/.exec(s); if (!m) return s === '.mm' ? rects() : null; const i = Number(m[1]); if (!nodes.has(i)) nodes.set(i, mkCanvas(10, 10)); return { node: nodes.get(i), width, height }; })), 2) : (s) => { if (k === 'select' || k === 'selectAll') q.push(s); return api; }) }); return api; };
   // 只给画布量尺寸：整屏的是整屏，别的是导航栏下面那块

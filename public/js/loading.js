@@ -99,7 +99,7 @@ function domLeft(deep) {
     if (e.closest('.ld,svg') || !onScreen(e)) continue;
     for (const p of [null, '::before', '::after']) {
       const c = getComputedStyle(e, p); if (p && c.content === 'none') continue; const t = c.backgroundImage + c.borderImageSource; if (!t.includes('/sprites/')) continue;
-      for (const [, u] of t.matchAll(/url\("([^"]+)"\)/g)) { let im = cssImg.get(u); if (!im) { im = onBad(new Image()); im.src = u; cssImg.set(u, im); } if (imgBusy(im)) n++; }
+      const re = /url\("([^"]+)"\)/g; for (let q; (q = re.exec(t));) { const u = q[1]; let im = cssImg.get(u); if (!im) { im = onBad(new Image()); im.src = u; cssImg.set(u, im); } if (imgBusy(im)) n++; }
     }
   }
   return n;

@@ -134,12 +134,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.group == 'battle' && 35 || 25 }} # battle 最长，多留 10 分钟（12-31：五件合在一起时跑满 25 分钟被停过）
+    timeout-minutes: 35 # 只当保险：平时每组 18 分钟以内（01-02 重新匀过）；合在一起超过 25 分钟被停过两回
     strategy:
       fail-fast: false
       matrix:
         # 组名和 scripts/test-play.mjs 的 GROUPS 一样；加了组两边都要写
-        group: [alone, play, boss, battle, adv, pages, sky, city]
+        group: [alone, play, boss, battle, adv, advb, pages, sky, city, phone1, phone2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

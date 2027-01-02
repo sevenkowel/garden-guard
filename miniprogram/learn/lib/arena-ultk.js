@@ -3,7 +3,7 @@
 // 每份：{ dur 一共多久, sum 什么时候跳「大招伤害」, start(u, foes) 开始, tick(u, ms) 每一步, ground(u) 画在怪脚下, draw(u, now) 画在最上面 }，时间都是毫秒
 // 特效图 /sprites/awaken/ult_<植物>.webp 是黑底发光图，用 lighter 叠；没到之前先用现成的特效图拼
 import { sfx } from '../../web/sound.js';
-import { sprite } from '../../web/battle.js';
+import { sprite } from '../../web/battle.js'; import { roundRect } from '../../web/round-rect.js';
 import { initUltKey2 } from './arena-ultk2.js';
 
 const TAU = Math.PI * 2;
@@ -100,7 +100,7 @@ export function initUltKey(BF, H) {
       butter(x, y, s, sq, a = 1) { // 一块黄油：正式图 ult_butter 到之前先画圆角方块，上亮下暗加一道反光
         const im = art('butter'); if (im) { ctx.save(); ctx.translate(x, y); ctx.scale(2 - sq, sq); img(im, 0, 0, s * 1.25, { a }); ctx.restore(); return; }
         ctx.save(); ctx.translate(x, y); ctx.scale(2 - sq, sq); ctx.globalAlpha = a; const w = s; const h = s * 0.72; const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#fff3b0'); g.addColorStop(0.45, '#ffd84d'); g.addColorStop(1, '#f0a81c'); ctx.fillStyle = g; ctx.strokeStyle = '#7a4a10'; ctx.lineWidth = Math.max(2, s * 0.05);
-        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, s * 0.2); else ctx.rect(-w / 2, -h / 2, w, h); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(-w * 0.2, -h * 0.24, w * 0.16, h * 0.09, -0.3, 0, TAU); ctx.fill(); ctx.restore();
+        ctx.beginPath(); roundRect(ctx, -w / 2, -h / 2, w, h, s * 0.2); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(-w * 0.2, -h * 0.24, w * 0.16, h * 0.09, -0.3, 0, TAU); ctx.fill(); ctx.restore();
       },
       draw(u) {
         const rs = art('corn_s2'); const ri = rs || sprite('fx_mini_rocket'); veil('255,170,40', 0.38 * inOut(u, 2300));

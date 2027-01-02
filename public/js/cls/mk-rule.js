@@ -17,7 +17,7 @@ export const MOVES = { // 名字、花几点、说明、哪一类（画什么）
 export const EL = { fire: '火', ice: '冰', poison: '毒', thunder: '电', light: '光', earth: '土' };
 export const BEAT = { fire: 'poison', poison: 'earth', earth: 'thunder', thunder: 'ice', ice: 'fire', light: '' }; // 谁克谁，打得更疼；光不克别人也不被克
 export const spent = (w) => STATS.reduce((a, [k]) => a + (Number(w[k]) || 0), 0) + (MOVES[w.move]?.[1] || 0);
-const keyOf = (map, v) => (Object.hasOwn(map, v) ? v : Object.keys(map).find((k) => (Array.isArray(map[k]) ? map[k][0] : map[k]) === String(v ?? '').trim()));
+const keyOf = (map, v) => (Object.prototype.hasOwnProperty.call(map, v) ? v : Object.keys(map).find((k) => (Array.isArray(map[k]) ? map[k][0] : map[k]) === String(v ?? '').trim()));
 
 // plants：{ 植物编号: 名字 }，这个孩子能用的
 function card(x, plants) {
@@ -55,7 +55,7 @@ export const PICS = {
   bar: ['线段图', (n, t) => n.length >= 1 && n.length <= 4 && okN(n, n.length, 0, 99999) && n.some((v) => v > 0) && t.length === n.length], angle: ['角', (n) => okN(n, 1, 1, 180)], vert: ['竖式', (n, t) => okN(n, 2, 0, 99999) && ['+', '-', '×', '÷'].includes(t[0])], img: ['贴图', (n, t) => okN(n, 1, 1, 10) && STICK.includes(t[0])],
 };
 function pic(x) {
-  if (!x || typeof x !== 'object' || !x.k || x.k === 'none') return null; const n = (Array.isArray(x.n) ? x.n : []).map(Number); const t = (Array.isArray(x.t) ? x.t : []).map((v) => str(v, 6)); if (!Object.hasOwn(PICS, x.k) || !PICS[x.k][1](n, t)) return false;
+  if (!x || typeof x !== 'object' || !x.k || x.k === 'none') return null; const n = (Array.isArray(x.n) ? x.n : []).map(Number); const t = (Array.isArray(x.t) ? x.t : []).map((v) => str(v, 6)); if (!Object.prototype.hasOwnProperty.call(PICS, x.k) || !PICS[x.k][1](n, t)) return false;
   const hide = (Array.isArray(x.hide) ? x.hide : []).filter((i) => Number.isInteger(i) && i >= 0 && i < n.length); return { k: x.k, n, t, ...(hide.length ? { hide } : {}) };
 }
 // 只认 + − × ÷ 和括号；看不懂返回 null。和服务器 ask-recipe.js 的 calc 是同一套规矩，test-make.mjs 会拿同样的算式两边对
