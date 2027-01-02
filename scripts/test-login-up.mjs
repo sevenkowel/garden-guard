@@ -1,11 +1,11 @@
 // 从老版本升级上来（12-30，TAI-67）：老版本里填过密钥、选过孩子的，换成新版以后不用再填；换版那一刻老页面照样能用；存着的老缓存换得掉。约 20 秒
-//   node scripts/test-login-up.mjs [老版本]    不写就用最近一次发布的版本号；GitHub 上没有历史，只在电脑上跑（改了登录、离线缓存时跑一遍）
+//   node scripts/test-login-up.mjs [老版本]    不写就从 v3.0.0 升（老的登录页、老缓存都在；再往后的版本门口和缓存号跟现在一样，量不出来）；GitHub 上没有历史，只在电脑上跑（改了登录、离线缓存时跑一遍）
 // 老代码从 git 里拿到临时文件夹，图和声音只做链接；数据是编的，不碰 data/
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { freePort, openChrome, up } from './open-chrome.mjs'; import { tidy } from './tidy.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)); const git = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 1 << 30 }); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const rev = process.argv[2] || git('tag', '--sort=-creatordate').toString().split('\n')[0]; if (!rev) { console.log('✗ 没有老版本可以拿：先 git fetch --tags'); process.exit(1); }
+const rev = process.argv[2] || 'v3.0.0'; if (!git('tag', '-l', rev).toString().trim() && !/^[0-9a-f]{7,40}$/.test(rev)) { console.log('✗ 没有老版本 ' + rev + ' 可以拿：先 git fetch --tags'); process.exit(1); }
 const KEY = 'test-family-key-0001'; const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-up-')); const app = path.join(tmp, 'app'); const BIG = ['sprites', 'audio', 'vendor', 'fonts', '_mock'];
 let bad = 0; const ok = (c, m, more = '') => { if (!c) bad++; console.log(`${c ? '✓' : '✗'} ${m}${more ? `：${more}` : ''}`); };
 const link = () => { for (const d of BIG.slice(0, 4)) if (!fs.existsSync(path.join(app, 'public', d)) && fs.existsSync(path.join(ROOT, 'public', d))) fs.symlinkSync(path.join(ROOT, 'public', d), path.join(app, 'public', d)); };

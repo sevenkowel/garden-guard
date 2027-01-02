@@ -1,5 +1,6 @@
 // 主角动作（play/gd.js，2027-01-01 起是整张画的姿势）在闯塔里真的走一遍，按时间连拍：node scripts/mini-test/bg-man.mjs [boy|girl] [剑数盾数，如 21] （约 15 秒；截图 out/man/*.jpg，SIZE=360x640，GIF=200 从头每 48 毫秒存一张，NOSHOT=1 不拍）
 // 查：每个动作都出现过；同一个动作里头不忽高忽低（一帧最多挪几格，图上的单位，人高 214）；跑的时候相邻两格手里的武器不跳位置、不换方向
+// 逐帧存盘：只拍几十张看动作，不合成录像；GIF=几 才连着存
 import { boot, sleep, testState } from './bg-lib.mjs'; import { fileURLToPath } from 'node:url'; import fs from 'node:fs';
 process.on('unhandledRejection', (e) => { console.log('✗', e); process.exit(1); });
 const [look = 'boy', gear = ''] = process.argv.slice(2); const OUT = fileURLToPath(new URL('./out/man/', import.meta.url)); fs.mkdirSync(OUT, { recursive: true }); let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };

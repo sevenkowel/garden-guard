@@ -72,6 +72,7 @@ run 雾海强化 node scripts/test-dun-plus.mjs
 run 雾海试玩面板 node scripts/test-dun-try.mjs
 run 雾海套装光环 node scripts/test-dun-aura.mjs
 run 自测收尾 node scripts/test-tidy.mjs
+run 少写硬盘 node scripts/test-disk.mjs
 run 自测开进程 node scripts/test-pool.mjs
 run 增量同步 node scripts/test-sync.mjs
 run 本机存储 node scripts/test-bigstore.mjs
