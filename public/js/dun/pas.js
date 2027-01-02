@@ -7,23 +7,23 @@ export const PAS_MAX = 5; const P = (c, n, at, d, v, say, o = {}) => ({ c, n, at
 export const NEED = { shade: { kat: 10, grt: 5, mac: 7, lit: 10 }, arsenal: { rev: 50, rfl: 20, can: 14, xbo: 40 } };
 // 「有机会」的六个（27-1-2 主人定：固定几下一次改成看运气）：下面 p 是几级有百分之几的机会。打得快的武器每下机会小一点、慢的大一点，一分钟出来的次数才差不多
 //   写出来是百分之几，很多下平均下来真的就是百分之几：很久没出会保底一次，骰子照这个先压低了一点（pas-rule.js 的 dice）
-const QUICK = { swords: { kat: 1.15, grt: 1.4, mac: 1.3, lit: 1.08 }, blast: { glv: 0.95, arm: 1.25, ton: 1.05, claw: 0.9 }, hop: { rev: 0.9, rfl: 1.25, can: 1.25, xbo: 1 }, missile: { rev: 0.9, rfl: 1.25, can: 1.25, xbo: 1 } };
+const QUICK = { swords: { kat: 1, grt: 1.29, mac: 1.15, lit: 0.86 }, blast: { glv: 0.95, arm: 1.25, ton: 1.05, claw: 0.9 }, hop: { rev: 0.9, rfl: 1.25, can: 1.25, xbo: 1 }, missile: { rev: 0.9, rfl: 1.25, can: 1.25, xbo: 1 } };
 export const chance = (k, l, w) => { const p = PASSIVE[k].p?.[Math.min(PAS_MAX, l) - 1]; if (!p) return 0; const q = QUICK[k]; return Math.round(p * (q ? q[w] ?? Object.values(q)[0] : 1)); };
 // 剑气：几级多大、飞多远（格子里的距离）、孩子看的远近
 export const WAVE = { size: [1, 1.2, 1.4, 1.65, 1.9], far: [300, 380, 460, 540, 660], say: ['飞 3 步远', '飞 4 步远', '飞 5 步远', '飞 6 步远', '飞到画面边上'] };
 // 万剑归宗六把：第几把是哪种剑（和 fxp_blades 的六行一样）；每把的好处（几级多少，百分之几）：太刀、巨剑让你更疼，光剑出剑更快，钝器砍中有机会打晕；放出去：每把扎一下多疼、最后一把天降巨剑多疼（普攻的百分之几）
-export const SWREST = 2.5; export const BLADES = ['kat', 'grt', 'lit', 'mac', 'kat', 'grt']; export const BLADE = { kat: [1, 1.5, 2, 2.5, 3], grt: [2, 2.5, 3, 3.5, 4], lit: [3, 3.5, 4, 4.5, 5], mac: [8, 9, 10, 11, 12], stab: [110, 116, 123, 131, 138], big: [645, 685, 735, 805, 890], sh: { kat: 1.1, grt: 0.67, mac: 0.9, lit: 1.3 } };
+export const SWADD = 2; export const SWREST = 4; /* 中一次多几把（机会小了，一次多两把，一关才攒得满），以后歇几秒 */ export const BLADES = ['kat', 'grt', 'lit', 'mac', 'kat', 'grt']; export const BLADE = { kat: [1, 1.25, 1.5, 1.75, 2], grt: [1.5, 1.75, 2, 2.5, 3], lit: [2, 2.5, 3, 3.5, 4], mac: [5, 6, 7, 8, 9], stab: [126, 129, 132, 135, 138], big: [800, 820, 845, 870, 890], sh: { kat: 1.1, grt: 0.67, mac: 0.9, lit: 1.25 } };
 export const bladeUp = (l, n = 6) => { const o = { dmg: 0, spd: 0, mac: 0 }; for (const k of BLADES.slice(0, n)) { const v = BLADE[k][l - 1]; if (k === 'lit') o.spd += v; else if (k === 'mac') o.mac += v; else o.dmg += v; } return o; };
 export const bladeHit = (l, k, big) => BLADE[big ? 'big' : 'stab'][l - 1] * (BLADE.sh[k] || 1); export const bladeOut = (l, k) => Math.round((bladeHit(l, k) * 5 + bladeHit(l, k, 1)) / 10) / 10; // 五把各扎一下，第六把冲上天、变成大剑砸下来；多疼按手里的剑分：放出去那一秒人腾不出手，攒满就放要比一直留着多打 2%～4%，四种剑都一样
 export const PASSIVE = {
   whet: P('sword', '磨剑', 2, '每一剑都更疼', [2, 4, 6, 8, 10], (l) => `每一剑多疼 ${v('whet', l)}%`),
   crit: P('sword', '会心一剑', 6, '每一剑都有机会打出双倍伤害', [5, 8, 11, 14, 17], (l) => `每一剑有 ${v('crit', l)}% 的机会打出双倍伤害`),
-  wave: P('sword', '剑气', 11, '挥剑有机会飞出一道大剑气，穿过所有的怪', [100, 100, 100, 100, 100], (l) => `每一剑有 ${chance('wave', l)}% 机会，${l > 1 ? `${WAVE.size[l - 1]} 倍大，` : ''}${WAVE.say[l - 1]}，${pu('wave', l)}`, { p: [20, 25, 30, 35, 40] }),
+  wave: P('sword', '剑气', 11, '挥剑有机会飞出一道大剑气，穿过所有的怪', [200, 200, 200, 200, 200], (l) => `每一剑有 ${chance('wave', l)}% 机会，${l > 1 ? `${WAVE.size[l - 1]} 倍大，` : ''}${WAVE.say[l - 1]}，${pu('wave', l)}`, { p: [5, 6, 7, 8, 9] }),
   leech: P('sword', '吸血剑', 16, '打倒怪回血，砍大王也能回血', [1, 1.5, 2, 2.5, 3], (l) => `打倒一只怪回 ${v('leech', l)}% 血，砍中大王 12 下也回这么多`),
   rage: P('sword', '越战越勇', 22, '血越少，打得越疼', [10, 15, 20, 25, 30], (l) => `血越少打得越疼，最多疼 ${v('rage', l)}%`),
   scar: P('sword', '剑痕', 26, '砍中 5 下，怪身上的剑痕一起炸开', [70, 90, 110, 130, 150], (l) => `砍中 5 下炸开一次，${pu('scar', l)}`),
   shade: P('sword', '剑影', 35, '跳出一个影子，陪你一起砍', [14, 18, 22, 26, 30], (l, k) => `砍中 ${need('shade', k)} 下，影子出来 3 秒，有你 ${v('shade', l)}% 疼`),
-  swords: P('sword', '万剑归宗', 45, '砍中有机会多一把剑帮你，攒满 6 把能一起放出去', BLADE.stab, (l, k) => { const u = bladeUp(l); return `砍中有 ${chance('swords', l, k)}% 机会多一把，6 把多疼 ${u.dmg}%、快 ${u.spd}%`; }, { p: [20, 21, 22, 24, 26], more: (l, k) => `多一把以后要等 ${SWREST} 秒才会再多。钝器有 ${bladeUp(l).mac}% 机会打晕怪；放出去一共有普攻 ${bladeOut(l, k)} 倍疼` /* 技能页多写一行 */ }),
+  swords: P('sword', '万剑归宗', 45, '砍中有机会多两把剑帮你，攒满 6 把能一起放出去', BLADE.stab, (l, k) => { const u = bladeUp(l); return `砍中有 ${chance('swords', l, k)}% 机会多两把，6 把多疼 ${u.dmg}%、快 ${u.spd}%`; }, { p: [5, 5.5, 6, 6.5, 7], more: (l, k) => `多两把以后要等 ${SWREST} 秒才会再多。钝器有 ${bladeUp(l).mac}% 机会打晕怪；放出去一共有普攻 ${bladeOut(l, k)} 倍疼` /* 技能页多写一行 */ }),
   iron: P('fist', '铁布衫', 2, '挨打少掉血', [4, 8, 12, 16, 20], (l) => `挨打少掉 ${v('iron', l)}% 的血`),
   crack: P('fist', '碎甲拳', 6, '打中一下，怪就脆一点，越打越疼', [2, 2.5, 3, 3.5, 4], (l) => `打中一下多疼 ${v('crack', l)}%，最多叠 5 次`),
   combo: P('fist', '连打', 11, '连着打中不停手，越打越快、越疼', [6, 9, 12, 15, 18], (l) => `连着打中，最多快 ${v('combo', l) * 2 / 3}%，多疼 ${v('combo', l)}%`),
