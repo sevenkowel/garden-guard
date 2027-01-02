@@ -65,7 +65,7 @@ CH.mini = (k, on) => setEntry('miniSet', k, on);
 // ---------- 游戏阳光和家庭榜 ----------
 PAGE.r_sun = { title: '游戏阳光和家庭榜', draw() {
   const s = now(); const t = S.teamTarget(); const need = TEAM_GOAL.tiers.map(([f]) => Math.max(1, Math.round(t * f)));
-  return `${scopeBar()}${rows(numRow('gameSun'))}${note(s.gameSun === 100 ? '100% 是原来的给法。觉得光玩游戏就能攒够奖励，调到 50% 试试；派遣带回的阳光也算，学习、任务、运动给的不受影响' : `现在游戏原来给 10 阳光的，会给 ${Math.round(s.gameSun / 10)}，派遣带回的也一样。学习、任务、运动给的不受影响`)}
+  return `${scopeBar()}${rows(numRow('gameSun'))}${note(s.gameSun === 100 ? '100% 是原来的给法。觉得光玩游戏就能攒够奖励，调到 50% 试试；派遣带回的阳光也算，一天一共最多 60；学习、任务、运动给的不受影响' : `现在游戏原来给 10 阳光的，会给 ${Math.round(s.gameSun / 10)}，派遣带回的也一样，一天一共最多 60。学习、任务、运动给的不受影响`)}
     ${many() ? `${card(whoKids().map((k) => `<div class="pa-row">${kidAv(k.id, 30)}${main(`${esc(k.nickname)}参加家庭榜`)}${toggle('rank', k.id, !S.settings(k.id).rankOff, `${k.nickname}参加家庭榜`)}</div>`).join(''))}${note('关掉后，小游戏榜、擂台也不排这个孩子')}
     ${card(`<div class="pa-row">${main('全家每周一起完成')}${stepper('team', 'team', '件')}</div>`)}${note(`做一个任务、课堂过关一组都算一件。做到 ${need.join('、')} 件各开一个宝箱，每人得 ${TEAM_GOAL.tiers.map(([, x]) => x).join('、')} 阳光`)}` : ''}`;
 } };

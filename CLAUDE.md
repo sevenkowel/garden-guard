@@ -595,8 +595,10 @@
 - 2026-12-25 派遣页：派出去的植物在场景里干活（`learn/expedition.js` 的 `WORK`：每个地方三个站位、拿什么工具、敲在哪儿、东西飞进哪儿，都是场景图上的百分比）；加新地方要在这里配一份。植物图都朝左，往右干活的翻过来；一下 1.8 秒，几样动画时长要一致才对得上。
   每 30 秒只改倒计时，不整页重画（动画会断）。自测 `node scripts/mini-test/bg-exped.mjs`（约 8 秒）。
 - 2027-01-02 派遣先学一组、木剑传说的阳光到账（TAI-118，方案 `docs/design/2027-01-02-派遣先学一组和木剑阳光.md`）：「课堂过关一组」只有一份规则 `store.js` 的 `lessonPass`（复习、口算冲刺、花园行动不算），门票和派遣都用它；派不派得出去只问 `expGate`，家长关了课堂、没填年级的不拦，领的时候不看。派遣带回的阳光领的时候走 `gameSunOf`。
+  · **派遣的阳光一天封顶 60**（TAI-143）：数和开始的日子只在 `data.js` 的 `EXP_CAP`，算在 `store.js` 的 `compute`（`expPick` / `expSun`），按领回来那天、几队合起来算，到顶以后种子、碎片照给。页面问 `expSunLeft`，派之前就写清，别等派完才说。
+    `from` 是第一次发布那天，**发布前改成当天，发过以后不许再改**（改了孩子以前的阳光会变，`release.sh` 会拦）。领的记录带 `over`（没给的几点），没有这一格的是旧版领的，别去掉。
   · **新玩法给阳光别记成 `rdup`**：它的 `sun` 从来不进余额。给阳光用 `bonus` 加一个 `kind`（旧版也认），一样东西只给一次的，照 `compute` 里的 `taleSun` 只认编号小的那条（别比时间，设备的钟快了会被服务器改回来）。以前记成 `rdup` 的不补，也不许让 `rdup` 开始算钱。
-  · 自测 `node scripts/test-sun.mjs`（约 3 秒，在 `check.sh` 里；`--old 旧代码文件夹` 连旧版一起对余额）；看画面 `check-ui.mjs --shots --size=390x844,360x640,1180x820 kidexplock kidexpready kidexpout kidexpback kidexpclaim`。
+  · 自测 `node scripts/test-sun.mjs`（约 3 秒，在 `check.sh` 里；`--old 旧代码文件夹` 连旧版一起对余额）；看画面 `check-ui.mjs --shots --size=390x844,360x640,1180x820 kidexplock kidexpready kidexpout kidexppick kidexpback kidexpclaim kidexpfull kidexpwait`。
 - 2026-12-29 拍题讲解（同一份方案的第 3 步）：课堂大厅「拍一道不会的题」，只做数学。页面 `cls/ask.js`，服务器 `ask-ai.js`（`/api/ask/state|photo|teach|job`）+ `ask-recipe.js`（查 AI 写的配方）。
   · AI 只写「配方」（每一步问什么、答案、提示、用哪种图），**程序逐条查**：算式自己再算一遍、提示和图里不许露答案、线段图各段要是题里的数，再不看答案另算两遍；有一样不对就说「这道我拿不准」，不硬讲。放宽检查之前先想清楚，讲错比不讲坏得多。
   · 照片只在内存里，只发题目和年级，不发名字；讲过的同一道存 `ask-book.json`，再拍不花钱、不算次数。`askOn` **默认关着**（12-30 主人定，没设过也算关，页面和服务器都拦），家长在「规则 → 课堂」打开才有；每个孩子每天 `askMax`（默认 10），都能单独调。不给阳光（免得为了阳光乱拍）；卡住过的放一道同类题进错题本，记成 `ask` 事件。

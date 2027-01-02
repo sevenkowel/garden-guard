@@ -10930,6 +10930,9 @@ img.rcp-seal.pop{ animation: labCrack .7s cubic-bezier(.3, 1.6, .5, 1); }
 .xw-free { position: absolute; z-index: 5; transform: translate(-50%, -85%); animation: xwFree 1.6s ease-in-out infinite; } .xw-free img { display: block; width: 100%; height: auto; }
 @keyframes xwFree { 50% { transform: translate(-50%, -96%); } }
 .xw-gets { display: flex; align-items: center; justify-content: flex-end; gap: 2px; flex: 1; font-size: 14px; font-weight: 800; color: #8a5a00; } .xw-gets img { width: 22px; height: 22px; }
+.exp-sun { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: #fffaf0; box-shadow: 0 0 0 1.5px #6b4020, 0 3px 7px 1px rgba(5, 26, 22, .35); } .exp-sun > img, .exp-sun > svg { flex: none; } .exp-sun span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.exp-sun b { font-size: 15px; line-height: 1.35; color: #4a2c10; } .exp-sun small { font-size: 12px; font-weight: 700; line-height: 1.35; color: #74553a; }
+.exp-pick .exp-sun { margin: 14px 0 0; } .modal .exr .exr-later.btn { align-self: stretch; margin-top: 10px; box-shadow: none; }
 .exp-pick .exp-tip { margin: 14px 0 10px; } .exp-pick > .xw { flex: none; }
 .xw-say.low { left: 57%; top: 46%; max-width: none; white-space: nowrap; font-size: 13px; }
 /* 派遣先学一组（TAI-118）：一张奶油色卡，左图右字，按钮占满底下一行；地方照样看得清，只在图上挂一把小锁 */

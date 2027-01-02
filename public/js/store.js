@@ -8,7 +8,7 @@ import {
   BOSSES, XMAS, GRAD_WINDOW, GRAD_DAYS, HABIT_SUN, WISH_MAX, FUSIONS, SEED_TYPES,
   BOSS_HEAL_END, SURPRISE_MULT, FOCUS_MULT, SPORTS, sportSun, SKINS, SKIN_V3, SKIN_V3_READY, SKIN_THEMES, SKIN_SERIES, SKIN_RARITY_PERK, SKIN_SKILLS, BOSS_VARIANTS, LEVELS, WORLDS, ADV_MODES, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, RAID_HOUR, RAID_REWARD, TITLES, FRAMES,
   GIFT_DAILY, KID_FIELDS, MAP_FIELDS, PLAYS, BATTLE, TEAM_GOAL, LAB, BODY_SEED, KNOWN_FUSIONS, HIDDEN_PLANTS, HIDDEN, GAME_PLANTS, GP_SHARD,
-  MAX_STAR, STAR_COST, TALENT_LVS, TALENT_RESET, AWAKEN, EXPEDITION, TROPHY, EXP_SPOTS, EXP_RARITY, GRASS_DAY, LESSON, KEYS, SUBJ_SEED, subjOfUnit, MATH_UNITS_BY_GRADE, ARENA, arenaBox, MBOSS,
+  MAX_STAR, STAR_COST, TALENT_LVS, TALENT_RESET, AWAKEN, EXPEDITION, EXP_CAP, TROPHY, EXP_SPOTS, EXP_RARITY, GRASS_DAY, LESSON, KEYS, SUBJ_SEED, subjOfUnit, MATH_UNITS_BY_GRADE, ARENA, arenaBox, MBOSS,
 } from './data.js';
 import { makeBank, moneyLeft, TERMS, POT_MIN } from './bank.js';
 import { mergeState, sameState, emptyState, mergeProfile } from './merge.mjs';
@@ -1535,6 +1535,8 @@ export const lessonPass = (l) => !l.raid && !l.review && !l.side && !l.sprint &&
 // 派遣先学一组（TAI-118）：今天在课堂过关一组才派得出去。家长关了课堂、没填年级（也就没有课堂）、这个年级没有单元的，不拦，不然就卡死了
 // 只拦「派出去」这一下：已经在路上的、旧版派出去的照常领，算存档的地方不看它
 export const expGate = (d = derive()) => d.testAll || !mathOn(d.kid) || !MATH_UNITS_BY_GRADE[gradeNum(d.kid) || 4] || d.lessons.some((l) => l.day === d.day && lessonPass(l));
+// 今天派遣还能拿几点阳光（TAI-143）；规矩还没开始的日子不封顶
+export const expSunLeft = (d = derive()) => (d.day < EXP_CAP.from ? Infinity : Math.max(0, EXP_CAP.sun - d.expSunToday));
 // 派遣：普通～传说卡去打工（限定卡不行）；end 是回来的时间（现实时间）
 export function startExpedition(spot, keys) {
   const d = derive();
@@ -1578,6 +1580,8 @@ export function claimExpedition(ref) {
     if (pool.length) { const k = pool[Math.floor(Math.random() * pool.length)]; r.shards[k] = (r.shards[k] || 0) + 5; r.lucky = k; }
   }
   r.sun = gameSunOf(r.sun, d.kid); // 归家长的「游戏阳光」管；领的时候算好记下来，以前领过的不重算
+  // 一天封顶（TAI-143）：记下来的就是真给的，旧版看到的也是这个数；over 是拿满了没给的。有 over 这一格 = 新版领的（见 compute 的 expDay）
+  const give = Math.min(r.sun, expSunLeft(d)); r.over = r.sun - give; r.sun = give;
   return addEvent({ type: 'exp_claim', ref, spot: e.spot, label: `派遣回来：${EXP_SPOTS[e.spot].name}`, ...r });
 }
 
@@ -2262,6 +2266,27 @@ function compute(kid, today, all, soft) {
   // 不比时间：设备的钟快了，服务器会把时间改回来，两台对「谁更早」的看法就不一样，余额会差。撤销了任何一条，这一章就没有，别的设备带来的那条不会顶上
   const taleSun = new Map();
   for (const e of all) if (e.type === 'bonus' && e.kind === 'tale' && kidOf(e) === kid) { const f = taleSun.get(e.key); taleSun.set(e.key, undoOf.has(e.id) || f === null ? null : f && f.id < e.id ? f : e); }
+  // 派遣领回来的（TAI-143）：同一队两台都领了只算一条；从 EXP_CAP.from 起，一天一共只算到 60。几台设备、先来后到不一样，加起来都是同一个数
+  // 算哪一条：以前的照旧认排在前面的；新的认编号小的（不比时间，道理和上面的 taleSun 一样）
+  const expPick = new Map(); // 哪一队 → { first 排在最前面的, low 编号最小的, old 有没有规矩开始以前领的 }
+  for (const e of events) {
+    if (e.type !== 'exp_claim') continue;
+    const p = expPick.get(e.ref) || { first: e, low: e, old: false };
+    if (e.id < p.low.id) p.low = e;
+    if (e.day < EXP_CAP.from) p.old = true;
+    expPick.set(e.ref, p);
+  }
+  const expOne = (p) => (p.old ? p.first : p.low);
+  // 开始那一天发布以前（还是旧版的时候）领到手的：不收回，只占掉当天的份。没有 over 这一格的就是旧版领的
+  const expFree = (e) => e.day < EXP_CAP.from || (e.day === EXP_CAP.from && e.over == null);
+  const expDay = new Map(); // 哪一天 → 已经占掉几点
+  for (const e of [...expPick.values()].map(expOne)) if (e.day === EXP_CAP.from && expFree(e)) expDay.set(e.day, (expDay.get(e.day) || 0) + (e.sun || 0));
+  const expSun = (e) => {
+    if (expFree(e)) return e.sun || 0;
+    const was = expDay.get(e.day) || 0; const n = Math.min(e.sun || 0, Math.max(0, EXP_CAP.sun - was));
+    expDay.set(e.day, was + n); return n;
+  };
+  let expSunToday = 0;
   const earn = (e, amount) => { balance += amount; totalEarned += amount; ledger.push({ ...e, delta: amount }); };
 
   for (const e of events) { try {
@@ -2382,9 +2407,9 @@ function compute(kid, today, all, soft) {
     } else if (e.type === 'expedition') {
       expeditions.push(e);
     } else if (e.type === 'exp_claim') {
-      if (!expClaims.has(e.ref)) {
+      if (expOne(expPick.get(e.ref)) === e) {
         expClaims.set(e.ref, e);
-        if (e.sun) earn(e, e.sun);
+        const n = expSun(e); if (n) earn(e, n); if (e.day === today) expSunToday += n;
         for (const [k, n] of Object.entries(e.shards || {})) shards[k] = (shards[k] || 0) + n;
       }
     } else if (e.type === 'skin' || e.type === 'cskin') {
@@ -3014,7 +3039,7 @@ function compute(kid, today, all, soft) {
     keysToday: earnings.filter((e) => e.day === today && e.cat === 'study').length * KEYS.perStudy + (earnings.some((e) => e.day === today && e.key === 'hw_all') ? KEYS.hwBonus : 0),
     // 派遣：还没领的（在路上 / 已经回来）；今天派了几次；哪些卡还在外面
     expeditions: expeditions.filter((e) => !expClaims.has(e.id)).map((e) => ({ ...e, back: Date.now() >= e.end })),
-    expToday: expeditions.filter((e) => e.day === today).length,
+    expToday: expeditions.filter((e) => e.day === today).length, expSunToday, // 今天派遣已经拿了几点阳光
     awayCards: new Set(expeditions.filter((e) => !expClaims.has(e.id)).flatMap((e) => e.keys || [])),
     titles: TITLES.filter((t) => t.test(stats)).map((t) => t.key),
     frames: [...FRAMES.filter((f) => badges.length >= f.need).map((f) => f.key), ...LV_FRAMES.filter((f) => lv.level >= f.lv).map((f) => f.key),
