@@ -66,6 +66,7 @@ run 雾海头顶称号 node scripts/test-dun-title.mjs
 run 雾海宠物 node scripts/test-dun-pet.mjs
 run 雾海枪手五处 node scripts/test-dun-gun5.mjs
 run 雾海枪手打半空 node scripts/test-dun-gunair.mjs
+run 雾海枪手打罐子 node scripts/test-dun-jars.mjs
 run 雾海强化 node scripts/test-dun-plus.mjs
 run 雾海试玩面板 node scripts/test-dun-try.mjs
 run 雾海套装光环 node scripts/test-dun-aura.mjs
