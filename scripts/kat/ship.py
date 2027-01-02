@@ -80,6 +80,8 @@ def bare2(v, sh, i, I):  # 空手的那张（out/空_<版>_<几>.png，Codex 照
     o = raw(A, f'空_{v}', sh, i)[0]; return I['warp'](o) if 'warp' in I else o
 TAKE = ('x', 'g', 'm', 'l', *(a + b for a in 'gml' for b in 'rx'))  # 这几版用 take.py（拿空手图一减）
 BARE = ('a', 'r')  # 这几版画里的剑去掉，游戏里套手上那把（bare.py）；别的还是连剑一起画的
+def slim(C):  # 曲线记成：[一行几个数, 第一行, 后面每行和上一行差多少…]，都乘 10 取整。写法省一半地方（雾海的包快满了），数一个不差，kat-art.js 末尾展开
+    k = [[round(x * 10) for x in r] for r in C]; return [len(k[0]), *k[0], *(x - y for a, b in zip(k, k[1:]) for x, y in zip(b, a))]
 def ship(real, only=None):
     f = PUB / 'js/dun/kat-art.js'; D = json.loads(re.search(r'/\*D\*/(.*)/\*D\*/', f.read_text(), re.S)[1]) if only else {}
     for v in only or BASE:
@@ -95,6 +97,6 @@ def ship(real, only=None):
         for n, m in enumerate(F):
             n = m.pop('same', n); m['q'][:2] = pos[n]
             if 'h' in m: m['h'][:2] = pos[f'h{n}']
-        w = O / f'kt_{v}.webp'; w.unlink(missing_ok=True); im.save(w, quality=88, alpha_quality=100, method=5); im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(O / f'kt_{v}_s.webp', quality=88, alpha_quality=100, method=5); print(v, im.size, w.stat().st_size // 1024, 'KB', len(F), '格'); D[v] = dict(f=F, a=[[*h, *(x for x in HIT2.get(v, ()) if h[1] < x < h[2])] for h in MOVES[v][2]], sw=SW[v], end=MOVES[v][1], c=curve(v), w=stick(F, SW[v], sweep(v))) if v[-1] not in 'rx' else dict(f=F)
-    f.write_text('// 自动生成（scripts/kat/ship.py 装），别手改。剑客普攻连人一整张画的（a 太刀、r 太刀跑；巨剑 g、钝器 m、光剑 l 图到了再装）：f 一格一格（at 第几毫秒、q 在图上哪儿、p 画在离脚底哪儿、h 盖在剑上的手、b 剑在身后、e 头、n 手、t 剑尖、m 巨剑后面那只拳头），a 每一下的起点 / 打中 / 接下一下，sw 剑挥得最快的那段，c 每 8 毫秒身子和剑尖在哪儿，w 挥剑那几段每 2 毫秒手和剑尖在哪儿\nexport const KAT = /*D*/' + json.dumps(D, separators=(',', ':')) + '/*D*/;\n// 长柄巨剑（hilt.py 出的 柄.json）：少了它整个雾海都打不开\nexport const KH = ' + json.dumps(json.loads((R / 'scripts/kat/柄.json').read_text()), separators=(',', ':')) + ';\n')
+        w = O / f'kt_{v}.webp'; w.unlink(missing_ok=True); im.save(w, quality=88, alpha_quality=100, method=5); im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(O / f'kt_{v}_s.webp', quality=88, alpha_quality=100, method=5); print(v, im.size, w.stat().st_size // 1024, 'KB', len(F), '格'); D[v] = dict(f=F, a=[[*h, *(x for x in HIT2.get(v, ()) if h[1] < x < h[2])] for h in MOVES[v][2]], sw=SW[v], end=MOVES[v][1], c=slim(curve(v)), w=[slim(x) for x in stick(F, SW[v], sweep(v))]) if v[-1] not in 'rx' else dict(f=F)
+    f.write_text('// 自动生成（scripts/kat/ship.py 装），别手改。剑客普攻连人一整张画的（a 太刀、r 太刀跑；巨剑 g、钝器 m、光剑 l 图到了再装）：f 一格一格（at 第几毫秒、q 在图上哪儿、p 画在离脚底哪儿、h 盖在剑上的手、b 剑在身后、e 头、n 手、t 剑尖、m 巨剑后面那只拳头），a 每一下的起点 / 打中 / 接下一下，sw 剑挥得最快的那段，c 每 8 毫秒身子和剑尖在哪儿，w 挥剑那几段每 2 毫秒手和剑尖在哪儿\nexport const KAT = /*D*/' + json.dumps(D, separators=(',', ':')) + '/*D*/;\nconst un = (a) => { const n = a[0]; const r = []; for (let i = 1; i < a.length; i += n) r.push(a.slice(i, i + n).map((v, j) => (i > 1 ? r[r.length - 1][j] : 0) + v)); return r.map((q) => q.map((v) => v / 10)); }; for (const k in KAT) { const D = KAT[k]; if (D.c) { D.c = un(D.c); D.w = D.w.map(un); } } /* c、w 存的是和上一行差多少（ship.py 的 slim），这里展开 */\n// 长柄巨剑（hilt.py 出的 柄.json）：少了它整个雾海都打不开\nexport const KH = ' + json.dumps(json.loads((R / 'scripts/kat/柄.json').read_text()), separators=(',', ':')) + ';\n')
 if __name__ == '__main__': guide(sys.argv[2], tuple(int(x) for x in sys.argv[3:])) if sys.argv[1] == '底稿' else ship(sys.argv[2] == '正式', sys.argv[3:])

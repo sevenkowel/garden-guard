@@ -2,7 +2,7 @@
 //   图一款一张 gt_<地方>.webp（颜色跟着剑走），位置 great-art.js，都由 scripts/ship-dungreat.py 出，别手改
 //   规矩：剑光两三帧就过去；裂缝、石块、尘土都在怪身后，地上有危险圈时一起淡下去，怪、数字、圈一直看得见
 import { GREAT as G } from './great-art.js'; import { lowMem } from '../platform.js';
-const Z0 = lowMem ? 0.5 : 1; const { min, max } = Math; const has = (r) => (G.rgb[r] ? r : 'b');
+const Z0 = lowMem ? 0.5 : 1; const { min, max } = Math; const has = (r) => (r === 'm' ? 's' : G.rgb[r] ? r : 'b'); /* 神话晨门巨剑用天空那套金色的 */
 export const greatImg = (reg) => `gt_${has(reg)}${lowMem ? '_s' : ''}`; export const greatRgb = (reg) => G.rgb[has(reg)];
 // 一样东西一串：[到第几毫秒, 哪张, 多浓, 画多大]。最后一格慢慢淡掉
 const T = {
