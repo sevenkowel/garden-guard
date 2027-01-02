@@ -7376,6 +7376,14 @@ page { background: #377062; }
 @keyframes xwFree{ 50% { transform: translate(-50%, -96%); } }
 .xw-gets{ display: flex; align-items: center; justify-content: flex-end; gap: 2px; flex: 1; font-size: 14px; font-weight: 800; color: #8a5a00; }
 .xw-gets .t-img{ width: 22px; height: 22px; }
+.exp-sun{ display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: #fffaf0; box-shadow: 0 0 0 1.5px #6b4020, 0 3px 7px 1px rgba(5, 26, 22, .35); }
+.exp-sun > .t-img,.exp-sun > .t-svg{ flex: none; }
+.exp-sun .t-span > .bi{ display: contents; }
+.exp-sun .t-span{ display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.exp-sun .t-b{ font-size: 15px; line-height: 1.35; color: #4a2c10; }
+.exp-sun .t-small{ font-size: 12px; font-weight: 700; line-height: 1.35; color: #74553a; }
+.exp-pick .exp-sun{ margin: 14px 0 0; }
+.modal .exr .exr-later.btn{ align-self: stretch; margin-top: 10px; box-shadow: none; }
 .exp-pick .exp-tip{ margin: 14px 0 10px; }
 .exp-pick > .xw{ flex: none; }
 .xw-say.low{ left: 57%; top: 46%; max-width: none; white-space: nowrap; font-size: 13px; }
