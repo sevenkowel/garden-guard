@@ -1,0 +1,6 @@
+node scripts/sim-dun-myth.mjs sword 40 2.4 # 最多30分 安静12分
+node scripts/sim-dun-myth.mjs sword 40 3.4 # 最多30分 安静12分
+node scripts/sim-dun-myth.mjs fist 40 2.4 # 最多30分 安静12分
+node scripts/sim-dun-myth.mjs fist 40 3.4 # 最多30分 安静12分
+node scripts/sim-dun-myth.mjs gun 40 2.4 # 最多30分 安静12分
+node scripts/sim-dun-myth.mjs gun 40 3.4 # 最多30分 安静12分

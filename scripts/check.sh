@@ -61,6 +61,7 @@ run 雾海小怪动作 node scripts/test-dun-mob.mjs
 for p in z1 z2 z3; do run "雾海大雾之城·$p" node scripts/test-dun-city.mjs $p; done
 run 雾海破绽不收短 node scripts/test-dun-weak.mjs
 run 雾海十二种武器 node scripts/test-dun-weapon.mjs
+run 雾海神话和新掉落 node scripts/test-dun-myth.mjs
 run 雾海头顶称号 node scripts/test-dun-title.mjs
 run 雾海宠物 node scripts/test-dun-pet.mjs
 run 雾海枪手五处 node scripts/test-dun-gun5.mjs
