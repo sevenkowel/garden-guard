@@ -639,6 +639,7 @@
     孩子的头像是孩子自己选的那株植物，小图由 `node scripts/admin-faces.mjs`（约 5 秒）出到 `admin/public/av/`；加了植物、换了图重跑，没图的写一个字。
     圆盘上出事的牌子由 `wall.js` 的 `seat` 找空处（圆盘外、不碰四角的字、线不穿中间，放不下就把圆盘收小一点），名字放不下由 `fitWho` 减；改了跑 `test-admin-ui.mjs dialzh dialen wallzh wallen`。
     大屏画面只看时间（`wallDraw(T)`）；多久问一次只在 `live.js` 的 `EVERY`，改了方案里的表一起改。切到后台要全停。
+    好没好以 5 秒一次的那份为准，又通了别的也马上补问；断网、停了的时候，不知道的写「这会儿看不到」，不写没人、不写 0。改了跑 `test-admin-ui.mjs off`。
     自测 `test-admin-words.mjs`（1 秒，在 `check.sh` 里：中英文一样多、没人用的字、页面里的中文）、`test-admin-ui.mjs [段]`（真浏览器点，GitHub「加载检查」里跑；本机一段一段跑，段名写在文件开头）。
   · **监控历史**（2027-01-02，TAI-129）：游戏那边 `meter.js` 在内存里数（一分钟一格，不收网址、不收是谁），后台 `admin/hist.js` 跟着 `watch.js` 每分钟那一问合成 5 分钟一行，存后台自己的文件夹；接口 `/api/hist`。没问到的写 null，**不许补成 0**；95% 从 12 档重算，不许拿两个去平均。两边的 12 档要一样。
     备份拉没拉到由 `deploy/pull-backup.sh` 报。认来的地址一律取 `X-Forwarded-For` 最后一个（前面的对方能乱写）。自测 `node scripts/test-hist.mjs`（在 `check.sh` 里；加 `--old 旧代码文件夹` 把新旧两种发布顺序真的各走一遍）。
