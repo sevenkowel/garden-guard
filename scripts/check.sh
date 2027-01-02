@@ -54,6 +54,7 @@ run 造桥 node scripts/test-bridge.mjs
 run 冒险新关卡 node scripts/test-adv2.mjs
 run 木剑传说 node scripts/test-tale.mjs
 run 阳光规矩 node scripts/test-sun.mjs
+run 用阳光买 node scripts/test-sunshop.mjs
 run 万象进化 node scripts/test-evo.mjs
 run 雾海伤害数字 node scripts/test-dun-nums.mjs
 run 雾海血条 node scripts/test-dun-blood.mjs
@@ -63,6 +64,7 @@ run 雾海破绽不收短 node scripts/test-dun-weak.mjs
 run 雾海十二种武器 node scripts/test-dun-weapon.mjs
 run 雾海头顶称号 node scripts/test-dun-title.mjs
 run 雾海宠物 node scripts/test-dun-pet.mjs
+run 雾海宠物长大 node scripts/test-dun-petgrow.mjs
 run 雾海枪手五处 node scripts/test-dun-gun5.mjs
 run 雾海枪手打半空 node scripts/test-dun-gunair.mjs
 run 雾海枪手打罐子 node scripts/test-dun-jars.mjs

@@ -467,6 +467,8 @@
     称号牌给它让位：`pet-brain.js` 的 `box()` 报它（连跳起来、爱心）占哪一块，`wear.js` 碰到就把牌子收起来；放大招时它跑远并淡出。镇上的人脸朝哪边画的写在 `town.js` 的 `LOOK`（一人两张图），加了人要写，不然会背对主角。
     镇上它和人叠着时，**点到的是人**（`town.js` 里 `pet.tap` 要在画人以前登记），不然它挡在身前，铺子就点不开；自测 `bg-dunpet.mjs tap [宽x高]`（约 30 秒，十一个人各点二十来下）。
     它**只看画面、不碰规则**：不打怪、不动随机数，画在怪、主角、掉落后面，大王出场、放大招躲到主角身后。毛色保持灰棕，别调橙。
+    **第二步「点心和长大」**（2027-01-02，TAI-124，方案 `docs/design/2027-01-02-宠物点心和长大.md`）：总开关 `pet.js` 的 `PET2.on`，3.3.0 起开着；要收起来改回 `false`，存档不丢。规则全在 `pet.js`（爪印 30 / 90 长两次，点心每段封顶，属性永远 +2%），页面 `pet-feed.js`，花阳光走 `shopBuy`（同一条记录就是喂掉，`shopGot('dn:pet')` 给 `petOf`，别喂给 `metaOf`）。
+    三个年龄一条、三条、九条尾巴，身高是主角的 28%、37%、48%（`pet-brain.js` 的 `LOOKS` / `SIZE`），身材和尾巴怎么摆在 `pet-rig.js` 的 `FORM`；打怪时尾巴压低、不高过耳朵，狐狸不盖怪、红圈和掉的东西。老孩子也从小时候养起。图 `python3 -W ignore scripts/ship-dunpet2.py [three|nine|sheets]`（约 3 秒，位置写进 `pet-parts2.js`，别手改；`pet_fox.webp` 已经传上服务器，别盖）。改了数字，Wiki 的 `dun.md`「小狐狸」一节一起改。暗门提前说只看房间单子，不碰规则。自测 `test-dun-petgrow.mjs [--old 旧代码文件夹]`（约 3 秒，在 `check.sh` 里）、`node scripts/mini-test/dun-petgrow.mjs page|town|dun [宽x高]`（真点一遍加截图，各约 30 秒）。
     图 `python3 -W ignore scripts/ship-dunpet.py [fox|npc|basket|icon]`；自测 `test-dun-pet.mjs`（在 `check.sh` 里）、`mini-test/bg-dunpet.mjs [town|tap|sword|fist|gun]`；看画面 `mini-test/dun-pet.mjs adopt|town|page|dun|boss|result|lose`（先开 8826，`CLS`、`SIZE`、`VID=1` 出录像）；改了属性跑 `sim-pet.mjs` 比带和不带。
   · **地上上下多宽、人画多大只有一处：`deep.js`**（27-1-2 主人在试玩屋选的「丙」，TAI-116）：`YM` 是地面最外那条（149，以前 98），`MAN` 是人那层缩多少（0.92），背景照原来的大小。写新招、新大王：夹位置写 `YM - 几`，正中、比例写 `老数 * HY`，主角打得到的上下范围写 `abs(f.y - h.y) / HY < 几`；**怪打人的、地上的圈不乘**，画多大就是多大。一排排过来的浪、栅栏用 `waveY` / `TEETH`，不许写死四条。
     画面分两层：`bgOn` 里画的照背景大小，别的都在人那层；弹框、出场、镜头要拉多远这种不跟着缩的，脚在屏幕多高用 `footY`，别用 `sy`（27-1-2 三个冰火大王用错了，平板上头顶到血条）；血条在第一排还是第二排由 `zoom(b, VW, top)` 的 `top` 告诉大王，别拿屏幕宽窄猜。镇上没缩，副本里主角正好和镇上一样大（以前进副本会大一成）。
@@ -603,6 +605,9 @@
     `from` 是第一次发布那天，**发布前改成当天，发过以后不许再改**（改了孩子以前的阳光会变，`release.sh` 会拦）。领的记录带 `over`（没给的几点），没有这一格的是旧版领的，别去掉。
   · **新玩法给阳光别记成 `rdup`**：它的 `sun` 从来不进余额。给阳光用 `bonus` 加一个 `kind`（旧版也认），一样东西只给一次的，照 `compute` 里的 `taleSun` 只认编号小的那条（别比时间，设备的钟快了会被服务器改回来）。以前记成 `rdup` 的不补，也不许让 `rdup` 开始算钱。
   · 自测 `node scripts/test-sun.mjs`（约 3 秒，在 `check.sh` 里；`--old 旧代码文件夹` 连旧版一起对余额）；看画面 `check-ui.mjs --shots --size=390x844,360x640,1180x820 kidexplock kidexpready kidexpout kidexppick kidexpback kidexpclaim kidexpfull kidexpwait`。
+- 2027-01-02 在游戏里用阳光买（TAI-126，说明 `docs/功能/用阳光买.md`）：货单和规则只在 `sunshop.js`，别的游戏问 `store.js` 的 `shopSee`、点了调 `shopBuy`、推存档用 `shopGot`，**别自己记 `spend`、别自己减阳光**；家长的开关、每天上限、改价、撤销都不用再做。
+  · 只卖外观和附属的（宠物、点心、时装、勋章、称号），**不卖武器、防具、首饰和养装备的材料**（主人定）；没摆出来的（`on: false`）哪儿都不提。
+  · 只买一次的带 `round`：两台买重了只认编号小的，撤销哪一条整回都不算，再买是下一回。改了规则跑 `node scripts/test-sunshop.mjs [--old 旧代码文件夹]`（约 2 秒，在 `check.sh` 里）；假设备、假存档在 `scripts/sun-lab.mjs`，和 `test-sun.mjs` 共用。
 - 2026-12-29 拍题讲解（同一份方案的第 3 步）：课堂大厅「拍一道不会的题」，只做数学。页面 `cls/ask.js`，服务器 `ask-ai.js`（`/api/ask/state|photo|teach|job`）+ `ask-recipe.js`（查 AI 写的配方）。
   · AI 只写「配方」（每一步问什么、答案、提示、用哪种图），**程序逐条查**：算式自己再算一遍、提示和图里不许露答案、线段图各段要是题里的数，再不看答案另算两遍；有一样不对就说「这道我拿不准」，不硬讲。放宽检查之前先想清楚，讲错比不讲坏得多。
   · 照片只在内存里，只发题目和年级，不发名字；讲过的同一道存 `ask-book.json`，再拍不花钱、不算次数。`askOn` **默认关着**（12-30 主人定，没设过也算关，页面和服务器都拦），家长在「规则 → 课堂」打开才有；每个孩子每天 `askMax`（默认 10），都能单独调。不给阳光（免得为了阳光乱拍）；卡住过的放一道同类题进错题本，记成 `ask` 事件。

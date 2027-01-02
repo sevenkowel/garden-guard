@@ -1,0 +1,28 @@
+@装 ffmpeg
+PART=1/3 node scripts/check-ui.mjs --shots # 最多30分 安静12分
+PART=2/3 node scripts/check-ui.mjs --shots # 最多30分 安静12分
+PART=3/3 node scripts/check-ui.mjs --shots # 最多30分 安静12分
+node scripts/check-ui.mjs --load # 最多30分 安静12分
+node scripts/check-login.mjs times # 最多30分 安静12分
+node scripts/check-login.mjs --no-times # 最多30分 安静12分
+node scripts/test-sw.mjs
+node scripts/test-play.mjs alone # 最多35分 安静15分
+node scripts/test-play.mjs play # 最多35分 安静15分
+node scripts/test-play.mjs boss # 最多35分 安静15分
+node scripts/test-play.mjs battle # 最多35分 安静15分
+node scripts/test-play.mjs adv # 最多35分 安静15分
+node scripts/test-play.mjs advb # 最多35分 安静15分
+node scripts/test-play.mjs pages # 最多35分 安静15分
+node scripts/test-play.mjs sky # 最多35分 安静15分
+node scripts/test-play.mjs city # 最多35分 安静15分
+node scripts/test-play.mjs phone1 # 最多35分 安静15分
+node scripts/test-play.mjs phone2 # 最多35分 安静15分
+node scripts/mini-test/dun-petgrow.mjs page 844x390
+node scripts/mini-test/dun-petgrow.mjs page 640x360
+node scripts/mini-test/dun-petgrow.mjs page 1180x820
+node scripts/mini-test/dun-petgrow.mjs town 844x390
+node scripts/mini-test/dun-petgrow.mjs town 640x360
+node scripts/mini-test/dun-petgrow.mjs town 1180x820
+node scripts/mini-test/dun-petgrow.mjs dun 844x390
+node scripts/mini-test/dun-petgrow.mjs dun 640x360
+node scripts/mini-test/dun-petgrow.mjs dun 1180x820

@@ -10,7 +10,7 @@ let ts = 1000; const ev = (op, x = 'fox', more = {}) => ({ type: 'rdup', key: 'd
   const a = P.petOf([ev('own')]); ok(a.on === 'fox' && a.n === 1 && a.fx.spd === 2, '领到就带上，跑步 +2%');
   ok(P.petOf([ev('own'), ev('own'), ev('own')]).n === 1, '两台设备都领了，还是一只'); ok(P.petOf([ev('own'), ev('off')]).on === null, '收起来'); ok(!Object.keys(P.petOf([ev('own'), ev('off')]).fx).length, '收起来就不加了'); ok(P.petOf([ev('own'), ev('off'), ev('on')]).on === 'fox', '再带上');
   ok(P.petOf([ev('on'), ev('off')]).n === 0, '没领过就带不上'); const l = [ev('own'), ev('off'), ev('on')]; ok(P.petOf([l[2], l[0], l[1]]).on === 'fox', '记录到得有先有后，照时间推');
-  const w = P.petOf([ev('own'), ev('fly'), ev('own', 'dragon'), ev('on', 'dragon'), ev('own', 'toString'), ev('feed', 'fox', { ref: 'q1' }), ev('feed', 'fox', { ref: 'q1' })]); ok(w.on === 'fox' && w.n === 1 && Object.keys(w.feed.fox).length === 1, '以后的宠物、点心、认不得的做法：跳过，不报错，点心同一件任务只算一次'); }
+  const w = P.petOf([ev('own'), ev('fly'), ev('own', 'dragon'), ev('on', 'dragon'), ev('own', 'toString'), ev('feed', 'fox', { ref: 'q1' }), ev('feed', 'fox', { ref: 'q1' })]); ok(w.on === 'fox' && w.n === 1, '以后的宠物、点心、认不得的做法：跳过，不报错'); }
 { const no = P.petOf([]); const has = P.petOf([ev('own')]); ok(P.petEvent(no, 'own', 'fox')?.op === 'own' && !P.petEvent(has, 'own', 'fox'), '只能领一次'); ok(!P.petEvent(no, 'on', 'fox') && !P.petEvent(has, 'on', 'fox') && P.petEvent(has, 'off', 'fox'), '没有的带不上，带着的不用再带'); ok(!P.petEvent(has, 'feed', 'fox') && !P.petEvent(has, 'own', 'dragon'), '还没做的不让记'); ok(!('c' in P.petEvent(no, 'own', 'fox')), '记录里不写职业'); }
 // ---------- 进存档：三个职业都有；老存档一个字都不变；旧版本看到宠物记录当没看见 ----------
 const end = (i) => ({ type: 'rdup', key: 'dn:end', dun: D.DUN[i % 9].id, diff: 0, win: true, rooms: 5, grade: 'A', kills: 30, seed: 100 + i, t: 100, ts: 5000 + i, day: '2026-12-30' }); const runs = Array.from({ length: 14 }, (_, i) => end(i)); const O = { day: '2026-12-31' };
@@ -22,7 +22,7 @@ for (const [k, q] of Object.entries(P.PETS)) { for (const f of [`${q.img}.webp`,
 // ---------- 副本里：假人把每间清掉，看它做什么 ----------
 const nop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : nop), apply: () => nop, set: () => true });
 const HUNT = ['scent', 'track', 'dig', 'show']; let doors = 0; let shown = 0; let rooms = 0; const slow = [];
-const play = (dun, diff, seed, cls, withPet) => { const g = makeRun({ seed, dun, diff, cls, stat: { atk: 9e6, hp: 9e9 } }); const q = withPet && makePet({ c: nop, img: () => ({}), ok: () => true, meta: () => ({ pet }) }); let wait = 0; let sumup = ''; let room = null;
+const play = (dun, diff, seed, cls, withPet, pt = pet) => { const g = makeRun({ seed, dun, diff, cls, stat: { atk: 9e6, hp: 9e9 } }); const q = withPet && makePet({ c: nop, img: () => ({}), ok: () => true, meta: () => ({ pet: pt }) }); let wait = 0; let sumup = ''; let room = null;
   for (let i = 0; i < 60 * 500 && !g.done; i++) { const { h } = g; h.inv = 9; g.input = { mx: 0, my: 0 }; for (const f of g.foes) if (!f.dead && f.st !== 'intro' && f.z <= 0) { f.inv = 0; f.armor = 0; g.hitFoe(f, { dmg: 9, kind: 'blow', dir: 1, any: 1, ground: 1 }); }
     const jar = g.open && g.st === 'fight' && !g.foes.some((f) => !f.dead) && g.props.find((p) => p.k === 'secret' && !p.broken); if (room !== g.D) { room = g.D; rooms++; wait = 0; if (g.D && g.props.some((p) => p.k === 'secret')) doors += withPet ? 1 : 0; }
     // 有暗门：先站 2 秒看它，它往哪儿跑就慢慢跟过去、站在罐子旁边等（最多 12 秒），再砸；没有就直接去下一间
@@ -33,5 +33,6 @@ const play = (dun, diff, seed, cls, withPet) => { const g = makeRun({ seed, dun,
     if (i % 50 === 0) sumup += `${Math.round(h.x)},${Math.round(h.hp)},${g.foes.length},${g.drops.length};`; }
   return JSON.stringify([g.result(), sumup], (k, v) => (v instanceof Set ? [...v] : v)); };
 D.DUN.forEach((d, i) => { const a = [d.id, i % 3, i * 7717 + 11, ['sword', 'fist', 'gun'][i % 3]]; const x = play(...a, true); if (i % 3 === 0) ok(x === play(...a, false), `${d.id} 带着它，这一趟的怪、掉落、结果都变了`); });
+/* 第二步：三个大小各走两趟，照样找得到、不跑丢 */ for (const s of [0, 1, 2]) for (const i of [2, 5]) play(D.DUN[i].id, 0, i * 991 + s, 'sword', true, { ...pet, two: true, grow: { fox: { n: 0, stage: s, today: { feed: 0, play: 0, run: 0 } } } });
 ok(doors > 6 && shown >= doors * 0.9, `真有暗门的 ${doors} 间，它找到 ${shown} 间`); slow.sort((a, b) => a - b); ok(slow.at(-1) < 9, `最慢的一次用了 ${slow.at(-1)?.toFixed(1)} 秒`);
 console.log(bad ? `✗ 宠物自测 ${bad} 处不对（共 ${n} 项）` : `✓ 宠物自测 ${n} 项；走了 ${rooms} 间，有暗门的 ${doors} 间找到 ${shown} 间，平常 ${slow[slow.length >> 1].toFixed(1)} 秒、最慢 ${slow.at(-1).toFixed(1)} 秒`); process.exit(bad ? 1 : 0);
