@@ -114,7 +114,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -124,6 +124,12 @@ jobs:
       - name: 登录前后几页
         if: ${{ !cancelled() }}
         run: CHROME="$(command -v google-chrome)" node scripts/check-login.mjs --no-times
+      # 管理后台（01-02，TAI-131）：编的数据，真的点：登录、8 件常做的事、换深浅色、键盘、登录记录开关和删、账单、大屏长开，每一页 × 深浅 × 中英 × 电脑手机
+      - name: 管理后台
+        if: ${{ !cancelled() }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          CHROME="$(command -v google-chrome)" node scripts/test-admin-ui.mjs
       - name: 红了就把截图传上来（留 5 天）
         if: failure()
         uses: actions/upload-artifact@v7

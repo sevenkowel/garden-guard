@@ -633,7 +633,13 @@
   · 数字从游戏服务器的本机通道要（`admin-data.js`，unix socket，环境变量 `ADMIN_SOCK`）。**孩子写的字（悄悄话、坦白、心愿、备注、错题原文）在这里就不往外给**，加新数字也只给次数、时长、对错。后台别直接读写 `state.json`。
   · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。
   · 第一次装 `./deploy/admin.sh setup`，以后更新 `./deploy/admin.sh`，关 Wiki 老网址 `./deploy/admin.sh wiki`：都是动线上，要用户说了才跑。
-  · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs`（约 25 秒，`DBG=1` 不拍每一页、只点一遍约 12 秒；编的数据，存到 `mini-test/out/admin/`）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
+  · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs [页|main|all] [pc,phone,wide…] [zh,en] [light,dark]`（编的数据，存到 `mini-test/out/admin/`，`LOGINS=1` 是开着登录记录的样子）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
+  · **新外壳**（2027-01-02，TAI-131，方案 `docs/design/2027-01-02-管理后台重做方案.md`）：`app.js` 管菜单、网址（`#/页/哪一个?筛选`，旧的 `#watch` 照样认）、深浅色、返回原处；`core.js` 公用的（数字、时间、表、筛选、小窗）；`home.js` 总览和要处理；`watch.js` 监控；`wall.js` 大屏画面、`live.js` 大屏数据；`logins.js` 登录记录；别的旧页在 `old.js`、`ai.js`、`fam.js`。
+    **字一律写在 `words.js`，中英文一起写**，页面里不直接写中文；服务器回的中文句子配英文在 `SRV`。加一页：`PG`、`MENU`、`MI` 三处加一行，`p.<页>` 写名字，`admin-shots.mjs` 的名单加一个。没有真数据的写「还没开始记」，不画假线、不摆空壳。
+    孩子的头像是孩子自己选的那株植物，小图由 `node scripts/admin-faces.mjs`（约 5 秒）出到 `admin/public/av/`；加了植物、换了图重跑，没图的写一个字。
+    圆盘上出事的牌子由 `wall.js` 的 `seat` 找空处（圆盘外、不碰四角的字、线不穿中间，放不下就把圆盘收小一点），名字放不下由 `fitWho` 减；改了跑 `test-admin-ui.mjs dialzh dialen wallzh wallen`。
+    大屏画面只看时间（`wallDraw(T)`）；多久问一次只在 `live.js` 的 `EVERY`，改了方案里的表一起改。切到后台要全停。
+    自测 `test-admin-words.mjs`（1 秒，在 `check.sh` 里：中英文一样多、没人用的字、页面里的中文）、`test-admin-ui.mjs [段]`（真浏览器点，GitHub「加载检查」里跑；本机一段一段跑，段名写在文件开头）。
   · **监控历史**（2027-01-02，TAI-129）：游戏那边 `meter.js` 在内存里数（一分钟一格，不收网址、不收是谁），后台 `admin/hist.js` 跟着 `watch.js` 每分钟那一问合成 5 分钟一行，存后台自己的文件夹；接口 `/api/hist`。没问到的写 null，**不许补成 0**；95% 从 12 档重算，不许拿两个去平均。两边的 12 档要一样。
     备份拉没拉到由 `deploy/pull-backup.sh` 报。认来的地址一律取 `X-Forwarded-For` 最后一个（前面的对方能乱写）。自测 `node scripts/test-hist.mjs`（在 `check.sh` 里；加 `--old 旧代码文件夹` 把新旧两种发布顺序真的各走一遍）。
   · **登录记录**（2027-01-02，TAI-130）：哪台设备什么时候来过、IP。**默认关着，主人说「打开」才开**（后台文件夹的 `login.json`）。游戏那边 `seen.js` 只在内存里，**绝不写进游戏的数据文件夹**：那里每天拉回电脑备份，IP 进去就删不掉；后台 `admin/logins.js` 每分钟取走，满一年自动删，删完重新读一遍核对。
@@ -735,6 +741,7 @@
   · 自动检查是 `.github/workflows/check.yml`；加了新的 `bg-xxx.mjs`，要写进 `scripts/test-play.mjs` 的 `GROUPS` 或 `SKIP`，不然会报错。
     自测收尾（关浏览器、关服务、删临时文件夹）一律用 `scripts/tidy.mjs`：等它真的退出再删，删不掉只提醒，不改检查结果。
     自测、模拟、录像要同时开几个进程，一律用 `scripts/pool.mjs` 的 `parts` / `each`，别自己 `spawn`（12-31，电脑内存用光崩过一次）：本机同时最多 2 个（`JOBS=几` 改），内存空闲不到 40% 就等（`MINFREE=几` 改），整台电脑只让一组跑（占一个本机端口当锁，进程没了自动让出）；GitHub 上照旧多开、不用锁。套着跑不会自己等自己。自测 `node scripts/test-pool.mjs`。
+    少写硬盘（TAI-88）：脚本自己开浏览器写 `...lean()`，临时文件夹用 `newDir` / `own`，录像用 `film()` 直接送给 ffmpeg、不存一格一格的图，生成的文件用 `put()`（没变不写）。没守 `test-disk.mjs` 会报（在 `check.sh` 里）；怎么写、怎么量见 `scripts/mini-test/README.md`「少写硬盘」。不许为了省写入减检查、降画质。
     假小程序环境 `bg-lib.mjs` 的图要真的画那一下才解开，只读文件头拿宽高（以前一个进程 1.5 GB，大半是没人画的图）。新图片格式要在它的 `sizeOf` 里加。
     GitHub 的机器慢好几倍：自测别「等 0.4 秒就看」，要等到东西出现（最多等几秒）；没过的会自动单独再跑一次，写着「第二次才过」的要去改。一个自测超过一分钟就拆开。
 - 发布前先跑 `./scripts/check.sh --ui` 和 `scripts/mini-test/` 的 `bg*.mjs`，都没有 ✗ 再发。

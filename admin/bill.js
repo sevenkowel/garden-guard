@@ -112,7 +112,7 @@ module.exports = function makeBill({ dir, clock = Date.now, bases = {}, estimate
     });
   }
   const say = (r) => `${P[r.p]?.name || r.p} ${r.month} 的 AI 账单是 ${r.bill} 元，估算是 ${r.est} 元，${r.diff === 'more' ? '多花了' : '少了'} ${cent(Math.abs(r.bill - r.est))} 元`;
-  function look(ai) { if (!ai) return; const w = compare(ai).filter((r) => r.diff && r.from === 'auto' && r.month >= prev(dayOf(clock()).slice(0, 7))).map((r) => [`bill:${r.month}|${r.p}`, `${say(r)}。到「费用」里看是哪样`, 1]); if (JSON.stringify(w) !== JSON.stringify(S.warn)) { S.warn = w; save(); } }
+  function look(ai) { if (!ai) return; const w = compare(ai).filter((r) => r.diff && r.from === 'auto' && r.month >= prev(dayOf(clock()).slice(0, 7))).map((r) => [`bill:${r.month}|${r.p}`, `${say(r)}。到「费用」里看是哪样`, 1, { p: r.p, name: P[r.p]?.name || r.p, month: r.month, bill: r.bill, est: r.est }]); if (JSON.stringify(w) !== JSON.stringify(S.warn)) { S.warn = w; save(); } }
 
   const OPS = {
     async key({ p, id, secret }) {

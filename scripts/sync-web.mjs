@@ -1,8 +1,9 @@
-// sync-core.sh 调用：public/js → miniprogram/web/，只做小程序必须的几处替换
-// 用法：node scripts/sync-web.mjs <public 目录> <输出目录>
+// sync-core.sh 调用：public/js → miniprogram/web/ 和各个分包的 lib/，只做小程序必须的几处替换。内容没变的不写（put-same.mjs）
+// 用法：node scripts/sync-web.mjs <public 目录> <miniprogram 目录>    SYNC_CHECK=1 只比不写，不一致就报错
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CHECK, diff, put, sweep } from './put-same.mjs';
 
 const [, , pub, out] = process.argv;
 const HEAD = '// ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh\n';
@@ -10,30 +11,24 @@ const jsDir = path.join(pub, 'js');
 const GLOBALS = ['window', 'self', 'document', 'location', 'navigator', 'localStorage', 'sessionStorage', 'history', 'screen', 'alert', 'confirm', 'fetch', 'Blob', 'File', 'Image', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'matchMedia', 'getComputedStyle', 'performance', 'URL', 'URLSearchParams', 'AbortSignal', 'AudioContext', 'webkitAudioContext', 'Event', 'CustomEvent', 'HTMLElement', 'scrollTo', 'speechSynthesis', 'SpeechSynthesisUtterance', 'Notification'];
 
 // public/js/learn/ 里是课堂内容（2026-12-02）：小程序里放进分包 learn（主包快到 2MB 了），用 require.async 按需加载
-// 先放到 <输出目录>/__learn/，sync-core.sh 再挪到 miniprogram/learn/lib/
 const learnDir = path.join(jsDir, 'learn');
 const jobs = fs.readdirSync(jsDir).map((f) => ({ f, dir: jsDir, learn: false }));
 if (fs.existsSync(learnDir)) for (const f of fs.readdirSync(learnDir)) jobs.push({ f, dir: learnDir, learn: true });
-// public/js/play/ 是小游戏屋（2026-12-25）：自己一个分包 play，不占主包和课堂的 2MB；放到 __play/，再挪到 miniprogram/play/lib/
+// public/js/play/ 是小游戏屋（2026-12-25）：自己一个分包 play，不占主包和课堂的 2MB，在 miniprogram/play/lib/
 const playDir = path.join(jsDir, 'play');
 if (fs.existsSync(playDir)) for (const f of fs.readdirSync(playDir)) jobs.push({ f, dir: playDir, learn: false, play: true });
-fs.mkdirSync(path.join(out, '__learn'), { recursive: true }); fs.mkdirSync(path.join(out, '__play'), { recursive: true });
-// public/js/cls/ 是小节课（2026-12-26）：也是自己一个分包 cls（课堂分包快满了）；放到 __cls/，再挪到 miniprogram/cls/lib/
+// public/js/cls/ 是小节课（2026-12-26）：也是自己一个分包 cls（课堂分包快满了），在 miniprogram/cls/lib/
 const clsDir = path.join(jsDir, 'cls');
 if (fs.existsSync(clsDir)) for (const f of fs.readdirSync(clsDir)) jobs.push({ f, dir: clsDir, learn: false, cls: true });
-fs.mkdirSync(path.join(out, '__cls'), { recursive: true });
-// public/js/tale/ 是木剑传说（2026-12-26）：自己一个分包 tale；放到 __tale/，再挪到 miniprogram/tale/lib/
+// public/js/tale/ 是木剑传说（2026-12-26）：自己一个分包 tale，在 miniprogram/tale/lib/
 const taleDir = path.join(jsDir, 'tale');
 if (fs.existsSync(taleDir)) for (const f of fs.readdirSync(taleDir)) jobs.push({ f, dir: taleDir, learn: false, tale: true });
-fs.mkdirSync(path.join(out, '__tale'), { recursive: true });
 // public/js/evo/ 是万象进化（2026-12-26）：自己一个分包 evo
 const evoDir = path.join(jsDir, 'evo');
 if (fs.existsSync(evoDir)) for (const f of fs.readdirSync(evoDir)) jobs.push({ f, dir: evoDir, learn: false, evo: true });
-fs.mkdirSync(path.join(out, '__evo'), { recursive: true });
 // public/js/dun/ 是新地下城（2026-12-27，试玩）：自己一个分包 dun
 const dunDir = path.join(jsDir, 'dun');
 if (fs.existsSync(dunDir)) for (const f of fs.readdirSync(dunDir)) jobs.push({ f, dir: dunDir, learn: false, dun: true });
-fs.mkdirSync(path.join(out, '__dun'), { recursive: true });
 for (const { f, dir, learn, play, cls, tale, evo, dun } of jobs) {
   if (!/\.(m?js)$/.test(f)) continue;
   let s = fs.readFileSync(path.join(dir, f), 'utf8');
@@ -74,8 +69,15 @@ for (const { f, dir, learn, play, cls, tale, evo, dun } of jobs) {
     const imp = used.filter((g) => !clash.includes(g));
     if (imp.length) s = `import { ${imp.join(', ')} } from '${learn || play || cls || tale || evo || dun ? '../../dom' : '../dom'}/globals.js';\n` + s;
   }
-  fs.writeFileSync(path.join(learn ? path.join(out, '__learn') : play ? path.join(out, '__play') : cls ? path.join(out, '__cls') : tale ? path.join(out, '__tale') : evo ? path.join(out, '__evo') : dun ? path.join(out, '__dun') : out, name), HEAD + s);
+  const pack = learn ? 'learn' : play ? 'play' : cls ? 'cls' : tale ? 'tale' : evo ? 'evo' : dun ? 'dun' : ''; put(path.join(out, pack || 'web', pack && 'lib', name), HEAD + s);
 }
+// 青青世界（分包 dig）：玩法和画面原样复制，网页外壳 web.js 不要
+for (const f of fs.readdirSync(path.join(jsDir, 'dig'))) if (f.endsWith('.js') && f !== 'web.js') put(path.join(out, 'dig/lib', f), `// ⚠️ 自动生成：从 public/js/dig 复制过来，不要在这里改\n${fs.readFileSync(path.join(jsDir, 'dig', f), 'utf8')}`);
+for (const p of ['learn', 'play', 'cls', 'tale', 'evo', 'dun', 'dig']) sweep(path.join(out, p, 'lib'));
+sweep(path.join(out, 'web'), ['web.wxss', 'svg-css.js']); // 这两个是下面转样式时出的
 // 样式
-const { execFileSync } = await import('node:child_process');
-execFileSync(process.execPath, [fileURLToPath(new URL('build-mini-css.mjs', import.meta.url)), out], { stdio: 'inherit' });
+const { spawnSync } = await import('node:child_process');
+const css = spawnSync(process.execPath, [fileURLToPath(new URL('build-mini-css.mjs', import.meta.url)), path.join(out, 'web')], { stdio: CHECK ? ['ignore', 'ignore', 'inherit'] : 'inherit' }).status;
+if (CHECK) { for (const f of diff.slice(0, 8)) console.log(`  不一致：${path.relative(path.dirname(out), f)}`); if (diff.length > 8) console.log(`  …一共 ${diff.length} 个`); if (css) console.log('  不一致：样式（web.wxss 或 svg-css.js），或者样式没转成'); }
+else console.log(`✓ 脚本改了 ${diff.length} 个文件，别的没变，没有重写`);
+process.exit(css || (CHECK && diff.length) ? 1 : 0);
