@@ -47,7 +47,7 @@ export function gun3(K) {
     else { if (h.t > 1260 && next()) return true; if (h.t > 1500) return end(); } return false; };
   // ---------- 大招：选地方 → 举手 → 地上红光 → 光柱落下，之后人想干什么干什么 ----------
   const sky = (dt, ms, t0, mx, my) => { const z = g.sky; z.t += dt; h.gx = 0;
-    if (z.st === 'aim') { const v = g.aimV || { x: mx, y: my }; if (abs(v.x) + abs(v.y) > 0.12) z.me = 1; const f = z.me ? null : near1(SKY.rx); /* 没选过地方：自己找前面最近的怪 */ const tx = z.me ? h.x + v.x * SKY.rx : f ? f.x : h.x + h.face * 190; const ty = cl(z.me ? h.y + v.y * 80 : f ? f.y : h.y, 14, YM - 6); z.x += (tx - z.x) * min(1, dt * 13); z.y += (ty - z.y) * min(1, dt * 13); if (abs(z.x - h.x) > 24) h.face = sign(z.x - h.x); h.t = min(240, h.t);
+    if (z.st === 'aim') { const v = g.aimV || { x: mx, y: my }; if (abs(v.x) + abs(v.y) > 0.12) z.me = 1; const f = z.me ? null : near1(SKY.rx); /* 没选过地方：自己找前面最近的怪 */ const tx = z.me ? h.x + v.x * SKY.rx : f ? f.x : h.x + h.face * 190; const ty = cl(z.me ? h.y + v.y * 80 * HY : f ? f.y : h.y, 14, YM - 6); z.x += (tx - z.x) * min(1, dt * 13); z.y += (ty - z.y) * min(1, dt * 13); if (abs(z.x - h.x) > 24) h.face = sign(z.x - h.x); h.t = min(240, h.t);
       if (z.t > 0.3 && (!g.held?.ult || z.t > SKY.wait)) { z.st = 'up'; h.t = 300; h.inv = max(h.inv, 1.4); g.col = { x: z.x, y: z.y, t: -SKY.land, tk: 0, n: 0, room: g.room, vx: 0, vy: 0, to: null }; ev('skyGo', { x: z.x, y: z.y }); if (pk('ult', 'b')) addSh(25); } }
     else if (h.t > 800) { g.sky = null; return end(); } return false; };
   const light = (q, o) => { const up = PR.ultTime || 0; const a = pk('ult', 'a') ? 35 : 0; for (const b of [0, 1]) area(q.x, q.y, SKY.r, { sk: 'ult', skill: 1, ang: -80, up: up + b * a, ...o }, (f) => (f.k === 'boss') === !!b); };

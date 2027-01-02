@@ -1,5 +1,6 @@
 // 雪山大毛怪自己的画面（12-31）：冰墙、蓝圈和箭头、吸进去的风、吹出来的风、冻住人的冰、雪球、冰刺，和各招的雪、声音。人由 boss-pose.js 画，规则在 boss-yeti.js
 //   冰墙永远画在孩子身后：躲进去也看得见自己
+import { MAN } from './deep.js';
 import { propKit } from './boss-prop.js'; import { YR } from './boss-yeti.js'; import POSE, { PUFF } from './boss-yeti-pose.js';
 const { sin, cos, PI, min, max, random, exp, abs, floor } = Math; const cl = (v, a = 0, b = 1) => max(a, min(b, v)); const eo = (u) => 1 - (1 - cl(u)) ** 3; const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); }; const R = (a, b) => a + random() * (b - a);
 const ICE = ['#cfe6f4', '#9cc7e2', '#f4fbff']; const FUR = ['#f3f0f8', '#d9d4e8', '#ffffff']; const CHIP = ['q0', 'q1', 'q2', 'q3', 'q4', 'q5']; const WH = 156;
@@ -54,7 +55,7 @@ export function makeYetiView(V, P, { prop: prop0, picOk }) {
     else if (k === 'throw') { up(x, y + 1); rumble(3); snd('swing2'); } else if (k === 'punch') { dust(x, y, 150, 8); K.rocks(x, y, 8, ICE); quakes([[0, 11]]); kick(0, 1, 0.8); snd('quake'); } };
   const fx = (e) => { if (e.fx === 'snow') { snow(e.x, e.y, 20, 14, 1.4); dust(e.x, e.y, 120, 5); rumble(3); snd('drop', { vol: 0.5 }); snd('thud'); return true; } if (e.fx === 'spike') { K.rocks(e.x, e.y, 6, ICE, 0.8); snow(e.x, e.y, 8, 8); dust(e.x, e.y, 120, 5); quakes([[0, 8]]); snd('icicle'); if (picOk()) gs.push({ x: e.x, y: e.y, t0: now(), draw: spike }); return true; } return false; };
   // 跳起来的时候头顶也要在血条下面：姿势有多高 + 跳多高
-  const fit = (b, h, VW) => { const top = VW < 640 ? 131 : 54; const foot = sy(b.y); const a = (320 - top) / (320 - foot + h); return a > 1 ? 1.06 : (390 - top) / (390 - foot + h); }; const LEAP = Math.max(...['c1', 'c2', 'c3'].map((n) => A[n][4]));
+  const fit = (b, h, VW) => { const top = VW < 640 ? 131 : 54; const foot = sy(b.y); const a = (320 - top) / (320 - foot + h * MAN); return a > 1 ? 1.06 : (390 - top) / (390 - foot + h * MAN); }; const LEAP = Math.max(...['c1', 'c2', 'c3'].map((n) => A[n][4]));
   return { step, over, zone, edge: (z) => (z.k === 'wall' && !z.gone && call(boss()) ? { x: z.x + z.side * YR.back, y: z.y + 7.7, w: 62, v: 26, col: '#bfeaff' } : null), items, ev, fx, bits: K.draw, reset() { K.reset(); gs = []; W = null; lure = null; go = null; was = ''; puffs = 0; }, puffs: () => puffs, flying: K.flying,
     // 蓝圈要在技能键左边；它站在左边时头又别伸到头像、药水底下：放不下就拉远一点（手机越矮拉得越多）
     focus(b, h, VW) { if (b.frz && !b.dead) return { x: h.x, side: 74, must: true }; /* 冻在冰里：别压在摇杆底下 */ if (b.st !== 'puff') return null; if (b.hit1) return { x: b.x, side: 74, all: 1, must: true }; /* 人被吹到另一头去了：它也得看得见 */ const z = plan(b); if (!z) return null; const x = z.x + z.side * YR.back; return { x: x + (z.side > 0 ? (VW > 760 ? -50 : VW < 640 ? -80 : -20) : VW < 640 ? 25 : 0), wide: z.side > 0 ? [b.x + 143, x - 50] : [min(x, z.x) - 40, max(x, z.x) + 40], side: 74, all: 1, must: call(b) }; },

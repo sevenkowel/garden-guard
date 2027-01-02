@@ -1,4 +1,5 @@
 // 雾海传说格斗家三招的自测（12-31 主人改的那几样）：node scripts/test-dun-fist.mjs [虎啸|焚步|摇篮|滚]，不写就全部（约 3 秒）
+import { YM } from '../public/js/dun/deep.js';
 import fs from 'node:fs';
 import * as D from '../public/js/dun/data.js';
 import { useCls } from '../public/js/dun/cls.js';
@@ -122,7 +123,7 @@ if (part('摇篮')) {
       const h = g.h; if (h.act !== 'cradle') return;
       if (h.t > 200) g.input = { mx, my };
       r.ys.push(h.y); if (h.t < 2400) r.go = h.x - 900;
-      const [a, b] = g.lock; if (h.x < a || h.x > b || h.y < 5 || h.y > 99) r.bad++;
+      const [a, b] = g.lock; if (h.x < a || h.x > b || h.y < 5 || h.y > YM + 1) r.bad++;
       if (l[0].hug && (abs(l[0].x - h.x) > 95 || l[0].x < a - 5 || l[0].x > b + 5)) r.bad++;
     } });
     return Object.assign(q, r, { at: f3(q, 'slam').map((e) => e.x) });
@@ -147,7 +148,7 @@ if (part('滚')) {
     const c = { hug: 0, out: 0, open: 0, mv: 0 }; let px = null;
     const q = cast('cradle', { boss: 1, T: 6, ...o, each: (g, l, t) => {
       const h = g.h; if (l[0].hug) c.hug = 1;
-      if (h.x < 0 || h.x > g.D.w || h.y < 5 || h.y > 99) c.out++;
+      if (h.x < 0 || h.x > g.D.w || h.y < 5 || h.y > YM + 1) c.out++;
       if (h.ball) { const hp = h.hp; g.hurtMe(50, -1, 1); if (h.hp < hp) c.open++; }
       o.each?.(g, l, t);
     } });

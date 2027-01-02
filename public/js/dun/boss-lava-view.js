@@ -1,5 +1,6 @@
 // 熔心巨人自己的画面（12-31）：冒烟的火口、喷上来的岩浆柱、倒在地上的岩浆、胸口的火柱，和各招的火星、石渣、声音。人由 boss-pose.js 画，规则在 boss-lava.js
 //   火口、岩浆贴着地画，永远在孩子脚下，不挡人；往下指的箭头画在最前面，所以靠样子也认得出要踩哪个，不只靠颜色
+import { MAN } from './deep.js';
 import { propKit } from './boss-prop.js'; import POSE from './boss-lava-pose.js';
 const { sin, cos, PI, min, max, random, exp, abs, floor } = Math; const cl = (v, a = 0, b = 1) => max(a, min(b, v)); const eo = (u) => 1 - (1 - cl(u)) ** 3; const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); }; const R = (a, b) => a + random() * (b - a);
 const ROCK = ['#4b3a42', '#6a5058', '#33262c']; const EMB = ['#ffd45e', '#ff9a2e', '#ffeeb0']; const CRUMB = ['q3', 'q4', 'q5', 'q0']; const VH = 62;
@@ -59,7 +60,7 @@ export function makeLavaView(V, P, { prop: prop0, picOk }) {
     else if (k === 'stir') { rumble(3); K.rocks(x, y, 5, ROCK, 0.5); snd('stone'); } else if (k === 'rise') { dust(x, y, 190, 9); K.rocks(x, y, 9, ROCK); ember(x, y, 200, 14, 1.4); rumble(7); snd('quake'); }
     else if (k === 'mad') { snd('roar'); quakes([[0, 14], [0.17, 9], [0.34, 6], [0.5, 4]]); crack(x, y + 4, 270, 1.8, 1); dust(x, y, 290, 16); add('shock', x, y, 0, 390, 0.42, { b: 1 }); ember(x, y, 200, 26, 2.2); } };
   const fx = (e) => { if (e.fx === 'fount') { ember(e.x, e.y, 40, 8, 1.4); dust(e.x, e.y, 120, 5); quakes([[0, 8]]); snd('pillar'); if (picOk()) fount(e.x, e.y); return true; } if (e.fx === 'coal') { ember(e.x, e.y, 12, 10, 1.3); K.rocks(e.x, e.y, 5, ROCK, 0.7); dust(e.x, e.y, 110, 5); rumble(3); snd('thud'); return true; } if (e.fx === 'lava') { ember(e.x, e.y, 10, 8, 1.2); rumble(4); snd('pillar', { vol: 0.5 }); return true; } return false; };
-  const fit = (b, h, VW) => { const top = VW < 640 ? 131 : 54; const foot = sy(b.y); const a = (320 - top) / (320 - foot + h); return a > 1 ? 1.06 : (390 - top) / (390 - foot + h); };
+  const fit = (b, h, VW) => { const top = VW < 640 ? 131 : 54; const foot = sy(b.y); const a = (320 - top) / (320 - foot + h * MAN); return a > 1 ? 1.06 : (390 - top) / (390 - foot + h * MAN); };
   const next = (b) => { const h = V.g.h; const l = live(); if (l.length) { l.sort((p, q) => abs(p.x - h.x) - abs(q.x - h.x)); return l[1] && l[0].vs === 'on' && (abs(l[0].x - h.x) < 78 && abs(l[0].y - h.y) < 24) ? l[1] : l[0]; } /* 快踩到这个了，镜头先往下一个那边走；它还在往外冒（踩了不算）时先别走，不然人和火口一起滑到技能键底下 */ return b.jp === 'down' && b.spots ? { x: b.spots[0][0], y: b.spots[0][1] } : null; };
   return { step, over, zone, edge: (z) => (z.k === 'vent' && !z.gone && (z.vs === 'on' || z.vs === 'hot') ? { x: z.x, y: z.y, r: 56, col: '#ffe08a' } : null), items, ev, fx, bits: K.draw, reset() { K.reset(); gs = []; lure = null; was = ''; puffs = 0; }, puffs: () => puffs, flying: K.flying,
     // 要踩的那个一直在技能键左边；放得下就几个一起看见
