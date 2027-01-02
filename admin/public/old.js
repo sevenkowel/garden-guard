@@ -1,0 +1,55 @@
+// 使用统计、创作、Wiki、操作记录、账号：内容和 2026-12-29 那版一样，换了新样子、中英文和同一条筛选
+import { t, has, srv, act, S, esc, num, md, full, ago, mins, pct, range, game, head, pan, nums, empty, table, filters, seg, tag, api, noData, why, say, ask } from './core.js';
+import { redo } from './app.js';
+
+// ---------- 使用统计 ----------
+const TIP = { none: 'tp.none', more: 'tp.more', less: 'tp.less', lesson: 'tp.lesson', top: 'tp.top', quick: 'tp.quick', weak: 'tp.weak', cold: 'tp.cold', errs: 'tp.errs', fine: 'tp.fine' };
+function tipText(x, names) { const v = x.v || {}; if (!TIP[x.c]) return [srv(x.text), srv(x.hint)]; const w = { ...v, m: mins(v.m || 0), g: v.g && game(v.g, names), gs: (v.gs || []).map((g) => game(g, names)).join(t('and')) }; const h = `${TIP[x.c]}.w`; return [t(TIP[x.c], w), has(h) ? t(h) : '']; }
+export const pageName = (k) => { const x = k.replace(/\/$/, ''); return has(`pg.${x}`) ? t(`pg.${x}`) : x; };
+export async function stats() {
+  const id = S.q.f || (S.q.k || '').split('/')[0] || 'home'; const d = await api(`stats${id === 'home' ? '' : `?fam=${encodeURIComponent(id)}`}`); if (!d.ok) return noData(d, t('p.stats')); const who = (S.q.k || '').split('/')[1] || '';
+  const fams = d.fams.map((f) => ({ ...f, kids: f.id === d.fam ? Object.entries(d.kids).map(([k, name]) => ({ id: k, name })) : [] })); const days = d.days.map((x) => x.day); const R = range(days); const g = {}; const p = {}; const u = {}; const into = (o, k, a) => { const x = (o[k] ||= [0, 0, 0]); a.forEach((v, i) => { x[i] += v || 0; }); };
+  for (const x of d.days.slice(R.a, R.b + 1)) for (const [kid, v] of Object.entries(x.kids)) { if (who && kid !== who) continue; for (const [k, s] of Object.entries(v.sec || {})) into(g, k, [0, s]); for (const [k, r] of Object.entries(v.g || {})) into(g, k, [r[0], 0, r[2]]); for (const [k, r] of Object.entries(v.p || {})) if (k) into(p, k, r); for (const [k, r] of Object.entries(v.unit || {})) into(u, k, r); }
+  const gl = Object.entries(g).sort((a, b) => b[1][1] - a[1][1] || b[1][0] - a[1][0]); const times = (n) => (n ? num(n) : '–'); const sub = (k) => { const [m, s] = k.split(':'); return s ? ` <small>${esc(game(m, d.names))}</small>` : ''; };
+  return head(t('p.stats'), t('st.sub')) + filters(days, fams, d.fam) + pan(t('st.tips'), `<ul class="say">${d.tips.map((x) => { const [a, b] = tipText(x, d.names); return `<li>${esc(a)}${b ? `<br><small>${esc(b)}</small>` : ''}</li>`; }).join('')}</ul>`)
+  + pan(t('st.games'), table([{ t: t('tb.game'), v: ([k]) => esc(game(k, d.names)) + sub(k) }, { t: t('tb.played'), r: 1, v: ([, v]) => mins(v[1] / 60) }, { t: t('tb.opened'), r: 1, v: ([, v]) => times(v[0]) }, { t: t('tb.left'), r: 1, v: ([, v]) => (v[0] ? num(v[2]) : '–') }], gl, { none: t('home.nogame') }))
+  + `<div class="grid">${pan(t('st.pages'), table([{ t: t('tb.page1'), v: ([k]) => esc(pageName(k)) }, { t: t('tb.opened'), r: 1, v: ([, v]) => num(v[0]) }, { t: t('tb.stay'), r: 1, v: ([, v]) => mins(v[1] / 60) }], Object.entries(p).sort((a, b) => b[1][0] - a[1][0]), { key: 'p2', none: t('st.nopage') }), { c: 'w6' })}${pan(t('st.weak'), table([{ t: t('tb.unit'), v: ([k]) => esc(d.units[k] || k) }, { t: t('tb.did'), r: 1, v: ([, v]) => num(v[1]) }, { t: t('tb.right'), r: 1, v: ([, v]) => pct(v[0], v[1]) }], Object.entries(u).filter(([, v]) => v[1] >= 5).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]), { key: 'p3', none: t('st.nounit') }), { c: 'w6' })}</div><p class="foot">${d.since ? t('st.since', { d: md(d.since) }) : t('st.nosince')} ${t('st.foot')}</p>`;
+}
+
+// ---------- 我的创作：只有数，没有作品名字和内容（那是孩子写的字） ----------
+export async function works() {
+  const d = await api('works'); if (!d.ok) return noData(d, t('p.works')); const all = d.fams.flatMap((f) => f.list.map((x) => ({ ...x, f }))).sort((a, b) => b.first - a.first); const n = (f) => all.filter(f).length; const add = (k) => all.reduce((a, x) => a + x[k], 0); const at = S.q.w || ''; const L = all.filter((x) => !at || (at === 'off' ? x.off : x.st === 'wait' && !x.off)); const many = d.fams.length > 1; const kind = (k) => t(has(`wk.${k}`) ? `wk.${k}` : 'wk.any');
+  return head(t('p.works'), t('wk.sub')) + nums([{ l: t('wk.all'), v: num(all.length), s: ['card', 'lesson', 'skin', 'level'].map((k) => `${kind(k)} ${n((x) => x.k === k)}`).join(t('and')) }, { l: t('wk.pub'), v: num(n((x) => x.pub && !x.off)), s: t('wk.wait', { n: n((x) => x.st === 'wait') }) }, { l: t('wk.like'), v: num(add('likes')) }, { l: t('wk.play'), v: num(add('plays')) }])
+  + pan('', `<div class="tools">${seg('w', [['', t('all')], ['wait', t('ws.wait')], ['off', t('ws.off')]], at, t('p.works'))}</div>${table([{ t: t('tb.kid'), v: (x) => `${esc(x.f.kids[x.kid] || x.kid)}${many ? ` <small>${esc(x.f.name)}</small>` : ''}` }, { t: t('tb.what1'), v: (x) => kind(x.k) }, { t: t('tb.when'), v: (x) => full(x.first) }, { t: t('tb.state'), v: (x) => (x.off ? tag('warn', t('ws.off')) : t(`ws.${x.st}`)) }, { t: t('wk.like'), r: 1, v: (x) => num(x.likes) }, { t: t('wk.play'), r: 1, v: (x) => num(x.plays) }, { t: '', r: 1, v: (x) => `<button data-act="work" data-id="${esc(x.id)}" data-fam="${esc(x.f.id)}" data-op="${x.off ? 'on' : 'off'}">${t(x.off ? 'wk.on' : 'wk.off')}</button>` }], L, { none: t('wk.none') })}`) + `<p class="foot">${t('wk.foot')}</p>`;
+}
+
+export const wiki = () => ({ full: 1, html: `<div class="wikibar"><h1 tabindex="-1">${t('p.wiki')}</h1><a class="btn" href="/wiki/" target="_blank" rel="noopener">${t('wi.new')}</a></div><iframe src="/wiki/" title="${t('p.wiki')}"></iframe>` });
+
+// ---------- 操作记录、账号 ----------
+export async function log() {
+  const d = await api('audit'); if (!d.ok) return noData(d, t('p.log'));
+  return head(t('p.log'), t('lg.sub')) + pan('', table([{ t: t('tb.when'), v: (x) => full(x.ts) }, { t: t('tb.did1'), v: (x) => esc(act(x.act)) }, { t: t('tb.note'), v: (x) => esc(srv(x.note)) }, { t: t('tb.from'), v: (x) => `<small class="code">${esc(x.ip)}</small>` }], d.list, { per: 15 }));
+}
+const device = (ua) => { const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? t('dv.android') : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : t('dv.other'); const b = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; return b ? `${os} · ${b}` : os; };
+export async function account() {
+  const d = await api('account'); if (!d.ok) return noData(d, t('p.account')); const now = document.documentElement.dataset.theme || 'auto';
+  return head(t('p.account')) + pan(t('ac.dev'), table([{ t: t('tb.dev'), v: (x) => `${esc(device(x.ua))}${x.me ? ` ${tag('ok', t('ac.me'))}` : ''}` }, { t: t('tb.seen'), v: (x) => ago(x.seen) }, { t: t('tb.in'), v: (x) => full(x.at) }], d.devices) + `<div class="save"><button data-act="logout">${t('ac.out')}</button><button class="danger" data-act="logoutAll">${t('ac.all')}</button></div>`)
+  + `<div class="grid">${pan(t('ac.look'), `<div class="seg" role="group" aria-label="${t('theme')}">${['auto', 'light', 'dark'].map((k) => `<button data-act="theme" data-th="${k}" aria-pressed="${now === k}">${t(`theme.${k}`)}</button>`).join('')}</div><p class="foot">${t('ac.look2')}</p>`, { c: 'w4' })}${pan(t('ac.code'), `<p>${t('ac.left', { n: d.codes })}</p><p class="dim">${t('ac.bind')} <span class="key">./deploy/admin.sh bind</span></p>`, { c: 'w4' })}${pan(t('ac.dock'), `<p>${t('ac.dock1')}</p><p class="dim">${t('ac.dock2')}</p>`, { c: 'w4' })}</div>`;
+}
+
+// ---------- 监控页里的：总开关、程序报错、发邮件 ----------
+/** 程序报的错：在哪一页、哪个版本、几次 */
+export function errList(w) {
+  const where = (at) => { const [k, sub] = at.split(':'); return w.names[k] || has(`game.${k}`) ? game(k, w.names) + (sub ? ` · ${game(at, w.names)}` : '') : pageName(at) || t('er.nowhere'); }; const real = w.errors.filter((e) => !e.net); const net = w.errors.filter((e) => e.net);
+  const row = (e) => `<div class="err1"><div><b class="code">${esc(e.m)}</b><small>${t('er.sub', { n: num(e.n), t: ago(e.last) })} · ${esc(srvFrom(e.from))} · ${esc(where(e.at || ''))}</small>${e.s ? `<details id="e-${esc(e.id)}"><summary>${t('er.line')}</summary><p class="key">${esc(e.s)}</p></details>` : ''}</div><button data-hand="${esc(e.id)}" data-say="${esc(t('td.err', { m: e.m }))}">${t('td.done')}</button></div>`;
+  return pan(t('er.h'), (real.length ? real.map(row).join('') : empty(t('er.none'))) + (net.length ? `<details id="e-net"><summary>${t('er.net', { n: net.length })}</summary>${net.map(row).join('')}</details>` : ''));
+}
+const srvFrom = (s) => srv(s || '');
+export const switches = (w) => pan(t('sw.h'), w.sw.length ? `<div class="sws">${w.sw.map((x) => `<div><span><b>${esc(has(`game.${x.k}`) ? t(`game.${x.k}`) : x.name)}</b><small>${x.on ? t('sw.on') : t('sw.off', { t: ago(x.at) })}</small></span><button class="sw" role="switch" aria-checked="${!!x.on}" aria-label="${esc(x.name)}" data-act="sw" data-k="${esc(x.k)}" data-name="${esc(has(`game.${x.k}`) ? t(`game.${x.k}`) : x.name)}" data-on="${x.on ? 1 : ''}"><i></i></button></div>`).join('')}</div><p class="foot">${t('sw.foot')}</p>` : empty(t('sw.none')));
+export const mailBox = (w) => { const m = w.mail; return pan(t('ml.h'), `<p>${m ? `${tag('ok', t('ml.on'))} ${t('ml.to', { a: `<b>${esc(m.to)}</b>`, n: esc(m.tail) })}${m.user !== m.to ? ` ${t('ml.by', { a: esc(m.user) })}` : ''}` : tag('warn', t('ml.off'))}</p><details id="ml"${m ? '' : ' open'}><summary>${t(m ? 'ml.edit' : 'ml.set')}</summary><form data-f="mail"><label><span>${t('ml.addr')}</span><input type="text" name="to" inputmode="email" autocomplete="off" value="${esc(m?.to || '')}" required></label><label><span>${t(m ? 'ml.pass2' : 'ml.pass')}</span><input type="password" name="pass" autocomplete="off"${m ? '' : ' required'}></label><p class="dim">${t('ml.how')}</p><label><span>${t('code6')}</span><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label><button class="main">${t('ml.go')}</button><p class="err" role="alert"></p></form></details>`, { c: 'w6' }); };
+
+export const ACTS = {
+  async work(b) { b.disabled = true; const { id, fam, op } = b.dataset; const r = await api('works', { fam, id, op }); if (!r.ok) { b.disabled = false; say(why(r)); return; } await redo(); say(t(op === 'on' ? 'wk.on1' : 'wk.off1'), async () => { await api('works', { fam, id, op: op === 'on' ? 'off' : 'on' }); redo(); }); },
+  sw(b) { const on = !!b.dataset.on; const name = b.dataset.name; ask(t(on ? 'sw.q0' : 'sw.q1', { g: esc(name) }), t(on ? 'sw.w0' : 'sw.w1'), t(on ? 'sw.go0' : 'sw.go1'), async () => { const r = await api('switch', { k: b.dataset.k, on: !on }); if (!r.ok) { say(why(r)); return; } await redo(); say(t(on ? 'sw.ok0' : 'sw.ok1', { g: name })); }, on ? 'danger' : 'main'); },
+};
+export const FORMS = { async mail(f, err) { err(t('ml.wait')); const e = f.elements; const r = await api('mail', { to: e.to.value, pass: e.pass.value, code: e.code.value }); if (!r.ok) { err(why(r)); return; } f.closest('details').removeAttribute('open'); await redo(); say(t('ml.ok')); } };
