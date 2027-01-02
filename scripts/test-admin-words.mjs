@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 后台的文字：中英文一样多、占位一样、用到的键都在、没有没人用的、页面里不直接写中文、服务器回的句子都有英文。不到 1 秒，在 check.sh 里
 import fs from 'node:fs';
-import { W, SRV, ACTS, FIND } from '../admin/public/words.js';
+import { W, SRV, ACTS, FIND, OSN } from '../admin/public/words.js';
 
 const ZH = /[\u4e00-\u9fff]/; const dir = new URL('../admin/public/', import.meta.url); const bad = []; const no = (s) => bad.push(s);
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'words.js'); const src = Object.fromEntries(files.map((f) => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
@@ -22,7 +22,7 @@ const used = new Set([...all.matchAll(/\b(?:t|both|has)\('([^'$]+)'/g)].map((m) 
 const pre = new Set([...all.matchAll(/`([a-z]+\.[\w.]*)\$\{/g)].map((m) => m[1]).filter((p) => Object.keys(W).some((k) => k.split(".")[0] === p.split(".")[0]))); for (const p of pre) if (p && !Object.keys(W).some((k) => k.startsWith(p))) no(`页面用了「${p}…」，words.js 里一句都没有`);
 for (const [k, to] of FIND) { if (!W[k]) no(`FIND：没有「${k}」`); if (!/^[a-z]+(\/[a-z]+)?(\?[a-z]+=\w+)?$/.test(to)) no(`FIND：网址不对 ${to}`); }
 // 3. 没人用的字（改了页面忘了删）
-const quoted = new Set([...all.matchAll(/['"`]([\w.]+)['"`]/g)].map((m) => m[1]));
+const quoted = new Set([...[...all.matchAll(/['"`]([\w.]+)['"`]/g)].map((m) => m[1]), ...Object.values(OSN)]);
 for (const k of Object.keys(W)) if (!used.has(k) && !quoted.has(k) && !quoted.has(k.replace(/\.w$/, '')) && !FIND.some((f) => f[0] === k) && ![...pre].some((p) => p && k.startsWith(p))) no(`「${k}」没有人用`);
 // 4. 页面里不直接写中文
 const KEEP = ['lang="zh-CN">中文<', 'console.error(`words.js', "'一二三四五六'.indexOf"]; // 换语言的按钮两种语言都写自己的名字；给写代码的人看的；认年级用的

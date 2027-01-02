@@ -34,7 +34,7 @@ finish() {
     if wait "${pids[$i]}"; then echo "✓ ${n}（$(cat "$T/$n.t") 秒）"; grep '^! 第二次才过' "$T/$n"; else bad=1; echo "✗ ${n} 没过（全文 ${T}/${n}）"; grep -E '^[[:space:]]*✗' "$T/$n" | head -20 | cut -c1-400; fi
   done; pids=(); names=()
 }
-ui() { node scripts/check-ui.mjs --shots && node scripts/check-ui.mjs --load && node scripts/check-login.mjs && node scripts/test-sw.mjs; }
+ui() { node scripts/check-ui.mjs --shots && node scripts/check-ui.mjs --load && node scripts/check-login.mjs && node scripts/test-admin-ui.mjs && node scripts/test-sw.mjs; }
 # 快检查有每项 60 秒的限时，先单独跑；没过就不往下跑了
 go 快检查 ./scripts/check.sh; finish
 if (( ! bad )); then

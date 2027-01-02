@@ -19,12 +19,12 @@ export function dayChart(name, kids, R, f, fmt, h = 230) {
 }
 
 // ---------- 要处理 ----------
-const GO = { down: ['watch', 'td.b.watch'], sync: ['watch', 'td.b.watch'], backup: ['watch', 'td.b.watch'], disk: ['metric/disk', 'td.b.trend'], mem: ['metric/mem', 'td.b.trend'], hist: ['metric/cpu', 'td.b.trend'], cert: ['watch', 'td.b.watch'], ai: ['cost', 'td.b.cost'], due: ['cost?at=fix', 'td.b.due'], bill: ['cost', 'td.b.cost'], fam: ['family?at=fam', 'td.b.fam'], fams: ['family?at=fam', 'td.b.fam'], err: ['watch?at=errs', 'td.b.err'] };
+const GO = { down: ['watch', 'td.b.watch'], sync: ['watch', 'td.b.watch'], backup: ['watch', 'td.b.watch'], disk: ['metric/disk', 'td.b.trend'], mem: ['metric/mem', 'td.b.trend'], hist: ['metric/cpu', 'td.b.trend'], cert: ['watch', 'td.b.watch'], ai: ['cost', 'td.b.cost'], due: ['cost?at=fix', 'td.b.due'], bill: ['cost', 'td.b.cost'], fam: ['family?at=fam', 'td.b.fam'], fams: ['family?at=fam', 'td.b.fam'], login: ['logins', 'td.b.login'], err: ['watch?at=errs', 'td.b.err'] };
 const kindOf = (id) => (id.startsWith('due:fam:') ? 'fam' : id.split(':')[0]);
 /** 一件事写成一句话。老记录里没有数的，原样写当时那句 */
 export function sayIt(id, v = {}, text = '') {
   const k = kindOf(id); const x = { ...v, name: srv(v.name || '') }; if (v.days !== undefined) { x.n = Math.abs(v.days); x.days = num(v.days); } for (const a of ['used', 'top', 'bill', 'est']) if (v[a] !== undefined) x[a] = yuan(v[a]);
-  const late = (k === 'due' && v.days < 0) || (k === 'fam' && v.days <= 0) || (k === 'ai' && v.p >= 100); const need = { sync: 'n', disk: 'p', cert: 'days', ai: 'p', due: 'days', fam: 'days', bill: 'bill' }[k]; if (!GO[k] || (need && v[need] === undefined)) return srv(text); return t(`td.${k}${late ? '0' : ''}`, x);
+  const late = (k === 'due' && v.days < 0) || (k === 'fam' && v.days <= 0) || (k === 'ai' && v.p >= 100); const need = { sync: 'n', disk: 'p', cert: 'days', ai: 'p', due: 'days', fam: 'days', bill: 'bill', login: 'n' }[k]; if (!GO[k] || (need && v[need] === undefined)) return srv(text); return t(`td.${k}${late ? '0' : ''}`, x);
 }
 /** 现在要处理的：没好的事 + 没处理的程序错误。急的在最上面 */
 export function todos(w) {

@@ -82,8 +82,8 @@ function dialStatic(c, M, w, h, k, V, big) {
 let A = null; export const isOn = () => !!A;
 const hitT = (q) => q.at - A.t0; const nowOf = (T) => A.base + T;
 function values(T) { // 会滚的那几个数：24 小时合计 + 走势那一格以后新来的，一次一次加
-  const { M, Q } = A; let n = 0; let at = -1e9; let sv = 0; let sat = -1e9; let ms = null; let was = null; let mat = -1e9; for (const q of Q.hits) { const x = T - hitT(q); if (x < 0) break; if (q.ts > M.end) { n++; at = hitT(q); } const y = x - LEG1 - q.leg; if (x >= LEG1) { was = ms; ms = q.ms; mat = hitT(q) + LEG1; } if (q.save && y >= SAVE && q.ts > M.end) { sv++; sat = hitT(q) + LEG1 + q.leg + SAVE; } }
-  const lat = Math.round(live.last(M.h?.lat) ?? 0); return { total: [A.n0 + n, at, A.n0 + n - 1], saves: [A.s0 + sv, sat, A.s0 + sv - 1], on: [M.on.length, A.onAt, A.onWas], ms: [ms ?? lat, mat, was ?? lat] };
+  const { M, Q } = A; let n = 0; let at = -1e9; let sv = 0; let sat = -1e9; let ms = null; let was = null; let mat = -1e9; for (const q of Q.hits) { const x = T - hitT(q); if (x < 0) break; if (q.ts > M.end) { n++; at = hitT(q); } const y = x - LEG1 - q.leg; if (x >= LEG1) { was = ms; ms = Math.max(1, q.ms); mat = hitT(q) + LEG1; } if (q.save && y >= SAVE && q.ts > M.end) { sv++; sat = hitT(q) + LEG1 + q.leg + SAVE; } }
+  const lat = Math.max(1, Math.round(live.last(M.h?.lat) ?? 0)); return { total: [A.n0 + n, at, A.n0 + n - 1], saves: [A.s0 + sv, sat, A.s0 + sv - 1], on: [M.on.length, A.onAt, A.onWas], ms: [ms ?? lat, mat, was ?? lat] };
 }
 /** 画 T 这一刻。返回 true：有东西正在动，下一帧要画细一点 */
 export function wallDraw(T) {

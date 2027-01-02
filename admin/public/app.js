@@ -7,12 +7,13 @@ import { watch, metric, incident } from './watch.js';
 import * as old from './old.js';
 import * as fam from './fam.js';
 import * as ai from './ai.js';
+import * as lg from './logins.js';
 import * as door from './door.js';
 
-const PG = { home, todo, family: fam.family, stats: old.stats, works: old.works, wiki: old.wiki, cost: ai.cost, usage: ai.usage, models: ai.models, providers: ai.providers, watch, log: old.log, account: old.account, metric, incident };
-const MENU = [['', ['home', 'todo']], ['g.kid', ['family', 'stats']], ['g.prod', ['works', 'wiki']], ['g.money', ['cost', 'usage', 'models', 'providers']], ['g.run', ['watch', 'log', 'account']]];
-const UP = { metric: 'watch', incident: 'watch' }; const MAIN = ['home', 'family', 'watch', 'cost']; // 手机底下那排
-const MI = { home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', todo: 'M5 6l1.5 1.5L9 5M5 12l1.5 1.5L9 11M5 18l1.5 1.5L9 17M12 6h8M12 12h8M12 18h8', family: 'M8 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-4 2.5-6 6-6s6 2 6 6M16 11a3 3 0 100-6M17 14c3 0 5 2 5 6', stats: 'M4 20V10M10 20V4M16 20v-8M22 20H2', works: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', wiki: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11M9 8h6', cost: 'M4 7h16v12H4zM4 11h16M8 15h3', usage: 'M4 5h16M4 10h10M4 15h13M4 20h7', models: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', providers: 'M7 3v6M17 3v6M5 9h14v3a7 7 0 01-14 0zM12 19v3', watch: 'M3 12h4l3-7 4 14 3-7h4', log: 'M12 7v5l3 2M12 3a9 9 0 110 18 9 9 0 010-18z', account: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21a8 8 0 0116 0', more: 'M5 12h.01M12 12h.01M19 12h.01', find: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19', moon: 'M20 14A8.500 8.500 0 0110 4a8.500 8.500 0 1010 10z' };
+const PG = { home, todo, family: fam.family, logins: lg.logins, device: lg.device, stats: old.stats, works: old.works, wiki: old.wiki, cost: ai.cost, usage: ai.usage, models: ai.models, providers: ai.providers, watch, log: old.log, account: old.account, metric, incident };
+const MENU = [['', ['home', 'todo']], ['g.kid', ['family', 'stats', 'logins']], ['g.prod', ['works', 'wiki']], ['g.money', ['cost', 'usage', 'models', 'providers']], ['g.run', ['watch', 'log', 'account']]];
+const UP = { metric: 'watch', incident: 'watch', device: 'logins' }; const MAIN = ['home', 'family', 'watch', 'cost']; // 手机底下那排
+const MI = { home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', todo: 'M5 6l1.5 1.5L9 5M5 12l1.5 1.5L9 11M5 18l1.5 1.5L9 17M12 6h8M12 12h8M12 18h8', family: 'M8 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-4 2.5-6 6-6s6 2 6 6M16 11a3 3 0 100-6M17 14c3 0 5 2 5 6', stats: 'M4 20V10M10 20V4M16 20v-8M22 20H2', logins: 'M14 4h5v16h-5M4 12h11M11 8l4 4-4 4', works: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', wiki: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11M9 8h6', cost: 'M4 7h16v12H4zM4 11h16M8 15h3', usage: 'M4 5h16M4 10h10M4 15h13M4 20h7', models: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', providers: 'M7 3v6M17 3v6M5 9h14v3a7 7 0 01-14 0zM12 19v3', watch: 'M3 12h4l3-7 4 14 3-7h4', log: 'M12 7v5l3 2M12 3a9 9 0 110 18 9 9 0 010-18z', account: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21a8 8 0 0116 0', more: 'M5 12h.01M12 12h.01M19 12h.01', find: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19', moon: 'M20 14A8.500 8.500 0 0110 4a8.500 8.500 0 1010 10z' };
 const $ = (s, r = document) => r.querySelector(s); const html = document.documentElement; let nav = 0; let inside = false; let left = 0; // left：还有几件要处理
 
 function parse() { // 旧网址（#watch、#wiki）照样能用
@@ -69,7 +70,7 @@ const ACTS = {
   theme(b, e) { const r = b.getBoundingClientRect(); const key = !e.detail; swapTheme(b.dataset.th || (dark() ? 'light' : 'dark'), key ? r.left + r.width / 2 : e.clientX, key ? r.top + r.height / 2 : e.clientY); },
   more: () => dlg(`<h2>${t('all.h')}</h2><div class="all">${list()}</div>`),
   async logout() { await api('logout', {}); start(); }, logoutAll: () => ask(t('ac.all.h'), t('ac.all.w'), t('ac.all'), async () => { await api('logout-all', {}); start(); }, 'danger'),
-  ...old.ACTS, ...ai.ACTS,
+  ...old.ACTS, ...ai.ACTS, ...lg.ACTS,
 };
 const FORMS = { ...door.FORMS, ...old.FORMS, ...fam.FORMS, ...ai.FORMS }; export const redo = again; export const enter = () => start();
 addEventListener('click', (e) => {
