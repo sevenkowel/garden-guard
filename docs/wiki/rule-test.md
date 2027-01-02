@@ -27,7 +27,7 @@ sub: 改完跑哪个命令
 | 木剑传说 | `test-tale.mjs`、`bg-tale.mjs`、`test-sun.mjs`（阳光到账） |
 | 万象进化 | `test-evo.mjs`、`bg-evo.mjs`、`bg-evogate.mjs`；调难度 `sim-evo.mjs` |
 | 青青世界 | `bg-dig.mjs` 查门口和存档，`dig-view.mjs` 查远近、锁和地图，`dig-cam.mjs` 查镜头撞墙，3D 画面要自己看 |
-| 花园工坊、派遣 | `test-workshop.mjs`、`bg-exped.mjs`、`test-sun.mjs`（先学一组、游戏阳光、旧存档余额不变） |
+| 花园工坊、派遣 | `test-workshop.mjs`、`bg-exped.mjs`、`test-sun.mjs`（先学一组、游戏阳光、一天封顶 60、旧存档余额不变） |
 | 小游戏 | `bg-play.mjs`、`bg-play2.mjs`、`bg-playboss.mjs`、`bg-stick.mjs`、`bg-rank.mjs` |
 | 造桥 | `test-bridge.mjs`、`bg-bridge.mjs` |
 | 用心闯塔 | `test-tower.mjs`、`bg-tower.mjs` |

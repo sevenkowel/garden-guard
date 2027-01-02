@@ -1,7 +1,7 @@
 // 派遣页（12-15 从 app.js 挪进分包：主包快满了；点游戏页「派遣」那一行时才加载）
 import { watchImg } from '../loading.js';
 import * as S from '../store.js';
-import { PLANTS, EXPEDITION, EXP_RARITY, EXP_SPOTS } from '../data.js';
+import { PLANTS, EXPEDITION, EXP_CAP, EXP_RARITY, EXP_SPOTS } from '../data.js';
 import { modal, toast, esc, go, openPage, plantProgress, openLockedPlant } from '../app.js';
 import { RQ, artBtn, cardTile, qCard, ribbonTitle, woodFrame } from '../kit.js';
 import { confetti } from '../fx.js';
@@ -101,26 +101,43 @@ const leftText = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return 
 // 图标：阳光、碎片角标有图（icons/res_sun、res_shard）就用图，种子走 seedSvg（有 seed_* 图就用图）
 const resSun = (size) => (iconImgUrl('res_sun') ? `<img class="game-icon" src="${iconImgUrl('res_sun')}" width="${size}" height="${size}" alt="" draggable="false">` : sunSvg(size));
 const resShard = () => (iconImgUrl('res_shard') ? `<img class="exr-shard" src="${iconImgUrl('res_shard')}" alt="" draggable="false">` : `<i class="exr-shard">${uiIcon('puzzle', 16)}</i>`);
+// 派遣的阳光一天封顶（TAI-143）：派之前就说清今天还能拿几点。没开始的日子、家长把游戏阳光调成 0 的，不提
+const capOn = (d) => d.day >= EXP_CAP.from && S.gameSunOf(100) > 0;
+const SUN_FULL = '今天派遣的阳光拿满了';
+const sunLine = (big, small = '') => `<div class="exp-sun">${resSun(26)}<span><b>${big}</b>${small ? `<small>${small}</small>` : ''}</span></div>`;
+function sunHtml(d, out) {
+  if (!capOn(d)) return '';
+  const left = S.expSunLeft(d);
+  if (!left) return sunLine(SUN_FULL, '种子和碎片照样带回来');
+  return sunLine(`今天派遣还能拿 ${left} 阳光`, out ? '外面的伙伴带回来的，也算在里面' : '');
+}
+// 选人的时候：这个地方带阳光才说。半夜以后才回来的，算明天的
+function pickSun(d, sp, now) {
+  if (!sp.base.sun || !capOn(d)) return '';
+  if (S.dayOf(now + sp.hours * 36e5) !== d.day) return sunLine('明天才回来，阳光算明天的', `派遣一天最多拿 ${EXP_CAP.sun} 阳光`);
+  return sunHtml(d, d.expeditions.length);
+}
 function openExpChest(ref, done) {
   const e = S.derive().expeditions.find((x) => x.id === ref);
   if (!e) { toast('这一队已经领过了'); done(); return; }
   const sp = EXP_SPOTS[e.spot];
   const box = e.spot === 'ruins' ? 'silver' : 'wood';
+  const d0 = S.derive(); const wait = sp.base.sun && capOn(d0) && !S.expSunLeft(d0); // 今天拿满了：现在开没有阳光，想要的可以明天再开
   const m = modal(`${woodFrame()}<div class="exr">
     ${ribbonTitle(`从${esc(sp.name)}回来啦`)}
     <div class="exr-team">${e.keys.map((k) => qCard(k, 40, 'exr-ck')).join('')}</div>
     <div class="exr-stage"><img class="exr-rays" src="/sprites/cards/aw_burst_light_v2.webp" alt="" draggable="false"><img class="exr-chest shake" src="/sprites/icons/chest_${box}_closed.webp" alt="" draggable="false"></div>
-    <div class="exr-hint">带回一个宝箱，打开看看</div>
-    ${artBtn('yellow', '打开宝箱', 'data-a="open"')}
+    <div class="exr-hint">${wait ? `${SUN_FULL}<br>想要阳光，可以明天再开` : '带回一个宝箱，打开看看'}</div>
+    ${artBtn('yellow', wait ? '现在就开' : '打开宝箱', 'data-a="open"')}${wait ? '<button class="btn ghost exr-later" data-a="later">明天再开</button>' : ''}
   </div>`, { dismissible: false, className: 'art-panel exr-modal' });
   m.el.addEventListener('click', (ev0) => {
     const b = ev0.target.closest('button[data-a]');
     if (!b) return;
-    if (b.dataset.a === 'ok') { m.close(); done(); return; }
+    if (b.dataset.a === 'ok' || b.dataset.a === 'later') { m.close(); done(); return; }
     if (b.dataset.a !== 'open') return;
     let ev;
     try { ev = S.claimExpedition(ref); } catch (err) { toast(`⚠️ ${esc(err.message)}`); m.close(); done(); return; }
-    const lucky = ev.lucky; const noSun = !ev.sun && EXP_SPOTS[ev.spot].base.sun; // 家长把「游戏阳光」调到 0
+    const lucky = ev.lucky; const noSun = !ev.sun && !ev.over && EXP_SPOTS[ev.spot].base.sun; // 家长把「游戏阳光」调到 0
     const harvest = ev.harvest || [];
     const slots = [
       ev.sun ? { art: resSun(40), name: '阳光', n: ev.sun } : null,
@@ -140,7 +157,7 @@ function openExpChest(ref, done) {
       ${lucky ? `<div class="exr-cap gold">捡到了 ${RQ[PLANTS[lucky].rarity] || ''} ${esc(PLANTS[lucky].name)}的碎片</div>` : ''}
       ${harvest.length ? `<div class="exr-hv">${harvest.map((k) => `<span>${qCard(k, 36, 'exr-ck')}<i class="exr-x2">×2</i></span>`).join('')}</div>
         <div class="exr-cap">${harvest.length > 1 ? `这 ${harvest.length} 张` : esc(PLANTS[harvest[0]].name)}带回的东西翻倍</div>` : ''}
-      ${slots.length ? `<div class="exr-grid">${slots.map(slotHtml).join('')}</div>` : ''}${noSun ? '<div class="exr-cap">爸爸妈妈把游戏里的阳光调成了 0，这次没有阳光</div>' : ''}
+      ${slots.length ? `<div class="exr-grid">${slots.map(slotHtml).join('')}</div>` : ''}${noSun ? '<div class="exr-cap">爸爸妈妈把游戏里的阳光调成了 0，这次没有阳光</div>' : ''}${ev.over ? `<div class="exr-cap">${SUN_FULL}</div>` : ''}
       ${artBtn('green', '收下', 'data-a="ok"')}
     </div>`;
   });
@@ -182,7 +199,7 @@ export function openExpeditions() {
         return cardTile(k, d, { cls: `${on ? 'in-deck' : ''} ${busy.has(k) ? 'exp-busy-ck' : ''}`, attrs: `data-ek="${k}"`, size: 52, mark: on, keepSt: true, sub });
       };
       const strong = cand.some((k) => EXP_RANK[PLANTS[k].rarity] >= 2);
-      return `<div class="exp-pick">${pickScene(pick, sel, last)}
+      return `<div class="exp-pick">${pickScene(pick, sel, last)}${pickSun(d, sp, now)}
         <div class="exp-tip">${strong ? `SR、SSR 带回更多，但这 ${sp.hours} 小时<b>不能上场</b>` : '品质越高，带回越多，还可能<b>大丰收</b>'}</div>
         ${rars.length > 1 ? `<div class="exp-rf">${[['all', '全部'], ...rars.map((r) => [r, RQ[r]])].map(([k, l]) => `<button class="${rf === k ? 'on' : ''}" data-rf="${k}">${l}</button>`).join('')}</div>` : ''}
         <div class="bt-deck v3 exp-cand">${shown.map(tile).join('')}</div>
@@ -192,7 +209,7 @@ export function openExpeditions() {
     const lock = !gate && left > 0 && !full; // 派满了、两队都在外面的时候，学了也派不了，先不提
     return `<div class="pg-head18 exp"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/exp_head.webp" alt="" draggable="false"><b>${lock ? `学完能派 ${left} 次` : `今天还能派 ${left} 次`}</b><span>出门的植物不能上场</span></div>
       ${teams ? `<div class="exp-sec">正在干活</div><div class="xw-list">${teams}</div>` : ''}
-      <div class="exp-sec">去哪儿打工${!left ? '<small>今天派满了，明天再来</small>' : full ? '<small>两队都在外面，等一队回来再派</small>' : ''}</div>${lock ? lockHtml() : ''}
+      <div class="exp-sec">去哪儿打工${!left ? '<small>今天派满了，明天再来</small>' : full ? '<small>两队都在外面，等一队回来再派</small>' : ''}</div>${lock ? lockHtml() : sunHtml(d, d.expeditions.length)}
       <div class="exp-spots v2">${Object.entries(EXP_SPOTS).filter(([, sp]) => !sp.work || d.testAll || d.works.has(sp.work)).map(([k, sp]) => `<button class="exp-spot v2" data-spot="${k}" ${!left || full ? 'disabled' : ''}>
         <span class="exp-spot-img">${expImg(k, 'exp-banner')}<i class="exp-hours">${uiIcon('timer', 14)}${sp.hours} 小时</i>${lock ? `<i class="exp-key">${uiIcon('lock', 18)}</i>` : ''}</span><span class="exp-main"><b>${esc(sp.name)}</b><small class="exp-gets">${GETS[k].map((n) => pic(n, '')).join('')}${sp.gets === '都有' ? '三样都有' : `带回${esc(sp.gets)}`}</small>${LONG[k] ? `<small>${LONG[k]}</small>` : ''}</span></button>`).join('')}</div>`;
   };

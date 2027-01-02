@@ -1,4 +1,4 @@
-// 阳光的三条规矩（2027-01-02，TAI-118）：派遣先在课堂过关一组、派遣归「游戏阳光」管、木剑传说走完一章真的到账。存档全是编的
+// 阳光的四条规矩（2027-01-02，TAI-118、TAI-143）：派遣先在课堂过关一组、派遣归「游戏阳光」管、派遣一天封顶 60、木剑传说走完一章真的到账。存档全是编的
 //   node scripts/test-sun.mjs [--old 旧代码文件夹]（约 3 秒；真的起一个服务器，两台设备各是一个进程；带上旧代码，就拿同一份存档新旧各算一遍，再真的退回旧版、换回来）
 //   GOLD 是 TAI-118 以前的代码（9caba8bb）算这份存档得到的数：新代码算出来必须一分不差。以后有意改了算法才许改它
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import readline from 'node:readline'; import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,7 +14,8 @@ if (process.argv[2] === '--dev') {
   globalThis.document = { addEventListener: nop, hidden: false, body: { dataset: {} }, documentElement: { dataset: {}, style: {} } }; globalThis.window = globalThis; globalThis.addEventListener = nop; globalThis.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); globalThis.location = { search: '', href: `${base}/`, hostname: '127.0.0.1', origin: base };
   let net = true; const f0 = fetch; globalThis.fetch = (u, o) => (net ? f0(String(u).startsWith('/') ? base + u : u, o) : Promise.reject(new Error('没网')));
   const S = await import(pathToFileURL(path.join(root, 'public/js/store.js')).href); const T = await import(pathToFileURL(path.join(root, 'public/js/today.js')).href); S.setFamilyKey(KEY); S.setCurrentKid('k1');
-  const X = { net: (v) => { net = v; }, day: (n) => { off += n * 864e5; }, sync: async () => { await S.syncNow({ force: true }); return S.getSyncStatus().online; }, save: () => { S.flushSave?.(); fs.writeFileSync(disk, JSON.stringify([...mem])); },
+  const D = await import(pathToFileURL(path.join(root, 'public/js/data.js')).href);
+  const X = { cap: (ago) => { if (D.EXP_CAP) D.EXP_CAP.from = S.dayOf(Date.now() + ago * 864e5); return D.EXP_CAP?.sun ?? 0; }, net: (v) => { net = v; }, day: (n) => { off += n * 864e5; }, sync: async () => { await S.syncNow({ force: true }); return S.getSyncStatus().online; }, save: () => { S.flushSave?.(); fs.writeFileSync(disk, JSON.stringify([...mem])); },
     // 余额，顺便查流水从头加到尾是不是同一个数
     bal: (k = 'k1') => { const d = S.derive(k); const sum = d.ledger.reduce((a, e) => a + e.delta, 0); if (sum !== d.balance) throw new Error(`流水加起来 ${sum}，余额 ${d.balance}`); return d.balance; },
     tryIt: (f) => { try { const r = f(); return r?.sun ?? 1; } catch (e) { return e.message; } },
@@ -82,11 +83,43 @@ try {
   const c1 = await a('X.claim()'); const c2 = await b('X.claim()'); ok(c1 > 0 && c2 > 0, '都没网：两台都领了同一队'); await a('X.day(400)'); ok(await a(walk('ch7')) === 15, '都没网：甲走完第七章（它的钟快了一年多）'); await a('X.day(-400)'); await b(pct(50)); ok(await b(walk('ch7')) === 8, '乙也走完第七章，家长刚在这台调成五成'); await a('X.net(true)'); await b('X.net(true)');
   const end = await both('同步以后'); const two = await a(`S.getRaw().events.filter((e) => e.key === 'tale:sun:ch7').sort((x, y) => (x.id < y.id ? -1 : 1)).map((e) => [e.id, e.sun])`); const ids = two.map((x) => x[0]); const one = two[0][1]; ok(end === now + c1 + one, `同一队、同一章都只算一条（${now} → ${end}）`); ok(ids.length === 2, '两条记录都还在存档里'); const u7 = await b(`S.undo('${ids[0]}').id`); ok(await both('撤销算数的那条') === end - one, '那一章就没有了，不会由另一条顶上来'); await a(`S.undo('${u7}'), 1`); ok(await both('恢复') === end, '恢复：回到原来的数'); const v7 = await b(`S.undo('${ids[1]}').id`); ok(await both('撤销另一条') === end - one, '撤哪一条都一样：这一章没有了'); await a(`S.undo('${v7}'), 1`); ok(await both('再恢复') === end, '再恢复：还是原来的数');
 
+  let more = 0;
+  // ---------- 派遣一天封顶 60（TAI-143）：X.cap(n) 把开始的日子定在今天往后 n 天 ----------
+  {
+    // 一队 n 株豌豆去小矿洞（一株 12 点）刚回来，马上领；没有 over 这一格的 = 旧版领的
+    const team = (n, spot = 'mine') => `(S.addEvent({ type: 'expedition', spot: '${spot}', keys: Array(${n}).fill('pea'), day: '2026-12-01', end: Date.now() - 1, label: '自测' }), X.claim())`;
+    const oldTeam = (sun) => `(() => { const e = S.addEvent({ type: 'expedition', spot: 'mine', keys: ['pea'], day: '2026-12-01', end: Date.now() - 1, label: '自测' }); S.addEvent({ type: 'exp_claim', ref: e.id, spot: 'mine', sun: ${sun}, seeds: {}, shards: {}, label: '旧版领的' }); return ${sun}; })()`;
+    const clear = `S.derive().expeditions.map((e) => S.undo(e.id)).length`; // 还在外面的先收回，免得混进来
+    const last = `S.derive().events.filter((e) => e.type === 'exp_claim').at(-1)`; const seeds = `Object.values(S.derive().seeds).reduce((x, y) => x + y, 0)`;
+    const c = device('丙'); await c(clear); await c('X.cap(1)'); let b1 = await c('X.bal()');
+    await c(oldTeam(108)); await c(oldTeam(72)); await c(team(3)); ok(await c('X.bal()') === b1 + 216 && await c('S.expSunLeft() === Infinity'), '规矩还没开始：一天领多少都照给'); b1 += 216;
+    await c('X.day(1)'); ok(await c('X.bal()') === b1 && await c('S.expSunLeft()') === 60, `到了开始那天：以前领的一点没少（${b1}），今天能拿 60`);
+    await c(oldTeam(40)); ok(await c('S.expSunLeft()') === 20 && await c(team(3)) === 20 && await c('X.bal()') === b1 + 60, '开始那天，发布以前领了 40：再领最多 20');
+    await c(oldTeam(50)); ok(await c('X.bal()') === b1 + 90 && await c('S.expSunLeft()') === 0, '开始那天旧版又领来 50：到手的 90 不收回，只是不再给'); b1 += 90;
+    await c('X.day(1)'); ok(await c('X.bal()') === b1 && await c('S.expSunLeft()') === 60, '过了零点：重新有 60');
+    ok(await c(team(3)) === 36 && await c('S.expSunLeft()') === 24, '第一队 36，还能拿 24'); ok(await c(team(3)) === 24 && await c(`${last}.over`) === 12 && await c('S.expSunLeft()') === 0, '第二队只给 24，记着少给了 12');
+    const s0 = await c(seeds); ok(await c(team(3, 'ruins')) === 0 && await c(seeds) > s0 && await c(`Object.values(${last}.shards)[0]`) > 0 && await c('S.derive().expeditions.length') === 0, '拿满了再领：没有阳光，种子、碎片照给'); ok(await c('X.bal()') === b1 + 60, '这一天正好多 60');
+    await c('X.learn()'); ok(await c(`X.send('mine', 2)`) === 0 || await c('S.derive().expeditions.length') === 1, '拿满了照样派得出去'); await c('X.day(1)'); ok(await c('X.claim()') === await c('60 - S.expSunLeft()') && await c('S.expSunLeft()') < 60, '昨天派、今天领：算今天的');
+    await c('X.day(1)'); b1 = await c('X.bal()'); await c(pct(200)); ok(await c(team(3)) === 60 && await c(team(1)) === 0, '家长调成两倍：一天还是 60'); await c('X.day(1)'); await c(pct(50)); ok(await c(team(3)) === 18 && await c('S.expSunLeft()') === 42, '调成五成：先打折，再算封顶'); await c(pct(100)); ok(await c('X.bal()') === b1 + 78, '余额对得上');
+    await c('X.day(1)'); b1 = await c('X.bal()'); await c(team(3)); await c(team(3)); const u1 = await c(`S.derive().events.filter((e) => e.type === 'exp_claim').at(-2).id`); await c(`S.undo('${u1}'), 1`); ok(await c('X.bal()') === b1 + 24 && await c('S.expSunLeft()') === 36 && await c('X.claim()') === 36 && await c('X.bal()') === b1 + 60, '家长撤销一队：空出来的能再领，一天还是 60');
+    await c(`S.setCurrentKid('k2'), 1`); ok(await c('S.expSunLeft()') === 60 && await c(team(3)) === 36, '另一个孩子有自己的 60'); await c.stop();
+
+    // 两台设备：没网时各领各的，同步以后一起算 60
+    for (const d of [a, b]) { await d('X.day(1)'); await d('X.cap(-1)'); } await a(clear); await a(pct(100)); await both('封顶以前'); let n0 = await a('X.bal()');
+    await a('X.net(false)'); await b('X.net(false)'); await a(team(3)); await a(team(3)); await b(team(3)); await b(team(3)); ok(await a('X.bal()') === n0 + 60 && await b('X.bal()') === n0 + 60, '都没网：两台各自看到多了 60'); await a('X.net(true)'); await b('X.net(true)'); ok(await both('同步以后') === n0 + 60, '合起来还是 60'); ok(await b('S.expSunLeft()') === 0 && await a('S.expSunLeft()') === 0, '两台都说拿满了');
+    // 同一队两台都领，有一台的钟快了一年多（服务器会把它的时间改回来）；大丰收让两台领到的数不一样
+    await a('X.day(1)'); await b('X.day(1)'); n0 = await a('X.bal()'); await a(`S.addEvent({ type: 'expedition', spot: 'mine', keys: ['pea', 'pea'], end: Date.now() - 6e5, label: '自测' }), 1`); await both('派出去一队'); await a('X.net(false)'); await b('X.net(false)'); await a('X.day(400)'); const x1 = await a('X.claim()'); await a('X.day(-400)');
+    const x2 = await b(`(() => { const r0 = Math.random; Math.random = () => 0; try { return S.claimExpedition(S.derive().expeditions.find((e) => Date.now() >= e.end).id).sun; } finally { Math.random = r0; } })()`); await a('X.net(true)'); await b('X.net(true)'); const y = await both('同一队领了两遍'); ok(x1 === 24 && x2 === 48 && [24, 48].includes(y - n0), `两台一台领到 ${x1}、一台领到 ${x2}：只算一条（+${y - n0}）`);
+    now = y; more = 60 + 48 - (y - n0); // 旧版：两台各领的 60 都算；同一队认排在前面的那条（48）
+  }
+
   // ---------- 退回旧版，再回来 ----------
   if (OLD) {
-    await quit(srv); await start(OLD); const o = device('旧版', OLD, false); await o('X.day(5)'); await o('X.sync()'); await o('X.sync()'); await o(`S.setCurrentKid('k1'), 1`); const dup = two[1][1]; ok(await o('X.bal()') === end + dup, `服务器和设备都退回旧版：余额 ${await o('X.bal()')}，只有两台都没网走完的第七章，旧版两条都算（多 ${dup}）`);
-    await o(`X.send('mine', 1)`); ok(await o('S.derive().expeditions.length') === 1, '旧版不看学没学，照旧派得出去'); await o('X.day(1)'); const co = await o('X.claim()'); await o(`S.addEvent({ type: 'rdup', key: 'tale:sun:ch8', label: '木剑传说：旧版走完', sun: 15 }), 1`); await o('X.sync()'); ok(await o('X.bal()') === end + dup + co, '旧版里领了派遣、走完一章（旧版那章还是不到账）');
-    await quit(srv); await start(); await a('X.day(1)'); await b('X.day(1)'); ok(await both('换回新版') === end + co, `旧版里的派遣照认，旧版走完的那章不补（${end + co}）`); ok(await a(walk('ch8')) === 0, '旧版走完的那章，新版再走也不给');
+    await quit(srv); await start(OLD); const o = device('旧版', OLD, false); await o('X.day(7)'); await o('X.sync()'); await o('X.sync()'); await o(`S.setCurrentKid('k1'), 1`); const dup = two[1][1] + more; ok(await o('X.bal()') === now + dup, `服务器和设备都退回旧版：余额 ${await o('X.bal()')}，多 ${dup}：两台都没网走完的第七章、各领的 60，旧版两条都算`);
+    await o(`X.send('mine', 1)`); ok(await o('S.derive().expeditions.length') === 1, '旧版不看学没学，照旧派得出去'); await o('X.day(1)'); const co = await o('X.claim()'); await o(`S.addEvent({ type: 'rdup', key: 'tale:sun:ch8', label: '木剑传说：旧版走完', sun: 15 }), 1`); await o('X.sync()'); ok(await o('X.bal()') === now + dup + co, '旧版里领了派遣、走完一章（旧版那章还是不到账）');
+    // 旧版不认封顶：一天领两队 36 全给，多算 12 以上；回到新版只认到 60
+    await o('X.day(1)'); const o0 = await o('X.bal()'); for (let i = 0; i < 3; i++) await o(`(() => { const e = S.addEvent({ type: 'expedition', spot: 'mine', keys: ['pea'], end: Date.now() - 1, label: '自测' }); S.addEvent({ type: 'exp_claim', ref: e.id, spot: 'mine', sun: 36, seeds: {}, shards: {}, label: '旧版领的' }); })()`); await o('X.sync()'); ok(await o('X.bal()') === o0 + 108, '旧版一天领了 108：旧版里全算'); const cap = 60;
+    await quit(srv); await start(); await a('X.day(1)'); await b('X.day(1)'); ok(await both('换回新版') === now + co + cap, `旧版里的派遣照认，那天的 108 只算 60；旧版走完的那章不补（${now + co + cap}）`); ok(await a(walk('ch8')) === 0, '旧版走完的那章，新版再走也不给');
   }
 } catch (e) { ok(false, e.stack); } finally { for (const p of procs) await quit(p); if (srv) await quit(srv, { sig: 'SIGKILL' }); await drop(dir); }
-console.log(bad ? `✗ ${bad} 处没过` : '阳光的三条规矩都对，旧存档一分没变'); process.exit(bad ? 1 : 0);
+console.log(bad ? `✗ ${bad} 处没过` : '阳光的四条规矩都对，旧存档一分没变'); process.exit(bad ? 1 : 0);
