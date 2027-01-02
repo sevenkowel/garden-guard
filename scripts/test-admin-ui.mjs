@@ -103,7 +103,7 @@ const P = {
     } finally { await U.stop(); } return U.bad;
   },
   look1: () => look(['light'], ['zh']), look2: () => look(['dark'], ['zh']), look3: () => look(['light'], ['en']), look4: () => look(['dark'], ['en']),
-  async lookw() { const U = await openUi(); try { const stop = await U.feed(); await U.nap(5000); await looks(U, { pages: ['watch?big=1'], sizes: ['wide', 'uhd', 'pc', 'phone'], langs: ['zh', 'en'], themes: ['light'] }); await looks(U, { pages: ['watch', 'home', 'todo'], sizes: ['small', 'pad', 'wide'], langs: ['zh', 'en'], themes: ['light'] }); stop(); } finally { await U.stop(); } return U.bad; },
+  async lookw() { const U = await openUi(); try { const stop = await U.feed(); await U.nap(5000); await looks(U, { pages: ['watch?big=1'], sizes: ['wide', 'uhd', 'pc', 'lap', 'pad', 'phone'], langs: ['zh', 'en'], themes: ['light'] }); await looks(U, { pages: ['watch', 'home', 'todo'], sizes: ['small', 'pad', 'wide'], langs: ['zh', 'en'], themes: ['light'] }); stop(); } finally { await U.stop(); } return U.bad; },
 };
 async function look(themes, langs) { const U = await openUi({ logins: true }); try { const stop = await U.feed(); await U.nap(5000); await looks(U, { pages: [...MAIN, ...REST], sizes: ['pc', 'phone'], langs, themes }); stop(); } finally { await U.stop(); } return U.bad; }
 

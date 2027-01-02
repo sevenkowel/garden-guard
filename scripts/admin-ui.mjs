@@ -1,6 +1,6 @@
 // 后台画面自测共用的（2027-01-02，TAI-131）：起一套编的数据 + 看不见的浏览器，绑好、登录好，给点一点、等一等、拍一张的小工具。admin-shots.mjs（拍画面）和 test-admin-ui.mjs（真的点）用
 import fs from 'node:fs'; import { startLab, code, PW } from './admin-lab.mjs'; import { openChrome } from './open-chrome.mjs'; import { quit } from './tidy.mjs';
-export const SIZE = { pc: [1440, 900], wide: [1920, 1080], uhd: [2560, 1440], phone: [390, 844], small: [360, 640], pad: [1024, 768] };
+export const SIZE = { pc: [1440, 900], wide: [1920, 1080], uhd: [2560, 1440], phone: [390, 844], small: [360, 640], pad: [1024, 768], lap: [1240, 760] };
 // 一页自己看一遍：左右超出、字太小、被切掉、英文里没翻译的、按钮太矮、图里的字叠在一起、大屏装不下。fams 是编的名字，不算没翻译
 const LOOK = (en, w) => `(()=>{const o=[];const W=${w};if(innerWidth>W+1)o.push('页面比屏幕宽，被缩小了 '+innerWidth);if(document.body.classList.contains('full')&&document.documentElement.scrollHeight>innerHeight+1)o.push('大屏要滑 '+document.documentElement.scrollHeight);
   for(const e of document.querySelectorAll('.wall2 .pan,.cc,.dial .ct,.chip'))if(e.scrollHeight>e.clientHeight+3&&!e.matches('.fdp'))o.push('装不下 '+e.textContent.trim().slice(0,16)+(e.scrollHeight-e.clientHeight));
@@ -10,6 +10,7 @@ const LOOK = (en, w) => `(()=>{const o=[];const W=${w};if(innerWidth>W+1)o.push(
       ${en ? "const t=own.replace(/小豆|小苗|小禾|小林家?|外婆家|客厅平板|云主机|网址续费|已经改好，等下次发布|(数学|语文|英语)：第 \\d 单元|^[豆苗禾林外]$/g,'');if(/[\\u4e00-\\u9fff]/.test(t)&&!e.closest('.raw,.lang'))o.push('没翻译 '+own.slice(0,30));" : ''}if(/undefined|NaN|\\[object/.test(own)&&!/reading/.test(own))o.push('坏字 '+own.slice(0,30))}
     if(W<700&&/^(BUTTON|SELECT|INPUT)$/.test(e.tagName)&&!/checkbox|radio/.test(e.type)&&b.height<36)o.push('按钮矮 '+e.textContent.slice(0,12)+Math.round(b.height))}
   for(const t of document.querySelectorAll('.chart svg')){const B=t.getBoundingClientRect();const l=[...t.querySelectorAll('text')].map(x=>x.getBoundingClientRect());for(const x of l)if(x.left<B.left-1||x.right>B.right+1)o.push('图字出界');for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)if(l[i].left<l[j].right-1&&l[j].left<l[i].right-1&&l[i].top<l[j].bottom-3&&l[j].top<l[i].bottom-3){o.push('图字叠 '+t.getAttribute('aria-label'));i=99;break}}
+  for(const e of document.querySelectorAll('.wall2 .pan')){const b=e.getBoundingClientRect();if(W<1200&&b.width<W*.85)o.push('大屏这一块没铺开 '+e.textContent.trim().slice(0,10));for(const f of e.querySelectorAll('.fn,h2,.gg,.lanes>div')){const q=f.getBoundingClientRect();if(q.width&&(q.right>b.right+1||q.left<b.left-1))o.push('跑出框外 '+f.textContent.slice(0,12))}}
   if(!document.querySelector('main h1'))o.push('没有标题');return{h:document.documentElement.scrollHeight,o:[...new Set(o)].slice(0,10)}})()`;
 
 export async function openUi({ rich = true, login = true, still = true, logins = false } = {}) {

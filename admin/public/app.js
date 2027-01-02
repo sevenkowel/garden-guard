@@ -17,7 +17,7 @@ const MI = { home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', todo: 'M5 6l1.5 1.5L9 5M5 12l
 const $ = (s, r = document) => r.querySelector(s); const html = document.documentElement; let nav = 0; let inside = false; let left = 0; // left：还有几件要处理
 
 function parse() { // 旧网址（#watch、#wiki）照样能用
-  const [p, q = ''] = (location.hash.replace(/^#\/?/, '') || 'home').split('?'); const [a, ...b] = p.split('/'); let c = ''; try { c = decodeURIComponent(b.join('/')); } catch { /* 网址写坏了，当没写 */ } const ok = Object.hasOwn(PG, a); S.p = ok ? a : 'home'; S.a = ok ? c : ''; S.q = ok ? Object.fromEntries(new URLSearchParams(q)) : {};
+  const [p, q = ''] = (location.hash.replace(/^#\/?/, '') || 'home').split('?'); const [a, ...b] = p.split('/'); let c = ''; try { c = decodeURIComponent(b.join('/')); } catch { /* 网址写坏了，当没写 */ } const ok = Object.hasOwn(PG, a); S.p = ok ? a : 'home'; S.a = ok ? c : ''; S.q = ok ? Object.fromEntries(new URLSearchParams(q)) : {}; if (S.p === 'watch' && innerWidth <= 760) delete S.q.big; // 手机上没有大屏：内容和监控页一样，直接看监控页
 }
 const big = () => S.p === 'watch' && !!S.q.big; const cur = () => UP[S.p] || S.p;
 const item = (k) => `<a href="${href(k)}"${cur() === k ? ' aria-current="page"' : ''}>${ic(MI[k])}<span>${t(`p.${k}`)}</span>${k === 'todo' && left ? `<em>${left}</em>` : ''}</a>`; const list = () => MENU.map(([g, l]) => `${g ? `<span class="grp">${t(g)}</span>` : ''}${l.map(item).join('')}`).join('');
