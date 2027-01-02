@@ -43,6 +43,10 @@ def claw():  # 竖着四格：近手、远手、只有近手的手、只有远�
     for (i, m, h), y in zip(cs, cy):
         box = (i.width - W / k, y - up, i.width, y - up + H / k); f = lambda q: q.transform((W * 2, H * 2), Image.EXTENT, box, Image.BICUBIC); qq = f(i.convert('RGBa')).convert('RGBA'); mm = f(Image.fromarray((m * 255).astype('uint8'))).filter(ImageFilter.GaussianBlur(1)); z = qq.copy(); z.putalpha(Image.fromarray(np.minimum(np.asarray(qq.getchannel('A')), np.asarray(mm)))); cell.append((rs(qq, .5), rs(z, .5)))
     c = Image.new('RGBA', (W + 2 * P, (H + 2 * P) * 4)); [c.paste(i, (P, P + (H + 2 * P) * j)) for j, i in enumerate([cell[0][0], cell[1][0], cell[0][1], cell[1][1]])]; gy = round(up * k, 1); return c, [P, P, W, H, 44.3, gy, 254.8, gy, 128.0, gy, round(gy + 13, 1), H + 2 * P], cs[0][0]
+def worn(n, w, k):  # 拳套、臂铠：设计图左边那只斜侧着的。宽和线上同一种差不多，指节到握处一样远；戴在身上的样子在 ship-dunworn2.py
+    a = clean(n); a[:, 965:] = 0; im = Image.fromarray(a); im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 30 else 0).getbbox()); im = fat(rs(im, (w - 2) / im.width), 1); return im, im.width - 1.2 - k, im.height / 2, k, None
+def glove(): return worn('朝阳拳套', 196, 73.4)
+def arm(): return worn('破雾臂铠', 334, 125.8)
 GUNS = {'revolver': ('晨星左轮', [6, 6, 225, 151, 45.6, 100.1, 223.8, 100.1, 112.5, 100.1, 38.6]), 'rifle': ('望海步枪', [6, 6, 489, 154, 132.1, 86.5, 487.8, 86.5, 244.5, 86.5, 66.9]), 'cannon': ('日出手炮', [6, 6, 489, 189, 49.9, 109.9, 487.8, 109.9, 244.5, 109.9, 79.4]), 'bow': ('双雁连弩', [6, 6, 368, 397, 114, 232.2, 366.8, 232.2, 184, 232.2, 182.2])}
 def gun(t):  # 枪是拿线上 z 款（弩是 s 款）的大图换的样子（scripts/weapon/神话枪.py），大小、握处照抄那一款
     n, q = GUNS[t]; q = [*q]; ns = {'__file__': str(R / 'scripts/weapon/神话枪.py'), '__name__': 'x'}; exec((R / 'scripts/weapon/神话枪.py').read_text(), ns); up, dn = ns['PAD'].get(n, (0, 0)); im = Image.open(A / f'{n}.png').convert('RGBA'); sy = q[3] / (im.height - up - dn); u = round(up * sy); q[3] += u + round(dn * sy)  # 上面多出来的太阳、金翅：图变高，握处跟着往下挪，枪口、握把在画面里不动
@@ -52,7 +56,7 @@ def gun(t):  # 枪是拿线上 z 款（弩是 s 款）的大图换的样子（sc
         w = np.full((q[3] + 2 * P, q[2] + 2 * P), 0, np.uint8); w[u:u + 409] = np.asarray(Image.open(O / 'wb_s_bow.webp').convert('RGBA'))[..., 3]; old = np.zeros_like(w); old[u:u + 409] = np.asarray(Image.open(O / 'wd_s_bow.webp').convert('RGBA'))[..., 3]; yy, xx = np.mgrid[:w.shape[0], :w.shape[1]]; gold = (old < 200) & (xx > 205) & (abs(yy - u - 205) > 90); w = np.where(gold, 255, w)  # 金翅是新长出来的，不擦
         b = np.array(fit(Image.open(A / f'{n}_空.png').convert('RGBA'))); yi = 189 + u; x0, x1 = 118, 178; b[yi + 5:yi + 16, x0:x1] = np.where(b[yi + 16:yi + 27, x0:x1, 3:] > 200, b[yi + 16:yi + 27, x0:x1], b[yi + 5:yi + 16, x0:x1]); b[yi + 4:yi + 7, x0:x1] = [28, 22, 24, 255]; b[..., 3] = np.minimum(b[..., 3], w); b = Image.fromarray(b); b.alpha_composite(fit(Image.open(A / f'{n}_阳.png').convert('RGBA'))); b.save(O / 'wb_m_bow.webp', quality=90, method=4); print('wb_m_bow', b.size, '往下', u)
     return c, q, im
-ALL = {'katana': katana, 'great': great, 'mace': mace, 'beam': beam, 'tonfa': tonfa, 'claw': claw, **{k: (lambda k=k: gun(k)) for k in GUNS}}
+ALL = {'katana': katana, 'great': great, 'mace': mace, 'beam': beam, 'glove': glove, 'arm': arm, 'tonfa': tonfa, 'claw': claw, **{k: (lambda k=k: gun(k)) for k in GUNS}}
 def spark():  # 光剑身上的电丝、切痕：日晷光剑那套金的换成晨光橙，两把才分得开
     for s in ('', '_s'):
         a = np.array(Image.open(O / f'lt_s{s}.webp').convert('RGBA')).astype(float); mx = a[..., :3].max(-1, keepdims=True); k = np.clip((1 - a[..., 2:3] / np.maximum(mx, 1)) * 1.25, 0, 1); a[..., :3] = mx * (1 - k) + mx * k * np.array((1, .5, .24)); Image.fromarray(a.clip(0, 255).round().astype(np.uint8)).save(O / f'lt_m{s}.webp', quality=84, alpha_quality=100, method=4)
