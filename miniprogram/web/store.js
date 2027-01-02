@@ -10,9 +10,10 @@ import {
   BOSSES, XMAS, GRAD_WINDOW, GRAD_DAYS, HABIT_SUN, WISH_MAX, FUSIONS, SEED_TYPES,
   BOSS_HEAL_END, SURPRISE_MULT, FOCUS_MULT, SPORTS, sportSun, SKINS, SKIN_V3, SKIN_V3_READY, SKIN_THEMES, SKIN_SERIES, SKIN_RARITY_PERK, SKIN_SKILLS, BOSS_VARIANTS, LEVELS, WORLDS, ADV_MODES, UPGRADE_COST, SHARD_COST, MAX_PLANT_LEVEL, RAID_HOUR, RAID_REWARD, TITLES, FRAMES,
   GIFT_DAILY, KID_FIELDS, MAP_FIELDS, PLAYS, BATTLE, TEAM_GOAL, LAB, BODY_SEED, KNOWN_FUSIONS, HIDDEN_PLANTS, HIDDEN, GAME_PLANTS, GP_SHARD,
-  MAX_STAR, STAR_COST, TALENT_LVS, TALENT_RESET, AWAKEN, EXPEDITION, TROPHY, EXP_SPOTS, EXP_RARITY, GRASS_DAY, LESSON, KEYS, SUBJ_SEED, subjOfUnit, MATH_UNITS_BY_GRADE, ARENA, arenaBox, MBOSS,
+  MAX_STAR, STAR_COST, TALENT_LVS, TALENT_RESET, AWAKEN, EXPEDITION, EXP_CAP, TROPHY, EXP_SPOTS, EXP_RARITY, GRASS_DAY, LESSON, KEYS, SUBJ_SEED, subjOfUnit, MATH_UNITS_BY_GRADE, ARENA, arenaBox, MBOSS,
 } from './data.js';
 import { makeBank, moneyLeft, TERMS, POT_MIN } from './bank.js';
+import { SHOPS, goodOf, isShop, readShop, seeGood } from './sunshop.js';
 import { mergeState, sameState, emptyState, mergeProfile } from './merge.js';
 import * as P from './platform.js';
 import { makes as makesOf, MK_MAX as MK_TOP } from './make-log.js';
@@ -620,6 +621,33 @@ export function exchangeMinutes(minutes) {
   if (minutes > d.minutesLeft) fail(`今天最多还能换 ${d.minutesLeft} 分钟`);
   if (sun > d.balance) fail('阳光不够');
   return addEvent({ type: 'spend', kind: 'game', key: 'game', label: `兑换 ${minutes} 分钟游戏`, minutes, sun });
+}
+
+// ---------- 在游戏里用阳光买东西：规则、货单在 sunshop.js ----------
+// 页面先问 shopSee（能不能买、差几点、给孩子看的话），点了调 shopBuy；别的游戏别自己 addEvent
+export function shopSee(item, kid = currentKid()) {
+  const d = derive(kid);
+  return seeGood(item, { s: settings(kid), book: d.shop, balance: d.balance });
+}
+// 买到手、现在算数的那些记录（撤销了的、两台都买重了的不在里面），按先后排。那个游戏从这里推自己的东西：shopGot('dn:pet') 就是所有喂过的点心、接回来的宠物
+export function shopGot(key, kid = currentKid()) {
+  const d = derive(kid);
+  return d.events.filter((e) => e.key === key && d.shop.paid.has(e.id));
+}
+let shopTap = null; // 刚买的那一下：手指抖了点两下只算一下
+// own：那个游戏自己要记的字段（如 { key: 'dn:pet', op: 'feed', x: 'fox', k: 'berry' }）；sun：页面上写着的价，和现在的不一样就不买
+// 买成了返回那条记录；同一下点了两次，第二下返回 null（什么都不用做）；买不了就报错，错误里的话直接给孩子看
+export function shopBuy(item, own = {}, { label = '', sun = null } = {}) {
+  const kid = currentKid(); const at = Date.now();
+  if (shopTap && shopTap.kid === kid && shopTap.item === item && Math.abs(at - shopTap.at) < 500) return null;
+  const see = shopSee(item, kid);
+  if (!see.ok) fail(see.say);
+  if (sun != null && sun !== see.sun) fail(`价钱刚刚改成了 ${see.sun} 阳光，再看一眼`);
+  const g = goodOf(item); const more = { ...own };
+  for (const k of ['id', 'ts', 'day', 'device', 'kid', 'round']) delete more[k];
+  const ev = addEvent({ ...more, type: 'spend', kind: 'shop', shop: g.shop, item, ...(g.once ? { round: derive(kid).shop.next(item) } : {}), sun: see.sun, label: label || `${SHOPS[g.shop]}：${g.n}` });
+  shopTap = { kid, item, at };
+  return ev;
 }
 
 // ---------- 商店：内置奖励 + 家长自定义，家长可以开关和改价 ----------
@@ -1313,6 +1341,8 @@ export function undo(ref) {
 export function restore(ref) {
   const u = derive().undoOf.get(ref);
   if (!u) fail('这条记录没有被撤销');
+  const ev0 = usable(state.events).find((e) => e.id === ref); // 撤销以后又买了一次的：恢复了也只算一份，别让家长白点
+  if (isShop(ev0) && ev0.round > 0 && derive(kidOf(ev0)).shop.has.has(ev0.item)) fail('后来又买过一次了，不用恢复');
   return addEvent({ type: 'undo', ref: u.id, label: `恢复：${usable(state.events).find((e) => e.id === ref)?.label || ''}`, ...refKid(u) });
 }
 
@@ -1537,6 +1567,8 @@ export const lessonPass = (l) => !l.raid && !l.review && !l.side && !l.sprint &&
 // 派遣先学一组（TAI-118）：今天在课堂过关一组才派得出去。家长关了课堂、没填年级（也就没有课堂）、这个年级没有单元的，不拦，不然就卡死了
 // 只拦「派出去」这一下：已经在路上的、旧版派出去的照常领，算存档的地方不看它
 export const expGate = (d = derive()) => d.testAll || !mathOn(d.kid) || !MATH_UNITS_BY_GRADE[gradeNum(d.kid) || 4] || d.lessons.some((l) => l.day === d.day && lessonPass(l));
+// 今天派遣还能拿几点阳光（TAI-143）；规矩还没开始的日子不封顶
+export const expSunLeft = (d = derive()) => (d.day < EXP_CAP.from ? Infinity : Math.max(0, EXP_CAP.sun - d.expSunToday));
 // 派遣：普通～传说卡去打工（限定卡不行）；end 是回来的时间（现实时间）
 export function startExpedition(spot, keys) {
   const d = derive();
@@ -1580,6 +1612,8 @@ export function claimExpedition(ref) {
     if (pool.length) { const k = pool[Math.floor(Math.random() * pool.length)]; r.shards[k] = (r.shards[k] || 0) + 5; r.lucky = k; }
   }
   r.sun = gameSunOf(r.sun, d.kid); // 归家长的「游戏阳光」管；领的时候算好记下来，以前领过的不重算
+  // 一天封顶（TAI-143）：记下来的就是真给的，旧版看到的也是这个数；over 是拿满了没给的。有 over 这一格 = 新版领的（见 compute 的 expDay）
+  const give = Math.min(r.sun, expSunLeft(d)); r.over = r.sun - give; r.sun = give;
   return addEvent({ type: 'exp_claim', ref, spot: e.spot, label: `派遣回来：${EXP_SPOTS[e.spot].name}`, ...r });
 }
 
@@ -1781,7 +1815,7 @@ export async function testCopyFromHome() {
   const res = await P.request('/api/sync', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Family-Key': key } : {}) },
-    body: JSON.stringify(emptyState()),
+    body: JSON.stringify({ ...emptyState(), see: 0 }), // 测试模式：不记登录
     timeout: 10000,
   });
   if ([401, 403, 429].includes(res.status)) { const err = new Error(res.body?.error || '家庭密钥不对，拷不了'); err.status = res.status; throw err; }
@@ -2071,7 +2105,7 @@ const SUN_NEED = new Set(['task', 'exercise', 'sport', 'bonus', 'team_chest', 'z
 const SHAPE = {
   sport: { n: ['amount'] }, exercise: { n: ['reps'] }, reps: { n: ['reps'] },
   lesson: { n: ['correct', 'total', 'insp', 'wild', 'n'], a: ['keep', 'wrong'], m: ['seeds'] }, gquiz: { a: ['wrong'] },
-  spend: { n: ['yuan', 'minutes'] }, purse: { n: ['yuan'] }, wish_price: { n: ['price'] },
+  spend: { n: ['yuan', 'minutes', 'round'] }, purse: { n: ['yuan'] }, wish_price: { n: ['price'] },
   adventure: { n: ['stars'], m: ['reps'] }, upgrade: { n: ['level', 'shards'] }, star: { n: ['star', 'shards'] }, awaken: { n: ['seeds'] },
   dg_start: { a: ['items'] }, dg_run: { n: ['spent', 'xp', 'stones', 'reached', 'kills', 'bless'], a: ['items', 'salvaged'], m: ['mk'] },
   dg_enhance: { n: ['stones', 'to'] }, dg_salvage: { n: ['stones'], a: ['items'] }, dg_token: { n: ['stones'] }, dg_team: { a: ['keys'] },
@@ -2264,6 +2298,28 @@ function compute(kid, today, all, soft) {
   // 不比时间：设备的钟快了，服务器会把时间改回来，两台对「谁更早」的看法就不一样，余额会差。撤销了任何一条，这一章就没有，别的设备带来的那条不会顶上
   const taleSun = new Map();
   for (const e of all) if (e.type === 'bonus' && e.kind === 'tale' && kidOf(e) === kid) { const f = taleSun.get(e.key); taleSun.set(e.key, undoOf.has(e.id) || f === null ? null : f && f.id < e.id ? f : e); }
+  const shop = readShop(all.filter((e) => isShop(e) && kidOf(e) === kid), (e) => undoOf.has(e.id), today); // 在游戏里用阳光买的：同一样买重了的只扣一次
+  // 派遣领回来的（TAI-143）：同一队两台都领了只算一条；从 EXP_CAP.from 起，一天一共只算到 60。几台设备、先来后到不一样，加起来都是同一个数
+  // 算哪一条：以前的照旧认排在前面的；新的认编号小的（不比时间，道理和上面的 taleSun 一样）
+  const expPick = new Map(); // 哪一队 → { first 排在最前面的, low 编号最小的, old 有没有规矩开始以前领的 }
+  for (const e of events) {
+    if (e.type !== 'exp_claim') continue;
+    const p = expPick.get(e.ref) || { first: e, low: e, old: false };
+    if (e.id < p.low.id) p.low = e;
+    if (e.day < EXP_CAP.from) p.old = true;
+    expPick.set(e.ref, p);
+  }
+  const expOne = (p) => (p.old ? p.first : p.low);
+  // 开始那一天发布以前（还是旧版的时候）领到手的：不收回，只占掉当天的份。没有 over 这一格的就是旧版领的
+  const expFree = (e) => e.day < EXP_CAP.from || (e.day === EXP_CAP.from && e.over == null);
+  const expDay = new Map(); // 哪一天 → 已经占掉几点
+  for (const e of [...expPick.values()].map(expOne)) if (e.day === EXP_CAP.from && expFree(e)) expDay.set(e.day, (expDay.get(e.day) || 0) + (e.sun || 0));
+  const expSun = (e) => {
+    if (expFree(e)) return e.sun || 0;
+    const was = expDay.get(e.day) || 0; const n = Math.min(e.sun || 0, Math.max(0, EXP_CAP.sun - was));
+    expDay.set(e.day, was + n); return n;
+  };
+  let expSunToday = 0;
   const earn = (e, amount) => { balance += amount; totalEarned += amount; ledger.push({ ...e, delta: amount }); };
 
   for (const e of events) { try {
@@ -2320,6 +2376,7 @@ function compute(kid, today, all, soft) {
       balance += e.sun;
       ledger.push({ ...e, label: habitName(e.label), delta: e.sun });
     } else if (e.type === 'spend') {
+      if (isShop(e) && !shop.paid.has(e.id)) continue;
       balance -= e.sun; if (e.keep) purse += e.yuan || 0;
       if (e.kind === 'game') {
         exchanges++;
@@ -2384,9 +2441,9 @@ function compute(kid, today, all, soft) {
     } else if (e.type === 'expedition') {
       expeditions.push(e);
     } else if (e.type === 'exp_claim') {
-      if (!expClaims.has(e.ref)) {
+      if (expOne(expPick.get(e.ref)) === e) {
         expClaims.set(e.ref, e);
-        if (e.sun) earn(e, e.sun);
+        const n = expSun(e); if (n) earn(e, n); if (e.day === today) expSunToday += n;
         for (const [k, n] of Object.entries(e.shards || {})) shards[k] = (shards[k] || 0) + n;
       }
     } else if (e.type === 'skin' || e.type === 'cskin') {
@@ -2897,7 +2954,7 @@ function compute(kid, today, all, soft) {
 
   const out = {
     day: today,
-    balance, totalEarned, ledger, pending, rejections, counts, jackTotal, squatTotal,
+    balance, totalEarned, ledger, shop, pending, rejections, counts, jackTotal, squatTotal,
     streak, bestStreak, streakBy, beans, frozenDays, xmas, cleanDays, todayMinutes, todayPenalty,
     gateOpen, restToday, capToday, minutesLeft: Math.max(0, capToday - todayMinutes), zombieCut, badZombies,
     todayEarnings: earnings.filter(isToday),
@@ -3016,7 +3073,7 @@ function compute(kid, today, all, soft) {
     keysToday: earnings.filter((e) => e.day === today && e.cat === 'study').length * KEYS.perStudy + (earnings.some((e) => e.day === today && e.key === 'hw_all') ? KEYS.hwBonus : 0),
     // 派遣：还没领的（在路上 / 已经回来）；今天派了几次；哪些卡还在外面
     expeditions: expeditions.filter((e) => !expClaims.has(e.id)).map((e) => ({ ...e, back: Date.now() >= e.end })),
-    expToday: expeditions.filter((e) => e.day === today).length,
+    expToday: expeditions.filter((e) => e.day === today).length, expSunToday, // 今天派遣已经拿了几点阳光
     awayCards: new Set(expeditions.filter((e) => !expClaims.has(e.id)).flatMap((e) => e.keys || [])),
     titles: TITLES.filter((t) => t.test(stats)).map((t) => t.key),
     frames: [...FRAMES.filter((f) => badges.length >= f.need).map((f) => f.key), ...LV_FRAMES.filter((f) => lv.level >= f.lv).map((f) => f.key),
@@ -3157,6 +3214,9 @@ export function syncNow({ force = false } = {}) {
 // · 上传只带服务器还没有的记录：没有 sq、这次打开以来也没传成功过的；下载只拿 cursor 之后的
 // · 本机记的 cursor 要在数据写进存储以后才更新；对不上（批次换了、合并后条数和服务器不一样）就清掉 cursor，下一轮整份传一次、整份拿一次
 // · 老服务器不认这些字段：照旧整份回来，照旧合并（上传的只是一部分也没关系，合并是取并集）
+// 登录记录（服务器的 seen.js）：服务器说要记（回 see: 1）才带上这台设备的编号、系统、版本；没说之前只带 see: 0，编号都不生成
+const LS_SEE = `${NS}-see`; let appVer = ''; export const setAppVer = (v) => { appVer = v; };
+export const whoAmI = () => (safeGet(LS_SEE) === '1' ? { see: 1, dv: P.deviceId(), os: P.osName(), v: appVer } : { see: 0 });
 const LS_CURSOR = `${NS}-sync-cursor`;
 const confirmedIds = new Set(); // 这次打开以来已经传成功的记录（老服务器不回编号，靠它避免反复上传）
 function readCursor() { try { const c = JSON.parse(safeGet(LS_CURSOR) || 'null'); return c && c.epoch && Number.isFinite(c.cursor) ? c : null; } catch { return null; } }
@@ -3169,7 +3229,7 @@ async function runSync(key) {
     const cur = pullOnly || !state.events.length ? null : readCursor();
     const sent = pullOnly ? [] : cur ? state.events.filter((e) => e && !e.sq && !confirmedIds.has(e.id)) : state.events;
     const payload = pullOnly ? emptyState() : { version: 1, profile: state.profile, kids: state.kids, settings: state.settings, events: sent };
-    Object.assign(payload, { incr: 1, since: cur ? cur.cursor : 0, epoch: cur ? cur.epoch : '', fam: pullOnly ? '' : safeGet(LS_FAM) || '' });
+    Object.assign(payload, { incr: 1, since: cur ? cur.cursor : 0, epoch: cur ? cur.epoch : '', fam: pullOnly ? '' : safeGet(LS_FAM) || '', ...whoAmI() });
     const res = await P.request('/api/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Family-Key': key } : {}) },
@@ -3190,7 +3250,7 @@ async function runSync(key) {
     rejectedKey = null;
     const remote = res.body;
     if (!Array.isArray(remote.events)) throw new Error('服务器返回的数据不对');
-    takeOff(remote.off);
+    takeOff(remote.off); { const see = remote.see === 1 ? '1' : ''; if (see !== (safeGet(LS_SEE) || '')) { safeSet(LS_SEE, see); if (see) resync = true; } }
     const famId = String(remote.fam?.id || '');
     if (otherFam && famId === safeGet(LS_FAM)) { otherFam = false; await runSync(key); return; } // 密钥换回来了
     if (pullOnly && (otherFam || hasData(remote))) {

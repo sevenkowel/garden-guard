@@ -258,14 +258,14 @@ at(1,{type:'ask',raw:'小明有 12 颗糖，小红的糖是小明的 3 倍，两
 const un=(await import('/js/learn/index.js')).SUBJECTS.flatMap(x=>x.units.slice(0,3));un.forEach((u,i)=>at(i%5,{type:'lesson',unit:u.id,name:u.name,total:5,correct:5-i%4,label:'课堂',wrong:i%4?[{q:'7 × 8 = ?',a:'56',pick:'54'}]:[]}));
 for(const [m,x] of [['battle',9],['raid',6],['dungeon',5],['mini',7],['adventure',4]]){at(0,{type:'play',mode:m,sec:x*60});at(2,{type:'play',mode:m,sec:x*90})}
 for(const k of ['k1','k2']){Z.setCurrentKid(k,{remember:false});for(const t of ['hw_math',...T.slice(0,3).map(x=>x.key)])try{Z.completeTask(t,{approved:false})}catch{}try{Z.confess(D.ZOMBIES[2].key,'我今天把杯子打碎了')}catch{}try{Z.makeWish('想去动物园')}catch{}}
-Z.setCurrentKid(me,{remember:false});at(1,{type:'zombie',key:D.ZOMBIES[0].key,label:D.ZOMBIES[0].label,zombie:D.ZOMBIES[0].zombie,sun:5,note:'自测'});at(1,{type:'spend',kind:'reward',label:'看一场电影',sun:200});Z.sendCard('今天你自己收拾了书桌',5);Z.addGrowth('第一次自己骑车去上学','🚲')}`;
+Z.setCurrentKid(me,{remember:false});at(1,{type:'zombie',key:D.ZOMBIES[0].key,label:D.ZOMBIES[0].label,zombie:D.ZOMBIES[0].zombie,sun:5,note:'自测'});at(1,{type:'spend',kind:'reward',label:'看一场电影',sun:200});at(0,{type:'spend',kind:'shop',shop:'dun',item:'snack_berry',key:'dn:pet',op:'feed',x:'fox',k:'berry',label:'雾海传说：蓝莓喂小狐狸',sun:5});Z.sendCard('今天你自己收拾了书桌',5);Z.addGrowth('第一次自己骑车去上学','🚲')}`;
 const PC = (page, a = null, seg = '', more = '') => `${PCD};(await import('/js/learn/parent.js')).openParent();const pk=await import('/js/learn/pc-kit.js');${seg ? `pk.P.seg['${seg.split(':')[0]}']='${seg.split(':')[1]}';` : ''}${page === 'today' ? '' : `pk.H.go('${page}',${JSON.stringify(a)});`}await S(400);${more}`;
 const PC_PAGES = {
   pctoday: PC('today'), pctodo: PC('todo', 'wait'), pcno: PC('todo', 'wait', '', `q('.pc-sheet [data-a="no"]')`), pcwish: PC('todo', 'wish'), pcsay: PC('todo', 'say'), pcday: PC('day', 'k1'),
   pcact: PC('act'), pccards: PC('cards'), pccardlog: PC('cardlog'), pczombie: PC('zombie'), pcredeem: PC('redeem'), pcwhisper: PC('whisper'), pcgrowth: PC('growth'),
   pcweek: PC('week'), pcstudy: PC('week', null, 'week:study'), pcplay: PC('week', null, 'week:play'), pcpaper: PC('week', null, 'week:paper', 'await S(500)'), pcledger: PC('week', null, 'week:sun'), pcwrongs: PC('wrongs'), pcasks: PC('asks'), pcunits: PC('units'), pcnear: PC('near'),
   pclib: PC('lib'), pctasks: PC('tasks'), pctaskcat: PC('tasks', 'life'), pccheck: PC('check'), pcfocus: PC('focus'), pcshop: PC('shop'), pcshopcat: PC('shop', 'toy'), pcskins: PC('skins'), pcskinset: PC('skins', Object.keys((await import('../public/js/data.js')).SKIN_THEMES)[0]),
-  pcset: PC('set'), pcsettings: PC('rules'), pcapp: PC('r_app'), pcplays: PC('r_plays'), pcmini: PC('r_mini', null, '', 'await S(500)'), pcgsun: PC('r_sun'), pctime: PC('r_time'), pchw: PC('r_hw'), pcclass: PC('r_class'), pcmoney: PC('r_money'), pcbank: PC('r_bank'), pczrule: PC('r_zombie'),
+  pcset: PC('set'), pcsettings: PC('rules'), pcapp: PC('r_app'), pcplays: PC('r_plays'), pcmini: PC('r_mini', null, '', 'await S(500)'), pcgsun: PC('r_sun'), pctime: PC('r_time'), pchw: PC('r_hw'), pcclass: PC('r_class'), pcmoney: PC('r_money'), pcsunshop: PC('r_shop'), pcsunundo: PC('week', null, 'week:sun', `await S(300);[...document.querySelectorAll('.pa-body [data-a="ev"]')].find((x)=>/喂小狐狸/.test(x.textContent)).click();await S(300)`), pcbank: PC('r_bank'), pczrule: PC('r_zombie'),
   pckids: PC('kids'), pckid: PC('kid', 'k2'), pcdata: PC('data'), pckey: PC('key'), pcguide: PC('guide'), pctrouble: PC('guide', 'trouble'), pcprivacy: PC('guide', 'privacy'), pctune: PC('guide', 'tune'),
   // 从里面打开的小框
   pinforgot: `(await import('/js/app.js')).askPin({title:'进入家长中心'});await S(200);for(let i=0;i<2;i++){for(const c of '9999')[...document.querySelectorAll('.modal-bg:last-child button')].find(x=>x.textContent.trim()===c).click();await S(500)}q('.pin-forgot')`,
@@ -284,8 +284,8 @@ const sk=(name,plant,tint,glow,...parts)=>({name,plant,tint,glow,parts});const p
 const V=await import('/js/cls/mk-level.js');const lv=(id,kid,g,name,more={})=>{const v=e(id,kid,'save',{k:'level',w:{...V.blank(g,g==='box'?2:1,name),...more}});return v};const v1=lv('m4',me,'box','三个箱子回家');e('m4',me,'clear',{v:v1.id,s:9});lv('m5',me,'mush','小怪排排队',{king:1});const v2=lv('o4',o,'pac','弯弯绕绕',{king:3});e('o4',o,'clear',{v:v2.id});e('o4',me,'ok',{kid:o,v:v2.id});lv('m6',me,'tank','小镇保卫战',{king:4,kinds:['e1','e4']})}`;
 const MKOP = "const op=(k,o,x={})=>Z.addEvent({type:'mk',sun:0,label:'自测',key:k,kid:Z.currentKid(),op:o,v:Z.makes().get(k).v,...x});";
 const KZ = `const Z=await import('/js/store.js');`;
-// 派遣要先在课堂过关一组（TAI-118）：没学、学完、派出去了、回来了、开箱子。kidexplock 要排在会学一组的页前面
-const KX = `document.querySelectorAll('.modal-bg,.page').forEach(x=>x.remove());${KZ}const X=await import('/js/learn/expedition.js');const learn=()=>{Z.expGate()||Z.addEvent({type:'lesson',unit:'2a1',name:'自测',subj:'math',key:'math_lesson',cat:'study',correct:5,total:5,ru:{},sun:0});};const team=(spot,keys,h)=>Z.addEvent({type:'expedition',spot,keys,end:Date.now()+h*36e5,label:'自测',sun:0});`;
+// 派遣要先在课堂过关一组（TAI-118）：没学、学完、派出去了、选人、回来了、开箱子；今天的阳光拿满了（TAI-143）。kidexplock 要排在会学一组的页前面
+const KX = `document.querySelectorAll('.modal-bg,.page').forEach(x=>x.remove());${KZ}const X=await import('/js/learn/expedition.js');(await import('/js/data.js')).EXP_CAP.from='2026-01-01';const learn=()=>{Z.expGate()||Z.addEvent({type:'lesson',unit:'2a1',name:'自测',subj:'math',key:'math_lesson',cat:'study',correct:5,total:5,ru:{},sun:0});};const team=(spot,keys,h)=>Z.addEvent({type:'expedition',spot,keys,day:'2026-01-02',end:Date.now()+h*36e5,label:'自测',sun:0});const full=()=>{for(const e of Z.derive().expeditions)Z.undo(e.id);Z.addEvent({type:'exp_claim',ref:'full',spot:'mine',sun:60,over:0,seeds:{},shards:{},label:'自测'});};`;
 const KID_PAGES = {
   kidlobby: `${KZ}Z.setProfile({createdAt:Date.now()-5*864e5});tabTo('sport')`,
   kidexplock: `${KX}X.openExpeditions();await S(700)`,
@@ -325,8 +325,11 @@ const KID_PAGES = {
   kidlobbydone: `${KZ}for(const p of Z.derive().pending)Z.approve(p.id);while(Z.battleStatus().left>0)Z.addEvent({type:'battle',waves:3,sun:0});tabTo('sport')`,
   kidexpready: `${KX}learn();X.openExpeditions();await S(700)`,
   kidexpout: `${KX}learn();Z.derive().expeditions.length||team('river',['pea','nut','sunflower'],3);X.openExpeditions();await S(900)`,
+  kidexppick: `${KX}learn();for(const e of Z.derive().expeditions)Z.undo(e.id);X.openExpeditions();await S(500);q('[data-spot=mine]');await S(700)`,
   kidexpback: `${KX}learn();for(const e of Z.derive().expeditions)Z.undo(e.id);team('mine',['pea','nut','sunflower'],-1);X.openExpeditions();await S(700);document.querySelector('.xw.back').scrollIntoView({block:'center'});await S(200)`,
   kidexpclaim: `${KX}learn();Z.derive().expeditions.some(e=>Date.now()>=e.end)||team('mine',['pea','nut','sunflower'],-1);X.openExpeditions();await S(600);q('[data-claim]');await S(600);q('.exr-modal [data-a=open]');await S(900)`,
+  kidexpfull: `${KX}learn();full();X.openExpeditions();await S(700)`,
+  kidexpwait: `${KX}learn();full();team('mine',['pea','nut','sunflower'],-1);X.openExpeditions();await S(600);q('[data-claim]');await S(700)`,
 };
 Object.assign(PAGES, KID_PAGES);
 // 课堂最上面那张大图换成哪一课：today_<课的代号>，点名才拍（封面左右怎么放在 study-pages.js 的 HERO）

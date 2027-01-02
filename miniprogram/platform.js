@@ -30,6 +30,16 @@ export function onStorageChange() {}
 
 export function deviceKind() { return '小程序'; }
 
+// 这台设备的编号（登录记录用，seen.js）：自己随机生成、存在这台设备上，和手机、微信的编号都没有关系。存不住的回空的，不每次换一个新的
+export function deviceId() {
+  const K = 'gg-device'; const good = (x) => /^[a-z0-9]{20}$/.test(x || ''); const old = storageGet(K); if (good(old)) return old;
+  let s = ''; while (s.length < 20) s += Math.random().toString(36).slice(2); s = s.slice(0, 20); storageSet(K, s); return storageGet(K) === s ? s : '';
+}
+// 什么系统、几点几版：「安卓 14」「苹果 18.1」
+export function osName() {
+  try { const d = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync(); const p = String(d.platform || '').toLowerCase(); const v = (String(d.system || '').match(/\d+(\.\d+)?/) || [''])[0]; return `${/android|ohos/.test(p) ? '安卓' : p === 'ios' ? '苹果' : '电脑'} ${v}`.trim(); } catch (e) { return ''; }
+}
+
 // 和网页版一样返回 { status, ok, body, header(name) }
 export function request(path, { method = 'GET', headers = {}, body, timeout = 8000 } = {}) {
   return new Promise((resolve, reject) => {

@@ -54,6 +54,7 @@ run 造桥 node scripts/test-bridge.mjs
 run 冒险新关卡 node scripts/test-adv2.mjs
 run 木剑传说 node scripts/test-tale.mjs
 run 阳光规矩 node scripts/test-sun.mjs
+run 用阳光买 node scripts/test-sunshop.mjs
 run 万象进化 node scripts/test-evo.mjs
 run 雾海伤害数字 node scripts/test-dun-nums.mjs
 run 雾海血条 node scripts/test-dun-blood.mjs
@@ -66,6 +67,7 @@ run 雾海头顶称号 node scripts/test-dun-title.mjs
 run 雾海宠物 node scripts/test-dun-pet.mjs
 run 雾海枪手五处 node scripts/test-dun-gun5.mjs
 run 雾海枪手打半空 node scripts/test-dun-gunair.mjs
+run 雾海枪手打罐子 node scripts/test-dun-jars.mjs
 run 雾海强化 node scripts/test-dun-plus.mjs
 run 雾海试玩面板 node scripts/test-dun-try.mjs
 run 雾海套装光环 node scripts/test-dun-aura.mjs
@@ -76,6 +78,8 @@ run 本机存储 node scripts/test-bigstore.mjs
 run 今天能做什么 node scripts/test-today.mjs
 has scripts/test-server.mjs && run 服务器登录 node scripts/test-server.mjs
 run 管理后台 node scripts/test-admin.mjs
+run 监控历史 node scripts/test-hist.mjs
+run 登录记录 node scripts/test-login.mjs
 run AI口子 node scripts/test-ai.mjs
 run 账单和出图用量 node scripts/test-bill.mjs
 run 拍题讲解 node scripts/test-ask.mjs

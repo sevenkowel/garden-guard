@@ -67,7 +67,7 @@ try {
 
   // ---------- 4. 真的起起来，从网址走一遍 ----------
   const call = (p, { body, cookie, headers = {}, method } = {}) => new Promise((res) => { const u = new URL(L.url); const r = http.request({ host: u.hostname, port: u.port, path: p, method: method || (body ? 'POST' : 'GET'), headers: { ...(body ? { 'X-Admin': '1', 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}), ...headers } }, (m) => { let s = ''; m.on('data', (x) => { s += x; }); m.on('end', () => { let j = {}; try { j = JSON.parse(s); } catch { /* 不是 JSON */ } res({ status: m.statusCode, h: m.headers, s, j }); }); }); r.on('error', () => res({ status: 0, h: {}, s: '', j: {} })); r.end(body ? JSON.stringify(body) : undefined); });
-  const shut = await Promise.all(['/api/overview', '/api/stats', '/api/works', '/api/watch', '/api/ai', '/api/audit', '/api/account', '/wiki/', '/wiki/index.html', '/wiki/audio/a.mp3'].map((p) => call(p))); ok(shut.every((r) => r.status === 401), `没登录：数据、记录、Wiki 全拿不到（${shut.map((r) => r.status)}）`);
+  const shut = await Promise.all(['/api/overview', '/api/stats', '/api/works', '/api/watch', '/api/hist', '/api/ai', '/api/audit', '/api/account', '/wiki/', '/wiki/index.html', '/wiki/audio/a.mp3'].map((p) => call(p))); ok(shut.every((r) => r.status === 401), `没登录：数据、记录、Wiki 全拿不到（${shut.map((r) => r.status)}）`);
   ok((await call('/wiki/', { headers: { Accept: 'text/html' } })).h.location === '/#wiki', '没登录打开 Wiki：送去登录页');
   const link = L.bind(); const token = link.split('#bind=')[1]; ok(link.startsWith(L.url) && token?.length > 20, '--bind 打印出绑定链接');
   const s = (await call('/api/bind/start', { body: { token } })).j; ok(s.qr?.startsWith('<svg') && s.secret?.length === 32, '绑定页拿到二维码');

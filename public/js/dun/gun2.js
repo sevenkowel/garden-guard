@@ -4,11 +4,13 @@ import { YM, HY } from './deep.js'; const { min, max, abs, sign, floor } = Math;
 export const shotsOf = (lv) => min(8, 3 + floor(lv / 2)); // 1 级 3 发，每 2 级多 1 发，最多 8 发
 // 松手后几秒看得见炸弹、几秒扎进地里、插在地上停几秒才炸（wait，想改停多久只改它）、火球以后几秒蘑菇云；能选多远；两下各炸多大
 export const NK = { show: 0.86, land: 1.16, wait: 0.6, two: 0.56, rx: 330, r1: 130, r2: 225 }; export const BOOM = NK.land + NK.wait; // 松手到火球
-export function gun2({ g, h, ev, hitFoe, area, stop, eat, want, HOLD, burn, pk, up5, skl, aim }) {
+export function gun2({ g, h, ev, hitFoe, area, stop, eat, want, HOLD, burn, pk, up5, skl, aim, bust, crush }) {
   const later = (t, fn) => g.later2.push([t, fn]);
   // 从瞄准的那一点打出去：准星压着哪只打哪只，压到头就是要害
   const fire = (q) => { q.n--; q.cd = up5('sn') ? 0.34 : 0.46; q.e = 0; h.t = 1000; const l = g.foes.filter((f) => !f.dead && abs(f.x - q.x) < f.w * 0.5 + 24 && q.v < f.y * 1.04 - f.z + 14 && q.v > f.y * 1.04 - f.z - f.h - 16).sort((a, b) => abs(a.x - q.x) - abs(b.x - q.x)); const f = l[0]; const head = !!f && q.v < f.y * 1.04 - f.z - f.h * 0.6; ev('snFire', { x: q.x, v: q.v, y: f ? f.y : h.y, hit: !!f, head, n: q.n, max: q.max, gap: q.gap }); q.gap = 0;
-    if (f) { hitFoe(f, { sk: 'sn', dmg: 3.6, kind: 'push', heavy: 1, skill: 1, any: 1, ground: 1, dir: sign(f.x - h.x) || 1, ang: -8, crit: head ? 100 : 0, up: head && pk('sn', 'a') ? 60 : 0 }); if (pk('sn', 'b')) area(f.x, f.y, 110, { sk: 'sn', dmg: 1.6, kind: 'push', skill: 1, ang: -30 }, (o) => o !== f); stop(HOLD.heavy); } };
+    if (f) { hitFoe(f, { sk: 'sn', dmg: 3.6, kind: 'push', heavy: 1, skill: 1, any: 1, ground: 1, dir: sign(f.x - h.x) || 1, ang: -8, crit: head ? 100 : 0, up: head && pk('sn', 'a') ? 60 : 0 }); if (pk('sn', 'b')) area(f.x, f.y, 110, { sk: 'sn', dmg: 1.6, kind: 'push', skill: 1, ang: -30 }, (o) => o !== f); if (pk('sn', 'b')) bust(f.x, f.y, 110); stop(HOLD.heavy); return; }
+    // 准星底下没有怪，有罐子、矿石：打碎它（TAI-139）
+    const p = g.props.find((o) => !o.broken && o.k !== 'lamp' && abs(o.x - q.x) < 42 && q.v < o.y * 1.04 + 14 && q.v > o.y * 1.04 - 84); if (p) { crush(p); if (pk('sn', 'b')) bust(p.x, p.y + 14, 110); } };
   return {
     sn: { inv: 0.3, tick(dt, ms, t0, mx, my) { const q = g.sn; h.inv = max(h.inv, 0.12); h.gx = 0; q.e += dt; q.gap += dt; q.cd -= dt;
       if (q.st === 'in') { if (h.t > 470) q.st = 'aim'; }
@@ -21,8 +23,8 @@ export function gun2({ g, h, ev, hitFoe, area, stop, eat, want, HOLD, burn, pk, 
 const room = g.room; const big = up5('nk') ? 1.2 : 1; const here = (fn) => () => { if (g.room === room) fn(); }; // 换了房间就不炸了
           const hit = (r, o, test) => area(x, y, r * big, { sk: 'nk', heavy: 1, skill: 1, ...o }, test);
           later(NK.land, here(() => ev('nkStick', { x, y, face })));
-          later(BOOM, here(() => { ev('nkHit', { x, y, i: 0, big }); hit(NK.r1, { dmg: 6, kind: 'launch', vz: 260, ang: -80 }); }));
-          later(BOOM + NK.two, here(() => { ev('nkHit', { x, y, i: 1, big }); const far = (f) => abs(f.x - x) > NK.r1 * big; hit(NK.r2, { dmg: 14, kind: 'blow', ang: -70 }, (f) => !far(f)); hit(NK.r2, { dmg: 9, kind: 'blow', ang: -40 }, far); if (pk('nk', 'a')) for (const f of g.foes) if (!f.dead && abs(f.x - x) < NK.r2 * big + 30) burn(f, 6); stop(0.09); })); } }
+          later(BOOM, here(() => { ev('nkHit', { x, y, i: 0, big }); hit(NK.r1, { dmg: 6, kind: 'launch', vz: 260, ang: -80 }); bust(x, y, NK.r1 * big); }));
+          later(BOOM + NK.two, here(() => { ev('nkHit', { x, y, i: 1, big }); const far = (f) => abs(f.x - x) > NK.r1 * big; hit(NK.r2, { dmg: 14, kind: 'blow', ang: -70 }, (f) => !far(f)); hit(NK.r2, { dmg: 9, kind: 'blow', ang: -40 }, far); bust(x, y, NK.r2 * big); if (pk('nk', 'a')) for (const f of g.foes) if (!f.dead && abs(f.x - x) < NK.r2 * big + 30) burn(f, 6); stop(0.09); })); } }
       if (q.st === 'go' && h.t > 700) { h.act = ''; g.nk = null; } return false; } },
     // 正瞄着被打断了：收起来；炸弹还没叫就被打断的，2 秒后就能再用，不白等 30 秒
     tidy() { if (g.sn && h.act !== 'sn') g.sn = null; if (g.nk && h.act !== 'nk') { if (g.nk.st === 'aim') g.cd.nk = min(g.cd.nk, 2); g.nk = null; } },

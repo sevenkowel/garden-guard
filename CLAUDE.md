@@ -514,8 +514,13 @@
     人站直以后枪口变高，规则里的高度（`s.z`）一点不许跟着动，只改画面的 `lift` / `tilt`（`gun3-view.js` 的 `seat`）；喷火、喷冰、机枪的枪头往下压一点，矮个子的怪才不会从火底下漏过去。三连重射的火尾巴最多拖到枪口，不许盖住脸。改了跑 `node scripts/test-dun-gunair.mjs`（在 `check.sh` 里：打不打得到半空的怪要和以前一样），看样子 `node scripts/mini-test/skill-strip.mjs s6,fg 输出.jpg`。
     看样子 `node scripts/mini-test/gun-look.mjs rfl,can,xbo`（1 秒，`ACT=go,run`、`BIG=1`）；枪手每一招头多高、脚多宽列成表 `gun-skills.mjs`（2 秒）。打中停的那一下，枪和躺着的怪都要补回来（`wk.js` 的 `owe`、`core.js` 的 `lag`），不然手炮正好赶在怪刚爬起来时打空。
     **子弹要打在怪身上**（01-01）：枪口、火、子弹同一条线，落点就是打中光的位置（胸口）。都走 `gun-bits.js` 的 `mark` / `aim` / `line`：枪最多往下压 12 度，不够的让子弹最后一小段往下落；子弹飞到的那一刻就是规则掉血那一刻。没有怪时照样平着打。
+    **罐子、桶、矿石、开着的宝箱，远处一枪就碎**（01-02，TAI-139）：碰到它和碰到怪一个规矩，打一只的停下、能穿的接着穿；只算正好挡在人和怪中间的（`wk.js` 的 `jars`），一只最多挡一枪。藏着暗门的那只看着也是罐子，一样打得碎。加新的枪手技能，炸开、扫过的地方要叫一声 `bust`。自测 `test-dun-jars.mjs`（约 2 秒，在 `check.sh` 里）。
     主人试枪的屋子 `node feel/guns-serve.mjs 端口 新代码 旧代码`（两个文件夹里各有 public、feel；只给看，不读写存档，正式游戏里没有入口），自测 `feel/guns-check.mjs`。
     主人定的：**技能多疼不看武器**（`core.js` 的 `SKW`）；换种类只靠打，工坊不加换的功能；新武器一律加在 `items.js` 表的最后面，插在中间老存档会错位。第四种叫 `ext`。职业特色接在 `g.wk.on`：每一下普攻打完叫一次，没打中 `n` 是 0。
+    **站着露全身的页面一律走 `ui.hero`**（27-1-2，主人在选人页看到手套「还是贴在胳膊上的，没有穿进去」）：站姿、大小、称号牌照旧，**只把家伙穿好、握好**。试过换成战斗里整张的站姿，人变小、往前倾，主人说不如原来，别再换。
+    拳套、臂铠一律用套着小臂的 `wl_*`（`ui.wp` 等两张图都到了才给，结算在 `win.js` 的 `sleeve`），**别拿 `wd_*` 那只空手套往手上贴**，它的筒口是敞着的。左轮垂着手握在手里，选人页的卡片小，平端着；别挂在腰上。
+    结算两页的人手是空的，套不上去的不用它：臂铠没打赢、旋棍打赢用战斗里连手带家伙画好的 `ss_*`（`still.js` 的 `LOSE` / `WIN`，`python3 -W ignore scripts/ship-dunstill.py` 原样裁，战斗里的换了要重跑）；旋棍、手爪没打赢是零件小人半跪着撑起来（`still.js` 的 `crouch`）。
+    自测 `node scripts/mini-test/bg-dunhands.mjs [sword|fist|gun]`：手套没穿进去、家伙离开了手会报。
     三个主角的零件是照新画的普攻重画的（`python3 -W ignore scripts/ship-dunhero.py [sword|gun|fist] [看]` → `hs_*`，代码里照旧写 `sword`，取文件走 `rig.js` 的 `fileOf`）；每种武器技能起手、收招站成什么样在 `acts.js` 的 `GRIP`、`acts2.js` 的 `STAND2`，**要和普攻站着那张对得上**，不然一放技能人会跳一下。
     整张画的招（霸皇踢这些）里拳套画小一点（`fist-pose.js` 的 `SMALL`），新姿势的手别画在脸前面，臂铠会把脸挡住。
     改了数字跑 `WK=great CLS=gun sim-dun.mjs`；规矩和旧存档 `test-dun-weapon.mjs`（在 `check.sh` 里，57 把旧武器一把把对）；换人页 `bg-duncard.mjs`（大武器缩多少在 `shops.js` 的 `FIT`）。
@@ -594,8 +599,13 @@
 - 2026-12-25 派遣页：派出去的植物在场景里干活（`learn/expedition.js` 的 `WORK`：每个地方三个站位、拿什么工具、敲在哪儿、东西飞进哪儿，都是场景图上的百分比）；加新地方要在这里配一份。植物图都朝左，往右干活的翻过来；一下 1.8 秒，几样动画时长要一致才对得上。
   每 30 秒只改倒计时，不整页重画（动画会断）。自测 `node scripts/mini-test/bg-exped.mjs`（约 8 秒）。
 - 2027-01-02 派遣先学一组、木剑传说的阳光到账（TAI-118，方案 `docs/design/2027-01-02-派遣先学一组和木剑阳光.md`）：「课堂过关一组」只有一份规则 `store.js` 的 `lessonPass`（复习、口算冲刺、花园行动不算），门票和派遣都用它；派不派得出去只问 `expGate`，家长关了课堂、没填年级的不拦，领的时候不看。派遣带回的阳光领的时候走 `gameSunOf`。
+  · **派遣的阳光一天封顶 60**（TAI-143）：数和开始的日子只在 `data.js` 的 `EXP_CAP`，算在 `store.js` 的 `compute`（`expPick` / `expSun`），按领回来那天、几队合起来算，到顶以后种子、碎片照给。页面问 `expSunLeft`，派之前就写清，别等派完才说。
+    `from` 是第一次发布那天，**发布前改成当天，发过以后不许再改**（改了孩子以前的阳光会变，`release.sh` 会拦）。领的记录带 `over`（没给的几点），没有这一格的是旧版领的，别去掉。
   · **新玩法给阳光别记成 `rdup`**：它的 `sun` 从来不进余额。给阳光用 `bonus` 加一个 `kind`（旧版也认），一样东西只给一次的，照 `compute` 里的 `taleSun` 只认编号小的那条（别比时间，设备的钟快了会被服务器改回来）。以前记成 `rdup` 的不补，也不许让 `rdup` 开始算钱。
-  · 自测 `node scripts/test-sun.mjs`（约 3 秒，在 `check.sh` 里；`--old 旧代码文件夹` 连旧版一起对余额）；看画面 `check-ui.mjs --shots --size=390x844,360x640,1180x820 kidexplock kidexpready kidexpout kidexpback kidexpclaim`。
+  · 自测 `node scripts/test-sun.mjs`（约 3 秒，在 `check.sh` 里；`--old 旧代码文件夹` 连旧版一起对余额）；看画面 `check-ui.mjs --shots --size=390x844,360x640,1180x820 kidexplock kidexpready kidexpout kidexppick kidexpback kidexpclaim kidexpfull kidexpwait`。
+- 2027-01-02 在游戏里用阳光买（TAI-126，说明 `docs/功能/用阳光买.md`）：货单和规则只在 `sunshop.js`，别的游戏问 `store.js` 的 `shopSee`、点了调 `shopBuy`、推存档用 `shopGot`，**别自己记 `spend`、别自己减阳光**；家长的开关、每天上限、改价、撤销都不用再做。
+  · 只卖外观和附属的（宠物、点心、时装、勋章、称号），**不卖武器、防具、首饰和养装备的材料**（主人定）；没摆出来的（`on: false`）哪儿都不提。
+  · 只买一次的带 `round`：两台买重了只认编号小的，撤销哪一条整回都不算，再买是下一回。改了规则跑 `node scripts/test-sunshop.mjs [--old 旧代码文件夹]`（约 2 秒，在 `check.sh` 里）；假设备、假存档在 `scripts/sun-lab.mjs`，和 `test-sun.mjs` 共用。
 - 2026-12-29 拍题讲解（同一份方案的第 3 步）：课堂大厅「拍一道不会的题」，只做数学。页面 `cls/ask.js`，服务器 `ask-ai.js`（`/api/ask/state|photo|teach|job`）+ `ask-recipe.js`（查 AI 写的配方）。
   · AI 只写「配方」（每一步问什么、答案、提示、用哪种图），**程序逐条查**：算式自己再算一遍、提示和图里不许露答案、线段图各段要是题里的数，再不看答案另算两遍；有一样不对就说「这道我拿不准」，不硬讲。放宽检查之前先想清楚，讲错比不讲坏得多。
   · 照片只在内存里，只发题目和年级，不发名字；讲过的同一道存 `ask-book.json`，再拍不花钱、不算次数。`askOn` **默认关着**（12-30 主人定，没设过也算关，页面和服务器都拦），家长在「规则 → 课堂」打开才有；每个孩子每天 `askMax`（默认 10），都能单独调。不给阳光（免得为了阳光乱拍）；卡住过的放一道同类题进错题本，记成 `ask` 事件。
@@ -622,6 +632,10 @@
   · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。
   · 第一次装 `./deploy/admin.sh setup`，以后更新 `./deploy/admin.sh`，关 Wiki 老网址 `./deploy/admin.sh wiki`：都是动线上，要用户说了才跑。
   · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs`（约 25 秒，`DBG=1` 不拍每一页、只点一遍约 12 秒；编的数据，存到 `mini-test/out/admin/`）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
+  · **监控历史**（2027-01-02，TAI-129）：游戏那边 `meter.js` 在内存里数（一分钟一格，不收网址、不收是谁），后台 `admin/hist.js` 跟着 `watch.js` 每分钟那一问合成 5 分钟一行，存后台自己的文件夹；接口 `/api/hist`。没问到的写 null，**不许补成 0**；95% 从 12 档重算，不许拿两个去平均。两边的 12 档要一样。
+    备份拉没拉到由 `deploy/pull-backup.sh` 报。认来的地址一律取 `X-Forwarded-For` 最后一个（前面的对方能乱写）。自测 `node scripts/test-hist.mjs`（在 `check.sh` 里；加 `--old 旧代码文件夹` 把新旧两种发布顺序真的各走一遍）。
+  · **登录记录**（2027-01-02，TAI-130）：哪台设备什么时候来过、IP。**默认关着，主人说「打开」才开**（后台文件夹的 `login.json`）。游戏那边 `seen.js` 只在内存里，**绝不写进游戏的数据文件夹**：那里每天拉回电脑备份，IP 进去就删不掉；后台 `admin/logins.js` 每分钟取走，满一年自动删，删完重新读一遍核对。
+    设备编号要等服务器说要记（同步回 `see: 1`）才生成、才带（`store.js` 的 `whoAmI`）。再有地方要存 IP，接进 `logins.js` 的 `also` 一起按一年删。自测 `node scripts/test-login.mjs`（在 `check.sh` 里，`--old` 同上）。
   · **AI 请求都走 `ai-hub.js`**（12-29 第 2.5 步）：`hub.chat({ use, messages, name, schema })`，选哪家哪个模型、换备用、记用量、看预算都在里面，新功能别自己去 `fetch`；加用途在 `USES` 加一行。三家：豆包、DeepSeek、腾讯云（TokenHub）。接口网址写死在代码里，不许改成后台能填（进了后台的人能把密钥骗走）。
     密钥只在后台「供应商」页填，存服务器数据目录的 `ai-keys.json`，不外给、不备份到电脑、不写日志，页面只有后 4 位；设置在 `ai.json`，用量在 `ai-log.json`（只有数字）。老的 `ark-key` 照样认。预算到 80% 发邮件、100% 停 AI。
     单价会变，在「大模型」页改；代码里的默认价是 12-29 照官网抄的。电脑上跑的配音、配乐由 `scripts/ai-report.mjs` 记在 `.ai-use.jsonl`，`./deploy/admin.sh use` 报上去。页面在 `admin/public/ai.js`。自测 `node scripts/test-ai.mjs`（1 秒，假的三家，不花钱）

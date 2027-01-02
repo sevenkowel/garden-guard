@@ -453,6 +453,8 @@ export const DEFAULT_SETTINGS = {
   appCapOn: true, appCap: 40, appCapRest: 90, // 上学的日子、周末和休息日各几分钟
   gameSun: 100, // 游戏里发的阳光按百分之几给（0～200）
   rankOff: false, // 这个孩子不参加排行榜
+  sunShopOn: true, sunShopDay: 300, // 在游戏里用阳光买东西（sunshop.js）：开不开、一天最多花多少；换奖励、换游戏时间、零花钱不算在里面
+  sunShopPrice: {}, // 家长改过的价：{ 东西: 阳光 }，没写的用货单上的
   playOff: {}, // 关掉的玩法：{ 玩法: true }，名单是 PLAYS
   miniSet: {}, // 小游戏屋单独开、关过的：{ 游戏: true / false }，没写的就是开着（默认全摆出来）
   pinHash: null,
@@ -589,8 +591,8 @@ export const GAME_PLANT = Object.fromEntries(GAME_PLANTS.map((g) => [g.key, g]))
 export const GP_SHARD = { every: 10, n: 5 }; // 拿到这个游戏的第 1 株以后，每多过 10 关送它 5 个碎片
 export const HIDDEN = new Set(HIDDEN_PLANTS.map((h) => h.key));
 // 可以给每个孩子单独设置的项（年龄不同，规则可以不同）
-export const KID_FIELDS = ['rate', 'dailyCap', 'preGateCap', 'hwEarlyHour', 'hwEarlySun', 'moneyRate', 'moneyWeekCap', 'piggyRate', 'piggyCap', 'bankOn', 'bankDay', 'bankDayCap', 'bank3', 'bank7', 'bank14', 'bankMax', 'mathClass', 'studyAt', 'askOn', 'askMax', 'penaltyCap', 'zombieCapCut', 'zombieCutMax', 'enabledTasks', 'taskSun', 'appCapOn', 'appCap', 'appCapRest', 'gameSun', 'rankOff', 'playOff', 'miniSet'];
-export const MAP_FIELDS = ['taskSun', 'enabledTasks', 'playOff', 'miniSet']; // 这几项是一张表，孩子单独调的只盖住动过的那几格
+export const KID_FIELDS = ['rate', 'dailyCap', 'preGateCap', 'hwEarlyHour', 'hwEarlySun', 'moneyRate', 'moneyWeekCap', 'piggyRate', 'piggyCap', 'bankOn', 'bankDay', 'bankDayCap', 'bank3', 'bank7', 'bank14', 'bankMax', 'mathClass', 'studyAt', 'askOn', 'askMax', 'penaltyCap', 'zombieCapCut', 'zombieCutMax', 'enabledTasks', 'taskSun', 'appCapOn', 'appCap', 'appCapRest', 'gameSun', 'rankOff', 'sunShopOn', 'sunShopDay', 'sunShopPrice', 'playOff', 'miniSet'];
+export const MAP_FIELDS = ['taskSun', 'enabledTasks', 'sunShopPrice', 'playOff', 'miniSet']; // 这几项是一张表，孩子单独调的只盖住动过的那几格
 export const PLAN_BONUS = 10;
 export const PLAN_SIZE = 3;
 
@@ -1288,6 +1290,9 @@ export const AWAKEN = { rarity: ['传说', '限定'], lv: 15, star: 3, study: 30
 // 花园行动的大红：第一次带出来就摆上领奖台（和 learn/raid-map.js 的 REDS 是同一批）
 export const TROPHY = { star: ['花园之心', '/sprites/icons/ui_star_gold.webp'], egg: ['神秘巨蛋', '/sprites/lab/lab_egg_v2.webp'], cup: ['冠军奖杯', '/sprites/ui/ui_trophy.webp'] };
 export const EXPEDITION = { perDay: 3, concurrent: 2, maxCards: 3 };
+// 派遣的阳光一天一共最多几点（TAI-143），按领回来那天算；别的东西照给。余额每次都从头重算，所以只从 from 这天起算，以前拿到的一点不变
+// from 就是带着这条规矩第一次发布的那天，发布前改成当天（deploy/release.sh 会查）。发出去以后不许再改：往前改会收走以前的阳光，往后改会多出来
+export const EXP_CAP = { sun: 60, from: '2027-01-02' };
 // 每个品质：带回的东西 ×mul（四舍五入），harvest 是这张卡大丰收（自己那份再翻倍）的机会
 export const EXP_RARITY = {
   普通: { mul: 1, harvest: 0.1 },
