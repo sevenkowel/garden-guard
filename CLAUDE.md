@@ -631,6 +631,8 @@
   · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs [页|main|all] [pc,phone,wide…] [zh,en] [light,dark]`（编的数据，存到 `mini-test/out/admin/`，`LOGINS=1` 是开着登录记录的样子）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
   · **新外壳**（2027-01-02，TAI-131，方案 `docs/design/2027-01-02-管理后台重做方案.md`）：`app.js` 管菜单、网址（`#/页/哪一个?筛选`，旧的 `#watch` 照样认）、深浅色、返回原处；`core.js` 公用的（数字、时间、表、筛选、小窗）；`home.js` 总览和要处理；`watch.js` 监控；`wall.js` 大屏画面、`live.js` 大屏数据；`logins.js` 登录记录；别的旧页在 `old.js`、`ai.js`、`fam.js`。
     **字一律写在 `words.js`，中英文一起写**，页面里不直接写中文；服务器回的中文句子配英文在 `SRV`。加一页：`PG`、`MENU`、`MI` 三处加一行，`p.<页>` 写名字，`admin-shots.mjs` 的名单加一个。没有真数据的写「还没开始记」，不画假线、不摆空壳。
+    孩子的头像是孩子自己选的那株植物，小图由 `node scripts/admin-faces.mjs`（约 5 秒）出到 `admin/public/av/`；加了植物、换了图重跑，没图的写一个字。
+    圆盘上出事的牌子由 `wall.js` 的 `seat` 找空处（圆盘外、不碰四角的字、线不穿中间，放不下就把圆盘收小一点），名字放不下由 `fitWho` 减；改了跑 `test-admin-ui.mjs dialzh dialen wallzh wallen`。
     大屏画面只看时间（`wallDraw(T)`）；多久问一次只在 `live.js` 的 `EVERY`，改了方案里的表一起改。切到后台要全停。
     自测 `test-admin-words.mjs`（1 秒，在 `check.sh` 里：中英文一样多、没人用的字、页面里的中文）、`test-admin-ui.mjs [段]`（真浏览器点，GitHub「加载检查」里跑；本机一段一段跑，段名写在文件开头）。
   · **监控历史**（2027-01-02，TAI-129）：游戏那边 `meter.js` 在内存里数（一分钟一格，不收网址、不收是谁），后台 `admin/hist.js` 跟着 `watch.js` 每分钟那一问合成 5 分钟一行，存后台自己的文件夹；接口 `/api/hist`。没问到的写 null，**不许补成 0**；95% 从 12 档重算，不许拿两个去平均。两边的 12 档要一样。

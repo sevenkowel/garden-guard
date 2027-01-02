@@ -1,5 +1,5 @@
 // 监控页、一样一样的走势、那次出了什么事（2027-01-02，TAI-131）。数据在 live.js，会动的在 wall.js
-import { S, t, has, esc, num, full, hm, mdw, lasts, ago, when, sum, pct, size, ic, href, head, back, pan, nums, table, seg, legend, tag, api, noData, empty, same } from './core.js';
+import { S, t, has, esc, num, full, hm, md, mdw, iso, lasts, ago, when, sum, pct, size, ic, href, head, back, pan, nums, table, seg, legend, tag, api, noData, empty, same } from './core.js';
 import { C } from './charts.js';
 import { errList, switches, mailBox } from './old.js';
 import { todos, sayIt } from './home.js';
@@ -10,31 +10,31 @@ const cellOf = (h) => t(`ev.${h.step <= 5 * 6e4 ? '5m' : h.step <= HR ? '30m' : 
 
 /** 一条线的图。h 是 /api/trend 回的 */
 function line(h, id, o = {}) {
-  return C({ name: t(`m.${id}`), type: 'line', area: 1, h: o.h || 178, ...wall.axis(h), s: [{ n: t(`m.${id}`), c: o.c || (id === 'mem' ? 'c3' : id === 'err' ? 'c2' : 'c1'), d: h[id] }], f: fmt(id), af: id === 'lat' ? (v) => num(v) : undefined, max: LIM[id] || id === 'cpu' ? 100 : undefined, lim: LIM[id] ? { v: LIM[id], n: t('m.limit') } : undefined, go: o.go === undefined ? wall.goOf(h, id) : o.go, band: o.band });
+  return C({ name: t(`m.${id}`), type: 'line', area: 1, h: o.h || 178, ...wall.axis(h), s: [{ n: t(`m.${id}`), c: o.c || (id === 'mem' ? 'c3' : id === 'err' ? 'c2' : 'c1'), d: h[id] }], f: fmt(id), af: id === 'lat' ? (v) => num(v) : undefined, max: LIM[id] || id === 'cpu' ? 100 : undefined, lim: LIM[id] ? { v: LIM[id], n: t('m.limit') } : undefined, go: o.go === undefined ? wall.goOf(h, id, o.span) : o.go, band: o.band });
 }
 const box = (h, sub, f, k) => ({ k, html: () => `<div class="ph"><h2>${h}</h2><span class="sub">${sub}</span></div>${f()}` });
 /** 现在这一页的每一块。画面开着时，数据一变，只换变了的 */
 const parts = (M) => {
-  const h = M.h; const none = () => `<p class="dim">${t('nodata')}</p>`; const key = (...l) => h && JSON.stringify([h.t0, h.since, h.ev.length, ...l.map((x) => h[x])]); const L = M.w ? todos(M.w).filter((x) => x.k !== 'err') : []; const errs = M.w ? M.w.errors.filter((e) => !e.net).length : 0; const H = M.H;
-  const two = () => legend([{ c: 'c1', n: t('m.cpu'), ln: 1 }, { c: 'c3', n: t('m.mem'), ln: 1 }]) + C({ name: t('wt.use'), type: 'line', h: 150, max: 100, ...wall.axis(h), s: [{ n: t('m.cpu'), c: 'c1', d: h.cpu }, { n: t('m.mem'), c: 'c3', d: h.mem }], f: (v) => `${num(v)}%`, go: wall.goOf(h, 'mem') });
-  const bars = () => { const k = 12; const X = live.times(h); const d = []; for (let i = 0; i < X.length; i += k) d.push([X[i], h.err.slice(i, i + k)]); return C({ name: t('m.err'), type: 'bar', h: 178, x: d.map((x) => hm(x[0])), low: 4, tip: d.map((x) => full(x[0])), none: (i) => (d[i][1].every((v) => v === null) ? t('na') : t('er.zero')), s: [{ n: t('m.err'), c: 'c2', d: d.map((x) => sum(x[1], (v) => v || 0)) }], go: () => href('metric/err') }); }; const U = live.uptime();
+  const span = live.spanOf(S.q.s); const h = live.trendOf(span); const none = () => `<p class="dim">${t('nodata')}</p>`; const key = (...l) => h && JSON.stringify([h.t0, h.since, h.ev.length, ...l.map((x) => h[x])]); const L = M.w ? todos(M.w).filter((x) => x.k !== 'err') : []; const errs = M.w ? M.w.errors.filter((e) => !e.net).length : 0; const H = M.H;
+  const two = () => legend([{ c: 'c1', n: t('m.cpu'), ln: 1 }, { c: 'c3', n: t('m.mem'), ln: 1 }]) + C({ name: t('wt.use'), type: 'line', h: 150, max: 100, ...wall.axis(h), s: [{ n: t('m.cpu'), c: 'c1', d: h.cpu }, { n: t('m.mem'), c: 'c3', d: h.mem }], f: (v) => `${num(v)}%`, go: wall.goOf(h, 'mem', span) });
+  const bars = () => { const X = live.times(h); const d = []; /* 24 小时一小时一根，7 天四分之一天一根，30 天一天一根 */ const of = (x) => (span === '30d' ? iso(x) : `${iso(x)} ${Math.floor(new Date(x).getHours() / (span === '7d' ? 6 : 1))}`); X.forEach((x, i) => { const k = of(x); if (d.at(-1)?.[2] !== k) d.push([x, [], k]); d.at(-1)[1].push(h.err[i]); }); return C({ name: t('m.err'), type: 'bar', h: 178, x: d.map((x) => (span === '24h' ? hm(x[0]) : md(x[0]))), low: 4, ...(span === '7d' ? { tick: (i) => new Date(d[i][0]).getHours() < 6 } : {}), tip: d.map((x) => (span === '30d' ? mdw(x[0]) : full(x[0]))), none: (i) => (d[i][1].every((v) => v === null) ? t('na') : t('er.zero')), s: [{ n: t('m.err'), c: 'c2', d: d.map((x) => sum(x[1], (v) => v || 0)) }], go: () => href('metric/err', span === '24h' ? {} : { s: span }) }); }; const cell = h ? cellOf(h) : ''; const U = live.uptime();
   return {
     state: () => `<span class="beat ${wall.level(M)}"><i></i></span><div><h1 tabindex="-1">${wall.title(M)}</h1><p>${wall.upFor(M)}</p></div>`,
     need: () => (L.length || errs ? L.slice(0, 3).map((x) => `<a href="${href('todo')}">${ic('warn')}<b>${esc(x.text)}</b><span>${esc(x.sub)}</span>${ic('go')}</a>`).join('') + (errs ? `<a href="${same({ at: 'errs' })}">${ic('warn')}<b>${t('wt.errs', { n: errs })}</b><span>${t('wt.errs2')}</span>${ic('go')}</a>` : '') : ''),
     gauges: () => `<div class="ph"><h2>${t('wl.srv')}</h2></div><div class="g3">${wall.gaugeBox(M, 'cpu', wall.cpuSay(M))}${wall.gaugeBox(M, 'mem', t('m.lim', { n: LIM.mem }))}${wall.gaugeBox(M, 'disk', wall.diskSay())}</div>`,
-    lat: h ? box(t('m.lat'), t('m.lat.u'), () => `${wall.capChart(h).html()}<p class="foot">${t('wl.capn', { v: fmt('lat')(M.cap.hi) })}</p>`, key('lat')) : none, req: h ? box(t('m.req'), t('ev.5m'), () => line(h, 'req'), key('req')) : none, use: h ? box(t('wt.use'), t('ev.5m'), two, key('cpu', 'mem')) : none, err: h ? box(t('m.err'), t('wt.err24', { n: num(M.errs) }), bars, key('err')) : none,
+    lat: h ? box(t('m.lat'), `ms · ${cell}`, () => `${wall.capChart(h, { span }).html()}<p class="foot">${t('wl.capn', { v: fmt('lat')(live.capOf(h.lat).hi) })}</p>`, key('lat')) : none, req: h ? box(t('m.req'), cell, () => line(h, 'req', { span }), key('req')) : none, use: h ? box(t('wt.use'), cell, two, key('cpu', 'mem')) : none, err: h ? box(t('m.err'), t('wt.errn', { p: t(`sp.${span}`), n: num(sum(h.err, (x) => x || 0)) }), bars, key('err')) : none,
     up: () => `<div class="ph"><h2>${t('up.h')}</h2><b class="pct">${live.upPct(U.pct)}</b><span class="sub">${U.bad ? t('up.sub', { n: U.bad, m: num(U.miss) }) : t('up.sub0')}</span></div>${wall.upStrip()}`, lanes: () => `<div class="ph"><h2>${t('ln.h')}</h2><span class="sub">${t('ln.sub')}</span><a class="more" href="${same({ at: 'more' })}">${t('more.d')}${ic('go')}</a></div>${wall.laneBox()}`, due: () => `<div class="ph"><h2>${t('du.h')}</h2><a class="more" href="${href('cost?at=fix')}">${t('all')}${ic('go')}</a></div>${wall.dueBox(6)}`,
     ver: () => (H ? `${t('wt.ver')} ${esc(H.version || '–')}` : ''),
   };
 };
 const TABS = ['', 'more', 'errs', 'sw', 'mail']; const tabs = (at) => seg('at', TABS.map((k) => [k, t(`wt.t.${k || 'now'}`)]), at, t('p.watch'));
 export async function watch() {
-  const at = TABS.includes(S.q.at) ? S.q.at : ''; if (at && !S.q.big) return page(at); const need = [live.loadPulse(), live.loadMid()]; if (!D.at.h30 || Date.now() - D.at.h30 > live.EVERY.slow) need.push(live.loadSlow()); await Promise.all(need);
+  const at = TABS.includes(S.q.at) ? S.q.at : ''; if (at && !S.q.big) return page(at); const need = [live.loadPulse(), live.loadMid()]; if (!D.at.h30 || Date.now() - D.at.h30 > live.EVERY.slow) need.push(live.loadSlow()); need.push(live.want(S.q.big ? '' : live.spanOf(S.q.s))); await Promise.all(need);
   if (S.q.big) return { html: wall.wallHtml(), full: 1, on: (m) => wall.wallStart(m), off: wall.wallStop, theme: wall.wallColor };
   if (!D.watch?.ok && !D.h24?.ok) return noData(D.watch || { status: 0 }, t('p.watch')); const p = (c, k) => `<section class="pan ${c}" data-part="${k}"></section>`;
   return { on: (m) => wall.wallStart(m, parts), off: wall.wallStop, theme: wall.wallColor, html: `<div class="wall"><header class="wh"><div class="ws" data-part="state"></div><div class="hr">${tabs('')}<button data-set='{"big":"1"}' class="bigb main">${t('wl.big')}</button></div></header><div class="wl" data-part="need"></div>
   <section class="pan flow2"><canvas class="fc" aria-hidden="true"></canvas><div class="part" data-part="flow"></div></section><section class="pan dial"><canvas class="dc" role="img" aria-label="${esc(t('wl.dial'))}"></canvas><div class="part" data-part="dial"></div></section>
-  <div class="col2">${p('gs2', 'gauges')}${p('lat2', 'lat')}</div>${p('req', 'req')}${p('use', 'use')}${p('er', 'err')}${p('up1', 'up')}${p('bk1', 'lanes')}${p('du1', 'due')}</div><p class="foot" data-part="ver"></p>` };
+  <div class="col2">${p('gs2', 'gauges')}${p('bk1', 'lanes')}</div><div class="trh"><h2>${t('wt.tr')}</h2><span class="sub">${t('wt.tr2')}</span>${seg('s', live.SPANS.map((k) => [k, t(`sp.${k}`)]), live.spanOf(S.q.s), t('f.period'))}</div>${p('lat2', 'lat')}${p('req', 'req')}${p('use', 'use')}${p('er', 'err')}${p('up1', 'up')}${p('du1', 'due')}</div><p class="foot" data-part="ver"></p>` };
 }
 /** 现在以外的几页：服务器和备份的细节、报错、总开关、提醒 */
 async function page(at) {

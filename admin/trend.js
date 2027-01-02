@@ -1,6 +1,7 @@
 // 走势（2027-01-02，TAI-131）：把监控历史（hist.js）压成页面要画的样子，一条线最多三百来个点。快慢从 12 档重算，不拿两个 95% 去平均
 // 没问到的写 null；一格里有一分钟没问到的，页面照样画；整格都没问到的才空着
 const { STEP } = require('./hist.js');
+const LAG = 75_000; // 一格过完以后，最后一分钟的数要等值班再来问一次才到（一分钟一次）：没收齐的那格先不给，不然末尾会突然掉下去或少一截
 const MIN = 60_000; const DAY = 864e5;
 const SPAN = { '24h': [DAY, 5 * MIN], '7d': [7 * DAY, 30 * MIN], '30d': [30 * DAY, 120 * MIN], '1y': [365 * DAY, 1440 * MIN] };
 const [CPU, TOP, MEM, DISK, N, , , MAX, BAD, SOK, SBAD, ASK, B] = Array.from({ length: 13 }, (_, i) => i + 1);
@@ -9,7 +10,7 @@ const pct = (x) => (x === null ? null : Math.round(x * 1000) / 10);
 
 /** span：24h / 7d / 30d / 1y；给了 from、to 就按那一段，一格 step 毫秒 */
 module.exports = function trend(hist, { span = '24h', from = 0, to = 0, step = 0 } = {}, now = Date.now()) {
-  const S = SPAN[span] || SPAN['24h']; const w = step || S[1]; const end = Math.floor((to || now) / w) * w + (S[1] === 1440 * MIN ? w - 8 * 60 * MIN : 0); const n = Math.min(400, Math.ceil((from ? end - from : S[0]) / w)); const t0 = end - n * w; // 一天一格的，从北京时间 0 点切
+  const S = SPAN[span] || SPAN['24h']; const w = step || S[1]; const end = Math.floor(Math.min(to || now, now - LAG) / w) * w + (S[1] === 1440 * MIN ? w - 8 * 60 * MIN : 0); const n = Math.min(400, Math.ceil((from ? end - from : S[0]) / w)); const t0 = end - n * w; // 一天一格的，从北京时间 0 点切
   const H = hist.read(t0, Math.min(now, end)); const C = Array.from({ length: n }, () => null);
   for (const r of [...H.old, ...H.rows]) {
     const i = Math.floor((r[0] - t0) / w); if (i < 0 || i >= n) continue; const c = (C[i] ||= { cpu: 0, ask: 0, top: null, mem: null, disk: null, n: null, max: 0, bad: null, sok: null, sbad: null, b: null });

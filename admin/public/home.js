@@ -1,12 +1,13 @@
 // 总览、要处理（2027-01-02，TAI-131）。数字全是真的：孩子的从 /api/overview，网站的从 /api/watch 和 /api/trend，钱从 /api/ai
 import { S, t, iso, srv, esc, num, yuan, md, mdw, long, when, ago, mins, sum, pct, href, range, head, pan, nums, empty, table, seg, hbar, legend, filters, tag, ic, api, noData, game } from './core.js';
-import { C, spark } from './charts.js';
+import { C, spark } from './charts.js'; import { FACES } from './faces.js';
 
 // ---------- 孩子的数 ----------
 const COLORS = ['k1', 'k2', 'k3'];
 /** 全部孩子排成一列：颜色跟着人走，筛选以后也不变；第 4 个起都是灰的 */
 export const kidsOf = (d) => d.families.flatMap((f) => f.kids.map((k) => ({ ...k, f: f.id, fam: f.name, key: `${f.id}/${k.id}` }))).map((k, i) => ({ ...k, c: COLORS[i] || 'out' }));
-export const face = (k, big = '') => `<span class="face ${k.c} ${big}" aria-hidden="true">${esc([...k.name].at(-1) || '?')}</span>`;
+/** 孩子自己选的植物头像，外面一圈是 TA 在图里的颜色；没选过、没有图的写一个字 */
+export const face = (k, big = '') => (FACES.has(k.avatar) ? `<img class="face ${k.c} ${big}" src="/av/${k.avatar}.webp" alt="" aria-hidden="true">` : `<span class="face ${k.c} ${big}" aria-hidden="true">${esc([...k.name].at(-1) || '?')}</span>`);
 export const play = (x) => sum(Object.values(x.play)) / 60; export const used = (x) => play(x) > 0 || x.lessons + x.tasks + x.battles > 0;
 export const marks = (x) => Object.values(x.subj).reduce((a, s) => [a[0] + s.right, a[1] + s.total], [0, 0]);
 export const pick = (kids) => kids.filter((k) => (!S.q.k || S.q.k === k.key) && (!S.q.f || S.q.f === k.f));

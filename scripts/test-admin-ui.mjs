@@ -1,9 +1,10 @@
 // 后台自测：看不见的浏览器里真的点一遍（2027-01-02，TAI-131）。数据全是编的，只连本机
 //   node scripts/test-admin-ui.mjs [段…]     不写段就全跑（本机一次最多 2 段）；一段各起各的后台，约 10～40 秒
-//   door 绑定登录 · jobs / jobsen 8 件常做的事（中文电脑手机 / 英文） · swap 换深浅色 9 项 · keys 键盘、返回原处、切语言 · logins 登录记录开、关、删 · money 预算和大模型 · bill 账单 · game 游戏里传上来的 · fam 开一家 · wall 大屏长开 · look1～4 每一页 × 深浅 × 中英 × 电脑手机 · lookw 大屏几种尺寸
+//   door 绑定登录 · jobs / jobsen 8 件常做的事（中文电脑手机 / 英文） · swap 换深浅色 9 项 · keys 键盘、返回原处、切语言 · logins 登录记录开、关、删 · money 预算和大模型 · bill 账单 · game 游戏里传上来的 · fam 开一家 · wall 大屏长开 · look1～4 每一页 × 深浅 × 中英 × 电脑手机 · lookw 大屏几种尺寸 · dialzh / dialen / wallzh / wallen 圆盘（监控页、大屏）：0～21 点各出一次事、1～6 个孩子在线 · span 走势看 24 小时 / 7 天 / 30 天
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { PW, BILL, code } from './admin-lab.mjs'; import { openUi } from './admin-ui.mjs'; import { looks, MAIN, REST } from './admin-shots.mjs'; import { parts } from './pool.mjs';
 const has = (s) => `document.querySelector('main').textContent.includes(${JSON.stringify(s)})`; const op = (o) => `document.querySelector('[data-op=${o}]')`;
 
+const PAGE = ['pc', 'wide', 'pad', 'phone', 'small'].map((z) => [z, 'watch']); const BIG = ['wide', 'pc', 'uhd'].map((z) => [z, 'watch?big=1']);
 const P = {
   async door() {
     const U = await openUi({ rich: false, login: false }); const { L, ev, till, ok, fill, key } = U;
@@ -103,15 +104,34 @@ const P = {
     } finally { await U.stop(); } return U.bad;
   },
   look1: () => look(['light'], ['zh']), look2: () => look(['dark'], ['zh']), look3: () => look(['light'], ['en']), look4: () => look(['dark'], ['en']),
+  dialzh: () => dial('zh', PAGE), dialen: () => dial('en', PAGE), wallzh: () => dial('zh', BIG), wallen: () => dial('en', BIG),
+  async span() { // 监控页的 24 小时 / 7 天 / 30 天
+    const U = await openUi(); const { ev, ok } = U;
+    try {
+      await U.as('zh', 'light'); for (const z of ['pc', 'phone']) { await U.size(z); await U.go('watch'); const pts = () => ev("[...document.querySelectorAll('[data-part=req] .chart,[data-part=lat] .chart,[data-part=use] .chart,[data-part=err] .chart')].map(e=>e.textContent).join('|')"); const a = await pts(); await U.press('7 天', 'main'); ok(await U.till("location.hash.includes('s=7d')&&!document.querySelector('main .sk')&&document.querySelector('[data-part=req]')?.textContent.includes('半小时一格')", ''), `${z} 点「7 天」，几张走势跟着换`); const b = await pts(); await U.press('30 天', 'main'); ok(await U.till("document.querySelector('[data-part=req]')?.textContent.includes('2 小时一格')", ''), `${z} 点「30 天」也换`); ok(a !== b && b !== (await pts()), `${z} 三段画的不一样`); ok(!(await U.look()).o.length, `${z} 30 天没有超出、压字`);
+        await ev("(async()=>{const{D}=await import('/live.js');const w=await import('/wall.js');const h=D.h30;const k=Math.floor(h.req.length*.7);const cut=(l)=>l.map((x,i)=>i<k?null:x);D.h30={...h,since:h.t0+k*h.step,req:cut(h.req),lat:cut(h.lat),cpu:cut(h.cpu),mem:cut(h.mem),err:cut(h.err)};w.redo()})()"); ok(await U.till("document.querySelector('[data-part=req]').textContent.includes('那时还没开始记')", ''), `${z} 历史不够的日子写「那时还没开始记」`); }
+    } finally { await U.stop(); } return U.bad;
+  },
   async lookw() { const U = await openUi(); try { const stop = await U.feed(); await U.nap(5000); await looks(U, { pages: ['watch?big=1'], sizes: ['wide', 'uhd', 'pc', 'lap', 'pad', 'phone'], langs: ['zh', 'en'], themes: ['light'] }); await looks(U, { pages: ['watch', 'home', 'todo'], sizes: ['small', 'pad', 'wide'], langs: ['zh', 'en'], themes: ['light'] }); stop(); } finally { await U.stop(); } return U.bad; },
 };
+async function dial(lg, SZ) { // 出事的牌子在圆盘外面、线不穿过去，名字不压到圈（量的办法在 admin-ui.mjs 的 LOOK）
+    const U = await openUi(); const { ev, ok, nap } = U; const OUT = process.env.SHOT && path.join('scripts/mini-test/out/admin-dial'); if (OUT) fs.mkdirSync(OUT, { recursive: true });
+    try {
+      { await U.size('pc'); await U.as(lg, 'light'); for (const [z, pg] of SZ) {
+        await U.size(z); await U.go(pg); const bad = []; const set = (h, k, kids) => ev(`(async()=>{const{D}=await import('/live.js');const w=await import('/wall.js');const n=Date.now();const d=new Date(n);d.setHours(${h},0,0,0);if(d>n-9e5)d.setDate(d.getDate()-1);D.h24={...D.h24,ev:[{k:'${k}',from:+d,to:+d+84e4}]};const P=D.pulse;const N=['小豆','小苗','小禾','欢欢','安安','乐乐'];D.pulse={...P,names:Object.fromEntries(N.map((x,i)=>['t/q'+i,x])),ses:N.slice(0,${kids}).map((x,i)=>({f:'t',kid:'q'+i,a:n-9e5,b:n,on:true,g:'dig'}))};w.redo()})()`);
+        for (const [i, h] of [0, 3, 6, 9, 12, 18, 21].entries()) { await set(h, i % 2 ? 'down' : 'slow', [1, 3, 4, 6][i % 4]); await nap(40); const r = await U.look(); for (const x of r.o) if (/牌子|线穿|圆盘/.test(x)) bad.push(`${h} 点 ${x}`); if (OUT && lg === 'zh') { const b = await ev("(()=>{const e=document.querySelector('.dial');e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return{x:b.left,y:b.top+scrollY,width:b.width,height:b.height,scale:1}})()"); const s = await U.cmd('Page.captureScreenshot', { format: 'jpeg', quality: 80, clip: b, captureBeyondViewport: true }); fs.writeFileSync(path.join(OUT, `${pg.includes('big') ? 'big' : 'page'}-${z}-${String(h).padStart(2, '0')}.jpg`), Buffer.from(s.data, 'base64')); } }
+        for (const n of [1, 3, 4, 6]) { await set(9, 'slow', n); await nap(30); for (const x of (await U.look()).o) if (/圆盘|牌子/.test(x)) bad.push(`${n} 个孩子 ${x}`); } ok(!bad.length, `${lg} ${z} ${pg}：牌子在圆盘外，名字在圈里${bad.length ? `　${[...new Set(bad)].slice(0, 6).join('；')}` : ''}`);
+      } }
+    } finally { await U.stop(); } return U.bad;
+  }
+
 async function look(themes, langs) { const U = await openUi({ logins: true }); try { const stop = await U.feed(); await U.nap(5000); await looks(U, { pages: [...MAIN, ...REST], sizes: ['pc', 'phone'], langs, themes }); stop(); } finally { await U.stop(); } return U.bad; }
 
 // 8 件常做的事：只点看得见的字，从总览开始；最后屏幕上真的有答案才算。菜单：电脑点左边，手机先看底下那排，没有就点「更多」
 async function jobs(lang) {
   const U = await openUi({ logins: true }); const { ev, till, ok, nap } = U; const E = lang === 'en'; const k = (a, b) => (E ? b : a); const J = [
     [k('昨晚为什么卡', 'why it was slow'), [['m', k('监控', 'Monitor')], ['ev']], k('那段时间还发生了', 'Around the same time')], [k('今天谁没来', 'who is absent'), [], k('今天还没来', 'Not active today')], [k('这个月花多少', 'cost this month'), [['m', k('费用', 'Costs')]], '56.50'], [k('服务器什么时候到期', 'server renewal'), [['m', k('费用', 'Costs')], ['', k('固定开支', 'Fixed costs')]], k('还有 59 天', '59 days')],
-    [k('有没有生面孔的设备', 'unknown device'), [['m', k('登录记录', 'Sign-ins')]], k('没见过', 'New')], [k('最近报了什么错', 'recent errors'), [['m', k('监控', 'Monitor')], ['', k('程序报错', 'App errors')]], 'Cannot read properties'], [k('小豆哪一科错得多', 'weak subject'), [['', '小豆']], k('做对', 'Correct')], [k('备份拉到电脑了吗', 'backup at home'), [['m', k('监控', 'Monitor')], ['', k('服务器和备份', 'Server and backups')]], k('拉到了', 'Copied')]];
+    [k('有没有生面孔的设备', 'unknown device'), [['m', k('登录记录', 'Sign-ins')]], k('没见过', 'New')], [k('最近报了什么错', 'recent errors'), [['m', k('监控', 'Monitor')], ['', k('程序报错', 'Errors')]], 'Cannot read properties'], [k('小豆哪一科错得多', 'weak subject'), [['', '小豆']], k('做对', 'Correct')], [k('备份拉到电脑了吗', 'backup at home'), [['m', k('监控', 'Monitor')], ['', k('服务器', 'Server')]], k('拉到了', 'Copied')]];
   try {
     await U.as(lang, 'light'); for (const z of ['pc', 'phone']) { await U.size(z); for (const [name, steps, ans] of J) {
       await U.go('home'); let n = 0; let down = 0; for (const [how, s] of steps) { if (how === 'm') { let sc = '.side'; if (z === 'phone') { sc = '.tab'; if (!(await U.find(s, '.tab'))) { await U.press(k('更多', 'More'), '.tab'); n++; sc = '#dlg'; } } await U.press(s, sc); } else if (how === 'ev') { const p = await ev("(()=>{const a=[...document.querySelectorAll('main a.chip')].find(e=>e.getBoundingClientRect().width);if(!a)return 0;a.scrollIntoView({block:'center'});const b=a.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2}})()"); if (p) { await nap(60); await U.tap(p); } } else down += (await U.press(s, 'main')) - 1; n++; await nap(350); await till("!document.querySelector('main .sk')", '换页'); }

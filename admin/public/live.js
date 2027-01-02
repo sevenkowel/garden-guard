@@ -1,5 +1,5 @@
 // 监控页和大屏的数据（2027-01-02，TAI-131）。全是真的：没问到的是 null，页面写「那时还没开始记」，不补线
-// 多久问一次（写在方案里，改了两边一起改）：「这会儿」5 秒，24 小时走势和值班 60 秒，30 天走势、备份、费用、孩子名单 10 分钟。页面藏起来就全停，回来马上补一次
+// 多久问一次（写在方案里，改了两边一起改）：「这会儿」5 秒，24 小时走势和值班 60 秒，30 天走势、备份、费用、孩子名单 10 分钟（监控页选了「7 天」时，7 天走势也是 10 分钟）。页面藏起来就全停，回来马上补一次
 import { api, sum, iso, t, srv, lasts, game, num, size } from './core.js';
 import { kidsOf, sayIt } from './home.js';
 export const HR = 36e5; export const DAY = 864e5; export const EVERY = { pulse: 5e3, mid: 60e3, slow: 600e3 }; const LATE = 6500; // 访问晚 6.5 秒再演：攒够一次问来的，才能照原来的间隔放
@@ -7,7 +7,7 @@ export const D = { at: {}, off: 0 }; // pulse watch h24 h30 copies ai over；off
 const get = async (k, p) => { const r = await api(p); if (r.ok || !D[k]?.ok) D[k] = r; D.at[k] = r.ok ? Date.now() : D.at[k] || 0; D[`${k}Bad`] = r.ok ? '' : r.status === 0 ? 'net' : r.why || 'down'; return r; }; // 一时没问到，留着上次的，只记一笔
 export const now = () => Date.now() + D.off;
 export const loadPulse = async () => { const r = await api('pulse'); D.pulseBad = r.ok ? '' : r.status === 0 ? 'net' : r.why || 'down'; if (r.ok) { D.pulse = r; D.off = Math.abs(r.now - Date.now()) > 1500 ? r.now - Date.now() : 0; } return r; };
-export const loadMid = () => Promise.all([get('watch', 'watch'), get('h24', 'trend?span=24h')]); export const loadSlow = () => Promise.all([get('h30', 'trend?span=30d'), get('copies', 'copies'), get('ai', 'ai'), get('over', 'overview')]);
+export const loadMid = () => Promise.all([get('watch', 'watch'), get('h24', 'trend?span=24h')]); export const loadSlow = () => Promise.all([get('h30', 'trend?span=30d'), get('copies', 'copies'), get('ai', 'ai'), get('over', 'overview'), ...(D.want === '7d' ? [get('h7', 'trend?span=7d')] : [])]); /** 监控页的走势看哪一段：24 小时、30 天本来就在问，7 天的选了才问 */ export const SPANS = ['24h', '7d', '30d']; export const spanOf = (s) => (SPANS.includes(s) ? s : '24h'); export const trendOf = (s) => { const h = { '24h': D.h24, '7d': D.h7, '30d': D.h30 }[spanOf(s)]; return h?.ok ? h : null; }; export const want = (s) => { D.want = s; return s === '7d' && Date.now() - (D.at.h7 || 0) > EVERY.slow ? get('h7', 'trend?span=7d') : null; };
 
 // ---------- 小算法 ----------
 export const last = (l) => l?.findLast((x) => x !== null) ?? null; const quant = (l, q) => l[Math.min(l.length - 1, Math.floor(l.length * q))];
@@ -49,7 +49,7 @@ export function lanes(n = 30) {
   return { days, sync: days.map((d) => { const x = S[d]; return !x ? na : x[1] ? ['pt', num(x[0]), t('ln.some', { n: num(x[1]) })] : x[0] ? ['', num(x[0]), t('ln.ok')] : ['z', '0', t('ln.zero')]; }), copy: days.map((d) => (C[d] ? ['', size(C[d].kb), t('ln.saved')] : !c0 || d < c0 ? na : d === today ? ['wt', '…', t('ln.wait')] : ['z', '–', t('ln.nonew')])), home: days.map((d) => (B[d] ? (B[d].ok !== false ? ['', size(B[d].kb), t('ln.got')] : ['no', '✕', t('ln.fail')]) : !b0 || d < b0 ? na : d === today ? ['wt', '…', t('ln.wait')] : ['no', '✕', t('ln.off')])) };
 }
 /** 快到期的：服务器域名（费用页填的）、证书、别的家庭。日子近的在前 */
-export function dues() { const L = []; for (const x of D.ai?.ok ? D.ai.fixed : []) if (x.due) L.push({ n: x.name, d: Math.round((Date.parse(x.due) - Date.parse(iso(now()))) / DAY), to: 'cost?at=fix' }); const c = Object.values(D.watch?.certs || {}).filter((x) => x !== null); if (c.length) L.push({ n: t('du.cert'), d: Math.min(...c), to: 'watch' }); for (const f of D.over?.ok ? D.over.families : []) if (f.until && !f.off) L.push({ n: f.name, d: f.left, to: 'family?at=fam' }); return L.sort((a, b) => a.d - b.d); }
+export function dues() { const L = []; for (const x of D.ai?.ok ? D.ai.fixed : []) if (x.due) L.push({ n: srv(x.name), d: Math.round((Date.parse(x.due) - Date.parse(iso(now()))) / DAY), to: 'cost?at=fix' }); const c = Object.values(D.watch?.certs || {}).filter((x) => x !== null); if (c.length) L.push({ n: t('du.cert'), d: Math.min(...c), to: 'watch' }); for (const f of D.over?.ok ? D.over.families : []) if (f.until && !f.off) L.push({ n: f.name, d: f.left, to: 'family?at=fam' }); return L.sort((a, b) => a.d - b.d); }
 
 // ---------- 一直开着：按点去问，新来的访问排队演 ----------
 /** on(哪几样变了)。回来的 stop 一叫全停 */

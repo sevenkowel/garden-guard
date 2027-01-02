@@ -12,7 +12,8 @@ export function t(k, v = {}) {
   return fill(w[EN ? 1 : 0], v);
 }
 const low = (x) => (EN && /^(Just now|Today|Yesterday)/.test(x) ? x[0].toLowerCase() + x.slice(1) : x); // 英文句子中间的 Today、Just now 用小写
-const fill = (s, v) => s.replace(/\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, n, one, many) => (one === undefined ? (s[0] === '{' ? v[n] ?? '' : low(v[n] ?? '')) : Number(String(v[n]).replace(/,/g, '')) === 1 ? one : many));
+const gapL = (x) => (/^[\dA-Za-z¥]/.test(x) ? ' ' : ''); const gapR = (x) => (/[\dA-Za-z%]$/.test(x) ? ' ' : ''); const HAN = /[\u4e00-\u9fff]/; // 中文挨着数字要空一格：「今天 20:30 拉过」
+const fill = (s, v) => s.replace(/\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g, (m, n, one, many, i) => (one === undefined ? ((x) => (EN ? x : `${HAN.test(s[i - 1] || '') ? gapL(x) : ''}${x}${HAN.test(s[i + m.length] || '') ? gapR(x) : ''}`))(String(i === 0 ? v[n] ?? '' : low(v[n] ?? ''))) : Number(String(v[n]).replace(/,/g, '')) === 1 ? one : many));
 export const has = (k) => Object.hasOwn(W, k); export const both = (k) => W[k].join(' ');
 /** 服务器回的中文句子 → 现在的语言。没有对照的原样显示 */
 export function srv(s) {

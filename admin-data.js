@@ -31,7 +31,7 @@ function family(state, today, n = DAYS) {
   const kidOf = (id) => {
     if (!kids.has(id)) {
       const p = state.kids?.[id] || (id === 'k1' ? state.profile : null) || {};
-      kids.set(id, { id, name: String(p.nickname || id).slice(0, 20), grade: String(p.grade || '').slice(0, 12), lastAt: 0, days: blank() });
+      kids.set(id, { id, name: String(p.nickname || id).slice(0, 20), grade: String(p.grade || '').slice(0, 12), lastAt: 0, days: blank(), avatar: /^\w{1,30}$/.test(p.avatar || '') ? p.avatar : '' }); // avatar：孩子自己选的头像，是一株植物的代号
     }
     return kids.get(id);
   };
