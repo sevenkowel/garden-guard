@@ -11,6 +11,7 @@ import {
   MAX_STAR, STAR_COST, TALENT_LVS, TALENT_RESET, AWAKEN, EXPEDITION, EXP_CAP, TROPHY, EXP_SPOTS, EXP_RARITY, GRASS_DAY, LESSON, KEYS, SUBJ_SEED, subjOfUnit, MATH_UNITS_BY_GRADE, ARENA, arenaBox, MBOSS,
 } from './data.js';
 import { makeBank, moneyLeft, TERMS, POT_MIN } from './bank.js';
+import { SHOPS, goodOf, isShop, readShop, seeGood } from './sunshop.js';
 import { mergeState, sameState, emptyState, mergeProfile } from './merge.mjs';
 import * as P from './platform.js';
 import { makes as makesOf, MK_MAX as MK_TOP } from './make-log.mjs';
@@ -618,6 +619,33 @@ export function exchangeMinutes(minutes) {
   if (minutes > d.minutesLeft) fail(`今天最多还能换 ${d.minutesLeft} 分钟`);
   if (sun > d.balance) fail('阳光不够');
   return addEvent({ type: 'spend', kind: 'game', key: 'game', label: `兑换 ${minutes} 分钟游戏`, minutes, sun });
+}
+
+// ---------- 在游戏里用阳光买东西：规则、货单在 sunshop.js ----------
+// 页面先问 shopSee（能不能买、差几点、给孩子看的话），点了调 shopBuy；别的游戏别自己 addEvent
+export function shopSee(item, kid = currentKid()) {
+  const d = derive(kid);
+  return seeGood(item, { s: settings(kid), book: d.shop, balance: d.balance });
+}
+// 买到手、现在算数的那些记录（撤销了的、两台都买重了的不在里面），按先后排。那个游戏从这里推自己的东西：shopGot('dn:pet') 就是所有喂过的点心、接回来的宠物
+export function shopGot(key, kid = currentKid()) {
+  const d = derive(kid);
+  return d.events.filter((e) => e.key === key && d.shop.paid.has(e.id));
+}
+let shopTap = null; // 刚买的那一下：手指抖了点两下只算一下
+// own：那个游戏自己要记的字段（如 { key: 'dn:pet', op: 'feed', x: 'fox', k: 'berry' }）；sun：页面上写着的价，和现在的不一样就不买
+// 买成了返回那条记录；同一下点了两次，第二下返回 null（什么都不用做）；买不了就报错，错误里的话直接给孩子看
+export function shopBuy(item, own = {}, { label = '', sun = null } = {}) {
+  const kid = currentKid(); const at = Date.now();
+  if (shopTap && shopTap.kid === kid && shopTap.item === item && Math.abs(at - shopTap.at) < 500) return null;
+  const see = shopSee(item, kid);
+  if (!see.ok) fail(see.say);
+  if (sun != null && sun !== see.sun) fail(`价钱刚刚改成了 ${see.sun} 阳光，再看一眼`);
+  const g = goodOf(item); const more = { ...own };
+  for (const k of ['id', 'ts', 'day', 'device', 'kid', 'round']) delete more[k];
+  const ev = addEvent({ ...more, type: 'spend', kind: 'shop', shop: g.shop, item, ...(g.once ? { round: derive(kid).shop.next(item) } : {}), sun: see.sun, label: label || `${SHOPS[g.shop]}：${g.n}` });
+  shopTap = { kid, item, at };
+  return ev;
 }
 
 // ---------- 商店：内置奖励 + 家长自定义，家长可以开关和改价 ----------
@@ -1311,6 +1339,8 @@ export function undo(ref) {
 export function restore(ref) {
   const u = derive().undoOf.get(ref);
   if (!u) fail('这条记录没有被撤销');
+  const ev0 = usable(state.events).find((e) => e.id === ref); // 撤销以后又买了一次的：恢复了也只算一份，别让家长白点
+  if (isShop(ev0) && ev0.round > 0 && derive(kidOf(ev0)).shop.has.has(ev0.item)) fail('后来又买过一次了，不用恢复');
   return addEvent({ type: 'undo', ref: u.id, label: `恢复：${usable(state.events).find((e) => e.id === ref)?.label || ''}`, ...refKid(u) });
 }
 
@@ -2073,7 +2103,7 @@ const SUN_NEED = new Set(['task', 'exercise', 'sport', 'bonus', 'team_chest', 'z
 const SHAPE = {
   sport: { n: ['amount'] }, exercise: { n: ['reps'] }, reps: { n: ['reps'] },
   lesson: { n: ['correct', 'total', 'insp', 'wild', 'n'], a: ['keep', 'wrong'], m: ['seeds'] }, gquiz: { a: ['wrong'] },
-  spend: { n: ['yuan', 'minutes'] }, purse: { n: ['yuan'] }, wish_price: { n: ['price'] },
+  spend: { n: ['yuan', 'minutes', 'round'] }, purse: { n: ['yuan'] }, wish_price: { n: ['price'] },
   adventure: { n: ['stars'], m: ['reps'] }, upgrade: { n: ['level', 'shards'] }, star: { n: ['star', 'shards'] }, awaken: { n: ['seeds'] },
   dg_start: { a: ['items'] }, dg_run: { n: ['spent', 'xp', 'stones', 'reached', 'kills', 'bless'], a: ['items', 'salvaged'], m: ['mk'] },
   dg_enhance: { n: ['stones', 'to'] }, dg_salvage: { n: ['stones'], a: ['items'] }, dg_token: { n: ['stones'] }, dg_team: { a: ['keys'] },
@@ -2266,6 +2296,7 @@ function compute(kid, today, all, soft) {
   // 不比时间：设备的钟快了，服务器会把时间改回来，两台对「谁更早」的看法就不一样，余额会差。撤销了任何一条，这一章就没有，别的设备带来的那条不会顶上
   const taleSun = new Map();
   for (const e of all) if (e.type === 'bonus' && e.kind === 'tale' && kidOf(e) === kid) { const f = taleSun.get(e.key); taleSun.set(e.key, undoOf.has(e.id) || f === null ? null : f && f.id < e.id ? f : e); }
+  const shop = readShop(all.filter((e) => isShop(e) && kidOf(e) === kid), (e) => undoOf.has(e.id), today); // 在游戏里用阳光买的：同一样买重了的只扣一次
   // 派遣领回来的（TAI-143）：同一队两台都领了只算一条；从 EXP_CAP.from 起，一天一共只算到 60。几台设备、先来后到不一样，加起来都是同一个数
   // 算哪一条：以前的照旧认排在前面的；新的认编号小的（不比时间，道理和上面的 taleSun 一样）
   const expPick = new Map(); // 哪一队 → { first 排在最前面的, low 编号最小的, old 有没有规矩开始以前领的 }
@@ -2343,6 +2374,7 @@ function compute(kid, today, all, soft) {
       balance += e.sun;
       ledger.push({ ...e, label: habitName(e.label), delta: e.sun });
     } else if (e.type === 'spend') {
+      if (isShop(e) && !shop.paid.has(e.id)) continue;
       balance -= e.sun; if (e.keep) purse += e.yuan || 0;
       if (e.kind === 'game') {
         exchanges++;
@@ -2920,7 +2952,7 @@ function compute(kid, today, all, soft) {
 
   const out = {
     day: today,
-    balance, totalEarned, ledger, pending, rejections, counts, jackTotal, squatTotal,
+    balance, totalEarned, ledger, shop, pending, rejections, counts, jackTotal, squatTotal,
     streak, bestStreak, streakBy, beans, frozenDays, xmas, cleanDays, todayMinutes, todayPenalty,
     gateOpen, restToday, capToday, minutesLeft: Math.max(0, capToday - todayMinutes), zombieCut, badZombies,
     todayEarnings: earnings.filter(isToday),
