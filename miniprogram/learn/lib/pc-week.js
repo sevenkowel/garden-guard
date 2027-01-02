@@ -2,6 +2,7 @@
 // 家长中心 · 周报：这一周（和上周比）、学习、玩耍、卷子、阳光流水，用分段条换，一段一屏
 import { PLAYS, GRAD_DAYS } from '../../web/data.js';
 import { habitName } from '../../web/foes.js';
+import { goodOf, isShop } from '../../web/sunshop.js';
 import * as S from '../../web/store.js';
 import { taskIcon } from '../../web/art.js';
 import { toast, esc, confirmBox, weekHighlights } from '../../web/app.js';
@@ -9,7 +10,7 @@ import { copyText } from '../../web/platform.js';
 import { sfx } from '../../web/sound.js';
 import { unitById } from './index.js';
 import { paperPage, openPaper, openPaperForm } from './paper.js';
-import { weekText } from './praise.js';
+import { weekText, shopWeek } from './praise.js';
 import { ratio } from './pc-act.js';
 import { P, PAGE, ACT, H, nameOf, ta, run, ic, head, card, note, none, main, link, seg, dayName, hm, kidChips, pageKid, form } from './pc-kit.js';
 
@@ -106,6 +107,7 @@ const nameNow = (e) => (e.type === 'redeem' ? habitName(e.label) : e.label || ''
 function delta(e, d) {
   let n = OUT.includes(e.type) ? -(e.sun || 0) : e.sun || 0; let tag = '';
   if (['task', 'exercise', 'sport'].includes(e.type)) { const v = d.verdict.get(e.id); if (v?.type === 'reject') { tag = v.slip ? '点错了' : '不算'; n = 0; } else if (e.pending && !v) { tag = '等确认'; n = 0; } }
+  if (isShop(e) && !d.shop.paid.has(e.id) && !d.undoOf.has(e.id)) { tag = '重复的，没扣'; n = 0; }
   if (e.type === 'approve' || e.type === 'reject') n = 0; if (e.type === 'zombie' && e.confessed) tag = '自己说的'; return { n, tag };
 }
 function tSun(d, kid) {
@@ -114,7 +116,7 @@ function tSun(d, kid) {
   // 连着的同一天、同一件事合成一组；对战、冒险这种一串的按种类合
   const key = (r) => `${r.e.day}|${r.e.type}|${BULK.includes(r.e.type) ? '' : r.e.label}|${r.off}`; const gs = []; for (const r of rows) { const g = gs[gs.length - 1]; if (g?.key === key(r)) g.l.push(r); else gs.push({ key: key(r), l: [r] }); }
   const one = (r, sub) => `<button class="pa-row pa-tap ${r.off ? 'pa-off' : ''} ${sub ? 'pa-sub' : ''}" data-a="ev" data-id="${r.e.id}">${main(esc(nameNow(r.e) || NAME[r.e.type]), `${dayName(r.e.day, d.day)} ${hm(r.e.ts)}，${NAME[r.e.type]}${r.tag ? `，${r.tag}` : ''}${r.off ? '，已撤销' : ''}`)}${sign(r.n)}</button>`;
-  return `${seg('sun', [['all', '全部'], ['earn', '赚到'], ['buy', '花掉'], ['zombie', '捣蛋虫']], f)}${note('点一条可以撤销，撤销后还能恢复')}
+  return `${seg('sun', [['all', '全部'], ['earn', '赚到'], ['buy', '花掉'], ['zombie', '捣蛋虫']], f)}${note(`点一条可以撤销，撤销后还能恢复${shopWeek(d) ? `。这周在游戏里花了 ${shopWeek(d)} 阳光` : ''}`)}
     ${card(gs.map((g) => { if (g.l.length === 1) return one(g.l[0]); const r = g.l[0]; const on = open.has(g.key); return `<button class="pa-row pa-tap ${r.off ? 'pa-off' : ''}" data-a="ev-open" data-k="${esc(g.key)}">${main(`${BULK.includes(r.e.type) ? NAME[r.e.type] : esc(nameNow(r.e))} ×${g.l.length}`, `${dayName(r.e.day, d.day)}，${on ? '收起' : '点开看每一条'}`)}${sign(g.l.reduce((a, x) => a + x.n, 0))}</button>${on ? g.l.map((x) => one(x, true)).join('') : ''}`; }).join('') || none('没有记录'))}
     ${all.length > limit ? '<button class="pa-more" data-a="ev-more">看更早的</button>' : ''}`;
 }
@@ -124,5 +126,8 @@ ACT.ev = async (b) => {
   const ev = S.getRaw().events.find((x) => x.id === b.dataset.id); if (!ev) return; const kid = ev.kid || S.FIRST_KID; const d = S.derive(kid);
   if (d.undoOf.has(ev.id)) { if (await confirmBox({ title: '恢复这条记录？', body: `「${esc(nameNow(ev))}」`, ok: '恢复', cancel: '算了' })) run(() => S.restore(ev.id)); return; }
   const gain = ['task', 'exercise', 'bonus', 'card', 'redeem'].includes(ev.type) ? ev.sun || 0 : 0;
+  if (isShop(ev)) { // 在游戏里花的：退多少、东西会怎样，先说清楚
+    const n = d.shop.back(ev); if (await confirmBox({ title: '撤销这条记录？', body: `「${esc(nameNow(ev))}」，${n ? `${nameOf(kid)}会拿回 ${n} 阳光` : '这条本来就没扣，阳光不变'}${n && goodOf(ev.item) ? `<br>${goodOf(ev.item).back}` : ''}`, ok: '撤销', cancel: '不撤销', danger: true })) run(() => S.undo(ev.id)); return;
+  }
   if (await confirmBox({ title: '撤销这条记录？', body: `「${esc(nameNow(ev))}」${gain ? `，${nameOf(kid)}会少 ${gain} 阳光` : ''}${gain > d.balance ? `<br><b>撤销后阳光会变成负数（${d.balance - gain}）</b>` : ''}`, ok: '撤销', cancel: '不撤销', danger: true })) run(() => S.undo(ev.id));
 };
