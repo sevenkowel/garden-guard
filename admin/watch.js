@@ -15,11 +15,11 @@ const certDays = (host) => new Promise((ok) => {
   s.on('timeout', () => { s.destroy(); ok(null); }); s.on('error', () => ok(null));
 });
 
-const again = (k) => (/^(ai|due|bill):/.test(k) ? 7 * DAY : DAY); // 同一件事隔多久再催
+const again = (k) => (/^(ai|due|bill|login):/.test(k) ? 7 * DAY : DAY); // 同一件事隔多久再催
 // 每分钟的第 5 秒问一次：踩着整分钟走，一天下来不会漏掉哪一分钟
 const wait = (ms, now = Date.now()) => { const d = ms - ((now - ms / 12) % ms); return d < ms / 10 ? d + ms : d; };
 
-module.exports = function makeWatch({ dir, game, mail, url, sites = [], clock = Date.now, cert = certDays, ping = async () => false, more = () => [], hist = null }) {
+module.exports = function makeWatch({ dir, game, mail, url, sites = [], clock = Date.now, cert = certDays, ping = async () => false, more = () => [], hist = null, logins = null }) {
   const FILE = path.join(dir, 'watch.json'); let S = null; try { S = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { /* 第一次 */ }
   S = { open: {}, log: [], up: {}, done: {}, hand: [], told: 0, week: '', certs: {}, ...S }; let down = 0; let downAt = 0; let fails = []; let hot = 0; let certAt = 0; let first = true; let at = 0;
   const save = () => { fs.writeFileSync(`${FILE}.tmp`, JSON.stringify(S), { mode: 0o600 }); fs.renameSync(`${FILE}.tmp`, FILE); };
@@ -45,14 +45,15 @@ module.exports = function makeWatch({ dir, game, mail, url, sites = [], clock = 
     return L;
   }
   async function tick() {
-    const now = clock(); const r = await game('/health'); at = now; const alive = !!r || await ping(); down = alive ? 0 : down + 1; if (down === 1) downAt = now; const day = dayOf(now); const u = (S.up[day] ||= [0, 0]); u[1]++; if (alive) u[0]++; // 问不到数字、网页还开着：是还没有这个功能的旧版本，不算停了
+    const now = clock(); try { await logins?.tick(game); } catch (e) { console.error('登录记录没收成：', e.message); }
+    const r = await game('/health'); at = now; const alive = !!r || await ping(); down = alive ? 0 : down + 1; if (down === 1) downAt = now; const day = dayOf(now); const u = (S.up[day] ||= [0, 0]); u[1]++; if (alive) u[0]++; // 问不到数字、网页还开着：是还没有这个功能的旧版本，不算停了
     for (const d of Object.keys(S.up).sort().slice(0, -366)) delete S.up[d];
     if (now - certAt > DAY / 4) { certAt = now; for (const s of sites) S.certs[s] = await cert(s); }
     const L = look(r?.health); for (const [s, d] of Object.entries(S.certs)) if (d !== null && d < 14) L.push([`cert:${s}`, `${s} 的证书还有 ${d} 天到期`, 1, { host: s, days: d }]);
     L.push(...lookAi(r?.ai), ...more()); if (r?.famsBad) L.push(['fams', '家庭名单（families.json）读坏了，别的家庭暂时连不上']);
     for (const f of r?.fams || []) L.push([`due:fam:${f.id}`, f.days <= 0 ? `「${f.name}」的家庭密钥到期了，孩子还能玩，但不能同步；到「家庭」页续` : `「${f.name}」的家庭密钥还有 ${f.days} 天到期，到「家庭」页续`, f.days <= 0 ? 2 : 1, { name: f.name, days: f.days }]); const is = new Map(L.map(([k, text, lv = 1, v = {}]) => [k, { text, lv, v }])); const fresh = [];
     for (const [k, { text, lv, v }] of is) { const o = S.open[k]; if (!o) { S.open[k] = { since: now, ...(k === 'down' ? { from: downAt } : {}), text, mailed: now, lv, v }; fresh.push(text); note(text, k, v); } else { o.text = text; o.v = v; if (lv > (o.lv || 1)) { o.mailed = now; o.done = 0; fresh.push(text); note(text, k, v); } o.lv = lv; if (now - o.mailed > again(k)) { o.mailed = now; fresh.push(`${text}（还没好）`); } } }
-    const good = []; for (const [k, o] of Object.entries(S.open)) if (!is.has(k) && k.startsWith('bill:')) delete S.open[k]; else if (!is.has(k) && (r || k.startsWith('cert:') || (k === 'down' && alive))) { delete S.open[k]; good.push(o.text); note(`好了：${o.text}`, k, o.v, true); } // 问不到的时候不能当成别的事都好了
+    const good = []; for (const [k, o] of Object.entries(S.open)) if (!is.has(k) && /^(bill|login):/.test(k)) delete S.open[k]; else if (!is.has(k) && (r || k.startsWith('cert:') || (k === 'down' && alive))) { delete S.open[k]; good.push(o.text); note(`好了：${o.text}`, k, o.v, true); } // 问不到的时候不能当成别的事都好了
     if (r) { // 新的程序错误：六小时最多一封，攒在一起
       if (S.told === 0) S.told = now; const bad = r.errors.filter((e) => e.first > S.told && !isNet(e)); if (bad.length && now - (S.errMail || 0) > DAY / 4) { S.told = now; S.errMail = now; fresh.push(`有 ${bad.length} 个新的程序错误：\n${bad.slice(0, 5).map((e) => `  · ${e.m}（${e.at || '不知道哪一页'}，${e.from}）`).join('\n')}`); note(`${bad.length} 个新的程序错误`, 'errs', { n: bad.length }); }
     }
@@ -70,6 +71,7 @@ module.exports = function makeWatch({ dir, game, mail, url, sites = [], clock = 
     hand(id, note2, err) { const o = S.open[id]; if (!o && !err) return false; const now = clock(); if (o) o.done = now; else S.done[id] = now; S.hand.unshift({ ts: now, id, ...(o ? { text: o.text, v: o.v || {} } : { err: err.m }), ...(note2 ? { note: note2 } : {}) }); S.hand = S.hand.slice(0, 300); save(); return true; },
     /** 点错了，撤回来：只认最近 5 分钟里的 */
     unhand(id) { const i = S.hand.findIndex((x) => x.id === id && clock() - x.ts < 5 * MIN); if (i < 0) return false; S.hand.splice(i, 1); if (S.open[id]) S.open[id].done = 0; delete S.done[id]; save(); return true; },
+    forget(cut) { S.log = S.log.filter((x) => x.ts > cut); save(); }, // 日志里有输错密码的那个地址，跟着登录记录一年删
     done(id) { S.done[id] = clock(); const all = Object.entries(S.done).sort((a, b) => b[1] - a[1]).slice(0, 300); S.done = Object.fromEntries(all); save(); },
     async lock(ip) { note(`后台连着输错密码，${ip} 锁了 15 分钟`, 'lock', { ip }); save(); await post('有人连着输错后台密码', `来自 ${ip}，已经锁住 15 分钟。\n是你自己输错的就不用管。不是的话，进后台看看操作记录。`); },
   };

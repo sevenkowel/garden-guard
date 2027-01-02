@@ -1785,7 +1785,7 @@ export async function testCopyFromHome() {
   const res = await P.request('/api/sync', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Family-Key': key } : {}) },
-    body: JSON.stringify(emptyState()),
+    body: JSON.stringify({ ...emptyState(), see: 0 }), // 测试模式：不记登录
     timeout: 10000,
   });
   if ([401, 403, 429].includes(res.status)) { const err = new Error(res.body?.error || '家庭密钥不对，拷不了'); err.status = res.status; throw err; }
@@ -3182,6 +3182,9 @@ export function syncNow({ force = false } = {}) {
 // · 上传只带服务器还没有的记录：没有 sq、这次打开以来也没传成功过的；下载只拿 cursor 之后的
 // · 本机记的 cursor 要在数据写进存储以后才更新；对不上（批次换了、合并后条数和服务器不一样）就清掉 cursor，下一轮整份传一次、整份拿一次
 // · 老服务器不认这些字段：照旧整份回来，照旧合并（上传的只是一部分也没关系，合并是取并集）
+// 登录记录（服务器的 seen.js）：服务器说要记（回 see: 1）才带上这台设备的编号、系统、版本；没说之前只带 see: 0，编号都不生成
+const LS_SEE = `${NS}-see`; let appVer = ''; export const setAppVer = (v) => { appVer = v; };
+export const whoAmI = () => (safeGet(LS_SEE) === '1' ? { see: 1, dv: P.deviceId(), os: P.osName(), v: appVer } : { see: 0 });
 const LS_CURSOR = `${NS}-sync-cursor`;
 const confirmedIds = new Set(); // 这次打开以来已经传成功的记录（老服务器不回编号，靠它避免反复上传）
 function readCursor() { try { const c = JSON.parse(safeGet(LS_CURSOR) || 'null'); return c && c.epoch && Number.isFinite(c.cursor) ? c : null; } catch { return null; } }
@@ -3194,7 +3197,7 @@ async function runSync(key) {
     const cur = pullOnly || !state.events.length ? null : readCursor();
     const sent = pullOnly ? [] : cur ? state.events.filter((e) => e && !e.sq && !confirmedIds.has(e.id)) : state.events;
     const payload = pullOnly ? emptyState() : { version: 1, profile: state.profile, kids: state.kids, settings: state.settings, events: sent };
-    Object.assign(payload, { incr: 1, since: cur ? cur.cursor : 0, epoch: cur ? cur.epoch : '', fam: pullOnly ? '' : safeGet(LS_FAM) || '' });
+    Object.assign(payload, { incr: 1, since: cur ? cur.cursor : 0, epoch: cur ? cur.epoch : '', fam: pullOnly ? '' : safeGet(LS_FAM) || '', ...whoAmI() });
     const res = await P.request('/api/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Family-Key': key } : {}) },
@@ -3215,7 +3218,7 @@ async function runSync(key) {
     rejectedKey = null;
     const remote = res.body;
     if (!Array.isArray(remote.events)) throw new Error('服务器返回的数据不对');
-    takeOff(remote.off);
+    takeOff(remote.off); { const see = remote.see === 1 ? '1' : ''; if (see !== (safeGet(LS_SEE) || '')) { safeSet(LS_SEE, see); if (see) resync = true; } }
     const famId = String(remote.fam?.id || '');
     if (otherFam && famId === safeGet(LS_FAM)) { otherFam = false; await runSync(key); return; } // 密钥换回来了
     if (pullOnly && (otherFam || hasData(remote))) {

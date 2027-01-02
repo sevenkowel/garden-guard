@@ -48,6 +48,7 @@ function homeOf(id) {
 const MAX_BODY = 5 * 1024 * 1024;
 const startedAt = Date.now();
 const syncStat = { at: 0, ok: 0, fail: 0 }; // 开机到现在同步了几次，给管理后台看
+const SEEN = require('./seen.js')(); // 哪台设备来过：默认关着，只在内存里
 const METER = require('./meter.js')(); // 每分钟来了几次、多快，也是给管理后台看
 const PULSE = require('./pulse.js')(Date.now, require('./admin-data.js').PLAY_NAME); // 最近半分钟的访问、谁在用，给后台的大屏看；只在内存里
 
@@ -353,6 +354,9 @@ setInterval(() => {
   for (const [ip, rec] of fixHits) if (now - rec.at >= 60_000) fixHits.delete(ip);
 }, 3600_000).unref();
 
+// 记一次「哪台设备来过」（seen.js）：关着时什么都不做；记不成也不许影响同步。回要不要设备带上编号
+function sawIt(req, fam, b, kids) { try { if (!SEEN.on()) return false; SEEN.hit({ fam: fam.id, ip: clientIp(req), ua: req.headers['user-agent'], b, kids: [...new Set(kids())] }); return true; } catch { return false; } }
+
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
 
@@ -444,6 +448,7 @@ async function handle(req, res) {
       await store.save(); // 上一次没写成：这次补上
     }
     syncStat.at = Date.now(); syncStat.ok++; if (added) PULSE.sync(fam.id, incoming.events.filter((e) => !known.has(e.id)));
+    const see = sawIt(req, fam, incoming, () => incoming.events.filter((e) => e?.id && !known.has(e.id)).map((e) => e.kid || 'k1'));
     const headers = { 'X-Server-Time': String(Date.now()), ...(dropped ? { 'X-Dropped': String(dropped) } : {}) };
     // 网页上换了家：通行证也跟着换（图片是靠它认的）
     if (FAMILY_KEY && req.headers['x-family-key'] && /gg_session=/.test(req.headers.cookie || '') && sessionFam(req)?.id !== fam.id) headers['Set-Cookie'] = sessionCookie(req, fam);
@@ -454,7 +459,7 @@ async function handle(req, res) {
       const sentIds = new Set(incoming.events.map((e) => e.id));
       const sqOf = new Map(merged.events.map((e) => [e.id, e.sq]));
       return send(res, 200, {
-        incr: 1, epoch, cursor: seq, total: merged.events.length, dropped, fam: { id: fam.id, until: fam.until || 0 }, off: SW.off(),
+        incr: 1, epoch, cursor: seq, total: merged.events.length, dropped, fam: { id: fam.id, until: fam.until || 0 }, off: SW.off(), ...(see ? { see: 1 } : {}),
         version: merged.version, profile: merged.profile, kids: merged.kids, settings: merged.settings,
         events: merged.events.filter((e) => e.sq > since && !sentIds.has(e.id)),
         sqs: [...sentIds].filter((id) => sqOf.has(id)).map((id) => [id, sqOf.get(id)]),
@@ -467,6 +472,7 @@ async function handle(req, res) {
   // 使用统计（public/js/usage.js）：只有次数和秒数，和存档分开放
   if (url.pathname === '/api/use' && req.method === 'POST') {
     let b; try { b = JSON.parse(await readBody(req, { limit: 128 * 1024 })); } catch (err) { return send(res, err.message === '数据太大' ? 413 : 400, { ok: false }); }
+    sawIt(req, fam, b, () => Object.values(b?.days || {}).flatMap((d) => Object.keys(d || {})));
     if (!await H.use.add(b)) return send(res, 400, { ok: false }); PULSE.use(fam.id, b, today()); return send(res, 200, { ok: true });
   }
 
@@ -684,7 +690,7 @@ loadMerge().then(async (mod) => {
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
   for (const f of FAMS.list()) { try { homeOf(f.id).store.get(); } catch (err) { console.error(`⚠️ 数据文件读不了（${f.id}）：`, err.message); } }
   const write = (id, e) => homeOf(id).store.append({ device: 'admin', ...e }); // 后台下架、恢复作品
-  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: MAKE.L.makes, sock: process.env.ADMIN_SOCK, fams: FAMS, sw: SW, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, meter: METER, pulse: PULSE, hub: HUB });
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: MAKE.L.makes, sock: process.env.ADMIN_SOCK, fams: FAMS, sw: SW, homeOf, forget: (id) => { homes.delete(id); SEEN.forget(id); }, seen: SEEN, today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, meter: METER, pulse: PULSE, hub: HUB });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

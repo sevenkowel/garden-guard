@@ -3,7 +3,7 @@
 // 和孩子的存档分开：存在自己的键里，每 5 分钟传一次 /api/use，没网先攒着。测试模式（?nosync、手机开发版）不记
 // 计时跟着 playtime.js 的 5 秒一跳走：游戏开着算游戏的，不然算这一页的
 import * as P from './platform.js';
-import { dayOf, currentKid, getFamilyKey } from './store.js';
+import { dayOf, currentKid, getFamilyKey, setAppVer, whoAmI } from './store.js';
 
 const KEY = 'gg-use'; const QUICK = 30; const SEND = 5 * 60_000; const KEEP = 14;
 let q = null; let ver = ''; let page = ''; let game = null; let sent = 0; let busy = false;
@@ -43,12 +43,12 @@ async function send() {
   if (!o.out) { if (!Object.keys(o.days).length && !Object.keys(o.err).length) return; q = { ...fresh(), out: { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, v: ver, pf: P.isMini ? 'mini' : 'web', dev: P.deviceKind(), days: o.days, err: Object.values(o.err) } }; }
   save(); busy = true; const key = getFamilyKey();
   try {
-    const r = await P.request('/api/use', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Family-Key': key } : {}) }, body: JSON.stringify(q.out) });
+    const r = await P.request('/api/use', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Family-Key': key } : {}) }, body: JSON.stringify({ ...q.out, ...whoAmI() }) });
     if (r.ok || r.status === 400 || r.status === 413) { delete q.out; save(); } // 服务器说这批不对：再传也没用，扔掉
   } catch { /* 没网：下次再传 */ } finally { busy = false; }
 }
 export function startUsage(v) {
-  if (P.isTest) return; ver = v; sent = Date.now() - SEND + 60_000; // 打开 1 分钟后传第一次
+  setAppVer(v); if (P.isTest) return; ver = v; sent = Date.now() - SEND + 60_000; // 打开 1 分钟后传第一次
   P.onCrash(oops);
   const ce = console.error; console.error = (...a) => { ce.apply(console, a); const e = a.find((x) => x && typeof x === 'object' && (x.stack || x.errMsg)); if (e && !e.quit) try { oops(e); } catch { /* 记不上就算了 */ } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); send(); } });

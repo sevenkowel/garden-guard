@@ -113,6 +113,7 @@ function listen(opt) {
       else if (req.method === 'GET' && req.url === '/ai') { await opt.hub.balance(); body = { ok: true, ...opt.hub.view() }; } // 里面只有密钥的后 4 位
       else if (req.method === 'POST' && req.url === '/ai/set') { const error = await opt.hub.set(await got(req)); body = { ok: !error, error }; }
       else if (req.method === 'POST' && req.url === '/ai/take') body = { ok: true, n: opt.hub.take(await got(req)) };
+      else if (req.method === 'POST' && req.url === '/seen/take' && opt.seen) body = { ok: true, ...opt.seen.take(await got(req)) }; // 哪台设备来过（seen.js）：顺便告诉这边开没开
       else if (req.method === 'POST' && req.url === '/backup/told') body = { ok: tell(await got(req)) };
       else if (req.method === 'GET' && /^\/stats(\?fam=\w{1,16})?$/.test(req.url)) { const id = req.url.split('=')[1] || 'home'; body = F.get(id) ? { ok: true, fam: id, fams: F.list().map((f) => ({ id: f.id, name: f.name })), ...stats(stateOf(id), useOf(id), opt.today()) } : { ok: false }; }
       else if (req.method === 'GET' && req.url === '/works') body = { ok: true, fams: F.list().map((f) => { const s = stateOf(f.id); return { id: f.id, name: f.name, kids: Object.fromEntries(Object.entries(s.kids || {}).map(([k, p]) => [k, String(p?.nickname || k).slice(0, 20)])), list: works(opt.makes(s.events || []).list) }; }) };
