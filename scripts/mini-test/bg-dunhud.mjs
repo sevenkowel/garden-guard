@@ -2,7 +2,7 @@
 //   hand 同一串真手指，画按键和不画按键各打一遍，每一帧的位置、血、冷却要完全一样；每个键按中间、按边上都认得。和以前的版本比：OLD=旧代码/miniprogram node scripts/mini-test/bg-dunhud.mjs hand
 //   rest 真的点暂停、继续、看图鉴、回镇上；停着的时候什么都不动；三种「现在回去」的话和真的记下来的对得上；手指按着时暂停不会卡住
 //   blade 「万剑」按钮：没攒满不出来、13 种屏幕都不碰别的东西；一手推摇杆、一手按着普攻时也点得到；镇上没有
-//   town 镇上六个圆按钮真的点得开；弹出「学会新招」时按钮收起来、点不到；弹到一半切后台、关掉重开、图没到，都不丢、不重复、不卡住；各页的页签手指点的范围至少 44
+//   town 镇上七个圆按钮真的点得开（「宠物」：没领的走去找苔婆婆，领了的在哪儿都能点开、关掉还在原地、红点）；弹出「学会新招」时按钮收起来、点不到；弹到一半切后台、关掉重开、图没到，都不丢、不重复、不卡住；各页的页签手指点的范围至少 44
 import fs from 'node:fs'; import path from 'node:path'; import { each, self } from '../pool.mjs'; import { createCanvas } from '@napi-rs/canvas'; import { boot, sleep, testState } from './bg-lib.mjs';
 const PART = process.argv[2]; const run = (args, env = {}) => self(args, { env });
 if (!PART) { const rs = await each(['hand', 'rest', 'town', 'blade'], (p) => run([p]), { ci: 4 }); for (const [, o] of rs) process.stdout.write(o); process.exit(rs.some(([n]) => n) ? 1 : 0); }
@@ -52,9 +52,13 @@ if (PART === 'blade') {
   W0.swords = 6; X.close(); await sleep(30); X = await G.openGate(() => {}, { cls: 'sword' }); await till(() => X.page === 'town'); ok(!X.btns.some((q) => q[0] === 'swords'), '镇上没有「万剑」按钮');
 }
 if (PART === 'town') {
-  X.o.cheat(34, 0); X.town.enter(); R(30); const mid = (id) => X.town.ui.hits.find((q) => q.id === id); const s = () => X.town.ui.s; const poke = (q) => { X.town.ui.rest(); X.st.down(3, (q.x + q.w / 2) * s() * u(), (q.y + q.h / 2) * s() * u()); R(1); up(3); R(3); }; const L0 = [['cls', '换人'], ['gear', '装备'], ['skill', '技能'], ['quest', '任务'], ['ach', '成就'], ['map', '出发']];
+  X.o.cheat(34, 0); X.town.enter(); R(30); const mid = (id) => X.town.ui.hits.find((q) => q.id === id); const s = () => X.town.ui.s; const poke = (q) => { X.town.ui.rest(); X.st.down(3, (q.x + q.w / 2) * s() * u(), (q.y + q.h / 2) * s() * u()); R(1); up(3); R(3); }; const L0 = [['pet', '宠物'], ['cls', '换人'], ['gear', '装备'], ['skill', '技能'], ['quest', '任务'], ['ach', '成就'], ['map', '出发']];
+  { const T = X.town; const P = T.pages; const pt = () => X.o.meta().pet; const ui = T.ui; let dots = []; const d0 = ui.dot; ui.dot = (x, y, ...a) => { dots.push(x); return d0(x, y, ...a); }; const lit = () => { R(70); dots = []; R(1); const q = mid('ipet'); return dots.some((x) => x > q.x && x < q.x + q.w + 4); }; const old = X.o.meta;
+    X.o.meta = () => { const q = old(); return { ...q, lv: 3, npc: { ...q.npc, granny: false } }; }; R(3); const x0 = T.h.x; poke(mid('ipet')); R(40); ok(!P.page && T.h.x === x0 && has('级的时候') && !lit(), '苔婆婆还没来：说几级来，不走开，不亮红点'); X.o.meta = old;
+    T.h.x = 700; R(90); ok(!pt().n && lit(), '还没领：按钮在，亮红点'); poke(mid('ipet')); R(3); ok(!P.page && has('苔婆婆'), '告诉孩子去找苔婆婆'); shot('pet-go'); for (let i = 0; i < 2400 && !T.adopt.on; i++) R(1, 33); ok(T.adopt.on && pt().on === 'fox', `自己从 700 走到 ${T.h.x.toFixed(0)}，开始领养`); for (let i = 0; i < 90 && T.adopt.on; i++) { T.adopt.key('enter'); R(12); } T.enter(); R(30);
+    for (const x of [300, 1500, 3300]) { T.h.x = x; R(60); const a = [T.h.x, T.h.y]; poke(mid('ipet')); R(3); const on = P.page === 'pet'; await till(() => has('关闭'), 200); tap('关闭'); R(3); ok(on && !P.page && T.h.x === a[0] && T.h.y === a[1], `站在 ${x}：点开是宠物页，关掉还在原地`); } ok(lit(), '今天还没陪它玩：红点还亮'); X.o.act({ k: 'pet', op: 'play', x: 'fox' }); ok(!lit(), '陪过了、今天也点开看过：不再为点心亮'); ui.dot = d0; }
   for (const [k, n] of L0) { X.town.enter(); R(3); const q = mid(`i${k}`); if (!q) { ok(false, `没有「${n}」`); continue; } poke(q); ok(X.town.pages.page === k && Math.min(q.w, q.h) * s() >= 36, `点「${n}」打开的就是它`); } X.town.enter(); R(3); shot('town');
-  { const l = L0.map(([k]) => mid(`i${k}`)); ok(l.every((a, i) => l.every((b, j) => i >= j || a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5)), '六个按钮谁也不压谁'); }
+  { const l = L0.map(([k]) => mid(`i${k}`)); ok(l.every((a, i) => l.every((b, j) => i >= j || a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5)), '七个按钮谁也不压谁'); }
   for (const [p, a] of [['quest', {}], ['today', {}], ['gear', {}], ['ach', {}], ['smith', {}], ['maker', {}], ['book', {}]]) { const { ui } = X.town; const keep = ui.tabs; const ks = new Set(); ui.tabs = (...v) => { v[3].forEach((t) => ks.add(`t${t[0]}`)); return keep(...v); }; X.town.enter(p, a); R(3); ui.tabs = keep; const l = [...ks].map((k) => ui.hits.find((q) => q.id === k)); ok(l.length > 1 && l.every((q) => q.h * s() >= 44 && q.w * s() >= 40), `${p} 页 ${l.length} 个页签，手指点的范围够大 ${l.map((q) => `${Math.round(q.w * s())}×${Math.round(q.h * s())}`).join(' ')}`); }
   // 新招：从 7 级升到 8 级，刚弹出来
   X.close(); await sleep(50); const M = () => X.o.meta(); X = await G.openGate(() => {}, { cls: 'fist' }); await till(() => X.page === 'town' && X.st.w > X.st.h); let sd = 100; const win = () => X.o.end({ dun: 'f1', diff: 0, win: true, seed: ++sd, rooms: 6, grade: 'A', loot: [], mats: {}, t: 100 }); while (M().lv < 8) win(); const want = [...M().sk.got, ...M().sk.ask]; ok(want.length > 1, `一下学会 ${want.length} 招`);

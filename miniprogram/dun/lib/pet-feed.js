@@ -3,7 +3,7 @@ import { confirm } from '../../dom/globals.js';
 // 宠物页第二步（2027-01-02，TAI-124）：攒爪印、喂点心、看它长大。骨架还是 shops.js 的 frame / sheet / ops，规则在 pet.js，花阳光走 store.js 的 shopBuy（都经过 gate.js）
 //   左边苔婆婆，中间它在那儿玩（点它就是陪它玩），右边一张纸：喂点心 / 看本事；点一下就买一块、马上喂
 //   点的那一下就记好了，吃的样子是后演的：演到一半关掉，点心也算喂过。攒够了自己开始长大那一段（约 3 秒，点一下跳过），看过才记成长大
-//   不催：不点红点，不说饿，不喂也没关系
+//   不催：不说饿，红点只在镇上那颗「宠物」按钮上（pet.js 的 petDot），不喂也没关系
 import { CREAM, GOLD, cl } from './ui.js'; import { PETS, SNACK, STAGE, GROW, DAY, noFeed } from './pet.js'; import { LOOKS } from './pet-brain.js'; import { soundPrefs } from '../../web/sound.js'; import { imgBusy } from '../../web/loading.js';
 const { min, max, sin, abs, PI, random } = Math; const io = (u) => { u = cl(u); return u * u * (3 - 2 * u); }; const LIT = '#e9e6dc'; const SEC = '#d9b56a'; const DIM = '#a4abbb'; const OKC = '#8fe0a0';
 const FX = 48; /* 点心落在它前面多远 */ const BITE = [1.22, 1.62, 2.02]; const END = 2.3; const KEYS = Object.keys(SNACK); const SZ = { cookie: 15, apple: 16, berry: 13 }; const CRUMB = { cookie: ['#d9a95c', '#8a5a2c'], apple: ['#f2e3b8', '#c2473c'], berry: ['#4c62b8', '#8b9be0'] };
