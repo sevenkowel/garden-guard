@@ -50,6 +50,7 @@ const startedAt = Date.now();
 const syncStat = { at: 0, ok: 0, fail: 0 }; // 开机到现在同步了几次，给管理后台看
 const SEEN = require('./seen.js')(); // 哪台设备来过：默认关着，只在内存里
 const METER = require('./meter.js')(); // 每分钟来了几次、多快，也是给管理后台看
+const PULSE = require('./pulse.js')(Date.now, require('./admin-data.js').PLAY_NAME); // 最近半分钟的访问、谁在用，给后台的大屏看；只在内存里
 
 
 // 图片按内容起名（同一张图在每台设备上名字都一样）；只认 PNG / WebP / JPEG
@@ -446,7 +447,7 @@ async function handle(req, res) {
     } else if (store.failed) {
       await store.save(); // 上一次没写成：这次补上
     }
-    syncStat.at = Date.now(); syncStat.ok++;
+    syncStat.at = Date.now(); syncStat.ok++; if (added) PULSE.sync(fam.id, incoming.events.filter((e) => !known.has(e.id)));
     const see = sawIt(req, fam, incoming, () => incoming.events.filter((e) => e?.id && !known.has(e.id)).map((e) => e.kid || 'k1'));
     const headers = { 'X-Server-Time': String(Date.now()), ...(dropped ? { 'X-Dropped': String(dropped) } : {}) };
     // 网页上换了家：通行证也跟着换（图片是靠它认的）
@@ -472,7 +473,7 @@ async function handle(req, res) {
   if (url.pathname === '/api/use' && req.method === 'POST') {
     let b; try { b = JSON.parse(await readBody(req, { limit: 128 * 1024 })); } catch (err) { return send(res, err.message === '数据太大' ? 413 : 400, { ok: false }); }
     sawIt(req, fam, b, () => Object.values(b?.days || {}).flatMap((d) => Object.keys(d || {})));
-    return (await H.use.add(b)) ? send(res, 200, { ok: true }) : send(res, 400, { ok: false });
+    if (!await H.use.add(b)) return send(res, 400, { ok: false }); PULSE.use(fam.id, b, today()); return send(res, 200, { ok: true });
   }
 
   if (url.pathname === '/api/csv') {
@@ -675,7 +676,7 @@ function spritesVersion() {
 }
 
 const server = http.createServer((req, res) => {
-  METER.on(req, res);
+  METER.on(req, res); PULSE.on(req, res);
   handle(req, res).catch((err) => {
     console.error('请求出错：', err); homeOf('home').use.oops(err);
     if (String(req.url).startsWith('/api/sync')) syncStat.fail++;
@@ -689,7 +690,7 @@ loadMerge().then(async (mod) => {
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
   for (const f of FAMS.list()) { try { homeOf(f.id).store.get(); } catch (err) { console.error(`⚠️ 数据文件读不了（${f.id}）：`, err.message); } }
   const write = (id, e) => homeOf(id).store.append({ device: 'admin', ...e }); // 后台下架、恢复作品
-  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: MAKE.L.makes, sock: process.env.ADMIN_SOCK, fams: FAMS, sw: SW, homeOf, forget: (id) => { homes.delete(id); SEEN.forget(id); }, seen: SEEN, today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, meter: METER, hub: HUB });
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: MAKE.L.makes, sock: process.env.ADMIN_SOCK, fams: FAMS, sw: SW, homeOf, forget: (id) => { homes.delete(id); SEEN.forget(id); }, seen: SEEN, today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, meter: METER, pulse: PULSE, hub: HUB });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

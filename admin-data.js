@@ -6,7 +6,7 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 
-const DAYS = 30;
+const DAYS = 90;
 // 和 public/js/data.js 的 PLAYS 一样（test-admin.mjs 会对）
 const PLAY_NAME = { battle: '每日对战', dig: '青青世界', adventure: '冒险', raid: '花园行动', dungeon: '地下城', dun: '雾海传说', chess: '棋局', tale: '木剑传说', evo: '万象进化', mini: '小游戏屋', make: '我的创作', other: '其它游戏' };
 const SUBJ = { math: '数学', eng: '英语', chn: '语文' };
@@ -31,7 +31,7 @@ function family(state, today, n = DAYS) {
   const kidOf = (id) => {
     if (!kids.has(id)) {
       const p = state.kids?.[id] || (id === 'k1' ? state.profile : null) || {};
-      kids.set(id, { id, name: String(p.nickname || id).slice(0, 20), grade: String(p.grade || '').slice(0, 12), lastAt: 0, days: blank() });
+      kids.set(id, { id, name: String(p.nickname || id).slice(0, 20), grade: String(p.grade || '').slice(0, 12), lastAt: 0, days: blank(), avatar: /^\w{1,30}$/.test(p.avatar || '') ? p.avatar : '' }); // avatar：孩子自己选的头像，是一株植物的代号
     }
     return kids.get(id);
   };
@@ -54,9 +54,9 @@ function family(state, today, n = DAYS) {
   return { kids: list, records: events.length, lastAt: Math.max(0, ...list.map((k) => k.lastAt)) };
 }
 
-// 使用统计：哪个游戏、哪一页打开几次、玩多久、是不是很快就走，哪个单元错得多。最近 60 天，后台自己切成 7 天、30 天、和上一段比
+// 使用统计：哪个游戏、哪一页打开几次、玩多久、是不是很快就走，哪个单元错得多。最近 90 天，后台自己切成 7 天、30 天、和上一段比
 // 时长从孩子的存档里算（老数据也有）；打开次数、很快就走的次数从 use.json 来，这个功能上线那天才开始有
-function stats(state, use, today, n = 60) {
+function stats(state, use, today, n = DAYS) {
   const days = lastDays(today, n); const at = new Map(days.map((d, i) => [d, i])); const names = { ...PLAY_NAME }; const kids = {}; const units = {};
   for (const [id, p] of Object.entries(state.kids || {})) kids[id] = String(p?.nickname || id).slice(0, 20);
   const list = days.map((day) => ({ day, kids: {} })); const of = (i, kid) => (list[i].kids[kid] ||= { sec: {}, unit: {}, lessons: 0, p: {}, g: {} });
@@ -97,12 +97,19 @@ function listen(opt) {
   const tell = (b) => { if (!b || !Number.isFinite(b.kb) || b.kb < 0) return false; const l = [...told(), { ts: Date.now(), kb: Math.round(b.kb), ok: typeof b.ok === 'boolean' ? b.ok : null }].slice(-400); fs.writeFileSync(`${TOLD}.tmp`, JSON.stringify(l), { mode: 0o600 }); fs.renameSync(`${TOLD}.tmp`, TOLD); return true; };
   // 只有值班那一问才带的：处理器忙不忙、最近每分钟的访问、备份拉没拉到
   const more = () => { const o = { told: told().slice(-30) }; try { o.cpu = { load: os.loadavg()[0], n: os.cpus().length }; } catch { /* 量不到就不给 */ } if (opt.meter) o.meter = opt.meter.take(); return o; };
+  // 大屏的「这会儿」（pulse.js）：后台最多 4 秒要一次。只抄内存里的数，不翻记录，孩子在玩的时候也不费力气
+  const kidName = (f, k) => { const s = stateOf(f); return String(s.kids?.[k]?.nickname || (k === 'k1' && s.profile?.nickname) || k).slice(0, 20); };
+  const pulse = () => { const x = opt.pulse ? opt.pulse.take() : { since: 0, total: 0, hits: [], feed: [], ses: [] }; const names = {}; for (const e of [...x.feed, ...x.ses]) names[`${e.f}/${e.kid}`] ||= kidName(e.f, e.kid); const o = { now: Date.now(), startedAt: opt.startedAt, sync: opt.sync, mem: 1 - os.freemem() / os.totalmem(), names, ...x }; try { o.cpu = os.loadavg()[0] / os.cpus().length; } catch { /* 量不到就不给 */ } return o; };
+  // 服务器上自己存的备份：哪天、多大（我家的）。文件名就是日期，只看名单和大小，不打开
+  const copies = () => { const dir = opt.homeOf('home').store.backupDir; try { return fs.readdirSync(dir).filter((x) => x.endsWith('.json')).map((x) => { const s = fs.statSync(path.join(dir, x)); return { day: x.slice(0, 10), ts: Math.round(s.mtimeMs), kb: Math.round(s.size / 1024) }; }).sort((a, b) => a.day.localeCompare(b.day)).slice(-60); } catch { return []; } };
   const allHealth = () => { const list = F.list().map((f) => { const s = opt.homeOf(f.id).store; return health({ ...opt, getState: s.get, backupDir: s.backupDir }); }); return list.reduce((a, b) => (b.lastEvent - b.backupAt > a.lastEvent - a.backupAt && b.lastEvent > b.backupAt + 864e5 ? { ...a, lastEvent: b.lastEvent, backupAt: b.backupAt } : a)); };
   const srv = http.createServer(async (req, res) => {
     let status = 200; let body;
     try {
       if (req.method === 'GET' && req.url === '/overview') body = { ok: true, today: opt.today(), plays: PLAY_NAME, families: F.list().map(one), health: allHealth() };
       else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: { ...allHealth(), ...more() }, errors: allErrors(), ai: opt.hub.alarm(), fams: F.due(), famsBad: F.broken(), sw: opt.sw.view() };
+      else if (req.method === 'GET' && req.url === '/pulse') body = { ok: true, ...pulse() };
+      else if (req.method === 'GET' && req.url === '/copies') body = { ok: true, list: copies() };
       else if (req.method === 'GET' && req.url === '/ai') { await opt.hub.balance(); body = { ok: true, ...opt.hub.view() }; } // 里面只有密钥的后 4 位
       else if (req.method === 'POST' && req.url === '/ai/set') { const error = await opt.hub.set(await got(req)); body = { ok: !error, error }; }
       else if (req.method === 'POST' && req.url === '/ai/take') body = { ok: true, n: opt.hub.take(await got(req)) };

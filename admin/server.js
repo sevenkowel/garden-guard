@@ -9,6 +9,7 @@ const path = require('path');
 const makeAuth = require('./auth.js');
 const qr = require('./qr.js');
 const { weekly, isNet } = require('./insight.js');
+const trend = require('./trend.js');
 
 const PORT = Number(process.env.PORT) || 8795; const HOST = process.env.HOST || '127.0.0.1';
 const DATA = path.resolve(process.env.ADMIN_DATA || path.join(__dirname, '..', 'data', 'admin'));
@@ -49,6 +50,14 @@ function auditTrim(cut) {
 function auditList(n = 200) {
   let s = ''; try { const size = fs.statSync(LOG).size; const len = Math.min(size, 256 * 1024); const b = Buffer.alloc(len); const f = fs.openSync(LOG, 'r'); try { fs.readSync(f, b, 0, len, size - len); } finally { fs.closeSync(f); } s = b.toString('utf8'); } catch { /* 还没有 */ }
   return s.split('\n').map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).slice(-n).reverse();
+}
+
+// 大屏每 5 秒问一次后台，后台最多 4 秒问一次游戏：开几个大屏、几台设备，游戏那边都只多一问，一次几千字节
+const live = { at: 0, job: null, d: null };
+function pulse() {
+  if (Date.now() - live.at < 4000 && live.d) return live.d;
+  live.job ||= game('/pulse').then((d) => { live.at = Date.now(); live.d = d || { ok: false, why: !GAME ? 'off' : watch.state().down ? 'down' : 'old' }; }).finally(() => { live.job = null; });
+  return live.job.then(async () => { if (live.d.why === 'old' && !await ping()) live.d = { ok: false, why: 'down' }; return live.d; });
 }
 
 function game(url, data) {
@@ -124,6 +133,13 @@ async function handle(req, res) {
     if (on('GET', '/api/stats')) { const d = await game(`/stats${/^\w{1,16}$/.test(url.searchParams.get('fam') || '') ? `?fam=${url.searchParams.get('fam')}` : ''}`); return json(res, 200, d?.ok ? { ...d, errors: undefined, tips: weekly(d) } : { ok: false, why: GAME ? 'down' : 'off' }); }
     if (on('GET', '/api/watch')) { const d = await game('/health'); const { done, ...w } = watch.state(); return json(res, 200, { ok: true, why: GAME ? 'down' : 'off', names: d?.names || {}, sw: d?.sw || [], health: d?.health || null, errors: (d?.errors || []).filter((e) => !(done[e.id] >= e.last)).map((e) => ({ ...e, net: isNet(e) })), ...w, mail: mail.info() }); }
     if (on('GET', '/api/hist')) { const n = (k) => (/^\d{1,15}$/.test(url.searchParams.get(k) || '') ? Number(url.searchParams.get(k)) : undefined); return json(res, 200, { ok: true, ...hist.read(n('from'), n('to')) }); } // 监控历史：from / to 是毫秒，不写就是最近一天
+    if (on('GET', '/api/pulse')) return json(res, 200, { now: Date.now(), ...await pulse() });
+    if (on('GET', '/api/trend')) { const q = url.searchParams; const n = (k) => (/^\d{1,15}$/.test(q.get(k) || '') ? Number(q.get(k)) : 0); return json(res, 200, { ok: true, ...trend(hist, { span: Object.hasOwn(trend.SPAN, q.get('span') || '') ? q.get('span') : '24h', from: n('from'), to: n('to'), step: n('from') ? 300_000 : 0 }) }); }
+    if (on('GET', '/api/copies')) { const d = await game('/copies'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
+    if (on('POST', '/api/hand')) { // 「处理好了」和撤回
+      const id = String(b.id || '').slice(0, 300); if (b.undo) { const ok = watch.unhand(id); if (ok) audit(req, '撤回了「处理好了」'); return json(res, 200, { ok }); }
+      const err = watch.state().open.some((o) => o.id === id) ? null : (await game('/health'))?.errors.find((e) => e.id === id); const ok = watch.hand(id, String(b.note || '').trim().slice(0, 80), err); if (ok) audit(req, '处理好了一件事'); return json(res, 200, { ok });
+    }
     // 登录记录里有 IP：只给主人看。以后有了只读账号（会话里带 role），连有几条都不说
     if (p === '/api/logins' || p === '/api/device') {
       if (me.role && me.role !== 'owner') return json(res, 403, { ok: false }); const q = (k) => url.searchParams.get(k) || ''; const n = (k) => (/^\d{1,15}$/.test(q(k)) ? Number(q(k)) : undefined);

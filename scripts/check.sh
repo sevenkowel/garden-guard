@@ -80,6 +80,7 @@ run 今天能做什么 node scripts/test-today.mjs
 has scripts/test-server.mjs && run 服务器登录 node scripts/test-server.mjs
 run 管理后台 node scripts/test-admin.mjs
 run 监控历史 node scripts/test-hist.mjs
+run 后台文字 node scripts/test-admin-words.mjs
 run 登录记录 node scripts/test-login.mjs
 run AI口子 node scripts/test-ai.mjs
 run 账单和出图用量 node scripts/test-bill.mjs

@@ -76,7 +76,7 @@ module.exports = function makeLogins({ dir, clock = Date.now, also = () => {} })
     warn() {
       const now = clock(); const L = []; const any = on || (C?.n || 0) > 0;
       if (back) L.push(['login:clock', '服务器的钟往回跳了，登录记录先不自动删，要看一眼']); if (failed || (any && (!C || now - C.at > 26 * 3600e3))) L.push(['login:check', '登录记录超过一天没有核对过有没有按时删']);
-      if (C?.old && now - C.old > TOP * DAY) L.push(['login:old', '登录记录里有超过一年的没删掉']); if (on && strange()) L.push(['login:new', `有 ${strange()} 台没见过的设备`]); return L;
+      if (C?.old && now - C.old > TOP * DAY) L.push(['login:old', '登录记录里有超过一年的没删掉']); if (on && strange()) L.push(['login:new', `有 ${strange()} 台没见过的设备`, 1, { n: strange() }]); return L;
     },
     /** 认识（1）、不认识（-1）、起名字 */
     device({ id, ok, name }) { const d = typeof id === 'string' && Object.hasOwn(D.list, id) ? D.list[id] : null; if (!d) return '没有这台设备'; if (ok !== undefined) { if (ok !== 1 && ok !== -1) return '选认识还是不认识'; d.ok = ok; } if (name !== undefined) d.name = String(name).replace(/[\u0000-\u001f<>]+/g, ' ').trim().slice(0, 12); put(DEV, D); return ''; },
