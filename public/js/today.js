@@ -1,17 +1,17 @@
 // 今天还能做什么（2.30～2.33）：先记下的几件、每个游戏能不能玩、首页大按钮带去哪。只算数、不画，自测 scripts/test-today.mjs
 // 「能不能玩」全站只有两种说法：能玩（剩几局）/ 还差一步（铅笔 = 做任务，书 = 去课堂）；今天玩完了的变淡、排到后面
 import * as S from './store.js';
-import { LESSON } from './data.js';
+import { LESSON, EXPEDITION } from './data.js';
 import { isDev } from './platform.js';
 
 // 学完一组换来的东西（2.30）：学之前拍一张（worth），学完再拍一张，差多少就换来多少。钥匙、局数都是从记录里推出来的，这里不另算规则
 const miniPass = (d) => Math.min(d.events.filter((e) => e.day === d.day && ((e.type === 'lesson' && !e.raid && !e.side && !e.sprint && (e.total || 0) >= 5 && (e.correct || 0) >= LESSON.pass) || e.key === 'mg:pass')).length, d.gateOpen ? 3 : 1); // 小游戏屋今天能玩几局，和 play/rules.js 一样（test-today.mjs 会对）
 const cards = (d) => (d.events.some((e) => e.key === 'eco:start') ? Math.min(2, new Set(d.events.filter((e) => e.type === 'lesson' && e.day === d.day && !e.raid && !e.review && !e.side && !e.sprint && e.correct >= LESSON.pass).map((e) => e.unit)).size) : 0); // 门禁卡一天最多 2 张，开过花园行动才有
-export const worth = (d = S.derive()) => ({ key: d.keysToday, battle: S.battleStatus(d).unlocked, big: tickets(d).open, mini: miniPass(d), card: cards(d) });
-const GAIN = [['key', '学习钥匙', '把'], ['battle', '每日对战', '局'], ['big', '花园行动这些大游戏', '局'], ['mini', '小游戏屋', '局'], ['card', '门禁卡', '张']];
-// 家长关掉的玩法，不说换来了它的局数
+export const worth = (d = S.derive()) => ({ key: d.keysToday, battle: S.battleStatus(d).unlocked, big: tickets(d).open, mini: miniPass(d), card: cards(d), exp: S.expGate(d) ? Math.max(0, EXPEDITION.perDay - d.expToday) : 0 });
+const GAIN = [['key', '学习钥匙', '把'], ['battle', '每日对战', '局'], ['big', '花园行动这些大游戏', '局'], ['mini', '小游戏屋', '局'], ['card', '门禁卡', '张'], ['exp', '派遣打工', '次']];
+// 家长关掉的玩法，不说换来了它的局数（派遣没有开关，不在里面）
 const USE = { key: ['dungeon', 'chess'], battle: ['battle'], big: ['raid', 'dig', 'tale', 'evo', 'dun'], mini: ['mini'], card: ['raid'] };
-export function gained(was, now = worth()) { return GAIN.filter(([k]) => now[k] > was[k] && USE[k].some((m) => S.isPlayOn(m))).map(([k, name, unit]) => ({ k, text: `${k === 'card' && S.gradeNum() <= 2 ? '开门卡' : name} +${now[k] - was[k]} ${unit}` })); }
+export function gained(was, now = worth()) { return GAIN.filter(([k]) => now[k] > was[k] && (!USE[k] || USE[k].some((m) => S.isPlayOn(m)))).map(([k, name, unit]) => ({ k, text: `${k === 'card' && S.gradeNum() <= 2 ? '开门卡' : name} +${now[k] - was[k]} ${unit}` })); }
 
 // 今天点了「先记下」、还等着爸爸妈妈确认的
 export const waitToday = (d) => d.pending.filter((p) => p.day === d.day);
@@ -41,7 +41,7 @@ function key(d) {
 export function tickets(d) {
   const used = d.lessons.filter((l) => l.raid && l.day === d.day && !l.free).length + d.events.filter((e) => ['dig:go', 'tale:go', 'evo:go', 'dn:go'].includes(e.key) && e.day === d.day).length;
   const need = [[d.todayEarnings.length > 0, 'pencil', '还差 1 个任务', 'tasks:today'], [d.gateOpen, 'pencil', '还差作业写完', 'tasks:study'],
-    [d.lessons.some((l) => l.day === d.day && !l.raid && !l.review && !l.side && !l.sprint && (l.correct || 0) >= LESSON.pass), 'book', '还差课堂一组', 'study']];
+    [d.lessons.some((l) => l.day === d.day && S.lessonPass(l)), 'book', '还差课堂一组', 'study']];
   const open = d.testAll || isDev ? 99 : need.filter((x) => x[0]).length;
   return { used, open, left: Math.max(0, open - used), next: need.find((x) => !x[0]) || null };
 }

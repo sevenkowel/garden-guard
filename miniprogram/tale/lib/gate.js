@@ -24,13 +24,13 @@ export async function openGate(after, moves = {}) { // moves：主角的动作�
     const next = b.tk.next; const go = next && await confirmBox({ title: '再走一段', body: `${next.t}。几个大游戏一起算，一天最多 3 局`, ok: next.go === 'class' ? '去课堂' : '去做任务' });
     if (go) goLearn(next.go, after); else if (!next) await confirmBox({ title: '今天玩够啦', body: '几个大游戏一起算，一天 3 局。走到哪儿都记着，明天接着走', ok: '好的', cancel: '回大厅' }); return;
   }
-  let begun = false; let last = ''; const { openTale } = await require.async('./view.js'); const d = S.derive(kid); const done = new Set(d.events.filter((e) => e.type === 'rdup' && String(e.key).startsWith('tale:')).map((e) => e.key));
+  let begun = false; let last = ''; const { openTale } = await require.async('./view.js');
   await openTale({
     ...moves, save, resume: !!rest, rest: rest || SECS, pets: petsOf(kid, save?.pet), look: S.genderOf(kid) === 'girl' ? 'girl' : 'boy', easy: (S.gradeNum(kid) || 4) <= 2, packed: [],
     tip: rest ? `接着刚才的走，还有 ${Math.ceil(rest / 60)} 分钟` : free ? '一次走 10 分钟' : `今天第 ${b.today + 1} 局${left > 1 ? `，后面还有 ${left - 1} 局` : ''}，一局 10 分钟`,
     pack: rest ? null : (cb, show) => playQuiz((r) => { if (!r) { cb(null); return; } const n = Math.min(3, Math.ceil((r.answered || []).filter((a) => a.ok).length / 2)); cb([['绿草药', 3], ['樱桃雷', 1], ['百花蜜', 1]].slice(0, n)); }, '收拾包袱').then(show), // 答对越多带得越多，不答也能出发
     start() { if (begun) return; begun = true; if (!rest && !free) S.addEvent({ type: 'rdup', key: 'tale:go', kid, label: '木剑传说：走一段', sun: 0 }); },
-    sun(k, label) { const key = `tale:sun:${k}`; if (done.has(key) || free) return; done.add(key); S.addEvent({ type: 'rdup', key, kid, label, sun: S.gameSunOf(SUN, kid) }); },
+    sun: (k, label) => (free ? 0 : S.taleChapter(k, label, SUN, kid)), // 返回给了几点，画面上照着写
     keep(s, r, end) { const o = { ...s, rest: Math.round(r), day: b.day }; const j = JSON.stringify(o); storageSet(lsKey(kid), j); if (end && j !== last) { last = j; S.setSettings({ [`tale@${kid}`]: JSON.parse(j) }); } },
     leave() { after?.(); },
   });

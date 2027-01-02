@@ -151,8 +151,8 @@ const PAGES = {
   onebridge: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=bridge]');await S(400)`, bridgebook: `{const Z=await import('/js/store.js');const P=(await import('/js/play/bridge-plan.js')).PLANS;for(const l of [2,5,12,17])Z.addEvent({type:'rdup',key:'mg:end:bridge',lv:l,win:true,score:950,b:P[l][2][3],star:3,label:'自测',sun:0});Z.addEvent({type:'rdup',key:'mg:plan:bridge',lv:5,n:0,label:'自测',sun:0})}(await import('/js/play/bridge-book.js')).openBook();await S(500)`, bridgeone: `{const Z=await import('/js/store.js');const P=(await import('/js/play/bridge-plan.js')).PLANS;for(const l of [2,5,12,17])Z.addEvent({type:'rdup',key:'mg:end:bridge',lv:l,win:true,score:950,b:P[l][2][3],star:3,label:'自测',sun:0});Z.addEvent({type:'rdup',key:'mg:plan:bridge',lv:5,n:0,label:'自测',sun:0})}(await import('/js/play/bridge-book.js')).openBook();await S(400);q('[data-bb="5"]');await S(400)`,
   playlv: `(await import('/js/play/house.js')).openHouse();await S(400);q('[data-mg=tank]');await S(300);document.querySelector('.ph-one [data-a=more]')?.click();await S(300)`,
   playboss: `${RANK}H.openHouse();await S(500);q('[data-mg=tank]');await S(300);while(!document.querySelector('.ph-one [data-n="5"]'))document.querySelector('.ph-one [data-a=less]').click();q('.ph-one [data-n="5"]');await S(300)`,
-  exppick: `(await import('/js/learn/expedition.js')).openExpeditions();await S(500);document.querySelector('[data-spot=forest]').click();await S(300);if(!document.querySelector('.exp-cand .in-deck'))document.querySelector('[data-ek]').click();await S(300)`,
-  expnone: `const Z=await import('/js/store.js');Z.derive().expeditions.length||Z.addEvent({type:'expedition',spot:'river',keys:['pea'],end:Date.now()+72e5,label:'自测',sun:0});(await import('/js/learn/expedition.js')).openExpeditions();await S(500);document.querySelector('[data-spot=forest]').click();await S(500)`,
+  exppick: `const Z=await import('/js/store.js');Z.expGate()||Z.addEvent({type:'lesson',unit:'2a1',name:'自测',subj:'math',key:'math_lesson',cat:'study',correct:5,total:5,ru:{},sun:0});(await import('/js/learn/expedition.js')).openExpeditions();await S(500);document.querySelector('[data-spot=forest]').click();await S(300);if(!document.querySelector('.exp-cand .in-deck'))document.querySelector('[data-ek]').click();await S(300)`,
+  expnone: `const Z=await import('/js/store.js');Z.expGate()||Z.addEvent({type:'lesson',unit:'2a1',name:'自测',subj:'math',key:'math_lesson',cat:'study',correct:5,total:5,ru:{},sun:0});Z.derive().expeditions.length||Z.addEvent({type:'expedition',spot:'river',keys:['pea'],end:Date.now()+72e5,label:'自测',sun:0});(await import('/js/learn/expedition.js')).openExpeditions();await S(500);document.querySelector('[data-spot=forest]').click();await S(500)`,
   exped: `const Z=await import('/js/store.js');for(const k of ['fountain','tower','dock'])Z.addEvent({type:'rdup',key:'work:'+k,use:{},label:'自测',sun:0});for(const [spot,h] of [['mine',2],['river',-1]])Z.derive().expeditions.some(e=>e.spot===spot)||Z.addEvent({type:'expedition',spot,keys:spot==='mine'?['nut','cherry','ice_pea']:['pea','sunflower'],end:Date.now()+h*36e5,label:'自测',sun:0});(await import('/js/learn/expedition.js')).openExpeditions();await S(600)`,
   how: `(await import('/js/app.js')).openHow('battle');await S(300);q('.hw-more')`,
   ...Object.fromEntries(['battle', 'coop', 'adv', 'dg', 'chess'].map((k) => [`how_${k}`, `(await import('/js/app.js')).openHow('${k}');await S(300)`])), // 五种玩法的四步图，一屏看全
@@ -284,8 +284,11 @@ const sk=(name,plant,tint,glow,...parts)=>({name,plant,tint,glow,parts});const p
 const V=await import('/js/cls/mk-level.js');const lv=(id,kid,g,name,more={})=>{const v=e(id,kid,'save',{k:'level',w:{...V.blank(g,g==='box'?2:1,name),...more}});return v};const v1=lv('m4',me,'box','三个箱子回家');e('m4',me,'clear',{v:v1.id,s:9});lv('m5',me,'mush','小怪排排队',{king:1});const v2=lv('o4',o,'pac','弯弯绕绕',{king:3});e('o4',o,'clear',{v:v2.id});e('o4',me,'ok',{kid:o,v:v2.id});lv('m6',me,'tank','小镇保卫战',{king:4,kinds:['e1','e4']})}`;
 const MKOP = "const op=(k,o,x={})=>Z.addEvent({type:'mk',sun:0,label:'自测',key:k,kid:Z.currentKid(),op:o,v:Z.makes().get(k).v,...x});";
 const KZ = `const Z=await import('/js/store.js');`;
+// 派遣要先在课堂过关一组（TAI-118）：没学、学完、派出去了、回来了、开箱子。kidexplock 要排在会学一组的页前面
+const KX = `document.querySelectorAll('.modal-bg,.page').forEach(x=>x.remove());${KZ}const X=await import('/js/learn/expedition.js');const learn=()=>{Z.expGate()||Z.addEvent({type:'lesson',unit:'2a1',name:'自测',subj:'math',key:'math_lesson',cat:'study',correct:5,total:5,ru:{},sun:0});};const team=(spot,keys,h)=>Z.addEvent({type:'expedition',spot,keys,end:Date.now()+h*36e5,label:'自测',sun:0});`;
 const KID_PAGES = {
   kidlobby: `${KZ}Z.setProfile({createdAt:Date.now()-5*864e5});tabTo('sport')`,
+  kidexplock: `${KX}X.openExpeditions();await S(700)`,
   kidwait: `${KZ}for(const k of Z.activeTasks().filter(t=>t.key!=='hw_all').slice(0,2))Z.completeTask(k.key,{approved:false});tabTo('sport')`,
   kidwaithome: `tabTo('home')`, kidwaittoday: `tabTo('home');await S(200);(await import('/js/app.js')).openToday()`,
   kidwaittask: `tabTo('tasks');await S(300);q('[data-tasksec=today]');await S(300);document.querySelector('.tk-pend').open=true`,
@@ -320,11 +323,17 @@ const KID_PAGES = {
   kidtour1: `(await import('/js/app.js')).openTour(true)`, kidtour3: `(await import('/js/app.js')).openTour(true);await S(200);q('[data-gd=next]');await S(150);q('[data-gd=next]')`,
   kidraid: `document.querySelectorAll('.ld').forEach(x=>x.remove());(await import('/js/study.js')).openRaidGame(()=>{});await S(3500)`,
   kidlobbydone: `${KZ}for(const p of Z.derive().pending)Z.approve(p.id);while(Z.battleStatus().left>0)Z.addEvent({type:'battle',waves:3,sun:0});tabTo('sport')`,
+  kidexpready: `${KX}learn();X.openExpeditions();await S(700)`,
+  kidexpout: `${KX}learn();Z.derive().expeditions.length||team('river',['pea','nut','sunflower'],3);X.openExpeditions();await S(900)`,
+  kidexpback: `${KX}learn();for(const e of Z.derive().expeditions)Z.undo(e.id);team('mine',['pea','nut','sunflower'],-1);X.openExpeditions();await S(700);document.querySelector('.xw.back').scrollIntoView({block:'center'});await S(200)`,
+  kidexpclaim: `${KX}learn();Z.derive().expeditions.some(e=>Date.now()>=e.end)||team('mine',['pea','nut','sunflower'],-1);X.openExpeditions();await S(600);q('[data-claim]');await S(600);q('.exr-modal [data-a=open]');await S(900)`,
 };
 Object.assign(PAGES, KID_PAGES);
 // 课堂最上面那张大图换成哪一课：today_<课的代号>，点名才拍（封面左右怎么放在 study-pages.js 的 HERO）
 for (const k of process.argv.slice(2).filter((x) => x.startsWith('today_'))) PAGES[k] = `tabTo('study');await S(900);const v=await import('/js/cls/study-pages.js');const l=(await import('/js/lessons.js')).lessonById('${k.slice(6)}');document.querySelector('.sh-today').outerHTML=v.heroHtml(l);await S(500)`;
 const BASIC = ['les_4a7_4', 'les_c4a7_5', 'les_e4a6_2', 'les_field_6', 'les_4a7_end', 'studybars', 'studybarwide', 'studydoctor', 'home', 'tasks', 'study', 'studymath', 'studychn', 'studyrules', 'unit', 'lobby', 'adv', 'advhard', 'world', 'pick', 'dg', 'chess', 'battle', 'water', 'room', 'plants', 'lab', 'dex', 'shop', 'shopreward', 'bank', 'bankpig', 'bankplant', 'bankpot', 'bankhar', 'bankbook', 'money', 'moneygoal', 'moneyuse', 'me', 'mweek', 'grow', 'mtalk', 'rec', 'badges', 'cardinfo', 'cardup', 'exppick', 'expnone'];
+// kidexpback 点名才拍：390 宽时检查脚本冻住动画、切三倍屏量字，浏览器拍照会卡死（27-1-2，主线旧代码也一样；真的三倍屏上页面正常）。「回来了」的样子平时由 exped 那页查
+const KID_AUTO = Object.keys(KID_PAGES).filter((k) => k !== 'kidexpback' || only.includes(k));
 // 三种看法：全解锁的四年级、窄屏、刚建档的一年级（没解锁的样子）
 const VIEWS = [
   { key: '全解锁', w: 390, h: 844, grade: '四年级', full: true, pages: Object.keys(PAGES).filter((k) => !OB_PAGES[k] && (!LES_MORE[k] || only.includes(k)) && !KID_PAGES[k] && k !== 'expnone'), split: 5 },
@@ -333,8 +342,8 @@ const VIEWS = [
   { key: '横着窄屏', w: 667, h: 375, grade: '四年级', full: true, pages: ['homelong'], split: 1 },
   { key: '横着小屏', w: 568, h: 320, grade: '四年级', full: true, pages: ['homelong'], split: 1 },
   { key: '新孩子', w: 390, h: 844, grade: '一年级', full: false, pages: [...BASIC, 'pctoday', 'pccheck', 'pcweek', 'pcstudy'], split: 2 },
-  { key: '平常', w: 390, h: 844, grade: '二年级', full: false, real: true, pages: Object.keys(KID_PAGES), split: 1 },
-  { key: '平常窄屏', w: 360, h: 640, grade: '四年级', full: false, real: true, pages: Object.keys(KID_PAGES), split: 1, tap: 40 },
+  { key: '平常', w: 390, h: 844, grade: '二年级', full: false, real: true, pages: KID_AUTO, split: 1 },
+  { key: '平常窄屏', w: 360, h: 640, grade: '四年级', full: false, real: true, pages: KID_AUTO, split: 1, tap: 40 },
   // nav：小程序顶上那条导航栏占掉的高度
   { key: '建档', w: 390, h: 844, nav: 91, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
   { key: '建档矮屏', w: 360, h: 640, nav: 64, fresh: true, pages: Object.keys(OB_PAGES), split: 1 },
