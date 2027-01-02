@@ -13,9 +13,9 @@ ok(makeAuth.totp(std, 1) === '287082' && makeAuth.totp(std, Math.floor(111111110
 {
   const ev = (id, type, more = {}) => ({ id, type, ts: 1, day: '2026-12-29', kid: 'k1', ...more });
   const f = D.family({ kids: { k1: { nickname: '甲' } }, events: [ev('a', 'play', { mode: 'dig', sec: 600 }), ev('b', 'play', { mode: '没见过的', sec: 60 }), ev('c', 'task'), ev('d', 'task'), ev('u', 'undo', { ref: 'c' }), ev('e', 'task'), ev('u2', 'undo', { ref: 'e' }), ev('u3', 'undo', { ref: 'u2' }), ev('g', 'task'), ev('r', 'reject', { ref: 'g' }),
-    ev('l', 'lesson', { label: '课堂·数学：加法', correct: 9, total: 5 }), ev('l2', 'lesson', { subj: 'eng', correct: 2, total: 4 }), ev('l3', 'lesson', { correct: 0, total: 0 }), ev('o', 'play', { day: '2026-10-01', mode: 'dig', sec: 999 }), null] }, '2026-12-29');
+    ev('l', 'lesson', { label: '课堂·数学：加法', correct: 9, total: 5 }), ev('l2', 'lesson', { subj: 'eng', correct: 2, total: 4 }), ev('l3', 'lesson', { correct: 0, total: 0 }), ev('o', 'play', { day: '2026-09-01', mode: 'dig', sec: 999 }), null] }, '2026-12-29');
   const d = f.kids[0].days.at(-1);
-  ok(d.play.dig === 600 && d.play.other === 60 && f.kids[0].days.length === 30, '时长按游戏分开加，太早的不算');
+  ok(d.play.dig === 600 && d.play.other === 60 && f.kids[0].days.length === 90, '时长按游戏分开加，太早的不算');
   ok(d.tasks === 2, `撤销的、家长说不算的任务不数；撤销又恢复的照数（${d.tasks}）`);
   ok(d.lessons === 2 && d.subj.数学.right === 5 && d.subj.英语.right === 2, '课堂按科目算，答对不会比题还多');
   ok(D.lastDays('2027-01-01', 3).join() === '2026-12-30,2026-12-31,2027-01-01', '跨年的日期对');
