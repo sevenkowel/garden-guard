@@ -1,0 +1,28 @@
+x=0; for r in 1 2 3 4; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 sword 1 || x=1; done; exit $x
+x=0; for r in 5 6 7 8; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 sword 1 || x=1; done; exit $x
+x=0; for r in 9 10 11 12; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 sword 1 || x=1; done; exit $x
+x=0; for r in 1 2 3 4; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 sword 2 || x=1; done; exit $x
+x=0; for r in 5 6 7 8; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 sword 2 || x=1; done; exit $x
+x=0; for r in 9 10 11 12; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 sword 2 || x=1; done; exit $x
+x=0; for r in 1 2 3 4; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 fist 1 || x=1; done; exit $x
+x=0; for r in 5 6 7 8; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 fist 1 || x=1; done; exit $x
+x=0; for r in 9 10 11 12; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 fist 1 || x=1; done; exit $x
+x=0; for r in 1 2 3 4; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 fist 2 || x=1; done; exit $x
+x=0; for r in 5 6 7 8; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 fist 2 || x=1; done; exit $x
+x=0; for r in 9 10 11 12; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 fist 2 || x=1; done; exit $x
+x=0; for r in 1 2 3 4; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 gun 1 || x=1; done; exit $x
+x=0; for r in 5 6 7 8; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 gun 1 || x=1; done; exit $x
+x=0; for r in 9 10 11 12; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 gun 1 || x=1; done; exit $x
+x=0; for r in 1 2 3 4; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 gun 2 || x=1; done; exit $x
+x=0; for r in 5 6 7 8; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 gun 2 || x=1; done; exit $x
+x=0; for r in 9 10 11 12; do RUN=$r node scripts/mini-test/bg-dunboss3.mjs i1 会 gun 2 || x=1; done; exit $x
+x=0; for r in a b c; do node scripts/mini-test/bg-dunboss3.mjs i1 会 fist 2 || x=1; done; exit $x
+x=0; for r in 1 2 3 4 5 6; do RUN=$r node scripts/mini-test/bg-dunboss2.mjs f2 会 gun 2 || x=1; done; exit $x
+x=0; for r in 7 8 9 10 11 12; do RUN=$r node scripts/mini-test/bg-dunboss2.mjs f2 会 gun 2 || x=1; done; exit $x
+x=0; for r in 13 14 15 16 17 18; do RUN=$r node scripts/mini-test/bg-dunboss2.mjs f2 会 gun 2 || x=1; done; exit $x
+node scripts/mini-test/bg-dunhands.mjs sword
+node scripts/mini-test/bg-dunhands.mjs sword
+node scripts/mini-test/bg-dunhands.mjs fist
+node scripts/mini-test/bg-dunhands.mjs fist
+node scripts/mini-test/bg-dunhands.mjs gun
+node scripts/mini-test/bg-dunhands.mjs gun
