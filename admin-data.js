@@ -91,16 +91,22 @@ function listen(opt) {
   const stateOf = (id) => opt.homeOf(id).store.get(); const F = opt.fams; const useOf = (id) => opt.homeOf(id).use.get();
   const one = (f) => ({ id: f.id, name: f.name, until: f.until || 0, off: f.off || 0, made: f.made || 0, shut: F.shut(f)?.code || '', left: F.left(f), ai: f.id === 'home' ? null : f.ai || 0, spent: opt.hub.famSpent(f.id), ...family(stateOf(f.id), opt.today()) });
   // 报错几家合在一起看；备份看最落后的那一家
-  const allErrors = () => { const o = new Map(); for (const f of F.list()) for (const e of errors(useOf(f.id))) { const x = o.get(e.id); if (!x) o.set(e.id, { ...e }); else { x.n += e.n; x.first = Math.min(x.first, e.first); if (e.last > x.last) { x.last = e.last; x.at = e.at; x.from = e.from; } } } return [...o.values()].sort((a, b) => b.last - a.last).slice(0, 100); };
+  const allErrors = () => { const o = new Map(); for (const f of F.list()) for (const e of errors(useOf(f.id))) { const x = o.get(e.id); if (!x) o.set(e.id, { ...e, d: { ...e.d }, v: { ...e.v } }); else { x.n += e.n; for (const k of ['d', 'v']) for (const [a, n] of Object.entries(e[k] || {})) plus(x[k], a, n); x.first = Math.min(x.first, e.first); if (e.last > x.last) { x.last = e.last; x.at = e.at; x.from = e.from; } } } return [...o.values()].sort((a, b) => b.last - a.last).slice(0, 100); };
+  // 主人的电脑把备份拉回去以后来报一声（deploy/pull-backup.sh）：什么时候、多大、存档读不读得开。读坏了就重新开始记
+  const TOLD = path.join(opt.dataDir, 'backup-told.json'); const told = () => { try { const l = JSON.parse(fs.readFileSync(TOLD, 'utf8')); return Array.isArray(l) ? l : []; } catch { return []; } };
+  const tell = (b) => { if (!b || !Number.isFinite(b.kb) || b.kb < 0) return false; const l = [...told(), { ts: Date.now(), kb: Math.round(b.kb), ok: typeof b.ok === 'boolean' ? b.ok : null }].slice(-400); fs.writeFileSync(`${TOLD}.tmp`, JSON.stringify(l), { mode: 0o600 }); fs.renameSync(`${TOLD}.tmp`, TOLD); return true; };
+  // 只有值班那一问才带的：处理器忙不忙、最近每分钟的访问、备份拉没拉到
+  const more = () => { const o = { told: told().slice(-30) }; try { o.cpu = { load: os.loadavg()[0], n: os.cpus().length }; } catch { /* 量不到就不给 */ } if (opt.meter) o.meter = opt.meter.take(); return o; };
   const allHealth = () => { const list = F.list().map((f) => { const s = opt.homeOf(f.id).store; return health({ ...opt, getState: s.get, backupDir: s.backupDir }); }); return list.reduce((a, b) => (b.lastEvent - b.backupAt > a.lastEvent - a.backupAt && b.lastEvent > b.backupAt + 864e5 ? { ...a, lastEvent: b.lastEvent, backupAt: b.backupAt } : a)); };
   const srv = http.createServer(async (req, res) => {
     let status = 200; let body;
     try {
       if (req.method === 'GET' && req.url === '/overview') body = { ok: true, today: opt.today(), plays: PLAY_NAME, families: F.list().map(one), health: allHealth() };
-      else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: allHealth(), errors: allErrors(), ai: opt.hub.alarm(), fams: F.due(), famsBad: F.broken(), sw: opt.sw.view() };
+      else if (req.method === 'GET' && req.url === '/health') body = { ok: true, names: PLAY_NAME, health: { ...allHealth(), ...more() }, errors: allErrors(), ai: opt.hub.alarm(), fams: F.due(), famsBad: F.broken(), sw: opt.sw.view() };
       else if (req.method === 'GET' && req.url === '/ai') { await opt.hub.balance(); body = { ok: true, ...opt.hub.view() }; } // 里面只有密钥的后 4 位
       else if (req.method === 'POST' && req.url === '/ai/set') { const error = await opt.hub.set(await got(req)); body = { ok: !error, error }; }
       else if (req.method === 'POST' && req.url === '/ai/take') body = { ok: true, n: opt.hub.take(await got(req)) };
+      else if (req.method === 'POST' && req.url === '/backup/told') body = { ok: tell(await got(req)) };
       else if (req.method === 'GET' && /^\/stats(\?fam=\w{1,16})?$/.test(req.url)) { const id = req.url.split('=')[1] || 'home'; body = F.get(id) ? { ok: true, fam: id, fams: F.list().map((f) => ({ id: f.id, name: f.name })), ...stats(stateOf(id), useOf(id), opt.today()) } : { ok: false }; }
       else if (req.method === 'GET' && req.url === '/works') body = { ok: true, fams: F.list().map((f) => { const s = stateOf(f.id); return { id: f.id, name: f.name, kids: Object.fromEntries(Object.entries(s.kids || {}).map(([k, p]) => [k, String(p?.nickname || k).slice(0, 20)])), list: works(opt.makes(s.events || []).list) }; }) };
       else if (req.method === 'POST' && req.url === '/works/set') { const b = await got(req); const x = F.get(b.fam) && opt.makes(stateOf(b.fam).events || []).get(b.id); if (x && (b.op === 'off' || b.op === 'on')) await opt.write(b.fam, { type: 'mk', key: x.id, kid: x.kid, op: b.op, label: b.op === 'off' ? '管理员收起了作品' : '管理员放回了作品' }); body = { ok: !!x }; }
