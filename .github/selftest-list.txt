@@ -1,0 +1,22 @@
+CLS=sword node scripts/sim-rush.mjs 2,3,4,5,6,7 mix 15 base 0 # 最多30分
+CLS=sword node scripts/sim-rush.mjs 4,5,6,7,8 mix 15 mid 0 # 最多30分
+CLS=sword node scripts/sim-rush.mjs 6,7,8,9,10 mix 15 top 0 # 最多30分
+CLS=sword node scripts/sim-rush.mjs 2,3,4,5,6,7 mix 15 base 1 # 最多30分
+CLS=sword node scripts/sim-rush.mjs 4,5,6,7,8 mix 15 mid 1 # 最多30分
+CLS=sword node scripts/sim-rush.mjs 6,7,8,9,10 mix 15 top 1 # 最多30分
+CLS=fist node scripts/sim-rush.mjs 2,3,4,5,6,7 mix 15 base 0 # 最多30分
+CLS=fist node scripts/sim-rush.mjs 4,5,6,7,8 mix 15 mid 0 # 最多30分
+CLS=fist node scripts/sim-rush.mjs 6,7,8,9,10 mix 15 top 0 # 最多30分
+CLS=fist node scripts/sim-rush.mjs 2,3,4,5,6,7 mix 15 base 1 # 最多30分
+CLS=fist node scripts/sim-rush.mjs 4,5,6,7,8 mix 15 mid 1 # 最多30分
+CLS=fist node scripts/sim-rush.mjs 6,7,8,9,10 mix 15 top 1 # 最多30分
+CLS=gun node scripts/sim-rush.mjs 2,3,4,5,6,7 mix 15 base 0 # 最多30分
+CLS=gun node scripts/sim-rush.mjs 4,5,6,7,8 mix 15 mid 0 # 最多30分
+CLS=gun node scripts/sim-rush.mjs 6,7,8,9,10 mix 15 top 0 # 最多30分
+CLS=gun node scripts/sim-rush.mjs 2,3,4,5,6,7 mix 15 base 1 # 最多30分
+CLS=gun node scripts/sim-rush.mjs 4,5,6,7,8 mix 15 mid 1 # 最多30分
+CLS=gun node scripts/sim-rush.mjs 6,7,8,9,10 mix 15 top 1 # 最多30分
+CLS=sword ONE=1 node scripts/sim-rush.mjs 3 mix 40 base 1 # 最多30分
+CLS=fist ONE=1 node scripts/sim-rush.mjs 3 mix 40 base 1 # 最多30分
+CLS=gun ONE=1 node scripts/sim-rush.mjs 3 mix 40 base 1 # 最多30分
+node scripts/sim-rush.mjs 1,2,3,4 mix 15 base 1 # 最多30分
