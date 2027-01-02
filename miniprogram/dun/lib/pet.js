@@ -9,9 +9,9 @@ export const PETS = {
   fox: { n: '小狐狸', full: '雾尾小狐', at: 5, npc: 'granny', fx: { spd: 2 }, fxText: '跑步 +2%', skill: '闻暗门', say: '打完一间，哪个罐子后面藏着暗门，它一闻就知道', why: '它跑得快，你也跟着轻快一点', img: 'pet_fox', like: 'berry',
     lv: ['打完闻出在哪个罐子后面', '一进屋就知道这间有暗门', '一出发就知道在第几间'] },
 };
-// 第二步的总开关：新样子的图没齐以前一直关着，孩子看不到（试：网址加 ?nosync&dun=1&pet2=1，只有测试模式认）。
-//   打开以前 art 里的图都要在 public/sprites/dun/，半大、长大的零件要登记进 pet-brain.js 的 LOOKS；test-dun-petgrow.mjs 会查，少一样就不让开
-export const PET2 = { on: false, art: ['pet_snack', 'pet_paw', 'pet_grow', 'pet_chew', 'pet_fox2', 'pet_fox3'] };
+// 第二步的总开关：3.3.0 起开着。要先收起来就改成 false，存档不丢（关着的时候想试：网址加 ?nosync&dun=1&pet2=1，只有测试模式认）。
+//   art 里的图都要在 public/sprites/dun/，半大、长大的零件要登记进 pet-brain.js 的 LOOKS；test-dun-petgrow.mjs 会查，少一样就不让开
+export const PET2 = { on: true, art: ['pet_snack', 'pet_paw', 'pet_grow', 'pet_chew', 'pet_fox2', 'pet_fox3'] };
 export const SNACK = { cookie: '小饼干', apple: '脆苹果', berry: '蓝莓' }; export const STAGE = ['小时候', '半大', '长大了'];
 export const GROW = [0, 30, 90]; export const SHARE = [12, 24]; // 一共几个爪印长一次；每一段里点心最多算几个，光花阳光长不大
 // 第二步打开以前就领了的：也从小时候养起（主人定），爪印照规则算，一个不丢。它看着变小了，第一次见面苔婆婆说一句（只说一次，记成 op: 'hi'）
