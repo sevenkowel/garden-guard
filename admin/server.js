@@ -58,7 +58,8 @@ const ping = async () => { try { return !!process.env.GAME_URL && (await fetch(`
 // 测试时换成本机的假接口；只认本机地址，免得设错了把密钥发到别处
 const fakeBill = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.BILL_TEST_BASE || '') ? process.env.BILL_TEST_BASE : '';
 const bill = require('./bill.js')({ dir: DATA, estimate: () => game('/ai'), bases: fakeBill ? { ark: `${fakeBill}/ark`, tencent: `${fakeBill}/tencent` } : {} });
-const watch = require('./watch.js')({ dir: DATA, game, mail, more: bill.warn, ping, url: URL0, sites: URL0.startsWith('https:') ? [new URL(URL0).host, new URL(URL0).host.replace(/^admin\./, '')] : [] });
+const hist = require('./hist.js')({ dir: DATA });
+const watch = require('./watch.js')({ dir: DATA, game, mail, hist, more: () => [...bill.warn(), ...hist.warn()], ping, url: URL0, sites: URL0.startsWith('https:') ? [new URL(URL0).host, new URL(URL0).host.replace(/^admin\./, '')] : [] });
 
 function file(req, res, root, rel, extra) {
   let f; try { f = path.normalize(path.join(root, decodeURIComponent(rel))); } catch { return json(res, 400, { ok: false }); }
@@ -115,6 +116,7 @@ async function handle(req, res) {
     if (on('GET', '/api/overview')) { const d = await game('/overview'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
     if (on('GET', '/api/stats')) { const d = await game(`/stats${/^\w{1,16}$/.test(url.searchParams.get('fam') || '') ? `?fam=${url.searchParams.get('fam')}` : ''}`); return json(res, 200, d?.ok ? { ...d, errors: undefined, tips: weekly(d) } : { ok: false, why: GAME ? 'down' : 'off' }); }
     if (on('GET', '/api/watch')) { const d = await game('/health'); const { done, ...w } = watch.state(); return json(res, 200, { ok: true, why: GAME ? 'down' : 'off', names: d?.names || {}, sw: d?.sw || [], health: d?.health || null, errors: (d?.errors || []).filter((e) => !(done[e.id] >= e.last)).map((e) => ({ ...e, net: isNet(e) })), ...w, mail: mail.info() }); }
+    if (on('GET', '/api/hist')) { const n = (k) => (/^\d{1,15}$/.test(url.searchParams.get(k) || '') ? Number(url.searchParams.get(k)) : undefined); return json(res, 200, { ok: true, ...hist.read(n('from'), n('to')) }); } // 监控历史：from / to 是毫秒，不写就是最近一天
     if (on('POST', '/api/error-done')) { watch.done(String(b.id || '').slice(0, 300)); return json(res, 200, { ok: true }); }
     if (on('POST', '/api/mail')) { // 能改收件邮箱，就能把提醒引到别处：再要一次 6 位数字
       const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' });
