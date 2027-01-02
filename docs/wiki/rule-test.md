@@ -24,10 +24,10 @@ sub: 改完跑哪个命令
 | 花园行动 | `bg-gun.mjs`、`bg-spots.mjs`、`bg-land.mjs`，再跑 `sim-raid.mjs` 看撤离率 |
 | 地下城、爬塔 | `sim-dgrun.mjs` 看难度，`bg-dgman.mjs`、`bg-dgmob.mjs` 看主角和怪的动作 |
 | 棋局 | `sim-chess.mjs` 看难度，`bg-chessfx.mjs` 看技能大小 |
-| 木剑传说 | `test-tale.mjs`、`bg-tale.mjs` |
+| 木剑传说 | `test-tale.mjs`、`bg-tale.mjs`、`test-sun.mjs`（阳光到账） |
 | 万象进化 | `test-evo.mjs`、`bg-evo.mjs`、`bg-evogate.mjs`；调难度 `sim-evo.mjs` |
 | 青青世界 | `bg-dig.mjs` 查门口和存档，`dig-view.mjs` 查远近、锁和地图，`dig-cam.mjs` 查镜头撞墙，3D 画面要自己看 |
-| 花园工坊、派遣 | `test-workshop.mjs`、`bg-exped.mjs` |
+| 花园工坊、派遣 | `test-workshop.mjs`、`bg-exped.mjs`、`test-sun.mjs`（先学一组、游戏阳光、旧存档余额不变） |
 | 小游戏 | `bg-play.mjs`、`bg-play2.mjs`、`bg-playboss.mjs`、`bg-stick.mjs`、`bg-rank.mjs` |
 | 造桥 | `test-bridge.mjs`、`bg-bridge.mjs` |
 | 用心闯塔 | `test-tower.mjs`、`bg-tower.mjs` |

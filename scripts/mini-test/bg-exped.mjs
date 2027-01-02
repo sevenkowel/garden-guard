@@ -1,4 +1,4 @@
-// 派遣：node scripts/mini-test/bg-exped.mjs（约 8 秒）。派出去 → 场景里干活 → 点植物说话 → 到时间自动换成回来 → 领东西；五个地方都画一遍
+// 派遣：node scripts/mini-test/bg-exped.mjs（约 8 秒）。没学先看到「去课堂」→ 学完派出去 → 场景里干活 → 点植物说话 → 到时间自动换成回来 → 领东西；五个地方都画一遍
 import { boot, sleep, testState } from './bg-lib.mjs';
 let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };
 const m = await boot({ storage: testState() });
@@ -7,7 +7,15 @@ try {
   const tap = async (q, w = 260) => { await m.tap(q); await sleep(w); };
   const pops = async () => { for (let i = 0; i < 8; i++) { const b = [...m.$$('.modal-bg')].pop(); if (!b) return; await m.tap(b.querySelector('[data-a="ok"], .m-x, button')); await sleep(420); } };
   await sleep(600); await pops();
+  // 今天还没在课堂过关一组（TAI-118）：一张卡说清楚、按钮直接过去；点地方只提醒一句，不进选人
+  const learn = () => S.addEvent({ type: 'lesson', unit: '4a1', name: '自测', subj: 'math', key: 'math_lesson', cat: 'study', correct: 4, total: 5, ru: {}, sun: 0 });
+  const ready = S.expGate(); S.setScopedSettings('all', { gameSun: 0 });
+  if (ready) ok(false, '自测的孩子今天不该已经能派');
   X.openExpeditions(); await sleep(400);
+  ok(/课堂过关一组/.test(m.$('.exp-lock')?.textContent) && m.$$('.exp-key').length === m.$$('[data-spot]').length, `没学：「${m.$('.exp-lock-t')?.textContent}」`);
+  await tap('[data-spot="forest"]'); ok(!m.$('.exp-cand') && !!m.$('.exp-lock'), '点一个地方：不进选人，还在这一页');
+  await tap('[data-exclass]', 700); ok(!m.$('.exp-lock') && !!m.$('.sh-hall, .sh-today, [data-studysec]'), '点「去课堂」：派遣页收起来，到了课堂');
+  learn(); X.openExpeditions(); await sleep(400); ok(!m.$('.exp-lock') && !m.$('.exp-key'), '过关一组：卡和锁都没了');
   ok(!m.$('.xw') && !!m.$('[data-spot="forest"]'), '没派的时候：只有「去哪儿打工」');
   await tap('[data-spot="forest"]'); if (!m.$('.exp-cand .in-deck')) await tap('[data-ek]'); await tap('[data-ex-go]', 400);
   const n = S.derive().expeditions[0]?.keys.length;
@@ -23,7 +31,7 @@ try {
   X.openExpeditions(); await sleep(500);
   ok(Object.values(EXP_SPOTS).every((sp) => m.$$('.xw-name').some((x) => x.textContent === sp.name)), '五个地方都有自己的场景'); ok(m.$$('.xw-p').length === n + 16, `一共 ${m.$$('.xw-p').length} 株`);
   ok(m.$$('.xw.back').length === 1 && !!m.$('.xw.back .xw-box.shut') && !m.$('.xw.back .xw-fx'), '回来的那队：守着箱子，不再干活');
-  await tap('.xw.back [data-claim]', 400); await tap('.exr-modal [data-a="open"]', 600); await tap('.exr-modal [data-a="ok"]', 500); ok(!m.$('.xw.back') && !m.$('.exr-modal'), '领完东西，这一队收起来');
+  await tap('.xw.back [data-claim]', 400); await tap('.exr-modal [data-a="open"]', 600); ok(/阳光调成了 0/.test(m.$('.exr-modal')?.textContent) && S.derive().events.filter((e) => e.type === 'exp_claim').at(-1).sun === 0, '家长把游戏阳光调成 0：箱子里说清楚，不给阳光'); await tap('.exr-modal [data-a="ok"]', 500); ok(!m.$('.xw.back') && !m.$('.exr-modal'), '领完东西，这一队收起来');
   m.report(ok);
 } catch (e) { ok(false, e.stack || String(e)); }
 console.log(bad ? `✗ ${bad} 项没过` : '全部通过'); process.exit(bad ? 1 : 0);

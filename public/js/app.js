@@ -1183,7 +1183,7 @@ const leftText = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return 
 function expRowHtml(d) {
   const back = d.expeditions.filter((e) => Date.now() >= e.end).length;
   const out = d.expeditions.length;
-  const sub = back ? `${back} 队回来了，去领东西！` : out ? `${out} 队在外面打工` : `今天还能派 ${Math.max(0, EXPEDITION.perDay - d.expToday)} 次`;
+  const sub = back ? `${back} 队回来了，去领东西！` : out ? `${out} 队在外面打工` : d.expToday < EXPEDITION.perDay && !S.expGate(d) ? '还差课堂一组' : `今天还能派 ${Math.max(0, EXPEDITION.perDay - d.expToday)} 次`;
   // 第 20 轮：白底条换成派遣横幅图做的小横幅
   return `<button class="exp-row v2 ${back ? 'back' : ''}" data-act="expedition"><img class="exp-row-bg" data-fill="cover" src="/sprites/ui/exp_head.webp" alt="" draggable="false"><span><b>派遣打工</b><small>${sub}</small></span>${back ? `<i class="num-dot static">${back}</i>` : ''}<em>›</em></button>`;
 }
@@ -1714,7 +1714,7 @@ function todayLists(d) {
     game('chess', '<img class="ui-ic" src="/sprites/chess/rank_1.webp" width="24" height="24" alt="" draggable="false">', '棋局', 'data-sportsec="chess"'),
     game('adv', uiIcon('map', 24), '冒险', 'data-sportsec="adv"'),
     { ic: uiIcon('zombie', 24), name: '本周 Boss', val: !boss ? '去挑一个' : boss.defeated ? '打倒啦' : `还剩 ${Math.round(((boss.total - boss.done) / boss.total) * 100)}% 血`, done: boss?.defeated, attrs: boss ? 'data-bm="bossinfo"' : 'data-act="boss"' },
-    { ic: uiIcon('compass', 24), name: '派遣打工', val: expLeft ? `还能派 ${expLeft} 次` : '今天派完了', done: !expLeft, attrs: 'data-act="expedition"' },
+    { ic: uiIcon('compass', 24), name: '派遣打工', val: !expLeft ? '今天派完了' : S.expGate(d) ? `还能派 ${expLeft} 次` : '还差课堂一组', done: !expLeft, attrs: 'data-act="expedition"' },
     { ic: uiIcon('book', 24), name: '课堂', val: d.math.leftToday ? `还有 ${d.math.leftToday} 组有奖励` : '奖励领完了，还能多练', done: !d.math.leftToday, attrs: 'data-go="study"' },
   ].filter(Boolean);
   return { todo, play };

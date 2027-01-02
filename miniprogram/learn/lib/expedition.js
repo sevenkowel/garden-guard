@@ -4,7 +4,7 @@ import { Image } from '../../dom/globals.js';
 import { watchImg } from '../../web/loading.js';
 import * as S from '../../web/store.js';
 import { PLANTS, EXPEDITION, EXP_RARITY, EXP_SPOTS } from '../../web/data.js';
-import { modal, toast, esc, openPage, plantProgress, openLockedPlant } from '../../web/app.js';
+import { modal, toast, esc, go, openPage, plantProgress, openLockedPlant } from '../../web/app.js';
 import { RQ, artBtn, cardTile, qCard, ribbonTitle, woodFrame } from '../../web/kit.js';
 import { confetti } from '../../web/fx.js';
 import { plantArt } from '../../web/battle.js';
@@ -122,7 +122,7 @@ function openExpChest(ref, done) {
     if (b.dataset.a !== 'open') return;
     let ev;
     try { ev = S.claimExpedition(ref); } catch (err) { toast(`⚠️ ${esc(err.message)}`); m.close(); done(); return; }
-    const lucky = ev.lucky;
+    const lucky = ev.lucky; const noSun = !ev.sun && EXP_SPOTS[ev.spot].base.sun; // 家长把「游戏阳光」调到 0
     const harvest = ev.harvest || [];
     const slots = [
       ev.sun ? { art: resSun(40), name: '阳光', n: ev.sun } : null,
@@ -142,11 +142,13 @@ function openExpChest(ref, done) {
       ${lucky ? `<div class="exr-cap gold">捡到了 ${RQ[PLANTS[lucky].rarity] || ''} ${esc(PLANTS[lucky].name)}的碎片</div>` : ''}
       ${harvest.length ? `<div class="exr-hv">${harvest.map((k) => `<span>${qCard(k, 36, 'exr-ck')}<i class="exr-x2">×2</i></span>`).join('')}</div>
         <div class="exr-cap">${harvest.length > 1 ? `这 ${harvest.length} 张` : esc(PLANTS[harvest[0]].name)}带回的东西翻倍</div>` : ''}
-      <div class="exr-grid">${slots.map(slotHtml).join('')}</div>
+      ${slots.length ? `<div class="exr-grid">${slots.map(slotHtml).join('')}</div>` : ''}${noSun ? '<div class="exr-cap">爸爸妈妈把游戏里的阳光调成了 0，这次没有阳光</div>' : ''}
       ${artBtn('green', '收下', 'data-a="ok"')}
     </div>`;
   });
 }
+// 今天还没在课堂过关一组（TAI-118）：一张卡说清楚差什么，按钮直接过去。规则在 store.js 的 expGate
+const lockHtml = () => `<div class="exp-lock"><img class="exp-lock-pic" data-fill="cover" src="/sprites/study/hall_math.webp" alt="" draggable="false"><div class="exp-lock-t"><b>先学一组，再出门打工</b><span><i>今天在课堂过关一组，</i><i>答对 3 题就行</i></span></div><button class="btn sun" data-exclass="1">去课堂</button></div>`;
 export function openExpeditions() {
   let pick = null; // 正在选卡的地方
   let sel = [];
@@ -154,13 +156,14 @@ export function openExpeditions() {
   let rf = 'all'; // 按品质筛
   let pinned = []; // 进来时帮选的卡，排在最前面
   let fresh = null; // 刚派出去的那一队：从左边走进场景
+  let gate = true; // 今天能不能派
   let pageEl = null; // 选卡时给页面加 exp-picking：内容撑满一屏，卡少时按钮也在最底下
   const mark = () => pageEl?.classList.toggle('exp-picking', !!pick);
   // 进来先帮挑好 3 张：不在出战中的 R、N 卡（R 在前）；SR、SSR 收获多但派走就不能对战，留给孩子自己决定
   const autoPick = () => { const { list, busy } = expCands(S.derive()); return list.filter((k) => !busy.has(k) && EXP_RANK[PLANTS[k].rarity] <= 1).slice(0, EXPEDITION.maxCards); };
   const draw = () => {
+    const d = S.derive(); gate = S.expGate(d); if (!gate) { pick = null; sel = []; } // 选到一半过了零点：回到第一页，说清楚要先学一组
     mark();
-    const d = S.derive();
     const now = Date.now();
     const left = Math.max(0, EXPEDITION.perDay - d.expToday);
     const full = d.expeditions.length >= EXPEDITION.concurrent;
@@ -188,11 +191,12 @@ export function openExpeditions() {
         ${all.length < EXPEDITION.maxCards ? nextHtml(d) : ''}
         <div class="row even-btns exp-foot"><button class="btn ghost" data-ex-cancel="1">返回</button><button class="btn sun" data-ex-go="1" ${sel.length ? '' : 'disabled'}>${sel.length ? `派 ${sel.length} 株去` : '先选一株'}</button></div></div>`;
     }
-    return `<div class="pg-head18 exp"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/exp_head.webp" alt="" draggable="false"><b>今天还能派 ${left} 次</b><span>出门的植物不能上场</span></div>
+    const lock = !gate && left > 0 && !full; // 派满了、两队都在外面的时候，学了也派不了，先不提
+    return `<div class="pg-head18 exp"><img class="pg-head18-bg" data-fill="cover" src="/sprites/ui/exp_head.webp" alt="" draggable="false"><b>${lock ? `学完能派 ${left} 次` : `今天还能派 ${left} 次`}</b><span>出门的植物不能上场</span></div>
       ${teams ? `<div class="exp-sec">正在干活</div><div class="xw-list">${teams}</div>` : ''}
-      <div class="exp-sec">去哪儿打工${!left ? '<small>今天派满了，明天再来</small>' : full ? '<small>两队都在外面，等一队回来再派</small>' : ''}</div>
+      <div class="exp-sec">去哪儿打工${!left ? '<small>今天派满了，明天再来</small>' : full ? '<small>两队都在外面，等一队回来再派</small>' : ''}</div>${lock ? lockHtml() : ''}
       <div class="exp-spots v2">${Object.entries(EXP_SPOTS).filter(([, sp]) => !sp.work || d.testAll || d.works.has(sp.work)).map(([k, sp]) => `<button class="exp-spot v2" data-spot="${k}" ${!left || full ? 'disabled' : ''}>
-        <span class="exp-spot-img">${expImg(k, 'exp-banner')}<i class="exp-hours">${uiIcon('timer', 14)}${sp.hours} 小时</i></span><span class="exp-main"><b>${esc(sp.name)}</b><small class="exp-gets">${GETS[k].map((n) => pic(n, '')).join('')}${sp.gets === '都有' ? '三样都有' : `带回${esc(sp.gets)}`}</small>${LONG[k] ? `<small>${LONG[k]}</small>` : ''}</span></button>`).join('')}</div>`;
+        <span class="exp-spot-img">${expImg(k, 'exp-banner')}<i class="exp-hours">${uiIcon('timer', 14)}${sp.hours} 小时</i>${lock ? `<i class="exp-key">${uiIcon('lock', 18)}</i>` : ''}</span><span class="exp-main"><b>${esc(sp.name)}</b><small class="exp-gets">${GETS[k].map((n) => pic(n, '')).join('')}${sp.gets === '都有' ? '三样都有' : `带回${esc(sp.gets)}`}</small>${LONG[k] ? `<small>${LONG[k]}</small>` : ''}</span></button>`).join('')}</div>`;
   };
   // 点一下植物：蹦起来说一句
   const chat = (b) => {
@@ -203,6 +207,8 @@ export function openExpeditions() {
   };
   const { m, redraw: redraw0 } = openPage('派遣打工', draw, (b, rd0) => {
     const rd = () => { rd0(); fitB(pageEl); };
+    if (b.dataset.exclass) { sfx.tap(); m.close(); go('study'); return true; }
+    if (b.dataset.spot && !gate) { sfx.tap(); toast(`先在课堂过关一组，伙伴就能去${EXP_SPOTS[b.dataset.spot].name}`); return true; }
     if (b.dataset.spot) { pick = b.dataset.spot; sel = autoPick(); pinned = [...sel]; rf = 'all'; sfx.tap(); rd(); return true; }
     if (b.dataset.rf) { rf = b.dataset.rf; sfx.tap(); rd(); return true; }
     if (b.dataset.ek) {
@@ -231,6 +237,7 @@ export function openExpeditions() {
   // 倒计时：每 30 秒只改数字和进度条，动画不断；有一队回来了才整页重画
   const timer = setInterval(() => {
     if (!m.el.closest('#modal-root')) { clearInterval(timer); return; }
+    if (gate !== S.expGate()) { redraw0(); fitB(m.el); return; } // 另一台设备上学完了同步过来，或者过了零点
     if (pick) return;
     const now = Date.now(); const list = S.derive().expeditions; const els = [...m.el.querySelectorAll('.xw')];
     if (els.length !== list.length || list.some((e) => now >= e.end && !els.find((x) => x.dataset.team === e.id)?.classList.contains('back'))) { redraw0(); fitB(m.el); return; }

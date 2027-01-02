@@ -37,8 +37,8 @@ export function makeGame(save, { pet = { name: '豆豆', img: 'plants/pea', k: '
       if (q.set) { g.set(q.set); continue; } if (q.get) { g.give(...q.get); continue; } if (q.lose) { g.take(...q.lose); continue; } if (q.know) { s.know[q.know] = 1; const v = Object.values(F.MOVES).find((x) => x.need === q.know); if (v) g.note(`学会「${v.name}」`, 'ui/st_crit_v2'); beep('levelup'); continue; }
       if (q.join) { if (!s.team.includes(q.join)) s.team.splice(s.team.length - 1, 0, q.join); g.note(`${g.nameOf(q.join)}跟我们一起走了`, g.imgOf(q.join)); beep('levelup'); continue; } if (q.leave) { s.team = s.team.filter((x) => x !== q.leave); continue; }
       if (q.secret) { if (!s.sec.includes(q.secret)) { s.sec.push(q.secret); g.note(`发现秘密 ${s.sec.length} 处`, 'icons/ui_star_gold'); beep('levelup'); } continue; }
-      if (q.ch) { s.ch = max(s.ch, q.ch); g.card = { ch: q.ch, ms: 0 }; g.mode = 'card'; beep('win'); onSun?.(`ch${q.ch - 1}`, `木剑传说：走完「${CH[q.ch - 1]}」`); return; }
-      if (q.end) { s.f.end = 1; g.card = { ch: 0, ms: 0 }; g.mode = 'card'; beep('win'); onSun?.(`ch${CH.length - 1}`, '木剑传说：全部走完'); return; }
+      if (q.ch) { s.ch = max(s.ch, q.ch); g.card = { ch: q.ch, ms: 0 }; g.mode = 'card'; beep('win'); g.card.sun = onSun?.(`ch${q.ch - 1}`, `木剑传说：走完「${CH[q.ch - 1]}」`) || 0; return; }
+      if (q.end) { s.f.end = 1; g.card = { ch: 0, ms: 0 }; g.mode = 'card'; beep('win'); g.card.sun = onSun?.(`ch${CH.length - 1}`, '木剑传说：全部走完') || 0; return; }
       if (q.go) { travel(q.go[0], q.go[1]); continue; } if (q.to) { place(...q.to); continue; }
       if (q.ask) { g.menu = { t: q.ask, opts: q.opts }; g.mode = 'ask'; return; } if (q.shop) { g.menu = { shop: q.shop, who: q.who }; g.mode = 'shop'; return; }
       if (q.pick) { g.puz = { ...q.pick, kind: 'pick', then: q.then, bad: '' }; g.mode = 'puz'; return; }

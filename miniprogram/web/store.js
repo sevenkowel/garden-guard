@@ -1526,6 +1526,17 @@ export function awakenCard(key) {
   if (!c.can) fail(c.items.find((x) => !x.ok)?.text ? `还差：${c.items.find((x) => !x.ok).text}` : '还不能觉醒');
   return addEvent({ type: 'awaken', key, label: `觉醒：${PLANTS[key].name}`, sun: AWAKEN.sun, seeds: AWAKEN.seeds });
 }
+// 木剑传说走完一章给阳光，一章只有一次；返回给了几点。记成 bonus 才进余额（TAI-118：以前记成 rdup，一直没到账，那些不补）
+// 有没有给过看全部记录，撤销过的也算给过；「游戏阳光」是 0 时还记 rdup：走完了、没有阳光，以后调回来也不补
+export function taleChapter(k, label, n, kid = currentKid()) {
+  const key = `tale:sun:${k}`; if (state.events.some((e) => e?.key === key && kidOf(e) === kid)) return 0;
+  const sun = gameSunOf(n, kid); addEvent(sun ? { type: 'bonus', kind: 'tale', key, kid, label, sun } : { type: 'rdup', key, kid, label, sun: 0 }); return sun;
+}
+// 「课堂过关一组」只有这一份规则：几个大游戏的门票（raid-base.js、today.js）、派遣都用它。复习、口算冲刺、花园行动、擂台和好奇屋（side）不算
+export const lessonPass = (l) => !l.raid && !l.review && !l.side && !l.sprint && (l.correct || 0) >= LESSON.pass;
+// 派遣先学一组（TAI-118）：今天在课堂过关一组才派得出去。家长关了课堂、没填年级（也就没有课堂）、这个年级没有单元的，不拦，不然就卡死了
+// 只拦「派出去」这一下：已经在路上的、旧版派出去的照常领，算存档的地方不看它
+export const expGate = (d = derive()) => d.testAll || !mathOn(d.kid) || !MATH_UNITS_BY_GRADE[gradeNum(d.kid) || 4] || d.lessons.some((l) => l.day === d.day && lessonPass(l));
 // 派遣：普通～传说卡去打工（限定卡不行）；end 是回来的时间（现实时间）
 export function startExpedition(spot, keys) {
   const d = derive();
@@ -1539,6 +1550,7 @@ export function startExpedition(spot, keys) {
     if (!EXP_RARITY[PLANTS[k].rarity]) fail('限定卡不能去打工');
     if (d.awayCards.has(k)) fail(`${PLANTS[k].name}已经在外面了`);
   }
+  if (!expGate(d)) fail('今天先在课堂过关一组，再派伙伴出门');
   if (d.expToday >= EXPEDITION.perDay) fail(`今天已经派了 ${EXPEDITION.perDay} 次，明天再来`);
   if (d.expeditions.length >= EXPEDITION.concurrent) fail(`同时最多 ${EXPEDITION.concurrent} 队在外面`);
   return addEvent({ type: 'expedition', spot, keys, end: Date.now() + sp.hours * 3600e3, label: `派遣：${keys.map((k) => PLANTS[k].name).join('、')}去${sp.name}` });
@@ -1567,6 +1579,7 @@ export function claimExpedition(ref) {
     const pool = Object.keys(PLANTS).filter((k) => owned(d, k) && ['史诗', '传说', '限定'].includes(PLANTS[k].rarity));
     if (pool.length) { const k = pool[Math.floor(Math.random() * pool.length)]; r.shards[k] = (r.shards[k] || 0) + 5; r.lucky = k; }
   }
+  r.sun = gameSunOf(r.sun, d.kid); // 归家长的「游戏阳光」管；领的时候算好记下来，以前领过的不重算
   return addEvent({ type: 'exp_claim', ref, spot: e.spot, label: `派遣回来：${EXP_SPOTS[e.spot].name}`, ...r });
 }
 
@@ -2247,6 +2260,10 @@ function compute(kid, today, all, soft) {
   const activated = new Set();
   let armsTotal = 0; const moves2 = { knee: 0, side: 0, cross: 0, rise: 0 }; // 12-24 冒险困难 / 噩梦的新动作
   const addReps = (e) => { if (e.key === 'squat') squatTotal += e.reps || 0; else jackTotal += e.reps || 0; };
+  // 木剑传说走完一章（TAI-118，bonus / tale）：一章只给一次。两台设备都没网、都走完了会有两条，只认编号小的那条
+  // 不比时间：设备的钟快了，服务器会把时间改回来，两台对「谁更早」的看法就不一样，余额会差。撤销了任何一条，这一章就没有，别的设备带来的那条不会顶上
+  const taleSun = new Map();
+  for (const e of all) if (e.type === 'bonus' && e.kind === 'tale' && kidOf(e) === kid) { const f = taleSun.get(e.key); taleSun.set(e.key, undoOf.has(e.id) || f === null ? null : f && f.id < e.id ? f : e); }
   const earn = (e, amount) => { balance += amount; totalEarned += amount; ledger.push({ ...e, delta: amount }); };
 
   for (const e of events) { try {
@@ -2279,6 +2296,7 @@ function compute(kid, today, all, soft) {
     } else if (e.type === 'reps') {
       addReps(e);
     } else if (e.type === 'bonus') {
+      if (e.kind === 'tale' && taleSun.get(e.key) !== e) continue;
       earn(e, e.sun);
     } else if (e.type === 'team_chest') {
       // 同一个宝箱只算第一次（两台设备同时点开也只拿一份）
