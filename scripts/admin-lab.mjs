@@ -14,7 +14,7 @@ export function fakeState(today = new Date()) {
   const modes = ['dig', 'battle', 'mini', 'raid', 'adventure', 'chess', 'evo'];
   for (let back = 29; back >= 0; back--) for (const [n, kid] of Object.keys(kids).entries()) {
     const d = new Date(today); d.setDate(d.getDate() - back); d.setHours(0, 5 + n, 0, 0); if ((back * 7 + n * 3) % 6 === 5) continue; // 有几天没玩
-    const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; const add = (e) => { events.push({ id: `e${++id}`, ts: d.getTime() + id, day, kid, ...e }); return `e${id}`; };
+    const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; const add = (e) => { events.push({ id: `e${++id}`, ts: d.getTime() + id, day, kid, sun: 0, ...e }); return `e${id}`; };
     modes.forEach((mode, i) => { if ((back + i + n) % 3 === 0) add({ type: 'play', mode, ...(mode === 'mini' ? { sub: 'plane', name: '花园飞行队' } : {}), sec: 300 + ((back * 131 + i * 97) % 900), label: '玩了' }); });
     for (const [i, subj] of ['数学', '英语', '语文'].entries()) if ((back + i) % 2 === 0) add({ type: 'lesson', unit: `u${i}`, label: `课堂·${subj}：第 ${i + 1} 单元`, correct: 3 + ((back + i) % 3), total: 5 });
     add({ type: 'task', key: 'read', label: '阅读' }); add({ type: 'battle', wave: 5 }); add({ type: 'whisper', note: SECRET_WORDS }); add({ type: 'zombie', note: SECRET_WORDS, sun: 0 });
@@ -66,7 +66,7 @@ export async function fakeBill(now = () => Date.now()) {
 // 编的监控历史（2027-01-02，TAI-131）：记了 34 天，白天忙、半夜闲；出过两次事（回得慢、没有回应），一次硬盘快满；每晚备份拉回电脑，有一天没拉。只给看画面的用
 export function fakeHist(now = Date.now()) {
   const M5 = 300e3; const DAY = 864e5; const H = 36e5; const end = Math.floor(now / M5) * M5 - M5; const STEP = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, Infinity]; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const r3 = (x) => Math.round(x * 1000) / 1000;
-  const slow = [now - 2 * DAY - 3 * H, now - 2 * DAY - 2.5 * H]; const down = [now - 9 * DAY - 5 * H, now - 9 * DAY - 4.8 * H]; const busyAt = (t) => { const h = ((t / H + 8) % 24 + 24) % 24; return h < 6.5 ? 0.04 : h < 15 ? 0.25 : h < 21.5 ? 1 - Math.abs(h - 18.5) * 0.18 : 0.15; };
+  const slow = [now - 15 * H, now - 14.8 * H]; const down = [now - 9 * DAY - 5 * H, now - 9 * DAY - 4.8 * H]; const busyAt = (t) => { const h = ((t / H + 8) % 24 + 24) % 24; return h < 6.5 ? 0.04 : h < 15 ? 0.25 : h < 21.5 ? 1 - Math.abs(h - 18.5) * 0.18 : 0.15; };
   const row = (t, wide) => {
     if (t > down[0] - M5 && t < down[1]) return [t, null, null, null, null, null, null, null, null, null, null, null, 0, null, null, null];
     const w = busyAt(t) * (0.7 + rnd() * 0.6); const bad = t > slow[0] - M5 && t < slow[1]; const k = wide ? 48 : 1; const n = Math.round(w * 46 * k); const cpu = r3(0.03 + w * 0.2 + (bad ? 0.45 : 0) + rnd() * 0.02); const ms = bad ? 1400 : 30 + w * 14 + rnd() * 5; const b = STEP.map(() => 0); let max = n ? 0 : null;
@@ -95,7 +95,7 @@ export async function startLab(roots = {}, { rich = false, logins = false } = {}
   const pre = path.join(dir, 'pre.cjs'); fs.writeFileSync(pre, rich ? "const os=require('os');const n=os.cpus().length;const w=()=>Math.sin(Date.now()/9000);os.loadavg=()=>[n*(.21+.06*w()),0,0];const all=os.totalmem();os.freemem=()=>all*(.41-.02*w());const fs=require('fs');fs.statfsSync=()=>({bsize:4096,blocks:1e7,bavail:2836000});" : '');
   if (rich) {
     const now = Date.now(); fs.mkdirSync(adm); for (const [f, o] of Object.entries(fakeHist(now))) fs.writeFileSync(path.join(adm, f), JSON.stringify(o));
-    const s = fakeState(); s.kids.k3 = { nickname: '小禾', grade: '六年级' }; s.events.push(...s.events.filter((e) => e.kid === 'k1' && e.type !== 'mk').filter((e, i) => i % 3).map((e) => ({ ...e, id: `z${e.id}`, kid: 'k3' }))); fs.writeFileSync(path.join(data, 'state.json'), JSON.stringify(s));
+    const s = fakeState(); s.kids.k3 = { nickname: '小禾', grade: '六年级' }; s.events.push(...s.events.filter((e) => e.kid === 'k1' && e.type !== 'mk' && e.day !== new Date(Date.now() + 288e5).toISOString().slice(0, 10)).filter((e, i) => i % 3).map((e) => ({ ...e, id: `z${e.id}`, kid: 'k3' }))); fs.writeFileSync(path.join(data, 'state.json'), JSON.stringify(s));
     const bk = path.join(data, 'backups'); fs.mkdirSync(bk, { recursive: true }); for (let d = 13; d >= 0; d--) { const t = new Date(now - d * 864e5); const f = path.join(bk, `${new Date(t.getTime() + 288e5).toISOString().slice(0, 10)}.json`); fs.writeFileSync(f, JSON.stringify(s)); fs.utimesSync(f, t, t); }
     const up = {}; for (let d = 33; d >= 0; d--) up[new Date(now - d * 864e5 + 288e5).toISOString().slice(0, 10)] = [d === 9 ? 1428 : 1440, 1440];
     fs.writeFileSync(path.join(adm, 'watch.json'), JSON.stringify({ up, certs: { 'example.com': 62 }, log: [{ ts: now - 9 * 864e5, text: '游戏服务器没有回应', k: 'down', v: {} }, { ts: now - 9 * 864e5 + 72e4, text: '好了：游戏服务器没有回应', k: 'down', v: {}, good: true }], hand: [{ ts: now - 20 * 36e5, id: 'x', err: 'Cannot read properties of null (reading …)', note: '已经改好，等下次发布' }], told: now - 864e5 * 3 }));
