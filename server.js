@@ -48,6 +48,7 @@ function homeOf(id) {
 const MAX_BODY = 5 * 1024 * 1024;
 const startedAt = Date.now();
 const syncStat = { at: 0, ok: 0, fail: 0 }; // 开机到现在同步了几次，给管理后台看
+const METER = require('./meter.js')(); // 每分钟来了几次、多快，也是给管理后台看
 
 
 // 图片按内容起名（同一张图在每台设备上名字都一样）；只认 PNG / WebP / JPEG
@@ -294,7 +295,8 @@ function clientIp(req) {
   // 只有请求来自本机（也就是 Caddy 转发过来的）才相信 X-Forwarded-For
   const remote = req.socket.remoteAddress || '';
   const local = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
-  return (local && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || remote;
+  // 取最后一个：那是我们自己的 Caddy 写的，前面的对方可以乱写（2027-01-02 以前取第一个，入口设置一变就能拿来躲开「猜错锁 15 分钟」）
+  return (local && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || remote;
 }
 
 // 这个请求是哪一家的：{ fam } 或者 { status: 401 | 429 | 403 }。403 = 密钥对，但是到期了或者停用了（不算猜密钥）
@@ -667,6 +669,7 @@ function spritesVersion() {
 }
 
 const server = http.createServer((req, res) => {
+  METER.on(req, res);
   handle(req, res).catch((err) => {
     console.error('请求出错：', err); homeOf('home').use.oops(err);
     if (String(req.url).startsWith('/api/sync')) syncStat.fail++;
@@ -680,7 +683,7 @@ loadMerge().then(async (mod) => {
   // 先把数据读进内存（读不了不拦着启动：页面照样能开，同步时会再试、再报错）
   for (const f of FAMS.list()) { try { homeOf(f.id).store.get(); } catch (err) { console.error(`⚠️ 数据文件读不了（${f.id}）：`, err.message); } }
   const write = (id, e) => homeOf(id).store.append({ device: 'admin', ...e }); // 后台下架、恢复作品
-  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: MAKE.L.makes, sock: process.env.ADMIN_SOCK, fams: FAMS, sw: SW, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, hub: HUB });
+  if (process.env.ADMIN_SOCK) require('./admin-data.js').listen({ write, makes: MAKE.L.makes, sock: process.env.ADMIN_SOCK, fams: FAMS, sw: SW, homeOf, forget: (id) => homes.delete(id), today, dataDir: DATA_DIR, publicDir: PUBLIC_DIR, startedAt, sync: syncStat, meter: METER, hub: HUB });
   server.listen(PORT, HOST, () => {
     // 云上 systemd 收紧以后（RestrictAddressFamilies）可能查不了网卡：查不到就不列，不能因为这个起不来
     let ips = [];

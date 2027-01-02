@@ -75,6 +75,8 @@ try {
   ok((await call('POST', '/api/login', { headers: { 'Content-Type': 'application/json' }, body: { key: KEY }, ip })).status === 200, '锁着的时候输对密钥登录：200');
   ok((await call('GET', '/', { headers: { Cookie: cookie }, ip })).status === 200, '锁着的时候带通行证：200');
   // 同一个错密钥重复发只算一次；别的地址不受影响
+  { const got = []; for (let i = 0; i < 11; i++) got.push((await call('GET', '/api/csv', { headers: { 'X-Family-Key': `lie-${i}` }, ip: `198.51.100.${i}, 203.0.113.7` })).status); // 前面的是对方自己写的，每次换一个
+    ok(got.at(-1) === 429 && (await call('GET', '/api/csv', { headers: { 'X-Family-Key': 'lie-x' }, ip: '198.51.100.1' })).status === 401, '在来源地址前面乱写：照样锁得住，也连累不到被冒用的那个地址'); }
   for (let i = 0; i < 12; i++) await call('GET', '/api/csv', { headers: { 'X-Family-Key': 'same-wrong' }, ip: '10.1.2.4' });
   ok((await call('GET', '/api/csv', { headers: { 'X-Family-Key': 'same-wrong' }, ip: '10.1.2.4' })).status === 401, '同一个错密钥发 12 次：不锁');
 
