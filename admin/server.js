@@ -41,6 +41,11 @@ function body(req) {
 
 // 操作记录：一行一条，只往后加
 function audit(req, act, note = '') { try { fs.appendFileSync(LOG, `${JSON.stringify({ ts: Date.now(), act, ...(note ? { note } : {}), ip: ipOf(req) })}\n`, { mode: 0o600 }); } catch (e) { console.warn('⚠️ 操作记录没写上：', e.message); } }
+// 里面有 IP，跟着登录记录一年删
+function auditTrim(cut) {
+  let s; try { s = fs.readFileSync(LOG, 'utf8'); } catch { return; } const l = s.split('\n').filter(Boolean); const keep = l.filter((x) => { try { return JSON.parse(x).ts > cut; } catch { return false; } });
+  if (keep.length < l.length) { fs.writeFileSync(`${LOG}.tmp`, keep.map((x) => `${x}\n`).join(''), { mode: 0o600 }); fs.renameSync(`${LOG}.tmp`, LOG); }
+}
 function auditList(n = 200) {
   let s = ''; try { const size = fs.statSync(LOG).size; const len = Math.min(size, 256 * 1024); const b = Buffer.alloc(len); const f = fs.openSync(LOG, 'r'); try { fs.readSync(f, b, 0, len, size - len); } finally { fs.closeSync(f); } s = b.toString('utf8'); } catch { /* 还没有 */ }
   return s.split('\n').map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).slice(-n).reverse();
@@ -58,7 +63,9 @@ const ping = async () => { try { return !!process.env.GAME_URL && (await fetch(`
 // 测试时换成本机的假接口；只认本机地址，免得设错了把密钥发到别处
 const fakeBill = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.BILL_TEST_BASE || '') ? process.env.BILL_TEST_BASE : '';
 const bill = require('./bill.js')({ dir: DATA, estimate: () => game('/ai'), bases: fakeBill ? { ark: `${fakeBill}/ark`, tencent: `${fakeBill}/tencent` } : {} });
-const watch = require('./watch.js')({ dir: DATA, game, mail, more: bill.warn, ping, url: URL0, sites: URL0.startsWith('https:') ? [new URL(URL0).host, new URL(URL0).host.replace(/^admin\./, '')] : [] });
+const hist = require('./hist.js')({ dir: DATA });
+const logins = require('./logins.js')({ dir: DATA, also: (cut) => { watch.forget(cut); auditTrim(cut); } });
+const watch = require('./watch.js')({ dir: DATA, game, mail, hist, logins, more: () => [...bill.warn(), ...hist.warn(), ...logins.warn()], ping, url: URL0, sites: URL0.startsWith('https:') ? [new URL(URL0).host, new URL(URL0).host.replace(/^admin\./, '')] : [] });
 
 function file(req, res, root, rel, extra) {
   let f; try { f = path.normalize(path.join(root, decodeURIComponent(rel))); } catch { return json(res, 400, { ok: false }); }
@@ -83,6 +90,7 @@ function file(req, res, root, rel, extra) {
 }
 
 const FAM_SAY = { add: '开了一个新家庭', name: '改了家庭名字', key: '换了家庭密钥', until: '改了密钥期限', ai: '改了家庭的 AI 额度', off: '停用了家庭', on: '恢复了家庭', del: '删掉了家庭' };
+const LOGIN_SAY = { on: '打开了登录记录', off: '关掉了登录记录', clear: '删了一家的登录记录', wipe: '删光了登录记录' };
 const BILL_SAY = { key: '换了账单密钥', keyoff: '删了账单密钥', pull: '拉了一次账单', mark: '改了哪样算 AI 的账' };
 const AI_SAY = { key: '换了 AI 密钥', keyoff: '删了 AI 密钥', on: '开关了 AI 供应商', use: '改了用哪个模型', price: '改了单价', add: '加了模型', del: '删了模型', budget: '改了 AI 预算', bill: '填了账单', fixed: '改了固定开支' };
 async function handle(req, res) {
@@ -115,6 +123,17 @@ async function handle(req, res) {
     if (on('GET', '/api/overview')) { const d = await game('/overview'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }
     if (on('GET', '/api/stats')) { const d = await game(`/stats${/^\w{1,16}$/.test(url.searchParams.get('fam') || '') ? `?fam=${url.searchParams.get('fam')}` : ''}`); return json(res, 200, d?.ok ? { ...d, errors: undefined, tips: weekly(d) } : { ok: false, why: GAME ? 'down' : 'off' }); }
     if (on('GET', '/api/watch')) { const d = await game('/health'); const { done, ...w } = watch.state(); return json(res, 200, { ok: true, why: GAME ? 'down' : 'off', names: d?.names || {}, sw: d?.sw || [], health: d?.health || null, errors: (d?.errors || []).filter((e) => !(done[e.id] >= e.last)).map((e) => ({ ...e, net: isNet(e) })), ...w, mail: mail.info() }); }
+    if (on('GET', '/api/hist')) { const n = (k) => (/^\d{1,15}$/.test(url.searchParams.get(k) || '') ? Number(url.searchParams.get(k)) : undefined); return json(res, 200, { ok: true, ...hist.read(n('from'), n('to')) }); } // 监控历史：from / to 是毫秒，不写就是最近一天
+    // 登录记录里有 IP：只给主人看。以后有了只读账号（会话里带 role），连有几条都不说
+    if (p === '/api/logins' || p === '/api/device') {
+      if (me.role && me.role !== 'owner') return json(res, 403, { ok: false }); const q = (k) => url.searchParams.get(k) || ''; const n = (k) => (/^\d{1,15}$/.test(q(k)) ? Number(q(k)) : undefined);
+      if (on('GET', '/api/logins')) return json(res, 200, { ok: true, ...logins.read({ fam: q('fam'), from: n('from'), to: n('to') }) });
+      if (on('POST', '/api/device')) { const error = logins.device(b); if (!error) audit(req, '改了设备名单'); return json(res, 200, { ok: !error, error }); }
+      if (on('POST', '/api/logins')) { // 打开、删掉都要再输 6 位数字；关掉随时能关
+        if (b.op !== 'off') { const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' }); }
+        const error = logins.set(b); if (!error) { audit(req, LOGIN_SAY[b.op]); if (b.op !== 'on') await game('/seen/take', { on: false }); } return json(res, 200, { ok: !error, error }); // 关了、删了马上告诉游戏那边，内存里的也扔掉；还开着的下一分钟自己接上
+      }
+    }
     if (on('POST', '/api/error-done')) { watch.done(String(b.id || '').slice(0, 300)); return json(res, 200, { ok: true }); }
     if (on('POST', '/api/mail')) { // 能改收件邮箱，就能把提醒引到别处：再要一次 6 位数字
       const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' });
@@ -134,6 +153,7 @@ async function handle(req, res) {
     if (on('POST', '/api/family')) {
       if (['key', 'off', 'del'].includes(b.op)) { const c = auth.check(b.code, ip); if (c !== 200) return json(res, 200, { ok: false, error: c === 429 ? '错太多次了，15 分钟后再试' : '6 位数字不对，或者刚才用过了，等下一组' }); }
       const { code, ...rest } = b; void code; const r = await game('/family/set', rest); if (!r) return json(res, 200, { ok: false, error: '游戏服务器没有回应，再试一次' });
+      if (r.ok && r.gone) logins.dropFam(r.gone); // 删掉一家：它的登录记录一起删
       if (r.ok && FAM_SAY[b.op]) audit(req, FAM_SAY[b.op], `${r.name || ''}${b.op === 'until' || b.op === 'add' ? `，${Number(b.months) ? `${Number(b.months)} 个月` : '永久'}` : ''}`.slice(0, 40)); return json(res, 200, r); // 新密钥只给这一次，不写进操作记录
     }
     if (on('GET', '/api/works')) { const d = await game('/works'); return json(res, 200, d || { ok: false, why: GAME ? 'down' : 'off' }); }

@@ -630,6 +630,10 @@
   · 登录是管理员密码 + 验证码 App 的 6 位数字，和家庭密钥没关系；`./deploy/admin.sh bind` 打印 10 分钟有效的绑定链接。改状态的接口都是 POST，要带 `X-Admin: 1`。页面不许写 `style="…"` 和页面里的脚本（安全设置会拦），条的长短用 `data-w`。
   · 第一次装 `./deploy/admin.sh setup`，以后更新 `./deploy/admin.sh`，关 Wiki 老网址 `./deploy/admin.sh wiki`：都是动线上，要用户说了才跑。
   · 自测 `node scripts/test-admin.mjs`（1 秒，在 `check.sh` 里）；看画面 `node scripts/admin-shots.mjs`（约 25 秒，`DBG=1` 不拍每一页、只点一遍约 12 秒；编的数据，存到 `mini-test/out/admin/`）。加了大厅游戏，`admin-data.js` 的 `PLAY_NAME` 也要加。
+  · **监控历史**（2027-01-02，TAI-129）：游戏那边 `meter.js` 在内存里数（一分钟一格，不收网址、不收是谁），后台 `admin/hist.js` 跟着 `watch.js` 每分钟那一问合成 5 分钟一行，存后台自己的文件夹；接口 `/api/hist`。没问到的写 null，**不许补成 0**；95% 从 12 档重算，不许拿两个去平均。两边的 12 档要一样。
+    备份拉没拉到由 `deploy/pull-backup.sh` 报。认来的地址一律取 `X-Forwarded-For` 最后一个（前面的对方能乱写）。自测 `node scripts/test-hist.mjs`（在 `check.sh` 里；加 `--old 旧代码文件夹` 把新旧两种发布顺序真的各走一遍）。
+  · **登录记录**（2027-01-02，TAI-130）：哪台设备什么时候来过、IP。**默认关着，主人说「打开」才开**（后台文件夹的 `login.json`）。游戏那边 `seen.js` 只在内存里，**绝不写进游戏的数据文件夹**：那里每天拉回电脑备份，IP 进去就删不掉；后台 `admin/logins.js` 每分钟取走，满一年自动删，删完重新读一遍核对。
+    设备编号要等服务器说要记（同步回 `see: 1`）才生成、才带（`store.js` 的 `whoAmI`）。再有地方要存 IP，接进 `logins.js` 的 `also` 一起按一年删。自测 `node scripts/test-login.mjs`（在 `check.sh` 里，`--old` 同上）。
   · **AI 请求都走 `ai-hub.js`**（12-29 第 2.5 步）：`hub.chat({ use, messages, name, schema })`，选哪家哪个模型、换备用、记用量、看预算都在里面，新功能别自己去 `fetch`；加用途在 `USES` 加一行。三家：豆包、DeepSeek、腾讯云（TokenHub）。接口网址写死在代码里，不许改成后台能填（进了后台的人能把密钥骗走）。
     密钥只在后台「供应商」页填，存服务器数据目录的 `ai-keys.json`，不外给、不备份到电脑、不写日志，页面只有后 4 位；设置在 `ai.json`，用量在 `ai-log.json`（只有数字）。老的 `ark-key` 照样认。预算到 80% 发邮件、100% 停 AI。
     单价会变，在「大模型」页改；代码里的默认价是 12-29 照官网抄的。电脑上跑的配音、配乐由 `scripts/ai-report.mjs` 记在 `.ai-use.jsonl`，`./deploy/admin.sh use` 报上去。页面在 `admin/public/ai.js`。自测 `node scripts/test-ai.mjs`（1 秒，假的三家，不花钱）
