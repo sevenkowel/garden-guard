@@ -516,6 +516,7 @@
     人站直以后枪口变高，规则里的高度（`s.z`）一点不许跟着动，只改画面的 `lift` / `tilt`（`gun3-view.js` 的 `seat`）；喷火、喷冰、机枪的枪头往下压一点，矮个子的怪才不会从火底下漏过去。三连重射的火尾巴最多拖到枪口，不许盖住脸。改了跑 `node scripts/test-dun-gunair.mjs`（在 `check.sh` 里：打不打得到半空的怪要和以前一样），看样子 `node scripts/mini-test/skill-strip.mjs s6,fg 输出.jpg`。
     看样子 `node scripts/mini-test/gun-look.mjs rfl,can,xbo`（1 秒，`ACT=go,run`、`BIG=1`）；枪手每一招头多高、脚多宽列成表 `gun-skills.mjs`（2 秒）。打中停的那一下，枪和躺着的怪都要补回来（`wk.js` 的 `owe`、`core.js` 的 `lag`），不然手炮正好赶在怪刚爬起来时打空。
     **子弹要打在怪身上**（01-01）：枪口、火、子弹同一条线，落点就是打中光的位置（胸口）。都走 `gun-bits.js` 的 `mark` / `aim` / `line`：枪最多往下压 12 度，不够的让子弹最后一小段往下落；子弹飞到的那一刻就是规则掉血那一刻。没有怪时照样平着打。
+    **罐子、桶、矿石、开着的宝箱，远处一枪就碎**（01-02，TAI-139）：碰到它和碰到怪一个规矩，打一只的停下、能穿的接着穿；只算正好挡在人和怪中间的（`wk.js` 的 `jars`），一只最多挡一枪。藏着暗门的那只看着也是罐子，一样打得碎。加新的枪手技能，炸开、扫过的地方要叫一声 `bust`。自测 `test-dun-jars.mjs`（约 2 秒，在 `check.sh` 里）。
     主人试枪的屋子 `node feel/guns-serve.mjs 端口 新代码 旧代码`（两个文件夹里各有 public、feel；只给看，不读写存档，正式游戏里没有入口），自测 `feel/guns-check.mjs`。
     主人定的：**技能多疼不看武器**（`core.js` 的 `SKW`）；换种类只靠打，工坊不加换的功能；新武器一律加在 `items.js` 表的最后面，插在中间老存档会错位。第四种叫 `ext`。职业特色接在 `g.wk.on`：每一下普攻打完叫一次，没打中 `n` 是 0。
     三个主角的零件是照新画的普攻重画的（`python3 -W ignore scripts/ship-dunhero.py [sword|gun|fist] [看]` → `hs_*`，代码里照旧写 `sword`，取文件走 `rig.js` 的 `fileOf`）；每种武器技能起手、收招站成什么样在 `acts.js` 的 `GRIP`、`acts2.js` 的 `STAND2`，**要和普攻站着那张对得上**，不然一放技能人会跳一下。
@@ -596,8 +597,10 @@
 - 2026-12-25 派遣页：派出去的植物在场景里干活（`learn/expedition.js` 的 `WORK`：每个地方三个站位、拿什么工具、敲在哪儿、东西飞进哪儿，都是场景图上的百分比）；加新地方要在这里配一份。植物图都朝左，往右干活的翻过来；一下 1.8 秒，几样动画时长要一致才对得上。
   每 30 秒只改倒计时，不整页重画（动画会断）。自测 `node scripts/mini-test/bg-exped.mjs`（约 8 秒）。
 - 2027-01-02 派遣先学一组、木剑传说的阳光到账（TAI-118，方案 `docs/design/2027-01-02-派遣先学一组和木剑阳光.md`）：「课堂过关一组」只有一份规则 `store.js` 的 `lessonPass`（复习、口算冲刺、花园行动不算），门票和派遣都用它；派不派得出去只问 `expGate`，家长关了课堂、没填年级的不拦，领的时候不看。派遣带回的阳光领的时候走 `gameSunOf`。
+  · **派遣的阳光一天封顶 60**（TAI-143）：数和开始的日子只在 `data.js` 的 `EXP_CAP`，算在 `store.js` 的 `compute`（`expPick` / `expSun`），按领回来那天、几队合起来算，到顶以后种子、碎片照给。页面问 `expSunLeft`，派之前就写清，别等派完才说。
+    `from` 是第一次发布那天，**发布前改成当天，发过以后不许再改**（改了孩子以前的阳光会变，`release.sh` 会拦）。领的记录带 `over`（没给的几点），没有这一格的是旧版领的，别去掉。
   · **新玩法给阳光别记成 `rdup`**：它的 `sun` 从来不进余额。给阳光用 `bonus` 加一个 `kind`（旧版也认），一样东西只给一次的，照 `compute` 里的 `taleSun` 只认编号小的那条（别比时间，设备的钟快了会被服务器改回来）。以前记成 `rdup` 的不补，也不许让 `rdup` 开始算钱。
-  · 自测 `node scripts/test-sun.mjs`（约 3 秒，在 `check.sh` 里；`--old 旧代码文件夹` 连旧版一起对余额）；看画面 `check-ui.mjs --shots --size=390x844,360x640,1180x820 kidexplock kidexpready kidexpout kidexpback kidexpclaim`。
+  · 自测 `node scripts/test-sun.mjs`（约 3 秒，在 `check.sh` 里；`--old 旧代码文件夹` 连旧版一起对余额）；看画面 `check-ui.mjs --shots --size=390x844,360x640,1180x820 kidexplock kidexpready kidexpout kidexppick kidexpback kidexpclaim kidexpfull kidexpwait`。
 - 2027-01-02 在游戏里用阳光买（TAI-126，说明 `docs/功能/用阳光买.md`）：货单和规则只在 `sunshop.js`，别的游戏问 `store.js` 的 `shopSee`、点了调 `shopBuy`、推存档用 `shopGot`，**别自己记 `spend`、别自己减阳光**；家长的开关、每天上限、改价、撤销都不用再做。
   · 只卖外观和附属的（宠物、点心、时装、勋章、称号），**不卖武器、防具、首饰和养装备的材料**（主人定）；没摆出来的（`on: false`）哪儿都不提。
   · 只买一次的带 `round`：两台买重了只认编号小的，撤销哪一条整回都不算，再买是下一回。改了规则跑 `node scripts/test-sunshop.mjs [--old 旧代码文件夹]`（约 2 秒，在 `check.sh` 里）；假设备、假存档在 `scripts/sun-lab.mjs`，和 `test-sun.mjs` 共用。

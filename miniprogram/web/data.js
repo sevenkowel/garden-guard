@@ -1292,6 +1292,9 @@ export const AWAKEN = { rarity: ['传说', '限定'], lv: 15, star: 3, study: 30
 // 花园行动的大红：第一次带出来就摆上领奖台（和 learn/raid-map.js 的 REDS 是同一批）
 export const TROPHY = { star: ['花园之心', '/sprites/icons/ui_star_gold.webp'], egg: ['神秘巨蛋', '/sprites/lab/lab_egg_v2.webp'], cup: ['冠军奖杯', '/sprites/ui/ui_trophy.webp'] };
 export const EXPEDITION = { perDay: 3, concurrent: 2, maxCards: 3 };
+// 派遣的阳光一天一共最多几点（TAI-143），按领回来那天算；别的东西照给。余额每次都从头重算，所以只从 from 这天起算，以前拿到的一点不变
+// from 就是带着这条规矩第一次发布的那天，发布前改成当天（deploy/release.sh 会查）。发出去以后不许再改：往前改会收走以前的阳光，往后改会多出来
+export const EXP_CAP = { sun: 60, from: '2027-01-02' };
 // 每个品质：带回的东西 ×mul（四舍五入），harvest 是这张卡大丰收（自己那份再翻倍）的机会
 export const EXP_RARITY = {
   普通: { mul: 1, harvest: 0.1 },

@@ -3,7 +3,7 @@ import { boot, sleep, testState } from './bg-lib.mjs';
 let bad = 0; const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) bad++; };
 const m = await boot({ storage: testState() });
 try {
-  const S = m.load('web/store.js'); const { PLANTS, EXP_SPOTS, EXP_RARITY } = m.load('web/data.js'); const X = m.load('learn/lib/expedition.js');
+  const S = m.load('web/store.js'); const { PLANTS, EXP_SPOTS, EXP_RARITY, EXP_CAP } = m.load('web/data.js'); EXP_CAP.from = '2026-01-01'; const X = m.load('learn/lib/expedition.js');
   const tap = async (q, w = 260) => { await m.tap(q); await sleep(w); };
   const pops = async () => { for (let i = 0; i < 8; i++) { const b = [...m.$$('.modal-bg')].pop(); if (!b) return; await m.tap(b.querySelector('[data-a="ok"], .m-x, button')); await sleep(420); } };
   await sleep(600); await pops();
@@ -32,6 +32,18 @@ try {
   ok(Object.values(EXP_SPOTS).every((sp) => m.$$('.xw-name').some((x) => x.textContent === sp.name)), '五个地方都有自己的场景'); ok(m.$$('.xw-p').length === n + 16, `一共 ${m.$$('.xw-p').length} 株`);
   ok(m.$$('.xw.back').length === 1 && !!m.$('.xw.back .xw-box.shut') && !m.$('.xw.back .xw-fx'), '回来的那队：守着箱子，不再干活');
   await tap('.xw.back [data-claim]', 400); await tap('.exr-modal [data-a="open"]', 600); ok(/阳光调成了 0/.test(m.$('.exr-modal')?.textContent) && S.derive().events.filter((e) => e.type === 'exp_claim').at(-1).sun === 0, '家长把游戏阳光调成 0：箱子里说清楚，不给阳光'); await tap('.exr-modal [data-a="ok"]', 500); ok(!m.$('.xw.back') && !m.$('.exr-modal'), '领完东西，这一队收起来');
+  // 一天封顶 60（TAI-143）：派之前就写清今天还能拿几点；拿满了照样派，开箱子之前先说
+  ok(!m.$('.exp-sun'), '游戏阳光是 0：不提还能拿多少'); S.setScopedSettings('all', { gameSun: 100 }); await tap('[data-a="back"]', 400);
+  for (const e of S.derive().expeditions) S.undo(e.id); const claim = (sun) => S.addEvent({ type: 'exp_claim', ref: `自测${sun}`, spot: 'mine', sun, over: 0, seeds: {}, shards: {}, label: '自测' });
+  claim(36); X.openExpeditions(); await sleep(400); ok(/今天派遣还能拿 24 阳光/.test(m.$('.exp-sun')?.textContent), `领过 36：「${m.$('.exp-sun')?.textContent}」`);
+  const late = S.dayOf(Date.now() + EXP_SPOTS.mine.hours * 36e5) !== S.derive().day; await tap('[data-a="back"]', 400);
+  claim(24); S.addEvent({ type: 'expedition', spot: 'mine', keys: ['pea'], day: '2026-01-02', end: Date.now() - 1000, label: '自测', sun: 0 }); X.openExpeditions(); await sleep(400);
+  ok(/今天派遣的阳光拿满了/.test(m.$('.exp-sun')?.textContent) && S.expGate() && !m.$('.exp-lock'), '拿满了：写清楚，门照样开着');
+  const b0 = S.derive().balance; await tap('.xw.back [data-claim]', 400); ok(/明天再开/.test(m.$('.exr-hint')?.textContent), `开箱子之前先说「${m.$('.exr-hint')?.textContent}」`);
+  await tap('.exr-modal [data-a="later"]', 500); ok(!m.$('.exr-modal') && !!m.$('.xw.back'), '点「明天再开」：这一队还在');
+  await tap('.xw.back [data-claim]', 400); await tap('.exr-modal [data-a="open"]', 600); ok(/阳光拿满了/.test(m.$('.exr-modal')?.textContent) && S.derive().balance === b0, '现在就开：不给阳光，说清为什么'); await tap('.exr-modal [data-a="ok"]', 500);
+  S.addEvent({ type: 'undo', ref: S.derive().events.filter((e) => e.type === 'exp_claim').at(-1).id, label: '自测' }); for (const e of S.derive().expeditions) S.undo(e.id); await tap('[data-a="back"]', 400); X.openExpeditions(); await sleep(400);
+  await tap('[data-spot="forest"]', 400); ok(!m.$('.exp-pick .exp-sun'), '森林空地不带阳光：不提'); await tap('[data-ex-cancel]', 300); await tap('[data-spot="mine"]', 400); ok((late ? /明天才回来/ : /拿满了/).test(m.$('.exp-pick .exp-sun')?.textContent), `选人时：「${m.$('.exp-pick .exp-sun')?.textContent}」`);
   m.report(ok);
 } catch (e) { ok(false, e.stack || String(e)); }
 console.log(bad ? `✗ ${bad} 项没过` : '全部通过'); process.exit(bad ? 1 : 0);
