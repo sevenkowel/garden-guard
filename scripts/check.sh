@@ -54,6 +54,7 @@ run 造桥 node scripts/test-bridge.mjs
 run 冒险新关卡 node scripts/test-adv2.mjs
 run 木剑传说 node scripts/test-tale.mjs
 run 阳光规矩 node scripts/test-sun.mjs
+run 用阳光买 node scripts/test-sunshop.mjs
 run 万象进化 node scripts/test-evo.mjs
 run 雾海伤害数字 node scripts/test-dun-nums.mjs
 run 雾海血条 node scripts/test-dun-blood.mjs

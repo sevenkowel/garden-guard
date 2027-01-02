@@ -2,6 +2,7 @@
 import { PLAYS, WEEKDAYS, TEAM_GOAL } from '../data.js';
 import { openStudyAt } from '../study.js';
 import * as S from '../store.js';
+import { GOODS, SHOPS, priceOf } from '../sunshop.js';
 import { toast, esc, miniRules } from '../app.js';
 import { sfx } from '../sound.js';
 import { setupDone } from './pc-today.js';
@@ -15,7 +16,7 @@ const NUM = {
   hwEarlyHour: [1, 0, 22, '点', '几点前写完算早', '0 是不设'], hwEarlySun: [5, 0, 100, '阳光', '早写完多给'],
   moneyRate: [10, 10, 1000, '阳光', '几点阳光换 1 元'], moneyWeekCap: [5, 0, 200, '元', '每周最多换', '0 是不开'],
   bankDay: [1, 0, 10, '%', '小猪每天长'], bankDayCap: [1, 0, 20, '阳光', '小猪每天最多长'], bank3: [1, 0, 50, '阳光', '种 3 天，每 100 多给', '0 是不开'], bank7: [5, 0, 100, '阳光', '种 7 天，每 100 多给'], bank14: [5, 0, 200, '阳光', '种 14 天，每 100 多给'], bankMax: [100, 100, 2000, '阳光', '三个花盆一共最多种'],
-  askMax: [1, 1, 30, '道', '每天最多问'],
+  askMax: [1, 1, 30, '道', '每天最多问'], sunShopDay: [10, 10, 2000, '阳光', '一天最多花', '只算在游戏里买的'],
   penaltyCap: [5, 0, 500, '阳光', '每天最多扣'], zombieCapCut: [5, 0, 60, '分钟', '每只没赶走的，少换'], zombieCutMax: [5, 0, 60, '分钟', '加起来最多少换'], gameSun: [25, 0, 200, '%', '游戏里发的阳光'],
 };
 STEP.rule = { at: (k) => [Number(now()[k]) || 0, NUM[k][0], NUM[k][1], NUM[k][2]], set: (k, v) => setRule(k, v) };
@@ -29,7 +30,7 @@ PAGE.rules = { title: '规则', draw() {
   const s = now(); const off = PLAYS.filter((p) => s.playOff[p.key]).length;
   const R = (go, pic, t, v) => link({ go, pic: ic(pic, 24), t, v });
   return `${scopeBar()}<div class="pa-cols"><div>${card(`${R('r_app', 'timer', 'App 里玩多久', s.appCapOn ? `${s.appCap} / ${s.appCapRest} 分` : '不限')}${R('r_plays', 'gamepad', '玩哪些游戏', off ? `关了 ${off} 个` : '都开着')}${R('r_sun', 'spark', '游戏阳光和家庭榜', `${s.gameSun}%`)}${R('r_time', 'gift', '换游戏时间', `最多 ${s.dailyCap} 分`)}${R('r_hw', 'notebook', '作业', s.hwEarlyHour > 0 ? `${s.hwEarlyHour} 点前` : '没设早写完')}`)}</div>
-    <div>${card(`${R('r_class', 'book', '课堂', s.mathClass === true ? '开' : s.mathClass === false ? '关' : '按年级')}${R('r_money', 'ticket', '零花钱', s.moneyWeekCap > 0 ? `每周 ${s.moneyWeekCap} 元` : '没开')}${R('r_bank', 'coins', '阳光银行', s.bankOn !== false ? '开' : '关')}${R('r_zombie', 'zombie', '捣蛋虫', `一天最多扣 ${s.penaltyCap}`)}`)}</div></div>`;
+    <div>${card(`${R('r_class', 'book', '课堂', s.mathClass === true ? '开' : s.mathClass === false ? '关' : '按年级')}${R('r_money', 'ticket', '零花钱', s.moneyWeekCap > 0 ? `每周 ${s.moneyWeekCap} 元` : '没开')}${R('r_shop', 'shop', '在游戏里花阳光', s.sunShopOn !== false ? `一天最多 ${s.sunShopDay}` : '关')}${R('r_bank', 'coins', '阳光银行', s.bankOn !== false ? '开' : '关')}${R('r_zombie', 'zombie', '捣蛋虫', `一天最多扣 ${s.penaltyCap}`)}`)}</div></div>`;
 } };
 
 // ---------- App 里玩多久 ----------
@@ -99,6 +100,16 @@ PAGE.r_money = { title: '零花钱', draw() {
   const s = now();
   return `${scopeBar()}${rows(numRow('moneyRate'), numRow('moneyWeekCap'))}${s.moneyWeekCap > 0 ? card(whoKids().map((k) => { const d = S.derive(k.id); const m = S.moneyStatus(d, k.id); const w = d.couponsWaiting.filter((c) => c.money).reduce((a, c) => a + c.money, 0); return `<div class="pa-row">${kidAv(k.id, 30)}${main(`${many() ? `${esc(k.nickname)}：` : ''}这周换了 ${m.week} 元，还能换 ${m.left} 元`, `${m.purse ? `你替 TA 收着 ${m.purse} 元。` : ''}${w ? `等你兑现 ${w} 元。` : ''}银行里 ${d.piggy.total} 阳光`)}</div>`; }).join('')) : ''}
     ${note(s.moneyWeekCap > 0 ? `${s.moneyRate} 阳光 = 1 元，没换的能留 4 周。孩子选「先攒着」的钱由你收着；选「现在要」的，给了钱在「今天」里点「兑现了」` : '零花钱现在没开')}`;
+} };
+// 在游戏里花阳光：开不开、一天最多花多少、每样多少（货单在 sunshop.js，没摆出来卖的这里也不列）
+STEP.price = { at: (k) => [priceOf(k, now()), ...GOODS[k].lim], set: (k, v) => setEntry('sunShopPrice', k, v) };
+PAGE.r_shop = { title: '在游戏里花阳光', draw() {
+  const s = now(); const on = s.sunShopOn !== false; const l = Object.keys(GOODS).filter((k) => GOODS[k].on); const dear = l.filter((k) => priceOf(k, s) > s.sunShopDay).map((k) => `「${GOODS[k].n}」`);
+  return `${scopeBar()}${rows(onRow('sunShopOn', '让孩子在游戏里花阳光', '关了就买不了新的，已经买的都还在', on), ...(on ? [numRow('sunShopDay')] : []))}
+    ${on ? card(l.map((k) => `<div class="pa-row">${main(GOODS[k].n, `${SHOPS[GOODS[k].shop]}，${GOODS[k].unit}${own('sunShopPrice', (v) => v ?? GOODS[k].sun, k)}`)}${stepper('price', k, '阳光')}</div>`).join('')) : ''}
+    ${on && dear.length ? note(`${dear.join('、')}比一天的上限还贵，孩子买不了`) : ''}
+    ${card(whoKids().map((k) => `<div class="pa-row">${kidAv(k.id, 30)}${main(`${many() ? `${esc(k.nickname)}：` : ''}今天在游戏里花了 ${S.derive(k.id).shop.today} 阳光`)}</div>`).join(''))}
+    ${note('只卖点心这类小东西，不卖武器和装备，不买也照样能玩。换奖励、换游戏时间、零花钱不算进这个上限。买错了，在「周报」的「流水」里点那一条就能撤销，阳光退回')}`;
 } };
 PAGE.r_bank = { title: '阳光银行', draw() { const s = now(); const on = s.bankOn !== false; return `${scopeBar()}${rows(onRow('bankOn', '打开阳光银行', '存着不花，阳光自己会长'))}${on ? `<div class="pa-cols"><div>${rows(numRow('bankDay'), numRow('bankDayCap'), numRow('bankMax'))}</div><div>${rows(numRow('bank3'), numRow('bank7'), numRow('bank14'))}</div></div>` : ''}${note(on ? `小猪里的随时能拿；种进花盆的到日子才能收，提前挖只拿回本金。花盆全种满 14 天，大约每周多给 ${Math.round((s.bankMax * s.bank14) / 200)} 阳光` : '关着的时候不能存新的，已经存的照样能拿回来')}`; } };
 PAGE.r_zombie = { title: '捣蛋虫', draw() { const s = now(); return `${scopeBar()}${rows(numRow('penaltyCap'), numRow('zombieCapCut'), numRow('zombieCutMax'))}${note('没赶走的捣蛋虫只有两样后果：扣阳光、当天游戏时间变少。赶走以后，扣的阳光还一半，时间马上还回来')}`; } };

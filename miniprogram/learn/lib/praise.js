@@ -21,7 +21,7 @@ export function dayLog(d, day = d.day) {
     else if (e.type === 'whisper') add('mail', 'talk', '说了一句悄悄话', e.label || '');
     else if (e.type === 'redeem') add('shield', 'good', habitName(e.label) || '赶走一只捣蛋虫');
     else if (e.type === 'card') add('heart', 'card', '收到你的夸夸卡', e.note || '');
-    else if (e.type === 'spend') add(e.kind === 'game' ? 'timer' : 'gift', 'spend', e.label, `花了 ${e.sun || 0} 阳光`);
+    else if (e.type === 'spend' && !(e.kind === 'shop' && !d.shop.paid.has(e.id))) add(e.kind === 'game' ? 'timer' : 'gift', 'spend', e.label, `花了 ${e.sun || 0} 阳光`);
     else if (e.type === 'graduate') add('cap', 'good', e.label);
     else if (e.type === 'growth') add('star', 'good', e.note || e.label);
     else if (e.type === 'restday') add('calendar', 'rest', '今天没作业');
@@ -58,6 +58,8 @@ export function praises(d) {
 
 // 周报的文字版：发给家里另一个大人、老师都行。只有数字和做过的事，没有 emoji 和标签
 const strip = (h) => String(h).replace(/<[^>]+>/g, '').replace(/^[^\u4e00-\u9fa5A-Za-z0-9「]+/, '').trim();
+// 这周在游戏里花掉的（撤销了的、两台买重了没扣的不算）
+export const shopWeek = (d) => { const ws = S.weekStart(d.day); return d.events.filter((e) => d.shop.paid.has(e.id) && e.day >= ws).reduce((a, e) => a + e.sun, 0); };
 export function weekText(d, name, { good = [], tips = [] } = {}) {
   const ws = S.weekStart(d.day); const w = S.weekStats(d, ws); const p = S.weekStats(d, S.addDays(ws, -7)); const md = (x) => x.slice(5).replace('-', '/').replace(/\b0/g, '');
   const les = d.lessons.filter((l) => l.day >= ws && !l.side && !l.sprint && !l.cls); const T = les.reduce((a, l) => a + (l.total || 0), 0); const R = les.reduce((a, l) => a + (l.correct || 0), 0);
@@ -65,7 +67,7 @@ export function weekText(d, name, { good = [], tips = [] } = {}) {
   return [`${name}的一周（${md(ws)}～${md(d.day)}）`,
     `任务做了 ${w.tasks} 件（上周 ${p.tasks} 件），作业写完 ${w.hwDays} 天，运动 ${w.sport} 次，陪家人 ${w.family} 次。`,
     les.length ? `课堂练了 ${les.length} 组题，正确率 ${T ? Math.round((R / T) * 100) : 0}%，错题本还有 ${d.math.mistakes.length} 道。` : '这周还没在课堂做题。',
-    `App 里玩了 ${w.appMin} 分钟${by.length ? `：${by.join('、')}` : ''}。换了 ${w.gameMin} 分钟游戏时间。`,
+    `App 里玩了 ${w.appMin} 分钟${by.length ? `：${by.join('、')}` : ''}。换了 ${w.gameMin} 分钟游戏时间。${shopWeek(d) ? `在游戏里花了 ${shopWeek(d)} 阳光。` : ''}`,
     `你夸了 ${w.cards} 次，记了 ${w.zombies} 只捣蛋虫${w.confessed ? `，TA 主动坦白 ${w.confessed} 次` : ''}。`,
     good.length ? `值得夸的：${good.map(strip).join('；')}。` : '', tips.length ? `小建议：${tips.map(strip).join('')}` : ''].filter(Boolean).join('\n');
 }
