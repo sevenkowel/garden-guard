@@ -73,10 +73,32 @@ def ball():
     for i, c in enumerate(cs): x0, y0, x1, y1 = box(c, 0.3); hd = c[:, x1 - 60:x1, 3]; ys = np.where(hd.max(1) > 0.5)[0]; k = (h - 4) / (ys.max() - ys.min() + 24); s.paste(put(c, w, h, x1 + 4 - w / k, (ys.min() + ys.max()) / 2 - h / 2 / k, k), (i * w, 0))
     done(s, 'fr_ba')
 
-def smoke():
-    w, h = 72, 104; cs = sheet(load('sm_a'), 4, 2); B = [box(c, 0.15) for c in cs]; T = max(b[3] for b in B) - min(b[1] for b in B); X = max(max(c.shape[1] / 2 - b[0], b[2] - c.shape[1] / 2) for c, b in zip(cs, B)); k = min((h - 4) / T, (w / 2 - 2) / X); bot = max(b[3] for b in B); s = Image.new('RGBA', (w * 8, h))
+def smoke(src='sm_a', name='fr_sm'):
+    w, h = 72, 104; cs = sheet(load(src), 4, 2); B = [box(c, 0.15) for c in cs]; T = max(b[3] for b in B) - min(b[1] for b in B); X = max(max(c.shape[1] / 2 - b[0], b[2] - c.shape[1] / 2) for c, b in zip(cs, B)); k = min((h - 4) / T, (w / 2 - 2) / X); bot = max(b[3] for b in B); s = Image.new('RGBA', (w * 8, h))
     for i, c in enumerate(cs): s.paste(put(c, w, h, c.shape[1] / 2 - w / 2 / k, bot + 2 - h / k, k), (i * w, 0))
-    done(s, 'fr_sm', ('',))
+    done(s, name, ('',))
 
-todo = dict(flames=flames, scars=scars, burst=burst, ball=ball, smoke=smoke)
+def bird():
+    """金绿火的火凤：翠绿边、金黄芯，和火一个颜色。由 gb_fire 的第一排（橙的）换"""
+    im = Image.open(f'{OUT}/gb_fire.webp').convert('RGBA'); im = tint(im.crop((0, 0, im.width, im.height // 3)), 'jade'); im.save(f'{OUT}/gb_fire_jade.webp', quality=90, method=6); print('gb_fire_jade', im.size)
+
+def wet():
+    """水面上用的：fr_wa 映在水里的火光 6 种（格 220×104）、fr_st 白汽 8 格"""
+    w, h = 220, 104; cs = sheet(unblack(load(PICK['wa'])), 2, 3); s = Image.new('RGBA', (w * 6, h)); b = [box(c, 0.1) for c in cs]
+    for i, c in enumerate(cs): x0, y0, x1, y1 = b[i]; k = min((w - 4) / (x1 - x0), (h - 4) / (y1 - y0)); s.paste(put(c, w, h, (x0 + x1) / 2 - w / 2 / k, (y0 + y1) / 2 - h / 2 / k, k), (i * w, 0))
+    done(s, 'fr_wa'); smoke(PICK['st'], 'fr_st')
+
+def many():
+    """大王的绿黏液 4 种形状 gp_goo（格 256×136）；蘑菇的雷云 cl_mush3：一排一个颜色（紫、蓝、玫红），三种形状（格 256×176，平底对齐）"""
+    for n, c, r, w, h, o, foot in (('go', 2, 2, 256, 136, 'gp_goo', 0), ('cl', 3, 3, 256, 176, 'cl_mush3', 1)):
+        cs = sheet(load(PICK[n]), c, r); cs = [clean(q) for q in cs]; b = [box(q, 0.3) for q in cs]; cols = 4 if n == 'go' else 3; s = Image.new('RGBA', (w * cols, h * (len(cs) // cols)))
+        for i, q in enumerate(cs): x0, y0, x1, y1 = b[i]; k = min((w - 6) / (x1 - x0), (h - 6) / (y1 - y0)); s.paste(put(q, w, h, (x0 + x1) / 2 - w / 2 / k, (y1 + 3 / k - h / k) if foot else (y0 + y1) / 2 - h / 2 / k, k), (i % cols * w, i // cols * h))
+        done(s, o, ('',))
+
+def clean(c):
+    """透明底上残留的淡灰点去掉"""
+    c = c.copy(); c[..., 3] = np.where(c[..., 3] < 0.04, 0, c[..., 3]); return c
+
+PICK = {'wa': 'wa_a', 'st': 'st_a', 'go': 'go_a', 'cl': 'cl_a'} # 每样画了两版，用哪版
+todo = dict(flames=flames, scars=scars, burst=burst, ball=ball, smoke=smoke, bird=bird, wet=wet, many=many)
 for n in sys.argv[1:] or todo: todo[n]()
