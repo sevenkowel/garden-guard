@@ -35,8 +35,8 @@ if [[ "$(gh repo view --json isPrivate -q .isPrivate)" != false ]]; then ./scrip
 # 派遣阳光封顶从哪天起算（TAI-143）：第一次发的时候不能早于今天，不然会收走孩子已经拿到的阳光；发过以后不许再改
 capday() { grep -o "EXP_CAP = .*from: '[0-9-]*'" | grep -o '20[0-9][0-9]-[0-9-]*' || true; }
 CAP="$(capday < public/js/data.js)"; WAS="$(git show "$(git describe --tags --abbrev=0 --match 'v*'):public/js/data.js" | capday)"; DAY="$(date +%F)"
-if [[ -n "$WAS" ]]; then [[ "$CAP" == "$WAS" ]] || no "派遣封顶的开始日期发过以后不能改：线上是 $WAS，这里是 ${CAP:-空的}（public/js/data.js 的 EXP_CAP）"
-else [[ "$CAP" > "$DAY" || "$CAP" == "$DAY" ]] || no "派遣封顶的开始日期是 ${CAP:-空的}，要改成今天 $DAY（public/js/data.js 的 EXP_CAP），走 PR 进 main 再发"; fi; say "派遣封顶从 $CAP 起算"
+if [[ -n "$WAS" ]]; then [[ "$CAP" == "$WAS" ]] || no "派遣封顶的开始日期发过以后不能改：线上是 ${WAS}，这里是 ${CAP:-空的}（public/js/data.js 的 EXP_CAP）"
+else [[ "$CAP" > "$DAY" || "$CAP" == "$DAY" ]] || no "派遣封顶的开始日期是 ${CAP:-空的}，要改成今天 ${DAY}（public/js/data.js 的 EXP_CAP），走 PR 进 main 再发"; fi; say "派遣封顶从 $CAP 起算"
 grep -q "id: '$V'" public/js/changelog.js && say "更新说明有 $V" || echo "! 更新说明里没有 $V（只修小毛病可以不写）"
 N="$(grep -o "garden-guard-v[0-9]*" public/sw.js | head -1 | tr -dc 0-9)"; O="$(curl -s "$SITE/sw.js" | grep -o "garden-guard-v[0-9]*" | head -1 | tr -dc 0-9)"
 (( N > O )) || no "离线缓存版本号没加：线上 v$O，这里 v$N（public/sw.js 的 CACHE）"; say "离线缓存 v$O → v$N"
