@@ -4,7 +4,7 @@ import { t, S, esc, num, full, hm, mdw, iso, ago, lasts, when, ic, href, still, 
 import { mountCharts, refit, gauge, C } from './charts.js';
 import * as live from './live.js';
 const { D, DAY } = live; const ez = (p) => { p = Math.max(0, Math.min(1, p)); return 1 - (1 - p) ** 3; }; const LEG1 = 1150; const SAVE = 900;
-export const LIM = { cpu: 85, mem: 92, disk: 85 }; const LV = { ok: 'ok', quiet: 'ok', slow: 'warn', down: 'bad', net: 'bad' };
+export const LIM = { mem: 92, disk: 85 }; /* 到了会提醒的线，和 admin/watch.js 一样；处理器没有提醒，就不画线 */ const PCT = ['cpu', 'mem', 'disk']; const LV = { ok: 'ok', quiet: 'ok', slow: 'warn', down: 'bad', net: 'bad' };
 
 // ---------- 页面上的字 ----------
 const FI = { device: 'M7 3h10v18H7zM11 18h2', site: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', server: 'M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01', save: 'M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0M5 12c0 4 14 4 14 0', backup: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5', in: 'M11 4h8v16h-8M4 12h10M10 8l4 4-4 4', out: 'M13 4H5v16h8M10 12h10M16 8l4 4-4 4' };
@@ -25,7 +25,7 @@ function dial(M) {
 }
 /** 响应图：只画到平常的一倍多，冲得很高的单独标 */
 export function capChart(h, o = {}) { const c = live.capOf(h.lat); return { k: JSON.stringify([h.t0, h.lat, h.since]), html: () => C({ name: t('m.lat'), type: 'line', h: o.h || 190, c: 'w2', ...axis(h), s: [{ n: t('m.lat'), c: 'w2', d: h.lat }], f: fmt('lat'), af: (v) => num(v), min: c.lo, max: c.hi, cap: (v) => t('wl.cap', { v: fmt('lat')(v) }), norm: c.norm, go: goOf(h, 'lat') }) }; }
-export const fmt = (id) => (v) => (v === null || v === undefined ? '–' : LIM[id] ? `${num(v, id === 'disk' && v % 1 ? 1 : 0)}%` : id === 'lat' ? (v >= 1000 ? t('u.s', { n: num(v / 1000, 1) }) : `${num(v)} ms`) : num(v));
+export const fmt = (id) => (v) => (v === null || v === undefined ? '–' : PCT.includes(id) ? `${num(v, id === 'disk' && v % 1 ? 1 : 0)}%` : id === 'lat' ? (v >= 1000 ? t('u.s', { n: num(v / 1000, 1) }) : `${num(v)} ms`) : num(v));
 const mdShort = (x) => { const d = new Date(x); return `${d.getMonth() + 1}/${d.getDate()}`; };
 export function axis(h) {
   const T = live.times(h); const day = h.step * T.length <= DAY * 1.5; const f = day ? hm : mdShort; const s0 = h.since > h.t0 ? Math.min(T.length - 1, Math.floor((h.since - h.t0) / h.step)) : 0;
@@ -33,7 +33,7 @@ export function axis(h) {
 }
 export const goOf = (h, id) => (i) => { const e = live.evAt(h, i); return e ? href(`incident/${e.from}`) : id ? href(`metric/${id}`) : ''; };
 export const gaugeBox = (M, id, sub) => { const v = M[id]; return `<a class="gg" href="${href(`metric/${id}`)}"><span class="t">${t(`m.${id}`)}</span>${gauge(v === null ? null : Math.round(v), LIM[id], '%')}<small>${sub}</small></a>`; };
-export const diskSay = () => { const d = live.diskDay(D.h30?.ok ? D.h30 : null, LIM.disk); const f = D.watch?.health?.disk; return d ? t('m.diskday', { d: mdShort(d.at), n: LIM.disk }) : f ? t('m.free', { s: size(f.free / 1024) }) : t('m.lim', { n: LIM.disk }); };
+export const cpuSay = (M) => (M.h ? t('m.peak', { n: Math.round(Math.max(0, ...M.h.top.map((x) => x || 0))) }) : ''); export const diskSay = () => { const d = live.diskDay(D.h30?.ok ? D.h30 : null, LIM.disk); const f = D.watch?.health?.disk; return d ? t('m.diskday', { d: mdShort(d.at), n: LIM.disk }) : f ? t('m.free', { s: size(f.free / 1024) }) : t('m.lim', { n: LIM.disk }); };
 export function upStrip() { const U = live.uptime(); const evs = [...(D.h30?.ev || []), ...(D.h24?.ev || [])].filter((e) => e.k === 'down'); return `<div class="ups">${U.L.map(({ d, v }) => { const p = v ? (v[0] / v[1]) * 100 : null; const e = evs.find((x) => iso(x.from) === d); const s = v ? (p < 100 ? t('up.miss', { n: num(v[1] - v[0]) }) : t('up.ok')) : t('na'); return `<a class="${!v ? 'na' : p < 100 ? 'ng' : ''}" href="${e ? href(`incident/${e.from}`) : href('metric/req', { s: '1y' })}" data-tip="${esc(`<b>${mdw(d)}</b><div><strong>${live.upPct(p)}</strong><span>${s}</span></div>`)}" aria-label="${esc(`${mdw(d)} ${live.upPct(p)} ${s}`)}"></a>`; }).join('')}</div><div class="upx"><span>${t('up.90')}</span><span>${U.days < 90 ? t('up.grey') : t('up.short')}</span><span>${t('today')}</span></div>`; }
 export function laneBox() { const L = live.lanes(); const W = D.watch?.health; const c = D.copies?.list?.at(-1); const b = D.h30?.back?.findLast((x) => x.ok !== false); const row = (n, note, l, to) => `<div><span class="ln0"><b>${n}</b><small>${note}</small></span><div class="baks">${l.map((x, i) => `<a class="${x[0]}" href="${href(to)}" data-tip="${esc(`<b>${mdw(L.days[i])}</b><div><strong>${x[1]}</strong><span>${x[2]}</span></div>`)}" aria-label="${esc(`${mdw(L.days[i])} ${x[1]} ${x[2]}`)}"></a>`).join('')}</div></div>`; const k = (c1, s) => `<span><i class="key ${c1}"></i>${s}</span>`;
   return `<div class="lanes">${row(t('sync'), W?.sync.at ? ago(W.sync.at) : t('sync.none'), L.sync, 'metric/req?s=30d')}${row(t('ln.srv'), c ? `${ago(c.ts)} · ${size(c.kb)}` : t('bk.none'), L.copy, 'watch?at=more')}${row(t('ln.home'), b ? `${ago(b.ts)} · ${size(b.kb)}` : t('ln.none'), L.home, 'watch?at=more')}</div><div class="leg lg3">${k('c1', t('ln.k1'))}${k('pt', t('ln.k2'))}${k('no', t('ln.k3'))}${k('z', t('ln.k4'))}${k('na', t('na'))}</div>`; }
@@ -48,7 +48,7 @@ export function wallHtml() {
 }
 const wallParts = (M) => ({
   head: () => `<span class="beat ${level(M)}"><i></i></span><h1 tabindex="-1">${title(M)}</h1><p>${upFor(M)}</p><div class="hr"><button class="bigb" data-set='{"big":""}'>${t('wl.exit')}</button></div><div class="tm"><b class="wclk">${hm(M.now)}</b><small>${mdw(M.now)}</small></div>`,
-  gauges: () => `<div class="ph"><h2>${t('wl.srv')}</h2>${M.st === 'down' || M.st === 'net' ? `<span class="sub">${t('wl.was')}</span>` : ''}</div><div class="g3">${gaugeBox(M, 'cpu', t('m.lim', { n: LIM.cpu }))}${gaugeBox(M, 'mem', t('m.lim', { n: LIM.mem }))}${gaugeBox(M, 'disk', diskSay())}</div>`,
+  gauges: () => `<div class="ph"><h2>${t('wl.srv')}</h2>${M.st === 'down' || M.st === 'net' ? `<span class="sub">${t('wl.was')}</span>` : ''}</div><div class="g3">${gaugeBox(M, 'cpu', cpuSay(M))}${gaugeBox(M, 'mem', t('m.lim', { n: LIM.mem }))}${gaugeBox(M, 'disk', diskSay())}</div>`,
   lat: M.h ? capChart(M.h, { h: 160 }) : () => `<p class="dim">${t('nodata')}</p>`,
   up: () => { const U = live.uptime(); return `<div class="ph"><h2>${t('up.h')}</h2><b class="pct">${live.upPct(U.pct)}</b></div>${upStrip()}`; },
   lanes: () => `<div class="ph"><h2>${t('ln.h')}</h2><span class="sub">${t('ln.sub')}</span></div>${laneBox()}`, due: () => `<div class="ph"><h2>${t('du.h')}</h2></div>${dueBox(3, 'c3')}`,

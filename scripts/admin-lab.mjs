@@ -63,17 +63,40 @@ export async function fakeBill(now = () => Date.now()) {
   }); });
   await new Promise((z) => srv.listen(0, '127.0.0.1', z)); return Object.assign(f, { url: `http://127.0.0.1:${srv.address().port}`, stop: () => { srv.closeAllConnections(); srv.close(); } });
 }
-// roots：{ game, admin } 换成别的代码文件夹（拿旧版来配新版）
-export async function startLab(roots = {}) {
+// 编的监控历史（2027-01-02，TAI-131）：记了 34 天，白天忙、半夜闲；出过两次事（回得慢、没有回应），一次硬盘快满；每晚备份拉回电脑，有一天没拉。只给看画面的用
+export function fakeHist(now = Date.now()) {
+  const M5 = 300e3; const DAY = 864e5; const H = 36e5; const end = Math.floor(now / M5) * M5 - M5; const STEP = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, Infinity]; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const r3 = (x) => Math.round(x * 1000) / 1000;
+  const slow = [now - 2 * DAY - 3 * H, now - 2 * DAY - 2.5 * H]; const down = [now - 9 * DAY - 5 * H, now - 9 * DAY - 4.8 * H]; const busyAt = (t) => { const h = ((t / H + 8) % 24 + 24) % 24; return h < 6.5 ? 0.04 : h < 15 ? 0.25 : h < 21.5 ? 1 - Math.abs(h - 18.5) * 0.18 : 0.15; };
+  const row = (t, wide) => {
+    if (t > down[0] - M5 && t < down[1]) return [t, null, null, null, null, null, null, null, null, null, null, null, 0, null, null, null];
+    const w = busyAt(t) * (0.7 + rnd() * 0.6); const bad = t > slow[0] - M5 && t < slow[1]; const k = wide ? 48 : 1; const n = Math.round(w * 46 * k); const cpu = r3(0.03 + w * 0.2 + (bad ? 0.45 : 0) + rnd() * 0.02); const ms = bad ? 1400 : 30 + w * 14 + rnd() * 5; const b = STEP.map(() => 0); let max = n ? 0 : null;
+    for (let i = 0; i < n; i++) { const x = ms * (0.5 + rnd() * 0.9); max = Math.max(max, Math.round(x)); b[STEP.findIndex((s) => x <= s)]++; } const q = (p) => { let c = 0; for (let i = 0; i < 12; i++) { c += b[i]; if (n && c >= n * p) return Math.min(STEP[i], max); } return null; };
+    return [t, cpu, r3(Math.min(0.97, cpu * 1.6)), r3(0.52 + w * 0.08 + rnd() * 0.01), r3(0.58 + 0.004 * (34 - (now - t) / DAY)), n, q(0.5), q(0.95), max, bad ? 3 : 0, Math.round(n * 0.3), bad ? 2 : 0, 5 * k, n ? b : null, 0, null]; };
+  const cut = end - 30 * DAY; const rows = []; for (let t = cut; t <= end; t += M5) rows.push(row(t)); const old = []; for (let t = Math.floor((now - 34 * DAY) / (4 * H)) * 4 * H; t < cut; t += 4 * H) old.push(row(t, true));
+  const was = (cpu, p95) => ({ cpu, mem: 0.61, disk: 0.68, n: 41, p95, max: 4200 }); const back = []; for (let d = 33; d >= 0; d--) { const ts = Math.floor((now - d * DAY + 8 * H) / DAY) * DAY + 12.5 * H; if (d !== 6 && ts < now) back.push({ ts, kb: 15200 + (33 - d) * 60, ok: true }); }
+  const ev = [{ k: 'disk', text: '硬盘用了 86%', from: now - 21 * DAY, to: now - 20.6 * DAY, was: { ...was(0.2, 40), disk: 0.86 } }, { k: 'down', text: '游戏服务器没有回应', from: down[0], to: down[1], was: was(0.31, 50) }, { k: 'slow', text: '回得慢', from: slow[0], to: slow[1], was: was(0.94, 2000) }];
+  return { 'hist.json': { v: 1, from: now - 34 * DAY, rows, day: Math.floor((now + 8 * H) / DAY), asked: end }, 'hist-old.json': { v: 1, upto: cut, rows: old }, 'hist-log.json': { v: 1, ev, back } };
+}
+// roots：{ game, admin } 换成别的代码文件夹（拿旧版来配新版）。rich：看画面用，多编一个孩子、监控历史、备份、出过的事，机器忙不忙也是编的（不然拍到的是这台电脑）
+export async function startLab(roots = {}, { rich = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gga-')); const data = path.join(dir, 'game'); const adm = path.join(dir, 'admin'); const wiki = path.join(dir, 'wiki'); const sock = path.join(dir, 's.sock');
   fs.mkdirSync(data); fs.mkdirSync(path.join(wiki, 'audio'), { recursive: true }); fs.writeFileSync(path.join(data, 'state.json'), JSON.stringify(fakeState())); fs.writeFileSync(path.join(data, 'use.json'), JSON.stringify(fakeUse())); fs.writeFileSync(path.join(data, 'ai-log.json'), JSON.stringify(fakeAi())); fs.writeFileSync(path.join(data, 'ai-keys.json'), JSON.stringify({ ark: AI_KEY })); const smtp = await fakeSmtp('goodpassgoodpass'); const bill = await fakeBill();
   fs.writeFileSync(path.join(wiki, 'index.html'), '<!doctype html><meta charset="utf-8"><h1>测试 Wiki</h1>'); fs.writeFileSync(path.join(wiki, 'audio/a.mp3'), '0123456789'); fs.writeFileSync(path.join(wiki, '.hide'), 'x');
   let famKey = ''; // 再编两家：一家按月、快到期；一家停用了
   { const F = need('../families.js')({ dataDir: data, homeKey: 'lab-key' }); famKey = F.set({ op: 'add', name: '小林家', months: 1 }).key; F.set({ op: 'add', name: '外婆家', months: 0 }); const l = F.list(); l[1].until = Date.now() + 5 * 864e5; l[1].ai = 5; F.set({ op: 'off', id: l[2].id });
     const s = fakeState(); s.kids = { k1: { nickname: '小林', grade: '三年级' } }; s.events = s.events.filter((e) => e.kid === 'k1').map((e) => ({ ...e, id: `x${e.id}` })); fs.mkdirSync(F.dirOf(l[1].id), { recursive: true }); fs.writeFileSync(path.join(F.dirOf(l[1].id), 'state.json'), JSON.stringify(s)); }
+  const pre = path.join(dir, 'pre.cjs'); fs.writeFileSync(pre, rich ? "const os=require('os');const n=os.cpus().length;const w=()=>Math.sin(Date.now()/9000);os.loadavg=()=>[n*(.21+.06*w()),0,0];const all=os.totalmem();os.freemem=()=>all*(.41-.02*w());const fs=require('fs');fs.statfsSync=()=>({bsize:4096,blocks:1e7,bavail:2836000});" : '');
+  if (rich) {
+    const now = Date.now(); fs.mkdirSync(adm); for (const [f, o] of Object.entries(fakeHist(now))) fs.writeFileSync(path.join(adm, f), JSON.stringify(o));
+    const s = fakeState(); s.kids.k3 = { nickname: '小禾', grade: '六年级' }; s.events.push(...s.events.filter((e) => e.kid === 'k1' && e.type !== 'mk').filter((e, i) => i % 3).map((e) => ({ ...e, id: `z${e.id}`, kid: 'k3' }))); fs.writeFileSync(path.join(data, 'state.json'), JSON.stringify(s));
+    const bk = path.join(data, 'backups'); fs.mkdirSync(bk, { recursive: true }); for (let d = 13; d >= 0; d--) { const t = new Date(now - d * 864e5); const f = path.join(bk, `${new Date(t.getTime() + 288e5).toISOString().slice(0, 10)}.json`); fs.writeFileSync(f, JSON.stringify(s)); fs.utimesSync(f, t, t); }
+    const up = {}; for (let d = 33; d >= 0; d--) up[new Date(now - d * 864e5 + 288e5).toISOString().slice(0, 10)] = [d === 9 ? 1428 : 1440, 1440];
+    fs.writeFileSync(path.join(adm, 'watch.json'), JSON.stringify({ up, certs: { 'example.com': 62 }, log: [{ ts: now - 9 * 864e5, text: '游戏服务器没有回应', k: 'down', v: {} }, { ts: now - 9 * 864e5 + 72e4, text: '好了：游戏服务器没有回应', k: 'down', v: {}, good: true }], hand: [{ ts: now - 20 * 36e5, id: 'x', err: 'Cannot read properties of null (reading …)', note: '已经改好，等下次发布' }], told: now - 864e5 * 3 }));
+  }
+  if (rich) { const due = (d) => new Date(Date.now() + d * 864e5 + 288e5).toISOString().slice(0, 10); fs.writeFileSync(path.join(data, 'ai.json'), JSON.stringify({ off: {}, uses: {}, prices: {}, more: [], budget: {}, bills: {}, tried: {}, fixed: [{ name: '服务器', yuan: 600, per: 'year', due: due(59) }, { name: '域名', yuan: 78, per: 'year', due: due(212) }] })); const ids = fs.readdirSync(path.join(data, 'families')); for (const id of ids) { const b = path.join(data, 'families', id, 'backups'); fs.mkdirSync(b, { recursive: true }); fs.writeFileSync(path.join(b, `${due(0)}.json`), '{}'); } }
   const [gp, ap] = [await freePort(), await freePort()]; const procs = {}; const url = `http://127.0.0.1:${ap}`;
-  const run = (file, env, cwd = ROOT) => { const c = spawn(process.execPath, [file], { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); c.out = ''; for (const s of [c.stdout, c.stderr]) s.on('data', (x) => { c.out += x; }); return c; };
-  const gameEnv = { PORT: String(gp), HOST: '127.0.0.1', DATA_DIR: data, FAMILY_KEY: 'lab-key', ARK_KEY: '', AI_TEST_BASE: 'http://127.0.0.1:9', ADMIN_SOCK: sock }; const adminEnv = { PORT: String(ap), HOST: '127.0.0.1', ADMIN_DATA: adm, GAME_SOCK: sock, WIKI_DIR: wiki, ADMIN_URL: url, SMTP_TEST_PORT: String(smtp.port), WATCH_MS: '300', BILL_TEST_BASE: bill.url, GAME_URL: `http://127.0.0.1:${gp}` };
+  const run = (file, env, cwd = ROOT) => { const c = spawn(process.execPath, ['-r', pre, file], { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); c.out = ''; for (const s of [c.stdout, c.stderr]) s.on('data', (x) => { c.out += x; }); return c; };
+  const gameEnv = { PORT: String(gp), HOST: '127.0.0.1', DATA_DIR: data, FAMILY_KEY: 'lab-key', ARK_KEY: '', AI_TEST_BASE: 'http://127.0.0.1:9', ADMIN_SOCK: sock }; const adminEnv = { PORT: String(ap), HOST: '127.0.0.1', ADMIN_DATA: adm, GAME_SOCK: sock, WIKI_DIR: wiki, ADMIN_URL: url, SMTP_TEST_PORT: String(smtp.port), WATCH_MS: rich ? '4000' : '300', BILL_TEST_BASE: bill.url, GAME_URL: `http://127.0.0.1:${gp}` };
   const startGame = async () => { procs.game = run('server.js', gameEnv, roots.game); await up(`http://127.0.0.1:${gp}/api/ping`); };
   const startAdmin = async () => { procs.admin = run('admin/server.js', adminEnv, roots.admin); await up(`${url}/api/me`); };
   await startGame(); await startAdmin();
