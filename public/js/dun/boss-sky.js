@@ -2,6 +2,7 @@
 //   每个大王自己的招和玩法在 boss-wing.js、boss-clock.js、boss-king.js。血和伤害的表都没动，三种难度只差玩法怎么变、歇多久
 const { min, max, abs, sign, hypot } = Math;
 // D：key 玩法那一段的状态名；B 每一招的毫秒；cd / late 隔几秒来一回玩法、上回没做成隔久一点；rest 两招之间歇多久（几倍）；weak 露破绽几秒；intro / mad / getup / hurt 各多少毫秒、第几毫秒喊一声；v 走多快；back 最多走到多靠里（高个子站太靠里，平板上头会碰到血条）
+import { YM } from './deep.js';
 export function makeSky({ g, h, R, ev, cl, setF, pickOf, slow }, D) {
   const S = {}; const hard = () => g.diff > 1; const kitEv = (k, f, o) => ev('kit', { k, x: f.x, y: f.y, face: f.face, ...o });
   // 正放着走不开的招（狙击、抱摔、大招、连环踢）：玩法里要孩子跑过去的那一步先等着，最多等 4 秒，端着狙击枪的等 9 秒
@@ -30,7 +31,7 @@ export function makeSky({ g, h, R, ev, cl, setF, pickOf, slow }, D) {
     if (go) { f.goT -= dt; const v = D.v * 1.25 * dt; const gx = cl(go[0] - f.x, -v, v); const gy = cl(go[1] - f.y, -v * 0.5, v * 0.5); f.x += gx; f.y += gy; f.mv = hypot(gx, gy); if (f.goT <= 0 || (abs(go[0] - f.x) < 1 && abs(go[1] - f.y) < 1)) { f.x = go[0]; f.y = go[1]; begin(f); } return; }
     if (f.want === D.key && f.cd < 0.6) { begin(f); return; }
     if (f.nextK || f.cd <= 0) { if (f.jcd <= 0 && !f.nextK && (f.phase > 1 || f.ult)) { begin(f); return; } const l = D.kit(f); const far = abs(dx); const fit = l.filter((k) => (far < 210 ? D.B[k].near || R() < 0.4 : D.B[k].far)); let k = pickOf(fit.length ? fit : l); if (k === f.lastK) k = pickOf(l); if (f.nextK) { k = f.nextK; f.nextK = ''; if (k === D.key) { begin(f); return; } } f.lastK = k; setF(f, 'atk', k); f.atk = D.B[k]; f.broke = 0; f.x0 = null; f.hitD = 0; return; }
-    const ty = h.y - f.y; if (f.fid) { f.fidT -= dt; if (f.fidT <= 0) f.fid = 0; return; } f.wkT = max(0, (f.wkT || 0) - dt); if (f.wkT <= 0 && (abs(dx) > 170 || abs(ty) > 26)) f.wkT = 0.8; if (f.wkT > 0) { const v = D.v * min(1.15, fast) * dt; const gx = abs(dx) > 116 ? to * v : 0; const gy = abs(ty) > 4 ? sign(ty) * min(abs(ty), (gx ? 36 : 48) * dt) : 0; if (!gx && !gy) f.wkT = 0; f.x = cl(f.x + gx, la + 60, lb - 60); f.y = cl(f.y + gy, min(f.y, D.back || 34), 86); f.mv = hypot(gx, gy); } };
+    const ty = h.y - f.y; if (f.fid) { f.fidT -= dt; if (f.fidT <= 0) f.fid = 0; return; } f.wkT = max(0, (f.wkT || 0) - dt); if (f.wkT <= 0 && (abs(dx) > 170 || abs(ty) > 26)) f.wkT = 0.8; if (f.wkT > 0) { const v = D.v * min(1.15, fast) * dt; const gx = abs(dx) > 116 ? to * v : 0; const gy = abs(ty) > 4 ? sign(ty) * min(abs(ty), (gx ? 36 : 48) * dt) : 0; if (!gx && !gy) f.wkT = 0; f.x = cl(f.x + gx, la + 60, lb - 60); f.y = cl(f.y + gy, min(f.y, D.back || 34), YM - 12); f.mv = hypot(gx, gy); } };
   // 冲过去（滑翔、蛮牛冲撞）：碰到人算一次
   const rush = (f, q, dmg) => { const [a, b] = q.A.run; if (f.x0 == null) return; f.x += (f.ax - f.x0) * q.seg(a, b); if (f.t > a && f.t < b && !f.hitD && abs(h.x - f.x) < 76 && abs(h.y - f.y) < 31 && h.z < 60) { if (h.inv <= 0) f.hitD = 1; S.hurt(dmg, f.face, 1, 'dash'); } };
   // 能打的东西（羽毛、乌云）：挨打怎样由 take 管；被冻、被推都不动

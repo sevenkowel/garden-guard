@@ -4,6 +4,7 @@
 const { min, max, abs, sign, hypot } = Math;
 // 盯着孩子看他动没动（丧钟修女回头、大雾之王睁眼）：正放着的招、被撞飞、落地都不算；新出一招、起跳、翻滚、推着摇杆走才算。slack 头几毫秒按的不算，push 摇杆推了几秒才算；枪手已经开着的狙击镜：镜里推准星、开枪都不算，收镜以后还有 SNG 秒缓一缓（镜子关掉时手指多半还按着）；盯着的时候才掏枪开镜，算动。开始盯的时候先把 f.a0 = h.act、f.mvT = 0
 const NEW = /^(hurt|float|down|getup|roll|land|land2|brake|win|)$/; const HITS = /^((a|r)\d|up|thrust|bcut)$/; // 这些不是孩子自己动的
+import { YM } from './deep.js';
 export const SNG = 0.8; export const movedBy = (g, h, { slack, push }) => (f, dt) => { const a = h.act || ''; const p = f.a0 || ''; const calm = NEW.test(p) || HITS.test(p); f.a0 = a; if (f.t < slack) return false; if (f.snG > 0 && !(a === 'sn' && calm)) { f.mvT = 0; return false; } if (a !== p && !NEW.test(a) && calm) return true; const m = g.input || {}; const go = (hypot(m.mx || 0, m.my || 0) > 0.3) && NEW.test(a) && !/^(hurt|float|down|getup)$/.test(a) && !h.st; f.mvT = go ? f.mvT + dt : 0; return f.mvT > push; };
 // D：key 玩法那一段的状态名；B 每一招的毫秒；cd / late 隔几秒来一回玩法、上回没做成隔久一点；rest 两招之间歇多久（几倍）；weak 露破绽几秒
 //    intro / mad / getup / hurt 各多少毫秒、第几毫秒响一声；v 走多快；back 最多走到多靠里（高个子站太靠里，头会碰到血条）；fid 有几个小动作、各几秒
@@ -35,7 +36,7 @@ export function makeMist({ g, h, R, ev, cl, setF, pickOf, slow }, D) {
     if (go) { f.goT -= dt; const v = D.v * 1.25 * dt; const gx = cl(go[0] - f.x, -v, v); const gy = cl(go[1] - f.y, -v * 0.5, v * 0.5); f.x += gx; f.y += gy; f.mv = hypot(gx, gy); if (f.goT <= 0 || (abs(go[0] - f.x) < 1 && abs(go[1] - f.y) < 1)) begin(f); return; }
     if (f.want === D.key && f.cd < 0.6) { begin(f); return; }
     if (f.nextK || f.cd <= 0) { if (f.jcd <= 0 && !f.nextK && (f.phase > 1 || f.ult) && (D.can?.(f) ?? 1)) { begin(f); return; } const l = D.kit(f); const far = abs(dx); const fit = l.filter((k) => (far < 210 ? D.B[k].near || R() < 0.4 : D.B[k].far)); let k = pickOf(fit.length ? fit : l); if (k === f.lastK) k = pickOf(l); if (f.nextK) { k = f.nextK; f.nextK = ''; if (k === D.key) { begin(f); return; } } f.lastK = k; setF(f, 'atk', k); f.atk = D.B[k]; f.broke = 0; f.x0 = null; f.hitD = 0; return; }
-    const ty = h.y - f.y; if (f.fid) { f.fidT -= dt; if (f.fidT <= 0) f.fid = 0; return; } f.wkT = max(0, (f.wkT || 0) - dt); if (f.wkT <= 0 && (abs(dx) > 170 || abs(ty) > 26)) f.wkT = 0.8; if (f.wkT > 0) { const v = D.v * min(1.15, fast) * dt; const gx = abs(dx) > 116 ? to * v : 0; const gy = abs(ty) > 4 ? sign(ty) * min(abs(ty), (gx ? 36 : 48) * dt) : 0; if (!gx && !gy) f.wkT = 0; f.x = cl(f.x + gx, la + 60, lb - 60); f.y = cl(f.y + gy, min(f.y, D.back || 34), 86); f.mv = hypot(gx, gy); } };
+    const ty = h.y - f.y; if (f.fid) { f.fidT -= dt; if (f.fidT <= 0) f.fid = 0; return; } f.wkT = max(0, (f.wkT || 0) - dt); if (f.wkT <= 0 && (abs(dx) > 170 || abs(ty) > 26)) f.wkT = 0.8; if (f.wkT > 0) { const v = D.v * min(1.15, fast) * dt; const gx = abs(dx) > 116 ? to * v : 0; const gy = abs(ty) > 4 ? sign(ty) * min(abs(ty), (gx ? 36 : 48) * dt) : 0; if (!gx && !gy) f.wkT = 0; f.x = cl(f.x + gx, la + 60, lb - 60); f.y = cl(f.y + gy, min(f.y, D.back || 34), YM - 12); f.mv = hypot(gx, gy); } };
   // 这一下是谁打的（大王挨打以后马上问）：[哪个技能, 往哪边打, 什么打法]；烧着掉的血不算「打了一下」
   const last = (f) => { for (let i = g.ev.length - 1; i >= 0; i--) { const e = g.ev[i]; if (e.ev === 'hit' && e.f === f) return e.kind === 'burn' ? null : e; } return null; };
   // 能打的东西（灯、碎雾）：挨打怎样由 take 管；被冻、被推都不动

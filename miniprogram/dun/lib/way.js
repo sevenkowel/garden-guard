@@ -6,7 +6,7 @@
 //   枪手「重枪」：没有装弹，按住一直打。后跳或者闪一下，下一枪是大子弹，轰得退怪，还能打上骷髅（隔 wk.js 的 gap 秒才有下一颗）；不跳也行，每打中几发自动有一记小重枪
 //   十二种武器一套几下、多快都不一样（wk.js），所以几轮算满、弹开的空当、重枪多疼按武器各写各的，一分钟触发的次数才差不多
 //   孩子看不到进度，只在「好了」那一下提示：剑上闪一下、枪口一点紫光（主人 12-31 定：脚下不放记号）；格斗家脚下还有几个小点
-import { makePas } from './pas-rule.js';
+import { HY } from './deep.js'; import { makePas } from './pas-rule.js';
 export const WAY = {
   sword: { cap: { kat: 1, grt: 3, mac: 1, lit: 2 }, each: { grt: 1 }, win: { kat: 0.12, grt: 0.22, mac: 0.16, lit: 0.12 }, half: 0, off: 0.6, inv: 0.35, bossCd: 0, at: [14, 18, 30, 50], boss: [0.89, 0.78, 0.91, 0.89], mob: [1.02, 0.9, 1.05, 1.04] }, // 一套砍满几轮（太刀、钝器一轮都是四下；光剑一轮不到一秒，所以要两轮。巨剑写了 each：砍中一下算一下，三下就满，因为它头一下常把怪推远，按轮算会白砍。量出来都是一分钟 3～7 次）、挥刀后多少秒里算弹开（重的武器举起来就能挡，久一点）、弹开时还掉几成血、小怪停手几秒、弹开后几秒打不到、大王隔几秒才会再被弹得停手
   fist: { cap: 4, low: 3, lowLv: 10, gap: 3.5, layer: 0.02, boom: 1, r: 190, off: 1, bossCd: 8, back: 0.4, fin: 1.5, base: 0.88, boss: [0.95, 0.85, 0.975, 0.945], finB: [1.5, 1, 1, 1] }, // 几招一轮（10 级以前 low 招）、隔多久断、一层多疼多少、震开多疼、多大一圈、小怪站不稳几秒、大王隔几秒能打断一次、接上新招别的招冷却少几秒、最后一招多疼几倍、平常每一下乘几（会接了伤害会涨，这里压一点，免得王者白送）、打大王再乘几、打大王时最后一招几倍（四个数是 10 级、30 级、40 级、50 级，中间慢慢变：等级越高招越多越接得上，打大王就太快；低年级刚开始玩的不压。震开、打断照旧）
@@ -29,7 +29,7 @@ export function makeWay({ g, h, stat, cls, ev, stop, setF, stun, area, want, try
     if (cls !== 'sword' || !(par > 0) || h.inv > 0 || NOPAR.has(src) || dir === h.face) return 0; par = 0; S.v = cap; good('弹开'); const hb = g.hb; g.hb = null; h.inv = K.inv; stop(0.09);
     const f = src === 'orb' || src === 'wave' ? null : hb && !hb.dead ? hb : g.foes.filter((q) => !q.dead && q.st === 'atk').sort((a, b) => abs(a.x - h.x) - abs(b.x - h.x))[0]; const near = f && abs(f.x - h.x) < 260 ? f : null; g.later.push(() => { ev('way', { k: 'parry', x: h.x + h.face * 62, y: h.y, z: 84, face: h.face, f: near, orb: !near }); full(); if (near) shake(near, K.bossCd); }); return K.half || 1; };
   // ---------- 格斗家 ----------
-  const boom = () => { const hot = h.rage > 0; good('震开'); P?.set(); ev('way', { k: 'boom', x: h.x, y: h.y, r: K.r }); let broke = 0; for (const q of [...g.foes]) if (!q.dead && !q.thing && abs(q.x - h.x) < K.r + 20 && abs(q.y - h.y) < 90) { if (q.k === 'boss') { if (q.st === 'atk' && shake(q, K.bossCd)) { broke = 1; cnt('打断大王'); ev('break', { x: q.x, y: q.y, z: q.h }); } } else { q.armor = 0; g.later2.push([0.05, () => stun(q, K.off)]); } } void broke; g.later.push(() => area(h.x, h.y, K.r, { dmg: hot ? 0.2 : K.boom, kind: 'push', heavy: 1, quiet: 1, xq: 1 })); };
+  const boom = () => { const hot = h.rage > 0; good('震开'); P?.set(); ev('way', { k: 'boom', x: h.x, y: h.y, r: K.r }); let broke = 0; for (const q of [...g.foes]) if (!q.dead && !q.thing && abs(q.x - h.x) < K.r + 20 && abs(q.y - h.y) / HY < 90) { if (q.k === 'boss') { if (q.st === 'atk' && shake(q, K.bossCd)) { broke = 1; cnt('打断大王'); ev('break', { x: q.x, y: q.y, z: q.h }); } } else { q.armor = 0; g.later2.push([0.05, () => stun(q, K.off)]); } } void broke; g.later.push(() => area(h.x, h.y, K.r, { dmg: hot ? 0.2 : K.boom, kind: 'push', heavy: 1, quiet: 1, xq: 1 })); };
   const chain = (key) => { hitA = h.act; if (!key || S.used.has(key)) return; S.used.add(key); S.v++; S.t = K.gap; cnt('接招'); if (K.back) for (const s of g.slots) if (s !== key) g.cd[s] = max(0, g.cd[s] - K.back); if (S.v >= cap) { S.v = 0; S.used.clear(); S.t = 0; boom(); } else ev('way', { k: 'chain', n: S.v, x: h.x, y: h.y }); };
   // ---------- 接上手里的武器（wk.js 每一下打完叫一次 on）----------
   const round = () => { if (a4 || S.v >= cap) return; a4 = 1; S.v++; cnt('砍满一轮'); full(); };
