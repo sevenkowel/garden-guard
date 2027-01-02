@@ -52,6 +52,14 @@ export function deviceKind() {
   return /Android|iPad|Tablet|Mobile/i.test(navigator.userAgent) ? '平板' : '电脑';
 }
 
+// 这台设备的编号（登录记录用，seen.js）：自己随机生成、存在这台设备上，和手机、微信的编号都没有关系。存不住的回空的，不每次换一个新的
+export function deviceId() {
+  const K = 'gg-device'; const good = (x) => /^[a-z0-9]{20}$/.test(x || ''); const old = storageGet(K); if (good(old)) return old;
+  let s = ''; while (s.length < 20) s += Math.random().toString(36).slice(2); s = s.slice(0, 20); storageSet(K, s); return storageGet(K) === s ? s : '';
+}
+// 什么系统，只到「安卓 / 苹果 / 电脑」
+export function osName() { const u = navigator.userAgent; return /android/i.test(u) ? '安卓' : /iphone|ipad/i.test(u) || (/macintosh/i.test(u) && navigator.maxTouchPoints > 1) ? '苹果' : '电脑'; }
+
 // 发请求，返回 { status, ok, body, header(name) }；body 已经按 JSON 解析（解析不了是 {}）
 export async function request(path, { method = 'GET', headers = {}, body, timeout = 8000 } = {}) {
   const res = await fetch(apiBase + path, { method, headers, body, signal: AbortSignal.timeout(timeout) });
