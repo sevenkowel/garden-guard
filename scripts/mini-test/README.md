@@ -65,4 +65,5 @@ node scripts/mini-test/stats-chess.js # 棋局：长按卡、打的时候「数�
 - **临时文件夹**：`const dir = newDir('gg-xx-'); const br = own(spawn(…), dir);`（`scripts/tidy.mjs`）。跑完、报错、Ctrl-C、被叫停都会关进程、删文件夹；只有被强行关掉（`kill -9`）才会留下。别用固定的资料夹。
 - **录像**：用 `film()`（`scripts/film.mjs`），一格一格直接送给 ffmpeg，不存图。要看单格：`KEEP=1` 全存，`shots: [12, 40]` 只存那几格。排格图用同一个文件的 `sheet()`。自测 `node scripts/test-film.mjs [图的文件夹]`，新旧两种办法逐帧比。
 - **假小程序「下到手机上」的图**（`bg-lib.mjs`）是软链接，不复制。往那里写东西一律走假的 `wx` 文件接口，它会先拿掉链接；**别直接 `fs.writeFileSync`，会写进仓库的原图**。
-- 还没改的：`dun-forge`、`dun-frames`、`dun-pages`、`dun-result`、`dun-aura`、`gun3/rec5`、`wiki-dun`，别的分支正在改，合并以后再换。
+- **自动检查** `node scripts/test-disk.mjs`（不到 1 秒，在 `check.sh` 里）：自己开浏览器没用共用参数、临时文件夹没登记收尾、录像一格一格存盘，都会报，并写着怎么改。单格的图本身就是要的，在文件里写一行 `// 逐帧存盘：为什么`。
+- **生成的文件**：内容没变就不写，用 `put()`（`scripts/put-same.mjs`，`sync-core.sh` 在用）。

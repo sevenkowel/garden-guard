@@ -1,5 +1,5 @@
 // 生成小程序的递归模板（WXML 模板不能直接递归，按层展开 DEPTH 层）
-import fs from 'node:fs';
+import { fileURLToPath } from 'node:url'; import { put } from './put-same.mjs';
 const DEPTH = 32;
 const out = ['<!-- 自动生成：scripts/gen-tree-wxml.mjs，不要手改 -->'];
 // 下面不会再套东西、又不常见的（输入框、选择器、画布……）只写一份，32 层共用（2026-12-26 主包减肥：每层抄一份要多占 48KB）
@@ -26,5 +26,5 @@ for (let d = 0; d < DEPTH; d++) {
 <template wx:else is="F" data="{{item}}"/>
 </block></template>`);
 }
-fs.writeFileSync(new URL('../miniprogram/pages/web/tree.wxml', import.meta.url), out.join('\n') + '\n');
+put(fileURLToPath(new URL('../miniprogram/pages/web/tree.wxml', import.meta.url)), out.join('\n') + '\n');
 console.log('✓ 生成 tree.wxml（' + DEPTH + ' 层）');

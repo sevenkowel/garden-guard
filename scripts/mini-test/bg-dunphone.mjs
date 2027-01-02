@@ -2,6 +2,7 @@
 //   node scripts/mini-test/bg-dunphone.mjs z2 sword 0        本机一个大王、一个职业、一种难度（0 普通、2 王者）这样跑；不写就全跑（分开同时跑）
 //   普通、王者各打一场：出场 → 三个阶段、每个阶段会的每一招 → 自己的玩法，每个阶段照着做一回、第二阶段再故意不照着做一回 → 露破绽 → 爬起来、生气 → 打倒、结算。每一格都跑画画的代码，每 6 格真的涂一次（boss-*.js 里画画的函数也数一遍，哪个从头到尾没画到就报）
 //   FULL=1：画布不去掉手机没有的功能   ONLY=招名 或 own：只看这一招、只看自己的玩法   SHOT=文件夹：每样存几张图
+// 逐帧存盘：只有写了 SHOT=文件夹 才存，每样最多 8 张
 import inspector from 'node:inspector'; import fs from 'node:fs'; import { boot, sleep, testState } from './bg-lib.mjs'; const [, , DUN, CLS, DIFF] = process.argv;
 const OWN = { f1: 'jump', f2: 'roll', f3: 'plant', s1: 'fly', s2: 'dial', s3: 'cloud', w1: 'snap', w2: 'hide', w3: 'pearl', i1: 'puff', i2: 'vent', i3: 'ram', z1: 'lock', z2: 'toll', z3: 'fog' };
 if (!CLS) { const { parts } = await import('../pool.mjs'); const { cpus } = await import('node:os'); process.exit(await parts(Object.keys(OWN).filter((d) => !DUN || d === DUN).flatMap((d) => [...['sword', 'fist', 'gun'].map((c) => [d, c, '2']), [d, ['sword', 'fist', 'gun'][Object.keys(OWN).indexOf(d) % 3], '0']]), { ci: Math.max(2, Math.min(7, cpus().length >> 1)) }) ? 1 : 0); }
