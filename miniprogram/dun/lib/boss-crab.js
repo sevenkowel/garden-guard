@@ -3,6 +3,7 @@
 //   只属于他的玩法「躲第三声」：他举起大钳子咔、咔、咔夹三下，孩子头上三个圆点一个一个亮；第三个一亮，钳子发亮、脚下的圈定住，这时往旁边闪，他就一钳子夹进木板里拔不出来（破绽，伤害两倍；从哪边打都算）
 //   普通三声很慢；勇士快一点；王者有时先假夹一下（钳子不亮、圈也不定住），再来真的
 //   没闪开：被夹起来甩出去，掉一次血，他接着打。血和伤害的表都没动
+import { YM, WN, waveY } from './deep.js';
 import { HIT, SNAP } from './boss-crab-pose.js'; import { ART } from './boss-crab-art.js';
 export const CB = { dash: { ...HIT.dash, far: 1 }, sweep: { ...HIT.sweep, box: [196, 52, 190], near: 1 }, waves: { ...HIT.waves, far: 1 }, summon: { ...HIT.summon, warn: 9999, far: 1 }, spin: { ...HIT.spin, near: 1 } };
 export const REACH = Math.round(ART.P.j4[8] * (216 / ART.H) * 1.05); // 钳子夹在他前面多远
@@ -20,7 +21,7 @@ export function makeCrab({ g, h, R, ev, cl, setF, strike, hurtMe, pickOf, spawnA
   const snap = (f) => { setF(f, 'snap', 'charge'); f.trn = 0; f.apT = 0; f.hang = 0; f.fk = hard() && (!f.sn || R() < CR.fake) ? 1 : 0; f.sn = (f.sn || 0) + 1; ev('kit', { k: 'snap', x: f.x, y: f.y }); round(f); };
   const round = (f) => { clear(f); nx(f, 'up'); f.cn = 0; f.pips = 0; f.u = -CR.lead; f.ring = { k: 'grab', own: 1, good: 1, x: h.x, y: h.y, r: CR.r, t: 0 }; g.zones.push(f.ring); };
   // 夹哪儿：定住的那一刻孩子脚下。他自己站的地方要在场子里，站不下就跳到孩子另一边夹回来
-  const aim = (f) => { const [a, b] = lock(); f.tx = cl(h.x, a + 24, b - 24); f.ty = cl(h.y, 12, 90); let d = f.tx >= f.x ? 1 : -1; const ok = (s) => f.tx - s * REACH >= a + 56 && f.tx - s * REACH <= b - 56; if (!ok(d) && ok(-d)) d = -d; f.sd = d; f.ring.x = f.tx; f.ring.y = f.ty; };
+  const aim = (f) => { const [a, b] = lock(); f.tx = cl(h.x, a + 24, b - 24); f.ty = cl(h.y, 12, YM - 8); let d = f.tx >= f.x ? 1 : -1; const ok = (s) => f.tx - s * REACH >= a + 56 && f.tx - s * REACH <= b - 56; if (!ok(d) && ok(-d)) d = -d; f.sd = d; f.ring.x = f.tx; f.ring.y = f.ty; };
   const stepSnap = (f, dt, ms) => { f.t += ms; const jp = f.jp; const gap = SNAP.gap[g.diff]; const z = f.ring;
     if (jp === 'up' || jp === 'open' || jp === 'snap') { if (abs(h.x - f.x) > 26) f.face = h.x > f.x ? 1 : -1; if (!z.lock) { z.x = h.x; z.y = h.y; }
       if (f.cn === 2 && f.u < gap * 0.45 && busy() && h.hp > 0 && (f.hang += dt) < (h.act === 'sn' ? 9 : 4)) { f.u = min(f.u, gap * 0.2); return; } // 第三声等孩子把招放完，最多等 4 秒，端着狙击枪的等 9 秒
@@ -41,7 +42,7 @@ export function makeCrab({ g, h, R, ev, cl, setF, strike, hurtMe, pickOf, spawnA
     if (k === 'dash') { f.x0 = f.x; f.y = f.y + cl(h.y - f.y, -30, 30); f.ax = cl(f.x + f.face * 480, la + 60, lb - 60); f.hitD = 0; g.zones.push({ k: 'lane', x: f.x, y: f.y, dir: f.face, len: abs(f.ax - f.x) + 60, r: 30, t: 0, at: T }); } };
   const beat = (f, k) => { const dx = h.x - f.x; const p3 = f.phase === 3;
     if (k === 'sweep') { ev('kit', { k: 'sweep', x: f.x, y: f.y, face: f.face }); strike(f, CB.sweep.box, 13, 1); }
-    else if (k === 'waves') { const no = Math.floor(R() * 4); const d = sign(dx) || 1; f.face = d; ev('kit', { k: 'pound', x: f.x + d * 96, y: f.y, face: d }); for (let w = 0; w < (p3 ? 2 : 1); w++) for (let i = 0; i < 4; i++) if (i !== (no + w * 2) % 4) g.shots.push({ k: 'wave', fx: 'sea', x: f.x + d * (76 - w * 190), y: 14 + i * 25, z: 0, r: 13, vx: d * 270, vy: 0, dir: d, t: 0, life: 4, dmg: 12 }); }
+    else if (k === 'waves') { const no = Math.floor(R() * 4); const d = sign(dx) || 1; f.face = d; ev('kit', { k: 'pound', x: f.x + d * 96, y: f.y, face: d }); for (let w = 0; w < (p3 ? 2 : 1); w++) for (let i = 0; i < WN; i++) if (i % 4 !== (no + w * 2) % 4) g.shots.push({ k: 'wave', fx: 'sea', x: f.x + d * (76 - w * 190), y: waveY(i), z: 0, r: 13, vx: d * 270, vy: 0, dir: d, t: 0, life: 4, dmg: 12 }); }
     else if (k === 'summon') { const n = g.foes.filter((q) => q.add && !q.dead).length; ev('kit', { k: 'call', x: f.x + f.face * 56, y: f.y }); if (n < 3) spawnAdd(min(p3 ? 3 : 2, 3 - n)); } };
   const step = (f, dt, ms, t0) => { const fast = (f.phase === 3 ? 1.22 : f.phase === 2 ? 1.1 : 1) * (g.lvl < 3 ? 0.92 : 1); f.jcd = max(0, (f.jcd ?? 8) - dt); f.mv = 0; const [la, lb] = lock(); const dx = h.x - f.x;
     if (f.st === 'snap') return stepSnap(f, dt, ms); if (f.jp) { f.jp = ''; f.z = 0; clear(f); } f.t += ms * (f.st === 'atk' ? fast : f.st === 'intro' ? 1.2 : 1); const past = (t) => t0 < t && f.t >= t;
@@ -57,7 +58,7 @@ export function makeCrab({ g, h, R, ev, cl, setF, strike, hurtMe, pickOf, spawnA
     f.cd -= dt; if (h.hp <= 0) return; const to = dx > 0 ? 1 : -1; if (f.trn > 0) { f.trn -= dt; if (f.trn <= 0) f.trn = 0; return; } if (abs(dx) > 24 && to !== f.face) { f.face = to; f.trn = 0.26; return; }
     const go = (f.want === 'snap' && f.cd < 0.6) || f.nextK === 'snap' || (f.cd <= 0 && f.jcd <= 0 && !f.nextK && (f.phase > 1 || f.ult)); if (go) { if (abs(dx) > CR.near && (f.apT = (f.apT || 0) + dt) < 2) { f.fid = 0; f.wkT = 0.2; } else { f.want = ''; f.nextK = ''; snap(f); return; } } // 离得远：先走近一点再举钳子，最多走 2 秒
     else if (f.nextK || f.cd <= 0) { const l = kit(f); const far = abs(dx); const fit = l.filter((k) => (far < 210 ? CB[k].near || R() < 0.45 : CB[k].far)); let k = pickOf(fit.length ? fit : l); if (k === f.lastK) k = pickOf(l); if (f.nextK) { k = f.nextK; f.nextK = ''; } f.lastK = k; setF(f, 'atk', k); f.atk = CB[k]; f.broke = 0; f.x0 = null; f.spT = 0; return; }
-    const ty = h.y - f.y; if (f.fid) { f.fidT -= dt; if (f.fidT <= 0) f.fid = 0; return; } f.wkT = max(0, (f.wkT || 0) - dt); if (f.wkT <= 0 && (abs(dx) > 160 || abs(ty) > 26)) f.wkT = 0.6; if (f.wkT > 0) { const v = (go ? 190 : 132) * min(1.15, fast) * dt; const gx = abs(dx) > 112 ? to * v : 0; const gy = abs(ty) > 4 ? sign(ty) * min(abs(ty), (gx ? 38 : 52) * dt) : 0; if (!gx && !gy) f.wkT = 0; f.x = cl(f.x + gx, la + 60, lb - 60); f.y = cl(f.y + gy, min(f.y, 34), 86); f.mv = hypot(gx, gy); } };
+    const ty = h.y - f.y; if (f.fid) { f.fidT -= dt; if (f.fidT <= 0) f.fid = 0; return; } f.wkT = max(0, (f.wkT || 0) - dt); if (f.wkT <= 0 && (abs(dx) > 160 || abs(ty) > 26)) f.wkT = 0.6; if (f.wkT > 0) { const v = (go ? 190 : 132) * min(1.15, fast) * dt; const gx = abs(dx) > 112 ? to * v : 0; const gy = abs(ty) > 4 ? sign(ty) * min(abs(ty), (gx ? 38 : 52) * dt) : 0; if (!gx && !gy) f.wkT = 0; f.x = cl(f.x + gx, la + 60, lb - 60); f.y = cl(f.y + gy, min(f.y, 34), YM - 12); f.mv = hypot(gx, gy); } };
   // 给假人用：圈定住了就闪出去；还没定住照常打
   g.lure = () => { const f = g.boss; const z = f?.ring; if (f?.st !== 'snap' || !z?.lock) return null; const d = hypot(h.x - z.x, (h.y - z.y) * 1.9); return d < z.r + 12 ? { x: h.x + (h.x > (lock()[0] + lock()[1]) / 2 ? -160 : 160), y: h.y, go: 'dodge' } : { x: h.x, y: h.y }; };
   return { step, phase };

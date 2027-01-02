@@ -1,6 +1,7 @@
 // 雾海传说：鲸背码头三个大王的玩法规矩（12-31）：node scripts/test-dun-pier.mjs [w1|w2|w3]   只算数，不画画面，每段几秒
 //   w1 铁钳船长：闪开就夹进木板、没闪开只疼一次、无敌着夹不住、假夹不伤人   w2 灯笼鱼婆婆：打对打错、一排扫到算对、烧着不算、找不到会自己结束   w3 潮汐之王：什么招都打得回去、撞一次、闪得开、绕到身后、贴着墙
 //   三个都查：走到哪一步被打倒都收得了尾，玩法里变身不会断，只会站着的孩子不会卡住，坐标不乱
+import { YM } from '../public/js/dun/deep.js';
 import { makeRun } from '../public/js/dun/core.js'; import { useCls } from '../public/js/dun/cls.js'; import { ownSkills, dunLv } from '../public/js/dun/data.js';
 const ONLY = process.argv[2]; let bad = 0; let all = 0; const ok = (c, s) => { all++; if (!c) { bad++; if (bad < 20) console.log('✗', s); } }; const { abs, sign } = Math; const CS = ['sword', 'fist', 'gun'];
 const open = (dun, o = {}) => { const cls = o.cls || 'sword'; const diff = o.diff || 0; useCls(cls); const L = o.lv || dunLv(dun, diff); const own = ownSkills(L).filter((q) => q !== 'ult'); const g = makeRun({ seed: o.seed || 5, dun, diff, stat: { lv: L, aw: o.aw || 0, atk: 1, hp: 1e6, crit: 0, critD: 0, sk: Object.fromEntries([...own, 'ult'].map((q) => [q, { lv: 3, pick: 'a' }])), slots: o.slots || own.slice(-7), pas: {} }, easy: 1, cls, room: 5 });
@@ -20,7 +21,7 @@ const RUN = {
   w2() {
     const lamps = (g) => g.lamps.filter((q) => /on|in|pend/.test(q.bs)); const hit = (g, l, kind = 'light') => l.forEach((q) => g.hitFoe(q, { dmg: 1, kind, any: 1, dir: 1 }));
     for (const cls of CS) for (const diff of [0, 1, 2]) { const T = open('w2', { cls, diff }); const { g } = T; const b = g.boss; const ready = () => b.jp === 'wait' && lamps(g).every((q) => q.bs === 'on' && !q.go); const start = (o) => { play(T, 'hide', o); g.h.inv = 9; return T.until(ready, 400); };
-      ok(start(), `婆婆 ${cls} 没挂出灯笼`); ok(lamps(g).length === [2, 3, 4][diff] && lamps(g).filter((q) => q.real).length === 1, `灯笼 ${lamps(g).length} 盏`); ok(lamps(g).every((q) => q.x > g.lock[0] + 40 && q.x < g.lock[1] - 40 && q.y >= 10 && q.y <= 90), '灯笼挂在走不到的地方');
+      ok(start(), `婆婆 ${cls} 没挂出灯笼`); ok(lamps(g).length === [2, 3, 4][diff] && lamps(g).filter((q) => q.real).length === 1, `灯笼 ${lamps(g).length} 盏`); ok(lamps(g).every((q) => q.x > g.lock[0] + 40 && q.x < g.lock[1] - 40 && q.y >= 10 && q.y <= YM - 8), '灯笼挂在走不到的地方');
       hit(g, lamps(g), 'burn'); T.tick(30); ok(b.jp === 'wait' && !b.bad, '烧着不该算打了灯笼'); hit(g, lamps(g).filter((q) => !q.real).slice(0, 1)); T.tick(25); ok(b.bad === 1 && g.fry.length === 2 && lamps(g).length === [1, 2, 3][diff], `打错一盏 ${b.bad} 小鱼 ${g.fry.length} 剩 ${lamps(g).length}`); T.until(ready, 200); hit(g, lamps(g).filter((q) => q.real)); ok(b.jp === 'out', '打对了灯没灭'); ok(T.until(() => b.st === 'weak', 600) && b.flop, `婆婆没撞石头 ${b.jp}`); ok(!g.foes.some((f) => f.lamp), '灯灭了灯笼还能打'); ok(T.until(() => b.st === 'move', 900), '没爬起来');
       start({ dx: 220 }); hit(g, lamps(g).sort((p, q) => p.real - q.real)); T.tick(2); ok(b.jp === 'out' && !b.bad, '一排扫到好几盏、里面有真的：该算对'); T.until(() => b.st === 'weak', 600);
       start(); hit(g, lamps(g).filter((q) => !q.real).slice(0, 1)); T.tick(6); hit(g, lamps(g).filter((q) => q.real)); T.tick(30); ok(!b.bad && /out|grope/.test(b.jp), '刚碰到假的、马上又打到真的：该算对'); T.until(() => b.st === 'move', 1500); const t0 = g.T; start(); ok(T.until(() => b.st === 'move', 60 * 18) && T.has('late'), `一直不找，${(g.T - t0).toFixed(0)} 秒还没结束`); ok(!g.foes.some((f) => f.lamp), '灯笼飞走了还能打'); }
