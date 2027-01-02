@@ -1,4 +1,5 @@
 // 小样录像：node 样录.mjs 名字 种类 "stand:40,run:60,combo:90,k:s1:60" 地方 [新|旧] → tmp/样/<名字>_<新|旧>/0000.png…（一秒 60 格，每格一张），log.txt 记每格在做什么
+// 逐帧存盘：要的就是单格的图，逐帧.py 拿去排
 import fs from 'node:fs'; import { open, w, D } from './br2.mjs';
 const [NM, K, LIST, REG = 'w', V = '新'] = process.argv.slice(2); const [cls, ty] = { kat: ['sword', 'katana'], grt: ['sword', 'great'], mac: ['sword', 'mace'], lit: ['sword', 'ext'], glv: ['fist', 'katana'], arm: ['fist', 'great'], ton: ['fist', 'mace'], claw: ['fist', 'ext'], rev: ['gun', 'katana'], rfl: ['gun', 'great'], can: ['gun', 'mace'], xbo: ['gun', 'ext'] }[K];
 const { J, end } = await open(cls, { dpr: 2 }); const OUT = `${D}样/${NM}_${V}/`; fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true }); const list = LIST.split(',').map((x) => { const p = x.split(':'); const n = +p.pop(); return [p.join(':'), n]; });

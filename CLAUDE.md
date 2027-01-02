@@ -738,6 +738,7 @@
   · 自动检查是 `.github/workflows/check.yml`；加了新的 `bg-xxx.mjs`，要写进 `scripts/test-play.mjs` 的 `GROUPS` 或 `SKIP`，不然会报错。
     自测收尾（关浏览器、关服务、删临时文件夹）一律用 `scripts/tidy.mjs`：等它真的退出再删，删不掉只提醒，不改检查结果。
     自测、模拟、录像要同时开几个进程，一律用 `scripts/pool.mjs` 的 `parts` / `each`，别自己 `spawn`（12-31，电脑内存用光崩过一次）：本机同时最多 2 个（`JOBS=几` 改），内存空闲不到 40% 就等（`MINFREE=几` 改），整台电脑只让一组跑（占一个本机端口当锁，进程没了自动让出）；GitHub 上照旧多开、不用锁。套着跑不会自己等自己。自测 `node scripts/test-pool.mjs`。
+    少写硬盘（TAI-88）：脚本自己开浏览器写 `...lean()`，临时文件夹用 `newDir` / `own`，录像用 `film()` 直接送给 ffmpeg、不存一格一格的图，生成的文件用 `put()`（没变不写）。没守 `test-disk.mjs` 会报（在 `check.sh` 里）；怎么写、怎么量见 `scripts/mini-test/README.md`「少写硬盘」。不许为了省写入减检查、降画质。
     假小程序环境 `bg-lib.mjs` 的图要真的画那一下才解开，只读文件头拿宽高（以前一个进程 1.5 GB，大半是没人画的图）。新图片格式要在它的 `sizeOf` 里加。
     GitHub 的机器慢好几倍：自测别「等 0.4 秒就看」，要等到东西出现（最多等几秒）；没过的会自动单独再跑一次，写着「第二次才过」的要去改。一个自测超过一分钟就拆开。
 - 发布前先跑 `./scripts/check.sh --ui` 和 `scripts/mini-test/` 的 `bg*.mjs`，都没有 ✗ 再发。

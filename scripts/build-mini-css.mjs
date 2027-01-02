@@ -2,6 +2,7 @@
 // 小程序里每个元素都渲染成 view，所以：标签选择器 → .t-标签，#id → .id-xxx，[hidden] → .a-hidden，:disabled → .a-disabled …
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CHECK, diff, put } from './put-same.mjs';
 
 const root = new URL('..', import.meta.url);
 // 样式里的 /sprites/ 图换成哪台服务器的完整地址（wxss 里的本地路径找不到图）。
@@ -241,10 +242,10 @@ function convertBlock(css, media = '') {
 const css = src.replace(/\/\*[\s\S]*?\*\//g, '');
 const result = BASE + convertBlock(css);
 const outDir = process.argv[2] || fileURLToPath(new URL('miniprogram/web/', root));
-fs.mkdirSync(outDir, { recursive: true });
 // 小程序自己画导航栏（pages/web/web.wxss 的 --nav-h 已经包含状态栏），顶部安全区不用再让一次
 const mini = result.replace(/env\(\s*safe-area-inset-top\s*\)/g, '0px');
-fs.writeFileSync(`${outDir.replace(/\/$/, '')}/web.wxss`, mini);
-fs.writeFileSync(`${outDir.replace(/\/$/, '')}/svg-css.js`, `// ⚠️ 自动生成：scripts/build-mini-css.mjs 从 public/styles.css 提取（给 SVG 内部上色的规则），不要手改\nexport default ${JSON.stringify(svgRules, null, 0)};\n`);
+put(`${outDir.replace(/\/$/, '')}/web.wxss`, mini);
+put(`${outDir.replace(/\/$/, '')}/svg-css.js`, `// ⚠️ 自动生成：scripts/build-mini-css.mjs 从 public/styles.css 提取（给 SVG 内部上色的规则），不要手改\nexport default ${JSON.stringify(svgRules, null, 0)};\n`);
 console.log(`✓ 样式转换完成：${(result.length / 1024).toFixed(0)} KB（没人用的类 ${purged.classes.size} 个、选择器 ${purged.sels} 条没放进来）`);
 if (process.argv.includes('--purged')) console.log([...purged.classes].sort().join(' '));
+if (CHECK && diff.length) process.exit(1); // SYNC_CHECK=1：只比不写（sync-core.sh --check）
