@@ -1,0 +1,31 @@
+// 雾海传说剑客的满势（public/js/dun/way.js 的 RUSH，27-1-2）：node scripts/test-dun-full.mjs [平常|早了]，不写就全部（约 4 秒）
+//   什么时候放都由孩子松手说了算：点一下、按一半、按满、一直按着、蓄着闪开、按早了没松手，四招都查
+import { useCls } from '../public/js/dun/cls.js'; import { makeRun, CHG } from '../public/js/dun/core.js'; import { RUSH } from '../public/js/dun/way.js'; 
+let bad = 0; let n = 0; const ok = (v, t) => { n++; if (!v) { bad++; if (bad < 30) console.log('✗', t); } }; const PART = process.argv[2] || ''; const part = (k) => !PART || PART === k; const { abs, max } = Math; useCls('sword'); const DT = 1 / 60;
+// 摆一个场面：foes 是 [离人多远, y, 哪种怪]；boss 对着大王
+const set = ({ pas = {}, foes = [[90, 50]], boss = 0, at = 900, lv = 40, slots = ['s8', 's6', 's4', 's5', 's1', 's2', 's3'], w = 'katana' } = {}) => {
+  const g = makeRun({ seed: 5, stat: { lv, way: 1, crit: 0, slots, sk: {}, pas, wtype: w }, cls: 'sword', easy: 1, room: boss ? 5 : 0, dun: boss ? 'z3' : 'f1', diff: 0 }); const st = (mx = 0) => { g.input = { mx, my: 0 }; g.held = {}; g.step(DT); g.ev = []; }; for (let i = 0; i < 90; i++) st(); let l;
+  if (boss) { for (let i = 0; i < 900 && !g.boss; i++) st(1); for (let i = 0; i < 240; i++) st(); l = [g.boss]; } else { g.foes = []; g.wave = 99; g.lock = [0, 2500]; l = foes.map(([d, y, k]) => Object.assign(g.spawn(k || 'grunt', 0, 1), { x: at + d, y: y ?? 50, z: 0, st: 'move', act: '' })); }
+  for (const f of l) Object.assign(f, { hp: 1e9, max: 1e9, cd: 1e9 }); Object.assign(g.h, { x: boss ? l[0].x - 120 : at, y: boss ? l[0].y : 50, face: 1, act: '', st: '', hp: 1e6, max: 1e6, inv: 0 }); for (const c in g.cd) g.cd[c] = 0; g.ev = []; g.buf = {}; return { g, l, E: [] }; };
+const go = (r, T, each) => { for (let i = 0; i < T * 60; i++) { r.g.input = { mx: 0, my: 0 }; each?.(r.g, r.l, i); r.g.step(DT); for (const f of r.l) f.cd = 1e9; r.E.push(...r.g.ev); r.g.ev = []; } return r; }; const way = (r, k) => r.E.filter((e) => e.ev === 'way' && e.k === k); const two = (k, fn, o = {}) => [{}, { [k]: 5 }].map((pas) => fn(set({ ...o, pas })));
+// 弹开一下：挥刀，过 wait 秒挨一下。dir 是从哪边打过来的（-1 迎面）
+const par = (r, { wait = 0.05, dmg = 100, dir = -1, f = r.l[0], src = 'grunt' } = {}) => { const { g } = r; g.h.act = ''; g.h.inv = 0; g.press('atk'); go(r, wait); if (f) { f.st = 'atk'; g.hb = f; } const hp = g.h.hp; g.hurtMe(dmg, dir, 0, src); const lost = hp - g.h.hp; go(r, 0.05); return lost; };
+// 满势（27-1-1 主人：不喜欢自动释放）：四招 × 有没有满势 × 点一下、按一半、按满。什么时候放都由松手说了算；松手放出去才算用掉
+if (part('平常')) for (const s of ['s8', 's6', 's4', 's5']) {
+  const C = CHG[s]; const N = { s8: '拔刀斩', s6: '邪光斩', s4: '崩山', s5: '冰刃' }[s]; const name = (v) => `${N}${v ? '满势' : '平常'}`;
+  // hold 按住几秒；on 每帧做点别的。回：放出来的是哪一种、几秒蓄满、几秒放出去、满势还在不在、第一下打中多疼
+  const cast = (v, hold, { on, tot = hold + 2.5, pas = {}, each } = {}) => { const r = set({ pas }); const { g } = r; const h = g.h; g.way.v = v ? g.way.cap : 0; const o = { r, acts: new Set(), fullAt: 0, outAt: 0, q: 0, sum: 0 }; g.press(s); for (let i = 1; i <= tot * 60; i++) { const t = i / 60; go(r, DT, () => { g.held = t <= hold ? { [s]: 1 } : {}; on?.(t, g); }); o.acts.add(h.act); if (!o.fullAt && h.act === `${s}c` && h.cq >= 1) o.fullAt = t; if (!o.outAt && h.act === `${s}x`) { o.outAt = t; o.q = h.cq; o.left = g.way.v; } each?.(t, g, o); } o.sum = 1e9 - r.l[0].hp; o.v = g.way.v; o.cap = g.way.cap; o.free = way(r, 'free').length; return o; };
+  for (const v of [0, 1]) {
+    for (const [hold, n] of [[0, '点一下'], [0.15, '按一小会儿']]) { const a = cast(v, hold); ok(!a.acts.has(`${s}x`) && a.acts.has(s) && a.sum > 0, `${name(v)} ${n}：该是小的那一招，放了 ${[...a.acts]}`); ok(a.free === 0 && a.v >= (v ? a.cap : 0), `${name(v)} ${n}：满势不该花掉（剩 ${a.v}）`); }
+    const F = (v ? RUSH.ms : C.w + C.full) / 1000; const b = cast(v, F + 0.3); ok(abs(b.fullAt - F) < 0.05, `${name(v)} 按住：${b.fullAt.toFixed(2)} 秒蓄满（该是 ${F.toFixed(2)}）`); ok(b.outAt > F + 0.28 && b.outAt < F + 0.35 && b.q === 1, `${name(v)} 松手那一下就放：松手 ${(F + 0.3).toFixed(2)}，放 ${b.outAt.toFixed(2)}，蓄到 ${b.q}`); ok(b.free === (v ? 1 : 0) && (!v || b.left === 0), `${name(v)} 放出去才用掉满势：${b.free} 次，剩 ${b.left}`);
+    const c = cast(v, 12, { tot: 11.5 }); ok(!c.outAt && c.r.g.h.act === `${s}c` && c.r.g.h.cq === 1 && (!v || c.v === c.cap), `${name(v)} 一直按着就一直等，不自己放：${[...c.acts]}`); const d = cast(v, 12); ok(d.outAt > 12 && d.outAt < 12.05, `${name(v)} 等了 12 秒再松手：${d.outAt.toFixed(2)} 秒放`);
+    let face = 0; cast(v, 1.5, { on: (t, g) => { if (t > 1.2 && t < 1.4) g.input.mx = -1; }, each: (t, g) => { if (t > 1.3 && t < 1.32) face = g.h.face; } }); ok(face === -1, `${name(v)} 蓄满了能转身`);
+    for (const k of ['dodge', 'back', 'jump']) { const e = cast(v, 1, { on: (t, g) => { if (abs(t - 0.24) < 0.009) g.press(k); } }); ok(!e.outAt && e.free === 0 && (!v || e.v === e.cap) && e.r.g.cd[s] < 1, `${name(v)} 蓄到一半按 ${k}：满势还在、招也还在（剩 ${e.v}，${[...e.acts]}）`); }
+    const f = cast(v, F + 0.3, { on: (t, g) => { if (abs(t - 0.2) < 0.009) { g.h.inv = 0; g.hurtMe(50, 1, 1); } } }); ok(f.r.g.h.hp < 1e6 && f.outAt > 0 && f.free === (v ? 1 : 0), `${name(v)} 蓄着挨打不断`); }
+  { const half = cast(0, 0.55); ok(half.outAt && half.q > 0.25 && half.q < 0.9, `${name(0)} 按一半松手：照蓄了多少放（${half.q.toFixed(2)}）`); const near = cast(1, 0.28); ok(near.outAt > 0 && near.q === 1 && near.free === 1, `${name(1)} 差一点点松手也算满：${near.q}`); }
+  { const sum = (v) => { let t = 0; for (let i = 0; i < 1; i++) t += cast(v, 1.9, { tot: 6 }).sum; return t; }; const a = sum(0); const b = sum(1); ok(abs(b / a - 1) < 0.12, `${name(1)} 和自己蓄满一样疼：${(b / a).toFixed(2)} 倍`); }
+}
+// 按早了：普攻还没收完就按住重招。手指没松，一收就开始蓄（平常、满势都一样）；按早了又松开的，还是老规矩，过一会儿就不算
+if (part('早了')) for (const s of ['s8', 's6', 's4', 's5']) for (const v of [0, 1]) { const one = (hold) => { const r = set(); const { g } = r; g.press('atk'); go(r, 0.06); if (v) g.way.v = g.way.cap; const a0 = g.h.act; g.press(s); let on = 0; go(r, 1.1, (q, _, i) => { q.held = i / 60 < hold ? { [s]: 1 } : {}; if (q.h.act === `${s}c`) on ||= i / 60; }); return { a0, on, act: g.h.act }; };
+  const a = one(9); ok(/^a\d/.test(a.a0) && a.on > 0.15 && a.act === `${s}c`, `${s} 普攻里按早了、没松手：该接着蓄（${a.on.toFixed(2)} 秒开始，现在 ${a.act}）`); const b = one(0.05); ok(!b.on && b.act !== `${s}c`, `${s} 按早了又松开：不该自己蓄起来`); }
+console.log(bad ? `✗ ${bad} 处不对（查了 ${n} 条）` : `✓ 剑客满势：按住才蓄、松手才放，放出去才算用掉（查了 ${n} 条）`); process.exit(bad ? 1 : 0);

@@ -65,7 +65,7 @@ def final(v, real):  # 每一格的成品：图（没有剑的人）、盖在剑
                 im, I = stand(im, px, py, k, J, I, v, t)
                 if 'warp' in I and g: g = I['warp'](g)
             r = lambda p: [float(q) * PX / k + o for q, o in zip(pr(p), (px, py))]; z = .74 * PX / U / k; lift = J['up'] * CP * PX / k if v[-1] == 'x' and J['up'] > 8 else 0
-            out.append(dict(n=n, at=t, im=im, h=g, cut=I['cut'] / z if I['cut'] is not None else ((400 if v == 'g' else 40) if g is None else None), lift=lift, b2=None, px=px, py=py, z=U / PX * k, e=fix.get(f'{sh}{i}', {}).get('head') or r(J['hd']), w=list(I['hand']), t=list(I['tip'] if J['up'] > 2 else take.ground(I['hand'], I['tip'], py, J['wp'], PX / k)), m=list(I['rear']) if I.get('rear') is not None else None)); continue
+            out.append(dict(n=n, at=t, im=im, h=g, cut=I['cut'] / z if I['cut'] is not None else ((30 if v == 'g' else 40) if g is None else None), lift=lift, b2=None, px=px, py=py, z=U / PX * k, e=fix.get(f'{sh}{i}', {}).get('head') or r(J['hd']), w=list(I['hand']), t=list(I['tip'] if J['up'] > 2 else take.ground(I['hand'], I['tip'], py, J['wp'], PX / k)), m=list(I['rear']) if I.get('rear') is not None else None)); continue
         if got: from art import cell; im, (px, py), k, _ = cell(A, v, sh, i, ox, oy, fix, J, I); im, I = stand(im, px, py, k, J, I, v, t)
         else: im = shrink(draw(J, PX, CW, CH, ox, oy)); px, py, k = ox, oy, 1.
         if v[-1] == 'x' and J['up'] > 8: lift = J['up'] * CP * PX / k  # 跳起来的那几格：离地多高由游戏里的 h.z 管，图不再抬一遍
