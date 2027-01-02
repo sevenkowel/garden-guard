@@ -159,7 +159,7 @@ export function makeAura({ c, st, img, ok, SP, look, title, tag, pet }) {
     // 背包十二格：list 是 [{ x, y, z, s }]
     slots(list, cnt, dt, px) { const n = cnt || {}; if (was) for (const s in n) if (SUITS[s] && n[s] >= SUITS[s].of && (was[s] || 0) < SUITS[s].of) lit = s; was = { ...n }; if (auraOn()) SL.draw(list, n, dt, px); },
     // 背包、换人页里的人。w 是能占多宽，别碰到两边的格子、隔壁的卡
-    bag(k, v) { const s = suit(v.cls)?.s; const K = min(v.h / 118, v.w / 150); const [bx, by] = mid(v.rig, suit(v.cls)?.s); const a = v.a ?? 1; const flare = !!lit && lit === s; lit = null; /* 刚集齐：完整亮一次 */ go(k, v.dt, v.cls, { x: v.x, y: v.y, k: K, rk: min((v.h / 118) * 0.92, v.w / 158, v.rk || 1.2), bx: bx * 0.6, by, r: [0.6 * a, 0.85 * a], p: [0.7 * a, 1.3 * a], title: v.title && !!title?.(), dark: 0, px: v.px, flare, tall: v.h / 118 / K /* 地方窄时光环、虚影缩得比人多，按人的高度补回来 */, room: 80 /* 左右只有这么宽，别压到格子 */ }); },
+    bag(k, v) { const s = suit(v.cls)?.s; const K = min(v.h / 118, v.w / 150); const [bx, by] = v.neck || mid(v.rig, suit(v.cls)?.s); const a = v.a ?? 1; const flare = !!lit && lit === s; lit = null; /* 刚集齐：完整亮一次 */ go(k, v.dt, v.cls, { x: v.x, y: v.y, k: K, rk: min((v.h / 118) * 0.92, v.w / 158, v.rk || 1.2), bx: bx * 0.6, by, r: [0.6 * a, 0.85 * a], p: [0.7 * a, 1.3 * a], title: v.title && !!title?.(), dark: 0, px: v.px, flare, tall: v.h / 118 / K /* 地方窄时光环、虚影缩得比人多，按人的高度补回来 */, room: 80 /* 左右只有这么宽，别压到格子 */ }); },
     town(v) { const [bx, by] = mid(v.rig, suit(v.cls)?.s); go('town', v.dt, v.cls, { x: v.x, y: v.y, k: 1, face: v.h.face, vx: v.h.gx, bx, by, r: v.hide ? [0, 0] : [0.46, 0.72], p: v.hide ? [0, 0] : [0.62, 1.4], dark: 1, px: v.px }); },
     // 副本：先看现在该多亮。why 只有自测时看
     fight(v) {
