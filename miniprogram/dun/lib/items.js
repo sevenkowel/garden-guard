@@ -51,8 +51,8 @@ export const EXT = {
 for (const r of [...REGS, 'b']) { const [n, p, v, say] = EXT.sword[r]; const reg = r === 'b' ? '' : r; ITEMS[`${r}_ext`] = { id: `${r}_ext`, n, slot: 'weapon', reg, q: reg ? 3 : 0, ...(reg ? { dun: `${r}3` } : {}), type: 'ext', ...(WEL[reg] ? { elem: WEL[reg] } : {}), ic: wpIc('sword', 'ext', reg), proc: p ? [[p, v]] : [], say }; (reg ? NAMED_IDS : PLAIN_IDS).push(`${r}_ext`); }
 // 神话武器「破晓」（27-1-2，TAI-125）：三个职业 × 四种，共用四个编号 m_*，也加在表的最后面。只在王者「王的大厅」掉（meta.js 的 rollLoot）
 //   攻击、宝石孔照史诗算（qOf），词条照神话那档，功能有两个；手里和图标的外形代号是 m（look），不是地方 z
-//   **十二把的图没到齐以前关着**（MYTH_ON）：关着时编号不在表里，掉不出来，图鉴也不提。自测用 openMyth() 打开看
-export const MYTH_ON = false; export const MYTHS = {
+//   MYTH_ON 是总开关（27-1-2 图到齐，打开）：改成 false 编号就不在表里，掉不出来，图鉴也不提
+export const MYTH_ON = true; export const MYTHS = {
   sword: { katana: ['晨光太刀', [['a4wave', 120], ['comboAspd', 9]], '第一道光就是这样划开黑夜的'], great: ['晨门巨剑', [['execute', 8], ['stunHit', 6]], '门一开，天就亮了'], mace: ['灯塔大锤', [['landWave', 160], ['bolt', 5]], '迷路的船都认得它'], ext: ['启明光剑', [['hitCd', 4], ['skillEcho', 11]], '天亮前最亮的那颗星'] },
   fist: { katana: ['朝阳拳套', [['burn', 8], ['comboAspd', 10]], '拳头里揣着一个小太阳'], great: ['破雾臂铠', [['shieldBrk', 180], ['stunHit', 7]], '再厚的雾，它也能撞开'], mace: ['风车旋棍', [['hitCd', 4], ['airDmg', 15]], '转起来，风就来了'], ext: ['金羽手爪', [['dodgeThrust', 100], ['perfCrit', 5]], '公鸡一叫，它就醒了'] },
   gun: { katana: ['晨星左轮', [['bolt', 5], ['roomCritD', 6]], '一颗星星，只为你亮'], great: ['望海步枪', [['firstHit', 50], ['execute', 6]], '它看见了海那边的太阳'], mace: ['日出手炮', [['burn', 9], ['landWave', 120]], '轰的一声，太阳出来了'], ext: ['双雁连弩', [['airDmg', 18], ['freezeP', 3]], '两只大雁，一起飞回家'] },

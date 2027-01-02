@@ -1,11 +1,11 @@
 // ⚠️ 自动生成：从 public/js 复制过来，不要在这里改。改 public/js 里的原文件，再运行 scripts/sync-core.sh
 // 宠物页（12-31，找苔婆婆打开）：和铺子同一种素底细线（骨架是 shops.js 的 frame / sheet / ops）。左边苔婆婆，中间它自己在那儿玩（点它有反应），右边写会什么、加什么；最右一列：带上 / 收起来、关闭
-//   只写已经有的：别的宠物、点心一个字都不提（第二步再加）
-import { CREAM } from './ui.js'; import { PETS } from './pet.js'; import { soundPrefs } from '../../web/sound.js';
-export function petPage({ K, ui, c, P, init, tick, frame, sheet, ops, act, state, close }) {
-  const { tx, fit, flow, hit, line } = ui; const { pet } = K; const LIT = '#e9e6dc'; const SEC = '#d9b56a'; const DIM = '#98a0b2';
-  init.pet = () => { const { S, m } = state(); S.a = S.x = m.pet.on || Object.keys(m.pet.own)[0] || 'fox'; S.mine = 0; };
-  P.pet = (dt) => { tick(dt); const { S, m, T } = state(); const x = S.x; const p = PETS[x]; const on = m.pet.on === x; const hid = soundPrefs().pet === false; const small = ui.W - ui.L - ui.R < 700; const nap = S.note && T < S.note[1] ? S.note[0] : null;
+//   只写已经有的：别的宠物一个字都不提。第二步（点心、长大）开着时整页换成 pet-feed.js 那一页
+import { CREAM } from './ui.js'; import { PETS } from './pet.js'; import { soundPrefs } from '../../web/sound.js'; import { makeFeed } from './pet-feed.js';
+export function petPage({ K, ui, c, P, init, tick, frame, sheet, ops, act, state, close, fresh }) {
+  const { tx, fit, flow, hit, line } = ui; const { pet } = K; const LIT = '#e9e6dc'; const SEC = '#d9b56a'; const DIM = '#98a0b2'; const two = makeFeed({ K: Object.assign(Object.create(K), { again: fresh }), ui, c, tick, frame, sheet, ops, act, state, close });
+  init.pet = () => { const { S, m } = state(); S.a = S.x = m.pet.on || Object.keys(m.pet.own)[0] || 'fox'; S.mine = 0; if (m.pet.two) two.open(); };
+  P.pet = (dt) => { if (state().m.pet?.two) { two.draw(dt); return; } tick(dt); const { S, m, T } = state(); const x = S.x; const p = PETS[x]; const on = m.pet.on === x; const hid = soundPrefs().pet === false; const small = ui.W - ui.L - ui.R < 700; const nap = S.note && T < S.note[1] ? S.note[0] : null;
     const F = frame({ bg: 'pg_hall', who: 'granny', t: '小伙伴', lw: small ? 176 : 232, say: nap || (on ? '它可喜欢你啦！' : '它在我这儿睡得香着呢') }); const { x0, lw } = F; const cx = x0 + lw / 2; const y0 = 50; const fy = Math.min(ui.H - 92, 50 + (ui.H - 50) * 0.71); const k = small ? 1.7 : 2.1;
     // 它站的地方：一圈淡淡的光，脚下一块影子
     c.save(); ui.rr(x0 + 1, y0 + 1, lw - 2, ui.H - 8 - y0 - 2, 7); c.clip(); const g = c.createRadialGradient(cx, fy - 60, 10, cx, fy - 60, lw * 0.62); g.addColorStop(0, 'rgba(150,170,215,.24)'); g.addColorStop(1, 'rgba(150,170,215,0)'); c.fillStyle = g; c.fillRect(x0, y0, lw, ui.H); pet.stay({ dt, hx: 60 }); pet.drawAt(cx + 20, fy, k, x); c.restore(); hit(x0 + 8, fy - 160, lw - 16, 180, () => pet.poke(), 'pet'); tx(on ? '点点它' : '在苔婆婆这儿', cx, ui.H - 34, 13.5, DIM, 'center', 700);

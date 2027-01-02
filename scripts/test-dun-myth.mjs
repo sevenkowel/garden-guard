@@ -1,6 +1,6 @@
 // 雾海传说：最后一个副本的新掉落、神话武器「破晓」自测（27-1-2，TAI-125）：node scripts/test-dun-myth.mjs（约 4 秒，在 check.sh 里）
 //   新掉落不许碰到原来的：把新加的那一次关掉，和开着时比，原来掉的每一件（编号、品质、词条的种子）一字不差
-//   神话武器现在关着（items.js 的 MYTH_ON）：先查关着时哪儿都不露，再用 openMyth() 打开查十二把
+//   总开关是 items.js 的 MYTH_ON：关着时先查哪儿都不露，再用 openMyth() 打开查十二把；开着就直接查
 import * as I from '../public/js/dun/items.js'; import * as M from '../public/js/dun/meta.js'; import { CLS, useCls } from '../public/js/dun/cls.js'; import { DUN, LV_MAX } from '../public/js/dun/data.js'; import { KIND, kindOf } from '../public/js/dun/wk.js';
 let bad = 0; let n = 0; const ok = (v, t) => { n++; if (!v) { bad++; if (bad < 30) console.log('✗', t); } }; const say = []; const CS = ['sword', 'fist', 'gun']; const T = 20000; const pct = (v) => `${(v * 100).toFixed(1)}%`;
 const S = JSON.stringify; const near = (v, want, t, d = 0.012) => ok(Math.abs(v - want) < d, `${t}：${pct(v)}，应该是 ${pct(want)} 左右`);
