@@ -1,8 +1,9 @@
 // 手炮、步枪、弩普攻的画面（2027-01-01，和左轮同一套做法）：人是零件小人（姿势在 big-pose.js），这里管枪口的火、弹壳、烟、炮弹和箭、弩的弦、打中
 //   每一发三拍：出火那格枪是平的、火朝正前 → 下一格枪跳起来、人被顶 → 压回来，手上接着做下一样（步枪推护木退壳、手炮转一格、弩拉弦搭箭），没有站着不动的时候
 //   三种的子弹、颜色照旧（主人没让改）：步枪蓝、手炮橙、弩青。图是 gf_gun，弦是现画的（放出去以后换成擦掉弦和箭的 wb_<款>_bow）
-import { BG, bigFire, bigStep, bigReset, string } from './big-pose.js'; import { isWk } from './wk.js'; import { GFX, BOW } from './big-art.js'; import { makeBits, mark, D, cl } from './gun-bits.js';
+import { BG, bigFire, bigStep, bigReset, string } from './big-pose.js'; import { isWk } from './wk.js'; import { GFX, BOW as BW } from './big-art.js'; import { makeBits, mark, D, cl } from './gun-bits.js';
 const { sin, cos, abs, min, max, PI, random } = Math; const ease = (u) => 1 - (1 - cl(u)) ** 3;
+const MY = 31; const BOW = { ...BW, m: [BW.s[0], BW.s[1] + MY, BW.s[2] + MY, BW.s[3], BW.s[4] + MY, '255,214,120'] }; /* 神话那把是 s 款的样子改的，弦挂在同样的地方；上面多一截金翅，所以都往下 31（ship-dunmyth.py 会打印） */
 export const isBig = (k) => k === 'can' || k === 'rfl' || k === 'xbo'; export const bigImg = (k, reg) => ['gf_gun', ...(k === 'xbo' && BOW[reg] ? [`wb_${reg}_bow`] : [])];
 const C = {
   can: { h: 62, kick: [1.5, -0.3, 1.25], muz: [128, 0.055], red: '255,120,36', edge: 'rgba(92,30,6,.7)', cols: ['#fff6d6', '#ff8a35', '#ffc545'], snd: [['gunb', 0.8, 1.15], ['gun', 0.62, 0.8]], big: 0.86 },
