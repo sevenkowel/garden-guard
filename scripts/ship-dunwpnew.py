@@ -6,33 +6,36 @@ import json, sys; from pathlib import Path; import numpy as np; from PIL import 
 R = Path(__file__).resolve().parents[1]; A = R / 'art-inbox/2027-01-02-武器外形/画/out'; O = R / 'public/sprites/dun'; P = 6; INK = (34, 26, 24)
 LEN = {'katana': 441.0, 'great': 619.1, 'beam': 669.0, 'mace': 306.5}  # 手到剑尖，图里几个像素（和老图一样）
 # 款：(哪张原图, 从哪儿切, 手在哪儿, 剑尖在哪儿)，都是原图里的像素
-RAW = {'s_katana': ('白羽太刀', None, (402, 655), (1432, 292)), 's_great': ('齿轮巨剑', (0, 60, 1400, 460), (256, 267), (1283, 267)),
-       'f_katana': ('青藤太刀', None, (468, 546), (1449, 256))}
+RAW = {'s_katana': ('白羽太刀2', None, (396, 660), (1447, 292)), 's_great': ('齿轮巨剑', (0, 60, 1400, 460), (256, 267), (1283, 267)),
+       'f_katana': ('青藤太刀', None, (468, 546), (1449, 256)),
+       'w_katana': ('珊瑚太刀', None, (394, 630), (1445, 313)),
+       'i_katana': ('冰火太刀', None, (382, 640), (1452, 297)),
+       'z_katana': ('紫月太刀', None, (456, 740), (1447, 206)),
+       'b_great': ('铁巨剑', None, (368, 515), (1448, 515)),
+       'f_great': ('老根巨剑', None, (352, 549), (1447, 571)),
+       'i_great': ('熔冰巨剑', None, (348, 545), (1465, 520))}
+LK = {'b_katana': 405.5, 'b_great': 549.9, 'f_great': 631.1, 'i_great': 611.1, 'z_great': 623.1}  # 这几把的老图长一点、短一点，照老的
+FAT = {'w_katana': 1.3, 'i_katana': 1.4}
 HILT = {r: (x, y) for r, (x, y) in zip('bfswizm', [(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2), (0, 3)])}  # 握把在图上第几列、第几行；m 是神话
 IDX = {'sword': {'katana': 1, 'great': 7, 'mace': 13, 'beam': 19}}; REG = 'bfswiz'
 def load(n):
     a = np.array(Image.open(A / f'{n}.png').convert('RGBA')); a[a[..., 3] < 20] = 0; lab, k = nd.label(a[..., 3] > 0, np.ones((3, 3))); s = nd.sum(a[..., 3] > 0, lab, range(1, k + 1)); a[~np.isin(lab, [i + 1 for i in range(k) if s[i] > 300])] = 0; return a
-def feather(a):  # 白羽太刀两处小毛病：护手和羽毛中间漏的绿、刀刃上两个小黑缺口（用旁边一小段刀刃盖上）
-    f = a.astype(int); g = (f[..., 1] > f[..., 0] + 8) & (f[..., 1] > f[..., 2] + 4) & (f[..., 3] > 0); g[:, :470] = 0; g[:, 560:] = 0; a[nd.binary_dilation(g, iterations=2)] = (*INK, 255)
-    for x, y, dx, dy in ((607, 663, 46, -9), (818, 615, 48, -13)):
-        w, h = 22, 15; yy, xx = np.mgrid[-h:h + 1, -w:w + 1]; m = np.clip((1 - np.maximum(abs(xx) / w, abs(yy) / h)) * 3.2, 0, 1)[..., None]; s = a[y + dy - h:y + dy + h + 1, x + dx - w:x + dx + w + 1].astype(float); d = a[y - h:y + h + 1, x - w:x + w + 1]; d[:] = (d * (1 - m) + s * m).round()
-    return a
-def wing(a, hand, tip):  # 白羽：照原画缩到手机大小，羽毛占满刀身，像一根白绳子。拆开重拼：最前面那片是完整的，拿它当零件，只放三片大的，张开像扇子，从护手排到刀身一半多一点，插在刀背后面；刀身加宽，下面那条刃提亮，刀尖那截全露出来
-    L = float(np.hypot(*np.subtract(tip, hand))); f, (ox, oy), _ = place(a, hand, tip, L, (1700, 900), (360, 480)); H, W = f.shape[:2]; yy, xx = np.mgrid[:H, :W].astype(float)
-    m = Image.new('L', (W, H)); ImageDraw.Draw(m).polygon([(448 + x / 3, 395 + y / 3) for x, y in ((1645, 205), (1668, 240), (1700, 275), (1745, 305), (1790, 345), (1850, 380), (1905, 408), (1990, 410), (2100, 400), (2190, 378), (2140, 348), (2060, 298), (2000, 268), (1880, 228), (1790, 213), (1700, 220), (1655, 203))], fill=255); p = f.copy(); p[..., 3] = np.minimum(p[..., 3], np.asarray(m)); pl = p[..., :3].mean(-1, keepdims=True); p[..., :3] = np.where(pl > 110, np.clip(p[..., :3] * 1.16 + 6, 0, 252), p[..., :3]); p = Image.fromarray(p[455:540, 990:1185])  # 一片羽毛，根在右下 (185, 66)，尖在左上
-    b = np.array([0.0] * W); al = f[..., 3] > 128; cx = np.arange(W); t = np.array([al[:, x].argmax() for x in range(W)]) + 5; b[:] = np.interp(cx, (448, 528, 608, 688, 768, 848, 928, 1008, 1100, 1225), (495, 510, 520, 527, 535, 539, 541, 539, 533, t[1225])); b = np.where(cx > 1225, t, b); b[460:1445] = nd.gaussian_filter1d(b, 14)[460:1445]
-    kn = f.copy(); kn[(yy < b[None]) & (xx > 461) & (xx < 1450)] = 0  # 刀：刀背以上的全去掉
-    for x in range(1080, 1200): y = int(b[x]); k = 1; kn[y:y + 21, x, :3] = (kn[y:y + 21, x, :3] * (1 - k) + np.array((80, 102, 138)) * k).round(); kn[y:y + 21, x, 3] = 255  # 刀背上残着的一点羽毛根
-    r = np.interp(cx, (440, 700, 1150, 1445), (.3, 1, 1, 0)) * .62; sy = np.where((xx > 455) & (yy > b[None]), b[None] + (yy - b[None]) / (1 + r[None]), yy); g = kn.astype(float); g[..., :3] *= g[..., 3:] / 255; kn = np.dstack([nd.map_coordinates(g[..., c], [sy, xx], order=1) for c in range(4)]); al = kn[..., 3:]; kn[..., :3] = np.where(al > 0, kn[..., :3] * 255 / np.maximum(al, 1), 0)
-    bot = np.array([(H - 1 - (kn[::-1, x, 3] > 128).argmax()) for x in range(W)]); q = np.interp(cx, (455, 560, 700, 850, 1000, 1150, 1300, 1400, 1450), np.array([bot[int(u)] for u in (478, 560, 700, 850, 1000, 1150, 1300, 1400, 1440)])); q[500:1430] = nd.gaussian_filter1d(q, 30)[500:1430]; bot = np.where((cx > 466) & (cx < 1436), q - 8, bot); kn[(yy > bot[None]) & (xx > 466) & (xx < 1436)] = 0; th = np.maximum(bot - b, 1); v = np.clip((yy - b[None]) / th[None], 0, 1); ins = (xx > 462) & (yy > b[None] + 5) & (kn[..., :3].mean(-1) > 70); lit = np.clip((v - .5) / .1, 0, 1)[..., None]; drk = np.clip((.46 - v) / .1, 0, 1)[..., None]; c = kn[..., :3]; c2 = c * (1 - .72 * lit) + np.array((252, 254, 255)) * .72 * lit; c2 = c2 * (1 - .92 * drk) + np.array((70, 99, 142)) * .92 * drk; kn[..., :3] = np.where(ins[..., None], c2, c)
-    w = np.array(fat(Image.fromarray(kn.clip(0, 255).round().astype(np.uint8)), 5))[5:-5, 5:-5]; kn = np.where((xx > 470)[..., None], w, kn)  # 刀身描边重描一圈，粗细一样
-    o = Image.new('RGBA', (W, H))
-    for x, ang, ln in ((588, 64, 285), (764, 53, 325), (952, 41, 335)):  # 根在哪儿、立起来多少度、多长；后一片压着前一片
-        k = ln / 190; q = p.resize((round(p.width * k), round(p.height * k)), Image.LANCZOS); q = fat(q, 4); R = 520; h = Image.new('RGBA', (R * 2, R * 2)); h.alpha_composite(q, (round(R - 185 * k) - 4, round(R - 64 * k) - 4)); h = h.rotate(-(ang - 17), Image.BICUBIC); o.alpha_composite(h, (round(x - R), round(b[x] + 10 - R)))
-    o.alpha_composite(Image.fromarray(kn.clip(0, 255).round().astype(np.uint8))); return np.array(fat(o, 2)), (ox + 2, oy + 2), (ox + 2 + L, oy + 2)
+def lift(a):  # 白羽：翅膀缩到手机大小偏矮，刀背以上那截往上撑高（到刀身宽的 1.4 倍左右），刀和护手不动；羽毛之间的缝再深一点
+    H, W = a.shape[:2]; yy, xx = np.mgrid[:H, :W].astype(float); b = np.interp(xx, (495, 600, 700, 800, 890), (634, 617, 594, 567, 538)); f = np.interp(xx, (497, 560, 700, 890), (1, 1.62, 1.7, 1)); sy = np.where(yy < b, b + (yy - b) / f, yy); m = (xx > 497) & (xx < 890) & (yy < b + 2); g = a.astype(float); g[..., :3] *= g[..., 3:] / 255; g = np.dstack([nd.map_coordinates(g[..., c], [sy, xx], order=1) for c in range(4)]); al = g[..., 3:]; g[..., :3] = np.where(al > 0, g[..., :3] * 255 / np.maximum(al, 1), 0)
+    c = g[..., :3]; l = c.mean(-1, keepdims=True); w = (l > 120) & (c.max(-1, keepdims=True) - c.min(-1, keepdims=True) < 46); c = np.where(w, np.clip((c - 205) * 1.5 + 222, 60, 252), c); g[..., :3] = c; return np.where(m[..., None], g, a).clip(0, 255).round().astype(np.uint8)
+def moon(a):  # 紫月：刀背以下加宽（月亮不拉扁），月亮提亮，缩小后看得见
+    H, W = a.shape[:2]; yy, xx = np.mgrid[:H, :W].astype(float); b = np.interp(xx, (560, 700, 800, 900, 1030, 1200, 1330, 1447), (693, 655, 617, 570, 490, 372, 284, 206)); f = np.interp(xx, (556, 680, 1300, 1447), (1, 1.5, 1.5, 1)); sy = np.where(yy > b, b + (yy - b) / f, yy); g = a.astype(float); g[..., :3] *= g[..., 3:] / 255; g = np.dstack([nd.map_coordinates(g[..., c], [sy, xx], order=1) for c in range(4)]); al = g[..., 3:]; g[..., :3] = np.where(al > 0, g[..., :3] * 255 / np.maximum(al, 1), 0); g = np.where((xx > 556)[..., None], g, a)
+    m = sum(np.hypot(xx - x, yy - y) < r for x, y, r in ((676, 620, 42), (801, 563, 52), (920, 525, 38))) > 0; m = m & (g[..., :3].mean(-1) > 105) & (g[..., 2] > 80) & (yy < b); g[..., :3] = np.where(m[..., None], np.clip(g[..., :3] * .55 + np.array((255, 246, 214)) * .5, 0, 255), g[..., :3]); return g.clip(0, 255).round().astype(np.uint8)
 def tuft(a):  # 青藤柄尾的穗子：高举过头时会垂到眼睛上，缩短一半
     im = Image.fromarray(a); m = Image.new('L', im.size); ImageDraw.Draw(m).polygon([(178, 560), (196, 540), (222, 548), (236, 578), (230, 800), (60, 800), (60, 640)], fill=255); t = Image.composite(im, Image.new('RGBA', im.size), m); a = a.copy(); yy, xx = np.mgrid[:a.shape[0], :a.shape[1]]; a[(np.asarray(m) > 0) & (np.hypot(xx - 205, yy - 548) > 36)] = 0
     k = .5; q = t.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); o = Image.new('RGBA', im.size); o.alpha_composite(fat(q, 4), (round(205 * (1 - k)) - 4, round(560 * (1 - k)) - 4)); o.alpha_composite(Image.fromarray(a)); return np.array(o)
+def vine(a):  # 青藤：叶子原来一片片立在刀背上，像夹上去的。加一根从护手长出来的藤，顺着刀背绕，叶子都长在藤上，末梢卷一个小须
+    kx, ky = (548, 590, 630, 668, 712, 752, 793, 840, 888, 935, 975, 1010), (512, 500, 514, 498, 498, 484, 478, 478, 458, 444, 440, 414); u = np.linspace(0, len(kx) - 1, 500); x = nd.gaussian_filter1d(np.interp(u, range(len(kx)), kx), 9); y = nd.gaussian_filter1d(np.interp(u, range(len(kx)), ky), 9); S = 2; im = Image.fromarray(a); W, H = im.size
+    th = np.linspace(0, 1.7 * np.pi, 120); r = np.linspace(20, 6, 120); cx, cy = x[-1] - 4, y[-1] - 20; x = np.r_[x, cx + r * np.sin(th)]; y = np.r_[y, cy + r * np.cos(th)]; w = np.r_[np.linspace(13, 7.5, 500), np.linspace(7.5, 4, 120)]
+    o = Image.new('RGBA', (W * S, H * S)); d = ImageDraw.Draw(o)
+    for c, k, dx, dy in (((*INK, 255), lambda w: w + 7, 0, 0), ((70, 84, 34, 255), lambda w: w, 0, 0), ((116, 132, 52, 255), lambda w: w * .66, -1, -2), ((176, 188, 92, 255), lambda w: w * .26, -2, -4)):
+        for i in range(len(x)): q = k(w[i]) * (1 + (.1 * np.sin(i * .21) if c[0] != INK[0] else 0)); d.ellipse([(x[i] + dx - q) * S, (y[i] + dy - q) * S, (x[i] + dx + q) * S, (y[i] + dy + q) * S], fill=c)
+    o = o.resize((W, H), Image.LANCZOS); g = a.copy(); g[:, 578:] = 0; im.alpha_composite(o); im.alpha_composite(Image.fromarray(g)); return np.array(im)  # 护手压住藤根
 def gears(a):  # 大齿轮、小齿轮装到剑身的轴上
     im = Image.fromarray(a); o = im.crop((0, 60, 1400, 460)); lab, k = nd.label(a[..., 3] > 0, np.ones((3, 3))); bx = [(s[1].start, s[0].start, s[1].stop, s[0].stop) for s in nd.find_objects(lab)]; low = sorted([b for b in bx if b[1] > 460], key=lambda b: b[0] - b[2])
     for b, c, turn in ((low[1], (513, 268), 11), (low[0], (787, 270), 0)):  # 小的先放，大的压在上面
@@ -99,20 +102,28 @@ def sword(k):  # → (图, 手, 剑尖离手多远)
     r, t = k.split('_')
     if t == 'beam': im, (x, y) = beam(r); h = hilt(r); im.alpha_composite(h, (round(x - 15 * U) - 3, round(y - h.height / 2))); return np.array(im), (x, y), LEN[t]
     n, box, hand, tip = RAW[k]; a = load(n)
-    if k == 's_katana': a, hand, tip = wing(feather(a), hand, tip)
-    if k == 'f_katana': a = tuft(a)
+    if k == 's_katana': a = lift(a)
+    if k == 'z_katana': a = moon(a)
+    if k == 'f_katana': a = vine(tuft(a))
     if k == 's_great': a = gears(a); hand = (hand[0], hand[1] - 60 + 100); tip = (tip[0], tip[1] - 60 + 100)
-    return place(a, hand, tip, LEN[t])
+    return stout(place(a, hand, tip, LK.get(k, LEN[t])), FAT.get(k, 1))
+def stout(r, k):  # 刀身太细，缩到手机大小看不清：护手往前慢慢上下拉宽到 k 倍，手到刀尖那条线、长度都不变
+    a, (hx, hy), L = r; H, W = a.shape[:2]; yy, xx = np.mgrid[:H, :W].astype(float); f = np.interp(xx, (hx + 30, hx + 130), (1, k)); sy = hy + (yy - hy) / f; g = a.astype(float); g[..., :3] *= g[..., 3:] / 255; g = np.dstack([nd.map_coordinates(g[..., c], [sy, xx], order=1) for c in range(4)]); al = g[..., 3:]; g[..., :3] = np.where(al > 0, g[..., :3] * 255 / np.maximum(al, 1), 0); return g.clip(0, 255).round().astype(np.uint8), (hx, hy), L
 def trim(a, h): ys, xs = np.nonzero(a[..., 3] > 4); x0, y0 = xs.min(), ys.min(); return Image.fromarray(a[y0:ys.max() + 1, x0:xs.max() + 1]), (h[0] - x0, h[1] - y0)
 def tilt(im, z, box, line):  # 斜 45 度放进格子，缩小后描边补粗
     r = im.copy(); q = np.array(r); q = Image.fromarray(q); pm = np.array(q).astype(float); pm[..., :3] *= pm[..., 3:] / 255; q = Image.fromarray(pm.round().astype(np.uint8)).rotate(45, Image.BICUBIC, expand=True); q = q.crop(q.getchannel('A').point(lambda v: 255 if v > 90 else 0).getbbox()); f = z / max(q.size); q = q.resize((round(q.width * f), round(q.height * f)), Image.LANCZOS); g = np.array(q).astype(float); g[..., :3] = np.where(g[..., 3:] > 0, g[..., :3] * 255 / np.maximum(g[..., 3:], 1), 0); q = fat(Image.fromarray(g.clip(0, 255).astype(np.uint8)), line); o = Image.new('RGBA', (box, box)); o.alpha_composite(q, ((box - q.width) // 2, (box - q.height) // 2)); return o
+def under(im, h):  # 剑身下面那几个最低的角：[离手多远, 在手和剑尖那条线下面多少]。剑低举时照它抬一点，角不戳到脚底线下面
+    a = np.asarray(im)[..., 3] > 128; ys, xs = np.nonzero(a); l, w = xs - h[0], ys - h[1]; o = []
+    for d in range(0, 75, 12): i = int(np.argmax(l * np.sin(np.radians(d)) + w * np.cos(np.radians(d)))); o.append([int(l[i]), int(w[i])])
+    return [c for i, c in enumerate(o) if c not in o[:i] and c[0] > 60]
 def main():
     KEYS = [*RAW, *[f'{r}_beam' for r in 'bfswizm']]; held = {}; old = Image.open(O / 'iw_sword.webp').convert('RGBA'); sheet = Image.new('RGBA', (148 * 6, 148 * 5)); sheet.paste(old, (0, 0)); ic = []
     for k in KEYS:
         r, t = k.split('_'); a, h, L = sword(k); im, (gx, gy) = trim(a, h); c = Image.new('RGBA', (im.width + P * 2, im.height + P * 2)); c.paste(im, (P, P)); c.save(O / f'we_{k}.webp', quality=92, alpha_quality=100, method=4); gx, gy = round(float(gx), 1), round(float(gy), 1); held[k] = [P, P, im.width, im.height, gx, gy, round(gx + L, 1), gy, round(im.width / 2, 1), gy, gy]
+        if t != 'beam': held[k].append(under(im, (gx, gy)))
         i = 28 if r == 'm' else IDX['sword'][t] + REG.index(r); sheet.paste(Image.new('RGBA', (148, 148)), (i % 6 * 148, i // 6 * 148)); sheet.alpha_composite(tilt(im, 134, 148, 1), (i % 6 * 148, i // 6 * 148)); tilt(im, 224, 240, 2).save(O / f'fe_sword_{i}.webp', quality=86, alpha_quality=100, method=4); ic.append(i); print(k, c.size, held[k], (O / f'we_{k}.webp').stat().st_size // 1024, 'KB')
     sheet.save(O / 'ie_sword.webp', quality=90, alpha_quality=100, method=4)
-    (R / 'public/js/dun/wp-new.js').write_text('// 自动生成（scripts/ship-dunwpnew.py），别手改。重画了外形的武器：HELD2 手里那把（写法同 wk-art.js 的 held，巨剑已经是长柄），图叫 we_<款>_<种类>；BIG2 铁匠铺大图换成 fe_ 的是哪几格；SHEET2 图标换成 ie_ 的是哪几个职业\n' + f'export const HELD2 = {json.dumps(held, separators=(",", ":"))}; export const BIG2 = {json.dumps({"sword": sorted(ic)}, separators=(",", ":"))}; export const SHEET2 = ["sword"];\n', encoding='utf8')
+    (R / 'public/js/dun/wp-new.js').write_text('// 自动生成（scripts/ship-dunwpnew.py），别手改。重画了外形的武器：HELD2 手里那把（写法同 wk-art.js 的 held，最后多一串是剑身下面最低的几个角；巨剑已经是长柄），图叫 we_<款>_<种类>；BIG2 铁匠铺大图换成 fe_ 的是哪几格；SHEET2 图标换成 ie_ 的是哪几个职业\n' + f'export const HELD2 = {json.dumps(held, separators=(",", ":"))}; export const BIG2 = {json.dumps({"sword": sorted(ic)}, separators=(",", ":"))}; export const SHEET2 = ["sword"];\n', encoding='utf8')
     if '看' in sys.argv:
         o = Image.new('RGB', (2340, 300 * -(-len(KEYS) // 3)), (88, 104, 120))
         for i, k in enumerate(KEYS): g = Image.open(O / f'we_{k}.webp').convert('RGBA'); o.paste(g, (10 + i % 3 * 780, 5 + i // 3 * 300), g)
