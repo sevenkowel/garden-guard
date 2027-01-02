@@ -4,7 +4,7 @@
 import { YM, HY } from './deep.js';
 import { HIT, DIAL } from './boss-clock-pose.js'; import { makeSky } from './boss-sky.js';
 export const CB = { slam: { ...HIT.slam, near: 1 }, orbs: { ...HIT.orbs, beats: [900, 1130, 1400], far: 1, near: 1 }, beam: { ...HIT.beam, far: 1 }, pools: { ...HIT.pools, far: 1, near: 1 }, spin: { ...HIT.spin, near: 1 } };
-export const CR = { R: 214, walk: 138, sq: 0.317 * HY, v: [58, 68, 76], need: [350, 350, 410], half: 185, stop: [0, 900, 1300], win: [165, 130, 110], ready: 800, max: [17, 16, 16], hit: 12, edge: [252, 172], cy: YM / 2, rest: [1, 0.3, 0.3], weak: [8.5, 8, 7.5] }; // 钟面半径、人绕着走的半径、压扁多少、一秒转几度、要跟几度、跟到几度停一下、停多久、离指针多少度以内算跟着、亮了钟面多久指针才动、最多几秒、扫到掉多少、离左墙、右墙至少多远（左边多留一截：绕到左前方时脚下别被摇杆挡住）、钟面正中在哪一排；weak 是露破绽几秒（普通、勇士、王者，想调难度改这一处）
+export const CR = { R: 214, walk: 138, sq: 0.279 * HY, v: [58, 68, 76], need: [350, 350, 410], half: 185, stop: [0, 900, 1300], win: [165, 130, 110], ready: 800, max: [17, 16, 16], hit: 12, edge: [252, 172], cy: YM / 2, rest: [1, 0.3, 0.3], weak: [8.5, 8, 7.5] }; // 钟面半径、人绕着走的半径、压扁多少、一秒转几度、要跟几度、跟到几度停一下、停多久、离指针多少度以内算跟着、亮了钟面多久指针才动、最多几秒、扫到掉多少、离左墙、右墙至少多远（左边多留一截：绕到左前方时脚下别被摇杆挡住）、钟面正中在哪一排；weak 是露破绽几秒（普通、勇士、王者，想调难度改这一处）
 export function makeClock(ctx) {
   const { g, h, R, ev, cl, hurtMe, stop } = ctx; const { abs, sign, hypot, atan2, cos, sin, min, max, PI } = Math; const RAD = PI / 180; const mod = (a) => ((a % 360) + 360) % 360;
   const at = (q, a, r = CR.walk) => [q.x + cos(a * RAD) * r, q.y + sin(a * RAD) * r * CR.sq]; const polar = (q) => { const dy = (h.y - q.y) / CR.sq; return [atan2(dy, h.x - q.x) / RAD, hypot(h.x - q.x, dy)]; };
