@@ -519,6 +519,10 @@
     **罐子、桶、矿石、开着的宝箱，远处一枪就碎**（01-02，TAI-139）：碰到它和碰到怪一个规矩，打一只的停下、能穿的接着穿；只算正好挡在人和怪中间的（`wk.js` 的 `jars`），一只最多挡一枪。藏着暗门的那只看着也是罐子，一样打得碎。加新的枪手技能，炸开、扫过的地方要叫一声 `bust`。自测 `test-dun-jars.mjs`（约 2 秒，在 `check.sh` 里）。
     主人试枪的屋子 `node feel/guns-serve.mjs 端口 新代码 旧代码`（两个文件夹里各有 public、feel；只给看，不读写存档，正式游戏里没有入口），自测 `feel/guns-check.mjs`。
     主人定的：**技能多疼不看武器**（`core.js` 的 `SKW`）；换种类只靠打，工坊不加换的功能；新武器一律加在 `items.js` 表的最后面，插在中间老存档会错位。第四种叫 `ext`。职业特色接在 `g.wk.on`：每一下普攻打完叫一次，没打中 `n` 是 0。
+    **站着露全身的页面一律走 `ui.hero`**（27-1-2，主人在选人页看到手套「还是贴在胳膊上的，没有穿进去」）：站姿、大小、称号牌照旧，**只把家伙穿好、握好**。试过换成战斗里整张的站姿，人变小、往前倾，主人说不如原来，别再换。
+    拳套、臂铠一律用套着小臂的 `wl_*`（`ui.wp` 等两张图都到了才给，结算在 `win.js` 的 `sleeve`），**别拿 `wd_*` 那只空手套往手上贴**，它的筒口是敞着的。左轮垂着手握在手里，选人页的卡片小，平端着；别挂在腰上。
+    结算两页的人手是空的，套不上去的不用它：臂铠没打赢、旋棍打赢用战斗里连手带家伙画好的 `ss_*`（`still.js` 的 `LOSE` / `WIN`，`python3 -W ignore scripts/ship-dunstill.py` 原样裁，战斗里的换了要重跑）；旋棍、手爪没打赢是零件小人半跪着撑起来（`still.js` 的 `crouch`）。
+    自测 `node scripts/mini-test/bg-dunhands.mjs [sword|fist|gun]`：手套没穿进去、家伙离开了手会报。
     三个主角的零件是照新画的普攻重画的（`python3 -W ignore scripts/ship-dunhero.py [sword|gun|fist] [看]` → `hs_*`，代码里照旧写 `sword`，取文件走 `rig.js` 的 `fileOf`）；每种武器技能起手、收招站成什么样在 `acts.js` 的 `GRIP`、`acts2.js` 的 `STAND2`，**要和普攻站着那张对得上**，不然一放技能人会跳一下。
     整张画的招（霸皇踢这些）里拳套画小一点（`fist-pose.js` 的 `SMALL`），新姿势的手别画在脸前面，臂铠会把脸挡住。
     改了数字跑 `WK=great CLS=gun sim-dun.mjs`；规矩和旧存档 `test-dun-weapon.mjs`（在 `check.sh` 里，57 把旧武器一把把对）；换人页 `bg-duncard.mjs`（大武器缩多少在 `shops.js` 的 `FIT`）。
