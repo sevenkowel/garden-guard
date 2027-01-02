@@ -4,7 +4,7 @@
 //   不叠亮、不闪白：孩子连着打也不晃眼，怪和数字一直看得见
 import { LIT } from './lit-art.js'; import { lowMem } from '../../web/platform.js';
 const Z0 = lowMem ? 0.5 : 1; const { min, max, floor, random } = Math;
-export const litImg = (r) => `lt_${LIT.rar.includes(r) ? r : 'b'}${lowMem ? '_s' : ''}`;
+export const litImg = (r) => `lt_${LIT.rar.includes(r) || r === 'm' ? r : 'b'}${lowMem ? '_s' : ''}`;
 // 第几毫秒换哪一格
 const CUT = [[34, 0], [92, 1], [180, 2]]; const ZAP = [[16, -1], [70, 3], [132, 4], [214, 5]];
 export function makeLit(V) {
