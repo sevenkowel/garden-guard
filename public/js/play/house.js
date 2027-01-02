@@ -59,7 +59,7 @@ function giftOf(k) {
   if (!GAME_PLANTS.some((g) => g.game === k)) return ''; // 还没有限定植物的游戏
   const d = S.derive(); const l = GAME_PLANTS.filter((g) => g.game === k); const g = l.find((x) => !d.mg.got.has(x.key)); const best = d.mg.lv[k] || 0; const n = d.mg.go[k] || 0;
   if (g) return gpRow(g.key, false, `送你「${g.name}」`, `${GAME[k].cat === 'chess' ? lvWord(k, g.lv) : `再过 ${g.lv - best} 关`}${g.n ? `，或者再玩 ${g.n - n} 局` : ''}`, Math.max(best / g.lv, g.n ? n / g.n : 0));
-  const to = (Math.floor(best / GP_SHARD.every) + 1) * GP_SHARD.every; const last = l.at(-1); const name = l.map((x) => x.name).join('、');
+  const to = (Math.floor(best / GP_SHARD.every) + 1) * GP_SHARD.every; const last = l[l.length - 1]; const name = l.map((x) => x.name).join('、');
   return GAME[k].cat !== 'chess' && to <= GAME[k].levels ? gpRow(l[0].key, true, `${name}都来了`.replace(/^([^、]+)都来了$/, '$1来了'), `过第 ${to} 关，再送 ${GP_SHARD.n} 个碎片`, null) : gpRow(last.key, true, l.length > 1 ? '两株都来了' : `${name}来了`, '去「我的伙伴」看看', null);
 }
 // 离得最近的一枚小游戏勋章

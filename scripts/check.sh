@@ -37,6 +37,8 @@ run 推送拦截 ./scripts/test-hooks.sh
 run 离线清单 node scripts/test-offline.mjs
 run 原创名字 node scripts/test-own.mjs
 run 名字和导入 node scripts/test-names.mjs
+run 手机没有的功能 node scripts/test-phone-api.mjs
+run 圆角框 node scripts/test-round-rect.mjs
 run 互动课 node scripts/test-courses.mjs
 run 花园行动出题 node scripts/test-raid.mjs
 run 花园行动局外 node scripts/test-raid-base.mjs

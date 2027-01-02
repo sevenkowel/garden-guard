@@ -20,7 +20,7 @@ export function makeWay({ g, h, stat, cls, ev, stop, setF, stun, area, want, try
   const K = { ...WAY[cls], ...(stat.wayK || {}) }; let cap = cls === 'fist' ? (stat.lv < K.lowLv ? K.low : K.cap) : 0; let KW = null; const of = (v) => (v && typeof v === 'object' ? v[KW?.kind] ?? Object.values(v)[0] : v); const n = {}; const cnt = (k) => { n[k] = (n[k] || 0) + 1; };
   const S = g.way = { k: cls, cap, v: 0, used: new Set(), t: 0, win: 0, ok: 0, okAt: -9, n, K }; // v 攒了几格；t 一口气还能接多久；win 弹开的空当
   const LVS = K.at || [10, 30, 40, 50]; const byLv = (v) => { if (!Array.isArray(v)) return v; for (let i = 1; i < 4; i++) if (stat.lv < LVS[i]) return v[i - 1] + (v[i] - v[i - 1]) * max(0, (stat.lv - LVS[i - 1]) / (LVS[i] - LVS[i - 1])); return v[3]; }; const kB = byLv(K.boss); const kF = byLv(K.finB); const kM = byLv(K.mob) || 1;
-  const P = hitFoe ? makePas({ cls, g, h, S, ev, stat, hitFoe, burn, freeze, boltAt, addSh, R }) : null; /* 八个被动，一个都没学就是空的 */ let par = 0; let a4 = 0; let hitA = ''; let bossT = -9; let fin = ''; let finT = 0; const good = (k) => { S.ok++; S.okAt = g.T0; cnt(k); };
+  const P = hitFoe ? makePas({ cls, g, h, S, ev, stat, hitFoe, burn, freeze, stun, stop, boltAt, addSh, R }) : null; /* 八个被动，一个都没学就是空的 */ let par = 0; let a4 = 0; let hitA = ''; let bossT = -9; let fin = ''; let finT = 0; const good = (k) => { S.ok++; S.okAt = g.T0; cnt(k); };
   const shake = (f, cd = 0) => { if (!f || f.dead) return false; if (f.k !== 'boss') { stun(f, cls === 'sword' ? K.off : K.off); return true; } if (f.st !== 'atk' || f.tough > 0 || g.T < bossT) return false; bossT = g.T + cd; f.x0 = f.ax = null; f.z = 0; f.hitD = 0; g.zones = g.zones.filter((z) => z.own || (z.k !== 'mark' && z.k !== 'lane')); setF(f, 'hurt', 'hurt'); f.cd = max(f.cd, 0.9); return true; };
   // ---------- 剑客 ----------
   const full = () => { if (S.v >= cap && !S.lit) { S.lit = 1; ev('way', { k: 'full', x: h.x, y: h.y }); } };
@@ -37,6 +37,8 @@ export function makeWay({ g, h, stat, cls, ev, stop, setF, stun, area, want, try
     const each = K.each?.[wk.kind]; if (cls === 'gun') { wk.bullet = P?.bullet; wk.pierce = P?.pierce; wk.pierced = P?.pierced; } wk.on = (e) => { P?.on(e); if (!(e.last || each) || !(e.n > 0)) return; if (cls === 'sword') round(); if (cls === 'fist') chain('a'); };
     if (cls === 'gun') { wk.every = of(K.every); wk.power = { big: of(K.big), small: of(K.small) }; wk.shot = (hv) => { S.hitS = new Set(); cnt(hv === 'big' ? '重枪' : '小重枪'); ev('way', { k: hv, x: h.x, y: h.y, face: h.face }); }; wk.hurt = (f, hv) => { if (S.hitS?.has(f)) return; if (S.hitS?.size) { S.hitS.add(f); if (hv === 'big') g.crack?.(f); return; } S.hitS?.add(f); cnt(hv === 'big' ? '重枪打中' : '小重枪打中'); if (hv === 'big') g.crack?.(f); ev('way', { k: `${hv}Hit`, x: f.x, y: f.y, z: f.z + min(76, f.h * 0.7), dir: h.face }); }; } };
   const mul0 = (f, o) => { if (cls !== 'fist') return o.xq ? 1 : f?.k === 'boss' ? kB : kM; if (o.xq) return 1; if (h.rage > 0) return f?.k === 'boss' && stat.lv > 30 ? kB : 1; /* 烧着的时候本来就疼好几倍，不再叠；50 级打大王太快主要是它，所以也压 */ return (f?.k === 'boss' ? kB : 1) * (K.base || 1) * (1 + S.v * K.layer) * (fin && o.sk === fin && g.T < finT ? (f?.k === 'boss' && kF) || K.fin : 1); };
+  // 按了「万剑」：剑马上飞；人空着手（站、跑、普攻）才举剑一指，正放着别的招就照放，不打断
+  const SWFREE = new Set(['', 'land', 'brake', 'up', 'thrust']); const blades = () => { if (g.buf.swords == null) return; delete g.buf.swords; const f = P?.loose?.(); if (!f || !ground() || h.st !== '' || !(SWFREE.has(h.act) || /^a\d$/.test(h.act))) return; h.face = sign(f.x - h.x) || h.face; h.act = 'sw9'; h.t = 0; h.did = 1; h.gx *= 0.3; }; const aim9 = () => { if (h.act !== 'sw9' || !S.vol) return; h.t = S.vol.t * 1000; h.inv = max(h.inv, 0.12); }; /* 举剑、劈下来要和剑对上拍子；这一段不挨打 */
   const lost = () => { P?.hurt(); if (cls === 'fist' && S.v > 0) { S.v--; const l = [...S.used]; S.used = new Set(l.slice(0, -1)); ev('way', { k: 'lost', n: S.v }); } };
   return { S, guard, wear, lost, less: (d) => P?.less(d) ?? 1, shut: (a, l) => P?.shut(a, l), save: () => P?.save() || false, run: () => P?.run() || 0, swung: () => P?.swung(), went: (act) => P?.went(act),
     mul: (f, o) => mul0(f, o) * (P && !o.xq ? P.mul(f, o) : 1),
@@ -48,7 +50,7 @@ export function makeWay({ g, h, stat, cls, ev, stop, setF, stun, area, want, try
     kept: () => { if (cls === 'sword' && S.v >= cap) ev('way', { k: 'kept' }); }, // 点了一下、蓄到一半松手、闪开：满势没花掉，剑上再闪一下告诉孩子还在
     // 松手放出去了：满势到这会儿才用掉，这一刀就是蓄满的
     spend: (s) => { if (cls !== 'sword' || S.v < cap) return; S.v = 0; S.lit = 0; h.cq = 1; good('满势一刀'); ev('way', { k: 'free', s, x: h.x, y: h.y }); },
-    step: (dt) => { par = max(0, par - dt); P?.step(dt); if (cls === 'fist') { if (S.v > 0 && (S.t -= dt) <= 0) { S.v = 0; S.used.clear(); ev('way', { k: 'off' }); } // 打中以后，没用过的招可以半路接上去
+    step: (dt) => { par = max(0, par - dt); P?.step(dt); if (cls === 'sword') { blades(); aim9(); } if (cls === 'fist') { if (S.v > 0 && (S.t -= dt) <= 0) { S.v = 0; S.used.clear(); ev('way', { k: 'off' }); } // 打中以后，没用过的招可以半路接上去
       if (hitA && hitA === h.act && !LOCK.has(h.act) && !h.grab && h.st === '' && !(['s8', 's3'].includes(h.act) && h.t < 700)) { const k = g.slots.find((q) => want(q) && q !== h.act && g.cd[q] <= 0); if (k && trySkill()) { cnt('半路接'); hitA = ''; return true; } } if (!h.act) hitA = ''; }
       return false; } };
 }
