@@ -11,7 +11,10 @@ let log = []; m.load('dun/lib/rig.js').drawList.spy = (id, list, wp, kind) => { 
 const { ART } = m.load('dun/lib/parts.js'); const G = m.load('dun/lib/gate.js'); const X = await G.openGate(() => {}, { cls });
 const R = (n = 1, dt = 33) => { for (let i = 0; i < n; i++) X.st.render(dt); }; const till = async (f, n = 500) => { for (let i = 0; i < n && !f(); i++) { R(); await sleep(5); } return !!f(); };
 let bad = 0; let n = 0; const ok = (v, t) => { n++; if (!v && bad++ < 20) console.log('✗', t); return !!v; };
-if (!await till(() => X.page === 'town')) { console.log('✗ 没进镇子'); process.exit(1); } X.st.hold = true; X.o.cheat(60, 2); const T = X.town; T.tip?.reset?.(); const m0 = X.o.meta(); let wp = ['sword', 'b']; let got = [];
+if (!await till(() => X.page === 'town')) { console.log('✗ 没进镇子'); process.exit(1); } X.st.hold = true;
+// 真的进镇子时，加载页要等这几张图到齐才收；这里自己一格一格推，不经过加载页，所以照同一张单子等。以前没等，GitHub 的机器慢，人的图还没到就去看选人页，报成「没画出人」（2027-01-03）。一直没到照样往下走，照样报
+const pic = (q) => X.st.img(q); { const l = G.firstImgs({ cls }); if (!await till(() => l.every((q) => X.st.ok(pic(q))), 3000)) ok(false, `镇上的图没到齐：${l.filter((q) => !X.st.ok(pic(q))).join(' ')}`); }
+X.o.cheat(60, 2); const T = X.town; T.tip?.reset?.(); const m0 = X.o.meta(); let wp = ['sword', 'b']; let got = [];
 X.o.meta = () => ({ ...m0, sk: { ...m0.sk, got, ask: [], more: [] }, stat: { ...m0.stat, look: { weapon: wp, glow: 0 } } }); let drew = []; T.ui.drew = (id, c, w, ss = '') => drew.push({ id, c, ss, w });
 const WNAME = { sword: { sword: '出发那把', katana: '太刀', great: '巨剑', mace: '钝器', ext: '光剑' }, fist: { sword: '出发那副', katana: '拳套', great: '臂铠', mace: '旋棍', ext: '手爪' }, gun: { sword: '出发那把', katana: '左轮', great: '步枪', mace: '手炮', ext: '弩' } }[cls];
 // 零件小人手里的家伙：握把那一点离最近的拳头多远（小人自己的单位，头到脚约 400）
