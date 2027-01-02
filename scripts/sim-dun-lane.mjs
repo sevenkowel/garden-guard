@@ -1,0 +1,12 @@
+// 大王的招会不会漏出一条永远打不到的道（27-1-2，TAI-116）：人站在某一道上下不动（左右跟着大王走，离它近、中、远三种），不躲不打，一分半里挨几下。node scripts/sim-dun-lane.mjs [副本,…] [另一份代码的 public/js]   全部约 20 秒，DIFF=0|1|2 PH=第几段
+//   一行一个大王：十一道各挨几下。有一道比中间的少一大半就报 ✗。改了地有多宽、浪、落点的写法都要跑
+import path from 'node:path'; import { pathToFileURL } from 'node:url'; const at = (r, f) => import(pathToFileURL(path.join(r, 'dun', f)).href); const only = process.argv[2] && process.argv[2] !== '-' ? process.argv[2].split(',') : null; const DIFF = +process.env.DIFF || 0; const PH = +process.env.PH || 3; const N = 11; const dt = 1 / 60; const { abs, sign, max, min, round } = Math;
+async function one(root) {
+  const { makeRun } = await at(root, 'core.js'); const { useCls } = await at(root, 'cls.js'); const { DUN, dunLv } = await at(root, 'data.js'); const { YM } = await at(root, 'deep.js').catch(() => ({ YM: 98 })); useCls('sword'); const o = {};
+  for (const D of DUN) { if (only && !only.includes(D.id)) continue; const l = []; for (let a = 0; a < N; a++) { let hit = 0; for (const far of [110, 240, 420]) {
+    const g = makeRun({ seed: 7 + far, dun: D.id, diff: DIFF, cls: 'sword', easy: 1, room: 5, stat: { lv: dunLv(D.id, DIFF), atk: 1, hp: 1e9, crit: 0, slots: [], sk: {} } }); const y = 4 + (a / (N - 1)) * (YM - 8); const h = g.h; let n = 0; let sd = 5;
+    for (let i = 0; n < 60 * 90 && i < 60 * 150; i++) { const b = g.boss; g.input = { mx: b && g.st === 'fight' ? 0 : 1, my: 0 }; if (b && g.st === 'fight') { n++; b.hp = b.max; if (b.phase && b.phase < PH) b.phase = PH; const side = sign(h.x - b.x) || 1; const tx = b.x + side * far; const d = tx - h.x; if (abs(d) > 20) g.input.mx = sign(d); h.y = y; } h.hp = h.max; h.stun = 0; g.step(dt); for (const e of g.ev.splice(0)) if (e.ev === 'me') hit++; } }
+    l.push(hit); } o[D.id] = [D.boss, l]; } return o; }
+const A = await one(decodeURI(new URL('../public/js', import.meta.url).pathname)); const B = process.argv[3] ? await one(path.resolve(process.argv[3])) : null; let bad = 0;
+for (const k in A) { const [n, l] = A[k]; const mid = [...l].sort((x, y) => x - y)[N >> 1]; const lo = l.some((v) => v < mid * 0.45); bad += lo ? 1 : 0; const s = (q) => q.map((v) => String(v).padStart(3)).join(' '); console.log(`${k} ${n.padEnd(8)} 里→外 ${s(l)}${lo ? '  ✗ 有一道特别少' : ''}`); if (B) console.log(`   以前     　　 ${s(B[k][1])}`); }
+console.log(bad ? `✗ ${bad} 个大王有漏的道` : '✓ 没有一道是永远安全的'); process.exit(bad ? 1 : 0);

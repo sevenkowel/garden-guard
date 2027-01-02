@@ -1,5 +1,6 @@
 // 枪手五处（12-31）的规矩：node scripts/test-dun-gun5.mjs（约 2 秒，在 check.sh 里）
 //   喷火喷冰打得到的地方 = 画面上的火头；大王不会一直冻着；机枪边走边打也打得中；光柱先追大王再追精英、比怪慢、没有怪就停；破防一层一层来、到点就没、最多多少倍
+import { HY } from '../public/js/dun/deep.js';
 import { makeRun, FOE } from '../public/js/dun/core.js'; import { useCls } from '../public/js/dun/cls.js'; import { GAT, THR, SKY, CHASE, CRK, frontOf } from '../public/js/dun/gun3.js'; import { ownSkills } from '../public/js/dun/data.js';
 useCls('gun'); let bad = 0; const ok = (v, t) => { if (!v) bad++; console.log(`${v ? '✓' : '✗'} ${t}`); }; const { abs, hypot, max } = Math; const DT = 1 / 60;
 const S = ['s2', 's8', 'fg', 'ig', 's6', 's4', 's3'];
@@ -12,7 +13,7 @@ const lost = (f) => f.max - f.hp;
 { // ---------- 喷火、喷冰 ----------
   ok(THR.reach >= 470 * 1.2 - 1 && THR.T === 3.5, `喷火喷冰：打 ${THR.reach} 远（原来 470），喷 ${THR.T} 秒（原来 2.8）`); ok(THR.wide + THR.open <= 36, `上下只宽 ${THR.wide + THR.open}（原来 44）`);
   for (const k of ['fg', 'ig']) { const far = []; for (const x of [THR.reach - 30, THR.reach + 40]) { const r = room([['grunt', 300 + x, 55]], { up: 1 }); r.g.held[k] = 1; r.g.press(k); let t0 = 0; let front = 0; for (let i = 0; i < 260; i++) { step(r); if (r.g.th?.st === 'on') front = frontOf(r.g.th.e); if (!t0 && lost(r.fs[0]) > 0) { t0 = front; } } far.push([lost(r.fs[0]) > 0, t0]); } ok(far[0][0] && !far[1][0], `${k === 'fg' ? '喷火' : '喷冰'}：最远处以内打得到，再远 40 打不到`); ok(far[0][1] + FOE.grunt.w >= THR.reach - 30, `火头冲到了才掉血，不会隔空（火头 ${Math.round(far[0][1])}）`); }
-  const r = room([['grunt', 600, 55 + 34 + 14]], { up: 1 }); r.g.held.fg = 1; r.g.press('fg'); for (let i = 0; i < 230; i++) step(r); ok(lost(r.fs[0]) === 0, '站在火旁边一排的怪烧不到（火细了，范围也细了）');
+  const r = room([['grunt', 600, 55 + 34 * HY + 14]], { up: 1 }); r.g.held.fg = 1; r.g.press('fg'); for (let i = 0; i < 230; i++) step(r); ok(lost(r.fs[0]) === 0, '站在火旁边一排的怪烧不到（火细了，范围也细了）');
 }
 { // ---------- 大王不会一直冻着 ----------
   const r = room([['boss', 560, 55]], {}); const b = r.fs[0]; r.g.boss = b; let ice = 0; let longest = 0; let run = 0; const n = 60 * 30; for (let i = 0; i < n; i++) { r.g.cd.ig = 0; r.g.held.ig = 1; if (!r.h.act) r.g.press('ig'); r.h.hp = r.h.max; r.h.x = 300; r.h.face = 1; step(r); if (b.st === 'ice') { ice++; run++; longest = max(longest, run); } else run = 0; }
@@ -39,7 +40,7 @@ const lost = (f) => f.max - f.hp;
   const f = a.r.fs[0]; { f.crkT = 5; for (let i = 0; i < 290; i++) step(a.r); const mid = f.crkUp; for (let i = 0; i < 20; i++) step(a.r); ok(mid === 1.2 && f.crkUp === 1 && f.crk === 0, '完整的撑 5 秒，到点就没了'); }
   const one = room([['grunt', 520, 55]], { up: 1 }); one.g.press('s2'); for (let i = 0; i < 40; i++) step(one); ok(one.fs[0].crk === 1, '只打一枪，只有淡淡的骷髅'); for (let i = 0; i < 160; i++) step(one); ok(one.fs[0].crkUp === 1, '没接着打，两秒半就没了');
   const b = shots({ up: 5 }); ok(max(...b.seen.map((q) => q[2])) > CRK.t[3] + 1, `5 级多打的那枪，破防撑到 ${CRK.long} 秒`);
-  const c = shots({ up: 10, pick: 'a' }, [['grunt', 520, 55], ['grunt', 600, 88]]); ok(c.r.fs[1].crk === 3, '10 级炸裂：旁边炸到的怪也破防'); const d = shots({ up: 10, pick: 'b' }, [['grunt', 520, 55], ['grunt', 600, 88]]); ok(!d.r.fs[1].crk, '没选炸裂，旁边的没有');
+  const c = shots({ up: 10, pick: 'a' }, [['grunt', 520, 55], ['grunt', 600, 55 + 33 * HY]]); ok(c.r.fs[1].crk === 3, '10 级炸裂：旁边炸到的怪也破防'); const d = shots({ up: 10, pick: 'b' }, [['grunt', 520, 55], ['grunt', 600, 55 + 33 * HY]]); ok(!d.r.fs[1].crk, '没选炸裂，旁边的没有');
   { const r = room([['boss', 560, 55]], { up: 4 }); r.g.boss = r.fs[0]; for (let i = 0; i < 150; i++) { if (i % 6 === 0) r.g.press('s2'); step(r); } ok(r.fs[0].crkUp === 1.2, '大王也有'); }
   { const dmg = (up) => { const r = room([['grunt', 520, 55]], { up: 1, seed: 5 }); r.fs[0].crkUp = up; r.g.press('s3'); for (let i = 0; i < 120; i++) step(r); return lost(r.fs[0]); }; const k = dmg(1.2) / dmg(1); ok(abs(k - 1.2) < 0.01, `别的招也多疼 ${Math.round((k - 1) * 100)}%`); }
 }
