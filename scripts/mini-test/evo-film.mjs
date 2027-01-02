@@ -3,6 +3,7 @@
 //   LINE=blade Q=1 MU=0 哪条线第几级；SIZE=390x844；DPR=2；OLD=旧的 public/js/evo 文件夹；SLOW=4 放慢几倍；CROP=宽x高（只留主角周围，画布上的份数）
 //   POSED=pea 这条线还没画全也先用整张画的姿势（只看画好的那几个样子，Q=0 最小，Q=5 MU=1 最大；Q=-1 是小芽）
 //   face 段看朝向：FOES=rat,king1b 每只怪主角在左、在右各来一遍（走、每样招 / 走、挨打、倒下），SNAP=文件夹 存关键那几格，再用 scripts/evo-face-sheet.py 拼成总表
+//   MS=1 不录，只量画一帧要多久（改前改后各跑两遍再比），CPU=4 处理器慢 4 倍
 //   GRID=列,一格宽,每几格取一格,从第几格起,到第几格 顺手排一张逐格图（输出名后面加 _格.jpg）
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
 import { openChrome, freePort, up } from '../open-chrome.mjs'; import { own, newDir, tidy } from '../tidy.mjs'; import { film, sheet } from '../film.mjs';
@@ -59,6 +60,7 @@ await J(`const g = X.g || window.G0; ${sc.set} if (X.g && Q.q >= 0 && ${scene !=
 // 图齐了再录：空转到没有要等的图
 for (let i = 0; i < 80; i++) { const n = await J('for (let k = 0; k < 3; k++) { keep(); step(16.667); } const l = performance.getEntriesByType("resource").length; const o = window.lastN; window.lastN = l; await new Promise((r) => setTimeout(r, 120)); return o === l ? 1 : 0;'); if (n && i > 6) break; }
 const N = +(E.N || sc.n || await J('return window.faceN')); if (E.SNAP) fs.mkdirSync(E.SNAP, { recursive: true }); const [cw, ch] = (E.CROP || '0x0').split('x').map(Number); for (let i = -sc.pre; i < 0; i++) await J(`await tick(${i}); step(16.667);`);
+if (E.MS) { if (E.CPU) await S('Emulation.setCPUThrottlingRate', { rate: +E.CPU }); const r = await J(`const L = []; const Z = []; const c = document.querySelector('canvas.da-cv').getContext('2d'); for (let i = 0; i < ${N}; i++) { await tick(i); const t = performance.now(); step(16.667); c.getImageData(0, 0, 1, 1); L.push(performance.now() - t); Z.push((X.g || { zones: [] }).zones.length); } L.sort((a, b) => a - b); return [L.reduce((a, b) => a + b, 0) / L.length, L[L.length >> 1], L[Math.floor(L.length * 0.95)], Math.max(...Z)];`); console.log(`一帧 平均 ${r[0].toFixed(2)} 毫秒，中间 ${r[1].toFixed(2)}，最慢的 5% ${r[2].toFixed(2)}；地上的东西最多 ${r[3]} 处`); ws.close(); await tidy(dir, got.br, sv); process.exit(bad); }
 const v = film({ out: out || '', fps: FPS / SLOW, args: ['-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-vf', `fps=${SLOW > 1 ? 30 : 60},scale=trunc(iw/2)*2:trunc(ih/2)*2`] }); const G = E.GRID ? E.GRID.split(',').map(Number) : null; const keepL = []; let dim = null;
 for (let i = 0; i < N; i++) { const u = await J(`await tick(${i}); step(16.667); return shot(${cw}, ${ch}) + ',' + (window.snap || '');`); const [, b64, snap] = u.split(','); const b = Buffer.from(b64, 'base64'); if (E.SNAP && snap) fs.writeFileSync(path.join(E.SNAP, `${snap}.jpg`), b); if (out) await v.add(b); if (G && i >= G[3] && i < G[4] && (i - G[3]) % G[2] === 0) keepL.push(b); dim ||= b; }
 if (out) await v.end(); if (keepL.length) { const r = cw ? ch / cw : H / W; sheet(keepL, { out: (out || `${scene}.mp4`).replace(/\.mp4$/, '_格.jpg'), cw: G[1], ch: Math.round(G[1] * r), cols: G[0], quality: 88 }); }

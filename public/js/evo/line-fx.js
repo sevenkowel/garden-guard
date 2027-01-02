@@ -3,7 +3,7 @@
 import { poseNo } from './data.js'; const { min, max, floor, cos, sin, hypot, PI, abs } = Math;
 const SET = { pea: ['bl', 'mz', 'hi', 'gb'], nut: ['bl', 'hi', 'wv'], fire: ['bl', 'hi', 'gb'], mush: ['bl', 'hi', 'tb', 'cl'], star: ['bl', 'hi', 'tr'], sun: ['bl', 'hi', 'gb'], ice: ['bl', 'hi', 'gb'], fam: ['bl', 'hi'], seed: [] };
 const ROW = { pea: [0, 0, 1, 1, 2, 2, 3, 3], nut: [0, 0, 1, 1, 2, 2, 3, 3], fire: [0, 0, 0, 0, 1, 2, 3, 3], mush: [0, 0, 1, 1, 2, 2, 3, 3], star: [0, 0, 1, 1, 2, 2, 3, 3], sun: [0, 0, 1, 1, 2, 2, 3, 3], ice: [0, 0, 1, 1, 2, 2, 3, 3], fam: [0, 0, 1, 1, 2, 2, 3, 3] }; const WAVE = [0, 0, 1, 1, 2, 2, 2, 2]; // 八个样子各用哪一排
-export const lineFxImgs = (l) => (SET[l] || []).map((k) => `evo/${k}_${l}`);
+export const lineFxImgs = (l) => (SET[l] || []).map((k) => `evo/${k}_${l}${k === 'cl' ? 3 : ''}`); // 雷云换成一种颜色三种形状的新图
 // c 画布，img 取图，ok 图到了没，push 加一个特效、few() 特效还不多，G() 这一局
 export function makeLineFx({ c, img, ok, push, few, G }) {
   const no = () => poseNo(max(0, G().hero.q), G().hero.mu) - 1; const own = (k) => { const h = G()?.hero; return h?.ps && SET[h.l]?.includes(k) ? h.l : ''; };
@@ -14,7 +14,7 @@ export function makeLineFx({ c, img, ok, push, few, G }) {
     zap(p, u) { if (own('bl') !== 'mush' || !ok(img('evo/bl_mush'))) return false; const a = u < 0.35 ? 1 : 1 - (u - 0.35) / 0.65; for (let i = 1; i < p.length; i++) { const [x0, y0] = p[i - 1]; const [x1, y1] = p[i]; const l = hypot(x1 - x0, y1 - y0); bar('bl_mush', x0, y0, Math.atan2(y1 - y0, x1 - x0), l + 14, (30 + 3 * G().hero.q) * (1.25 - 0.4 * u) * (i & 1 ? 1 : -1), a, -7); } return true; },
     beam(x, y, a, len, t) { if (own('bl') !== 'sun') return false; const y0 = y - 16; const X = x + Math.cos(a) * len; const Y = y + sin(a) * len; /* 从身上发出来，照到的地方不变 */ const l = hypot(X - x, Y - y0); return bar('bl_sun', x, y0, Math.atan2(Y - y0, X - x), l + 14, no() < 2 ? l * 0.36 * (1 + 0.05 * sin(t / 90)) : (46 + 3 * G().hero.q) * (1 + 0.07 * sin(t / 60)), 1, 8); },
     bolt(x, y, s) { if (own('tb') !== 'mush' || !ok(img('evo/tb_mush'))) return false; const q = no(); push({ lf: 'tb', n: 'tb_mush', i: q > 5 ? 8 : q > 3 ? 4 : 0 /* 雷和云、闪电一个颜色：紫黄、蓝、玫红 */, x, y, s, t: 0, T: 330 }); return true; },
-    cloud(x, y, s, a, k) { return own('cl') === 'mush' && cell('cl_mush', 3, 1, ROW.mush[no()] === 2 ? 1 : ROW.mush[no()] === 3 ? 2 : 0, x, y, s, { a, sx: k & 1 ? -1 : 1 }); },
+    cloud(x, y, s, a, k) { if (own('cl') !== 'mush') return false; const q = ROW.mush[no()] === 2 ? 1 : ROW.mush[no()] === 3 ? 2 : 0; /* 一种颜色一排、三种形状，k 是第几朵 */ return cell('cl_mush3', 3, 3, q * 3 + (k % 3), x, y, s, { a, sx: (k >> 1) & 1 ? -1 : 1 }) || cell('cl_mush', 3, 1, q, x, y, s, { a, sx: k & 1 ? -1 : 1 }); },
     // 绝招在地上开的那一大朵：太阳的日出、冰霜的冰花
     bloom(x, y, r) { const l = own('gb'); if ((l !== 'sun' && l !== 'ice') || !ok(img(`evo/gb_${l}`))) return false; push({ lf: 'gr', n: `gb_${l}`, x, y, s: r * 2.2, t: 0, T: l === 'sun' ? 900 : 1000, low: 1 }); return true; },
     // 子弹：规则里从身子中间出来，画的时候从炮口出来，头 0.16 秒慢慢合到真的那条线上
