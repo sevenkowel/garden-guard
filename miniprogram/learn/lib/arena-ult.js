@@ -8,7 +8,7 @@ import { sprite, fxLive } from '../../web/battle.js';
 import { FX4 } from '../../web/redraw.js';
 import { calmFx } from '../../web/sound.js';
 import { AWAKEN2 } from '../../web/art.js';
-import { ultName, AW_ART } from './ult-info.js';
+import { ultName, AW_ART } from './ult-info.js'; import { roundRect } from '../../web/round-rect.js';
 import { initUltKey } from './arena-ultk.js';
 
 // 新觉醒图的脸在哪（占图宽高的比例：左右、上下、取多大），右边圆头像用
@@ -179,7 +179,7 @@ export function initUlt(BF) {
         // 头像底下一个小标签（不往左边写，免得压住场上的植物）
         const fs = Math.max(10, Math.round(b.r * 0.44)); const txt = p.ultQ ? '准备' : '觉醒'; ctx.globalAlpha = 1; ctx.font = `900 ${fs}px "GG Kuaile", sans-serif`;
         const tw = ctx.measureText(txt).width + fs * 0.9; const ty = b.y + b.r * 0.98; const th = fs * 1.3;
-        ctx.fillStyle = '#c62828'; ctx.strokeStyle = '#fff8e1'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - tw / 2, ty - th / 2, tw, th, th / 2) : ctx.rect(x - tw / 2, ty - th / 2, tw, th); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c62828'; ctx.strokeStyle = '#fff8e1'; ctx.lineWidth = 1.5; ctx.beginPath(); roundRect(ctx, x - tw / 2, ty - th / 2, tw, th, th / 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, ty + 0.5);
       }
       ctx.restore();

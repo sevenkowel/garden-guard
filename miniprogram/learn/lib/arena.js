@@ -36,7 +36,7 @@ import { sampleArt, sampleLine } from './skin-samples.js';
 import { initSkin } from './arena-skin.js';
 import { initCannon } from './arena-cannon.js';
 import { initPick } from './arena-pick.js';
-import { initEnd } from './arena-end.js';
+import { initEnd } from './arena-end.js'; import { roundRect } from '../../web/round-rect.js';
 
 // ---------- 局内特技（12-13）：升级选能力时，除了「更疼」「更快」，每类植物有自己的几样特技，每样能练 3 级 ----------
 // 练满（3/3）的植物：身后一圈转动的金光、头上 MAX、打中冒金星，伤害再 +15%；练满那一下全场横幅 + 金色冲击波
@@ -3839,7 +3839,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
         ctx.globalCompositeOperation = gc; ctx.restore(); continue;
       }
       const skd = s.p && SHOT_KEY[s.p.key];
-      if (skd?.img && sprite(skd.img)) { const im = fxLive(skd.img, clock - (s.b4 ??= clock)); const bs = unit * skd.sz; if (skd.spin) { ctx.rotate(clock / 110); if (glOf(s.p) >= 2) ctx.filter = 'sepia(1) saturate(4) hue-rotate(5deg)'; } else if (!skd.up) ctx.rotate(s.ang || -Math.PI / 2); ctx.drawImage(im, -bs * (skd.up ? 0.5 : 0.62), -bs / 2 * (skd.long ? 0.6 : 1), bs, bs * (skd.long ? 0.6 : 1)); ctx.restore(); continue; }
+      if (skd?.img && sprite(skd.img)) { const im = fxLive(skd.img, clock - (s.b4 ??= clock)); const bs = unit * skd.sz; if (skd.spin) { ctx.rotate(clock / 110); if (glOf(s.p) >= 2 && 'filter' in ctx) ctx.filter = 'sepia(1) saturate(4) hue-rotate(5deg)'; } else if (!skd.up) ctx.rotate(s.ang || -Math.PI / 2); ctx.drawImage(im, -bs * (skd.up ? 0.5 : 0.62), -bs / 2 * (skd.long ? 0.6 : 1), bs, bs * (skd.long ? 0.6 : 1)); ctx.restore(); continue; }
       if (skd?.twin) { // 两颗绕着转着飞（双螺旋）
         ctx.rotate(s.ang || -Math.PI / 2); const bs = unit * 0.075; const ph = clock / 45; const off = unit * 0.028;
         skd.twin.forEach((n, k) => { const im = fxAt(n, (clock / 160) % 1); if (!im) return; const bh = bs * im.height / im.width; ctx.drawImage(im, -bs * 0.62, Math.sin(ph + k * Math.PI) * off - bh / 2, bs, bh); });
@@ -3987,7 +3987,7 @@ export function runBattle({ deck, st, coop: co = null, progress = null, demo: DE
       const tw = Math.min(w * 0.9, ctx.measureText(b.sub).width + fs * 1.6); const th = fs * 1.9; const ty = cy + ih * 0.42 + th * 0.2;
       ctx.globalAlpha = a * Math.min(1, Math.max(0, (t - 0.12) / 0.1));
       ctx.fillStyle = 'rgba(40,22,8,.82)'; ctx.strokeStyle = b.color; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(w / 2 - tw / 2, ty, tw, th, th / 2) : ctx.rect(w / 2 - tw / 2, ty, tw, th); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); roundRect(ctx, w / 2 - tw / 2, ty, tw, th, th / 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.sub, w / 2, ty + th / 2, tw - fs);
     }
     ctx.restore();

@@ -39,7 +39,7 @@ ui() { node scripts/check-ui.mjs --shots && node scripts/check-ui.mjs --load && 
 go 快检查 ./scripts/check.sh; finish
 if (( ! bad )); then
   # 互不相干的分三路同时跑；alone 那组量走位和手感，旁边不能抢电脑，放最后
-  go 界面和加载 ui; go 试玩一 node scripts/test-play.mjs play boss battle sky; (( ${LANES:-3} < 3 )) && finish; go 试玩二 node scripts/test-play.mjs adv pages city; finish
+  go 界面和加载 ui; go 试玩一 node scripts/test-play.mjs play boss battle sky; (( ${LANES:-3} < 3 )) && finish; go 试玩二 node scripts/test-play.mjs adv pages city phone1 phone2; finish
   go 试玩三 node scripts/test-play.mjs alone; finish
 fi
 [[ "$(git rev-parse HEAD)" == "$SHA" && -z "$(git status --porcelain)" ]] || { echo "✗ 跑的时候代码被换了，这次不算"; exit 1; }

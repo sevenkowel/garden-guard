@@ -5,7 +5,7 @@ export const PETS = {
   fox: { n: '小狐狸', full: '雾尾小狐', at: 5, npc: 'granny', fx: { spd: 2 }, fxText: '跑步 +2%', skill: '闻暗门', say: '打完一间，哪个罐子后面藏着暗门，它一闻就知道', why: '它跑得快，你也跟着轻快一点', img: 'pet_fox' },
 };
 export const petOf = (events) => {
-  const own = {}; let on = null; const feed = {}; const l = (events || []).filter((e) => e?.key === 'dn:pet' && Object.hasOwn(PETS, e.x)).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  const own = {}; let on = null; const feed = {}; const l = (events || []).filter((e) => e?.key === 'dn:pet' && Object.prototype.hasOwnProperty.call(PETS, e.x)).sort((a, b) => (a.ts || 0) - (b.ts || 0));
   for (const e of l) { if (e.op === 'own' && !own[e.x]) { own[e.x] = { day: e.day || null }; on = e.x; } else if (e.op === 'on' && own[e.x]) on = e.x; else if (e.op === 'off' && on === e.x) on = null; else if (e.op === 'feed' && e.ref != null) (feed[e.x] ??= {})[e.ref] = 1; }
   return { own, on, n: Object.keys(own).length, feed, fx: on ? PETS[on].fx : {} };
 };
