@@ -8,7 +8,7 @@ const NAME = ['个', '十', '百', '千', '万'];
 export function diagnose(q, v) {
   const a = Number(q.a); if (!Number.isFinite(v) || !Number.isFinite(a)) return '';
   if (v === a * 10 || v === a * 100 || v * 10 === a || v * 100 === a) return Number.isInteger(a) && Number.isInteger(v) ? '数字对了，0 的个数不对，数一数' : '数字对了，小数点的位置不对';
-  const text = String(q.q).replace(/<[^>]+>/g, ' ').replace(/,/g, ''); const m = /(\d+(?:\.\d+)?)\s*([+＋\-－−×÷])\s*(\d+(?:\.\d+)?)/g; const all = [...text.matchAll(m)];
+  const text = String(q.q).replace(/<[^>]+>/g, ' ').replace(/,/g, ''); const m = /(\d+(?:\.\d+)?)\s*([+＋\-－−×÷])\s*(\d+(?:\.\d+)?)/g; const all = []; for (let q; (q = m.exec(text));) all.push(q);
   if (all.length === 1 && !/[（(]/.test(text)) {
     const x = Number(all[0][1]); const y = Number(all[0][3]); const op = { '＋': '+', '－': '-', '−': '-' }[all[0][2]] || all[0][2]; const int = Number.isInteger(x) && Number.isInteger(y);
     const right = { '+': x + y, '-': x - y, '×': x * y, '÷': x / y }[op];

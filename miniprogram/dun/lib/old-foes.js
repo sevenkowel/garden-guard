@@ -16,7 +16,7 @@ const AT = { g: 0, t: 1, s: 2, b: 3 }; const count = (s) => { const n = [0, 0, 0
 const SIDE = [0, 1, 2].map((d) => Object.fromEntries(Object.entries({ chest: 'ggb', elite: d ? 'tgs' : 'tg', ore: 'gt' }).map(([k, s]) => [k, count(s)]))); const ZERO = [[0, 0, 0, 0]]; const seen = new Map();
 export const oldFoes = (e) => {
   if (!IDS.includes(e.dun) || ![0, 1, 2].includes(e.diff) || !Number.isFinite(e.seed)) return NONE; const done = min(5, (floor(Number(e.rooms)) || 0) + (e.hidden && e.win ? 1 : 0)); /* 从暗门出来直接进下一间，藏着暗门的那间打完了却没算进 rooms。没打赢的不加：在暗室里直接退出的，那时已经算上了，分不清 */ if (!(done > 0)) return NONE;
-  const from = e.win ? 5 - done : 0; const to = from + done; const kills = Number(e.kills) || 0; const side = SIDE[e.diff]; const fork = Object.hasOwn(side, e.fork) ? e.fork : ''; const key = `${e.dun}|${e.diff}|${e.seed}|${from}|${to}|${kills}|${fork}`; const had = seen.get(key); if (had) return had;
+  const from = e.win ? 5 - done : 0; const to = from + done; const kills = Number(e.kills) || 0; const side = SIDE[e.diff]; const fork = Object.prototype.hasOwnProperty.call(side, e.fork) ? e.fork : ''; const key = `${e.dun}|${e.diff}|${e.seed}|${from}|${to}|${kills}|${fork}`; const had = seen.get(key); if (had) return had;
   const forks = from > 2 || to < 3 ? ZERO : fork ? [side[fork]] : Object.values(side); let best = null;
   for (const d of [2, 3, 4]) { const n = count(oldRooms(e.dun, e.diff, e.seed, d).slice(from, to).join('')); const all = n[0] + n[1] + n[2] + n[3]; for (const f of forks) if (all + f[0] + f[1] + f[2] + f[3] <= kills) best = best ? best.map((v, i) => min(v, n[i] + f[i])) : n.map((v, i) => v + f[i]); } // 比记下的总数还多，说明这种排法不是当时那一种
   const r = best ? pack(best) : NONE; seen.set(key, r); return r;
