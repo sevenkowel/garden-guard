@@ -17,7 +17,7 @@ export function gun2({ g, h, ev, hitFoe, area, stop, eat, want, HOLD, burn, pk, 
         if (q.n > 0 && q.cd <= 0 && want('atk')) { eat('atk'); fire(q); } if ((!q.n && q.e > 0.62) || q.t > q.T || (g.open && q.e > 0.62 && q.t > 0.5)) { q.st = 'out'; h.t = 2000; q.e = 0; ev('snOut'); } }
       if (q.st === 'out' && h.t > 2560) { h.act = ''; g.sn = null; } return false; } },
     nk: { inv: 0, tick(dt, ms, t0, mx, my) { const q = g.nk; q.t += dt; h.gx = 0;
-      if (q.st === 'aim') { const v = g.aimV || { x: mx, y: my }; if (abs(v.x) + abs(v.y) > 0.12) q.me = 1; const f = q.me ? null : aim(NK.rx); /* 没选过地方：自己找前面最近的怪 */ const tx = q.me ? h.x + v.x * NK.rx : f ? f.x : h.x + h.face * 170; const ty = cl(q.me ? h.y + v.y * 80 : f ? f.y : h.y, 8, YM - 2); q.x += (tx - q.x) * min(1, dt * 14); q.y += (ty - q.y) * min(1, dt * 14); if (abs(q.x - h.x) > 20) h.face = sign(q.x - h.x); if (h.t > 300) h.t = 300;
+      if (q.st === 'aim') { const v = g.aimV || { x: mx, y: my }; if (abs(v.x) + abs(v.y) > 0.12) q.me = 1; const f = q.me ? null : aim(NK.rx); /* 没选过地方：自己找前面最近的怪 */ const tx = q.me ? h.x + v.x * NK.rx : f ? f.x : h.x + h.face * 170; const ty = cl(q.me ? h.y + v.y * 80 * HY : f ? f.y : h.y, 8, YM - 2); q.x += (tx - q.x) * min(1, dt * 14); q.y += (ty - q.y) * min(1, dt * 14); if (abs(q.x - h.x) > 20) h.face = sign(q.x - h.x); if (h.t > 300) h.t = 300;
         if (q.t > 0.14 && !g.held?.nk) { q.st = 'go'; h.t = 310; const { x, y } = q; const face = h.face; ev('nkGo', { x, y, face });
 const room = g.room; const big = up5('nk') ? 1.2 : 1; const here = (fn) => () => { if (g.room === room) fn(); }; // 换了房间就不炸了
           const hit = (r, o, test) => area(x, y, r * big, { sk: 'nk', heavy: 1, skill: 1, ...o }, test);

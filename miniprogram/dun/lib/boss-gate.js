@@ -3,13 +3,13 @@
 //   只属于它的玩法「绕后开锁」：它把胸口的城门关上，正面打只掉一点点血；背后有个金把手在发亮，它转身很慢。引它挥拳，绕到背后打掉金把手，城门大开（破绽，伤害两倍）
 //   普通：打一下就掉；勇士：打两下，打完一下它转身再来；王者：打两下，中间还会突然转身一次（先看见肩膀动）
 //   一直打正面：它往前顶一下；时间到了自己开门接着打。王者的门还能从正面慢慢打松：打够 loose 下门也开，只是破绽短一大截（绕背还是快得多），不会绕背的枪手也打得过。血和伤害的表都没动
-import { YM, TEETH } from './deep.js';
+import { YM, TEETH, WN } from './deep.js';
 import { makeMist } from './boss-mist.js'; import { HIT, LOCK } from './boss-gate-pose.js';
 export const GB = { sweep: { ...HIT.sweep, box: [196, 52, 190], near: 1 }, dash: { ...HIT.dash, far: 1 }, waves: { ...HIT.waves, far: 1 }, leap: { ...HIT.leap, far: 1 }, summon: { ...HIT.summon, far: 1 } };
-export const GR = { time: [9, 8.5, 8], weak: [7, 6.5, 6], need: [1, 2, 2], hard: 0.5, gap: 0.42, room: 200, cd: 15, late: 24, rest: [1, 0.3, 0.3], turn: [1500, 1350, 1200], tired: 9, loose: [0, 0, 10], lgap: 0.3, front: 3, pace: [1700, 1300, 1100], row: TEETH }; // 门关着几秒、城门大开几秒、金把手要打几下、门关着时正面只疼几成、两下至少隔多久、背后要留多宽、隔几秒来一回、没做成的隔久一点、两招之间歇几倍、转身多慢、正面挨几下就往前顶、正面打几下门会松开（0 是打不松）、两下至少隔多久才算、从正面打开的破绽有几秒、两拳之间歇几毫秒、铁栅栏出在哪四排
+export const GR = { time: [9, 8.5, 8], weak: [7, 6.5, 6], need: [1, 2, 2], hard: 0.5, gap: 0.42, room: 200, cd: 15, late: 24, rest: [1, 0.3, 0.3], turn: [1500, 1350, 1200], tired: 9, loose: [0, 0, 10], lgap: 0.3, front: 3, pace: [1700, 1300, 1100], row: TEETH }; // 门关着几秒、城门大开几秒、金把手要打几下、门关着时正面只疼几成、两下至少隔多久、背后要留多宽、隔几秒来一回、没做成的隔久一点、两招之间歇几倍、转身多慢、正面挨几下就往前顶、正面打几下门会松开（0 是打不松）、两下至少隔多久才算、从正面打开的破绽有几秒、两拳之间歇几毫秒、铁栅栏出在哪几排
 const THRU = /^(ult|sky|flash|nu|nk)/; // 从前面一直打到背后的招：大招、连环踢、怒气爆发、量子爆弹，在正面放也算打到金把手
 export function makeGate(ctx) {
-  const { g, h, R, ev, cl, strike, hurtMe, spawnAdd, stop } = ctx; const { min, abs, sign, hypot } = Math; const behind = (f) => (h.x - f.x) * f.face < -8;
+  const { g, h, R, ev, cl, strike, hurtMe, spawnAdd, stop } = ctx; const { min, abs, sign, hypot, floor } = Math; const behind = (f) => (h.x - f.x) * f.face < -8;
   const tooth = (f, d, y, wait) => { (g.teeth ||= []).push({ x0: f.x + d * 90, y, d, t: -wait, n: 0, did: 0 }); };
   const D = { key: 'lock', B: GB, cd: GR.cd, late: GR.late, rest: GR.rest, weak: GR.weak, v: 88, back: 36, hurt: 1050, fid: [2.3],
     intro: { ms: 3500, beats: [[900, 'stir'], [1100, 'bird'], [1900, 'hello']] }, mad: { ms: 1950, at: 900 }, getup: { ms: 1620, at: 760 },
@@ -40,9 +40,9 @@ export function makeGate(ctx) {
   const hard = () => g.diff > 1; const S = makeMist(ctx, D); const turn = (f) => { S.nx(f, 'turn'); f.tk = LOCK.turn[0] / GR.turn[g.diff]; };
   // 正面打松：打到一半说一声，打够了门自己开
   const loosen = (f) => { const n = GR.loose[g.diff]; if (!n || f.lT < GR.lgap || f.jp === 'half') return; f.lT = 0; f.loo++; S.say('loose', f, { n: f.loo, of: n }); if (f.loo >= n) { stop(0.1); f.fo = 1; f.hard = 0; S.nx(f, 'undo'); } };
-  // 铁栅栏：四排里总留一排（普通两排）空着，先画红条再冒尖。wait < 0 是第一波（跺脚那一下才出），不然过这么久自己出
-  const rows = (f, T, wait) => { const l = GR.row.slice(); const free = g.diff ? 1 : 2; for (let i = 0; i < free; i++) l.splice(Math.floor(R() * l.length), 1); if (wait < 0) f.rows = []; for (const y of l) { g.zones.push({ k: 'lane', x: f.x + f.face * 60, y, dir: f.face, len: 660, r: 11, t: 0, at: T }); if (wait < 0) f.rows.push([y, 0]); else tooth(f, f.face, y, wait); } };
+  // 铁栅栏：总留几排空着（六排里留两排，普通留三排；以前四排里留一排，普通两排），先画红条再冒尖。wait < 0 是第一波（跺脚那一下才出），不然过这么久自己出
+  const rows = (f, T, wait) => { const l = GR.row.slice(); const free = g.diff ? floor(WN / 3) : WN >> 1; for (let i = 0; i < free; i++) l.splice(Math.floor(R() * l.length), 1); if (wait < 0) f.rows = []; for (const y of l) { g.zones.push({ k: 'lane', x: f.x + f.face * 60, y, dir: f.face, len: 660, r: 11, t: 0, at: T }); if (wait < 0) f.rows.push([y, 0]); else tooth(f, f.face, y, wait); } };
   // 给假人用：绕到背后打金把手；它在跟前要挥拳时从前面让开
-  g.lure = () => { const f = g.boss; if (f?.st !== 'lock' || f.jp === 'pop' || f.jp === 'undo') return null; const s = f.face; const gx = f.x - s * 106; const front = (h.x - f.x) * s; if (front > -60) { if (h.y < f.y + 22 && h.y < YM - 18) return { x: h.x, y: YM - 6 }; return { x: gx - s * 10, y: YM - 8 }; } const ok = abs(h.x - gx) < 34 && abs(h.y - f.y) < 26; return { x: gx, y: f.y + 6, hit: ok ? s : 0 }; };
+  g.lure = () => { const f = g.boss; if (f?.st !== 'lock' || f.jp === 'pop' || f.jp === 'undo') return null; const s = f.face; const gx = f.x - s * 106; const front = (h.x - f.x) * s; if (front > -60) { if (h.y < f.y + 22 && h.y < YM - 18) return { x: h.x, y: min(YM - 6, f.y + 42) }; return { x: gx - s * 10, y: min(YM - 8, f.y + 40) }; } const ok = abs(h.x - gx) < 34 && abs(h.y - f.y) < 26; return { x: gx, y: f.y + 6, hit: ok ? s : 0 }; };
   return { step: S.step, phase: S.phase };
 }

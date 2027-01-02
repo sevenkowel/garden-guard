@@ -2,9 +2,9 @@
 import { document } from '../../dom/globals.js';
 // 停摆钟匠自己的画面（12-31）：地上的大钟面和指针（红的一片是要扫到的，绿脚印是该走的）、边上一颗颗亮起来的金点、滚来的齿轮、炉火光柱、铜水，和各招的火星、声音。人由 boss-pose.js 画，规则在 boss-clock.js
 //   孩子绕到它身后时，它变半透明，看得见自己走到哪儿了
-import { propKit } from './boss-prop.js'; import { CR } from './boss-clock.js';
+import { HY } from './deep.js'; import { propKit } from './boss-prop.js'; import { CR } from './boss-clock.js';
 const { sin, cos, PI, min, max, random, abs, floor } = Math; const cl = (v, a = 0, b = 1) => max(a, min(b, v)); const eo = (u) => 1 - (1 - cl(u)) ** 3; const RAD = PI / 180;
-const BRASS = ['#b98a3e', '#8d6530', '#d9b566']; const SPARK = ['#ffb84a', '#ffe3a0', '#ff8a3a']; const SQ = 0.33; const DR = CR.R;
+const BRASS = ['#b98a3e', '#8d6530', '#d9b566']; const SPARK = ['#ffb84a', '#ffe3a0', '#ff8a3a']; const SQ = 0.33 * HY; /* 钟面跟着地面一起变宽 */ const DR = CR.R;
 export function makeClockView(V, P, { prop: prop0, picOk }) {
   const { c, sx, sy, add, bit, dust, say, snd, kick, rumble, quakes, crack, tx, now } = V; const K = propKit(V, P, prop0); const { rocks } = K; const A = P.ART; let lure = null; let taught = 0; let was = ''; let al = 1; let sweptT = -9; let pop = 0;
   const sparks = (x, y, z, n, v = 1) => { for (let i = 0; i < n; i++) bit('dot', x + (random() - 0.5) * 30, y, z, (random() - 0.5) * 340 * v, 50 + random() * 220 * v, 0.6, 2 + random() * 3, SPARK[i % 3], 420); };

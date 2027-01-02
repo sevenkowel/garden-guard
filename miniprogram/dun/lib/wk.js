@@ -9,7 +9,7 @@
 //   量难度 WK=mace CLS=gun node scripts/sim-dun.mjs；画面在 wk-view.js（时间对着这里的 at），图和握的位置在 wk-art.js
 const { min, max, abs, round } = Math;
 const S = (box, dmg, kind = 'light', o = {}) => ({ t: 'swing', box, dmg, kind, ...o }); const B = (dmg, R, o = {}) => ({ t: 'shot', dmg, R, ...o }); const A = (dx, r, dmg, o = {}) => ({ t: 'area', dx, r, dmg, ...o });
-import { YM, HY } from './deep.js';
+import { YM, HY, SLIDE, SLR, YB, SB } from './deep.js';
 export const KIND = {
 /* 剑客四种（12-31 照剑魂的出招路子重排，一套一共多疼 ÷ 一共多久和以前一样）：太刀四下轻快连贯，前三下绕着身子转、身后也扫得到一点 */
   kat: { n: '太刀', jmp: 36 /* 站着按第一下跳过几毫秒，直接从抡起来那格开始，按下去就有反应 */, k: 1.029, take: 0.92, px: 0.9, mv: 1.1, cap: 3, acts: [[330, 220, [40, 130, 40], [[102, S([158, 30, 130], 1.5, 'light', { back: 50 })]]], [330, 220, [40, 130, 36], [[102, S([154, 30, 160], 1.5, 'light', { back: 50 })]]], [340, 232, [40, 135, 44], [[106, S([164, 34, 110], 1.66, 'light', { back: 60 })]]], [640, 330, [60, 160, 40], [[122, S([150, 34, 210], 2.6, 'push', { heavy: 1, back: 60 })]]]] },
@@ -58,7 +58,7 @@ export function makeWk(cls, kind, K) {
   const act = (o, i) => {
     ev('wk', { i, q: o.t, dx: o.dx || 0, x: h.x, y: h.y, face: h.face });
     if (o.t === 'shot') { const hv = W.ready(); if (hv === 'big') { big = 0; wt = T.gap; fire(T.big, i, 1, hv); } else { if (hv) hits = 0; fire(o, i, 1, hv); } if (h.rage > 0) later(0.07, () => fire({ dmg: o.dmg * 0.34, R: o.R, up: 1 }, i, 0)); /* 强化弹药：每一枪再补一颗 */ return; }
-    const c0 = g.combo; if (o.t === 'area') area(h.x + h.face * o.dx, h.y, o.r, { wk: 1, dmg: o.dmg * MU, kind: o.kind }); else swing({ wk: 1, dmg: o.dmg * MU, kind: o.kind, heavy: o.heavy, ground: o.ground, hold: o.hold, vz: 440, ang: 20, back: o.back, nb: E9 && i < 3 ? 1 : 0 }, o.box, h.face, capped(o)); on(i, max(0, g.combo - c0));
+    const c0 = g.combo; if (o.t === 'area') area(h.x + h.face * o.dx, h.y, o.r, { wk: 1, dmg: o.dmg * MU, kind: o.kind }); else swing({ wk: 1, dmg: o.dmg * MU, kind: o.kind, heavy: o.heavy, ground: o.ground, hold: o.hold, vz: 440, ang: 20, back: o.back, nb: E9 && i < 3 ? 1 : 0 }, [o.box[0], o.box[1] * YB, o.box[2]], h.face, capped(o)); on(i, max(0, g.combo - c0));
   };
   const W = { T, kind, seek, mv: T.mv, on: null, ready: () => (!G ? '' : big > 0 && wt <= 0 ? 'big' : W.every && hits >= W.every - 1 ? 'small' : ''), wait: () => wt, has: (a) => isWk(a) && (cls !== 'sword' || !(h.rage > 0)) /* 开着双刀时照旧是双刀那一套 */, armor: () => (T.armor && isWk(h.act) ? (E9 ? (h.t < T.acts[+h.act[1] - 1][3].at(-1)[0] ? 1 : 0) : 0.85) : 0), /* 0 = 会被打断，别的数 = 打不断、伤害乘几 */
     tick(dt) {
@@ -68,7 +68,7 @@ export function makeWk(cls, kind, K) {
     step(dt, ms, t0, mx, my) {
       const i = +h.act[1] - 1; const M = T.acts[i]; if (!M) { h.act = ''; return true; } if (jmp && !i && !h.t && prv !== 'a4') h.t = t0 = jmp; if (g.way?.fast > 1) ms *= g.way.fast; /* 枪手的「快枪手」、格斗家的「连打」 */ const wl = T.walk; if (owe > 0) { const q = min(owe, ms * 0.7); ms += q; owe -= q; } /* 停的那一下补回来，一秒打几枪和不停的时候一样 */ h.t += ms; h.x += h.gx * dt; h.gx *= 1 - min(1, dt * 13);
       const al = g.foes.filter((f) => !f.dead && (f.x - h.x) * h.face > 0); const wall = !M[4] && al.find((f) => f.z < 60 && abs(f.x - h.x) < 34 + f.w && abs(h.y - f.y) < 24); if (M[2] && h.t > M[2][0] && h.t < M[2][1] && !(wall && M[2][2] > 0)) h.x += h.face * (M[2][2] / (M[2][1] - M[2][0])) * ms;
-      const tg = G ? null : al.filter((f) => abs(f.x - h.x) < 190 && abs(f.y - h.y) / HY < 46).sort((a, b) => abs(a.x - h.x) - abs(b.x - h.x))[0]; if (tg && h.t < max(160, (M[3][0]?.[0] || 0) * 0.7)) h.y += max(-170 * dt, min(170 * dt, tg.y + 2 - h.y));
+      const tg = G ? null : al.filter((f) => abs(f.x - h.x) < 190 && abs(f.y - h.y) / HY < max(SLR, (M[3][0]?.[1].box?.[1] || 0) * SB)).sort((a, b) => abs(a.x - h.x) - abs(b.x - h.x))[0]; if (tg && h.t < max(160, (M[3][0]?.[0] || 0) * 0.7)) h.y += max(-SLIDE * dt, min(SLIDE * dt, tg.y + 2 - h.y));
       if (wl && abs(mx) + abs(my) > 0.2) { h.x += mx * 225 * T.mv * wl * dt; h.y = min(YM, max(4, h.y + my * 130 * wl * dt)); h.mv = Math.hypot(mx * 225 * T.mv, my * 130) * wl * dt * (mx * h.face < -0.1 ? -1 : 1); /* 走了多远要告诉画面，腿才跟着迈步，不然脚在地上滑 */ }
       for (const [at, o] of M[3]) if (t0 < at && h.t >= at) {
         h.did = 1; act(o, i + 1);
