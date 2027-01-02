@@ -1,0 +1,11 @@
+node scripts/mini-test/bg-dunsky.mjs s1 字 sword
+node scripts/mini-test/bg-dunsky.mjs s1 字 fist
+node scripts/mini-test/bg-dunsky.mjs s1 字 gun
+node scripts/mini-test/bg-dunsky.mjs s2 字 sword
+node scripts/mini-test/bg-dunsky.mjs s2 字 fist
+node scripts/mini-test/bg-dunsky.mjs s2 字 gun
+node scripts/mini-test/bg-dunsky.mjs s3 字 sword
+node scripts/mini-test/bg-dunsky.mjs s3 字 fist
+node scripts/mini-test/bg-dunsky.mjs s3 字 gun
+RUN=7 node scripts/mini-test/bg-dunsky.mjs s3 字 fist
+RUN=99 node scripts/mini-test/bg-dunsky.mjs s3 字 fist
