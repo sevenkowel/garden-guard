@@ -4,7 +4,7 @@
 //   刀光：照手和剑尖真的走过的地方现算，剑到哪儿光就到哪儿。深蓝外边 + 蓝 + 白芯，雪地和森林都看得清；身后那段画在人后面。按真的时间散，打中停顿时光继续收，不定住
 //   停顿：人停在打中那格，往前再压一点、抖一下，身后的披风和头发还在飘
 import { KAT } from './kat-art.js'; import { lowMem } from '../platform.js'; import { cvs } from './rig.js';
-const { sin, cos, exp, abs, min, max, PI, random, hypot, atan2 } = Math; const SC = 118 / 400; const SFX = lowMem ? '_s' : ''; const cl = (v, a, b) => max(a, min(b, v)); const mix = (a, b, u) => a + (b - a) * u;
+const { sin, cos, exp, abs, min, max, PI, random, hypot, atan2 } = Math; const SC = 118 / 400; const SFX = lowMem ? '_s' : ''; const Z0 = lowMem ? 0.5 : 1; const cl = (v, a, b) => max(a, min(b, v)); const mix = (a, b, u) => a + (b - a) * u;
 // 哪种剑用哪一套
 const OF = { kat: 'a', grt: 'g', mac: 'm', lit: 'l' }; export const katVer = (kind) => (KAT[OF[kind]] ? OF[kind] : '');
 const MORE = (v, n) => (v === 'a' ? n : v + n); // 跑 r、跳和挨打闪身 x：太刀的就叫 r、x，别的剑前面带上自己的字母
@@ -14,7 +14,7 @@ const RET = { a: [[[60, 6], [55, 5], [55, 4], [60, 28]], [[60, 12], [50, 26], [5
 const FROM = { a: [[34, 24]], g: [[30, 28]], m: [[14, 28]], l: [[12, 22]] }; // 一套接着一套打时，第一下从上一套的收势直接接过来（到第几毫秒为止还用哪一格），不回站姿
 const ANG = { a: [-6, 10, -58, 42], g: [20, -8, 62], m: [34, 6, 24, 62], l: [-10, -38, 24] }; // 每一下砍过去的方向（度，往下是正的）：打中的光、怪歪向哪边照它
 const POW = { a: [1, 1, 1.1, 1.5], g: [1.35, 1.4, 1.75], m: [1.2, 1.2, 1.25, 1.6], l: [0.75, 0.75, 1] }; // 打中的光多大、怪歪多少
-export const katP = (f) => mk(f); const mk = (f) => ({ p: f.p, q: f.q, hq: f.h, c: f.c, z: [f.b ? -1 : 1, 0], K: 1, o: [0, 0], e: f.e, n: [...f.n, (atan2(f.t[1] - f.n[1], f.t[0] - f.n[0]) * 180) / PI], t: f.t });
+const mk = (f) => ({ p: f.p, q: f.q, hq: f.h, c: f.c, z: [f.b ? -1 : 1, 0], K: 1, o: [0, 0], e: f.e, n: [...f.n, (atan2(f.t[1] - f.n[1], f.t[0] - f.n[0]) * 180) / PI], t: f.t });
 const SETS = {}; const setOf = (n) => (SETS[n] ||= KAT[n] ? KAT[n].f.map(mk) : []); // 跑步六格；跳、挨打、闪身十八格
 // 跳、挨打、打飞、闪身、后跳：这一刻用 x 里的第几格（-1 = 不归这里管，倒在地上、翻滚起身还是老的）
 const stepX = (q) => { const { act: a, t, vz = 0, z = 0 } = q; switch (a) {
@@ -22,7 +22,7 @@ const stepX = (q) => { const { act: a, t, vz = 0, z = 0 } = q; switch (a) {
   case 'hurt': return t < 60 ? 6 : t < 180 ? 7 : 8; case 'float': return vz > 30 ? 9 : 10; case 'land2': return 11;
   case 'dodge': return t < 50 ? 12 : t < 265 ? 13 : 14; case 'back': return z > 2 ? 16 : t < 120 ? 15 : 17; case 'brake': return 14; default: return -1; } };
 export function makeKat(V) {
-  const Z0 = V.still ? 1 : lowMem ? 0.5 : 1; const { c } = V; let v = ''; let D = null; let P = []; let hold = 0; let ret = null; let end = 0; let rib = []; let last = null; let hits = []; let bits = []; let now = 0; let was = ''; let cur = null; let hop = 0; let px = null;
+  const { c } = V; let v = ''; let D = null; let P = []; let hold = 0; let ret = null; let end = 0; let rib = []; let last = null; let hits = []; let bits = []; let now = 0; let was = ''; let cur = null; let hop = 0; let px = null;
   const use = (k) => { if (k === v) return; v = k; D = KAT[k] || null; P = D ? D.f.map(mk) : []; rib = []; ret = null; };
   const pic = () => V.img(`kt_${v}${SFX}`);
   const at = (t) => { const f = D.f; let i = 0; while (i < f.length - 2 && t >= (f[i].at + f[i + 1].at) / 2) i++; return i; };
@@ -68,7 +68,7 @@ export function makeKat(V) {
       if (was === 'a4x') was = ''; if (cur && cur.t > D.a[N - 1][1] && cur.t < D.end - 12 && (cur.fin || cur.t > D.a[N - 1][0])) { const t = cur.t + dt * 1000; return (cur = { i: at(t), t, tv: t, hold: 0, up: 0, fin: 1 }); }
       return (cur = { i: P.length - 1, t: D.end, tv: D.end, hold: 0, up: 0, idle: 1 });
     },
-    P: (s) => (V.still ? V.still.P : s.k ? setOf(s.k)[s.i] : P[s.i]),
+    P: (s) => (s.k ? setOf(s.k)[s.i] : P[s.i]),
     // 跑到第几步、或者跳和挨打那几格；没有图就返回 null，还用老的
     more(q, step) { const has = (n) => setOf(n).length && V.ok(V.img(`kt_${n}${SFX}`)); const x = MORE(v, 'x'); const i = stepX(q); if (i >= 0 && has(x)) return { k: x, i }; const r = MORE(v, 'r'); if (abs(q.gx || 0) + abs(q.gy || 0) > 60 && (!q.act || q.act === 'land' || q.act === 'brake') && has(r)) return { k: r, i: step % 6, run: 1 }; return null; },
     pic: (s) => (s?.k ? V.img(`kt_${s.k}${SFX}`) : pic()),
